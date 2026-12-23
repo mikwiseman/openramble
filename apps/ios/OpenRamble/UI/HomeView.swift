@@ -22,7 +22,7 @@ struct HomeView: View {
     @State private var path: [TakeNavigationTarget] = []
     @State private var selectedTarget: TakeNavigationTarget?
     /// The search is open. A test opens it from the start.
-    @State var searching = false
+    @State private var searching: Bool
     @State private var flaggedOnly = false
     @State private var showsSettings = false
     @State private var showsNumbers = false
@@ -31,7 +31,8 @@ struct HomeView: View {
     @State private var choosesFile = false
     @State private var finder = RecallSearch()
     @State private var shareItem: TakeShareItem?
-    @State private var deleting: Take.ID?
+    @State private var shelf = HistoryShelf()
+    @State private var today = Today()
     @State private var columns: NavigationSplitViewVisibility = .all
     /// The dictation that has just stopped. Its page stays while the reeds lie
     /// down as lines and the words are written.
@@ -44,9 +45,17 @@ struct HomeView: View {
     private var active: Bool { dictation.phase != .idle }
     private var settles: Bool { settling.flatMap { store.take($0) }.map { liesDown || $0.state == .writing } ?? false }
     private var hidden: Bool { dictation.coverHistoryText }
-    private var allVisibleTakes: [Take] { store.takes.filter { $0.id != dictation.recordingID && $0.voiceLockSuppressed != true } }
-    private var takes: [Take] { flaggedOnly ? TakeList.flagged(allVisibleTakes) : allVisibleTakes }
+    /// Whether there is anything to cover or to search.
+    private var hasTakes: Bool { store.takes.contains { History.shows($0, recording: dictation.recordingID) } }
+    private var shown: History {
+        shelf.history(of: store.takes, recording: dictation.recordingID, flaggedOnly: flaggedOnly, calendar: today.calendar)
+    }
     private var selectedID: Take.ID? { selectedTarget?.id }
+
+    /// Named, because an older Swift makes one of its own private.
+    init(searching: Bool = false) {
+        _searching = State(initialValue: searching)
+    }
 
     var body: some View {
         let _ = Drawn.note("home")
@@ -129,6 +138,7 @@ struct HomeView: View {
                 if hidden { selectedTarget = nil; path = [] }
             }
         }
+        .modifier(FollowsTheDay(today: $today))
         .onAppear { if finder.find == nil { startSearchOver() } }
         .onChange(of: dictation.isRecording) { _, recording in
             if recording { showLive() }
@@ -215,9 +225,10 @@ struct HomeView: View {
             } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
                 EphemeralResult(take: result, share: { openShare(result) }).id(result.id)
             } else if wide {
-                if let take = takes.last {
+                if let take = shown.latest {
                     ScrollView {
-                        historyRow(take, featured: true)
+                        HistoryRow(take: take, covered: hidden, featured: true, actions: actions)
+                            .equatable()
                             .frame(maxWidth: 620)
                             .padding(32)
                     }
@@ -249,7 +260,7 @@ struct HomeView: View {
                 whoIsHeard
             }
             // Nothing said yet is nothing to cover or to search.
-            if !wide && !allVisibleTakes.isEmpty { visibilityButton }
+            if !wide && hasTakes { visibilityButton }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsSettings = true } label: {
                     Label("Settings", image: "il-settings")
@@ -274,7 +285,7 @@ struct HomeView: View {
             } else {
                 RecordingDock(
                     // Covered text is not found either.
-                    search: allVisibleTakes.isEmpty || hidden ? nil : { search() },
+                    search: !hasTakes || hidden ? nil : { search() },
                     openFile: { choosesFile = true },
                     openWalkMode: { showsWalkMode = true }
                 )
@@ -295,22 +306,6 @@ struct HomeView: View {
 
     /// What was dictated on all of the person's devices.
     private var allNumbers: RambleStatsSnapshot { dictation.statsSnapshot + devices.others }
-
-    /// How much was dictated altogether, and the way to the days it was said on.
-    @ViewBuilder private var numbers: some View {
-        if allNumbers.totalWords > 0 {
-            Button { showsNumbers = true } label: {
-                Text(verbatim: NumbersPage.count(allNumbers.totalWords))
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-                    .monospacedDigit()
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityHint(Text("Your numbers"))
-        }
-    }
 
     /// Who is heard, in words. A tap changes it, or teaches the voice first.
     private var whoIsHeard: some View {
@@ -335,10 +330,11 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var history: some View {
+        let shown = self.shown
         if !finder.isBlank && !hidden {
             SearchResults(results: finder.results, select: { select($0, word: $1) })
                 .onChange(of: store.takes) { finder.lookAgain() }
-        } else if takes.isEmpty {
+        } else if shown.lines.isEmpty {
             if wide {
                 Text(flaggedOnly ? "No flagged dictations" : "No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
             } else if flaggedOnly {
@@ -351,124 +347,21 @@ struct HomeView: View {
                 }
             } else { empty }
         } else {
-            ScrollViewReader { proxy in
-                List {
-                    if allVisibleTakes.contains(where: \.hasFlags) {
-                        HStack(spacing: 8) {
-                            filterChip("All", active: !flaggedOnly) { flaggedOnly = false }
-                            filterChip("Flagged", active: flaggedOnly) { flaggedOnly = true }
-                            Spacer(minLength: 0)
-                        }
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                    }
-                    if hidden {
-                        Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.secondary)
-                            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
-                    let _ = Drawn.note("days")
-                    ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
-                        // The day is a row of its own: a pinned heading would
-                        // lie over the words that scroll under it.
-                        Section {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                DayHeading(day: group.day)
-                                Spacer(minLength: 0)
-                                // They count every dictation, so not beside a part of them.
-                                if !flaggedOnly, group.takes.last?.id == takes.last?.id { numbers }
-                            }
-                            .id(group.day)
-                            .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            ForEach(group.takes.reversed()) { take in
-                                historyRow(take, featured: !wide && take.id == store.takes.last?.id)
-                                    .id(take.id)
-                                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
-                                    .listRowBackground(take.id == selectedID ? Bauspiel.Palette.soft : Color.clear)
-                                    .listRowSeparator(.hidden)
-                            }
-                        }
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .onChange(of: store.takes.last?.id) {
-                    // Up to the day's heading, not only to the new words. What
-                    // comes from the watch does not move a page that is read.
-                    guard let last = store.takes.last, last.fromWatch != true,
-                          let today = TakeList.days(takes).last?.day else { return }
-                    proxy.scrollTo(today, anchor: .top)
-                }
-            }
+            HistoryList(
+                history: shown, today: today, covered: hidden, flaggedOnly: flaggedOnly,
+                selected: selectedID, featured: wide ? nil : store.takes.last?.id,
+                newest: store.takes.last?.id, newestIsFromWatch: store.takes.last?.fromWatch == true,
+                actions: actions
+            )
+            .equatable()
         }
     }
 
-    private func filterChip(_ title: LocalizedStringKey, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .typeset(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(active ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 30)
-                .background(active ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
-                .frame(minHeight: Bauspiel.Size.target)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(active ? .isSelected : [])
-    }
-
-    private func historyRow(_ take: Take, featured: Bool) -> some View {
-        let _ = Drawn.note("row")
-        let covered = hidden || take.voiceLockSuppressed == true
-        return HStack(alignment: .top, spacing: 8) {
-            Button { select(take.id) } label: {
-                CoveredHistoryRow(take: take, isCovered: covered, featured: featured)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            if take.hasWords && !covered {
-                Button { dictation.copy(take) } label: {
-                    ToolImage(name: "il-copy")
-                        .foregroundStyle(Bauspiel.Palette.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .accessibilityLabel("Copy")
-                .buttonStyle(.plain)
-            }
-        }
-        .draggable(take.hasWords && !covered ? take.text : "")
-        // Without the destructive role: the row would leave before the answer.
-        .swipeActions(edge: .trailing) {
-            Button { deleting = take.id } label: { Label("Delete", image: "il-delete") }
-                .tint(.red)
-        }
-        .swipeActions(edge: .leading) {
-            if !covered && take.hasWords {
-                Button { openShare(take) } label: { Label("Share", image: "il-share") }
-                    .tint(Bauspiel.Palette.ink)
-            }
-        }
-        .contextMenu {
-            if take.hasWords && !covered {
-                Button { dictation.copy(take) } label: { Label("Copy", image: "il-copy") }
-            }
-            if !covered && (take.hasWords || store.audioURL(for: take) != nil) {
-                Button { openShare(take) } label: { Label("Share", image: "il-share") }
-            }
-            Button(role: .destructive) { deleting = take.id } label: { Label("Delete", image: "il-delete") }
-        }
-        .asksToDelete(take, isPresented: Binding(
-            get: { deleting == take.id }, set: { if !$0 { deleting = nil } }
-        )) { delete(take) }
+    private var actions: HistoryActions {
+        HistoryActions(
+            open: { select($0) }, share: openShare, delete: delete,
+            openNumbers: { showsNumbers = true }, showFlaggedOnly: { flaggedOnly = $0 }
+        )
     }
 
     private func delete(_ take: Take) {
@@ -509,6 +402,89 @@ struct HomeView: View {
             duration: take.duration,
             audioURL: audio
         )
+    }
+}
+
+/// A dictation in History, and the newest one beside it on a wide screen.
+/// Compared by what it shows: a change of another one leaves it alone.
+struct HistoryRow: View, Equatable {
+    let take: Take
+    private let covered: Bool
+    private let featured: Bool
+    private let actions: HistoryActions
+    @Environment(Dictation.self) private var dictation
+    @State private var asksToDelete = false
+
+    init(take: Take, covered: Bool, featured: Bool, actions: HistoryActions) {
+        self.take = take
+        self.covered = covered || take.voiceLockSuppressed == true
+        self.featured = featured
+        self.actions = actions
+    }
+
+    nonisolated static func == (one: Self, other: Self) -> Bool {
+        one.covered == other.covered && one.featured == other.featured && one.take == other.take
+    }
+
+    var body: some View {
+        let _ = Drawn.note("row")
+        HStack(alignment: .top, spacing: 8) {
+            Button { actions.open(take.id) } label: {
+                CoveredHistoryRow(take: take, isCovered: covered, featured: featured)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            if take.hasWords && !covered {
+                Button { dictation.copy(take) } label: {
+                    ToolImage(name: "il-copy")
+                        .foregroundStyle(Bauspiel.Palette.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .accessibilityLabel("Copy")
+                .buttonStyle(.plain)
+            }
+        }
+        .draggable(take.hasWords && !covered ? take.text : "")
+        // Without the destructive role: the row would leave before the answer.
+        .swipeActions(edge: .trailing) {
+            Button { asksToDelete = true } label: { Label("Delete", image: "il-delete") }
+                .tint(.red)
+        }
+        .swipeActions(edge: .leading) {
+            if !covered && take.hasWords {
+                Button { actions.share(take) } label: { Label("Share", image: "il-share") }
+                    .tint(Bauspiel.Palette.ink)
+            }
+        }
+        .contextMenu {
+            HistoryRowMenu(
+                take: take, covered: covered, dictation: dictation,
+                share: { actions.share(take) }, delete: { asksToDelete = true }
+            )
+        }
+        .asksToDelete(take, isPresented: $asksToDelete) { actions.delete(take) }
+    }
+}
+
+/// A view of its own, because it looks for the sound on the disk: only for the
+/// menu that is opened, not for every row that comes to the screen.
+private struct HistoryRowMenu: View {
+    let take: Take
+    let covered: Bool
+    let dictation: Dictation
+    let share: () -> Void
+    let delete: () -> Void
+
+    var body: some View {
+        if take.hasWords && !covered {
+            Button { dictation.copy(take) } label: { Label("Copy", image: "il-copy") }
+        }
+        if !covered && (take.hasWords || dictation.store.audioURL(for: take) != nil) {
+            Button(action: share) { Label("Share", image: "il-share") }
+        }
+        Button(role: .destructive, action: delete) { Label("Delete", image: "il-delete") }
     }
 }
 
@@ -767,8 +743,10 @@ enum TakeList {
 /// The day over its dictations, on one line in every language: a date is set
 /// smaller than "Today", and its weekday gives way before a line breaks. Only
 /// the accessibility sizes may take two lines.
-private struct DayHeading: View {
+struct DayHeading: View {
     let day: Date
+    /// Only compared: on another day "Today" has another name.
+    let today: Date
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {

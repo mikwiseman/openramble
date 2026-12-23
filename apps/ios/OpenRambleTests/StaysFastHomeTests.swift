@@ -159,6 +159,112 @@ final class StaysFastHomeTests: XCTestCase {
         XCTAssertEqual(try lines(), 60 + TakeList.days(rig.store.takes).count)
     }
 
+    func testTodayIsAnotherOneAfterMidnightAndInAnotherPlace() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Moscow"))
+        let morning = Date(timeIntervalSince1970: 1_798_009_200)
+        let start = calendar.startOfDay(for: morning)
+        XCTAssertEqual(Today(calendar: calendar, now: morning), Today(calendar: calendar, now: start))
+        XCTAssertEqual(Today(calendar: calendar, now: morning), Today(calendar: calendar, now: start + 86_399))
+        XCTAssertNotEqual(Today(calendar: calendar, now: morning), Today(calendar: calendar, now: start + 86_400))
+        var other = calendar
+        other.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+        XCTAssertNotEqual(Today(calendar: calendar, now: morning), Today(calendar: other, now: morning))
+    }
+
+    // MARK: - The same History
+
+    /// Line for line what the sections of the list held before.
+    func testTheLinesAreThoseOfASectionForEachDay() {
+        var takes = (0..<200).map { index in
+            Take(recordedAt: Date(timeIntervalSince1970: 1_798_000_000 + Double(index) * 10_007), duration: 1,
+                 text: "Words.", state: .written)
+        }
+        takes[3].voiceLockSuppressed = true
+        takes[7].momentFlags = [MomentFlag(offsetSeconds: 1)]
+        takes[90].momentFlags = [MomentFlag(offsetSeconds: 2)]
+        let recording = takes[199].id
+        for flaggedOnly in [false, true] {
+            let all = takes.filter { $0.id != recording && $0.voiceLockSuppressed != true }
+            let shown = flaggedOnly ? TakeList.flagged(all) : all
+            let days = TakeList.days(shown)
+            var before: [HistoryLine] = []
+            for group in days.reversed() {
+                before.append(.day(group.day, isNewest: group.takes.last?.id == shown.last?.id))
+                before += group.takes.reversed().map(HistoryLine.take)
+            }
+            let history = History.of(takes, recording: recording, flaggedOnly: flaggedOnly, calendar: .current)
+            XCTAssertEqual(history.lines, before)
+            XCTAssertEqual(history.newestDay, days.last?.day)
+            XCTAssertEqual(history.latest, shown.last)
+            XCTAssertTrue(history.hasFlags)
+        }
+        XCTAssertEqual(History.of([], recording: nil, flaggedOnly: false, calendar: .current), History())
+        XCTAssertEqual(
+            History.of([takes[199], takes[3]], recording: recording, flaggedOnly: false, calendar: .current), History(),
+            "neither what is being recorded nor what Voice Lock left out"
+        )
+    }
+
+    func testTheShelfForgetsWhatChanged() {
+        let shelf = HistoryShelf()
+        var takes = [Take(recordedAt: .now, duration: 1, text: "One.", state: .written)]
+        func words() -> [String] {
+            shelf.history(of: takes, recording: nil, flaggedOnly: false, calendar: .current).lines.compactMap {
+                if case let .take(take) = $0 { take.text } else { nil }
+            }
+        }
+        XCTAssertEqual(words(), ["One."])
+        takes[0].text = "Two."
+        XCTAssertEqual(words(), ["Two."], "words that were written again")
+        takes.append(Take(recordedAt: .now, duration: 1, text: "Three.", state: .written))
+        XCTAssertEqual(words(), ["Three.", "Two."])
+        XCTAssertTrue(shelf.history(of: takes, recording: nil, flaggedOnly: true, calendar: .current).lines.isEmpty)
+        XCTAssertEqual(words().count, 2)
+    }
+
+    /// The list had a section for each day and gave each line an identity of
+    /// its own. The lines stand where they stood, and hold the same gestures.
+    func testTheListLooksAsItDidWithASectionForEachDay() throws {
+        library = try Library(count: 0)
+        rig = SpeedRig(store: TakeStore(root: library.root))
+        let hour = 3_600.0
+        for (ago, text) in [(1.0, "The newest one."), (26, "Yesterday."), (27, "Before that."), (75, "Days ago.")] {
+            rig.store.insert(Take(recordedAt: .now.addingTimeInterval(-ago * hour), duration: 4, text: text, state: .written))
+        }
+        let actions = HistoryActions(open: { _ in }, share: { _ in }, delete: { _ in }, openNumbers: {}, showFlaggedOnly: { _ in })
+        let takes = rig.store.takes
+
+        func look(_ view: some View) throws -> (frames: [CGRect], gestures: [[String]], picture: Data) {
+            stage?.close()
+            stage = Stage()
+            stage.show(rig.dress(view))
+            Stage.run(0.5)
+            let list = try list()
+            let cells = list.visibleCells.sorted { $0.frame.minY < $1.frame.minY }
+            let picture = UIGraphicsImageRenderer(bounds: list.bounds).pngData { list.layer.render(in: $0.cgContext) }
+            return (cells.map(\.frame), cells.map(gestures), picture)
+        }
+        let before = try look(ListOfSections(takes: takes, actions: actions))
+        let now = try look(
+            HistoryList(
+                history: History.of(takes, recording: nil, flaggedOnly: false, calendar: .current), today: Today(),
+                covered: false, flaggedOnly: false, selected: nil, featured: takes.last?.id, newest: takes.last?.id,
+                newestIsFromWatch: false, actions: actions
+            ).equatable()
+        )
+        XCTAssertEqual(before.frames.count, 4 + TakeList.days(takes).count, "all lines are on the screen")
+        XCTAssertEqual(now.frames, before.frames)
+        XCTAssertEqual(now.gestures, before.gestures)
+        XCTAssertTrue(now.picture == before.picture, "also the lines between them, or that there are none")
+    }
+
+    /// What answers a long press, a drag or a tap in a cell, and how large it is.
+    private func gestures(_ view: UIView) -> [String] {
+        let own = view.interactions.map { "\(type(of: $0)) \(view.bounds.size)" }
+        return (own + view.subviews.flatMap(gestures)).sorted()
+    }
+
     // MARK: - Where the list stands
 
     func testTheListGoesUpToANewDictationAndStaysForOneFromTheWatch() throws {
@@ -230,5 +336,37 @@ final class StaysFastHomeTests: XCTestCase {
         let before = Stage.cpu()
         for _ in 0..<200 { XCTAssertEqual(WordsSize.for(long), .small) }
         XCTAssertLessThan(Stage.cpu() - before, 0.05)
+    }
+}
+
+/// History as it was drawn before: a section for each day.
+private struct ListOfSections: View {
+    let takes: [Take]
+    let actions: HistoryActions
+
+    var body: some View {
+        List {
+            ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
+                Section {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        DayHeading(day: group.day, today: group.day)
+                        Spacer(minLength: 0)
+                    }
+                    .id(group.day)
+                    .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    ForEach(group.takes.reversed()) { take in
+                        HistoryRow(take: take, covered: false, featured: take.id == takes.last?.id, actions: actions)
+                            .id(take.id)
+                            .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
     }
 }
