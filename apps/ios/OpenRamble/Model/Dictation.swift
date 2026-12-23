@@ -862,11 +862,16 @@ final class Dictation {
 
     @discardableResult
     func modelBecameReady(at directory: URL) async -> Bool {
+        guard await openModel(at: directory) else { return false }
+        await writeUnfinished()
+        return true
+    }
+
+    func openModel(at directory: URL) async -> Bool {
         do {
             try await writer.prepare(modelDirectory: directory)
             isModelOpen = true
             syncKeyboardSnapshot()
-            await writeUnfinished()
             return true
         } catch {
             // An engine can reject the replacement after dropping its old
@@ -2354,8 +2359,10 @@ final class Dictation {
         }
     }
 
-    private func writeUnfinished() async {
+    func writeUnfinished() async {
         for take in store.unfinished where take.id != current?.id && take.id != continuingID && !writing.contains(take.id) {
+            // Deleted meanwhile, the model leaves the rest waiting for the next one.
+            guard isModelOpen else { return }
             let copies = !fromEarlierRun.contains(take.id) && !store.found.contains(take.id)
             if take.pendingContinuation != nil {
                 await finishContinuation(take.id, copies: copies)
