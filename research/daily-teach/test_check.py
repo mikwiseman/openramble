@@ -42,11 +42,10 @@ class Check(unittest.TestCase):
         self.texts, self.n = {}, 0
         os.environ.update(TEXTS=str(self.d / "texts"), PLAIN=str(self.d / "m"))
         sets = {"known": [self.clip("mozilla", lang, i) for lang in ("en", "ru") for i in range(12)], "cafe": [self.clip("cafe", lang, i) for lang in ("en", "ru") for i in range(12)],
-                "lock": [self.clip(g, ("en", "ru")[i % 2], i, owner="o") for g in ("strangers", "cafe") for i in range(12)],
-                "lock-large": [dict(r, id="large" + r["id"]) for r in (self.clip("cafe", ("en", "ru")[i % 2], i, owner="o") for i in range(12))]}
+                **{f"lock-{n}": [dict(r, id=n + r["id"]) for r in (self.clip(g, ("en", "ru")[i % 2], i, owner="o") for g in ("strangers", "cafe") for i in range(12))] for n in ("large", "fresh")}}
         self.sets = sets
         for n, rs in sets.items():
-            self.write(f"sets/{n}/clips.jsonl", rs + ([dict(sets["lock"][0], id="a stranger", path="/not/read")] if n == "lock-large" else []))
+            self.write(f"sets/{n}/clips.jsonl", rs)
         self.write("sets/known/training.jsonl", [{"id": r["id"], "text": r["text"]} for r in sets["known"]])
         takes, judged = {}, {"en": {}, "ru": {}}
         for i in range(24):
@@ -108,7 +107,7 @@ class Check(unittest.TestCase):
 
     def test_a_good_candidate_passes_and_is_read_once(self):
         code, out = self.check()
-        self.assertEqual((code, out.count("PASS"), out.count("FAIL")), (0, 17, 0), out)
+        self.assertEqual((code, out.count("PASS"), out.count("FAIL")), (0, 18, 0), out)
         self.assertIn("100.0% fewer wrong words", out)
         self.assertIn("judges judge E and judge R", out)
         self.assertIn("(24 takes, 24 sittings", out)
@@ -125,30 +124,28 @@ class Check(unittest.TestCase):
     def test_the_first_half_chooses_and_the_second_has_the_last_word(self):
         asked = lambda: (self.d / "texts.asked").read_text().count("\n")
         code, out = self.check("0.5", "--choose")
-        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 7, False, False), out)
+        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 8, False, False), out)
         self.assertIn("at strength 1", out)
-        first = sum(check.half(r) == 0 for n in ("cafe", "lock") for r in self.sets[n])
-        known, before = len(self.sets["known"]), asked()
-        large, small = len(self.sets["lock-large"]), [r for r in self.sets["cafe"] + self.sets["lock"] if check.half(r)]
-        self.assertEqual(before, len(sum(self.sets.values(), [])) - large + first + 5 * known)      # 5.1, then the average at 0.5 and at 1, and the three
+        first, last = ([r for r in self.sets["cafe"] if check.half(r) == n] for n in (0, 1))
+        known, large, fresh, before = *(len(self.sets[n]) for n in ("known", "lock-large", "lock-fresh")), asked()
+        # 5.1 on everything but the last set, then the average at 0.5 and at 1, and the three
+        self.assertEqual(before, known + len(self.sets["cafe"]) + large + len(first) + large + 5 * known)
         code, out = self.check("0.5", "--public")
-        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 13, False, True), out)
-        last = sum(not (r.get("owner") and r["group"] == "cafe") for r in small)
-        self.assertEqual(asked() - before, large + last + large, "new are the other half and the larger cafe with the lock on, there also for 5.1")
+        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 14, False, True), out)
+        self.assertEqual(asked() - before, len(last) + 2 * fresh, "new are the other half and the last set, there also for 5.1")
 
-    def test_the_larger_cafe_has_the_last_word_with_the_lock_on(self):
-        self.said(lambda r: r["id"].startswith("large"), lambda t: "")
+    def test_people_of_their_own_have_the_last_word_with_the_lock_on(self):
+        self.said(lambda r: r["id"].startswith("freshcafe"), lambda t: "")
         code, out = self.check("1", "--choose")
         self.assertEqual((code, self.verdict()["lock off only"]), (0, []), out)
         code, out = self.check("1", "--public")
         self.assertEqual((code, self.verdict()["lock off only"]), (0, ["cafe with Voice Lock", "owner heard with Voice Lock"]), out)
         self.assertIn("FAIL owner heard with Voice Lock: 12 of these 12 clips are left empty though the owner speaks, 0 with 5.1", out)
 
-    def test_an_owner_the_lock_silences_is_seen_in_the_first_half_and_judged_in_the_last(self):
-        self.said(lambda r: r["group"] == "cafe" and r.get("owner") and not r["id"].startswith("large"), lambda t: "")
-        n = sum(r["group"] == "cafe" and not check.half(r) for r in self.sets["lock"])
-        self.assertIn(f"     with Voice Lock {n} of these {n} clips are left empty though the owner speaks, 0 with 5.1", self.check("1", "--choose")[1])
-        self.assertNotIn("owner heard with Voice Lock", self.verdict()["lock off only"])
+    def test_an_owner_the_lock_silences_is_seen_before_the_last_word(self):
+        self.said(lambda r: r["id"] == "largecafeen0", lambda t: "")
+        self.assertIn("FAIL owner heard with Voice Lock: 1 of these 12", self.check("1", "--choose")[1])
+        self.assertIn("owner heard with Voice Lock", self.verdict()["lock off only"])
 
     def test_a_sentence_is_on_one_side_only(self):
         self.assertEqual(check.half({"id": "a", "text": "x y"}), check.half({"id": "b", "text": "x y"}))
@@ -190,7 +187,7 @@ class Check(unittest.TestCase):
 
     def test_new_numbers_or_new_clips_are_read_anew(self):
         self.said(lambda r: r["group"] == "cafe", lambda t: t.replace("3 ", "three "))         # not good enough: read as far as the first half
-        first_half = lambda: sum(check.half(r) == 0 for n in ("cafe", "lock") for r in check.rows(teach.HOME / f"sets/{n}/clips.jsonl")) + len(self.sets["known"])
+        first_half = lambda: sum(check.half(r) == 0 for r in check.rows(teach.HOME / "sets/cafe/clips.jsonl")) + len(self.sets["lock-large"]) + len(self.sets["known"])
         read = lambda: (self.d / "texts.asked").read_text().count("\n")
         self.check()
         first = read()

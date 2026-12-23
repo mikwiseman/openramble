@@ -8,9 +8,9 @@ known.jsonl: what the training code itself wrote for the clips of sets/known wit
 factor, so the engine is compared with the training at strength 1 whatever strength is checked. The strength to use is the largest one that
 passes the public rules; the person's own takes never choose it.
 
-The cafe and the Voice Lock clips are divided by sentence into two fixed halves. The first half chooses: versions and strengths are read there
-(--choose stops after it). Only what passes there is read on the second half, which has the last word (--public stops after it). There the cafe with
-Voice Lock on is the larger test of sets/lock-large (lock_cafe.py), read whole. The verdict is
+There are two halves. The first one chooses: versions and strengths are read there (--choose stops after it). Only what passes there is read on
+the second half, which has the last word (--public stops after it). The cafe clips are divided between them by sentence. With Voice Lock on each
+half is a set of its own with its own people, made by lock_cafe.py: sets/lock-large chooses, sets/lock-fresh has the last word. The verdict is
 "good enough", or "good enough with Voice Lock off" when the only rules it fails are those with the lock on: then the app would have to open the
 original model file while the lock is on. verdict.json keeps it, with the commit of the engine that read everything (the file ENGINE.commit).
 
@@ -40,7 +40,7 @@ RULES = {"helps": 8.0,      # at least so many percent fewer wrong words on the 
          "harm": 0.3,       # at most so many more wrong words of 100 on public clips, in the cafe, with Voice Lock on, and in each language
                             # of the person's own takes (one language alone is a small test: "none at all" would fail harmless models by chance)
          "strangers": 0.5,  # at most so many more words a minute from other people while Voice Lock is on
-         "empty": 0.5,      # at most so many of 100 clips more in which the owner speaks and nothing is written, with Voice Lock on, in the larger cafe test
+         "empty": 0.5,      # at most so many of 100 clips more in which the owner speaks and nothing is written, with Voice Lock on
          "engine": 0.5}     # at most so many words of 100 more between the engine and the training code than there are for 5.1 itself
 THREE = ("s1", "s2", "s3")
 LOCKED = ("cafe with Voice Lock", "owner heard with Voice Lock", "strangers with Voice Lock", "no runaway with Voice Lock")
@@ -152,14 +152,13 @@ def half(r):
 
 def public(k, folder, strength, table, last=False):
     """The public rules, on the half that chooses or on the one with the last word. The clips of known/ are not divided and belong to the first."""
-    here, crowd = {n: teach.HOME / "sets" / n for n in ("known", "cafe", "lock", *(["lock-large"] if last else []))}, "lock-large" if last else "lock"
-    whole, tools = {n: [r for r in rows(p / "clips.jsonl") if n != "lock-large" or r["group"] == "cafe"] for n, p in here.items()}, digest(*(os.path.expanduser(k[x]) for x in ("engine", "model", "lock")))
+    lock = "lock-fresh" if last else "lock-large"
+    here = {n: teach.HOME / "sets" / n for n in ("known", "cafe", lock)}
+    whole, tools = {n: rows(p / "clips.jsonl") for n, p in here.items()}, digest(*(os.path.expanduser(k[x]) for x in ("engine", "model", "lock")))
     code = {n: f"{tools}-{digest(p / 'clips.jsonl')}" for n, p in here.items()}          # new numbers, clips, engine or model are read anew
     base = kept(k, k["model"], whole, {n: p / f"plain-{code[n]}.jsonl" for n, p in here.items()})
     numbers = digest(*(folder / f"{s}.f16" for s in THREE))
-    sets = {**({} if last else {"known": whole["known"]}), **{n: [r for r in whole[n] if half(r) == last] for n in ("cafe", "lock")}}
-    if last:        # the small cafe with the lock on only chooses; with 154 clips it could not have the last word
-        sets.update({"lock": [r for r in sets["lock"] if r["group"] == "strangers"], crowd: whole[crowd]})
+    sets = {**({} if last else {"known": whole["known"]}), "cafe": [r for r in whole["cafe"] if half(r) == last], lock: whole[lock]}
 
     def writes(which, strength, names):
         out = folder / f"read-{numbers}-{strength}"
@@ -167,22 +166,18 @@ def public(k, folder, strength, table, last=False):
             return kept(k, m, {n: sets[n] for n in names}, {n: out / f"{'-'.join(which)}-{n}{'' if n == 'known' else '-last' if last else '-first'}-{code[n]}.jsonl" for n in names})
     new = writes(THREE, strength, list(sets))
     away = lambda n, new: sum(runs_away(new[r["id"]], base[n][r["id"]], r["text"]) for r in sets[n] if r["group"] != "strangers")
-    for name, n, group in (("public speech", "known", "mozilla"), ("cafe", "cafe", "cafe"), ("cafe with Voice Lock", crowd, "cafe")):
+    for name, n, group in (("public speech", "known", "mozilla"), ("cafe", "cafe", "cafe"), ("cafe with Voice Lock", lock, "cafe")):
         clips = [r for r in sets.get(n, []) if r["group"] == group]
         if clips:
             d, lo, hi = spread(cells(clips, base[n], new[n]), more)
             each = ", ".join(f"{lang} {more(cells([r for r in clips if r['lang'] == lang], base[n], new[n])):+.2f}" for lang in ("en", "ru"))
             table.add(name, d <= RULES["harm"], f"{d:+.2f} wrong words of 100 [{lo:+.2f}, {hi:+.2f}], {each} ({len(clips)} clips)")
-    a, b = (sum(not rules.words(t[crowd][r["id"]]) for r in clips) for t in (base, new))
-    text = f"{b} of these {len(clips)} clips are left empty though the owner speaks, {a} with 5.1"
-    if last:
-        table.add("owner heard with Voice Lock", 100 * (b - a) / len(clips) <= RULES["empty"], text)
-    else:
-        print(f"     with Voice Lock {text}")           # told, not judged: too few clips
-    clips = [r for r in sets["lock"] if r["group"] == "strangers"]
-    a, b = (60 * sum(len(rules.words(t["lock"][r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
+    a, b = (sum(not rules.words(t[lock][r["id"]]) for r in clips) for t in (base, new))
+    table.add("owner heard with Voice Lock", 100 * (b - a) / len(clips) <= RULES["empty"], f"{b} of these {len(clips)} clips are left empty though the owner speaks, {a} with 5.1")
+    clips = [r for r in sets[lock] if r["group"] == "strangers"]
+    a, b = (60 * sum(len(rules.words(t[lock][r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
     table.add("strangers with Voice Lock", b <= a + RULES["strangers"], f"{b:.1f} words a minute, {a:.1f} with 5.1 ({len(clips)} clips)")
-    bad, text = away(crowd, new[crowd]), "clips repeat themselves or have far more words than were said"
+    bad, text = away(lock, new[lock]), "clips repeat themselves or have far more words than were said"
     table.add("no runaway with Voice Lock", not bad, f"{bad} {text}")
     bad, alone = sum(away(n, new[n]) for n in sets if "lock" not in n), ""
     if not last:

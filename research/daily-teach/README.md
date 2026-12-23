@@ -178,8 +178,17 @@ words (`QUIET` 0), otherwise the same recipe. It changes no verdict and chooses 
 
 20 clips are empty in all three. The last version leaves 12 empty that the held one does not, and none the other way round. So the cost for strangers' words is what
 silences the owner, mostly in Russian (10 of the 12) and where the crowd is as loud as the owner (10 of the 12). Without it strangers get 1.3 words a minute more than with 5.1, over the
-limit of 0.5. **The next version to try**, on another night: `QUIET` 1 or 3, chosen on the first half, with the owner's empty clips counted there as well. Until
-then the tool still trains with 10.
+limit of 0.5.
+
+**A gentler cost.** Written down on 23 December 2026, 09:45, before anything of it was trained or read. Two versions: `QUIET` 1 and 3, everything else as above,
+the same 41.7 minutes of lessons, three trainings each, their average at strength 1.
+
+1. *Choosing.* All 2,000 clips of `sets/lock-large`, read by the training code on the rented card. This set has had its say twice and showed the cause, so it is no
+   fresh judge any more; from now on it only chooses. Of the versions that leave at most 0.5 of 100 owner's clips more empty than 5.1 does, and write at most 0.5 words
+   a minute more of strangers, the one with fewer wrong words in the owner's clips is taken. If neither does both, that is the answer, and it stops there.
+2. *The last word.* `check.py` in the app's own engine, with the rules below. With the lock on, a new set decides, `sets/lock-fresh` (`lock_cafe.py`): the same kind
+   of clips from people who are in no other test of ours, read once by 5.1 and once by the chosen version.
+3. *The person's own 268 test-only takes*, once for this version. They were read for one version before, on 23 December at 05:07 and 05:28, and choose nothing.
 
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
 clips among those that hold.
@@ -198,11 +207,10 @@ for plain Voice 5.1, and in 1.03 to 1.29 with an add-on, while an add-on itself 
 **`check.py CANDIDATE STRENGTH [--choose | --public]`** decides with the app's own engine, prints PASS or FAIL for each rule and one plain line at the end.
 It goes in three steps and stops at the first one that is not good enough:
 
-1. The public clips, but only one fixed half of the cafe and Voice Lock clips, divided by sentence. Versions and strengths are chosen here (`--choose` stops here).
-   The strength is the largest one that passes.
-2. The other half, for the one candidate and strength that was chosen. It has the last word (`--public` stops here). The cafe with the lock on is here not the
-   small set but the 1,600 clips of `sets/lock-large` (see "The larger test" above), all of them. That adds about nine minutes. How many clips the engine
-   leaves empty with the lock on although the owner speaks is told in the first half and a rule here.
+1. The public clips: public talk, one fixed half of the cafe clips, divided by sentence, and with Voice Lock on `sets/lock-large`. Versions and strengths are chosen
+   here (`--choose` stops here). The strength is the largest one that passes.
+2. The other half of the cafe clips and, with the lock on, `sets/lock-fresh`, whose people are in no other set, for the one candidate and strength that was chosen.
+   This has the last word (`--public` stops here).
 3. The person's own test-only takes, once for a candidate; `own-scored.jsonl` keeps every time. They never choose anything.
 
 The verdict is "good enough" or "good enough with Voice Lock off". The second one means that only the rules with the lock on fail: the app would
@@ -212,9 +220,9 @@ have to open the original model file while the lock is on. `verdict.json` keeps 
 | rule | limit |
 |---|---|
 | the engine writes what the training wrote, always at strength 1 | at most 0.5 words of 100 more apart than for 5.1 itself |
-| public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (166, then 1,600) | at most 0.3 more wrong words of 100, each |
-| the owner's clips left empty with Voice Lock (1,600) | at most 0.5 of 100 clips more |
-| strangers with Voice Lock (320) | at most 0.5 more words a minute |
+| public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (1,600, then up to 1,600 others) | at most 0.3 more wrong words of 100, each |
+| the owner's clips left empty with Voice Lock (the same clips) | at most 0.5 of 100 clips more |
+| strangers with Voice Lock (400, then 400 others) | at most 0.5 more words a minute |
 | no runaway, with the lock on and off, the three trainings one by one | not one clip with far more words than were said |
 | own takes | at least 8% fewer wrong words, the 95% interval over sittings clear of zero |
 | neither language worse on the own takes | at most 0.3 more wrong words of 100, each |
@@ -223,7 +231,11 @@ have to open the original model file while the lock is on. `verdict.json` keeps 
 The limit for the owner's empty clips was set on 23 December 2026 after the version above had been read. That version, 33 against 23, is 0.6 of 100 and would fail
 it: it did not pass this rule, the rule did not exist yet.
 
-The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...); the others are told beside it. `config.json` needs
+The small set `sets/lock` (640 clips) that both halves used until then is no longer read: 154 clips cannot show how often the owner is silenced.
+
+The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...); the others are told beside it. Since
+GigaAM teaches Russian, Whisper's 42 texts are the judge there, before Apple's dictation, which on public clips gets 18.2 of 100 words wrong where GigaAM gets 5.9.
+Whisper's model is not on this Mac, so `judges` in `config.json` names nobody for Russian, and the night lets nobody hear new Russian test-only takes. `config.json` needs
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to
 put before the command (a queue for heavy work). The file `<engine>.commit` beside the tool names what it was built from. With `"public only": true` nobody's own takes are read.
 
