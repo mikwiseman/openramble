@@ -677,6 +677,17 @@ public final class AppState: ObservableObject {
     /// Whether this Mac can switch to a Hebrew keyboard: the thing that turns
     /// the Hebrew model on.
     @Published public private(set) var hasHebrewKeyboard = false
+    /// The version of the speech model that learned from this person's own
+    /// dictations, on the few Macs that have one. See `PersonalModel`.
+    @Published public private(set) var personalModel: PersonalModel = .none
+    /// Whether Ramble recognizes with that version. Off is the standard model.
+    @Published public var usesPersonalModel: Bool {
+        didSet {
+            guard oldValue != usesPersonalModel else { return }
+            defaults.set(usesPersonalModel, forKey: Keys.usesPersonalModel)
+            Task { await refreshModelState() }
+        }
+    }
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -1595,6 +1606,7 @@ public final class AppState: ObservableObject {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
+        static let usesPersonalModel = "usesPersonalModel"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1708,6 +1720,10 @@ public final class AppState: ObservableObject {
     /// The engine refused Hebrew files that passed verification. Kept until
     /// the person repairs or removes them, as `engineLoadFailure` is.
     private var hebrewLoadFailure: String?
+    private var personalModelFolder: PersonalModelFolder?
+    /// The personal version the engine refused. A newer one lies in another
+    /// folder and is tried again.
+    private var refusedPersonalModel: URL?
     private let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
@@ -2006,6 +2022,8 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
+        usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
+            ?? SettingsDefaults.usesPersonalModel
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2155,6 +2173,7 @@ public final class AppState: ObservableObject {
             let store = ModelStore(manifest: manifest, layout: layout, downloader: modelDownloader)
             self.store = store
             primaryEngineDirectory = layout.engineDirectory
+            personalModelFolder = PersonalModelFolder(models: try paths.models(), standard: manifest)
             if let equivalentManifest = try ModelManifest.bundledEquivalentCurrent() {
                 let equivalentLayout = try ModelInstallLayout(manifest: equivalentManifest, root: try paths.models())
                 equivalentCurrentStore = ModelStore(
@@ -2749,14 +2768,22 @@ public final class AppState: ObservableObject {
         engineDirectory: @escaping @Sendable () -> URL
     ) -> (@Sendable () async throws -> Void)? {
         guard let transcriber else { return nil }
-        return {
+        return { [weak self] in
             // The controller owns only the foreground wait. Model loading and
             // Core ML specialization belong to the persistent worker and must
             // survive a short utterance exhausting that wait; otherwise the
             // deadline kills a healthy almost-ready generation and guarantees
             // another cold start on the next dictation.
-            try await awaitOwnedEnginePreparation {
-                try await transcriber.prepare(modelDirectory: engineDirectory())
+            try await awaitOwnedEnginePreparation { [weak self] in
+                let folder = engineDirectory()
+                do {
+                    try await transcriber.prepare(modelDirectory: folder)
+                } catch {
+                    // The take that finds out about a broken personal version
+                    // still gets its words.
+                    guard await self?.standardModelReplaces(folder, after: error) == true else { throw error }
+                    try await transcriber.prepare(modelDirectory: engineDirectory())
+                }
             }
         }
     }
@@ -5251,6 +5278,10 @@ public final class AppState: ObservableObject {
                 case .hebrew: return self.hebrewModelState.isReady ? self.hebrewEngineDirectory : nil
                 }
             },
+            standIn: { [weak self] folder in
+                guard let self, self.personalModelFolder?.holds(folder) == true else { return nil }
+                return self.primaryEngineDirectory
+            },
             // Fillers go and the dictionary applies, as in a recording.
             makePipeline: { [weak self] in
                 self?.makePipeline(spokenCorrections: false) ?? TextPipeline(replacements: [])
@@ -6496,6 +6527,7 @@ public final class AppState: ObservableObject {
     public func refreshModelState() async {
         guard let store else { return }
         await refreshHebrewModel()
+        if usesPersonalModel { await refreshPersonalModel() }
         await refreshDiarizationModel()
         // While the installation is in progress, inspection of the disk would reset the state to "model not
         // installed”: there is no ready flag yet. Progress would disappear from the screen
@@ -6536,6 +6568,9 @@ public final class AppState: ObservableObject {
         // An imported file may have been waiting for exactly this model.
         importer?.modelsChanged()
         evaluateVoiceUpgradeOffer()
+        // The first look at a new version reads all of it. While the switch is
+        // off nothing waits for that but its own row in Settings.
+        if !usesPersonalModel { await refreshPersonalModel() }
     }
 
     /// A look at the disk finds no model after a failed download, which is no
@@ -6553,11 +6588,14 @@ public final class AppState: ObservableObject {
     /// `upgradeState` while the previous one still serves.
     private func applyLineup(current: ModelState, previous: ModelState) async -> ModelState {
         let lineup = ModelLineup(current: current, previous: previous)
-        let lineupFolder = lineup.recognizer == .previous ? previousEngineDirectory : currentEngineDirectory
+        let lineupFolder = lineup.recognizer == .previous
+            ? previousEngineDirectory
+            : personalEngineDirectory ?? currentEngineDirectory
         mainEngineDirectory = lineup.recognizer == .none ? nil : lineupFolder
         // Hebrew is an addition to a working model, never a replacement for a
         // missing one: without the main model the app is not set up at all.
         let folder = lineup.recognizer != .none && hebrewRule.recognizes ? hebrewEngineDirectory : lineupFolder
+        modelSwitchPending = false
         if let folder, let activeModel, activeModel.current != folder {
             // Never under a dictation or a recording: the switch waits for
             // idle, and the model that was serving keeps serving until then.
@@ -6572,7 +6610,6 @@ public final class AppState: ObservableObject {
                 return servingPrevious ? previous : current
             }
             activeModel.set(folder)
-            modelSwitchPending = false
             // The engine still holds the other model; unload it before
             // publishing readiness so the next preparation never races unload.
             isEngineReady = false
@@ -6865,8 +6902,9 @@ public final class AppState: ObservableObject {
                     evaluateVoiceUpgradeOffer()
                 }
             } else {
-                if finalMain.isReady, let primaryEngineDirectory, let activeModel, activeModel.current != primaryEngineDirectory {
-                    activeModel.set(primaryEngineDirectory)
+                if finalMain.isReady, let folder = personalEngineDirectory ?? primaryEngineDirectory {
+                    mainEngineDirectory = folder
+                    if let activeModel, activeModel.current != folder { activeModel.set(folder) }
                 }
                 modelState = finalMain
                 activeModelName = finalMain.isReady ? currentModelName : ""
@@ -6910,6 +6948,8 @@ public final class AppState: ObservableObject {
             await speakerDiarizer.unload()
         }
         publishRemainingDownload(main: mainLatest, speaker: finalSpeaker)
+        // "Your voice" may have been switched while this download ran.
+        await refreshModelState()
     }
 
     public func cancelModelInstall() {
@@ -7009,6 +7049,43 @@ public final class AppState: ObservableObject {
             isHebrewStoreBusy = false
             await refreshModelState()
         }
+    }
+
+    // MARK: - Personal model
+
+    /// Look for the version that learned from this person's dictations.
+    private func refreshPersonalModel() async {
+        guard let personalModelFolder else { return }
+        let found = await personalModelFolder.look()
+        if found.directory != refusedPersonalModel { refusedPersonalModel = nil }
+        personalModel = refusedPersonalModel == nil ? found : .damaged
+    }
+
+    /// The folder of the personal version while it stands in for the standard
+    /// model. It is a version of the model this app ships and never replaces a
+    /// missing or an older one.
+    private var personalEngineDirectory: URL? {
+        guard usesPersonalModel, currentEngineDirectory == primaryEngineDirectory else { return nil }
+        return personalModel.directory
+    }
+
+    /// The engine could not open `folder`. When that was the personal version,
+    /// the standard model takes its place, the row in Settings says why, and
+    /// the answer is yes.
+    ///
+    /// Unlike the switch in Settings this doesn't wait for a take or a
+    /// recording to end: nothing is loaded, so no model changes under it, and
+    /// the same folder once more would leave it without words.
+    private func standardModelReplaces(_ folder: URL, after error: any Error) -> Bool {
+        guard verifiedModelRejection(from: error) != nil, let primaryEngineDirectory,
+              personalModelFolder?.holds(folder) == true
+        else { return false }
+        refusedPersonalModel = folder
+        personalModel = .damaged
+        if activeModel?.current == folder { activeModel?.set(primaryEngineDirectory) }
+        // There may be a newer version already.
+        Task { await refreshModelState() }
+        return true
     }
 
     // MARK: - Speaker Diarization & Local Voiceprints
@@ -7792,7 +7869,14 @@ public final class AppState: ObservableObject {
             let clock = ContinuousClock()
             let preparationStart = clock.now
             guard let activeModel else { return .skipped }
-            try await transcriber.prepare(modelDirectory: activeModel.current)
+            let folder = activeModel.current
+            do {
+                try await transcriber.prepare(modelDirectory: folder)
+            } catch {
+                guard standardModelReplaces(folder, after: error) else { throw error }
+                diagnostics.record(.engineFailed, errorCode: (error as NSError).code)
+                return .retryable(error.localizedDescription)
+            }
             try Task.checkCancellation()
             engineLog.info(
                 "engine prepared in \(preparationStart.duration(to: clock.now).appSeconds, format: .fixed(precision: 2))s"

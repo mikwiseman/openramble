@@ -1168,6 +1168,7 @@ actor ScriptedImportRecognizer: DictationRecognizing {
     private var loaded: URL?
     private var failsEveryDecode = false
     private var failsToLoad = false
+    private var refused: String?
     private var held: CheckedContinuation<Void, Never>?
     private var holdsNextDecode = false
     private var heldDecode: Int?
@@ -1184,6 +1185,8 @@ actor ScriptedImportRecognizer: DictationRecognizing {
 
     func failEveryDecode() { failsEveryDecode = true }
     func failToLoad() { failsToLoad = true }
+    /// Refuse the folders with this in their path, and open every other one.
+    func refuse(_ part: String) { refused = part }
     func holdNextDecode() { holdsNextDecode = true }
     /// Hold the decode with this number, counting from one.
     func holdDecode(_ number: Int) { heldDecode = number }
@@ -1196,6 +1199,7 @@ actor ScriptedImportRecognizer: DictationRecognizing {
     }
 
     func prepare(modelDirectory: URL) async throws {
+        if let refused, modelDirectory.path.contains(refused) { throw ASREngineError.modelsUnavailable("scripted") }
         if failsToLoad { throw ASREngineError.modelsUnavailable("scripted") }
         prepared.append(modelDirectory)
         loaded = modelDirectory
