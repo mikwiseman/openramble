@@ -417,6 +417,41 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertNil(rig.store.take(old.id))
     }
 
+    // MARK: - Teaching the voice
+
+    /// The page that teaches the voice is worked out anew when something on it
+    /// changed, not with every buffer of sound.
+    func testTeachingChangesOnlyWhenThePageDoes() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let recorder = SteppedRecorder()
+        let app = Dictation(
+            store: rig.store, writer: Writer(transcriber: LocalTranscriber(engine: rig.engine)), recorder: recorder,
+            liveActivity: nil, defaults: rig.defaults, keyboardContainer: rig.group,
+            spotlight: rig.spotlight.shelf, oldVault: rig.oldVault, autoCopy: { _ in }
+        )
+        app.startVoiceLockTeaching()
+        try await until { recorder.asked == 1 }
+        let changes = Tally()
+        for step in 1...20 {
+            withObservationTracking { _ = app.voiceLockTeachingState } onChange: { changes.add() }
+            recorder.level = Float(step) * 2 - 60
+            recorder.hear(quiet(seconds: 0.1))
+            try await until { recorder.asked == step + 1 }
+        }
+        XCTAssertEqual(changes.count, 0, "it got louder, and nothing else happened")
+        guard case let .listening(enrolled, _, _, prompt, feedback) = app.voiceLockTeachingState else {
+            return XCTFail("still listening, not \(app.voiceLockTeachingState)")
+        }
+        XCTAssertEqual(enrolled, 0)
+        XCTAssertEqual(prompt, 0)
+        XCTAssertNil(feedback)
+
+        app.stopVoiceLockTeaching()
+        XCTAssertEqual(app.voiceLockTeachingState, .idle)
+        recorder.hear([])
+    }
+
     // MARK: - Export
 
     /// Years of dictations are put together off the main thread. A second tap
@@ -622,4 +657,39 @@ private struct Delivery: ModelDownloading {
         try bytes.write(to: file)
         return file
     }
+}
+
+/// Counts from wherever it is told.
+private final class Tally: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    var count: Int { lock.withLock { value } }
+    func add() { lock.withLock { value += 1 } }
+}
+
+/// A microphone that hands over one buffer at a time, as loud as it is told,
+/// and counts how often it was asked how loud it is.
+@MainActor
+private final class SteppedRecorder: VoiceRecording {
+    var onInterruption: (() -> Void)?
+    let isAllowed = true
+    let activeInputDeviceUID: String? = "iPhoneBuiltInMic"
+    let isPaused = false
+    var preferBuiltInMicOverAirPods = false
+    var duckBackgroundAudio = true
+    var level: Float = -60
+    private(set) var asked = 0
+    private var continuation: AsyncStream<[Float]>.Continuation?
+
+    func start(to url: URL) async throws -> AsyncStream<[Float]> {
+        let (stream, continuation) = AsyncStream<[Float]>.makeStream()
+        self.continuation = continuation
+        return stream
+    }
+
+    func hear(_ samples: [Float]) { continuation?.yield(samples) }
+    func setPaused(_ paused: Bool) {}
+    func stop() -> TimeInterval { continuation?.finish(); return 0 }
+    func discard() { continuation?.finish() }
+    func decibels() -> Float { asked += 1; return level }
 }
