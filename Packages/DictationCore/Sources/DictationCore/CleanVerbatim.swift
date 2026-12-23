@@ -403,6 +403,9 @@ enum CleanVerbatim {
         ["like"], ["kinda"], ["sorta"], ["so"], ["okay"], ["ok"], ["well"], ["oh"], ["ну"], ["типа"], ["короче"],
     ]
 
+    /// The same, for a word that is asked about: nearly none opens a hedge.
+    static let hedgesByFirstWord = Dictionary(grouping: hedges) { $0[0] }
+
     /// Hedges that go when they open a sentence and a comma closes them:
     /// "So, I need you to", "Короче, сервер упал".
     static let openingHedges: Set<String> = [
@@ -704,8 +707,12 @@ extension CleanVerbatim {
 
         /// An acronym: two or more letters, all capitals (per scalar, as Rust).
         var isShouting: Bool {
-            let letters = text.unicodeScalars.filter(\.properties.isAlphabetic)
-            return letters.count >= 2 && letters.allSatisfy(\.properties.isUppercase)
+            var letters = 0
+            for letter in text.unicodeScalars where letter.properties.isAlphabetic {
+                guard letter.properties.isUppercase else { return false }
+                letters += 1
+            }
+            return letters >= 2
         }
 
         /// A title with the comma a hesitation left after it: "Mr.,".
@@ -715,8 +722,9 @@ extension CleanVerbatim {
         }
 
         /// The text without closing quotes and brackets.
-        private var unquoted: String {
-            String(text.reversed().drop(while: { CleanVerbatim.closers.contains($0) }).reversed())
+        private var unquoted: Substring {
+            let last = text.lastIndex { !CleanVerbatim.closers.contains($0) }
+            return text[..<(last.map(text.index(after:)) ?? text.startIndex)]
         }
 
         /// A full stop, question mark, exclamation or ellipsis closes this
@@ -1562,7 +1570,7 @@ extension CleanVerbatim {
             let words = { (token: Token) in
                 !token.isProtected && !protectedWords.contains(token.word) && (!token.isShouting || token.word == "ok")
             }
-            for hedge in CleanVerbatim.hedges {
+            for hedge in CleanVerbatim.hedgesByFirstWord[items[index].word] ?? [] {
                 let last = index + hedge.count - 1
                 guard last < items.count else { continue }
                 let tokens = items[index...last]
