@@ -16,16 +16,16 @@ there are no words from texts and no numbers of recordings.
 | | English, E1 to E5 | Russian, R1 to R5 |
 |---|---|---|
 | From | [ICSI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/icsi/), CC BY 4.0: people in meetings, each with a headset | [YODAS2](https://huggingface.co/datasets/espnet/yodas2), CC BY 3.0: talks people put on the net with their own captions |
-| Who | the five who speak most; two of them learned English later in life | people alone in at least two long talks with written captions that have marks |
+| Who | the five who speak most; two of them learned English later in life | people alone in two or more talks of 15 minutes and more, 66 minutes together, with captions that have marks; the five with the most minutes. A sixth waits in case one of them falls out |
 | The text that judges | written by people for the corpus | the captions, with the check below |
-| Heard in training? | Never by our models. The base model's makers do not list it | Such talks are in the public lists of the base model and of ours, about 2% of a talk. Stretches in our lists are left out of the test |
+| Heard in training? | Never by our models. The base model's makers do not list it | No talk of these people is in our lists. The base model's public list has up to half a minute of a held-back talk |
 
-**Lessons and test.** Whole recordings are held back: the newest ones, 20 minutes a person. The lessons come from the recordings before them, 46
-minutes at most, in pieces of at most 20 seconds. The teachers of `daily-teach` write the lessons, GigaAM-v4 for Russian and Cohere for English. No
+**Lessons and test.** Whole recordings are held back, 20 minutes a person: of the meetings the newest ones, of the talks, which have no dates, those
+the base model's list has least of. The lessons come from the other recordings, 46 minutes at most, in pieces of at most 20 seconds. The teachers of `daily-teach` write the lessons, GigaAM-v4 for Russian and Cohere for English. No
 text by people is used for teaching. In the meetings only stretches count in which nobody else speaks.
 
 **Captions that do not fit.** A held-back Russian piece goes when the caption differs in more than half of its words from both what 5.1 and what the
-teacher wrote. A person goes when, after that, 5.1 is wrong in more than 30 of 100 words, because then the captions are not what was said. Both are
+teacher wrote. A person goes, and the sixth comes in, when after that 5.1 is wrong in more than 30 of 100 words, because then the captions are not what was said. Both are
 decided with 5.1 as it is, before a taught version is looked at.
 
 **Counting.** Wrong, missing and extra words against the text people wrote, as in `daily-teach`. Um and uh, marks, capitals and broken-off words do not
