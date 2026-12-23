@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -42,17 +42,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,6 +76,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -79,22 +84,24 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.MomentFlag
 import com.waiwai.openramble.model.OrdinaryWords
+import com.waiwai.openramble.model.Reading
 import com.waiwai.openramble.model.ShapeRecipe
-import com.waiwai.openramble.model.ShownWord
+import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TapWordFixer
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.TimedWord
-import com.waiwai.openramble.model.WordTimeline
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
+import com.waiwai.openramble.system.PlaybackState
 import com.waiwai.openramble.ui.components.BauspielSwitch
 import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.LONG_TEXT
 import com.waiwai.openramble.ui.components.Menu
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PageBar
@@ -105,12 +112,14 @@ import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.components.floatingGlass
 import com.waiwai.openramble.ui.components.labelResource
+import com.waiwai.openramble.ui.components.rememberWork
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * One take on its own page: words sized to their length, word-synced audio
@@ -131,7 +140,10 @@ fun TakeScreen(
     val take = takes.firstOrNull { it.id == takeId }
 
     val player = remember { AudioPlayer(context.applicationContext, scope) }
-    val playback by player.state.collectAsState()
+    // Only what shows the place in the sound reads it: it changes many times a second.
+    val playback = player.state.collectAsState()
+    val isPlaying by remember { derivedStateOf { playback.value.isPlaying } }
+    val hasBegun by remember { derivedStateOf { playback.value.isPlaying || playback.value.positionSec > 0.0 } }
 
     DisposableEffect(Unit) {
         onDispose { player.stop() }
@@ -168,7 +180,10 @@ fun TakeScreen(
     }
 
     var editing by rememberSaveable(take.id) { mutableStateOf(false) }
-    var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
+    // What is not being edited is the take's own text, which can be too long for what Android keeps for a page.
+    var draftText by rememberSaveable(take.id, stateSaver = Saver<String, String>({ it.takeIf { editing } }, { it })) {
+        mutableStateOf(take.text)
+    }
     var moreOpen by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     var selectedRecipeKey by rememberSaveable(take.id) { mutableStateOf(ShapeRecipe.ORIGINAL.key) }
@@ -179,11 +194,14 @@ fun TakeScreen(
     var barsHeight by remember { mutableStateOf(0) }
 
     val selectedRecipe = ShapeRecipe.fromKey(selectedRecipeKey)
-    val shapedText = remember(take.text, take.rawVerbatimText, selectedRecipe) {
-        if (selectedRecipe == ShapeRecipe.ORIGINAL) take.text else selectedRecipe.of(take.cleanVerbatimText())
+    val isShort = take.text.length <= LONG_TEXT
+    val shapedText = if (selectedRecipe == ShapeRecipe.ORIGINAL) take.text else {
+        rememberWork(isShort, take.text, take.rawVerbatimText, selectedRecipe) { selectedRecipe.of(take.cleanVerbatimText()) }.orEmpty()
     }
-    val shownWords = remember(take.text) { ShownWord.of(take.text) }
-    val timeline = remember(take.text, take.words) { WordTimeline.of(shownWords.map { it.text }, take.words) }
+    val reading = rememberWork(isShort, take.text, take.words) { Reading(take) }
+    val shownWords = reading?.words.orEmpty()
+    val timeline = reading?.timeline
+    val heard = remember(timeline) { derivedStateOf { timeline?.at(playback.value.positionSec) } }
 
     LaunchedEffect(take.text, editing) {
         if (!editing) draftText = take.text
@@ -377,18 +395,14 @@ fun TakeScreen(
                     )
                 }
                 take.state == TakeState.WRITTEN -> {
-                    val heardSoFar = listening && selectedWordIndex == null &&
-                        (playback.isPlaying || playback.positionSec > 0.0)
-                    val spoken = timeline?.takeIf { heardSoFar }?.spokenBy(playback.positionSec)
+                    val follows = listening && selectedWordIndex == null && hasBegun
                     val tappable = timeline != null && audioFile != null
                     ReadText(
                         text = take.text,
                         words = shownWords,
                         style = wordRole.contentStyle(),
-                        spoken = spoken,
-                        marked = selectedWordIndex
-                            ?: spoken?.minus(1)?.takeIf { it >= 0 && playback.positionSec <= timeline.ends[it] + 0.15 },
-                        shown = selectedWordIndex,
+                        heard = { if (follows) heard.value else null },
+                        selected = selectedWordIndex,
                         room = with(LocalDensity.current) { barsHeight.toDp() },
                         onTap = if (!tappable) null else { index ->
                             wordAt(index)?.let { word ->
@@ -521,38 +535,10 @@ fun TakeScreen(
 
                 if (activeWord != null) return@Column
 
-                if (audioFile != null && (playback.isPlaying || playback.positionSec > 0.0 || take.flags.isNotEmpty())) {
-                    val total = (if (playback.durationSec > 0.0) playback.durationSec else take.durationSec)
-                        .coerceAtLeast(0.1)
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .padding(horizontal = PAGE_EDGE - 12.dp)
-                                .widthIn(max = 520.dp)
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-                                .background(palette.soft)
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                        ) {
-                            BauspielScrubber(
-                                fraction = (playback.positionSec / total).toFloat().coerceIn(0f, 1f),
-                                flagFractions = take.flags.map { ((it.offsetMs / 1000.0) / total).toFloat().coerceIn(0f, 1f) },
-                                position = playback.positionSec,
-                                total = total,
-                                onSeek = { frac ->
-                                    listening = true
-                                    player.seekTo(audioFile, frac * total)
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = TimeFormatting.duration(playback.positionSec),
-                                style = Bauspiel.Typography.meta.textStyle(),
-                                color = palette.grey,
-                            )
-                        }
+                if (audioFile != null && (hasBegun || take.flags.isNotEmpty())) {
+                    Playhead(playback, take) { seconds ->
+                        listening = true
+                        player.seekTo(audioFile, seconds)
                     }
                 }
 
@@ -577,10 +563,10 @@ fun TakeScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(
-                                        if (playback.isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
+                                        if (isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
                                     ),
                                     contentDescription = stringResource(
-                                        if (playback.isPlaying) R.string.action_pause else R.string.action_play,
+                                        if (isPlaying) R.string.action_pause else R.string.action_play,
                                     ),
                                     tint = palette.ink,
                                     modifier = Modifier.size(Bauspiel.Size.icon),
@@ -818,12 +804,48 @@ private fun ShapeMenu(selected: ShapeRecipe, onSelect: (ShapeRecipe) -> Unit) {
     }
 }
 
+/** Where the sound is. The rest of the page does not move with it. */
+@Composable
+private fun Playhead(playback: State<PlaybackState>, take: Take, onSeek: (Double) -> Unit) {
+    val palette = BauspielPaletteCurrent
+    val total by remember(take.durationSec) {
+        derivedStateOf { playback.value.durationSec.let { if (it > 0.0) it else take.durationSec }.coerceAtLeast(0.1) }
+    }
+    val time by remember { derivedStateOf { TimeFormatting.shownSeconds(playback.value.positionSec) } }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .padding(horizontal = PAGE_EDGE - 12.dp)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Bauspiel.Radius.pane))
+                .background(palette.soft)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            BauspielScrubber(
+                position = { playback.value.positionSec },
+                total = total,
+                flagFractions = take.flags.map { ((it.offsetMs / 1000.0) / total).toFloat().coerceIn(0f, 1f) },
+                onSeek = { onSeek(it * total) },
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = TimeFormatting.duration(time),
+                style = Bauspiel.Typography.meta.textStyle(),
+                color = palette.grey,
+            )
+        }
+    }
+}
+
 @Composable
 private fun BauspielScrubber(
-    fraction: Float,
-    position: Double,
+    /** Read where the line is drawn, so that a step of the sound composes nothing. */
+    position: () -> Double,
     total: Double,
-    flagFractions: List<Float> = emptyList(),
+    flagFractions: List<Float>,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -831,9 +853,12 @@ private fun BauspielScrubber(
     val density = LocalDensity.current
     val name = stringResource(R.string.action_play)
     var widthPx by remember { mutableStateOf(1f) }
-    val clamped = fraction.coerceIn(0f, 1f)
+    val fraction = { (position() / total).toFloat().coerceIn(0f, 1f) }
     val thumbSize = 14.dp
     val thumbPx = with(density) { thumbSize.toPx() }
+    // A screen reader is told the seconds.
+    val said by remember { derivedStateOf { TimeFormatting.duration(position()) } }
+    val second by remember { derivedStateOf { position().toInt() } }
 
     Box(
         contentAlignment = Alignment.CenterStart,
@@ -842,8 +867,8 @@ private fun BauspielScrubber(
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             .semantics {
                 contentDescription = name
-                stateDescription = TimeFormatting.duration(position)
-                progressBarRangeInfo = ProgressBarRangeInfo(position.toInt().toFloat(), 0f..total.toFloat())
+                stateDescription = said
+                progressBarRangeInfo = ProgressBarRangeInfo(second.toFloat(), 0f..total.toFloat())
                 setProgress { onSeek((it / total.toFloat()).coerceIn(0f, 1f)); true }
             }
             .pointerInput(onSeek) {
@@ -863,29 +888,23 @@ private fun BauspielScrubber(
                 .fillMaxWidth()
                 .height(4.dp)
                 .clip(RoundedCornerShape(Bauspiel.Radius.small))
-                .background(palette.soft3),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(clamped)
-                    .fillMaxHeight()
-                    .background(palette.ink),
-            )
-        }
+                .background(palette.soft3)
+                .drawBehind { drawRect(palette.ink, size = size.copy(width = (size.width * fraction()).roundToInt().toFloat())) },
+        )
         // The flagged moments, where they were.
         flagFractions.forEach { flagFrac ->
             val markerX = with(density) { ((widthPx - 6f).coerceAtLeast(0f) * flagFrac.coerceIn(0f, 1f)).toDp() }
+            val isPassed by remember(flagFrac, total) { derivedStateOf { flagFrac <= fraction() } }
             Box(
                 modifier = Modifier
                     .padding(start = markerX)
                     .size(width = 4.dp, height = 16.dp)
-                    .background(if (flagFrac <= clamped) palette.ink else palette.grey, CircleShape),
+                    .background(if (isPassed) palette.ink else palette.grey, CircleShape),
             )
         }
-        val travelDp = with(density) { ((widthPx - thumbPx).coerceAtLeast(0f) * clamped).toDp() }
         Box(
             modifier = Modifier
-                .padding(start = travelDp)
+                .offset { IntOffset(((widthPx - thumbPx).coerceAtLeast(0f) * fraction()).roundToInt(), 0) }
                 .size(thumbSize)
                 .clip(RoundedCornerShape(Bauspiel.Radius.block))
                 .background(palette.ink),

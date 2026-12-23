@@ -65,7 +65,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -77,7 +80,9 @@ import com.waiwai.openramble.model.ReedField
 import com.waiwai.openramble.model.SettingsState
 import com.waiwai.openramble.model.StageContent
 import com.waiwai.openramble.model.Take
+import com.waiwai.openramble.model.TextFlow
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.ui.components.AnyText
 import com.waiwai.openramble.ui.components.CircleActionButton
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.FittingText
@@ -490,12 +495,38 @@ private fun StageLine(@StringRes text: Int) = WholeWords(
     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
 )
 
-/** The words as they are heard. The newest stay in sight, and older ones leave at the top. */
+/** Lines. No screen shows as many above the reeds. */
+private const val LIVE_LINES = 60
+
+/**
+ * The words as they are heard. The newest stay in sight, and older ones leave at the top. Those that left it long
+ * ago are not laid out again with every phrase: they end where a line did, so the others stand as they stood.
+ */
 @Composable
-private fun LiveWords(words: String) = Text(
+private fun LiveWords(words: String) {
+    var left by remember { mutableStateOf("") }
+    val isCut = left.isNotEmpty() && words.startsWith(left)
+    LiveLines(
+        words = if (isCut) words.substring(left.length) else words,
+        // The first letter of all of them says which way they run.
+        style = Bauspiel.Typography.words.contentStyle().let {
+            if (!isCut) it else it.copy(textDirection = if (TextFlow.isRightToLeft(words)) TextDirection.Rtl else TextDirection.Ltr)
+        },
+        onTextLayout = { lines ->
+            if (lines.lineCount > LIVE_LINES * 2) {
+                val gone = lines.getLineStart(lines.lineCount - LIVE_LINES)
+                left = words.take((if (isCut) left.length else 0) + gone)
+            }
+        },
+    )
+}
+
+@Composable
+private fun LiveLines(words: String, style: TextStyle, onTextLayout: (TextLayoutResult) -> Unit) = Text(
     text = words,
-    style = Bauspiel.Typography.words.contentStyle(),
+    style = style,
     color = BauspielPaletteCurrent.ink,
+    onTextLayout = onTextLayout,
     modifier = Modifier
         .fillMaxSize()
         .padding(bottom = 12.dp)
@@ -553,7 +584,7 @@ private fun StageResult(
                 )
             }
         } else {
-            Text(
+            AnyText(
                 text = result.text,
                 style = Bauspiel.Typography.words.contentStyle(),
                 color = palette.ink,
