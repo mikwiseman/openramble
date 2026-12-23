@@ -278,6 +278,10 @@ void ore_drop_stray_letters(struct ore_session * s);
 // its time. `opens_text`: what stands before these words ended a sentence.
 void ore_restore_marks(struct ore_session * s, int opens_text);
 
+// Whether the few words in dec->raw survive a look in which silence weighs
+// `doubt` more. Leaves them as they are. -1 when out of memory or aborted.
+int ore_words_hold(struct ore_session * s, float doubt);
+
 // Retry only a speech-filled hole in the cached projection, between
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
 int ore_decode_gap(struct ore_session * s, int begin, int end);

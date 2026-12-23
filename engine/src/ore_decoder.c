@@ -2342,6 +2342,26 @@ int ore_decode_gap(struct ore_session * s, int begin, int end) {
     return !(d->boost && n_overrides > 0) || verify_boosted_decode(s, proj, end - begin, spans, n_spans, PASS_RESCUE, 0.0f);
 }
 
+// Whether the few words just written survive one more look in which silence
+// weighs `doubt` more until a word begins. Speech wins that look easily. Leaves
+// the words as they are. -1 when out of memory or aborted.
+int ore_words_hold(struct ore_session * s, float doubt) {
+    enum { FEW = 24 };
+    ore_dec *     d = &s->dec;
+    const int     n = d->n_raw;
+    ore_raw_token kept[FEW];
+    if (n <= 0 || n > FEW || !d->last_proj) return 1;
+    memcpy(kept, d->raw, sizeof(ore_raw_token) * (size_t) n);
+    boost_span spans[64];
+    int        n_overrides = 0, n_spans = 0;
+    const int  ok = decode_greedy(s, d->last_proj, d->last_T, d->boost, 0, -doubt, &n_overrides, spans, 64, &n_spans);
+    int        held = 0;
+    for (int i = 0; i < d->n_raw && !held; ++i) held = !ore_piece_is_special(s->m, d->raw[i].id);
+    memcpy(d->raw, kept, sizeof(ore_raw_token) * (size_t) n);
+    d->n_raw = n;
+    return ok ? held : -1;
+}
+
 // Runs the session's active decoder (greedy or beam) with optional boost/onset params.
 static int decode_active(struct ore_session * s, const float * proj, int T, const struct ore_trie * bo,
                          decode_pass pass, float first_blank_bias, int * out_overrides,

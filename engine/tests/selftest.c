@@ -722,6 +722,20 @@ static void test_short_clip_rescan(void) {
         CHECK(ore_gap_retry_allowed(&s), "gap: one guess should look again");
         s.beam_width = saved_width;
         s.has_owner  = saved_owner;
+
+        // Doubt weighs until a word begins, and never changes the words.
+        for (int t = 0; t < 96; ++t) set_frame_logits(window, t, JH, 1.0f, 1.0f, 10.0f, 4);
+        set_frame_logits(window, 8, JH, 11.0f, 1.0f, 10.0f, 4);   // a word 1 nat above silence
+        set_frame_logits(window, 12, JH, 1.0f, 10.5f, 10.0f, 4);  // one 0.5 above, after it
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "doubt: expected two words");
+        CHECK(ore_words_hold(&s, 0.9f) == 1, "doubt: words that win by more hold");
+        CHECK(ore_words_hold(&s, 1.1f) == 0, "doubt: words that win by less fall silent");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[0].step == 8 && s.dec.raw[1].id == 1 &&
+                  s.dec.raw[1].step == 12,
+              "doubt: the look must leave the words as they were");
+        for (int t = 0; t < 96; ++t) set_frame_logits(window, t, JH, 10.2f, 1.0f, 10.0f, 1);
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 96 && ore_words_hold(&s, 5.0f) == 1,
+              "doubt: more than a few words are not asked");
         s.dec.ext_enc_proj = proj;
         memset(&m.vocab, 0, sizeof m.vocab);
     }

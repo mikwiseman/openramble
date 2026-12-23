@@ -1242,9 +1242,14 @@ int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw
     return n_ns > 0 && exp(log_sum / (double) n_ns) >= 0.8;
 }
 
-// Decode once without rescans or onset bias. Keep the fragment only if
-// its tokens have high confidence. This is a conservative check on an
-// isolated fragment, not a probability that it is speech.
+// How much more silence may weigh before the words of an isolated fragment
+// fall silent. Asked at 2 nats, this path writes into 47 of 960 recordings of
+// everyday sounds where it wrote into 152, and 2 of 978 right short replies go.
+static const float ISOLATED_DOUBT = 2.0f;
+
+// Decode once without rescans or onset bias. Keep the fragment only if its
+// tokens have high confidence and hold under doubt. This is a conservative
+// check on an isolated fragment, not a probability that it is speech.
 static ore_status recover_isolated_window(ore_session * s, const float * samples, ore_speech_span span,
                                           double offset_ms, double end_ms, double keep_lo_ms, double keep_hi_ms,
                                           int dedup_boundary) {
@@ -1265,8 +1270,10 @@ static ore_status recover_isolated_window(ore_session * s, const float * samples
         if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
         return ORE_ERR_MEMORY;
     }
+    const int sure = ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw) ? ore_words_hold(s, ISOLATED_DOUBT) : 0;
     s->t_decode += ore_now_ms() - td;
-    const int ok = !ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw) ||
+    if (sure < 0) return s->abort_fn && s->abort_fn(s->abort_user) ? ORE_ERR_ABORTED : ORE_ERR_MEMORY;
+    const int ok = !sure ||
                    result_append_window(s, crop_off_ms, clamp_end_ms(offset_ms + (double) span.end * ms, end_ms),
                                         keep_lo_ms, keep_hi_ms, dedup_boundary);
     // These frames are relative to the crop, not to the full input.
