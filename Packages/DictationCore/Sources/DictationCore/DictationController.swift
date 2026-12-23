@@ -2097,10 +2097,19 @@ public final class DictationController {
             run = await Task.detached(priority: .userInitiated) {
                 activePipeline.run(marked, timedWords: timedWords, scoreSpan: scoreSpan)
             }.value
-        } else {
+        } else if marked.utf8.count > Self.longText {
             // The longer the take the longer this is, and meanwhile the window
             // and the capsule have to answer.
             run = await Task.detached(priority: .userInitiated) { activePipeline.run(marked) }.value
+        } else {
+            run = activePipeline.run(marked)
+        }
+        // Meanwhile the take may have been cancelled, and what waits to change
+        // the text may belong to the next one.
+        guard shouldContinue(session) else {
+            await discard(recording.url, session: session)
+            await finishWithoutInsertion(session: session)
+            return
         }
         let processed = run.output
         if processed.text.isEmpty, !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -2602,6 +2611,10 @@ public final class DictationController {
 
     /// Is the session for which the wait began still ongoing?
     private func isCurrent(_ session: DictationSessionID) -> Bool { session == currentSession }
+
+    /// Bytes of a text that is cleaned beside the main thread: about two minutes
+    /// of talk.
+    private static let longText = 2_000
 
     private func shouldContinue(_ session: DictationSessionID) -> Bool {
         guard isCurrent(session) else { return false }
