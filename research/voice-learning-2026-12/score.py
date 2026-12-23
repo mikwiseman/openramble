@@ -24,36 +24,52 @@ RUSSIAN = re.compile(r"^(нол|нул|перв|втор|трет|четыр|ч�
 SEEDS, DRAWS = (1, 2, 3), 10000
 
 
-def words(text, human=False):
+LETTERS = re.compile(r"(?<![\w'])(?:[a-z][ .-]+)+[a-z](?='s\b|(?![\w']))")          # "p. c. a", "P C A"
+COUNTS = ("letters as one word", "each letter a word", "without abbreviations")     # the first is the count, the second was, the third is a check
+
+
+def runs(text):
+    """The abbreviations of a text that are written letter by letter."""
+    found = (re.sub("[ .-]", "", m[0]) for m in LETTERS.finditer(text.lower().replace("_", " ")))
+    return {x for x in found if not set(x) <= set("ai")}
+
+
+def words(text, human=False, how=COUNTS[0], short=()):
     text = re.sub(r"(?<!\S)[\w']+-(?=[\s.,?!]|$)", " ", text) if human else text        # "wh-"
-    text = re.sub(r"\b(uh|mm)[- ]?(huh|hmm)\b", " ", text.lower())
+    text = re.sub(r"\b(uh|mm)[- ]?(huh|hmm)\b", " ", text.lower().replace("o_k", "ok").replace("_", " "))
     text = re.sub(r"(?<=\d)[.,:](?=\d)|(?<=\d)(st|nd|rd|th|s|-?(й|я|е|го|му|м|х|ти|и))\b", "", text)
-    text = re.sub(r"(?<![\w'])(?:[a-z][ .-]+)+[a-z](?![\w'])", lambda m: m[0] if set(m[0]) <= set("ai .-") else re.sub("[ .-]", "", m[0]), text)     # "p. c. a" is PCA
+    if how != COUNTS[1]:
+        text = LETTERS.sub(lambda m: m[0] if set(m[0]) <= set("ai .-") else re.sub("[ .-]", "", m[0]), text)
     out = []
     for w in rules.words(text):
+        if how == COUNTS[2] and (w in short or re.sub("'?s$", "", w) in short):
+            continue
         for x in SAME.get(w.strip("'"), w).split():
             x = "#" if x.isdigit() or x in ENGLISH or RUSSIAN.match(x) else x
-            if x not in SOUNDS and not (x == "#" and out and out[-1] == "#"):
+            if x not in SOUNDS:
                 out.append(x)
-    return out
+    out = ["#" if x in ("o", "oh") and "#" in out[max(0, k - 1):k + 2] else x for k, x in enumerate(out)]        # two oh eight
+    return [x for k, x in enumerate(out) if x != "#" or k == 0 or out[k - 1] != "#"]
 
 
-def wrong(text, human):
-    return rules.wrong(" ".join(words(text)).replace("#", "0"), " ".join(words(human, True)).replace("#", "0"))
+def wrong(text, human, how=COUNTS[0], short=()):
+    return rules.wrong(" ".join(words(text, False, how, short)).replace("#", "0"), " ".join(words(human, True, how, short)).replace("#", "0"))
 
 
 def rows(p):
     return [json.loads(x) for x in Path(p).read_text(encoding="utf-8").splitlines()]
 
 
-def count(d, who, version):
-    """[(wrong, words)] of every held-back piece, or of every talk that was cut in pieces only for reading."""
+def count(d, who, version, how=COUNTS[0]):
+    """(wrong, words) of one person. A talk that was cut in pieces only for reading is counted as one text."""
     said = {r["id"]: r["text"] for r in rows(d / "out" / f"{who}-{version}.jsonl")}
-    talks = {}
+    talks, short = {}, set()
     for r in rows(d / who / "test.jsonl"):
         t = talks.setdefault(r.get("talk", r["id"]), ([], []))
         t[0].append(said[r["id"]]), t[1].append(r["human"])
-    return [wrong(" ".join(a), " ".join(b)) for a, b in talks.values()]
+    if how == COUNTS[2]:        # abbreviations of the person's text and of every version, so that all versions lose the same words
+        short = set().union(*(runs(r["human"]) for r in rows(d / who / "test.jsonl")), *(runs(r["text"]) for f in (d / "out").glob(f"{who}-*.jsonl") for r in rows(f)))
+    return tuple(map(sum, zip(*(wrong(" ".join(a), " ".join(b), how, short) for a, b in talks.values()))))
 
 
 def change(pairs):
@@ -76,18 +92,25 @@ def verdict(pairs):
         (all_, "less than 8% fewer"), (better, "too few people better"), (worst, "somebody more than 2% worse")) if not ok)
 
 
+def show(d, people, versions, base="plain", how=COUNTS[0]):
+    plain = {w: count(d, w, base, how) for w in people if (d / "out" / f"{w}-{base}.jsonl").exists()}
+    print(f"{base}, {how}:", ", ".join(f"{w} {100 * a / n:.1f} of 100 ({a} of {n})" for w, (a, n) in plain.items()))
+    for v in versions:
+        have = [w for w in plain if (d / "out" / f"{w}-{v}.jsonl").exists()]
+        pairs = [(plain[w][0], count(d, w, v, how)[0]) for w in have]
+        low, high = spread(pairs)
+        print(f"  {v}: {change(pairs):+.1f}% [{low:+.1f}, {high:+.1f}], {sum(b < a for a, b in pairs)} of {len(pairs)} better; "
+              + ", ".join(f"{w} {change([p]):+.1f}" for w, p in zip(have, pairs)) + f"; {verdict(pairs)}")
+
+
 def main(d, *more):
     d = Path(d)
     people = sorted(p.parent.name for p in d.glob("*/test.jsonl"))
-    plain = {w: tuple(map(sum, zip(*count(d, w, "plain")))) for w in people}
-    print("5.1:", ", ".join(f"{w} {100 * a / n:.1f} of 100 ({a} of {n})" for w, (a, n) in plain.items()))
-    versions = sorted({f.stem.split("-", 1)[1] for f in (d / "out").glob("*-*.jsonl") if not f.stem.startswith("lock")} - {"plain"})
-    for v in versions:
-        have = [w for w in people if (d / "out" / f"{w}-{v}.jsonl").exists()]
-        pairs = [(plain[w][0], sum(a for a, _ in count(d, w, v))) for w in have]
-        low, high = spread(pairs)
-        print(f"{v}: {change(pairs):+.1f}% [{low:+.1f}, {high:+.1f}], {sum(b < a for a, b in pairs)} of {len(pairs)} better; "
-              + ", ".join(f"{w} {change([p]):+.1f}" for w, p in zip(have, pairs)) + (f"; {verdict(pairs)}" if len(have) == len(people) else ""))
+    versions = sorted({f.stem.split("-", 1)[1] for f in (d / "out").glob("*-*.jsonl") if not f.stem.startswith("lock")})
+    show(d, people, [v for v in versions if not v.startswith("noisy") and v != "plain"])
+    show(d, people, [v for v in versions if v.startswith("noisy") and v != "noisy-plain"], "noisy-plain")
+    for how in COUNTS[1:]:
+        show(d, people, ["all-40"], how=how)
     if "--lock" in more:
         clips = rows(more[more.index("--lock") + 1])
         for f in sorted((d / "out").glob("lock-*.jsonl")):

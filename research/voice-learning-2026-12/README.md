@@ -33,7 +33,9 @@ count, and a number counts as one thing whether it is written in digits or words
 
 **A change after the first reading.** The corpus writes PCA as `P_C_A`, and the first count made three words of it. So "PCA" cost three mistakes, and "p. c. a.", as
 5.1 likes to write it, none. That was seen when the first three people had been read (+3.8% wrong words for A, which made no sense beside their texts). Since then letters said
-one by one are one word for every version, in any case and with any dots, as the rule on capitals and marks asks. No other rule was changed after a reading.
+one by one are one word for every version, in any case and with any dots, as the rule on capitals and marks asks. The zero that people read out as "oh" inside a number belongs to
+the number since then too. No other rule was changed after a reading. Because of this change the verdict on A is given with three counts: this one, the first one, and one that
+leaves every abbreviation out of all texts. If they do not agree, A is not decided.
 
 **A.** Today's recipe on the newest 40 minutes: all 32 blocks, HOLD 3, QUIET 1, rate 0.001, three passes, three seeds and their average. It is useful for
 people if
