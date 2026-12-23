@@ -740,3 +740,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Midagi ei tuvastatud. Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
 "Nothing was recognized. The recording is in Ramble." = "Midagi ei tuvastatud. Salvestis on Ramble'is.";
 "General" = "Üldine";
+" Its sound is in your list, where you can transcribe it again." = " Selle heli on teie loendis, kus saate selle uuesti tekstistada.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Teie heli on salvestatud. Kui Ramble järgmine kord avaneb, leiate selle oma loendist.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "See dikteerimine ebaõnnestus. Teie heli on salvestatud. Kui Ramble järgmine kord avaneb, leiate selle oma loendist.";

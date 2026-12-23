@@ -740,3 +740,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Mitään ei tunnistettu. Sanelu säilyy vain, kunnes lopetat Ramblen.";
 "Nothing was recognized. The recording is in Ramble." = "Mitään ei tunnistettu. Sanelu on tallessa Ramblessa.";
 "General" = "Yleiset";
+" Its sound is in your list, where you can transcribe it again." = " Sen ääni on luettelossasi, jossa voit muuntaa sen uudelleen tekstiksi.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Äänesi on tallennettu. Kun Ramble avataan seuraavan kerran, löydät sen luettelostasi.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Sanelu epäonnistui. Äänesi on tallennettu. Kun Ramble avataan seuraavan kerran, löydät sen luettelostasi.";

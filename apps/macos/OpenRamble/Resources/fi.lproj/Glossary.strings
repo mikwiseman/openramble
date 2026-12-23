@@ -333,3 +333,6 @@
 "Deleted." = "Poistettu.";
 "Deleted %lld items." = "Poistettu: %lld.";
 "Your correction was kept." = "Korjauksesi säilyi.";
+"Not written down yet" = "Ei vielä kirjoitettu";
+"An unfinished dictation is in your list again, with its sound." = "Keskeneräinen sanelu on taas luettelossasi äänen kanssa.";
+"Unfinished dictations in your list again, with their sound: %@" = "Keskeneräisiä saneluja taas luettelossasi äänen kanssa: %@";

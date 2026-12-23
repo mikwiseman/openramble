@@ -740,3 +740,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "שום דבר לא זוהה. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "שום דבר לא זוהה. ההקלטה נמצאת ב-Ramble.";
 "General" = "כללי";
+" Its sound is in your list, where you can transcribe it again." = " השמע שלה נמצא ברשימה, ומשם אפשר לתמלל אותו שוב.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע ברשימה.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "ההכתבה נכשלה. השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע ברשימה.";

@@ -740,3 +740,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nekas netika atpazīts. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nekas netika atpazīts. Ieraksts ir lietotnē Ramble.";
 "General" = "Vispārīgi";
+" Its sound is in your list, where you can transcribe it again." = " Tā audio ir sarakstā, kur to var atšifrēt vēlreiz.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Jūsu audio ir saglabāts. Nākamreiz atverot Ramble, atradīsiet to sarakstā.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Diktēšana neizdevās. Jūsu audio ir saglabāts. Nākamreiz atverot Ramble, atradīsiet to sarakstā.";

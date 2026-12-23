@@ -740,3 +740,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Er is niets herkend. De opname wordt alleen bewaard tot je Ramble afsluit.";
 "Nothing was recognized. The recording is in Ramble." = "Er is niets herkend. De opname staat in Ramble.";
 "General" = "Algemeen";
+" Its sound is in your list, where you can transcribe it again." = " Het geluid staat in je lijst. Daar kun je het opnieuw transcriberen.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Je audio is bewaard. Als Ramble weer opent, vind je die in je lijst.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Dat dictaat is mislukt. Je audio is bewaard. Als Ramble weer opent, vind je die in je lijst.";

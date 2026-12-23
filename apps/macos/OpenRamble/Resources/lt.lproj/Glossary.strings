@@ -333,3 +333,6 @@
 "Deleted." = "Ištrinta.";
 "Deleted %lld items." = "Ištrinta: %lld.";
 "Your correction was kept." = "Jūsų pataisymas išliko.";
+"Not written down yet" = "Dar neužrašyta";
+"An unfinished dictation is in your list again, with its sound." = "Nebaigtas diktavimas vėl yra sąraše kartu su garsu.";
+"Unfinished dictations in your list again, with their sound: %@" = "Nebaigti diktavimai, kurie vėl yra sąraše kartu su garsu: %@";

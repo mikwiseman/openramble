@@ -740,3 +740,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nessuna parola riconosciuta. L'audio resta solo finché non esci da Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nessuna parola riconosciuta. L'audio è in Ramble.";
 "General" = "Generali";
+" Its sound is in your list, where you can transcribe it again." = " L'audio è nel tuo elenco, dove puoi trascriverlo di nuovo.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Il tuo audio è salvato. Alla prossima apertura di Ramble lo trovi nel tuo elenco.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "La dettatura non è riuscita. Il tuo audio è salvato. Alla prossima apertura di Ramble lo trovi nel tuo elenco.";

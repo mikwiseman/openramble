@@ -333,3 +333,6 @@
 "Deleted." = "Șters.";
 "Deleted %lld items." = "Șterse: %lld.";
 "Your correction was kept." = "Corectura dvs. a fost păstrată.";
+"Not written down yet" = "Încă netranscris";
+"An unfinished dictation is in your list again, with its sound." = "O dictare neterminată este din nou în listă, împreună cu sunetul ei.";
+"Unfinished dictations in your list again, with their sound: %@" = "Dictări neterminate, din nou în listă împreună cu sunetul lor: %@";

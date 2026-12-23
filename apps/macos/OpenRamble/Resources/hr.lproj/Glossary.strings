@@ -333,3 +333,6 @@
 "Deleted." = "Obrisano.";
 "Deleted %lld items." = "Obrisano: %lld.";
 "Your correction was kept." = "Vaš je ispravak zadržan.";
+"Not written down yet" = "Još nije zapisano";
+"An unfinished dictation is in your list again, with its sound." = "Nedovršeni diktat ponovno je na popisu, zajedno sa zvukom.";
+"Unfinished dictations in your list again, with their sound: %@" = "Nedovršeni diktati ponovno na popisu, zajedno sa zvukom: %@";

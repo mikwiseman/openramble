@@ -333,3 +333,6 @@
 "Deleted." = "Izdzēsts.";
 "Deleted %lld items." = "Izdzēsti: %lld.";
 "Your correction was kept." = "Jūsu labojums ir saglabāts.";
+"Not written down yet" = "Vēl nav pierakstīts";
+"An unfinished dictation is in your list again, with its sound." = "Nepabeigts diktāts atkal ir sarakstā kopā ar audio.";
+"Unfinished dictations in your list again, with their sound: %@" = "Nepabeigti diktāti, kas atkal ir sarakstā kopā ar audio: %@";

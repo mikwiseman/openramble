@@ -333,3 +333,6 @@
 "Deleted." = "Verwijderd.";
 "Deleted %lld items." = "%lld verwijderd.";
 "Your correction was kept." = "Je correctie is behouden.";
+"Not written down yet" = "Nog niet uitgeschreven";
+"An unfinished dictation is in your list again, with its sound." = "Een onvoltooid dictaat staat weer in je lijst, met het geluid erbij.";
+"Unfinished dictations in your list again, with their sound: %@" = "Onvoltooide dictaten die weer in je lijst staan, met het geluid erbij: %@";

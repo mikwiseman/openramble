@@ -740,3 +740,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Нищо не беше разпознато. Записът ще изчезне, когато излезете от Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Нищо не беше разпознато. Записът е в Ramble.";
 "General" = "Общи";
+" Its sound is in your list, where you can transcribe it again." = " Звукът е в списъка и оттам можете да го разпознаете отново.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Аудиото е запазено. При следващото отваряне на Ramble ще го намерите в списъка.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Диктовката бе неуспешна. Аудиото е запазено. При следващото отваряне на Ramble ще го намерите в списъка.";

@@ -333,3 +333,6 @@
 "Deleted." = "Удалено.";
 "Deleted %lld items." = "Удалено: %lld.";
 "Your correction was kept." = "Ваша правка сохранена.";
+"Not written down yet" = "Ещё не расшифровано";
+"An unfinished dictation is in your list again, with its sound." = "Незавершённая диктовка снова в списке, вместе со звуком.";
+"Unfinished dictations in your list again, with their sound: %@" = "Незавершённых диктовок, которые снова в списке вместе со звуком: %@";
