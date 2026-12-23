@@ -61,12 +61,13 @@ pub struct EchoRemovalReport {
 
 /// Remove speaker bleed from `microphone` using the sample-aligned `system` track.
 ///
-/// Always returns a buffer the exact same length as `microphone`.
-pub fn remove_echo(microphone: &[f32], system: &[f32]) -> (Vec<f32>, EchoRemovalReport) {
+/// Always returns a buffer the exact same length as `microphone`, and that one
+/// itself where there is nothing to remove: an hour of it is 230 MB.
+pub fn remove_echo(microphone: Vec<f32>, system: &[f32]) -> (Vec<f32>, EchoRemovalReport) {
     let n = microphone.len().min(system.len());
     if n < FRAME_SIZE * 2 || rms(&system[..n]) < SYSTEM_ACTIVE_RMS || rms(&microphone[..n]) < 1e-4 {
         return (
-            microphone.to_vec(),
+            microphone,
             EchoRemovalReport {
                 applied: false,
                 estimated_lag_samples: None,
@@ -78,7 +79,7 @@ pub fn remove_echo(microphone: &[f32], system: &[f32]) -> (Vec<f32>, EchoRemoval
     let (best_lag, best_corr) = estimate_delay(&microphone[..n], &system[..n]);
     if best_corr < MIN_ECHO_CORRELATION {
         return (
-            microphone.to_vec(),
+            microphone,
             EchoRemovalReport {
                 applied: false,
                 estimated_lag_samples: None,
@@ -106,7 +107,7 @@ pub fn remove_echo(microphone: &[f32], system: &[f32]) -> (Vec<f32>, EchoRemoval
 
     // Pass 2: cancel echo from sample 0 with gentle tracking (handles slight
     // room/volume changes over long meetings without disturbing near-end voice).
-    let (mut cleaned, predicted) = run_nlms_pass(
+    let (mut cleaned, echo) = run_nlms_pass(
         &microphone[..n],
         &system[..n],
         base_delay,
@@ -120,7 +121,7 @@ pub fn remove_echo(microphone: &[f32], system: &[f32]) -> (Vec<f32>, EchoRemoval
     // filter would only write their voice into the owner's.
     if quieter_share(&microphone[..n], &system[..n], &cleaned) < MIN_QUIETER_SHARE {
         return (
-            microphone.to_vec(),
+            microphone,
             EchoRemovalReport {
                 applied: false,
                 estimated_lag_samples: None,
@@ -132,7 +133,7 @@ pub fn remove_echo(microphone: &[f32], system: &[f32]) -> (Vec<f32>, EchoRemoval
 
     // Stage 3: smooth residual suppression on far-end-only frames where linear
     // cancellation already dominated (leaves simultaneous near-end speech intact).
-    suppress_residual(&microphone[..n], &predicted, &mut cleaned);
+    suppress_residual(&echo, &mut cleaned);
 
     // Preserve any trailing samples if `microphone` was longer than `system`.
     if microphone.len() > n {
@@ -161,20 +162,16 @@ fn estimate_delay(mic: &[f32], sys: &[f32]) -> (isize, f32) {
     while start + win <= n {
         let energy = rms(&sys[start..start + win]);
         if energy >= SYSTEM_ACTIVE_RMS {
-            windows.push((start, energy));
+            // Lower mic/sys ratio first (far-end-only windows have crispest correlation).
+            windows.push((start, rms(&mic[start..start + win]) / energy.max(1e-6)));
         }
         start += win;
     }
     if windows.is_empty() {
-        windows.push((0, rms(&sys[..n])));
+        windows.push((0, 0.0));
     }
     // Prefer windows with strongest system audio and lowest mic/sys ratio (pure far-end).
-    windows.sort_by(|a, b| {
-        let ratio_a = rms(&mic[a.0..a.0 + win]) / a.1.max(1e-6);
-        let ratio_b = rms(&mic[b.0..b.0 + win]) / b.1.max(1e-6);
-        // Lower mic/sys ratio first (far-end-only windows have crispest correlation).
-        ratio_a.total_cmp(&ratio_b)
-    });
+    windows.sort_by(|a, b| a.1.total_cmp(&b.1));
     windows.truncate(8);
 
     let max_lag = MAX_POSITIVE_LAG.min((n as isize) / 2);
@@ -248,6 +245,8 @@ fn best_window_correlation(
 }
 
 /// Run one NLMS adaptive FIR pass with frame-level double-talk protection.
+/// With `capture_output` it returns the cleaned track and, for every frame, the
+/// energy of the echo that was predicted in it.
 fn run_nlms_pass(
     mic: &[f32],
     sys: &[f32],
@@ -262,13 +261,11 @@ fn run_nlms_pass(
     } else {
         Vec::new()
     };
-    let mut pred_out = if capture_output {
-        vec![0.0_f32; n]
-    } else {
-        Vec::new()
-    };
+    let mut echo_energy = Vec::new();
 
-    let mut ring = [0.0_f32; FILTER_TAPS];
+    // Written twice, so that the last `FILTER_TAPS` samples always lie in one
+    // piece, the newest first.
+    let mut ring = [0.0_f32; FILTER_TAPS * 2];
     let mut ring_pos = 0usize;
     let mut ref_power = 0.0_f32;
     let eps = 1e-4_f32;
@@ -292,16 +289,17 @@ fn run_nlms_pass(
         };
 
         // Update circular reference buffer and incremental power.
+        ring_pos = (ring_pos + FILTER_TAPS - 1) % FILTER_TAPS;
         let oldest = ring[ring_pos];
         ring[ring_pos] = x_new;
+        ring[ring_pos + FILTER_TAPS] = x_new;
+        let past = &ring[ring_pos..ring_pos + FILTER_TAPS];
         ref_power = (ref_power - oldest * oldest + x_new * x_new).max(0.0);
 
         // Compute FIR prediction y_hat = sum(w[k] * x[n - k]).
         let mut y_hat = 0.0_f32;
-        let mut idx = ring_pos;
-        for &w in weights.iter() {
-            y_hat += w * ring[idx];
-            idx = if idx == 0 { FILTER_TAPS - 1 } else { idx - 1 };
+        for (w, x) in weights.iter().zip(past) {
+            y_hat += w * x;
         }
 
         let m = mic[i];
@@ -309,7 +307,10 @@ fn run_nlms_pass(
 
         if capture_output {
             error_out[i] = err;
-            pred_out[i] = y_hat;
+            if i % FRAME_SIZE == 0 {
+                echo_energy.push(0.0);
+            }
+            echo_energy[i / FRAME_SIZE] += y_hat * y_hat;
         }
 
         frame_mic_energy += m * m;
@@ -347,18 +348,13 @@ fn run_nlms_pass(
             // Soft-clip update error against extreme double-talk spikes.
             let step = (base_mu * dtd_scale) / (ref_power + eps);
             let delta_scale = step * err;
-            let mut idx = ring_pos;
-            for w in weights.iter_mut() {
-                let updated = *w + delta_scale * ring[idx];
-                *w = updated.clamp(-MAX_WEIGHT, MAX_WEIGHT);
-                idx = if idx == 0 { FILTER_TAPS - 1 } else { idx - 1 };
+            for (w, x) in weights.iter_mut().zip(past) {
+                *w = (*w + delta_scale * x).clamp(-MAX_WEIGHT, MAX_WEIGHT);
             }
         }
-
-        ring_pos = (ring_pos + 1) % FILTER_TAPS;
     }
 
-    (error_out, pred_out)
+    (error_out, echo_energy)
 }
 
 /// Among the frames where both tracks have sound, the share that became at
@@ -396,19 +392,14 @@ fn keep_where_louder(mic: &[f32], cleaned: &mut [f32]) {
 
 /// Smoothly attenuate residual nonlinear echo on far-end-only frames while
 /// keeping unity gain on simultaneous near-end user speech.
-fn suppress_residual(mic: &[f32], predicted: &[f32], cleaned: &mut [f32]) {
-    let n = cleaned.len().min(mic.len()).min(predicted.len());
+fn suppress_residual(echo_energy: &[f32], cleaned: &mut [f32]) {
     let mut prev_gain = 1.0_f32;
-    let mut pos = 0;
 
-    while pos < n {
-        let end = (pos + FRAME_SIZE).min(n);
-        let len = (end - pos) as f32;
-        let mut e_pred = 0.0_f32;
+    for (frame, e_pred) in cleaned.chunks_mut(FRAME_SIZE).zip(echo_energy) {
+        let len = frame.len() as f32;
         let mut e_err = 0.0_f32;
-        for i in pos..end {
-            e_pred += predicted[i] * predicted[i];
-            e_err += cleaned[i] * cleaned[i];
+        for sample in frame.iter() {
+            e_err += sample * sample;
         }
         let pred_rms = (e_pred / len).sqrt();
         let err_rms = (e_err / len).sqrt();
@@ -426,13 +417,12 @@ fn suppress_residual(mic: &[f32], predicted: &[f32], cleaned: &mut [f32]) {
 
         // Smooth sample-by-sample gain ramp across the frame to avoid clicks.
         let inv_len = 1.0 / len;
-        for (k, sample) in cleaned[pos..end].iter_mut().enumerate() {
+        for (k, sample) in frame.iter_mut().enumerate() {
             let t = (k as f32 + 1.0) * inv_len;
             let gain = prev_gain + (target_gain - prev_gain) * t;
             *sample *= gain;
         }
         prev_gain = target_gain;
-        pos = end;
     }
 }
 
@@ -505,7 +495,7 @@ mod tests {
             mic[i] = near_end[i] + direct + refl;
         }
 
-        let (cleaned, report) = remove_echo(&mic, &sys);
+        let (cleaned, report) = remove_echo(mic.clone(), &sys);
         assert!(
             report.applied,
             "echo canceller must engage on speaker bleed"
@@ -581,7 +571,7 @@ mod tests {
                 "the pair has to look like an echo at first"
             );
 
-            let (cleaned, report) = remove_echo(&mic, &sys);
+            let (cleaned, report) = remove_echo(mic.clone(), &sys);
             assert!(!report.applied, "{mine} against {theirs}");
             assert_eq!(cleaned, mic);
         }
@@ -596,7 +586,7 @@ mod tests {
             mic[i] += 0.3 * theirs[i - 700];
         }
 
-        let (cleaned, report) = remove_echo(&mic, &theirs);
+        let (cleaned, report) = remove_echo(mic.clone(), &theirs);
         assert!(report.applied);
         // After the first second and a half, in which the filter finds the room.
         assert!(rms(&cleaned[24_000..60_000]) < 0.1 * rms(&mic[24_000..60_000]));
@@ -616,8 +606,11 @@ mod tests {
         let sys = speech_like_signal(total, 0x1111_2222, 0.4);
         let mic = speech_like_signal(total, 0x9999_8888, 0.3);
 
-        let (cleaned, report) = remove_echo(&mic, &sys);
+        let given = mic.clone();
+        let place = given.as_ptr();
+        let (cleaned, report) = remove_echo(given, &sys);
         assert!(!report.applied);
         assert_eq!(cleaned, mic);
+        assert_eq!(cleaned.as_ptr(), place, "an hour of sound was copied");
     }
 }

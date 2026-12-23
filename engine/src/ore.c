@@ -511,6 +511,10 @@ ore_model * ore_model_open_memory(const void * bytes, size_t size, const char **
     return ore_model_open_internal(NULL, bytes, size, error);
 }
 
+void ore_model_read_ahead(const ore_model * m) {
+    if (m) ore_gguf_read_ahead(m->g);
+}
+
 void ore_model_close(ore_model * model) { ore_model_close_internal(model); }
 
 // ---- session --------------------------------------------------------------------
@@ -606,6 +610,10 @@ static void free_session_scratch(ore_session * s) {
     d->ext_enc_proj = NULL;
     d->last_proj    = NULL;
     d->last_T       = 0;
+}
+
+void ore_session_prepare(ore_session * s) {
+    if (s) ore_encoder_prepare(s);
 }
 
 void ore_session_trim(ore_session * s) {

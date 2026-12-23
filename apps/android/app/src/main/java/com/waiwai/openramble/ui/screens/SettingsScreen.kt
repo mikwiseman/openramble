@@ -331,7 +331,7 @@ fun SettingsScreen(
                 )
                 NavRow(
                     title = stringResource(R.string.settings_section_language),
-                    trailing = AppLanguage.name(AppLanguage.current(context)),
+                    trailing = remember(context) { AppLanguage.name(AppLanguage.current(context)) },
                     onClick = onOpenLanguage,
                 )
                 NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)

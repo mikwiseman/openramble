@@ -4,8 +4,6 @@ import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
@@ -22,13 +20,8 @@ class TakeStore(
     private val disk: Executor = Executor { it.run() },
     private val reader: Executor = Executor { it.run() },
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
-
-    private val indexFile: File
-        get() = File(rootDir, "takes.json")
+    private val indexFile = File(rootDir, "takes.json")
+    private val list = TakeFile(indexFile)
 
     private val _takes = MutableStateFlow<List<Take>>(emptyList())
     val takes: StateFlow<List<Take>> = _takes.asStateFlow()
@@ -214,6 +207,16 @@ class TakeStore(
         existing?.let { deleteAudio(listOf(it)) }
     }
 
+    /** The same for many takes of the list: it is put in order and written once for all of them. */
+    @Synchronized
+    fun delete(ids: Set<String>) {
+        load()
+        val (gone, kept) = _takes.value.partition { it.id in ids }
+        if (gone.isEmpty()) return
+        commit(kept)
+        deleteAudio(gone)
+    }
+
     /**
      * Deletes a take, which [putBack] can undo until [forgetRemoved], or until the next one is removed.
      * If the app is ended before that, it stays deleted. False when there is no such take.
@@ -292,9 +295,7 @@ class TakeStore(
             file.delete()
         }
         if (!indexFile.exists()) return
-        val parsed = runCatching {
-            json.decodeFromString<List<Take>>(indexFile.readText())
-        }.getOrElse {
+        val parsed = runCatching(list::read).getOrElse {
             listUnreadable = true
             emptyList()
         }
@@ -342,12 +343,7 @@ class TakeStore(
 
     /** A disk that is full must not end the app: the list stays in memory, and the old file stays whole. */
     private fun write(items: List<Take>) {
-        val written = runCatching {
-            rootDir.mkdirs()
-            val tmp = File(rootDir, "takes.json.tmp")
-            tmp.writeText(json.encodeToString(items))
-            check(tmp.renameTo(indexFile)) { "the list could not be put in place" }
-        }.isSuccess
+        val written = runCatching { list.write(items) }.isSuccess
         if (written) waiting.compareAndSet(items, null)
         _unsaved.value = !written
     }

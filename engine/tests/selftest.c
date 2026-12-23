@@ -17,6 +17,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 static int failures = 0;
 
@@ -62,6 +63,49 @@ static void test_half(void) {
     CHECK(ore_f32_to_f16(1.0f + 1.0f / 2048.0f) == 0x3c00, "half precision: a tie does not round to even");
     CHECK(ore_f32_to_f16(1.0f + 3.0f / 2048.0f) == 0x3c02, "half precision: a tie does not round to even (odd)");
     CHECK(ore_f32_to_f16(1e9f) == 0x7c00, "half precision: overflow is not infinity");
+}
+
+// ---- a * b + c, rounded once --------------------------------------------------------
+
+static float float_of(uint32_t bits) {
+    float f;
+    memcpy(&f, &bits, 4);
+    return f;
+}
+
+// Against the C library's, which is exact and on many processors slow.
+static void test_fused(void) {
+    // A sum that falls just beside the middle between two floats, so that
+    // rounding it to a double first loses on which side: up, down, negative, and
+    // among the smallest floats.
+    static const float hard[][4] = {
+        { 0x1.000002p+0f, 0x1.000002p-24f, 1.0f, 0x1.000002p+0f },
+        { 0x1.fffffep-1f, 0x1p-24f, 1.0f, 1.0f },
+        { -0x1.000002p+0f, 0x1.000002p-24f, -1.0f, -0x1.000002p+0f },
+        { 0x1p-100f, 0x1p-100f, 0x1p-149f, 0x1p-149f },
+        { 0x1.000002p-75f, 0x1.000002p-75f, 0x1p-126f, 0x1.000002p-126f },
+        { 0x1.fffffep+127f, 2.0f, -0x1.fffffep+127f, 0x1.fffffep+127f },
+        { 3.0f, 5.0f, -15.0f, 0.0f },
+    };
+    int bad = 0;
+    for (size_t i = 0; i < sizeof(hard) / sizeof(hard[0]); ++i) {
+        bad += ore_fmaf(hard[i][0], hard[i][1], hard[i][2]) != hard[i][3];
+    }
+    CHECK(bad == 0, "fused: %d of the hard cases are rounded wrongly", bad);
+    bad = 0;
+    for (int i = 0; i < 2000000; ++i) {
+        uint32_t a = (rnd_u32() << 16) ^ rnd_u32(), b = (rnd_u32() << 16) ^ rnd_u32(), c = (rnd_u32() << 16) ^ rnd_u32();
+        if (i & 1) {
+            // Of about the same size, which most random ones are not.
+            a = (a & 0x80ffffffu) | 0x3f000000u;
+            b = (b & 0x80fff000u) | 0x3f000000u;
+            c = (c & 0x87ffffffu) | 0x38000000u;
+        }
+        const float x = float_of(a), y = float_of(b), z = float_of(c);
+        const float want = fmaf(x, y, z), got = ore_fmaf(x, y, z);
+        bad += memcmp(&want, &got, 4) != 0 && !(isnan(want) && isnan(got));
+    }
+    CHECK(bad == 0, "fused: %d results differ from the C library's", bad);
 }
 
 // ---- exp --------------------------------------------------------------------------
@@ -263,8 +307,36 @@ static void job_hit(void * v, int b, int e, int thread) {
     for (int i = b; i < e; ++i) ++c->hits[i];  // each index belongs to one chunk
 }
 
+// Only where clock() counts what all threads compute: Windows counts the time
+// that passes, and WebAssembly has no such clock.
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+#define HAS_COMPUTE_CLOCK 1
+// What the process computes while a pool gets one short job after the other.
+static double busy_ms(int threads, int active) {
+    ore_pool * p = ore_pool_new(threads);
+    ore_pool_set_active_threads(p, active);
+    int           hits[64] = { 0 };
+    hit_ctx       c        = { hits, 64 };
+    const clock_t start    = clock();
+    const time_t  second   = time(NULL);
+    for (int job = 0; job < 2000 && time(NULL) - second < 5; ++job) {
+        ore_parallel_for(p, 64, 1, job_hit, &c);
+        nanosleep(&(struct timespec){ 0, 20000 }, NULL);
+    }
+    const double ms = (double) (clock() - start) * 1e3 / CLOCKS_PER_SEC;
+    ore_pool_free(p);
+    return ms;
+}
+#endif
+
 static void test_threads(void) {
     enum { N = 1000 };
+#ifdef HAS_COMPUTE_CLOCK
+    // Threads that are to stay idle leave their processors to others: they do
+    // not look out for the next job.
+    const double two = busy_ms(2, 2), two_of_four = busy_ms(4, 2);
+    CHECK(two_of_four < 1.6 * two, "threads: two of four compute for %.0f ms, two for %.0f", two_of_four, two);
+#endif
     int hits[N];
     for (int threads = 1; threads <= 5; ++threads) {
         ore_pool * p = ore_pool_new(threads);
@@ -321,6 +393,43 @@ static int write_file(const char * path, const uint8_t * b, size_t n) {
     fclose(f);
     return w == n;
 }
+
+#if defined(__linux__)
+// How many KB of the mapping of `path` this process has in memory.
+static long mapped_in_memory(const char * path) {
+    FILE * f = fopen("/proc/self/smaps", "r");
+    if (!f) return -1;
+    char   line[4096];
+    long   kb = -1;
+    int    in = 0;
+    while (kb < 0 && fgets(line, sizeof line, f)) {
+        if (strstr(line, path)) in = 1;
+        if (in && sscanf(line, "Rss: %ld kB", &kb) == 1) break;
+    }
+    fclose(f);
+    return kb;
+}
+
+// Opening maps a file and reading ahead brings all of it in, so that no
+// recognition waits for the disk.
+static void test_read_ahead(const char * path, const uint8_t * b, size_t n) {
+    const size_t size = 16u << 20;
+    uint8_t *    big  = (uint8_t *) calloc(1, size);
+    if (!big) return;
+    memcpy(big, b, n);
+    CHECK(write_file(path, big, size), "cannot write %s", path);
+    free(big);
+    ore_gguf * g = ore_gguf_open(path, NULL);
+    CHECK(g != NULL, "read ahead: the file does not open");
+    if (!g) return;
+    const long opened = mapped_in_memory(path);
+    ore_gguf_read_ahead(g);
+    const long read = mapped_in_memory(path);
+    CHECK(opened >= 0 && opened < read && read == (long) (size / 1024),
+          "read ahead: %ld KB in memory once open, then %ld of %zu", opened, read, size / 1024);
+    ore_gguf_close(g);
+}
+#endif
 
 static void test_gguf(const char * path) {
     uint8_t b[1024];
@@ -388,12 +497,17 @@ static void test_gguf(const char * path) {
         CHECK(!ore_gguf_tensor(g, "t.other", &t), "reader: a missing tensor is found");
         ore_gguf_close(g);
     }
+#if defined(__linux__)
+    test_read_ahead(path, b, n);
+#endif
     // The same bytes without a file, and they are still the caller's after.
     ore_gguf * in_memory = ore_gguf_open_memory(b, n, &err);
     ore_tensor weight;
     CHECK(in_memory && ore_gguf_tensor(in_memory, "t.weight", &weight) && ((const float *) weight.data)[5] == 5.5f &&
               weight.data > b && weight.data < b + n,
           "reader: a file in memory");
+    ore_model_read_ahead(NULL);
+    if (in_memory) ore_gguf_read_ahead(in_memory);
     ore_gguf_close(in_memory);
     CHECK(!memcmp(b, "GGUF", 4), "reader: the caller's bytes changed");
     CHECK(!ore_gguf_open_memory(b, n - 1, &err) && err, "reader: a truncated file in memory opens");
@@ -2826,6 +2940,21 @@ static void test_ts_fastconformer(const char * scratch) {
               "ts: legacy encode failed");
         if (enc && T_leg > 0) memcpy(enc_legacy, enc, (size_t) T_leg * D * sizeof(float));
         ore_session_close(s);
+
+        // A prepared session gives the same numbers and has nothing left to build.
+        s = ore_session_open_kernels(m_leg, 1, "generic");
+        ore_session_prepare(s);
+        ore_session_prepare(NULL);
+        const uint16_t * table = s ? s->pos_proj : NULL;
+        int              T     = 0;
+        CHECK(table != NULL && ore_encode(s, clip, NS, &enc, &T) && T == T_leg &&
+                  memcmp(enc, enc_legacy, (size_t) T * D * sizeof(float)) == 0,
+              "prepare: a prepared session encodes differently");
+        const int longest = s ? s->pos_proj_cap : 0;
+        ore_session_prepare(s);
+        CHECK(s && s->pos_proj == table && s->pos_proj_cap == longest && longest >= 192,
+              "prepare: the table was built again");
+        ore_session_close(s);
         ore_model_close(m_leg);
     }
 
@@ -4296,6 +4425,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
+    test_fused();
     test_exp();
     test_greek_final_sigma();
     test_letters_the_alphabet_lacks();

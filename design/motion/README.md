@@ -42,7 +42,7 @@ Every dictation leaves a line in History: a small row of reeds beside its time. 
 - The loud part of a dictation is its own measure, so a quiet microphone leaves as clear a line as a close one. A noise that never changes leaves none.
 - Longer is wider, but not in step: five seconds are 36 reeds, ten are 51, and from 39 seconds on the line is full with 100. A narrow row draws the same line with fewer reeds.
 - All lines of a list begin at one edge, so the eye can go down them.
-- **In a list** it is a signature. On Windows and Linux, where the list is also the page of a dictation, a press on it plays from there. Beside the words of a dictation (Mac, Android) it is where the sound is: a press or a drag plays from there.
+- **In a list** it is a signature. On Windows and Linux, where the list is also the page of a dictation, a press on it plays from there. Beside the words of a dictation (Mac, iPhone, Android) it is where the sound is: a press or a drag plays from there. On a phone it fills its row, so a short dictation gets more reeds there, and the flags stand on it as marks.
 - While it plays, what was heard is dark and the rest is pale, and a gust goes through the reeds at the place that is heard. The Play button stays: it says what the line can do.
 - The line of a dictation that was just made grows in 0.7 seconds, the first reed first. No other line moves by itself.
 - **Reduce Motion:** the line is there at once and no reed moves. What was heard still turns dark.

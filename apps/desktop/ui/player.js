@@ -38,7 +38,10 @@ export function playButton(say) {
   const button = made("button", "ibtn", [glyph]);
   button.type = "button";
   button.dataset.does = "play";
+  let drawn = null;
   const paint = (isPlaying) => {
+    if (isPlaying === drawn) return;
+    drawn = isPlaying;
     path.setAttribute("d", isPlaying ? PAUSE : PLAY);
     button.title = say.say(isPlaying ? "page.pause" : "page.play");
     button.setAttribute("aria-label", button.title);
@@ -74,16 +77,21 @@ export function recordingPlayer({ id, seconds, say, clock, invoke, failed }) {
 
   const partOf = (at) => (seconds ? Math.min(1, at / seconds) : 0);
   const sliceOf = (at) => Math.min(loudness.length - 1, Math.floor(partOf(at) * loudness.length));
+  /** While it plays this is asked twenty times a second, and the page is laid out again only for something new. */
+  const state = (name, value) => {
+    if (field.getAttribute(name) !== String(value)) field.setAttribute(name, value);
+  };
 
   function paint() {
     const at = shown ?? heard;
-    time.textContent = clock(Math.floor(at));
+    const written = clock(Math.floor(at));
+    if (time.textContent !== written) time.textContent = written;
     paintButton(isPlaying);
     if (!reeds) return;
     reeds.choose(shown === null ? -1 : sliceOf(shown));
     reeds.play(partOf(heard));
-    field.setAttribute("aria-valuenow", sliceOf(at));
-    field.setAttribute("aria-valuetext", time.textContent);
+    state("aria-valuenow", sliceOf(at));
+    state("aria-valuetext", written);
   }
 
   /** Marks what is being said, and keeps it in sight for someone who reads along. */

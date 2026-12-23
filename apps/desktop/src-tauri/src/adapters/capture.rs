@@ -45,9 +45,15 @@ pub struct TakeBuffer {
 
 impl TakeBuffer {
     pub fn new(sample_rate: u32) -> Self {
+        let limit = sample_rate as usize * MAXIMUM_TAKE_SECONDS;
+        // Room for all of it at once: a buffer that grows is copied while the
+        // microphone waits, and what it does not hold is lost. Memory that is
+        // not written to costs nothing.
+        let mut samples = Vec::new();
+        let _ = samples.try_reserve_exact(limit);
         TakeBuffer {
-            samples: Vec::new(),
-            limit: sample_rate as usize * MAXIMUM_TAKE_SECONDS,
+            samples,
+            limit,
             truncated: false,
             segmenter: None,
             segmented_offset: 0,
@@ -62,13 +68,9 @@ impl TakeBuffer {
         on_segment: SegmentCallback,
     ) -> Self {
         TakeBuffer {
-            samples: Vec::new(),
-            limit: sample_rate as usize * MAXIMUM_TAKE_SECONDS,
-            truncated: false,
             segmenter: Some(segmenter),
-            segmented_offset: 0,
             on_segment: Some(on_segment),
-            on_disk: None,
+            ..Self::new(sample_rate)
         }
     }
 
@@ -319,8 +321,8 @@ impl Capture {
             ),
             None => TakeBuffer::new(sample_rate),
         };
-        if let Some(sink) = files.and_then(|files| files.open(sample_rate)) {
-            take_buffer.keep_on_disk(sink);
+        if let Some(files) = files {
+            take_buffer.keep_on_disk(files.open(sample_rate));
         }
         let buffer = Arc::new(Mutex::new(take_buffer));
 
@@ -458,6 +460,17 @@ mod tests {
             buffer.was_truncated(),
             "the person must be told the recording was cut short"
         );
+    }
+
+    /// It would be copied on the thread that hears the microphone.
+    #[test]
+    fn the_longest_recording_is_never_moved() {
+        let mut buffer = TakeBuffer::new(16_000);
+        let place = buffer.samples().as_ptr();
+        for _ in 0..MAXIMUM_TAKE_SECONDS {
+            buffer.push(&[0.5; 16_000]);
+        }
+        assert_eq!(buffer.samples().as_ptr(), place);
     }
 
     #[test]

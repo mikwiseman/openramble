@@ -27,6 +27,8 @@ ore_gguf * ore_gguf_open(const char * path, const char ** err);
 // and must stay in place, unchanged, until the file is closed.
 ore_gguf * ore_gguf_open_memory(const void * bytes, size_t size, const char ** err);
 void       ore_gguf_close(ore_gguf * g);
+// Has every page of the file in memory when it returns; see ore_model_read_ahead.
+void       ore_gguf_read_ahead(const ore_gguf * g);
 
 // Tensor by exact name. Returns 0 when absent.
 int ore_gguf_tensor(const ore_gguf * g, const char * name, ore_tensor * out);

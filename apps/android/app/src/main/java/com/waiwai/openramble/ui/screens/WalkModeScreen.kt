@@ -107,17 +107,15 @@ fun WalkModeScreen(
                             CircleShape,
                         ),
                 )
-                Text(
-                    text = when (state) {
-                        WalkState.OFF -> stringResource(R.string.walk_not_recording)
-                        WalkState.MUTED ->
-                            "${stringResource(R.string.state_paused)} · ${TimeFormatting.duration(ui.elapsedSec)}"
-                        WalkState.ON ->
-                            "${stringResource(R.string.walk_title)} · ${TimeFormatting.duration(ui.elapsedSec)}"
-                    },
-                    style = Bauspiel.Typography.timer.textStyle(),
-                    color = palette.ink,
-                )
+                when (state) {
+                    WalkState.OFF -> Text(
+                        text = stringResource(R.string.walk_not_recording),
+                        style = Bauspiel.Typography.timer.textStyle(),
+                        color = palette.ink,
+                    )
+                    WalkState.MUTED -> RecordedTime(dictation, "${stringResource(R.string.state_paused)} · ", palette.ink)
+                    WalkState.ON -> RecordedTime(dictation, "${stringResource(R.string.walk_title)} · ", palette.ink)
+                }
             }
             if (ui.activeFlags.isNotEmpty()) {
                 Text(

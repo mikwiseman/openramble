@@ -56,6 +56,68 @@ final class HistoryLineTests: XCTestCase {
         ).meta.count)
     }
 
+    // MARK: The line of an opened dictation
+
+    func testAtRestNothingOfASoundIsHeard() {
+        XCTAssertNil(TakeLine.share(of: nil, in: 20))
+        XCTAssertEqual(TakeLine.share(of: 0, in: 20), 0)
+        XCTAssertEqual(TakeLine.share(of: 5, in: 20), 0.25)
+        XCTAssertEqual(TakeLine.share(of: 21, in: 20), 1)
+        XCTAssertEqual(TakeLine.share(of: 3, in: 0), 0, "a sound whose length is not known")
+    }
+
+    /// The simulator plays into nothing: what is asked here is where the sound is.
+    func testAPlaceOnTheLineIsAPlaceInTheSound() throws {
+        let file = root.appending(path: "a.wav")
+        try writeTone(to: file, seconds: 8)
+        let player = AudioPlayer()
+        defer { player.stop() }
+        XCTAssertNil(player.now)
+        XCTAssertNil(player.length)
+
+        player.play(file, from: 0.25 * 8)
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(try XCTUnwrap(player.length), 8, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(player.now), 2, accuracy: 0.5)
+        player.pause()
+        XCTAssertEqual(try XCTUnwrap(TakeLine.share(of: player.now, in: 8)), 0.25, accuracy: 0.07)
+        player.play(file, from: 8)
+        XCTAssertLessThan(try XCTUnwrap(player.now), 8, "the very end plays the last moment")
+        player.stop()
+        XCTAssertNil(player.now, "at rest again")
+        XCTAssertNil(player.length)
+    }
+
+    /// VoiceOver moves the place in steps.
+    func testMovingThePlaceDoesNotStartTheSound() throws {
+        let file = root.appending(path: "a.wav")
+        try writeTone(to: file, seconds: 8)
+        let player = AudioPlayer()
+        defer { player.stop() }
+        player.move(file, to: 5)
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertEqual(player.position, 5)
+        XCTAssertEqual(try XCTUnwrap(player.now), 5, accuracy: 0.01)
+        player.move(file, to: -3)
+        XCTAssertEqual(player.position, 0)
+        player.toggle(file)
+        XCTAssertTrue(player.isPlaying, "Play goes on from there")
+        player.move(file, to: 6)
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(try XCTUnwrap(player.now), 6, accuracy: 0.5)
+    }
+
+    func testAPlaceOnTheLineOutlivesATappedWord() async throws {
+        let file = root.appending(path: "a.wav")
+        try writeTone(to: file, seconds: 8)
+        let player = AudioPlayer()
+        defer { player.stop() }
+        player.playSlice(file, range: 1..<1.1)
+        player.play(file, from: 3)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(player.isPlaying, "the end of the word does not stop it")
+    }
+
     // MARK: What the sounds of an iPhone are kept as
 
     /// Two phrases with a pause between them.

@@ -200,6 +200,18 @@ void ore_gguf_close(ore_gguf * g) {
     free(g);
 }
 
+void ore_gguf_read_ahead(const ore_gguf * g) {
+    if (g->borrowed) return;
+#if defined(_WIN32)
+    // Windows reads a mapped file in pieces of a few pages; asked for all of it
+    // at once, it reads as fast as the disk can.
+    WIN32_MEMORY_RANGE_ENTRY all = { (void *) g->base, g->size };
+    PrefetchVirtualMemory(GetCurrentProcess(), 1, &all, 0);
+#endif
+    const volatile uint8_t * p = g->base;
+    for (size_t at = 0; at < g->size; at += 4096) (void) p[at];
+}
+
 // Reads the tables of a file whose bytes `g` already has. Closes `g` on failure.
 static ore_gguf * read_tables(ore_gguf * g, const char ** err) {
     cur_t        c = { g->base, g->base + g->size, 0 };

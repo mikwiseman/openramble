@@ -559,6 +559,11 @@
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: center;
         padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal) calc(3 * var(--grid)); border-radius: var(--r);
       }
+      /* A row nobody can see is not laid out. Its height is a guess until then, so this is
+         only for a browser that keeps what is read in its place when a guess was wrong. */
+      @supports (overflow-anchor: auto) {
+        .history > li.is-far { content-visibility: auto; contain-intrinsic-block-size: auto 74px; }
+      }
       .history > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
       .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active, .is-asking) { background: var(--page); }
@@ -577,7 +582,7 @@
       .word-fix label { display: flex; align-items: center; gap: calc(2 * var(--grid)); font: var(--t-note); }
       .word-fix-acts { display: flex; gap: calc(2 * var(--grid)); margin-inline-start: auto; }
       .history .said.is-wordless { cursor: default; }
-      .history .until { grid-column: 1 / -1; }
+      .history > li > :is(.until, .cover-bars) { grid-column: 1 / -1; }
       .history > li:has(> .is-wordless) .acts { opacity: 1; pointer-events: auto; } /* it asks for a press */
       .history .acts {
         grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: var(--size-icon-block);
@@ -1389,7 +1394,7 @@
                   </span>
                   <input type="checkbox" class="tog" id="cover-history" />
                 </label>
-                <div class="settings-danger" id="history-delete">
+                <div class="settings-danger" id="history-delete" hidden>
                   <button type="button" class="settings-danger-btn" id="clear-history">
                     <span class="ic il-delete" aria-hidden="true"></span>
                     <span data-label="history.deleteAll"></span>
@@ -1647,13 +1652,14 @@
       import { shapedLines } from "./shape.mjs";
       import { devicesCard } from "./devices.js";
 
-      const refreshGlassLenses = watchGlass(document);
+      watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false, tray: true };
       let windowFocused = true;
       function syncSurfaceClasses() {
         const params = new URLSearchParams(location.search);
         const forcedSolid = params.get("solid") === "1";
         const root = document.documentElement.classList;
+        const before = root.value;
         const isWin = platformSurface.os === "windows";
         root.toggle("is-linux", platformSurface.os === "linux");
         root.toggle("is-macos", platformSurface.os === "macos");
@@ -1673,7 +1679,7 @@
         show(el("quit-card"), !platformSurface.tray);
         show(el("login-note"), platformSurface.tray);
         show(el("guide-tray-item"), platformSurface.tray);
-        document.querySelectorAll(".glass").forEach(lens);
+        if (root.value !== before) document.querySelectorAll(".glass").forEach(lens);
       }
 
       const invoke = window.__TAURI__.core.invoke;
@@ -1681,6 +1687,30 @@
 
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
+      /** Words that stand there already are not written again: that would be drawn. */
+      const write = (node, text) => {
+        if (node.textContent !== text) node.textContent = text;
+      };
+
+      /** `work`, one at a time: whoever asks while it is done has it done once more after that, and waits for it. */
+      function inTurn(work) {
+        let going = null;
+        let isAsked = false;
+        async function go() {
+          try {
+            while (isAsked) {
+              isAsked = false;
+              await work();
+            }
+          } finally {
+            going = null;
+          }
+        }
+        return () => {
+          isAsked = true;
+          return (going ??= go());
+        };
+      }
 
       /** The keyboard goes on at `id` when what it was on has left the screen. */
       function land(id) {
@@ -1845,6 +1875,7 @@
       let preferencesProblem = null;
       let micName = null;
       let historyRows = [];
+      let meetingRows = null; // not asked for yet
       let historyQuery = "";
       // The dictation that what is recorded here goes on with.
       let continuing = null;
@@ -1970,11 +2001,13 @@
         el("teach-standalone-actions").hidden = Boolean(inOnboarding);
       }
 
-      function showMode(mode) {
+      /** Shows a page. With `isFresh` what it shows has just been read. */
+      function showMode(mode, isFresh = false) {
         if (mode !== "stage" && recordPhase === "live") recordAction("pause");
         if (currentMode === "history" && mode !== "history") {
           resetHistoryCover();
           historySays(null);
+          forgetTools();
         }
         if ((currentMode === "teach" || (currentMode === "onboarding" && step === "voice")) && mode !== "teach") {
           stopVoiceLockTeaching();
@@ -1996,8 +2029,11 @@
         el("view-guide").hidden = mode !== "guide";
         el("view-teach").hidden = mode !== "teach";
         markView(el(mode === "stage" || mode === "history" ? `nav-${mode}` : "nav-settings"));
+        el("content-scroll").scrollTop = 0;
+        scrollTo(0, 0);
         if (mode === "stage") {
-          refreshStage();
+          paintStage();
+          if (!isFresh) refreshStage();
         } else if (mode === "history") {
           renderHistoryList();
           refreshHistory();
@@ -2013,19 +2049,19 @@
           mountTeach("standalone-teach-host", false);
           paintTeach();
         }
-        el("content-scroll").scrollTop = 0;
-        scrollTo(0, 0);
         land({ guide: "guide-back", teach: "teach-start", settings: from ?? "nav-settings" }[mode] ?? `nav-${mode}`);
-        requestAnimationFrame(refreshGlassLenses);
       }
       const markView = tabs(el("rail-tabs"), (tab) => el(tab.id.replace("nav-", "view-")), (tab) => showMode(tab.id.slice(4)));
 
       /** History, at one dictation: the row has the focus, so its tools show. */
       function openInHistory(id) {
         showMode("history");
-        const row = el("history").querySelector(`[data-id="${CSS.escape(id)}"]`);
-        row?.focus({ preventScroll: true });
-        row?.scrollIntoView({ block: "center" });
+        const row = () => el("history").querySelector(`[data-id="${CSS.escape(id)}"]`);
+        row()?.focus({ preventScroll: true });
+        row()?.scrollIntoView({ block: "center" });
+        fillNear();
+        // The rows above it have their true height only now.
+        row()?.scrollIntoView({ block: "center" });
       }
 
       // ---------- the first run ----------
@@ -2386,23 +2422,34 @@
         recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
         el("take-done").hidden = el("take-discard").hidden = !paused;
         clearInterval(meter);
+        let last = -1;
         const tick = () => {
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
-          const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-          el("record-status").textContent = recordProblem ? line(recordProblem)
-            : recordPhase === "working" ? say.label("take.writing")
-            : recordPhase === "idle" ? (recordButton.disabled ? "" : say.say("record.how"))
-            : say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock;
-          // A moment is worth marking once a recording is long enough to lose it in.
-          el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {
             if (seconds >= 600) { queueMicrotask(() => recordAction("finish")); return; }
-            invoke("library_level").then(level => stageField.level(level)).catch(() => {});
+            hear();
           }
+          if (seconds === last) return;
+          last = seconds;
+          const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+          write(el("record-status"), recordProblem ? line(recordProblem)
+            : recordPhase === "working" ? say.label("take.writing")
+            : recordPhase === "idle" ? (recordButton.disabled ? "" : say.say("record.how"))
+            : say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock);
+          // A moment is worth marking once a recording is long enough to lose it in.
+          show(el("take-flag"), (live || paused) && seconds >= 60);
         };
         el("record-status").setAttribute("aria-live", recordProblem ? "polite" : "off");
         tick();
         if (live) meter = setInterval(tick, 50);
+      }
+      /** How loud it is, asked once at a time: an answer that is late does not let the questions pile up. */
+      let isHearing = false;
+      async function hear() {
+        if (isHearing || document.hidden) return;
+        isHearing = true;
+        await invoke("library_level").then((level) => stageField.level(level), () => {});
+        isHearing = false;
       }
       function recordSays(problem) {
         recordProblem = problem;
@@ -2531,7 +2578,7 @@
       }
 
       function paintStage() {
-        if (!say) return;
+        if (!say || currentMode !== "stage") return; // it is painted when it comes back
         paintRecent();
         // Whose words are written, in words.
         const onlyMe = voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady;
@@ -3156,8 +3203,14 @@
         }
         paintVoiceLock();
       });
+      // Closing the window hides it, and this page lives on. What happens then
+      // is read when it is shown again.
+      let isHidden = false;
+      // Something changed before this page could say it.
+      let hasMissed = false;
       listen("history-changed", () => {
-        if (say) refreshHistory();
+        if (!say) hasMissed = true;
+        else if (!isHidden) refreshHistory();
       });
       listen("voice-lock-problem", ({ payload }) => {
         voiceLockProblem = payload;
@@ -3170,11 +3223,14 @@
         } else if (say) {
           refreshVoiceLock();
         }
+        if (!say) hasMissed = true;
       });
       window.addEventListener("blur", () => {
         if (press) recordAction("pause");
       });
       listen("window-hidden", () => {
+        isHidden = true;
+        watchMeeting();
         if (recordPhase === "live") recordAction("pause");
         recordSays(null);
         windowTake = null;
@@ -3182,12 +3238,10 @@
         resetHistoryCover();
         stopVoiceLockTeaching();
         stopAddingDevice();
-        if (say) {
-          refreshHistory();
-          refreshMeetings();
-        }
+        renderHistoryList(); // it reads what is new when it is shown again
       });
       listen("window-shown", () => {
+        isHidden = false;
         // At sign-in the panel may come up after the app.
         invoke("platform_surface").then((surface) => {
           platformSurface = surface;
@@ -3273,8 +3327,12 @@
         return !problem;
       }
 
+      let drawnTerms = "";
       async function refreshTerms() {
         const rows = await invoke("dictionary");
+        const terms = JSON.stringify([say.language, rows]);
+        if (terms === drawnTerms) return;
+        drawnTerms = terms;
         const body = el("terms");
         body.replaceChildren();
         show(el("terms-card"), rows.length > 0);
@@ -3308,7 +3366,7 @@
         if (!say) return;
         refreshDevices();
         refreshTerms();
-        paintNumbers();
+        if (currentMode === "history") paintNumbers().catch(() => {});
       });
       // add can be pushed once both sides are written
       const termReady = () => el("term-spoken").value.trim() && el("term-written").value.trim();
@@ -3374,7 +3432,7 @@
       let meetingClock = null;
       function watchMeeting() {
         paintMeetingControls();
-        if (meetingStatus.state === "recording") {
+        if (meetingStatus.state === "recording" && !isHidden) {
           meetingClock ??= setInterval(watchMeeting, 1000);
         } else {
           clearInterval(meetingClock);
@@ -3410,29 +3468,25 @@
           .join("\n");
       }
 
-      async function refreshMeetings() {
+      const refreshMeetings = inTurn(async () => {
         if (!say) return;
-        await refreshMeetingStatus();
-        let rows = [];
-        try {
-          rows = await invoke("list_meetings");
-        } catch {
-          return;
-        }
+        // On another page nobody sees the list, but the first look at it finds it there.
+        const isSeen = currentMode === "history" || !meetingRows;
+        const [rows] = await Promise.all([isSeen ? invoke("list_meetings").catch(() => null) : null, refreshMeetingStatus()]);
+        if (!rows) return;
         if (openMeetingId && !rows.some((r) => r.id === openMeetingId)) {
           openMeetingId = null;
           openMeetingTranscript = null;
         }
         if (openMeetingId) {
-          try {
-            openMeetingTranscript = await invoke("get_meeting_transcript", { id: openMeetingId });
-          } catch {
-            openMeetingTranscript = null;
-          }
+          const id = openMeetingId;
+          const read = await invoke("get_meeting_transcript", { id }).catch(() => null);
+          // Another one can have been opened meanwhile, and has its own words by then.
+          if (id === openMeetingId && JSON.stringify(read) !== JSON.stringify(openMeetingTranscript)) openMeetingTranscript = read;
         }
-        meetingRows = rows;
+        meetingRows = keepSame(meetingRows ?? [], rows);
         renderHistoryList();
-      }
+      });
 
       /** The passage a search found, with the found words on ink. */
       function foundWords({ snippet, matches }) {
@@ -3473,6 +3527,7 @@
               openMeetingTranscript = null;
             }
           }
+          renderHistoryList();
           refreshMeetings();
         });
 
@@ -3507,9 +3562,7 @@
             const bars = document.createElement("span");
             bars.className = "cover-bars";
             bars.setAttribute("aria-hidden", "true");
-            const b1 = document.createElement("i");
-            b1.style.width = "64%";
-            bars.appendChild(b1);
+            bars.append(...barsOver());
             head.appendChild(bars);
           }
         }
@@ -3648,8 +3701,10 @@
         turning = true;
         let problem = null;
         try {
-          if (meetingStatus.state === "recording") openMeetingId = (await invoke("stop_meeting")).id;
-          else await invoke("start_meeting", { captureSystem: true });
+          if (meetingStatus.state === "recording") {
+            openMeetingId = (await invoke("stop_meeting")).id;
+            openMeetingTranscript = null;
+          } else await invoke("start_meeting", { captureSystem: true });
         } catch (error) {
           problem = error;
         }
@@ -3673,8 +3728,9 @@
         } else if (payload.id === sounding.id) dictationHeard(payload);
       });
       listen("meetings-changed", () => {
-        if (say && !el("view-history").hidden) refreshMeetings();
-        else if (say) refreshMeetingStatus();
+        if (!say || isHidden) return;
+        if (currentMode === "history") refreshMeetings();
+        else refreshMeetingStatus();
       });
 
       // ---------- history ----------
@@ -3689,6 +3745,17 @@
         button.classList.toggle("is-covered", covered);
         button.title = say.label(covered ? "history.showText" : "history.coverText");
         button.setAttribute("aria-label", button.title);
+      }
+
+      /** What covers the words of a dictation, about as long as they are, or the first words of a recording. */
+      function barsOver(text) {
+        const first = text === undefined ? 64 : Math.min(92, Math.max(36, Math.round(text.length * 1.1)));
+        const widths = text === undefined ? [first] : [first, Math.min(76, Math.max(22, Math.round(first * 0.62)))];
+        return widths.map((width) => {
+          const bar = document.createElement("i");
+          bar.style.width = `${width}%`;
+          return bar;
+        });
       }
 
       function syncHistoryCoverButton(hasRows) {
@@ -3714,16 +3781,21 @@
       el("history-search").addEventListener("input", (event) => {
         historyQuery = event.target.value;
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(search, 120);
+        searchTimer = setTimeout(() => (historyQuery.trim() ? search() : showFound(null)), 120);
       });
       // One search over dictations and whole recordings: what holds every
       // word first, and what resembles it after, under its own heading.
       let searchTimer = null;
-      async function search() {
+      const search = inTurn(async () => {
         const query = historyQuery.trim();
-        const answer = query ? await invoke("search_everything", { query }) : null;
-        if (query !== historyQuery.trim()) return;
-        found = answer;
+        const answer = await invoke("search_everything", { query });
+        if (query === historyQuery.trim()) showFound(answer);
+      });
+      function showFound(answer) {
+        found = answer && {
+          exact: keepSame(found?.exact ?? [], answer.exact),
+          related: keepSame(found?.related ?? [], answer.related),
+        };
         wholeHistoryIds.clear();
         renderHistoryList();
       }
@@ -3731,21 +3803,20 @@
       document.addEventListener("visibilitychange", () => {
         if (document.hidden && (historyShowAll || revealedHistoryIds.size > 0 || openMeetingId)) {
           resetHistoryCover();
-          refreshHistory();
-          refreshMeetings();
+          renderHistoryList();
         }
       });
 
-      async function refreshHistory() {
-        paintNumbers().catch(() => {});
+      const refreshHistory = inTurn(async () => {
+        if (currentMode === "history") paintNumbers().catch(() => {}); // they stand beside its title
         const before = historyRows;
-        historyRows = await invoke("dictation_history");
+        historyRows = keepSame(before, await invoke("dictation_history"));
         if (before.length > 0 && before.every((row) => row.id !== historyRows[0]?.id)) voices.grows(historyRows[0]?.id);
         show(el("history-delete"), historyRows.length > 0);
         if (historyQuery.trim()) await search();
         else renderHistoryList();
         paintStage();
-      }
+      });
 
       // What a dictation's text can be turned into. The dictation keeps its own.
       const SHAPES = { bullets: "bullets", action_items: "actionItems", email: "email", spec: "spec", post: "post" };
@@ -4029,13 +4100,7 @@
           body.setAttribute("role", "button");
           body.setAttribute("tabindex", "0");
           body.setAttribute("aria-label", say.label("history.showText"));
-          const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
-          const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
-          for (const width of [firstWidth, secondWidth]) {
-            const bar = document.createElement("i");
-            bar.style.width = `${width}%`;
-            body.append(bar);
-          }
+          body.append(...barsOver(row.text));
           const reveal = () => {
             revealedHistoryIds.add(row.id);
             renderHistoryList();
@@ -4122,7 +4187,6 @@
         return item;
       }
 
-      let meetingRows = [];
       /** When a dictation or a recording began. */
       const begun = (row) => row.startedAtUnix ?? row.at;
       /** No time of day is written wider than 12:58 AM. */
@@ -4130,30 +4194,167 @@
       /** Under the heading of its day a row needs only the time. */
       const momentOf = (row, isSimilar) => (isSimilar ? say.when(begun(row)) : say.time(begun(row)));
 
+      // Years of dictations stand in this list. A row stays as it is while
+      // nothing it shows has changed, and far from the window it is only its
+      // words. Its tools show under the pointer and the focus: they are made
+      // when the list comes to rest near it, and there at once.
+      /** The rows from the first to the last: `{ entry, isSimilar, from, node, isWhole }`. */
+      let standing = [];
+      /** Its days by their date: `{ day, heading, list }`. */
+      let standingDays = new Map();
+      /** This many rows fill the first window, and stay whole. */
+      const FIRST_ROWS = 12;
+      /** This many fill the last window, however large it is. */
+      const LAST_ROWS = 40;
+
+      /** The rows of `next`, each of which that says what it said before is the one from before. */
+      function keepSame(before, next) {
+        const known = new Map(before.map((row) => [row.id, row]));
+        const says = (one, two) => one === two || JSON.stringify(one) === JSON.stringify(two);
+        const isSame = (one, two) => Object.keys(two).every((key) => says(one[key], two[key]));
+        return next.map((row) => (known.has(row.id) && isSame(known.get(row.id), row) ? known.get(row.id) : row));
+      }
+
+      /** Everything `historyItem` and `meetingItem` read: a row is drawn again when one of these is another. */
+      const drawnFrom = ([row, hit], isSimilar) => [
+        row, hit, isSimilar, say, new Date().getTimezoneOffset(),
+        preferences.coverHistory, historyShowAll, revealedHistoryIds.has(row.id), wholeHistoryIds.has(row.id),
+        shapedByEntryId.get(row.id), retrying.has(row.id), fixing?.id === row.id && fixing, sounding.id === row.id,
+        recordPhase === "idle", row.continueUntil > Date.now() / 1000,
+        openMeetingId === row.id, openMeetingId === row.id && openMeetingTranscript, pageNews?.id === row.id && pageNews,
+      ];
+
+      const wholeRow = (entry, isSimilar) => ("startedAtUnix" in entry[0] ? meetingItem : historyItem)(entry, isSimilar);
+
+      /** A row far from the window: as high as it will be, with its words, and without its tools. */
+      function farRow([row, hit], isSimilar) {
+        const made = (name, className, ...inside) => {
+          const element = document.createElement(name);
+          element.className = className;
+          element.append(...inside);
+          return element;
+        };
+        const words = (name, className, text) => Object.assign(made(name, className, text), { dir: "auto" });
+        const item = document.createElement("li");
+        item.className = "is-far";
+        item.tabIndex = 0;
+        item.dataset.id = row.id;
+        const isCovered = row.voiceLockSuppressed || (preferences.coverHistory && !historyShowAll);
+        const when = document.createElement("span");
+        when.className = "t-meta";
+        when.textContent = momentOf(row, isSimilar);
+        if ("startedAtUnix" in row) {
+          const preview = hit?.snippet || row.preview;
+          when.classList.add("meeting-meta");
+          when.append(` · ${formatDuration(row.duration)}`);
+          item.append(made("div", "meeting-head", when));
+          if (row.title) item.firstChild.append(words("span", "t-label", row.title));
+          if (preview) item.firstChild.append(isCovered ? made("span", "cover-bars", ...barsOver()) : words("span", "meeting-preview", preview));
+        } else item.append(when, isCovered ? made("div", "cover-bars", ...barsOver(row.text)) : words("p", "said", hit?.snippet || row.text));
+        return item;
+      }
+      /** What stands under the words of a dictation makes its row higher, so that row is whole from the start. */
+      const isPlain = ([row]) => "startedAtUnix" in row || (row.text.trim() && !row.held && !row.flags?.length);
+
+      function makeWhole(one) {
+        const node = wholeRow(one.entry, one.isSimilar);
+        const hadFocus = document.activeElement === one.node;
+        one.node.replaceWith(node);
+        Object.assign(one, { node, isWhole: true });
+        if (hadFocus) node.focus({ preventScroll: true });
+      }
+
+      /** The rows in the window and a window around it become whole. */
+      function fillNear() {
+        if (currentMode !== "history") return;
+        const box = el("content-scroll").getBoundingClientRect();
+        const place = (at) => standing[at].node.getBoundingClientRect();
+        let from = 0;
+        for (let to = standing.length; from < to;) {
+          const middle = (from + to) >> 1;
+          if (place(middle).bottom < box.top - box.height) from = middle + 1;
+          else to = middle;
+        }
+        const near = [];
+        for (let at = from; at < standing.length && place(at).top < box.bottom + box.height; at += 1) {
+          if (!standing[at].isWhole) near.push(standing[at]);
+        }
+        near.forEach(makeWhole);
+      }
+      let resting = 0;
+      function fillAtRest() {
+        clearTimeout(resting);
+        resting = setTimeout(fillNear, 100);
+      }
+      el("content-scroll").addEventListener("scroll", fillAtRest, { passive: true });
+      new ResizeObserver(fillAtRest).observe(el("content-scroll"));
+      for (const comes of ["mouseover", "focusin"]) {
+        el("view-history").addEventListener(comes, ({ target }) => {
+          const far = target.closest(".is-far");
+          if (far) makeWhole(standing.find(({ node }) => node === far));
+        });
+      }
+      /** What was read through is only words again: the next look at the list starts at its top. */
+      function forgetTools() {
+        standing = standing.filter((one, at) => at < FIRST_ROWS || !one.isWhole);
+      }
+
+      /** Puts `children` into `host`, and leaves those alone that stand there already. */
+      function put(host, children) {
+        const stays = new Set(children);
+        for (const child of [...host.children]) if (!stays.has(child)) child.remove();
+        let at = host.firstElementChild;
+        for (const child of children) {
+          if (child === at) at = at.nextElementSibling;
+          else host.insertBefore(child, at);
+        }
+      }
+
+      function newDay() {
+        const [day, heading, list] = ["section", "h2", "ul"].map((name) => document.createElement(name));
+        list.className = "history";
+        day.append(heading, list);
+        return { day, heading, list };
+      }
+
       function renderHistoryList() {
-        // Nobody sees it on another page, and years of dictations take a while to draw.
-        if (say && currentMode === "history") redraw(el("view-history"), drawHistoryList);
+        // Nobody sees it on another page.
+        if (!say || currentMode !== "history") return;
+        redraw(el("view-history"), drawHistoryList);
+        fillAtRest();
       }
       function drawHistoryList() {
-        const rows = [...historyRows, ...meetingRows];
-        const hitsIn = (hits) => hits.map((hit) => [rows.find((row) => row.id === hit.id), hit]).filter(([row]) => row);
-        const listed = (found ? hitsIn(found.exact) : rows.map((row) => [row, null])).sort(([a], [b]) => begun(b) - begun(a));
-        const item = (entry, isSimilar) => ("startedAtUnix" in entry[0] ? meetingItem : historyItem)(entry, isSimilar);
-        const days = Map.groupBy(listed, ([row]) => new Date(begun(row) * 1000).toDateString());
         el("history").style.setProperty("--widest-time", JSON.stringify(say.time(WIDEST)));
-        el("history").replaceChildren(
-          ...[...days.values()].map((entries) => {
-            const day = document.createElement("section");
-            const heading = document.createElement("h2");
-            heading.textContent = say.dayHeading(begun(entries[0][0]));
-            const list = document.createElement("ul");
-            list.className = "history";
-            list.append(...entries.map((entry) => item(entry, false)));
-            day.append(heading, list);
-            return day;
-          }),
-        );
-        el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
+        const rows = [...historyRows, ...(meetingRows ?? [])];
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        const hitsIn = (hits) => hits.map((hit) => [byId.get(hit.id), hit]).filter(([row]) => row);
+        const listed = (found ? hitsIn(found.exact) : rows.map((row) => [row, null])).sort(([a], [b]) => begun(b) - begun(a));
+        const before = new Map(standing.map((one) => [one.entry[0].id, one]));
+        standing = [];
+        const nodeOf = (entry, isSimilar) => {
+          const old = before.get(entry[0].id);
+          const from = drawnFrom(entry, isSimilar);
+          let one = old;
+          if (!old || from.some((part, at) => part !== old.from[at])) {
+            // What was whole stays so: a sound that plays has its button in the row.
+            const isWhole = old?.isWhole || !isPlain(entry) || openMeetingId === entry[0].id;
+            one = { entry, isSimilar, from, isWhole, node: (isWhole ? wholeRow : farRow)(entry, isSimilar) };
+          }
+          standing.push(one);
+          return one.node;
+        };
+        const known = standingDays;
+        standingDays = new Map();
+        for (const [date, entries] of Map.groupBy(listed, ([row]) => new Date(begun(row) * 1000).toDateString())) {
+          const one = known.get(date) ?? newDay();
+          write(one.heading, say.dayHeading(begun(entries[0][0])));
+          put(one.list, entries.map((entry) => nodeOf(entry, false)));
+          standingDays.set(date, one);
+        }
+        put(el("history"), [...standingDays.values()].map(({ day }) => day));
+        put(el("similar"), (found ? hitsIn(found.related) : []).map((entry) => nodeOf(entry, true)));
+        // The last ones are laid out in any case, or End would lead to where they were guessed to end.
+        for (const { node } of standing.slice(-LAST_ROWS)) node.style.contentVisibility = "visible";
         if (player && !player.node.isConnected) closePlayer();
         if (!sounding.button?.isConnected) quietDictation();
         if (!fixing?.node.isConnected) fixing = null;
@@ -4357,7 +4558,7 @@
           const params = new URLSearchParams(location.search);
           const requestedView = params.get("view");
           const validViews = ["stage", "history", "settings", "guide"];
-          showMode(validViews.includes(requestedView) ? requestedView : "stage");
+          showMode(validViews.includes(requestedView) ? requestedView : "stage", !hasMissed);
           if (requestedView === "settings" && params.get("pane")) {
             showSettingsTab(params.get("pane"));
           }

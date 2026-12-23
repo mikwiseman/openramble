@@ -17,7 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -25,14 +26,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LicenceText
+import com.waiwai.openramble.ui.components.AnyText
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PageBar
 import com.waiwai.openramble.ui.components.PageTitle
+import com.waiwai.openramble.ui.components.ToCome
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun GuideScreen(
@@ -109,14 +114,16 @@ fun LicensesScreen(
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
     // The licences are documents in English: their headings are their names.
-    val documents = remember {
-        listOf(
-            "OpenRamble (MIT)" to "LICENSE.txt",
-            "Third-party notices" to "THIRD_PARTY_LICENSES.md",
-            "Onest Font (SIL OFL 1.1)" to "Onest-OFL.txt",
-        ).map { (title, asset) ->
-            title to runCatching { context.assets.open(asset).bufferedReader().use { it.readText() } }.getOrDefault("")
-        }.map { (title, text) -> title to LicenceText.unwrapped(text) }
+    val documents by produceState(emptyList<Pair<String, String>>()) {
+        value = withContext(Dispatchers.IO) {
+            listOf(
+                "OpenRamble (MIT)" to "LICENSE.txt",
+                "Third-party notices" to "THIRD_PARTY_LICENSES.md",
+                "Onest Font (SIL OFL 1.1)" to "Onest-OFL.txt",
+            ).map { (title, asset) ->
+                title to runCatching { context.assets.open(asset).bufferedReader().use { it.readText() } }.getOrDefault("")
+            }.map { (title, text) -> title to LicenceText.unwrapped(text) }
+        }
     }
 
     Column(
@@ -133,9 +140,10 @@ fun LicensesScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = PAGE_EDGE, vertical = 8.dp),
         ) {
+            if (documents.isEmpty()) ToCome()
             for ((title, text) in documents) {
                 Text(title, style = Bauspiel.Typography.label.contentStyle(), color = palette.ink)
-                Text(
+                AnyText(
                     text = text,
                     style = Bauspiel.Typography.meta.contentStyle(),
                     color = palette.grey,

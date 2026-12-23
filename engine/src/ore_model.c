@@ -81,7 +81,7 @@ static float * to_f32(const ore_tensor * t) {
                 const float d1 = d * (float) sc[g], m1 = dmin * (float) mn[g];
                 for (int i = 0; i < 32; ++i) {
                     const int q                   = (qs[(g / 2) * 32 + i] >> ((g & 1) * 4)) & 0x0f;
-                    out[b * 256 + g * 32 + i] = fmaf(d1, (float) q, -m1);
+                    out[b * 256 + g * 32 + i] = ore_fmaf(d1, (float) q, -m1);
                 }
             }
         }

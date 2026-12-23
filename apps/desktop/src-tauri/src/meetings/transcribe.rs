@@ -56,7 +56,8 @@ where
     let (mic_raw, sys_raw, sample_rate) =
         read_stereo_wav(&audio_path).map_err(|e| e.to_string())?;
 
-    let (mic_clean, echo_report) = remove_echo(&mic_raw, &sys_raw);
+    let mic_frames = mic_raw.len();
+    let (mic_clean, echo_report) = remove_echo(mic_raw, &sys_raw);
 
     let mut segments: Vec<MeetingSegmentRef> = Vec::new();
     segments.extend(plan_channel_segments(
@@ -130,7 +131,7 @@ where
     transcript
         .decoded_frames
         .entry(MeetingChannel::Microphone)
-        .or_insert(mic_raw.len());
+        .or_insert(mic_frames);
     transcript
         .decoded_frames
         .entry(MeetingChannel::System)
