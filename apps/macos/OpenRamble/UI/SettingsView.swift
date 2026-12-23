@@ -1805,6 +1805,17 @@ private struct AboutView: View {
                         delete: {}
                     )
                 }
+                // Only a Mac that holds a version taught on its owner has this row.
+                if let detail = PersonalModelRow.detail(for: state.personalModel) {
+                    BlockDivider(inset: BlockDivider.words)
+                    BlockRow(title: L10n.tr("Your voice"), detail: detail, symbol: "waveform") {
+                        Toggle("", isOn: PersonalModelRow.isOn(state))
+                            .labelsHidden()
+                            .toggleStyle(BlockSwitchStyle())
+                            .accessibilityLabel(L10n.tr("Your voice"))
+                            .disabled(state.personalModel.directory == nil)
+                    }
+                }
             }
             .confirmationDialog(
                 L10n.tr("Delete the speech model?"),

@@ -1,0 +1,146 @@
+# Does learning a voice help other people?
+
+`daily-teach` made Ramble better for one person: a teacher model writes the text of that person's dictations, and 65,536 numbers inside the
+model learn from it. Before this can become something for everyone, on their own computer, two questions need numbers:
+
+- **A.** Does it help other people, and does it harm nobody?
+- **B.** How few minutes are enough, and how small a part of the model? A small part at the end would let any Mac do it in minutes.
+
+Everything here is measured on public speakers. Nobody's private dictations are used, and this folder holds counts only: people have codes, and
+there are no words from texts and no numbers of recordings.
+
+## The rules, written on 23 December 2026 before anything was read
+
+**People.** Five who speak English and up to five who speak Russian, all in free talk. (Four Russians in the end, so nine people.)
+
+| | English, E1 to E5 | Russian, R1 to R4 |
+|---|---|---|
+| From | [ICSI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/icsi/), CC BY 4.0: people in meetings, each with a headset | [YODAS2](https://huggingface.co/datasets/espnet/yodas2), CC BY 3.0: talks people put on the net with their own captions |
+| Who | the five who speak most; two of them learned English later in life | people alone in two or more talks of 15 minutes and more, 66 minutes together, with captions that have marks; those with the most minutes first, and the next in line when one falls out |
+| The text that judges | written by people for the corpus | the captions, with the check below |
+| Heard in training? | Never by our models. The base model's makers do not list it | No talk of these people is in our lists. The base model's public list has up to half a minute of a held-back talk |
+
+**Lessons and test.** Whole recordings are held back, 20 minutes a person: of the meetings the newest ones, of the talks, which have no dates, those
+the base model's list has least of. The lessons come from the other recordings, 46 minutes at most, in pieces of at most 20 seconds. The teachers of `daily-teach` write the lessons, GigaAM-v4 for Russian and Cohere for English. No
+text by people is used for teaching. In the meetings only stretches count in which nobody else speaks.
+
+**Captions.** Their times are too rough to cut by, so a held-back talk is read in pieces that end at the quietest moment between 8 and 20 seconds, and
+judged as one text against all its captions. A person goes, and the next comes in, when 5.1 is wrong in more than 30 of 100 words, because then the captions are not what was
+said. This is decided with 5.1 as it is, before a taught version is looked at.
+
+**Counting.** Wrong, missing and extra words against the text people wrote, as in `daily-teach`. Um and uh, marks, capitals and broken-off words do not
+count, and a number counts as one thing whether it is written in digits or words. See `score.py`.
+
+**A change after the first reading.** The corpus writes PCA as `P_C_A`, and the first count made three words of it. So "PCA" cost three mistakes, and "p. c. a.", as
+5.1 likes to write it, none. That was seen when the first three people had been read (+3.8% wrong words for A, which made no sense beside their texts). Since then letters said
+one by one are one word for every version, in any case and with any dots, as the rule on capitals and marks asks. The zero that people read out as "oh" inside a number belongs to
+the number since then too. No other rule was changed after a reading. Because of this change the verdict on A is given with three counts: this one, the first one, and one that
+leaves every abbreviation out of all texts. If they do not agree, A is not decided.
+
+**A.** Today's recipe on the newest 40 minutes: all 32 blocks, HOLD 3, QUIET 1, rate 0.001, three passes, three seeds and their average. It is useful for
+people if
+
+1. there are at least 8% fewer wrong words over all people together,
+2. at least 7 of 10 people, or the same share, have fewer,
+3. nobody has more than 2% more.
+
+The interval is drawn over people, 10,000 times. It is reported and is not part of the rule.
+
+**B.** The same people and the same test, with one seed each because three would take three times as long:
+
+- 10, 20 and 40 minutes with all 32 blocks,
+- on 40 minutes only the last 8 blocks, only the last 4, and only a scale and a shift of what the encoder gives. For the last one the encoder hears
+  every lesson once and never again, so 30 passes were tried beside the usual 3, on six people: it takes the longest of all.
+
+Each is reported with its change against 5.1, the seconds of training and the memory at its peak on an L40S. One seed of A stands beside them for
+a fair comparison.
+
+**Who fell out, before any taught version of theirs was looked at.** The set gives one voice several numbers, so all voices were compared: three of the
+first five Russians were one person, and only the first of the three stays. Two of those next in line had captions that do not fit (5.1 wrong in 33 and
+36 of 100), one before them too (51), and three speak so seldom with a pause, or over music, that their talks gave only 16 to 21 minutes of lessons.
+Four Russians stay. Among them and the five English speakers no two voices are alike, and each is the same in lessons and test. No talk of the four
+is in our lists; the base model's public list has at most half a minute of a held-back one.
+
+**The teacher's lead.** Beside every person stands how many of 100 words 5.1 gets wrong on the held-back speech and how many the teacher does. If the
+gain follows the teacher's lead, that says for whom a teacher is worth anything.
+
+**Without a teacher.** Added on the same day, after A and B had been read for three people and before anything of this part was. The same people, the
+same 40 minutes, the same training, one seed; only the text of the lessons changes, and with it nothing else:
+
+1. *own*: what 5.1 itself writes for every lesson,
+2. *sure*: the same, only for lessons it is sure of. It hears each lesson twice, as it is and with cafe noise 10 dB under the voice, and is sure when the
+   two texts differ in at most 1 of 20 words,
+3. *cafe*: what it writes for the clean sound, while it learns from the sound with cafe noise, 5 to 15 dB under the voice.
+
+They are compared with the lessons of B, whose text is a teacher's and not the true one. The part of the model that learns is the one that does better in B over all
+nine people, all 32 blocks or the last 4. The test is read twice, as it is and with the noise of another cafe, 10 dB under the voice. A way counts as useful by the
+same three conditions as A, in quiet or in noise, if the other of the two gets no worse by more than 2%. Noise of the lessons: RealMAN, a cafeteria. Noise of the test:
+CHiME-3, other cafes. Both CC BY 4.0.
+
+**With the text people wrote.** Added on the same day, after the ways without a teacher had been read (none was useful) and before anything of this part was
+trained. What is left without a teacher is the person's own corrections. This part shows the most they could give, and whether Ramble can pass its teacher
+at all. The same nine people, test and training, one seed, all 32 blocks:
+
+1. *human-40*: the newest 40 minutes of lessons with the text people wrote in place of the teacher's,
+2. *human-10*: the newest 10 minutes,
+3. *human-5*: the newest 5 minutes.
+
+A lesson is left out when its human text cannot be used, and then for both texts: *same-40* and *same-10* teach the teacher's text on exactly the same pieces, and
+the two are compared. In the meetings a piece falls out when the transcribers marked something in it as unclear. The times of the captions are too rough to cut by, so
+captions are divided among the pieces by the words they share with the teacher's text; a piece falls out when an edge of it is not clear. For both, a piece
+also falls out when more than half of the words differ, or when the text breaks the rules the teacher's texts must pass. How many are left, before any training:
+
+| | E1 | E2 | E3 | E4 | E5 | R1 | R2 | R3 | R4 |
+|---|---|---|---|---|---|---|---|---|---|
+| Lessons before | 296 | 271 | 340 | 300 | 252 | 229 | 229 | 224 | 226 |
+| Usable | 285 | 260 | 336 | 283 | 242 | 186 | 153 | 172 | 164 |
+| Minutes | 42.9 | 44.0 | 45.4 | 42.9 | 44.2 | 37.2 | 31.1 | 35.4 | 33.5 |
+
+So "40 minutes" are 31 to 37 for the Russians. Useful means the same three conditions as A, and the verdict is given with two counts, letters as one word and
+without abbreviations. One more question: has the taught version fewer wrong words than the teacher itself, over all people, and for how many of the nine? The captions are what people chose to
+upload, so they leave out small words that were said, in the lessons as in the test. What is learned from that is a habit of writing and not better hearing, so wrong and
+missing words are also counted apart from extra ones.
+
+**Names and rare words.** Added after the training of this part had begun and before any of its versions was read or counted. Corrections may teach words and not hearing, so
+these are counted apart, for 5.1, the teacher and the versions *all* and *human*. The list is fixed from the text people wrote alone: a *name* has a capital inside a sentence and is
+written small nowhere in the texts of these people; a *rare* word is outside the 5,000 most frequent forms of its language in
+[FrequencyWords](https://github.com/hermitdave/FrequencyWords) (film subtitles of 2018, CC BY-SA 4.0). A Russian word in another case is another form. A word is wrong when it is missing
+or replaced where it was said.
+
+| In the held-back speech | English: different, said | Russian: different, said |
+|---|---|---|
+| Names | 175, 289 | 103, 232 |
+| Rare words | 795, 1168 | 1699, 2295 |
+| Both, and in the 40 minutes of lessons | 318, 661 | 264, 550 |
+| Both, and in the newest 10 minutes | 140, 319 | 114, 305 |
+| Both, and in the newest 5 minutes | 77, 163 | 60, 166 |
+
+Only what stood in the lessons can have been taught, so those rows matter most.
+
+**Worth building?** Written at the same moment. Corrections are worth building into the app if *human-10* does one of two things, in both cases with nobody more than 2% worse
+over all words:
+
+1. at least 8% fewer wrong words over all people, and at least 7 of 10 people, or the same share, better,
+2. at least 25% fewer mistakes in the names and rare words that stood in its own 10 minutes of lessons, over all people. If 5.1 makes fewer than 30 mistakes in that group, a quarter is a
+   handful of words, and the answer is "not decided".
+
+Ten minutes, because that is about 1,400 words to read and correct, which is what a person may do in some weeks; forty are not. People rarely correct their dictations, so a gain
+that needs 40 corrected minutes is not a yes: *human-40* is only the ceiling. The verdict rests on *human-10* and is told together with *human-5* and *worst-5*.
+
+*worst-5*: 5 minutes again, but the ones people would correct, those where 5.1 was wrong most. 5.1 writes the newest 40 minutes of usable lessons, its wrong, missing and extra words against the
+human text are counted for every piece, and the pieces with the most of them per second are taken until there are 5 minutes. The held-back speech plays no part in the pick.
+Where captions leave words out, the pick also finds the pieces with the freest captions.
+
+**Another teacher.** Added at the same moment, if the money allows: [thewhisper-large-v3-turbo](https://huggingface.co/TheStageAI/thewhisper-large-v3-turbo) (CC BY 4.0, 39 languages, small
+enough for a computer at home) writes the lessons of the same nine people, the pieces of *all-20*, one seed. Version *stage-20* stands beside *all-20*, and the model's own wrong words
+on the held-back speech beside 5.1's. Nothing about it is a condition.
+
+**Also watched, and not part of the rule:** Voice Lock with the versions of A on 2,000 public clips: words of strangers let through, and clips of the
+owner left empty, against 5.1 read by the same code.
+
+## Files
+
+- `cut.py`: recordings to pieces, and the teachers' texts to lessons
+- `measure.py`: teaches and reads, on the rented machine, with the code of `../daily-teach/server/learn.py`
+- `stage.py`: the texts of the other teacher, on the rented machine
+- `score.py`: counts wrong words, on the Mac
