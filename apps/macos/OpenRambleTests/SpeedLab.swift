@@ -96,12 +96,15 @@ final class SpeedLab: XCTestCase {
         for _ in 0..<300 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(10)) }
 
         // Opening the window.
+        let place = WindowModel()
         var window: NSWindow!
         try await each("Open the window", times: 3) {
-            window?.close()
-            window = self.show(state)
+            self.close(window)
+            window = self.show(state, at: place)
         }
-        defer { windows.forEach { $0.close() }; windows = [] }
+        defer { for window in windows { close(window) } }
+        // Home with its reeds, and nobody touches anything.
+        try await going("At rest", seconds: 5, countingPictures: false)
 
         guard let table = descendant(NSTableView.self, of: window.contentView) else {
             return XCTFail("the list has no table")
@@ -131,13 +134,20 @@ final class SpeedLab: XCTestCase {
             next += 1
         }
         try await each("Something else in the app changes", times: 12) { state.isRamblePaused.toggle() }
+        for (name, page) in [("Settings", WindowPage.settings), ("the dictionary", .dictionary), ("Home", .home)] {
+            try await each("Turn to \(name)", times: 1) { place.go(to: page) }
+        }
+        try await each("Search for a word", times: 3, answersWithin: .milliseconds(500)) {
+            place.search.query = place.search.query.isEmpty ? "bridge" : place.search.query + "s"
+        }
+        place.search.query = ""
 
         // One recording page, and the same while it plays.
         let recording = try XCTUnwrap(state.recordings.first { $0.id == made })
         let player = RecordingPlayer()
         var page: NSWindow!
         try await each("Open an hour's transcript", times: 3) {
-            page?.close()
+            self.close(page)
             page = self.show(
                 RecordedPage(state: state, window: WindowModel(), recording: recording, player: player),
                 size: NSSize(width: 1000, height: 800)
@@ -146,11 +156,12 @@ final class SpeedLab: XCTestCase {
         player.toggle()
         try await going("Play an hour's recording", seconds: 4)
         player.pause()
-        page.close()
+        close(page)
 
         // Recording: ten loudnesses a second, a clock, the field of reeds.
         state.startRecording()
         for _ in 0..<300 where state.meetingState != .recording { try await Task.sleep(for: .milliseconds(10)) }
+        if let live = state.liveRecording { place.open(live.id) }
         try await Task.sleep(for: .seconds(1))
         let voice = Task.detached { [capture = harness.meetingCapture] in
             var count = 0.0
@@ -193,7 +204,7 @@ final class SpeedLab: XCTestCase {
         try writer.finish()
         state.stopRecording()
         for _ in 0..<500 where state.meetingState != .idle { try await Task.sleep(for: .milliseconds(10)) }
-        window.close()
+        close(window)
 
         // The other pages, each in a window that opens on it.
         for group in SettingsGroup.allCases {
@@ -208,11 +219,13 @@ final class SpeedLab: XCTestCase {
     ) async throws {
         var window: NSWindow?
         try await each(scenario, times: 3) {
-            window?.close()
-            window = self.show(state, turn)
+            self.close(window)
+            let place = WindowModel()
+            turn(place)
+            window = self.show(state, at: place)
         }
         if let look { try await going(look, seconds: 3) }
-        window?.close()
+        close(window)
     }
 
     /// What each finished dictation costs before its words can appear.
@@ -236,7 +249,10 @@ final class SpeedLab: XCTestCase {
     // MARK: - Measuring
 
     /// Something the person does once: the time until the app is quiet again.
-    private func each(_ scenario: String, times: Int, _ act: () throws -> Void) async throws {
+    /// What answers a little later, like a search, says how long to wait for it.
+    private func each(
+        _ scenario: String, times: Int, answersWithin wait: Duration = .zero, _ act: () throws -> Void
+    ) async throws {
         var busy: [Double] = [], longest = 0.0, processor: [Double] = []
         for _ in 0..<times {
             try await quiet()
@@ -246,6 +262,7 @@ final class SpeedLab: XCTestCase {
             try act()
             // The rest of this turn belongs to the action too.
             let own = CACurrentMediaTime() - start
+            try await Task.sleep(for: wait)
             try await quiet()
             busy.append(max(own, meter.busy) * 1_000)
             longest = max(longest, max(own, meter.longest) * 1_000)
@@ -254,13 +271,16 @@ final class SpeedLab: XCTestCase {
         add(scenario, busy: busy, longest: longest, processor: processor.sorted()[times / 2])
     }
 
-    /// Something that goes on: the time taken from each second.
-    private func going(_ scenario: String, seconds: Int, _ act: ((TimeInterval) -> Void)? = nil) async throws {
-        guard let view = windows.last(where: \.isVisible)?.contentView else { return }
+    /// Something that goes on: the time taken from each second. Counting the
+    /// pictures wakes the main thread for each of them, so at rest nobody does.
+    private func going(
+        _ scenario: String, seconds: Int, countingPictures: Bool = true, _ act: ((TimeInterval) -> Void)? = nil
+    ) async throws {
+        guard let view = windows.last?.contentView else { return }
         let screen = PictureClock(view: view, act: act)
         try await Task.sleep(for: .milliseconds(300))
         var busy: [Double] = [], longest = 0.0
-        screen.start()
+        if countingPictures { screen.start() }
         let before = Self.processorTime()
         for _ in 0..<seconds {
             meter.reset()
@@ -272,7 +292,8 @@ final class SpeedLab: XCTestCase {
         screen.stop()
         add(
             scenario, busy: busy, longest: longest, processor: processor,
-            pictures: Double(screen.pictures) / Double(seconds), late: Double(screen.late) / Double(seconds)
+            pictures: countingPictures ? Double(screen.pictures) / Double(seconds) : nil,
+            late: countingPictures ? Double(screen.late) / Double(seconds) : nil
         )
     }
 
@@ -304,10 +325,17 @@ final class SpeedLab: XCTestCase {
 
     // MARK: - The window
 
-    private func show(_ state: AppState, _ turn: (WindowModel) -> Void = { _ in }) -> NSWindow {
-        let model = WindowModel()
-        turn(model)
-        return show(RambleWindow(state: state, window: model), size: NSSize(width: 1370, height: 900))
+    private func show(_ state: AppState, at place: WindowModel) -> NSWindow {
+        show(RambleWindow(state: state, window: place), size: NSSize(width: 1370, height: 900))
+    }
+
+    /// Closed and gone. A closed window that keeps its views goes on following
+    /// the app, and its work would be counted with that of the next one.
+    private func close(_ window: NSWindow?) {
+        guard let window else { return }
+        window.close()
+        window.contentViewController = nil
+        windows.removeAll { $0 === window }
     }
 
     private func show(_ view: some View, size: NSSize) -> NSWindow {
