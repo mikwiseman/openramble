@@ -40,6 +40,7 @@ struct RambleWindow: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shape.showsList ? .bottomLeading : .bottom)
                 }
             }
+            .overlayPreferenceValue(WindowSpots.self) { FlyingDot(spots: $0, isRecording: state.liveRecording != nil) }
             .environment(\.windowShape, shape)
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
             .onChange(of: shape.isNarrow) { window.isListHidden = nil }
