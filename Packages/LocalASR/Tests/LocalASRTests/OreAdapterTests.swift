@@ -207,6 +207,29 @@ final class OreAdapterTests: XCTestCase {
         await adapter.unload()
     }
 
+    /// How sure the engine was of a word is said only when somebody asks, and
+    /// asking changes neither the words nor their times.
+    func testCertaintyIsReportedOnlyWhenAsked() async throws {
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: try modelDirectory())
+        let samples = Array(try audioSamples().prefix(15 * 16_000))
+        let plain = try await adapter.transcribe(samples: samples, timestamps: true)
+        XCTAssertFalse(plain.words.isEmpty)
+        XCTAssertTrue(plain.words.allSatisfy { $0.confidence == nil })
+
+        let asked = try await adapter.transcribe(
+            batch: [samples], timestamps: true, speakerConditioning: nil, certainty: true
+        )[0].get()
+        XCTAssertTrue(asked.words.allSatisfy { (0...1).contains($0.confidence ?? -1) })
+        XCTAssertTrue(Set(asked.words.map(\.confidence)).count > 1)
+        XCTAssertTrue(asked.text == plain.text)
+        XCTAssertTrue(asked.words.map { [$0.start, $0.end] } == plain.words.map { [$0.start, $0.end] })
+
+        let after = try await adapter.transcribe(samples: samples, timestamps: true)
+        XCTAssertTrue(after.words == plain.words)
+        await adapter.unload()
+    }
+
     func testAVeryShortTakeIsAccepted() async throws {
         let adapter = OreAdapter()
         try await adapter.loadModels(from: try modelDirectory())
