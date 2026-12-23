@@ -26,6 +26,11 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .window.is-alone { --page-top: 48px; }
 .opener { position: absolute; z-index: 6; top: 18px; inset-inline-start: 18px; }
 
+/* What scrolls on a page goes under the button of the list and not through it. */
+.window:is(:not(.has-list), .is-narrow):not(.is-alone) .sheet:not([data-page="settings"], [data-page="guide"])::before {
+  content: ""; position: absolute; z-index: 5; inset: 0 0 auto; height: 72px; pointer-events: none; background: linear-gradient(var(--sheet) 62%, transparent);
+}
+
 /* ---------- the list ---------- */
 .side { position: absolute; z-index: 10; inset-block: 0; inset-inline-start: 0; width: var(--side); display: flex; flex-direction: column; visibility: hidden; }
 .has-list .side { visibility: visible; }
@@ -56,24 +61,24 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; outline: none; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--well-hi) transparent; }
 .rows { position: relative; margin: 0 12px; }
 .rows > * { position: absolute; inset-inline: 0; top: 0; }
-.heading { height: 34px; padding: 14px 12px 4px; font: var(--w-tiny); color: var(--caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heading { height: 2.125rem; padding: .875rem 12px 4px; font: var(--w-tiny); color: var(--caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nothing { margin: 0; padding: 20px 12px; font: var(--w-row); color: var(--caption); }
-.find { height: 36px; justify-content: space-between; font: var(--w-row); }
+.find { height: 2.25rem; min-height: 0; justify-content: space-between; font: var(--w-row); }
 .find > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .find small { flex: none; font: var(--w-tiny); color: var(--caption); }
-.row { height: 55px; padding: 8px 12px 7px; border-radius: 12px; cursor: pointer; contain: strict; transition: background-color 120ms; }
+.row { height: 3.4375rem; padding: .5rem 12px .4375rem; border-radius: 12px; cursor: pointer; contain: strict; transition: background-color 120ms; }
 /* The keyboard is in the list: its ring stands round the row the arrows go on from. */
 .list:focus-visible { outline: none; }
 .list:focus-visible .row.is-active { outline: 2px solid var(--ink); outline-offset: -2px; }
-.row-head { display: flex; align-items: center; height: 19px; font: var(--w-row); line-height: 19px; white-space: nowrap; }
+.row-head { display: flex; align-items: center; height: 1.1875rem; font: var(--w-row); white-space: nowrap; }
 .row-head > bdi, .row-head > .is-quiet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .row-head .is-quiet { color: var(--caption); }
 .row-head mark { background: none; color: inherit; font-weight: 700; }
 .row-head .dot { margin-inline-end: 8px; }
 .cover { height: 10px; border-radius: 5px; background: var(--well-hi); }
-.row-name { appearance: none; border: 0; margin: -2px -6px; padding: 2px 6px; flex: 1; min-width: 0; height: 23px; border-radius: 6px; background: var(--sheet); color: var(--ink); font: var(--w-row); box-shadow: 0 0 0 1px var(--edge); }
-.row-foot { display: flex; align-items: flex-end; height: 18px; margin-top: 3px; font: var(--w-tiny); color: var(--caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.row-time { flex: none; min-width: 66px; padding-inline-end: 8px; }
+.row-name { appearance: none; border: 0; margin: -2px -6px; padding: 2px 6px; flex: 1; min-width: 0; height: calc(1.1875rem + 4px); border-radius: 6px; background: var(--sheet); color: var(--ink); font: var(--w-row); box-shadow: 0 0 0 1px var(--edge); }
+.row-foot { display: flex; align-items: flex-end; height: 1.125rem; margin-top: .1875rem; font: var(--w-tiny); color: var(--caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-time { flex: none; min-width: 4.125rem; padding-inline-end: 8px; }
 .row-at { flex: none; padding-inline-end: 8px; color: var(--secondary); }
 .row-line { flex: none; height: 17px; }
 .row-place { flex: 1; min-width: 0; text-align: end; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 8px; }

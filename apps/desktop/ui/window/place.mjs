@@ -3,7 +3,8 @@
 //
 // A page is `{ name }`, with `ids` for what was said:
 //
-//   home, dictionary, settings
+//   home, settings
+//   dictionary  with `word` it opens at the word that is said so
 //   said        one or more dictations and recordings, `ids`
 //   live        the recording that runs, or what the last one left to say
 //   voice       teaching the own voice
@@ -28,8 +29,11 @@ export const yieldsToAStart = (page) => hasRecordButton(page);
 /** One that ends opens by itself only where what was said is looked at. Whoever went on to Settings stays there. */
 export const yieldsToAnEnd = (page) => ["home", "said", "live", "year"].includes(page.name);
 
-const isSame = (one, two) =>
-  one.name === two.name && chosen(one).length === chosen(two).length && chosen(one).every((id) => chosen(two).includes(id));
+function isSame(one, two) {
+  if (one.name !== two.name || one.word !== two.word || chosen(one).length !== chosen(two).length) return false;
+  const ids = new Set(chosen(two));
+  return chosen(one).every((id) => ids.has(id));
+}
 
 /** Every step gives a new place, and the same one where nothing changes. */
 export const start = { page: { name: "home" }, before: { name: "home" } };
@@ -44,10 +48,11 @@ export const leave = (place) => (isPassing(place.page) ? { ...place, page: place
 
 /** What is gone from the library is gone from the sheet. `next` takes the place of the last of it. */
 export function forget(place, gone, next = null) {
+  const isGone = new Set(gone);
   const left = (page, then) => {
     const ids = chosen(page);
-    if (!ids.some((id) => gone.includes(id))) return page;
-    const stay = ids.filter((id) => !gone.includes(id));
+    const stay = ids.filter((id) => !isGone.has(id));
+    if (stay.length === ids.length) return page;
     return stay.length ? { name: "said", ids: stay } : then ? { name: "said", ids: [then] } : { name: "home" };
   };
   const page = left(place.page, next);
@@ -57,9 +62,10 @@ export function forget(place, gone, next = null) {
 
 /** What stands next to what goes: the one after it, or else the one before. */
 export function neighbour(order, gone) {
-  const last = order.findLastIndex((id) => gone.includes(id));
+  const isGone = new Set(gone);
+  const last = order.findLastIndex((id) => isGone.has(id));
   if (last < 0) return null;
-  const isLeft = (id) => !gone.includes(id);
+  const isLeft = (id) => !isGone.has(id);
   return order.slice(last + 1).find(isLeft) ?? order.slice(0, last).findLast(isLeft) ?? null;
 }
 

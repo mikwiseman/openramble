@@ -1,0 +1,14 @@
+{
+  "home.hold": { "en": "Hold {key} and speak.", "note": "The large sentence on Home. {key} is the dictation key, drawn as a key and pressed to choose another. The words around it may stand in any order." },
+  "home.hears": { "en": "{microphone} hears {who}.", "note": "The second large sentence on Home. {microphone} is the name of a microphone, {who} is “only you” or “everyone”. Both are pressed to choose another. They may stand in any order." },
+  "home.onlyYou": { "en": "only you", "note": "In the middle of the sentence “{microphone} hears {who}.”: only the words of the person who taught Ramble their voice are written." },
+  "home.everyone": { "en": "everyone", "note": "In the middle of the sentence “{microphone} hears {who}.”: the words of everybody in the room are written." },
+  "home.landing": { "en": "Your words land at the cursor, in any app. Press twice to talk with your hands free.", "note": "Under the large sentence on Home. “Press twice” is about the dictation key." },
+  "home.letGo": { "en": "Let go when you are done.", "note": "Under the sentence on Home while the dictation key is held down." },
+  "home.pressAgain": { "en": "Press {key} when you are done.", "note": "Under the sentence on Home while the person dictates with their hands free." },
+  "home.needsModel": { "en": "Download the speech model to start dictating.", "note": "On Home while there is no speech model. A button “Download” stands under it." },
+  "home.newerModel": { "en": "Newer speech model", "note": "On Home, over “You can keep dictating while the new speech model downloads.” and a button “Download update”." },
+  "home.firstReed": { "en": "Say something, and your first reed grows here.", "note": "At the foot of Home before the first dictation. Each day becomes a reed in a field, the taller the more was said." },
+  "home.savedOver": { "en": "{time} saved over typing", "note": "On Home, under how many words were said. {time} is a length such as “3 h 44 min”." },
+  "home.inARow": { "en": "{days} in a row", "note": "On Home, after the time saved. {days} is a number of days such as “12 days”." }
+}

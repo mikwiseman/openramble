@@ -3,7 +3,7 @@
 // exist. Every kind of row has a height of its own that never changes, and so
 // the place of each is known without laying it out.
 
-import { app, attempt, invoke, on } from "./app.js";
+import { app, attempt, invoke, on, tell } from "./app.js";
 import { clock, closeMenu, openMenu, textTabs } from "./controls.js";
 import { inTurn, make, own, part, show, sign, write } from "./dom.js";
 import { SCOPES, begun, coveredShare, isRecording, isWordless, keepSame, lengthOf, lineOf, parts, passage } from "./list-index.mjs";
@@ -13,7 +13,18 @@ import { rowLine } from "./row-line.js";
 import { matching, plain } from "./settings-list.mjs";
 import { sound } from "./sound.js";
 
-const HEIGHTS = { heading: 34, row: 55, find: 36, live: 55, nothing: 60 };
+/** In a page whose letters are 16 high. Larger text has higher rows: `measure`. */
+const FEET = { heading: 34, row: 55, find: 36, live: 55, nothing: 60 };
+const HEIGHTS = { ...FEET };
+let letters = 16;
+/** Whether the size of the text is another than last time. */
+function measure() {
+  const now = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  if (now === letters) return false;
+  letters = now;
+  for (const [kind, height] of Object.entries(FEET)) HEIGHTS[kind] = Math.round((height * now) / 16);
+  return true;
+}
 /** Free at the end for the Record button. */
 const END = 88;
 /** So many rows more are ready above and below what is seen. */
@@ -140,7 +151,7 @@ export function side(frame) {
     }));
     const words = app.terms.filter(({ spoken, written }) => [spoken, written].some((one) => plain(one).includes(wanted))).map(({ spoken, written }) => ({
       kind: "find", key: `word-${spoken}`, title: written, place: app.say.label("terms.title"), isOwn: true,
-      go: () => (frame.go({ name: "dictionary" }), frame.putListAway()),
+      go: () => (frame.go({ name: "dictionary", word: spoken }), frame.putListAway()),
     }));
     return [...settings, ...words].slice(0, FINDS);
   }
@@ -172,7 +183,10 @@ export function side(frame) {
       top += HEIGHTS[item.kind];
       if (item.kind === "row" && !whereIs.has(item.id)) whereIs.set(item.id, at);
     });
+    const before = order;
     order = [...whereIs.keys()];
+    // Who looks at several of them wants to know which of them are still in sight.
+    if (before.length !== order.length || before.some((id, index) => id !== order[index])) tell("order");
     rows.style.height = `${top + END}px`;
     paintRows();
   }
@@ -416,7 +430,10 @@ export function side(frame) {
       paintRows();
     });
   }, { passive: true });
-  new ResizeObserver(paintRows).observe(list);
+  new ResizeObserver(() => {
+    if (measure()) from = [];
+    sort();
+  }).observe(list);
 
   const fold = make("button", { type: "button", className: "pill is-quiet is-round fold", dataset: { does: "fold" } }, sign("il-side"));
   fold.addEventListener("click", () => frame.toggleList());

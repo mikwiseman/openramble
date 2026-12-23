@@ -5,7 +5,7 @@ import { app, begin, complain, invoke, listen, on, setVoiceLock } from "./app.js
 import { theWindow } from "./frame.js";
 import { recorder, followTheTray } from "./recorder.js";
 import { chosenPage } from "./chosen.js";
-import { coveredPage } from "./covered.js";
+import { coveredPage, unlessCovered } from "./covered.js";
 import { dictationPage } from "./dictation.js";
 import { dictionaryPage } from "./dictionary.js";
 import { guidePage } from "./guide.js";
@@ -37,7 +37,7 @@ const { frame, focus } = theWindow({
   dictionary: dictionaryPage,
   settings: settingsPage,
   dictation: dictationPage,
-  recording: recordingPage,
+  recording: unlessCovered(recordingPage),
   chosen: chosenPage,
   covered: coveredPage,
   live: livePage,

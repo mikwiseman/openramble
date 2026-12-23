@@ -1,0 +1,114 @@
+{
+  "recording.moments": {
+    "en": "Moments, {n}",
+    "note": "The second tab over a recording, beside “As said”: the moments that were marked while it ran, and how many. {n} is the number."
+  },
+  "recording.makingPage": {
+    "en": "Making the page…",
+    "note": "Stands on the page of a recording for some seconds while a file with its words and its sound is made."
+  },
+  "recording.nobody": {
+    "en": "Nobody spoke at this moment.",
+    "note": "In place of the words beside a marked moment of a recording."
+  },
+  "recording.playFrom": {
+    "en": "Play from {time}",
+    "note": "The hint of a time beside a paragraph. {time} is a place in the recording, such as 12:05."
+  },
+  "recording.partFailed": {
+    "en": "Couldn’t transcribe this part",
+    "note": "In place of the words of one stretch of a recording."
+  },
+  "recording.again": {
+    "en": "Transcribe again",
+    "note": "A button: the words of this recording are written once more from its sound."
+  },
+  "recording.unfinished": {
+    "en": "The audio is complete; the transcript is not.",
+    "note": "Over the words of a recording that stop before its sound does, or in place of them."
+  },
+  "recording.waitsForModel": {
+    "en": "Transcription starts once the model is downloaded and ready.",
+    "note": "Under “Waiting for the speech model”, on the page of a recording without words."
+  },
+  "recording.none": {
+    "en": "Not transcribed",
+    "note": "On the page of a recording that has no words, because something ended it before they were written."
+  },
+  "recording.noneWhy": {
+    "en": "This recording was interrupted before it could be transcribed.",
+    "note": "Under “Not transcribed”."
+  },
+  "recording.coming": {
+    "en": "The words appear here when they are ready. You can already play it.",
+    "note": "On the page of a recording that has just ended, under “Transcribing”. An hour of sound takes some minutes."
+  },
+  "recording.diskFull": {
+    "en": "Stopped because this computer ran out of space. Everything up to that moment was kept.",
+    "note": "On the page of a recording that ended by itself."
+  },
+  "recording.writeFailed": {
+    "en": "Stopped because the recording could no longer be written. Everything up to that moment was kept.",
+    "note": "On the page of a recording that ended by itself."
+  },
+  "recording.quit": {
+    "en": "Stopped when Ramble quit.",
+    "note": "On the page of a recording that ended by itself."
+  },
+  "recording.recovered": {
+    "en": "Recovered after an interruption. Everything recorded up to that moment was kept.",
+    "note": "On the page of a recording that was found again after a crash or a power cut."
+  },
+  "recording.onlyYou": {
+    "en": "Only your microphone was recorded. The other side of this call was not captured.",
+    "note": "On the page of a recording that was to have both sides."
+  },
+  "recording.onlyThem": {
+    "en": "The other side of this call was recorded. Your microphone was not captured.",
+    "note": "On the page of a recording that was to have both sides."
+  },
+  "recording.neither": {
+    "en": "Neither your microphone nor the other side of this call was captured.",
+    "note": "On the page of a recording that was to have both sides."
+  },
+  "live.both": {
+    "en": "{microphone} and this computer’s sound",
+    "note": "While a recording runs: what is recorded. {microphone} is the name of a microphone, such as “USB-C Microphone”."
+  },
+  "live.onlyMicrophone": {
+    "en": "Only your microphone is being recorded",
+    "note": "A warning while a recording runs that was to have this computer's sound too."
+  },
+  "live.help": {
+    "en": "Your transcript appears here as you speak.",
+    "note": "In large grey letters while a recording runs and no words are there yet."
+  },
+  "live.later": {
+    "en": "The words are written when you stop.",
+    "note": "In the same place, for a recording whose words do not come while it runs."
+  },
+  "live.latest": {
+    "en": "Jump to latest",
+    "note": "A button over the running words, for someone who scrolled up in them."
+  },
+  "live.marked": {
+    "en": "Moment marked at {time}.",
+    "note": "The hint of a small flag with a time, while a recording runs. {time} is such as 0:42."
+  },
+  "live.endsSoon": {
+    "en": "This recording stops by itself at {time}. It is kept.",
+    "note": "Shown in the last minute of the longest recording Ramble makes. {time} is 10:00."
+  },
+  "live.discard": {
+    "en": "Delete this recording?",
+    "note": "The question after a click on “Delete recording” while a recording is paused."
+  },
+  "live.discardWhy": {
+    "en": "Its sound and its words are gone for good.",
+    "note": "Under “Delete this recording?”"
+  },
+  "live.unkept": {
+    "en": "Ramble does not keep this one. Copy it if you need it.",
+    "note": "Over the words of a recording that has just ended, where Settings say that dictations are never kept."
+  }
+}

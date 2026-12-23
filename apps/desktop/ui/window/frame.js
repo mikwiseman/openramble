@@ -20,6 +20,7 @@ import { isRecording, isWordless } from "./list-index.mjs";
 import * as place from "./place.mjs";
 import { recorder } from "./recorder.js";
 import { recordPill } from "./record-pill.js";
+import { shownText } from "./shapes.js";
 import { side } from "./side.js";
 import { hasSound, isCovered, sound } from "./sound.js";
 
@@ -28,6 +29,14 @@ export function theWindow(pages) {
   const veil = make("div", { className: "veil", "aria-hidden": "true" });
   const spoken = make("div", { id: "spoken", className: "is-only-heard", "aria-live": "polite" });
   const host = make("div", { className: "window" });
+
+  // Every row by its id, made again when the library is another.
+  let known = { history: null, recordings: null, rows: new Map() };
+  function library() {
+    const { history, recordings } = app;
+    if (known.history !== history || known.recordings !== recordings) known = { history, recordings, rows: new Map([...recordings, ...history].map((row) => [row.id, row])) };
+    return known.rows;
+  }
 
   let isListHidden = null; // what the person chose with the button; the width decides until then
   let shown = null; // the page on the sheet
@@ -82,14 +91,18 @@ export function theWindow(pages) {
       if (shown?.land) shown.land();
       else sheet.focus({ preventScroll: true });
     },
-    rowOf: (id) => app.history.find((row) => row.id === id) ?? app.recordings.find((row) => row.id === id) ?? null,
+    rowOf: (id) => library().get(id) ?? null,
+    /** What the list shows now, from the first row to the last: a search and the tabs leave some out. */
+    get order() {
+      return list.order;
+    },
     playSaid(id) {
       const row = frame.rowOf(id);
       if (row && !isCovered() && hasSound(row)) sound.toggle(row);
     },
-    /** Copies the words of dictations, one under another, the oldest first. */
+    /** Copies the words of dictations as their pages show them, one under another, the oldest first. */
     async copySaid(ids) {
-      const texts = ids.map(frame.rowOf).filter((row) => row && !isRecording(row) && !isWordless(row) && !row.voiceLockSuppressed).sort((one, two) => one.at - two.at).map(({ text }) => text);
+      const texts = ids.map(frame.rowOf).filter((row) => row && !isRecording(row) && !isWordless(row) && !row.voiceLockSuppressed).sort((one, two) => one.at - two.at).map(shownText);
       if (!texts.length || !(await copy(texts.join("\n\n")))) return false;
       announce(app.say.label("history.copied"));
       return true;
@@ -99,8 +112,9 @@ export function theWindow(pages) {
       const next = place.neighbour(list.order, ids);
       if (sound.id && ids.includes(sound.id)) sound.letGo();
       if (!(await deleteSaid(ids))) return;
-      app.history = app.history.filter(({ id }) => !ids.includes(id));
-      app.recordings = app.recordings.filter(({ id }) => !ids.includes(id));
+      const isGone = new Set(ids);
+      app.history = app.history.filter(({ id }) => !isGone.has(id));
+      app.recordings = app.recordings.filter(({ id }) => !isGone.has(id));
       tell("history", "recordings");
       move(place.forget(frame.place, ids, next));
       announce(ids.length === 1 ? app.say.say("window.deleted") : app.say.count("window.deletedMany", ids.length));
@@ -162,8 +176,12 @@ export function theWindow(pages) {
     host.classList.toggle("is-alone", place.isAlone(page));
     list.node.inert = !showsList;
     opener.hidden = showsList || place.isAlone(page);
-    record.node.hidden = !place.hasRecordButton(page);
+    layRecord();
     sheet.inert = isNarrow && showsList;
+  }
+  /** A recording that runs can be stopped from everywhere. */
+  function layRecord() {
+    record.node.hidden = !place.hasRecordButton(frame.place.page) && !recorder.isRunning;
   }
   let wasNarrow = null;
   addEventListener("resize", () => {
@@ -203,6 +221,7 @@ export function theWindow(pages) {
       const gone = [...place.chosen(frame.place.page), ...place.chosen(frame.place.before)].filter((id) => !frame.rowOf(id));
       if (gone.length) move(place.forget(frame.place, gone));
     }
+    if (changed.has("recorder")) layRecord();
     if (changed.has("words")) {
       document.documentElement.lang = app.say.language;
       document.documentElement.dir = app.say.direction;
@@ -242,6 +261,13 @@ export function theWindow(pages) {
   document.addEventListener("contextmenu", (event) => {
     // Its menu too, except where there is something to copy or to paste.
     if (getSelection().isCollapsed && !isWriting(event.target)) event.preventDefault();
+  });
+  // Marked words are private as much as those of a button: the clipboard is told so.
+  document.addEventListener("copy", async (event) => {
+    const marked = String(getSelection());
+    if (!marked || isWriting(event.target)) return;
+    event.preventDefault();
+    if (await copy(marked)) announce(app.say.label("history.copied"));
   });
   document.addEventListener("keydown", (event) => {
     if (isWebViewKey(event)) return event.preventDefault();

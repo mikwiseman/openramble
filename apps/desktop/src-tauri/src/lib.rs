@@ -356,13 +356,14 @@ pub fn run() {
                 block_window::draw(&for_block, block);
                 for_block.state::<tray::Tray>().show(&for_block, block);
                 let phase = take::Phase::of(block);
-                // The first run's try-out shows the take live: its state, never its words.
+                // The window shows the take live: its state, never its words.
                 let _ = for_block.emit_to("main", "take-phase", phase);
                 // The microphone would hear the recording that plays.
-                if phase == take::Phase::Listening {
+                let is_open = matches!(phase, take::Phase::Listening | take::Phase::HandsFree);
+                if is_open {
                     for_block.state::<adapters::player::Player>().pause();
                 }
-                let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
+                let is_active = is_open || phase == take::Phase::Writing;
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
                     // Once History has it, and never on the thread of the key.

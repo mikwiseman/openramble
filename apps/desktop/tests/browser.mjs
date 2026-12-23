@@ -56,7 +56,7 @@ export function theBrowser() {
       page.on("console", (line) => {
         if (["error", "warning"].includes(line.type())) troubles.push(`${query}: ${line.text()}`);
       });
-      await page.goto(`${home}?platform=linux&${query}`);
+      await page.goto(`${home}?${/(^|&)platform=/.test(query) ? "" : "platform=linux&"}${query}`);
       await page.waitForSelector(".window");
       return page;
     },

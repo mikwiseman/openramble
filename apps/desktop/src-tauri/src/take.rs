@@ -339,15 +339,17 @@ impl Block {
     }
 }
 
-/// Where a take is, as the settings window's try-out shows it.
+/// Where a take is, as the window shows it on Home and in the first run's
+/// try-out.
 ///
-/// Only the state: what was said reaches the try-out by being pasted into
-/// it, like anywhere else, and never through this.
+/// Only the state: what was said is never in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Phase {
     Idle,
     Listening,
+    /// It listens and nobody holds the key: a press ends it.
+    HandsFree,
     Writing,
     NoMicrophone,
     MicrophonePermission,
@@ -366,9 +368,13 @@ impl Phase {
                 ..
             } => Phase::Idle,
             Block::Take {
-                mark: Mark::Recording | Mark::HandsFree,
+                mark: Mark::Recording,
                 ..
             } => Phase::Listening,
+            Block::Take {
+                mark: Mark::HandsFree,
+                ..
+            } => Phase::HandsFree,
             Block::Take { .. } => Phase::Writing,
             Block::Waiting { .. } => Phase::Waiting,
             Block::Ending { ending } => match ending {
@@ -479,7 +485,7 @@ mod tests {
         // Silence is never red: the microphone is not open yet.
         assert_eq!(at(Mark::Starting), Phase::Idle);
         assert_eq!(at(Mark::Recording), Phase::Listening);
-        assert_eq!(at(Mark::HandsFree), Phase::Listening);
+        assert_eq!(at(Mark::HandsFree), Phase::HandsFree);
         assert_eq!(at(Mark::Closed), Phase::Writing);
         assert_eq!(at(Mark::Working), Phase::Writing);
         assert_eq!(Phase::of(&Block::Hidden), Phase::Idle);

@@ -1,0 +1,122 @@
+/* Home, and the picture of a year: see home.js, numbers-field.js and year.js. */
+
+/* ---------- how the sheet is shared ---------- */
+/* The days are as tall as the window lets them be, lower under a card, and in a
+ * low window they give way to the words. Only the tallest reeds reach up to the
+ * numbers. The numbers of HomeLayout on the Mac. */
+.home {
+  --sheet-high: calc(100vh - 16px);
+  --days: clamp(120px, calc((var(--sheet-high) - 312px) / .86), 300px);
+  --lift: calc(var(--days) * .86 + 28px);
+  display: flex; flex-direction: column; overflow-x: hidden;
+}
+.home.has-need { --days: clamp(120px, calc((var(--sheet-high) - 502px) / .86), 236px); }
+/* The days give way to the words. Only where they cannot go lower the page scrolls. */
+.home-top { flex: 1 0 auto; }
+.home-words { padding: var(--page-top) var(--page-side) 12px; animation: come 260ms var(--out); }
+
+/* ---------- the sentence ---------- */
+.sentence { margin: 0; font: var(--w-sentence); letter-spacing: -.02em; color: var(--caption); }
+.is-narrow .sentence { font-size: 1.875rem; }
+.sentence-line { display: block; }
+/* A full stop never begins a line. */
+.sentence-word { white-space: nowrap; }
+/* The name of a microphone can be longer than the sheet is wide: it ends in dots, on the line of the words beside it. */
+.sentence .change { display: inline-flex; max-width: 100%; line-height: 1.24; padding-bottom: 0; white-space: nowrap; }
+.sentence .change > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* The key: a little smaller than the words round it, with a rim that is how far it goes down. */
+.home-key {
+  appearance: none; margin: 0; cursor: pointer; touch-action: none; position: relative; vertical-align: .02em;
+  height: calc(1.36em - 2.5px); padding: 0 .42em; border: 1.5px solid var(--edge); border-radius: .3em; background: var(--key-face); color: var(--ink);
+  font: inherit; font-size: .86em; line-height: 1.24; letter-spacing: inherit; white-space: nowrap;
+  box-shadow: 0 2.5px 0 var(--edge); translate: 0 -2px;
+  transition: translate var(--release) var(--out), box-shadow var(--release) var(--out), background-color var(--quick);
+}
+.home-key:hover { background-image: linear-gradient(var(--well), var(--well)); }
+.home-key.is-down { translate: 0 .5px; box-shadow: 0 0 0 var(--edge); transition: translate var(--press) var(--press-in), box-shadow var(--press) var(--press-in); }
+
+/* ---------- under it ---------- */
+.home-under { margin-top: 20px; max-width: 660px; font: var(--w-lead); color: var(--secondary); text-wrap: pretty; }
+.home-under p { margin: 0; }
+.home-under p + p { margin-top: 6px; }
+.home-under .is-problem { display: flex; gap: 8px; color: var(--ink); }
+.home-under .sg { margin-top: .27em; }
+/* The words while they are said: the last lines have room, and the first ones go at the top. */
+.home-said { display: flex; flex-direction: column; justify-content: flex-end; margin: 28px 0 0; max-width: 760px; max-height: calc(4 * 1.464 * 1.75rem); overflow: hidden; font: var(--w-words); letter-spacing: -.005em; text-wrap: pretty; overflow-wrap: anywhere; }
+.home-said .is-quiet { color: var(--caption); }
+@media (max-height: 700px) { .home-said { max-height: calc(2 * 1.464 * 1.75rem); margin-top: 20px; } }
+
+/* ---------- what needs the person ---------- */
+.home-need { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 620px; margin-top: 24px; padding: 20px 24px 18px; border-radius: 24px; background: var(--well); animation: come var(--move) var(--out); }
+.home-need p, .home-need ol { margin: 0; }
+.need-words { font: var(--w-long); letter-spacing: -.005em; text-wrap: pretty; overflow-wrap: anywhere; }
+.need-words.is-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; align-self: stretch; -webkit-user-select: text; user-select: text; }
+.need-note { font: var(--w-small); color: var(--secondary); text-wrap: pretty; }
+.need-note.is-urgent { color: var(--danger); }
+.need-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 18px; }
+.need-far { font: var(--w-small); color: var(--secondary); font-variant-numeric: tabular-nums; }
+.need-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The words of a pill without a ground begin where the other words do. */
+.need-acts > .is-quiet:first-child { margin-inline-start: -16px; }
+.need-steps { padding-inline-start: 1.4em; font: var(--w-text); }
+.need-steps li + li { margin-top: 6px; }
+.need-steps li::marker { color: var(--caption); font-variant-numeric: tabular-nums; }
+
+/* ---------- the days ---------- */
+.home-foot { flex: 0 1 auto; min-height: calc(max(80px, 4rem) + 96px); display: flex; flex-direction: column; transition: opacity var(--move) var(--out); }
+/* It stays where it is while the person speaks, so the days do not grow again after every dictation. */
+.is-taking .home-foot { opacity: 0; pointer-events: none; }
+.home-over { flex: none; position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 var(--page-side); pointer-events: none; }
+.home-over > button { pointer-events: auto; }
+.home-numbers { appearance: none; border: 0; margin: 0 -8px; padding: 2px 8px; min-width: 0; cursor: pointer; border-radius: 10px; background: none; color: var(--ink); text-align: start; transition: background-color var(--quick); }
+.home-numbers:hover { background: var(--well); }
+.home-numbers > span { display: block; }
+.home-count { font: var(--w-title); letter-spacing: -.01em; }
+.home-about { min-height: 1.357em; margin-top: 2px; font: var(--w-row); color: var(--secondary); }
+/* A sheet of paper that lies on the page. It comes a little closer under the pointer, as a card in a hand does. */
+.home-year { appearance: none; flex: none; margin: 0; padding: 0; border: 0; cursor: pointer; width: 64px; height: 80px; border-radius: 6px; overflow: hidden; background: var(--sheet); box-shadow: 0 0 0 1px var(--hairline), 0 3px 8px rgba(15, 16, 19, .08); transform-origin: 50% 100%; transition: scale var(--quick) var(--out), rotate var(--quick) var(--out); }
+.home-year:hover { scale: 1.06; rotate: -2deg; }
+.home-year canvas { display: block; width: 100%; height: 100%; }
+.home-room { flex: 0 1 var(--lift); min-height: 0; position: relative; }
+.home-days { position: absolute; z-index: 1; inset: 20px 12px 8px; padding-inline: calc(var(--page-side) - 12px); border-radius: 12px; touch-action: pan-y; }
+.home-days.leads { cursor: pointer; }
+.home .home-days:focus-visible { outline-offset: -2px; }
+/* The tallest reeds reach over the field, up to the numbers. */
+.home-days canvas { position: absolute; inset: auto 0 -8px; width: 100%; height: calc((100% - 8px) / .86); pointer-events: none; }
+[dir="rtl"] .home-days canvas { scale: -1 1; }
+.home-first { position: absolute; z-index: 2; inset-inline: 0; bottom: 36px; margin: 0; padding: 0 var(--page-side); font: var(--w-lead); color: var(--secondary); text-wrap: pretty; pointer-events: none; }
+/* Record stands in this corner when the list is away. */
+.window:is(.is-narrow, :not(.has-list)) .home-first { bottom: 92px; }
+
+/* ---------- the voice ---------- */
+.home-stage { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: clamp(160px, calc(var(--sheet-high) - 300px), 440px); pointer-events: none; }
+
+/* ---------- the picture of a year ---------- */
+.year { display: flex; flex-direction: column; gap: 28px; overflow: hidden; padding: var(--page-top) var(--page-side) 28px; animation: come 260ms var(--out); }
+.year-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.year-acts { display: flex; gap: 8px; }
+.year-show { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 32px; }
+.year-paper { flex: none; border-radius: 16px; background: var(--page); box-shadow: 0 0 0 1px var(--hairline), 0 3px 8px rgba(15, 16, 19, .08); }
+.year-beside { flex: 1; min-width: 0; max-width: 320px; max-height: 100%; box-sizing: border-box; overflow-y: auto; padding-top: 4px; scrollbar-width: thin; scrollbar-color: var(--well-hi) transparent; }
+/* Record stands in this corner when the list is away, and covers no words. */
+.window:is(.is-narrow, :not(.has-list)) .year-beside { max-height: calc(100% - 56px); }
+@media (max-height: 640px) { .year-facts { gap: 12px; } }
+.year-facts { margin: 0; display: grid; gap: 20px; }
+.year-facts > div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.year-facts dd { margin: 0; font: var(--w-title); letter-spacing: -.01em; }
+.year-facts dt, .year-note { font: var(--w-row); color: var(--secondary); }
+.year-note { margin: 20px 0 0; }
+.year-news:not(:empty) { margin-bottom: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* A key that may not move changes its colour instead. */
+  .home-key.is-down { translate: 0 -2px; box-shadow: 0 2.5px 0 var(--edge); background: var(--key-edge); color: var(--on-key-edge); }
+  .home-year:hover { scale: none; rotate: none; }
+}
+@media (forced-colors: active) {
+  /* Without this the system lays a ground behind the words, over the edge of the key. */
+  .home-key { forced-color-adjust: none; border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+  .home-key.is-down { background: Highlight; color: HighlightText; }
+  .home-need, .home-year { border: 1px solid CanvasText; }
+}

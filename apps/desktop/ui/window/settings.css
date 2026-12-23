@@ -1,0 +1,76 @@
+/* Settings, and the page that explains Ramble: see settings.js and guide.js. */
+
+/* ---------- settings ---------- */
+/* What the keyboard reaches is never under the tabs or under Record. */
+.settings, .guide { scroll-padding-block: 76px 96px; }
+
+.settings-tabs, .guide-back { position: sticky; top: 0; z-index: 3; margin-inline: -16px; padding: 14px 16px 10px; background: var(--sheet); }
+/* What is scrolled ends under them, softly. */
+.settings-tabs::after, .guide-back::after { content: ""; position: absolute; inset-inline: 0; top: 100%; height: 12px; background: linear-gradient(var(--sheet), transparent); pointer-events: none; }
+/* Where the list lies over the page, its button stands beside the tabs. */
+.window.is-narrow .settings-tabs { transition: padding var(--quick) var(--out); }
+.window.is-narrow .settings-tabs.is-stuck { padding-inline-start: 48px; }
+
+.group-name { margin: 0; padding: 28px 0 4px; font: var(--w-small); font-weight: 500; color: var(--caption); }
+.group-note { margin: 6px 0 8px; max-width: 37.5rem; font: var(--w-text); color: var(--secondary); text-wrap: pretty; }
+
+.setting .hint { display: block; }
+.setting .hint + .hint { margin-top: 2px; }
+.setting-control .fact { color: var(--secondary); text-align: end; }
+.setting-control .figure { font: var(--w-small); font-variant-numeric: tabular-nums; }
+/* A download keeps its figure, its blocks and its button on one line. */
+.setting-control:has(.prog) { flex: none; max-width: 72%; }
+.setting .prog i { width: 10px; }
+.path { overflow-wrap: anywhere; }
+.path, .can-copy { -webkit-user-select: text; user-select: text; cursor: text; }
+
+/* What was found is lit, also where nothing moves. */
+.is-found { border-radius: 4px; }
+.setting-block:focus { outline: none; }
+.setting-block.is-found { animation: found 1.6s var(--out); }
+@media (prefers-reduced-motion: reduce) {
+  .is-found { background: var(--well); box-shadow: 0 0 0 8px var(--well); }
+}
+@media (forced-colors: active) {
+  .is-found { outline: 2px solid Highlight; }
+}
+
+/* ---------- what happened to a file ---------- */
+.files { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.files .note { padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--well); color: var(--ink); }
+[dir="rtl"] .files .note { padding: 6px 16px 6px 6px; }
+.files .note { flex-wrap: nowrap; }
+.files .note .sg { align-self: center; margin-top: 0; }
+
+/* ---------- my devices ---------- */
+.setting.is-part { margin-inline-start: 20px; }
+.setting-block .note { padding: 12px 0; margin-inline-start: 20px; border-bottom: 1px solid var(--hairline); color: var(--ink); }
+.digits-asked { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 0; border-bottom: 1px solid var(--hairline); text-align: center; }
+.digits-asked p { margin: 0; font: var(--w-text); text-wrap: pretty; }
+.digits { font: var(--w-sentence); font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; }
+.digits-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* ---------- how Ramble works ---------- */
+.guide .column { max-width: 740px; -webkit-user-select: text; user-select: text; cursor: auto; }
+/* The way back stays in sight, in one line with the button of the list. */
+.guide-back { display: flex; margin-block: calc(-1 * var(--page-top)) 20px; padding-block: 10px 8px; }
+.window.is-narrow .guide-back { padding-inline-start: 48px; }
+.guide-part { padding-top: 40px; }
+.guide-part h2 { margin: 0; font: var(--w-long); }
+.guide-item { padding-top: 20px; }
+.guide-item h3 { margin: 0 0 4px; font: var(--w-lead); font-weight: 500; text-wrap: pretty; }
+.guide-item p { margin: 0; font: var(--w-lead); color: var(--secondary); text-wrap: pretty; }
+.guide-item p + p { margin-top: 8px; }
+.guide-item code { padding: 1px 6px; border-radius: 6px; background: var(--well); color: var(--ink); font: 0.9em ui-monospace, "Cascadia Mono", "Noto Sans Mono", monospace; overflow-wrap: anywhere; }
+
+.signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 14px 24px; margin: 8px 0 0; padding: 0; list-style: none; }
+.signs li { display: flex; align-items: center; gap: 14px; font: var(--w-row); }
+.signs .face { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--well); }
+.signs .sg { width: 20px; height: 20px; }
+.signs b, .signs b + span { display: block; font-weight: 500; }
+.signs b + span { font-weight: 400; color: var(--secondary); text-wrap: pretty; }
+
+.examples { margin-top: 16px; }
+.examples dl { margin: 8px 0 0; }
+.examples dt { padding-top: 10px; font: var(--w-small); color: var(--caption); }
+.examples dd { margin: 0; padding: 2px 0 10px; border-bottom: 1px solid var(--hairline); font: var(--w-lead); text-wrap: pretty; }
