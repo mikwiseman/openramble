@@ -29,6 +29,7 @@ struct TakeView: View {
     /// A test hands in its own, to play without a finger.
     @State var player = AudioPlayer()
     @State private var lines: [Reading.Line] = []
+    @State private var aligning: Task<Void, Never>?
     @State private var confirmsDelete = false
     @State private var confirmsWritingAgain = false
     @State private var confirmsDiscardContinuation = false
@@ -706,10 +707,20 @@ struct TakeView: View {
         store.update(edited)
     }
 
-    /// Finds when each word on the page was spoken.
+    /// Finds when each word on the page was spoken, beside the main thread:
+    /// an hour has nine thousand of them. Until that is known every word is in
+    /// ink and none can be tapped.
     private func align() {
-        lines = Reading.lines(text)
-        player.timeline = WordTimeline(shown: Reading.words(text), heard: store.times(for: id))
+        let shown = text
+        lines = Reading.lines(shown)
+        player.timeline = nil
+        aligning?.cancel()
+        aligning = Task { [id, folder = store.timesFolder] in
+            let found = await WordTimeline.of(shown, heardIn: folder, take: id)
+            // Changed words have a search of their own.
+            guard !Task.isCancelled, text == shown else { return }
+            player.timeline = found
+        }
     }
 
     private func openWordFix(_ wordIndex: Int, for take: Take) {

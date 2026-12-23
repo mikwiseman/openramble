@@ -60,6 +60,41 @@ final class StaysFastTakeTests: XCTestCase {
         XCTAssertNil(open.player.spoken)
     }
 
+    // MARK: The times of the words
+
+    func testTheTimesComeLaterAndAreTheSame() throws {
+        let open = try Opened(\.hour, waits: false)
+        defer { open.close() }
+        XCTAssertNil(open.player.timeline, "the first picture does not wait for nine thousand times")
+        // Playing begins before they are there.
+        try open.play(from: 600)
+        open.waitForTimes()
+        let take = try XCTUnwrap(open.rig.store.take(open.id))
+        XCTAssertEqual(open.player.timeline, WordTimeline(
+            shown: Reading.words(take.text), heard: open.rig.store.times(for: open.id)
+        ))
+        XCTAssertEqual(try XCTUnwrap(open.player.spoken), 1_501, accuracy: 10)
+    }
+
+    /// The words are written again while the times of the old ones are still
+    /// being matched, and once more when they are there.
+    func testNewWordsNeverGetTheTimesOfOldOnes() throws {
+        let open = try Opened(\.hour, waits: false)
+        defer { open.close() }
+        for (round, count) in [7_000, 40].enumerated() {
+            var take = try XCTUnwrap(open.rig.store.take(open.id))
+            take.text = (0..<count).map { "new\(round)x\($0)" }.joined(separator: " ")
+            let heard = (0..<count).map { TimedWord(text: "new\(round)x\($0)", start: Double($0), end: Double($0) + 0.5) }
+            let expected = WordTimeline(shown: Reading.words(take.text), heard: heard)
+            open.rig.store.update(take)
+            open.rig.store.setTimes(heard, for: open.id)
+            Stage.run(until: { open.player.timeline == expected })
+            // Long enough for a search for the old words to end too.
+            Stage.run(0.5)
+            XCTAssertEqual(open.player.timeline, expected)
+        }
+    }
+
     // MARK: The look
 
     /// Every paragraph beside the one `Text` it was, half of it spoken.

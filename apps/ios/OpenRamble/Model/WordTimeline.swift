@@ -89,6 +89,18 @@ struct WordTimeline: Equatable, Sendable {
         }
     }
 
+    /// The times of a take's words as they are on the page now, read from its
+    /// file in the store's folder and matched off the main thread.
+    static func of(_ text: String, heardIn folder: URL, take id: Take.ID) async -> WordTimeline? {
+        await Task.detached(priority: .userInitiated) {
+            // The file `TakeStore.setTimes` writes.
+            let file = folder.appending(path: "\(id.uuidString).json")
+            guard let data = FileManager.default.contents(atPath: file.path),
+                  let heard = try? JSONDecoder().decode([TimedWord].self, from: data) else { return nil }
+            return WordTimeline(shown: Reading.words(text), heard: heard)
+        }.value
+    }
+
     /// How many of the shown words have begun by `time`.
     func spoken(by time: TimeInterval) -> Int {
         var low = 0
