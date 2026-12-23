@@ -26,6 +26,14 @@ public enum LessonVerdict {
             self.silenced = silenced
             self.clips = clips
         }
+
+        /// One more clip. `isEmpty`: only strangers speak in it.
+        public mutating func count(_ text: String, isEmpty: Bool) {
+            let words = LessonWords.plain(text).count
+            if isEmpty { return strangers += words }
+            clips += 1
+            silenced += words == 0 ? 1 : 0
+        }
     }
 
     /// Fewer words say too little.
@@ -34,14 +42,18 @@ public enum LessonVerdict {
     /// Of so many draws of the pieces, the new version has to be better.
     static let sure = 0.9
 
-    /// - Parameter runsAway: a text of the new version went on much longer than the teacher's.
-    public static func isBetter(_ pieces: [Piece], runsAway: Bool, plain: Lock, after: Lock) -> Bool {
-        let sum = pieces.reduce(into: Piece(words: 0, plain: 0, before: 0, after: 0)) {
+    public static func sum(_ pieces: [Piece]) -> Piece {
+        pieces.reduce(into: Piece(words: 0, plain: 0, before: 0, after: 0)) {
             $0.words += $1.words
             $0.plain += $1.plain
             $0.before += $1.before
             $0.after += $1.after
         }
+    }
+
+    /// - Parameter runsAway: a text of the new version went on much longer than the teacher's.
+    public static func isBetter(_ pieces: [Piece], runsAway: Bool, plain: Lock, after: Lock) -> Bool {
+        let sum = sum(pieces)
         guard sum.words >= words, !runsAway, sum.after < sum.plain, sum.after <= sum.before, holds(plain, after) else { return false }
         // Would it also be better with other dictations of the same person?
         var chance = SplitMix(seed: 1), better = 0

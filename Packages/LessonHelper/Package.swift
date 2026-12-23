@@ -36,9 +36,13 @@ let package = Package(
         // Shuts the network for this process before anything else runs.
         .target(name: "LessonQuiet"),
         .executableTarget(name: "ramble-lessons", dependencies: [
-            "LessonNet", "LessonTeacher", "LessonQuiet", "VoiceLessons", .product(name: "ORE", package: "ORE"),
+            "LessonNet", "LessonTeacher", "LessonQuiet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"),
+            .product(name: "ORE", package: "ORE"),
         ]),
-        .testTarget(name: "LessonNetTests", dependencies: ["LessonNet"]),
+        .testTarget(name: "LessonNetTests", dependencies: [
+            "LessonNet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"),
+        ]),
         .testTarget(name: "LessonTeacherTests", dependencies: ["LessonTeacher"]),
+        .testTarget(name: "WholeLessonTests", dependencies: ["ramble-lessons", "LessonNet", "VoiceLessons"]),
     ]
 )

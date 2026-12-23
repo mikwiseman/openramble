@@ -66,29 +66,35 @@ public final class SpeechModelFile: @unchecked Sendable {
 
     /// A table as plain floats, in the order of the file.
     public func values(_ name: String) throws -> [Float] {
-        guard let table = tables[name] else { throw LessonError.broken("model-table") }
+        try values(name, from: 0, count: tables[name]?.count ?? 0)
+    }
+
+    /// Some of a table's numbers. In a table of 8 bits both ends must be at a multiple of 32.
+    public func values(_ name: String, from first: Int, count: Int) throws -> [Float] {
+        guard let table = tables[name], first >= 0, first + count <= table.count else { throw LessonError.broken("model-table") }
         let from = bytes.baseAddress! + table.place
         switch table.kind {
         case Self.floats:
-            return [Float](unsafeUninitializedCapacity: table.count) { out, count in
-                memcpy(out.baseAddress!, from, table.count * 4)
-                count = table.count
+            return [Float](unsafeUninitializedCapacity: count) { out, filled in
+                memcpy(out.baseAddress!, from + 4 * first, count * 4)
+                filled = count
             }
         case Self.halves:
-            return (0..<table.count).map {
+            return (first..<first + count).map {
                 Half.float(UInt16(littleEndian: from.loadUnaligned(fromByteOffset: 2 * $0, as: UInt16.self)))
             }
         case Self.eightBits:
             // Groups of 32 values: a half float that says how much one step is, and 32 steps.
-            return [Float](unsafeUninitializedCapacity: table.count) { out, count in
-                for group in 0..<table.count / 32 {
-                    let at = from + 34 * group
+            guard first % 32 == 0, count % 32 == 0 else { throw LessonError.broken("model-table") }
+            return [Float](unsafeUninitializedCapacity: count) { out, filled in
+                for group in 0..<count / 32 {
+                    let at = from + 34 * (first / 32 + group)
                     let step = Half.float(UInt16(littleEndian: at.loadUnaligned(as: UInt16.self)))
                     for i in 0..<32 {
                         out[32 * group + i] = Float(at.load(fromByteOffset: 2 + i, as: Int8.self)) * step
                     }
                 }
-                count = table.count
+                filled = count
             }
         default:
             throw LessonError.broken("model-kind")

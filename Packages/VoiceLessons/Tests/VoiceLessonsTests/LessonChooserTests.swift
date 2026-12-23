@@ -48,20 +48,20 @@ import Testing
     @Test("Short ones stay whole, and nothing gets lost")
     func whole() {
         #expect(LessonCutter.pieces(speech: [], frameSeconds: 0.08, quiet: 0.5).isEmpty)
-        #expect(LessonCutter.pieces(speech: .init(repeating: 1, count: 300), frameSeconds: 0.08, quiet: 0.5) == [0..<300])
+        #expect(LessonCutter.pieces(speech: .init(repeating: 1, count: 250), frameSeconds: 0.08, quiet: 0.5) == [0..<250])
         let speech = (0..<5000).map { Float(($0 * 7919) % 101) / 100 }
         let pieces = LessonCutter.pieces(speech: speech, frameSeconds: 0.08, quiet: 0.5)
         #expect(pieces.first!.lowerBound == 0 && pieces.last!.upperBound == 5000)
         #expect(zip(pieces, pieces.dropFirst()).allSatisfy { $0.upperBound == $1.lowerBound })
-        #expect(pieces.allSatisfy { Double($0.count) * 0.08 <= 28 && !$0.isEmpty })
+        #expect(pieces.allSatisfy { Double($0.count) * 0.08 <= 20 && !$0.isEmpty })
     }
 
     @Test("In the middle of the longest pause within reach")
     func pause() {
         var speech = [Float](repeating: 0.9, count: 600)
-        for i in 200..<205 { speech[i] = 0.1 }
-        for i in 260..<290 { speech[i] = 0.1 }
-        #expect(LessonCutter.pieces(speech: speech, frameSeconds: 0.08, quiet: 0.5).first == 0..<275)
+        for i in 140..<145 { speech[i] = 0.1 }
+        for i in 180..<210 { speech[i] = 0.1 }
+        #expect(LessonCutter.pieces(speech: speech, frameSeconds: 0.08, quiet: 0.5).first == 0..<195)
     }
 
     @Test("Without a pause at the quietest moment")

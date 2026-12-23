@@ -99,6 +99,22 @@ public enum LessonWords {
         return nil
     }
 
+    /// The same, and what shows only beside the text of the model that Ramble ships.
+    public static func doubt(_ text: String, beside plain: String, seconds: Double) -> String? {
+        if let why = doubt(text, seconds: seconds) { return why }
+        // The teacher falls apart where one sentence has two languages (61 of 100 words wrong, the model 8).
+        if hasTwoScripts(text) || hasTwoScripts(plain) { return "two languages" }
+        // One of the two is far off then, and nobody can say which.
+        let (wrong, words) = wrong(plain, beside: text)
+        return 2 * wrong > max(words, compared(plain).count) && wrong > 2 ? "too different" : nil
+    }
+
+    /// Two or more words in each of two alphabets. One foreign name is not another language.
+    static func hasTwoScripts(_ text: String) -> Bool {
+        let words = plain(text), latin = words.filter { $0.contains { $0.isASCII && $0.isLetter } }.count
+        return latin >= 2 && words.filter { $0.contains { !$0.isASCII && $0.isLetter && $0 > "\u{36F}" } }.count >= 2
+    }
+
     /// A text in the letters the model has: no ё, no quotes, brackets, long
     /// dashes or semicolons. The words stay as they are.
     public static func inTheModelsLetters(_ text: String) -> String {

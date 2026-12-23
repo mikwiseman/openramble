@@ -3,7 +3,7 @@ import Foundation
 /// Which dictations teach, and which are kept apart to test what was learned.
 public enum LessonChooser {
     /// One stretch of three hours in this many only tests.
-    static let oneIn: UInt64 = 5
+    public static let oneIn: UInt64 = 5
     static let stretch: Double = 3 * 3600
     /// Less than a second holds no sentence. A long dictation is fine: the helper
     /// cuts it at pauses, see `LessonCutter`.
