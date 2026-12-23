@@ -1777,6 +1777,11 @@ public final class AppState {
     @ObservationIgnored var transcriber: (any DictationRecognizing)?
     @ObservationIgnored private var recordingRecovery: RecordingRecoveryStore?
     @ObservationIgnored private var recordingRecoveryMaintenanceTask: Task<Void, Never>?
+    @ObservationIgnored private var soundPackingTask: Task<Void, Never>?
+    /// Sounds that cannot be packed. They are not tried again before the next launch.
+    @ObservationIgnored private var soundsLeftAlone: Set<String> = []
+    /// Unfinished dictations that are in the list since this launch, by file name.
+    @ObservationIgnored private var takenUp: Set<String> = []
     @ObservationIgnored private var engineReadinessTask: Task<Void, Never>?
     @ObservationIgnored var controller: DictationController?
     /// Is the model being installed right now?
@@ -1827,6 +1832,18 @@ public final class AppState {
         }
     }
     nonisolated static let learnFromEditsKey = "learnFromEdits"
+
+    /// Whether the person writes "ещё" or "еще", "вы" or "Вы", as four numbers.
+    /// Learned from words they change by hand in Ramble's own window, and with
+    /// `learnFromEdits` from what they change and type beside a dictation.
+    @ObservationIgnored private(set) var writingHabits: WritingHabits {
+        didSet {
+            guard oldValue != writingHabits, let data = try? JSONEncoder().encode(writingHabits) else { return }
+            defaults.set(data, forKey: Self.writingHabitsKey)
+        }
+    }
+
+    nonisolated static let writingHabitsKey = "writingHabits"
 
     /// Whether to read uncommon names and code identifiers from the currently
     /// focused text field at dictation start to bias that single take in RAM.
@@ -1914,6 +1931,8 @@ public final class AppState {
             screenRecordingOptions = ScreenRecordingOptions()
         }
         learnFromEdits = environment.defaults.bool(forKey: Self.learnFromEditsKey)
+        writingHabits = environment.defaults.data(forKey: Self.writingHabitsKey)
+            .flatMap { try? JSONDecoder().decode(WritingHabits.self, from: $0) } ?? WritingHabits()
         useFieldContext = environment.defaults.bool(forKey: Self.useFieldContextKey)
         launchAtLogin = SMAppService.mainApp.status == .enabled
         paths = environment.paths
@@ -2100,6 +2119,7 @@ public final class AppState {
         engineWarmupRetryTask?.cancel()
         idleUnloadTask?.cancel()
         recordingRecoveryMaintenanceTask?.cancel()
+        soundPackingTask?.cancel()
         engineReadinessTask?.cancel()
         voiceLockEnrollmentTask?.cancel()
         recoveryCheckpointTask?.cancel()
@@ -2199,8 +2219,14 @@ public final class AppState {
                     ))
                 }
             )
+            let settings = UncheckedBox(defaults)
             let recordingRecovery = RecordingRecoveryStore(
                 directory: try paths.audioRecovery(),
+                // Whoever keeps their dictations keeps the unfinished ones
+                // too. Without History they stay for a few days.
+                mayForget: {
+                    settings.value.string(forKey: Keys.historyRetention) == HistoryRetention.never.rawValue
+                },
                 compatibilityGrace: recordingRecoveryCompatibilityGrace,
                 maintenanceRetryDelay: recordingRecoveryMaintenanceRetryDelay,
                 idleScanInterval: recordingRecoveryIdleScanInterval
@@ -2589,10 +2615,14 @@ public final class AppState {
                 guard let self else { return }
                 self.recordSuccessfulDictation(text)
                 guard self.learnFromEdits else { return }
-                self.editWatcher.beginWatching(inserted: text) { [weak self] original, edited in
-                    guard let self else { return }
-                    self.learn(original: original, edited: edited)
-                }
+                self.editWatcher.beginWatching(
+                    inserted: text,
+                    onTyped: { [weak self] typed in self?.writingHabits.learn(typed: typed) },
+                    onEdit: { [weak self] original, edited in
+                        guard let self else { return }
+                        self.learn(original: original, edited: edited)
+                    }
+                )
             }
             controller.onEnginePreparationWait = { [weak self] waiting in
                 // The panel is the only feedback channel during dictation, and
@@ -2976,6 +3006,20 @@ public final class AppState {
         }
 
         guard result.newlyImportedCount > 0 else { return }
+        if recoveredRecordingCount == 0, historyRetention != .never {
+            notify(
+                DictationNotice(
+                    kind: .info,
+                    message: result.newlyImportedCount == 1
+                        ? L10n.mac("An unfinished dictation is in your list again, with its sound.")
+                        : L10n.mac(
+                            "Unfinished dictations in your list again, with their sound: %@",
+                            String(describing: result.newlyImportedCount)
+                        )
+                )
+            )
+            return
+        }
         notify(
             DictationNotice(
                 kind: .warning,
@@ -2992,9 +3036,29 @@ public final class AppState {
         )
     }
 
+    /// Puts dictations that were cut off, or that could not be written down,
+    /// into the list with all the others, and returns the ones it could not.
+    ///
+    /// Outside the list nobody looks for them, and nothing said there how long
+    /// they stay. With History off there is no list to put them in.
+    private func takeUp(_ recordings: [URL]) -> [URL] {
+        guard historyRetention != .never, let historyStore else { return recordings }
+        return recordings.filter { recording in
+            // Its file may take a moment to go. Meanwhile the person can have
+            // deleted the dictation, and it must not come back.
+            if takenUp.contains(recording.lastPathComponent) { return false }
+            guard let updated = try? historyStore.takeUp(recording, limit: historyLimit) else { return true }
+            takenUp.insert(recording.lastPathComponent)
+            history = updated
+            RecordingFileDisposer.shared.submit(recording)
+            return false
+        }
+    }
+
     /// The look for unfinished recordings comes every minute and almost always
     /// finds the same ones, and each write draws whatever shows them again.
-    private func showRecoveredRecordings(_ recordings: [URL]) {
+    private func showRecoveredRecordings(_ found: [URL]) {
+        let recordings = takeUp(found)
         if recordings.count != recoveredRecordingCount { recoveredRecordingCount = recordings.count }
         let newest = recordings.compactMap { recording in
             try? recording.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
@@ -3033,6 +3097,48 @@ public final class AppState {
                     reason: .fileOperation
                 )
             )
+        }
+    }
+
+    // MARK: - Less space for the same sound
+
+    /// Every dictation stays, so from the day after it was spoken its sound is
+    /// stored in less than half the space, sample for sample the same. A new
+    /// one waits: it is the one that is heard, continued or deleted again.
+    ///
+    /// Nobody calls this yet. 0.68 reads packed sounds everywhere, the next
+    /// version starts to pack: then whoever goes back a version still has all
+    /// of their dictations.
+    private func startPackingSounds() {
+        guard soundPackingTask == nil else { return }
+        soundPackingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                // Not while the person waits for the window or the model.
+                try? await Task.sleep(for: .seconds(120))
+                if !ProcessInfo.processInfo.isLowPowerModeEnabled { await self?.packSounds() }
+                try? await Task.sleep(for: .seconds(3_600))
+            }
+        }
+    }
+
+    func packSounds(now: Date = Date()) async {
+        guard let historyStore, historyRetention != .never else { return }
+        let known = history
+        await Task.detached(priority: .utility) { historyStore.forgetPackingLeftovers(known) }.value
+        var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))
+            .filter { !soundsLeftAlone.contains($0) }[...]
+        while !waiting.isEmpty, !Task.isCancelled {
+            guard dictationState == .idle, liveRecording == nil, !isRetranscribing else { return }
+            // The list is written once for each lot.
+            let lot = Array(waiting.prefix(32))
+            waiting = waiting.dropFirst(lot.count)
+            let packed = await Task.detached(priority: .utility) { historyStore.pack(lot) }.value
+            soundsLeftAlone.formUnion(lot.filter { !packed.contains($0) })
+            guard !packed.isEmpty else { continue }
+            // It may be about to open one of these files.
+            while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
+            guard let updated = try? historyStore.adopt(packed: packed) else { return }
+            history = updated
         }
     }
 
@@ -3225,6 +3331,7 @@ public final class AppState {
                     // A take that never had words says so again, rather than
                     // claiming to have kept text it does not have.
                     if text.isEmpty, entry.text.isEmpty {
+                        if entry.isUnfinished == true { self.changeHistory { try store.replaceText("", for: entry) } }
                         self.notify(DictationNotice(kind: .info, message: L10n.tr("Still nothing recognized.")))
                         return
                     }
@@ -3307,6 +3414,7 @@ public final class AppState {
         let cleanWritten = correction.written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanWritten.isEmpty else { return }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
+        writingHabits.learn(original: cleanSpoken, edited: cleanWritten)
         guard let historyStore else { return }
         // The take may have other words by now than when this one was clicked.
         guard correction.replaceAll || WordFix.stands(cleanSpoken, at: correction.wordIndex, in: entry.text) else {
@@ -3332,6 +3440,7 @@ public final class AppState {
             return
         }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
+        writingHabits.learn(original: cleanSpoken, edited: cleanWritten)
         guard let store = meetingStore else { return }
         var utterances = loadedTranscripts[recordingID] ?? store.transcript(for: recordingID)?.utterances ?? []
         guard !utterances.isEmpty else { return }
@@ -8315,7 +8424,10 @@ public final class AppState {
                 context: DictationContext(
                     fieldTerms: activeFieldContextTerms,
                     appCategory: resolvedContextCategory,
-                    useBuiltInPack: true
+                    useBuiltInPack: true,
+                    leavesYoOut: writingHabits.leavesYoOut,
+                    // A meeting holds other people's words to each other.
+                    writesYouLarge: spokenCorrections && writingHabits.writesYouLarge
                 ),
                 toneProfile: toneProfile
             ),
@@ -8345,6 +8457,7 @@ public final class AppState {
     /// (change of writing, brand register), speech edits do not work.
     @discardableResult
     public func learn(original: String, edited: String) -> Int {
+        writingHabits.learn(original: original, edited: edited)
         let proposals = CorrectionLearning.propose(
             original: original,
             edited: edited,

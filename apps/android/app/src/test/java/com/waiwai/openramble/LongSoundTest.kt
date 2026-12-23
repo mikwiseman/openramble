@@ -7,6 +7,7 @@ import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -77,11 +78,17 @@ class LongSoundTest {
     }
 
     @Test
-    fun aSilentEndIsNoWhisper() = runBlocking {
+    fun theEndIsJudgedWithTheTwoSecondsBeforeIt() = runBlocking {
         LongSound(WavFile.Reader.open(speech(minutes = 1))!!).use { sound ->
-            assertTrue(sound.isSilentFrom(sound.samples - ROUND + SPOKEN))
-            assertTrue("a second of it is spoken", !sound.isSilentFrom(sound.samples - ROUND + SPOKEN - RATE))
-            assertTrue("nothing is left", sound.isSilentFrom(sound.samples))
+            var heard = FloatArray(0) to 0
+            suspend fun ask(from: Int) = sound.isQuietFrom(from) { samples, cut -> heard = samples to cut; true }
+            assertTrue(ask(sound.samples - RATE))
+            assertArrayEquals(sound.read(sound.samples - 3 * RATE, sound.samples), heard.first, 0f)
+            assertEquals(2 * RATE, heard.second)
+            assertTrue("there is less before it", ask(RATE))
+            assertEquals(RATE, heard.second)
+            assertTrue("nothing is left", ask(sound.samples))
+            assertFalse("not of this recording", ask(sound.samples + 1))
         }
     }
 

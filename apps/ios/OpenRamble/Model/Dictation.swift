@@ -433,6 +433,7 @@ final class Dictation {
     private var takeDeviceUIDs: [Take.ID: String] = [:]
     /// iOS started the app before the iPhone was first unlocked.
     private var startedLocked = false
+    @ObservationIgnored private var packing: Task<Void, Never>?
     @ObservationIgnored private var lookedForExpired = false
     @ObservationIgnored private var isExporting = false
     @ObservationIgnored private var isCollecting = false
@@ -930,11 +931,28 @@ final class Dictation {
         }
         // iOS keeps the app in memory for days: what expired meanwhile goes now.
         // The scene and the app both say that the person is back.
-        if !active { lookedForExpired = false }
+        if !active {
+            lookedForExpired = false
+            packing?.cancel()
+        }
         guard active, !lookedForExpired, phase == .idle, writing.isEmpty else { return }
         lookedForExpired = true
         if keepDictations != .never { return applyRetention() }
         delete(Set(store.takes.filter { $0.countsFrom != nil && !$0.lacksWords && isOver($0) }.map(\.id)))
+    }
+
+    /// Not at the moment the person comes to do something, and never while the
+    /// app hears or writes.
+    ///
+    /// Nobody calls this yet. 1.13 reads packed sounds everywhere, the next
+    /// version starts to pack, so that there is always one to go back to.
+    private func packSounds() {
+        packing?.cancel()
+        packing = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(15))
+            guard let self, !Task.isCancelled, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+            await store.packSounds(while: { self.phase == .idle && self.writing.isEmpty })
+        }
     }
 
     /// Cuts off Metal immediately, waits for any in-flight GPU chunk to finish
@@ -2584,7 +2602,8 @@ final class Dictation {
     /// What writes the words of one take while it is spoken.
     private func listener(on deviceUID: String?) -> LiveWriting {
         let quiet = QuietTake()
-        // The marks the engine adds afterwards would come and go in a look.
+        // The marks the engine adds afterwards would come and go in a look
+        // into speech. At a breath they stay: the take may end with that look.
         let hear: @Sendable (Bool, [Float], @escaping @Sendable () -> Bool) async throws -> ASRResult = {
             [weak self, writer] marks, samples, shouldYield in
             // Voice Lock knows the voice as the microphone hears it.
@@ -2599,6 +2618,7 @@ final class Dictation {
         let live = LiveWriting(
             listen: { try await hear(true, $0, $1) },
             look: { try await hear(false, $0, $1) },
+            hasSpeech: { [writer] in try await writer.hasSpeech(after: $0, in: $1) },
             polish: polish
         )
         checkLiveSpeaker(live, deviceUID: deviceUID)

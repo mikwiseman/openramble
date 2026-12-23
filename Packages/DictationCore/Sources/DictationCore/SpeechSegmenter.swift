@@ -309,6 +309,23 @@ public struct SpeechSegmenter: Sendable, Equatable {
         return postCutPeak(in: samples, after: consumedSamples) < speechPeak
     }
 
+    /// Whether something longer than a tap or a key stands out from the room
+    /// after `cut` in 16 kHz `samples`. The room is their quietest tenth.
+    ///
+    /// The engine's ear for speech misses most last words that are said softly:
+    /// in a test it let 83 of 111 go. With this beside it 10 were lost. The same
+    /// rule as `stands_out_after` in `core/ramble-audio/src/pauses.rs`.
+    public static func standsOut(in samples: [Float], after cut: Int) -> Bool {
+        var envelope = LoudnessEnvelope()
+        for sample in samples { envelope.push(sample) }
+        let frames = envelope.finish()
+        guard cut >= 0, !frames.isEmpty else { return false }
+        // A microphone that gives nothing between words has no room to go by.
+        let room = max(frames.sorted()[frames.count / 10], 1e-4)
+        // With what comes right before the cut: a word may lie across it.
+        return frames.dropFirst(max(0, cut / LoudnessEnvelope.frame - 4)).count { $0 > room * 2 } >= 5
+    }
+
     /// Whether the pending audio is worth handing to the engine on its own.
     ///
     /// The tail at key-release goes through this: a tail shorter than

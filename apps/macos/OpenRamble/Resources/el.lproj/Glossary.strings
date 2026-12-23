@@ -357,3 +357,6 @@
 "Deleted." = "Διαγράφηκε.";
 "Deleted %lld items." = "Διαγράφηκαν: %lld.";
 "Your correction was kept." = "Η διόρθωσή σας διατηρήθηκε.";
+"Not written down yet" = "Δεν έχει γραφτεί ακόμη";
+"An unfinished dictation is in your list again, with its sound." = "Μια ημιτελής υπαγόρευση βρίσκεται ξανά στη λίστα σας, μαζί με τον ήχο της.";
+"Unfinished dictations in your list again, with their sound: %@" = "Ημιτελείς υπαγορεύσεις ξανά στη λίστα σας, μαζί με τον ήχο τους: %@";

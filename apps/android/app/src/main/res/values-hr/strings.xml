@@ -104,6 +104,8 @@
     <string name="settings_clear_all">Obriši sve</string>
     <string name="settings_clear_title">Obrisati sve diktate?</string>
     <string name="settings_clear_body">Svi diktati i njihov zvuk bit će zauvijek obrisani.</string>
+    <string name="settings_clear_older_title">Obrisati starije diktate?</string>
+    <string name="settings_clear_older_body">Ovo se ne može poništiti.</string>
     <string name="settings_remove_model_title">Obrisati govorni model?</string>
     <string name="settings_remove_model_body">Oslobađa %1$d MB. Model možete ponovno preuzeti kad god želite.</string>
     <string name="settings_section_language">Jezik aplikacije</string>

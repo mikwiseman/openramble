@@ -14,6 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
+use crate::letters::lowercase;
 use crate::written::Pieces;
 
 const SAFE: &str =
@@ -38,6 +39,69 @@ pub fn restore(text: &str, taught: &HashSet<String>) -> String {
     } else {
         text.to_string()
     }
+}
+
+/// "вы" to one person, in all its forms.
+const YOU: [&str; 16] = [
+    "вы",
+    "вас",
+    "вам",
+    "вами",
+    "ваш",
+    "ваша",
+    "ваше",
+    "ваши",
+    "вашего",
+    "вашей",
+    "вашем",
+    "вашему",
+    "вашим",
+    "вашими",
+    "ваших",
+    "вашу",
+];
+
+/// `text` with a capital on every "вы", for a person who writes it so
+/// themselves (`WritingHabits.swift`, which is the specification). A word
+/// joined to another by a hyphen ("по-вашему") stays, and so does text in
+/// backticks, a path or a link, and text that is not Russian.
+pub fn with_large_you(text: &str) -> String {
+    if crate::cyrillic::is_not_russian(text) {
+        return text.to_string();
+    }
+    let mut pieces = Pieces::new(text);
+    for piece in pieces.items.iter_mut().filter(|piece| !piece.locked) {
+        let mut characters: Vec<char> = piece.text.chars().collect();
+        // A letter with a combining mark after it is no plain letter.
+        let is_letter: Vec<bool> = (0..characters.len())
+            .map(|at| {
+                is_cyrillic_letter(characters[at])
+                    && !characters
+                        .get(at + 1)
+                        .copied()
+                        .is_some_and(is_combining_mark)
+            })
+            .collect();
+        let mut start = 0;
+        while start < characters.len() {
+            if !is_letter[start] {
+                start += 1;
+                continue;
+            }
+            let length = is_letter[start..].iter().take_while(|&&is| is).count();
+            let end = start + length;
+            let is_joined =
+                (start > 0 && characters[start - 1] == '-') || characters.get(end) == Some(&'-');
+            let word: String = characters[start..end].iter().collect();
+            if !is_joined && characters[start] == 'в' && YOU.contains(&word.to_lowercase().as_str())
+            {
+                characters[start] = 'В';
+            }
+            start = end;
+        }
+        piece.text = characters.into_iter().collect();
+    }
+    pieces.rendered()
 }
 
 /// The words of the person's dictionary entries, in lower case with е for ё:
@@ -115,7 +179,7 @@ fn is_taught(lower: &str, taught: &HashSet<String>) -> bool {
 }
 
 fn restore_word(word: &str, taught: &HashSet<String>) -> String {
-    let lower = word.to_lowercase();
+    let lower = lowercase(word);
     if !lower.contains('е') || lower.contains('ё') || is_taught(&lower, taught) {
         return word.to_string();
     }
@@ -195,7 +259,7 @@ impl Table {
 
 #[cfg(test)]
 mod tests {
-    use super::{restore, taught_words};
+    use super::{restore, taught_words, with_large_you};
     use std::collections::HashSet;
 
     /// The same cases as `YoRestorationTests.swift`.
@@ -249,5 +313,25 @@ mod tests {
             restore("Позвони Семенову еще раз", &HashSet::new()),
             "Позвони Семёнову ещё раз"
         );
+    }
+
+    #[test]
+    fn writes_a_large_you_only_where_it_is_a_word() {
+        for (input, expected) in [
+            (
+                "Если вы не против, я напишу вам.",
+                "Если Вы не против, я напишу Вам.",
+            ),
+            ("(ваш отчёт) ВЫ, вы", "(Ваш отчёт) ВЫ, Вы"),
+            (
+                "Сделаем по-вашему, вы-то знаете.",
+                "Сделаем по-вашему, вы-то знаете.",
+            ),
+            ("Напиши `вам` в выставке.", "Напиши `вам` в выставке."),
+            ("Hello you", "Hello you"),
+        ] {
+            assert_eq!(with_large_you(input), expected);
+            assert_eq!(with_large_you(expected), expected, "idempotent: {input}");
+        }
     }
 }

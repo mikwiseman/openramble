@@ -349,7 +349,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.tests
         PRODUCT_NAME: OpenRambleTests
         GENERATE_INFOPLIST_FILE: YES
-        # Registers the app's font before the first test (TestFonts.swift).
+        # Before the first test: the app's font, and settings of this run alone (TestFonts.swift).
         INFOPLIST_KEY_NSPrincipalClass: TestFonts
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES

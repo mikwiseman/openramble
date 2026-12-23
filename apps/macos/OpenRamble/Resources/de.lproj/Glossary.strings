@@ -357,3 +357,6 @@
 "Deleted." = "Gelöscht.";
 "Deleted %lld items." = "%lld gelöscht.";
 "Your correction was kept." = "Deine Korrektur ist geblieben.";
+"Not written down yet" = "Noch nicht transkribiert";
+"An unfinished dictation is in your list again, with its sound." = "Ein nicht abgeschlossenes Diktat ist wieder in deiner Liste, mit Ton.";
+"Unfinished dictations in your list again, with their sound: %@" = "Nicht abgeschlossene Diktate, die wieder in deiner Liste sind, mit Ton: %@";

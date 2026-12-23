@@ -8,8 +8,8 @@ import LocalASR
 import os
 
 /// Own crash-WAV: payload has already been dumped to disk, but the dimensions in the header are still
-/// zero because the process did not reach `WAVWriter.close()`.
-func writeAbandonedTestWAV(to url: URL, sampleBytes: Int = 3200) throws {
+/// zero because the process did not reach `WAVWriter.close()`. With `isClosed` it did.
+func writeAbandonedTestWAV(to url: URL, sampleBytes: Int = 3200, isClosed: Bool = false) throws {
     var data = Data()
     func u16(_ value: UInt16) {
         withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
@@ -18,7 +18,7 @@ func writeAbandonedTestWAV(to url: URL, sampleBytes: Int = 3200) throws {
         withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
     }
     data.append(contentsOf: "RIFF".utf8)
-    u32(36)
+    u32(isClosed ? UInt32(36 + sampleBytes) : 36)
     data.append(contentsOf: "WAVEfmt ".utf8)
     u32(16)
     u16(1)
@@ -28,9 +28,10 @@ func writeAbandonedTestWAV(to url: URL, sampleBytes: Int = 3200) throws {
     u16(2)
     u16(16)
     data.append(contentsOf: "data".utf8)
-    u32(0)
+    u32(isClosed ? UInt32(sampleBytes) : 0)
     data.append(Data(repeating: 7, count: sampleBytes))
-    try data.write(to: url)
+    try data.write(to: url, options: .atomic)
+    guard !isClosed else { return }
     // A crash leftover is old by the time the app relaunches. A fresh file
     // would be skipped by the import's live-recording guard — another running
     // instance may still be writing it.
@@ -366,7 +367,8 @@ actor FakeCapture: AudioCapturing {
     func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
         stopCount += 1
         isRecording = false
-        try Data("RIFF-test-audio".utf8).write(to: file, options: .atomic)
+        // Real sound: a take that is cut off goes into the list with it.
+        try writeAbandonedTestWAV(to: file, sampleBytes: 32_000, isClosed: true)
         return (file, duration)
     }
 
@@ -803,6 +805,7 @@ final class AppHarness {
                 inputDevice: inputDevices ?? AudioInputDevices.deviceID(forUID:),
                 transcribe: { [transcription] _ in
                     { _ in
+                        transcription.count()
                         if let delay = transcription.delay {
                             try await Task.sleep(for: delay)
                         }
@@ -1121,6 +1124,11 @@ final class FakeTranscription: @unchecked Sendable {
     var words: [ASRResult.Word] = []
     var error: (any Error)?
     var delay: Duration?
+
+    private let counted = OSAllocatedUnfairLock(initialState: 0)
+    /// How often a dictation asked for its words, whatever came of it.
+    var calls: Int { counted.withLock { $0 } }
+    func count() { counted.withLock { $0 += 1 } }
 }
 
 /// An engine for which Core ML does not load, although the model files on disk are intact.

@@ -42,6 +42,64 @@ final class TakeStoreTests: XCTestCase {
         XCTAssertTrue(TakeStore(root: root).takes.isEmpty)
     }
 
+    // MARK: - Less space for the same sound
+
+    /// A second of a tone, as the recorder writes it.
+    private func record(_ id: UUID, in store: TakeStore) throws -> String {
+        let url = store.newAudioURL(for: id)
+        let writer = try WaveFileWriter(url: url)
+        try writer.append((0..<16_000).map { Int16(8_000 * sin(Double($0) / 9)) })
+        try writer.finish()
+        return url.lastPathComponent
+    }
+
+    /// Every dictation stays, so from the day after its sound takes less than
+    /// half the space. What is new, or still being written, waits.
+    func testSoundsAreStoredSmallerFromTheDayAfter() async throws {
+        let store = TakeStore(root: root)
+        let old = Date.now.addingTimeInterval(-100_000)
+        var takes = [
+            Take(recordedAt: old, duration: 1, text: "old", state: .written),
+            Take(recordedAt: old, duration: 1, state: .writing),
+            Take(recordedAt: .now, duration: 1, text: "new", state: .written),
+        ]
+        for index in takes.indices { takes[index].audioFileName = try record(takes[index].id, in: store) }
+        store.insert(takes)
+        let before = try XCTUnwrap(store.audioURL(for: takes[0]))
+        let size = try Data(contentsOf: before).count
+        try Data("half".utf8).write(to: store.audioFolder.appending(path: "x" + SoundPacking.draftSuffix))
+
+        await store.packSounds()
+
+        let reopened = TakeStore(root: root)
+        let kinds = takes.map { reopened.take($0.id).flatMap { reopened.audioURL(for: $0) }?.pathExtension }
+        XCTAssertEqual(kinds, ["flac", "wav", "wav"])
+        let packed = try XCTUnwrap(reopened.take(takes[0].id).flatMap { reopened.audioURL(for: $0) })
+        XCTAssertLessThan(try Data(contentsOf: packed).count * 2, size)
+        XCTAssertEqual(store.audioURL(for: takes[0]), packed, "a page that knew it from before finds it too")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.audioFolder.path).count, 3)
+
+        store.delete(takes[0].id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: packed.path))
+    }
+
+    /// The app ended between the list and the old file, and the list was
+    /// damaged on top of it: one dictation comes back once.
+    func testADamagedListBringsAPackedDictationBackOnce() async throws {
+        let store = TakeStore(root: root)
+        var take = Take(recordedAt: .now.addingTimeInterval(-100_000), duration: 1, text: "old", state: .written)
+        take.audioFileName = try record(take.id, in: store)
+        store.insert(take)
+        let plain = try Data(contentsOf: XCTUnwrap(store.audioURL(for: take)))
+        await store.packSounds()
+        try plain.write(to: store.newAudioURL(for: take.id))
+        try Data("not json".utf8).write(to: root.appending(path: "takes.json"))
+
+        let mended = TakeStore(root: root)
+        XCTAssertEqual(mended.takes.map(\.id), [take.id])
+        XCTAssertNotNil(mended.takes.first.flatMap { mended.audioURL(for: $0) })
+    }
+
     func testTheFolderIsKeptOutOfICloudBackup() throws {
         _ = TakeStore(root: root)
         let values = try root.resourceValues(forKeys: [.isExcludedFromBackupKey])

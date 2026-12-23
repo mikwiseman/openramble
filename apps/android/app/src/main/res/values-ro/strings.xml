@@ -104,6 +104,8 @@
     <string name="settings_clear_all">Ștergeți tot</string>
     <string name="settings_clear_title">Ștergeți toate dictările?</string>
     <string name="settings_clear_body">Toate dictările și sunetul lor vor fi șterse definitiv.</string>
+    <string name="settings_clear_older_title">Ștergeți dictările mai vechi?</string>
+    <string name="settings_clear_older_body">Această acțiune nu poate fi anulată.</string>
     <string name="settings_remove_model_title">Ștergeți modelul de vorbire?</string>
     <string name="settings_remove_model_body">Eliberează %1$d MB. Îl puteți descărca din nou oricând.</string>
     <string name="settings_section_language">Limba aplicației</string>

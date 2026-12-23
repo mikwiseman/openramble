@@ -357,3 +357,6 @@
 "Deleted." = "Видалено.";
 "Deleted %lld items." = "Видалено: %lld.";
 "Your correction was kept." = "Ваше виправлення збережено.";
+"Not written down yet" = "Ще не розпізнано";
+"An unfinished dictation is in your list again, with its sound." = "Незавершене диктування знову в списку разом зі звуком.";
+"Unfinished dictations in your list again, with their sound: %@" = "Незавершених диктувань, які знову в списку разом зі звуком: %@";

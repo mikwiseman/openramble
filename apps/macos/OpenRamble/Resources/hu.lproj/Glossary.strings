@@ -357,3 +357,6 @@
 "Deleted." = "Törölve.";
 "Deleted %lld items." = "%lld törölve.";
 "Your correction was kept." = "A javítása megmaradt.";
+"Not written down yet" = "Még nincs leírva";
+"An unfinished dictation is in your list again, with its sound." = "Egy befejezetlen diktálás a hangjával együtt újra a listában van.";
+"Unfinished dictations in your list again, with their sound: %@" = "Befejezetlen diktálások újra a listában, a hangjukkal együtt: %@";
