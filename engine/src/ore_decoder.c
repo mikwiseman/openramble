@@ -2945,3 +2945,150 @@ done:
     free(out);
     free(words);
 }
+
+// ---- letters nobody said -----------------------------------------------------------
+//
+// In hesitating English the model can write the start of a word that was broken
+// off, a hum or a breath as a letter of its own: "so s we can", "it was f fine".
+// A letter said by its name, as in "vitamin c", owns its frames, and the text is
+// far less likely there without it. For a stray one the two are close. So the
+// frames from the word before to the word after are read twice, with the letter
+// and without it, and it goes when it adds too little. The other words keep their
+// letters and their times.
+//
+// Only between two plain words of an English text. Letters beside other letters
+// ("x m l"), numbers ("q four") or a name without a vowel ("df s"), letters with a
+// mark or a capital, and taught words stay, and so do the words "a", "i" and "v"
+// for "versus". "The" and "a" ask for a noun, so "the h in" stays as well, while
+// "the w when" is a word begun twice. The numbers come from
+// research/letters-2026-12.
+
+#define ORE_LETTER_GAIN 2.0f  // nats
+
+typedef struct {
+    int     first;    // its first token
+    char    letter;   // the lone small letter, 0 for every other word
+    char    start;    // the first letter, small
+    uint8_t plain;    // a word that can stand beside a stray letter
+    uint8_t article;  // "the", "a" or "an"
+} letter_word;
+
+static int is_plain_word(const char * w) {
+    static const char * const k_numbers[] = {
+        "zero",     "one",     "two",       "three",    "four",     "five",   "six",    "seven",  "eight", "nine",
+        "ten",      "eleven",  "twelve",    "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+        "nineteen", "twenty",  "thirty",    "forty",    "fifty",    "sixty",  "seventy", "eighty", "ninety", "hundred",
+    };
+    if (!w[0] || !w[1]) return w[0] == 'a' || w[0] == 'i';
+    for (size_t i = 0; i < sizeof(k_numbers) / sizeof(k_numbers[0]); ++i) {
+        if (strcmp(w, k_numbers[i]) == 0) return 0;
+    }
+    int vowel = 0;
+    for (; *w; ++w) {
+        if (*w >= '0' && *w <= '9') return 0;
+        vowel |= *w == 'a' || *w == 'e' || *w == 'i' || *w == 'o' || *w == 'u' || *w == 'y';
+    }
+    return vowel;
+}
+
+// Splits raw tokens into words, with one more entry for the end. Returns their
+// count, or 0 when the text is not English or has no lone letter.
+static int find_lone_letters(const struct ore_session * s, const ore_raw_token * raw, int n_raw, letter_word * words) {
+    const struct ore_model * m = s->m;
+    int                      n = 0, english = 0, different = 0, letters = 0;
+    uint8_t                  met[128] = { 0 };
+    for (int i = 0; i < n_raw;) {
+        char      buf[128];
+        size_t    len   = 0;
+        const int first = i;
+        do {
+            // Longer than any word of plain English: an address or a slip.
+            if (len + (size_t) m->vocab.piece_len[raw[i].id] + 8 > sizeof(buf)) return 0;
+            len += ore_raw_text(m, raw, n_raw, i++, buf + len);
+        } while (i < n_raw && !ore_piece_starts_word(m, raw[i].id));
+        buf[len] = 0;
+        for (size_t k = 0; k < len;) {
+            uint32_t cp = 0;
+            k += dec_utf8_cp(buf + k, len - k, &cp);
+            // Letters of other alphabets and accented ones, as for the marks.
+            if ((cp >= 0xC0u && cp < 0x2000u) || cp >= 0x2E80u) return 0;
+        }
+        char * word = buf;
+        while (*word == ' ') ++word;
+        letter_word * w = &words[n++];
+        *w              = (letter_word) { .first = first };
+        if (is_lower(word[0]) && !word[1] && word[0] != 'a' && word[0] != 'i' && word[0] != 'v') {
+            w->letter = word[0];
+            ++letters;
+            continue;
+        }
+        while (len > 0 && is_mark(buf[len - 1])) buf[--len] = 0;
+        utf8_case_copy(word, word, 0);
+        w->start         = word[0];
+        w->plain         = (uint8_t) is_plain_word(word);
+        w->article       = strcmp(word, "the") == 0 || strcmp(word, "a") == 0 || strcmp(word, "an") == 0;
+        const int common = english_word(word);
+        if (common >= 0) {
+            ++english;
+            if (!met[common]) different += common < ORE_ENGLISH_ALONE ? 2 : 1;
+            met[common] = 1;
+        }
+    }
+    words[n].first = n_raw;
+    if (!letters || different < 2 || english * 12 < n) return 0;
+
+    const struct ore_trie * bo = s->dec.boost;
+    for (int state = 0, i = 0; bo && i < n_raw; ++i) {
+        state = ore_trie_next(bo, state, raw[i].id, NULL);
+        if (!ore_trie_state_is_end(bo, state)) continue;
+        const int from = i + 1 - ore_trie_state_depth(bo, state);
+        for (int w = 0; w < n; ++w) {
+            if (words[w].first <= i && words[w + 1].first > from) words[w].letter = 0;
+        }
+    }
+    return n;
+}
+
+void ore_drop_stray_letters(struct ore_session * s) {
+    ore_dec *       d     = &s->dec;
+    ore_raw_token * raw   = d->raw;
+    const int       n_raw = d->n_raw, T = d->last_T;
+    if (s->marks_off || !d->last_proj || T <= 0 || n_raw < 3) return;
+
+    letter_word * words = (letter_word *) malloc(sizeof(*words) * ((size_t) n_raw + 1));
+    int *         ids   = (int *) malloc(sizeof(*ids) * (size_t) n_raw);
+    const int     n     = words && ids ? find_lone_letters(s, raw, n_raw, words) : 0;
+    int           kept  = 0;  // tokens that stay, at the front of `raw` and `ids`
+    for (int w = 0, next; w < n; w = next) {
+        // "f f f after" is weighed as one.
+        next = w + 1;
+        while (words[w].letter && next < n && words[next].letter == words[w].letter) ++next;
+        const int from = words[w].first, count = words[next].first - from;
+        const int weigh = words[w].letter && w > 0 && next < n && words[w - 1].plain && words[next].plain &&
+                          (!words[w - 1].article || words[next].start == words[w].letter);
+        // Words from another encoding (Voice Lock looked into a gap again) are not
+        // in these frames.
+        const int end   = weigh ? words[next + 1].first : from + count;
+        const int known = end <= d->other_from || from >= d->other_to;
+        for (int i = from; i < end; ++i) ids[kept + i - from] = raw[i].id;
+        if (weigh && known) {
+            const ore_raw_token before = raw[kept - 1], last = raw[end - 1];
+            const int           f0     = ORE_MIN(before.step + before.duration, T - 1);
+            const int           f1     = ORE_MIN(ORE_MAX(last.step + ORE_MAX(1, last.duration), f0 + 1), T);
+            const int           near   = ORE_MIN(kept, 8);
+            const int *         start  = ids + kept;
+            float               with = 0.f, without = 0.f;
+            if (score_span_frames(s, d->last_proj, T, f0, f1, start - near, near, start, end - from, &with) == ORE_OK &&
+                score_span_frames(s, d->last_proj, T, f0, f1, start - near, near, start + count, end - from - count,
+                                  &without) == ORE_OK &&
+                with - without < ORE_LETTER_GAIN) {
+                continue;
+            }
+        }
+        memmove(raw + kept, raw + from, sizeof(*raw) * (size_t) count);
+        kept += count;
+    }
+    if (n) d->n_raw = kept;
+    free(ids);
+    free(words);
+}
