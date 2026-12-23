@@ -93,7 +93,10 @@ pub fn stands_out_after(samples: &[f32], cut: usize) -> bool {
         return false;
     };
     let loud = room.max(LOWEST_ROOM) * OVER_THE_ROOM;
-    let after = frames.iter().skip(cut / FRAME);
+    // With what comes right before the cut: a word may lie across it.
+    let after = frames
+        .iter()
+        .skip((cut / FRAME + 1).saturating_sub(LONGER_THAN_A_TAP));
     after.filter(|frame| **frame > loud).count() >= LONGER_THAN_A_TAP
 }
 
@@ -175,7 +178,7 @@ mod tests {
     /// cut. `SpeechSegmenterTests` hears the same in the Mac's Swift.
     #[test]
     fn a_soft_word_stands_out_from_the_room_and_a_tap_does_not() {
-        let ending = |level: f32, ms: usize| {
+        let ending_at = |begin: usize, level: f32, ms: usize| {
             let mut noise = 1u32;
             let samples = (0..48_000usize).map(|at| {
                 noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -183,15 +186,21 @@ mod tests {
                 let tone = (at as f32 * 0.2).sin();
                 match at {
                     0..32_000 => fan + 0.3 * tone,
-                    _ if (40_000..40_000 + ms * 16).contains(&at) => fan + level * tone,
+                    _ if (begin..begin + ms * 16).contains(&at) => fan + level * tone,
                     _ => fan,
                 }
             });
             stands_out_after(&samples.collect::<Vec<_>>(), 38_400)
         };
+        let ending = |level, ms| ending_at(40_000, level, ms);
         assert!(!ending(0.0, 0), "a room with a fan");
         assert!(!ending(0.012, 40), "a tap");
         assert!(ending(0.012, 250), "a soft word");
+        assert!(
+            ending_at(38_400 - 640, 0.012, 100),
+            "a soft word across the cut"
+        );
+        assert!(!ending_at(36_800, 0.012, 100), "a soft word before the cut");
         assert!(!stands_out_after(&[], 0));
         assert!(!stands_out_after(&[0.3; 1_600], 1_600), "nothing is left");
     }

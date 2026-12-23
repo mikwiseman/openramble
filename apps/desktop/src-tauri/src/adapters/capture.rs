@@ -32,10 +32,14 @@ pub const MAXIMUM_TAKE_SECONDS: usize = 600;
 /// first ten minutes as though that were everything.
 pub struct TakeBuffer {
     samples: Vec<f32>,
+    /// Ten milliseconds.
+    step: usize,
     limit: usize,
     truncated: bool,
     segmenter: Option<SpeechSegmenter>,
     segmented_offset: usize,
+    /// How much of the samples the segmenter knows.
+    observed: usize,
     on_piece: Option<PieceSink>,
     /// The same sound on its way to the disk, in case the app does not live to
     /// hand this buffer over.
@@ -52,10 +56,12 @@ impl TakeBuffer {
         let _ = samples.try_reserve_exact(limit);
         TakeBuffer {
             samples,
+            step: (sample_rate as usize / 100).max(1),
             limit,
             truncated: false,
             segmenter: None,
             segmented_offset: 0,
+            observed: 0,
             on_piece: None,
             on_disk: None,
         }
@@ -94,11 +100,15 @@ impl TakeBuffer {
             let _ = disk.send(accepted.to_vec());
         }
 
-        if !accepted.is_empty() {
-            if let (Some(segmenter), Some(tell)) = (&mut self.segmenter, &mut self.on_piece) {
-                let pending = &self.samples[self.segmented_offset..];
+        if let (Some(segmenter), Some(tell)) = (&mut self.segmenter, &mut self.on_piece) {
+            // Always ten milliseconds, however much a microphone gives at a
+            // time: a pause that becomes a cut then ends where it was heard
+            // already.
+            for heard in self.samples[self.observed..].chunks_exact(self.step) {
+                self.observed += heard.len();
+                let pending = &self.samples[self.segmented_offset..self.observed];
                 let up_to = |offset: usize| pending[..offset.min(pending.len())].to_vec();
-                match segmenter.observe_event(peak_magnitude(accepted), accepted.len()) {
+                match segmenter.observe_event(peak_magnitude(heard), heard.len()) {
                     SegmenterEvent::None => {}
                     SegmenterEvent::StartSpeculative { end_offset } => {
                         tell(Piece::MaybeLast(up_to(end_offset)));
@@ -120,7 +130,7 @@ impl TakeBuffer {
 
     /// Take and clear accumulated samples while keeping capture running.
     pub fn drain_samples(&mut self) -> Vec<f32> {
-        self.segmented_offset = 0;
+        (self.segmented_offset, self.observed) = (0, 0);
         std::mem::take(&mut self.samples)
     }
 
@@ -142,7 +152,7 @@ impl TakeBuffer {
     pub fn take(&mut self) -> (Vec<f32>, bool) {
         let truncated = self.truncated;
         self.truncated = false;
-        self.segmented_offset = 0;
+        (self.segmented_offset, self.observed) = (0, 0);
         self.segmenter = None;
         self.on_piece = None;
         self.on_disk = None;
@@ -445,6 +455,34 @@ mod tests {
         buffer.push(&[0.1; 3]);
         let written: Vec<f32> = disk.iter().flatten().collect();
         assert_eq!(written, samples);
+    }
+
+    /// PipeWire gives 1,024 samples at a time, which end nowhere near a round
+    /// number of milliseconds.
+    #[test]
+    fn a_cut_ends_where_the_pause_was_heard_already() {
+        for (rate, given) in [(48_000, 1_024), (48_000, 480), (44_100, 4_096), (44_100, 7)] {
+            let ends = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let told = std::sync::Arc::clone(&ends);
+            let mut buffer = TakeBuffer::with_segmenter(
+                rate,
+                SpeechSegmenter::new(rate),
+                Box::new(move |piece| {
+                    told.lock().unwrap().push(match piece {
+                        Piece::MaybeLast(sound) => ("early", sound.len()),
+                        Piece::Finished(sound) => ("cut", sound.len()),
+                        Piece::SpokenOn => ("spoken on", 0),
+                    });
+                }),
+            );
+            let mut sound = vec![0.5; 16 * rate as usize + 321];
+            sound.extend(vec![0.0; rate as usize]);
+            sound.chunks(given).for_each(|part| buffer.push(part));
+            let ends = ends.lock().unwrap();
+            assert_eq!(ends.len(), 2, "{rate} Hz, {given} at a time: {ends:?}");
+            assert_eq!((ends[0].0, ends[1].0), ("early", "cut"));
+            assert_eq!(ends[0].1, ends[1].1, "{rate} Hz, {given} at a time");
+        }
     }
 
     /// The forgotten-hotkey case. Without the ceiling this grows until the

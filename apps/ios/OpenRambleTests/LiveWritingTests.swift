@@ -47,6 +47,12 @@ private actor Ear {
     }
 }
 
+/// What the engine's ear for speech was asked: where the end begins, and how much sound there is.
+private actor Asked {
+    private(set) var questions: [[Int]] = []
+    func ask(_ after: Int, _ count: Int) { questions.append([after, count]) }
+}
+
 @MainActor
 final class LiveWritingTests: XCTestCase {
     private func page(_ ear: Ear, hasSpeech: LiveWriting.HasSpeech? = nil) -> LiveWriting {
@@ -241,10 +247,6 @@ final class LiveWritingTests: XCTestCase {
 
     /// In a loud room a soft word does not stand out.
     func testTheDetectorDecidesInALoudRoom() async throws {
-        actor Asked {
-            private(set) var questions: [[Int]] = []
-            func ask(_ after: Int, _ count: Int) { questions.append([after, count]) }
-        }
         let answers: [(LiveWriting.HasSpeech?, Int)] = [
             ({ _, _ in true }, 2),
             ({ _, _ in false }, 1),
@@ -307,6 +309,49 @@ final class LiveWritingTests: XCTestCase {
             let calls = await ear.calls
             XCTAssertEqual(calls.map(\.samples), [hasReader ? 260_800 : 261_600], "the piece, once")
         }
+    }
+
+    /// With the phone locked nobody looks at the pause, so nobody noticed the
+    /// soft word in it either, and the engine does not hear it.
+    func testASoftWordInThePauseOfAPieceIsHeardOnALockedPhone() async throws {
+        let ear = Ear()
+        let page = page(ear, hasSpeech: { _, _ in false })
+        page.hasReader = false
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 0.4))
+        page.hear(soft(seconds: 0.2))
+        page.hear(quiet(seconds: 0.3))
+        _ = await page.finish()
+        let calls = await ear.calls
+        XCTAssertEqual(calls.last?.samples, 16 * 16_000 + 14_400, "all of it is recognized")
+    }
+
+    /// A long silence is asked about in stretches: a keyboard has little memory.
+    func testALongSilenceIsNotAskedAboutAtOnce() async throws {
+        let ear = Ear(), asked = Asked()
+        let page = page(ear, hasSpeech: { after, samples in
+            await asked.ask(after, samples.count)
+            return false
+        })
+        page.hear(speech(seconds: 16))
+        page.hear(soft(seconds: 30))
+        _ = await page.finish()
+        let questions = await asked.questions
+        XCTAssertGreaterThan(questions.count, 3)
+        XCTAssertLessThanOrEqual(questions.map { $0[1] }.max() ?? 0, 8 * 16_000)
+        let calls = await ear.calls
+        XCTAssertEqual(calls.count, 1, "the piece, once")
+    }
+
+    /// A piece without words is heard once more with the quiet after it.
+    func testABlankPieceIsHeardAgain() async throws {
+        let page = LiveWriting(listen: { samples, _ in
+            ASRResult(text: samples.count > 17 * 16_000 ? "готово" : "", audioDuration: 1, processingDuration: 0)
+        }, hasSpeech: { _, _ in false })
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 1.5))
+        let heard = await page.finish()
+        XCTAssertEqual(heard?.text, "готово")
     }
 
     func testASoftWordAfterAPieceIsHeard() async throws {

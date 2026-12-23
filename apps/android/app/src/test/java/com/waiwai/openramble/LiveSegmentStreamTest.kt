@@ -258,6 +258,18 @@ class LiveSegmentStreamTest {
         assertTrue(isClosed)
     }
 
+    /** The pause became the end of a phrase while the engine was still at it. */
+    @Test
+    fun earlyWorkThatBecameAPhraseIsCalledOffToo() {
+        engine.waitsFor = CompletableDeferred()
+        hear(17, Pause.MAY_BE_THE_END)
+        until("it runs") { engine.asked.size == 1 }
+        hear(1, Pause.PHRASE_ENDS, about = 16)
+        assertTrue("it is needed", engine.calledOff.isEmpty())
+        stream.cancel()
+        assertEquals("what runs, and the phrase", 2, engine.calledOff.size)
+    }
+
     private companion object {
         const val RATE = WavFile.SAMPLE_RATE
     }

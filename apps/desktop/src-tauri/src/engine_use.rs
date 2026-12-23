@@ -27,8 +27,16 @@ pub struct Dictating(Arc<EngineUse>);
 impl EngineUse {
     /// A dictation comes first from here on.
     pub fn dictation(self: &Arc<Self>) -> Dictating {
+        let dictating = self.recording();
+        dictating.has_sound();
+        dictating
+    }
+
+    /// The key went down. Nothing else begins from here on, but what runs is
+    /// not cut short before there is something to recognize: the key may only
+    /// be part of a shortcut.
+    pub fn recording(self: &Arc<Self>) -> Dictating {
         *self.dictations() += 1;
-        self.is_wanted.store(true, Ordering::SeqCst);
         Dictating(Arc::clone(self))
     }
 
@@ -60,6 +68,13 @@ impl EngineUse {
         self.dictations
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+impl Dictating {
+    /// There is something to recognize now.
+    pub fn has_sound(&self) {
+        self.0.is_wanted.store(true, Ordering::SeqCst);
     }
 }
 
@@ -122,6 +137,21 @@ mod tests {
             2,
             "once cut short, once whole"
         );
+    }
+
+    /// The key of dictation is also part of shortcuts. A press alone does not
+    /// throw away ten minutes of work, and lets nothing new begin.
+    #[test]
+    fn a_press_cuts_nothing_short_before_there_is_sound() {
+        let turn = Arc::<EngineUse>::default();
+        let pressed = turn.recording();
+        assert!(!turn.is_wanted.load(Ordering::SeqCst), "what runs goes on");
+        assert_eq!(*turn.dictations(), 1, "and nothing begins");
+        pressed.has_sound();
+        assert!(turn.is_wanted.load(Ordering::SeqCst));
+        drop(pressed);
+        assert!(!turn.is_wanted.load(Ordering::SeqCst));
+        assert!(turn.when_free(|_| Ok(())).is_ok());
     }
 
     /// Two dictations can be written down at once: the one that has just been

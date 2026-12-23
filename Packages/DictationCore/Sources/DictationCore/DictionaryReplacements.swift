@@ -169,7 +169,9 @@ public enum DictionaryReplacements {
 
         /// The same for any two letters that the expression takes for equal.
         private static func rough(_ scalar: Unicode.Scalar) -> [Unicode.Scalar] {
-            scalar.properties.uppercaseMapping.lowercased().unicodeScalars.map { $0 == "\u{0451}" ? "\u{0435}" : $0 }
+            // The capital sharp s is its own capital, and not SS.
+            if scalar == "\u{1E9E}" { return ["s", "s"] }
+            return scalar.properties.uppercaseMapping.lowercased().unicodeScalars.map { $0 == "\u{0451}" ? "\u{0435}" : $0 }
         }
 
         /// What `[\p{L}\p{N}]` stands for in `pattern(for:)`.

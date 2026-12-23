@@ -24,7 +24,7 @@ final class DictionaryOpeningsTests: XCTestCase {
             ("\u{0441}\u{0435}\u{043C}\u{0451}\u{043D}\u{043E}\u{0432}", "\u{0421}\u{0435}\u{043C}\u{0451}\u{043D}\u{043E}\u{0432}"),
             ("\u{0435}\u{0308}\u{043B}\u{043A}\u{0430}", "\u{0401}\u{043B}\u{043A}\u{0430}"),
             ("\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{0438}\u{0306}", "deploy"),
-            (".net", ".NET"), ("x", "eks"), ("\u{0130}zmir", "Izmir"), ("stra\u{00DF}e", "Street"), ("  a  b ", "ab"),
+            (".net", ".NET"), ("x", "eks"), ("\u{0130}zmir", "Izmir"), ("stra\u{00DF}e", "Street"), ("gro\u{1E9E}", "big"), ("Gro\u{00DF}", "Big"), ("  a  b ", "ab"),
             ("\u{03BF}\u{03B4}\u{03CC}\u{03C2}", "Odos"), ("\nnew", "New"), ("\u{0439}", "short i"), (" ", "nothing"),
         ].map { DictionaryReplacement(spoken: $0.0, written: $0.1) }
         let dictionary = StarterDictionary.developer + odd

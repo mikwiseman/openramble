@@ -769,7 +769,7 @@ impl Dictation {
         // The whole take comes first and not only while its pieces are
         // recognized: the engine keeps the sound of the last one, to be asked
         // how its words sounded.
-        let dictating = self.engine_use.dictation();
+        let dictating = self.engine_use.recording();
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
         let mut started_stream: Option<StreamedTake> = None;
@@ -777,7 +777,7 @@ impl Dictation {
 
         match Capture::start_streaming(&mut files, |sample_rate, device_uid| {
             let (stream, sink) = StreamedTake::start(sample_rate, move |segment, whole, watch| {
-                let _comes_first = &dictating;
+                dictating.has_sound();
                 let resampled =
                     ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
                 Self::recognize_slot(
@@ -2090,6 +2090,10 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let loaded = Self::loaded(&mut slot, directory)?;
         let _ = loaded.set_vocabulary(&vocab);
+        // Whose voice it is takes a while to find, and nothing stops that.
+        if watch.stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
+            return Err(EngineError::Cancelled);
+        }
         let filter_mode =
             VoiceLockFilterMode::resolve(loaded.has_speaker_cond(), voice_lock.is_some());
         let prepared_cond = if filter_mode.use_native_cond {

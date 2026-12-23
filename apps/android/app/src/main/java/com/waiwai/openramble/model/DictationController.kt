@@ -107,6 +107,8 @@ data class SoundNow(
     val elapsedSec: Double = 0.0,
     /** How loud it is now, 0 to 1. */
     val level: Float = 0f,
+    /** The microphone hears. It opens a moment after the recording has begun, and then the sun rises. */
+    val isOpen: Boolean = false,
 )
 
 /**
@@ -563,8 +565,7 @@ class DictationController(
             val text = StringBuilder()
             val words = mutableListOf<NativeTimedWord>()
             recognized.appendTo(recognized.samples, recognized.texts.size, recognized.samples, text, words) { false }
-            // A recording that has ended meanwhile does not write into the next one.
-            if (activeTakeId == id) showLiveDraft(text.toString(), words)
+            showLiveDraft(id, text.toString(), words)
         }
     }
 
@@ -1445,7 +1446,7 @@ class DictationController(
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
-                _sound.value = SoundNow(recorder.durationSeconds, recorder.level())
+                _sound.value = SoundNow(recorder.durationSeconds, recorder.level(), isOpen = true)
                 delay(if (isOnScreen || keyboardField != null) LOOK_MS else LOOK_UNSEEN_MS)
             }
             recorder.brokenOff?.let(::finish)
@@ -1463,11 +1464,13 @@ class DictationController(
     }
 
     /** Called from the threads that recognize. The state may have moved on, so only the words are changed. */
-    private fun showLiveDraft(raw: String, words: List<NativeTimedWord>) {
+    private fun showLiveDraft(id: String, raw: String, words: List<NativeTimedWord>) {
+        if (activeTakeId != id) return
         val draft = runCatching { runTextPipeline(raw, words) }.getOrDefault(raw.trim())
         if (draft.isBlank() || requiresMatch) return
         draftIsLate = false
-        _ui.update { if (it.isRecording && recorder.isRecording) it.copy(liveDraft = draft) else it }
+        // A recording that has ended meanwhile does not write into the next one.
+        _ui.update { if (it.isRecording && recorder.isRecording && activeTakeId == id) it.copy(liveDraft = draft) else it }
     }
 
     private fun startLivePreview() {
@@ -1477,6 +1480,7 @@ class DictationController(
         }
         livePreviewJob?.cancel()
         if (requiresMatch) return
+        val id = activeTakeId ?: return
         val stream = liveStream
         draftIsLate = false
         livePreviewJob = scope.launch(Dispatchers.Default) {
@@ -1488,7 +1492,7 @@ class DictationController(
                 if (snap.size >= WavFile.SAMPLE_RATE) {
                     NativeBridge.raise(snap, NativeBridge.quietGain(snap))
                     val res = engine.recognize(snap, owner = previewWork, marks = false)
-                    if (res.status == "ok") showLiveDraft(res.text, res.words) else draftIsLate = true
+                    if (res.status == "ok") showLiveDraft(id, res.text, res.words) else draftIsLate = true
                 }
                 delay(2_200L)
             }

@@ -134,8 +134,10 @@ final class LiveWriting {
         newestPiece = []
         let offset = keptSamples, nothingSaid = rule.ending == 0
         enqueue { [self] in
-            // The pieces hold everything that was said.
-            if nothingSaid, await isQuiet(piece + tail, after: piece.count) { return }
+            // The pieces hold everything that was said. A blank one gets its
+            // second chance with the quiet after it.
+            let isHeard = pieces.last.map { !$0.text.isEmpty || $0.usedSpeakerConditioning } ?? false
+            if nothingSaid, isHeard, await isQuiet(piece + tail, after: piece.count) { return }
             if offset == 0 || rule.standsAlone(tail.count) {
                 await recognize(tail, at: offset, replacingNewest: false, early: early)
             } else if !tail.isEmpty {
@@ -246,13 +248,24 @@ final class LiveWriting {
     }
 
     /// Whether nothing is said in `samples` from `end` on. The rule heard no
-    /// speech there, but a last word can be softer than that. So the engine is
-    /// asked, as on the Mac, and any answer but a clear no means the sound is
-    /// recognized again.
+    /// speech there, but a last word can be softer than that. So nothing may
+    /// stand out from the room, the engine is asked, as on the Mac, and any
+    /// answer but a clear no means the sound is recognized again.
+    ///
+    /// Silence can wait for a minute, more than a keyboard has the memory to
+    /// hear at once, so it is asked about in stretches.
     private func isQuiet(_ samples: [Float], after end: Int) async -> Bool {
         guard SpeechSegmenter.postCutPeak(in: samples, after: end) >= rule.softest else { return true }
-        let start = max(0, end - 2 * 16_000)
-        return (try? await hasSpeech?(end - start, Array(samples[start...]))) == false
+        var from = end
+        while from < samples.count {
+            let start = max(0, from - 2 * 16_000), to = min(samples.count, from + 6 * 16_000)
+            let heard = Array(samples[start..<to])
+            guard !SpeechSegmenter.standsOut(in: heard, after: from - start),
+                  (try? await hasSpeech?(from - start, heard)) == false
+            else { return false }
+            from = to
+        }
+        return true
     }
 
     private func recognize(

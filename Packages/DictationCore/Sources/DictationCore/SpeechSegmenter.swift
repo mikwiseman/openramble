@@ -322,7 +322,8 @@ public struct SpeechSegmenter: Sendable, Equatable {
         guard cut >= 0, !frames.isEmpty else { return false }
         // A microphone that gives nothing between words has no room to go by.
         let room = max(frames.sorted()[frames.count / 10], 1e-4)
-        return frames.dropFirst(cut / LoudnessEnvelope.frame).count { $0 > room * 2 } >= 5
+        // With what comes right before the cut: a word may lie across it.
+        return frames.dropFirst(max(0, cut / LoudnessEnvelope.frame - 4)).count { $0 > room * 2 } >= 5
     }
 
     /// Whether the pending audio is worth handing to the engine on its own.

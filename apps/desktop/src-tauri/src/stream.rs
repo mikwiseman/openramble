@@ -88,12 +88,10 @@ fn shortest_tail(sample_rate: u32) -> usize {
     3 * sample_rate as usize
 }
 
-/// The recognition that was begun at the last pause. It stops when this is
-/// dropped.
+/// A recognition that was begun in a pause. It stops when this is dropped.
 struct Begun {
-    /// Where its sound ends in the take. `None` once that is a cut, and it no
-    /// longer matters what is said later.
-    end: Option<usize>,
+    /// Where its sound ends in the take.
+    end: usize,
     stop: Arc<AtomicBool>,
 }
 
@@ -103,9 +101,17 @@ impl Drop for Begun {
     }
 }
 
-type Head = Mutex<Option<Begun>>;
+/// What was begun before it was known whether the person speaks on.
+#[derive(Default)]
+struct Head {
+    /// In the last pause. It is in vain once somebody speaks after it.
+    last: Option<Begun>,
+    /// In pauses that became cuts. What is said later no longer matters to
+    /// them, and only the end of the take stops them.
+    cut: Vec<Begun>,
+}
 
-fn begun(head: &Head) -> MutexGuard<'_, Option<Begun>> {
+fn begun(head: &Mutex<Head>) -> MutexGuard<'_, Head> {
     head.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
@@ -120,7 +126,7 @@ pub struct StreamedTake {
     cancelled: Arc<AtomicBool>,
     /// The key is up, and the person waits for the words.
     awaited: Arc<AtomicBool>,
-    head: Arc<Head>,
+    head: Arc<Mutex<Head>>,
     worker: Option<JoinHandle<StreamOutcome>>,
 }
 
@@ -139,7 +145,7 @@ impl StreamedTake {
         let worker_cancelled = Arc::clone(&cancelled);
         let awaited = Arc::new(AtomicBool::new(false));
         let worker_awaited = Arc::clone(&awaited);
-        let head = Arc::new(Head::default());
+        let head = Arc::<Mutex<Head>>::default();
         let sink_head = Arc::clone(&head);
 
         let worker = std::thread::Builder::new()
@@ -216,28 +222,26 @@ impl StreamedTake {
             let mut head = begun(&sink_head);
             let work = match piece {
                 Piece::SpokenOn => {
-                    *head = None;
+                    head.last = None;
                     return;
                 }
                 Piece::MaybeLast(samples) => {
-                    *head = None;
+                    head.last = None;
                     if cut > 0 && samples.len() < shortest_tail(sample_rate) {
                         return;
                     }
                     let stop = Arc::new(AtomicBool::new(false));
-                    *head = Some(Begun {
-                        end: Some(cut + samples.len()),
+                    head.last = Some(Begun {
+                        end: cut + samples.len(),
                         stop: Arc::clone(&stop),
                     });
                     Work::MaybeLast(samples, stop)
                 }
                 Piece::Finished(segment) => {
                     cut += segment.len();
-                    match head.as_mut() {
-                        // It has this very sound already.
-                        Some(last) if last.end == Some(cut) => last.end = None,
-                        _ => *head = None,
-                    }
+                    // One that has this very sound goes on.
+                    let same = head.last.take().filter(|last| last.end == cut);
+                    head.cut.extend(same);
                     Work::Finished(segment)
                 }
             };
@@ -259,7 +263,7 @@ impl StreamedTake {
     /// user pressed Escape).
     pub fn cancel(&mut self) {
         self.cancelled.store(true, Ordering::Relaxed);
-        *begun(&self.head) = None;
+        *begun(&self.head) = Head::default();
     }
 
     /// Wait for the worker to finish draining segments already submitted before
@@ -269,10 +273,9 @@ impl StreamedTake {
     /// `full_samples` is the take. Where somebody speaks in it after that
     /// pause, its recognition ends now: the real one must not wait behind it.
     pub fn finish(mut self, full_samples: &[f32]) -> StreamOutcome {
-        begun(&self.head).take_if(|last| {
-            last.end
-                .is_some_and(|end| post_cut_peak(full_samples, end) >= DEFAULT_SPEECH_PEAK)
-        });
+        begun(&self.head)
+            .last
+            .take_if(|last| post_cut_peak(full_samples, last.end) >= DEFAULT_SPEECH_PEAK);
         self.awaited.store(true, Ordering::Relaxed);
         match self.worker.take() {
             Some(handle) => handle
@@ -453,10 +456,8 @@ mod tests {
         let seen_lengths: Arc<Mutex<Vec<usize>>> = Arc::new(Mutex::new(Vec::new()));
         let worker_lengths = Arc::clone(&seen_lengths);
 
-        let (stream, on_piece) = StreamedTake::start(rate, move |seg, early, _| {
-            if !early {
-                worker_lengths.lock().unwrap().push(seg.len());
-            }
+        let (stream, on_piece) = StreamedTake::start(rate, move |seg, _, _| {
+            worker_lengths.lock().unwrap().push(seg.len());
             heard(fake_recognized("First sentence.", 100, 900))
         });
 
@@ -495,7 +496,7 @@ mod tests {
         assert_eq!(recognized.words.len(), 2);
         assert_eq!(recognized.words[0].start_ms, 100);
         assert!(recognized.words[1].start_ms > 18_000);
-        assert_eq!(seen_lengths.lock().unwrap().len(), 1);
+        assert_eq!(seen_lengths.lock().unwrap().len(), 1, "heard once");
         // Tail should be ~4.5 s (well under the full 23 s take).
         assert!(tail_len > 3 * rate as usize && tail_len < 6 * rate as usize);
     }
@@ -792,6 +793,38 @@ mod tests {
         assert_eq!(joined.text, "First. Second.");
         assert_eq!(joined.words[1].start_ms, 16_350);
         assert_eq!(*engine.lock().unwrap(), [(1635, true), (370, false)]);
+    }
+
+    /// A slow engine is still at the first phrase when the next pause comes. It
+    /// is a piece by then, and is not begun again.
+    #[test]
+    fn a_piece_is_heard_to_its_end() {
+        let engine = Arc::new(Mutex::new(Vec::new()));
+        let asked = Arc::clone(&engine);
+        let (begins, begun) = mpsc::channel();
+        let (goes_on, go) = mpsc::channel();
+        let (stream, mut buffer) = take(move |length, _, watch| {
+            asked.lock().unwrap().push(length);
+            begins.send(()).unwrap();
+            go.recv_timeout(SOON).unwrap();
+            match watch.stop.unwrap().load(Ordering::Relaxed) {
+                true => Err("stopped".into()),
+                false => Ok(answer("Words.")),
+            }
+        });
+        say(&mut buffer, &[(0.5, 16.0), (0.0, 0.7)]);
+        begun.recv_timeout(SOON).unwrap();
+        for pause in [2.0, 4.0] {
+            say(&mut buffer, &[(0.5, pause), (0.0, 0.4)]);
+        }
+        goes_on.send(()).unwrap();
+        goes_on.send(()).unwrap();
+        let (full, _) = buffer.take();
+        match stream.finish(&full) {
+            StreamOutcome::Recognized { sample_counts, .. } => assert_eq!(sample_counts.len(), 1),
+            StreamOutcome::Failed(error) => panic!("{error}"),
+        }
+        assert_eq!(*engine.lock().unwrap(), [1635, 710]);
     }
 
     /// Under three seconds the last phrase needs the one before it.

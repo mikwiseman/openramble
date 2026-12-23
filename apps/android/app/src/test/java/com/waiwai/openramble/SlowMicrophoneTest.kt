@@ -205,8 +205,10 @@ class SlowMicrophoneTest {
             assertTrue("it is seen at once", app.ui.value.isRecording)
         }
         assertFalse(microphone.isRecording)
+        assertFalse("nobody is told to speak yet", app.sound.value.isOpen)
         microphone.opening.open()
         until("the time goes on") { app.sound.value.elapsedSec == 2.0 }
+        assertTrue("now", app.sound.value.isOpen)
 
         microphone.closing.shut()
         onMain {

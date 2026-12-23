@@ -136,6 +136,10 @@ internal class LiveSegmentStream(
     @Volatile
     private var early: Early? = null
 
+    /** What the engine works on now. */
+    @Volatile
+    private var running: EngineWork? = null
+
     @Volatile
     private var cancelled = false
 
@@ -220,8 +224,11 @@ internal class LiveSegmentStream(
         show(recognized)
     }
 
-    private suspend fun recognize(samples: FloatArray, work: EngineWork): RecognizeResult? =
-        runCatching { engine.recognize(samples, work) }.getOrNull()?.takeIf { it.status == "ok" }
+    private suspend fun recognize(samples: FloatArray, work: EngineWork): RecognizeResult? {
+        running = work
+        if (cancelled) return null
+        return runCatching { engine.recognize(samples, work) }.getOrNull()?.takeIf { it.status == "ok" }
+    }
 
     private suspend fun show(words: StreamedResult) {
         if (!cancelled) runCatching { engine.show(words) }
@@ -247,8 +254,8 @@ internal class LiveSegmentStream(
         cancelled = true
         queue.close()
         worker.cancel()
-        early?.let(engine::callOff)
-        engine.callOff(phraseWork)
+        // Early work can have become a phrase meanwhile, and still run.
+        setOfNotNull(running, early, phraseWork).forEach(engine::callOff)
         synchronized(lock) { close() }
     }
 }
