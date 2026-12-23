@@ -2100,9 +2100,11 @@ final class Dictation {
     }
 
     private func collectKeyboardTakes() async {
-        guard let folder = KeyboardTakes.folder(container: keyboardContainer) else { return }
+        // A list that is still locked may hold them already.
+        guard let folder = KeyboardTakes.folder(container: keyboardContainer), !store.isUnread else { return }
         KeyboardTakes.removeLateNotes(in: folder)
         var unwritten: [Take.ID] = []
+        var written: [(take: Take, landed: Bool)] = []
         for waiting in KeyboardTakes.waiting(in: folder) {
             guard store.take(waiting.id) == nil else {
                 KeyboardTakes.remove(waiting.id, in: folder)
@@ -2110,21 +2112,27 @@ final class Dictation {
             }
             let audio = store.newAudioURL(for: waiting.id)
             try? FileManager.default.removeItem(at: audio)
-            // A recording that cannot be moved stays where it is, for next time.
-            guard (try? FileManager.default.moveItem(at: waiting.audio, to: audio)) != nil else { continue }
             var take = Take(
                 id: waiting.id, recordedAt: waiting.recordedAt, duration: waiting.note?.duration ?? 0,
                 audioFileName: audio.lastPathComponent
             )
             take.fromKeyboard = true
+            // One with a note is whole. It is copied, and stays with the
+            // keyboard until the list with all of them is saved.
             if let note = waiting.note {
+                guard (try? FileManager.default.copyItem(at: waiting.audio, to: audio)) != nil else { continue }
                 take.text = note.text
                 take.state = note.text.isEmpty ? .silent : .written
                 take.writtenIn = note.writtenIn
-            } else {
-                // The keyboard was ended before it could finish the file.
-                try? WaveFileWriter.mend(audio)
+                store.setTimes(note.heard, for: take.id)
+                written.append((take, note.landed == true))
+                continue
             }
+            // The keyboard was ended before it could finish the file. The file
+            // itself is moved: a keyboard that wakes adds its last sound to it.
+            // One that cannot be moved stays where it is, for next time.
+            guard (try? FileManager.default.moveItem(at: waiting.audio, to: audio)) != nil else { continue }
+            try? WaveFileWriter.mend(audio)
             store.insert(take)
             // Not in the saved list, nothing would lead to it after a restart:
             // it goes back and waits for next time.
@@ -2133,16 +2141,22 @@ final class Dictation {
                 continue
             }
             KeyboardTakes.remove(waiting.id, in: folder)
-            if let note = waiting.note {
-                store.setTimes(note.heard, for: take.id)
+            unwritten.append(take.id)
+        }
+        if !written.isEmpty {
+            let ids = Set(written.map(\.take.id))
+            store.insert(written.map(\.take))
+            if store.saveFailure != nil {
+                // Only the copies go; the dictations wait for next time.
+                store.delete(ids)
+            } else {
+                for id in ids { KeyboardTakes.remove(id, in: folder) }
                 if keepDictations == .never {
                     // The keyboard was closed before they were put in: they
                     // stand nowhere else.
-                    if take.hasWords, note.landed != true { stage(take, arrived: true) }
-                    letGo(take)
+                    for (take, landed) in written where take.hasWords && !landed { stage(take, arrived: true) }
+                    store.delete(ids)
                 }
-            } else {
-                unwritten.append(take.id)
             }
         }
         syncKeyboardSnapshot()
