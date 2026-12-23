@@ -1,0 +1,27 @@
+# Probe, not to be merged.
+name: A long list on older macOS
+on:
+  push:
+    branches: [claude/project-thread-s94wiq]
+    paths: ['.github/probe/**', '.github/workflows/probe-list.yml']
+permissions:
+  contents: read
+jobs:
+  list:
+    name: List (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - run: .github/probe/run.sh /tmp/list-probe
+      - if: always()
+        run: mkdir -p /tmp/keep && cp /tmp/list-probe/*.txt /tmp/list-probe/*.err /tmp/keep/ 2>/dev/null; true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: list-${{ matrix.os }}
+          path: /tmp/keep
