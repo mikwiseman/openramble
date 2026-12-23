@@ -55,7 +55,7 @@ class YearPage(val year: Year, val words: String, val span: String, val isMirror
 class YearPainter(context: Context, palette: BauspielPalette, private val page: YearPage) {
     private val year = page.year
     private val ink = palette.ink.toArgb()
-    private val red = palette.live.toArgb()
+    private val red = Bauspiel.Brand.dot.toArgb()
     private val pen = ReedPen(ink)
     private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
 
