@@ -619,6 +619,8 @@ class DictationController(
                     // Stop rolling preview once real pause-bounded streaming takes over.
                     livePreviewJob?.cancel()
                     livePreviewJob = null
+                    // One that runs now would hold this phrase up for as long as it takes.
+                    engine.abortWorkOf(previewWork)
                 }
                 channel.trySend(seg)
             }
@@ -1513,6 +1515,10 @@ class DictationController(
     }
 
     private fun startLivePreview() {
+        scope.launch {
+            opening?.join()
+            engine.wake()
+        }
         livePreviewJob?.cancel()
         if (requiresMatch) return
         livePreviewJob = scope.launch(Dispatchers.Default) {
