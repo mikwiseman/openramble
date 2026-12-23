@@ -101,7 +101,15 @@ impl Target {
 pub fn target() -> Option<Target> {
     #[cfg(target_os = "linux")]
     {
-        with_clipboard(|state| Ok(state.target())).ok().flatten()
+        // Not through the clipboard: the words of the last dictation may be on
+        // their way into a window that is slow to answer, and the microphone of
+        // the next one waits for this.
+        static SCREEN: Mutex<Option<X11Clipboard>> = Mutex::new(None);
+        let mut screen = SCREEN.lock().unwrap_or_else(|error| error.into_inner());
+        if screen.is_none() {
+            *screen = X11Clipboard::connect();
+        }
+        screen.as_ref()?.focused_window()
     }
     #[cfg(windows)]
     {

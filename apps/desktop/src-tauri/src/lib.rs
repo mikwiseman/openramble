@@ -41,6 +41,16 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager};
 use turns::{Line, Turns};
 
+/// The window that has the keyboard when the dictation key goes down.
+///
+/// A key waits behind a microphone that is slow to open or to close. After a
+/// second the window in front may be another one than the person pressed it in,
+/// and a press must not authorize a paste into that.
+fn target_of_press(at: Instant) -> Option<adapters::inject::Target> {
+    let is_now = at.elapsed() < std::time::Duration::from_secs(1);
+    is_now.then(adapters::inject::target).flatten()
+}
+
 /// Listen for the dictation key and run a take for each gesture.
 ///
 /// The platform listener owns a thread. Everything it decides comes from
@@ -52,7 +62,6 @@ fn spawn_hotkey_listener(
 ) {
     std::thread::spawn(move || {
         let origin = Instant::now();
-        let mut finished_at = origin;
         let mut bound = hotkey_store.current();
         let mut tracker = HotkeyTracker::new(bound);
         let window = app.clone();
@@ -86,9 +95,7 @@ fn spawn_hotkey_listener(
 
             match action {
                 Action::Press | Action::DoubleTap => {
-                    // A press queued during recognition cannot authorize a paste
-                    // into the *current* window, including a retry of newly waiting words.
-                    let target = (at >= finished_at).then(adapters::inject::target).flatten();
+                    let target = target_of_press(at);
                     let hands_free = action == Action::DoubleTap;
                     runner.key_down(hands_free, target, at);
                     if hands_free && runner.needs_model() {
@@ -98,20 +105,13 @@ fn spawn_hotkey_listener(
                 // `after` is what is left of the moment in which a second
                 // press makes a tap hands-free. After a hold it is zero.
                 Action::Release { after } => {
-                    let began = Instant::now();
                     runner.key_up(after);
-                    finished_at = runner.finished_since(began);
                     // A tap says nothing, so it is not answered either.
                     if after.is_zero() && runner.needs_model() {
                         say_no_model(&window);
                     }
                 }
-                Action::StopHandsFree => {
-                    let target = (at >= finished_at).then(adapters::inject::target).flatten();
-                    let began = Instant::now();
-                    runner.stop_hands_free(target);
-                    finished_at = runner.finished_since(began);
-                }
+                Action::StopHandsFree => runner.stop_hands_free(target_of_press(at)),
                 // The hold turned out to be a shortcut.
                 Action::AbortShortcut => runner.shortcut(),
                 Action::None => {}
@@ -381,6 +381,7 @@ pub fn run() {
                 }
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
+            runner.write_beside();
             app.manage(Arc::clone(&runner));
             let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {
