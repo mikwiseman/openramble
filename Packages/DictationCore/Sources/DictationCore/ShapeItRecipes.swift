@@ -237,9 +237,14 @@ public enum ShapeSuffixDetector {
 public enum DeterministicRecipeShaper {
     private static let leadingConnectors = [
         "and then ", "and ", "also, ", "also ", "then ", "first, ", "second, ", "third, ", "finally, ",
-        "next, ", "plus ", "и потом ", "а также ", "также ", "ещё ", "еще ", "во-первых, ",
-        "во-вторых, ", "в-третьих, ", "потом ", "и ",
+        "next, ", "plus ", "и потом ", "а также ", "также ", "во-первых, ", "во-вторых, ",
+        "в-третьих, ", "потом ", "и ",
     ]
+
+    /// "Also" only before what is to be done, as in "ещё купи молоко".
+    /// Elsewhere it says how often, how many or not yet, and there it stays:
+    /// "ещё раз", "ещё три письма", "ещё не готово".
+    private static let connectorsBeforeAVerb = ["ещё ", "еще "]
 
     /// Say that something is to be done, wherever they stand in a sentence.
     private static let duties = [
@@ -480,10 +485,15 @@ public enum DeterministicRecipeShaper {
 
     private static func stripLeadingConnector(_ text: String) -> String {
         let lower = text.lowercased()
-        for connector in leadingConnectors where lower.hasPrefix(connector) {
+        func after(_ connector: String) -> String? {
+            guard lower.hasPrefix(connector) else { return nil }
             let cut = text.index(text.startIndex, offsetBy: connector.count)
             let rest = String(text[cut...]).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !rest.isEmpty { return rest }
+            return rest.isEmpty ? nil : rest
+        }
+        if let rest = leadingConnectors.lazy.compactMap(after).first { return rest }
+        if let rest = connectorsBeforeAVerb.lazy.compactMap(after).first, opensWithVerb(rest.lowercased()) {
+            return rest
         }
         return text
     }
