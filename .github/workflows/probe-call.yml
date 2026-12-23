@@ -66,15 +66,25 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils > /dev/null
           pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=room rate=48000
-          pactl set-default-sink room
-          pactl set-default-source room.monitor
+          python3 -m venv room && room/bin/pip install -q grpcio-tools
           # A tone that rises by 10 Hz every second from 400 Hz: how high it is tells the second.
-          python3 - <<'PY'
-          import array, math, wave
-          rate = 48000
-          w = wave.open('tone.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
-          w.writeframes(array.array('h', (int(9000 * math.sin(2 * math.pi * (400 * t + 5 * t * t))) for t in (i / rate for i in range(rate * 170)))).tobytes())
+          cat > room/tone.py <<'PY'
+          import math, sys, time
+          import grpc
+          import emulator_controller_pb2 as e, emulator_controller_pb2_grpc as g
+          rate, step = 16000, 320
+          def packets():
+              kind = e.AudioFormat(samplingRate=rate, channels=e.AudioFormat.Mono, format=e.AudioFormat.AUD_FMT_S16)
+              kind.mode = 1  # as it is now, not one packet after the other
+              began, n = time.monotonic(), 0
+              while True:
+                  wait = began + n * step / rate - time.monotonic()
+                  if wait > 0: time.sleep(wait)
+                  sound = b''.join(int(9000 * math.sin(2 * math.pi * (400 * t + 5 * t * t))).to_bytes(2, 'little', signed=True) for t in ((n * step + i) / rate for i in range(step)))
+                  n += 1
+                  yield e.AudioPacket(format=kind, timestamp=int(time.time() * 1e6), audio=sound)
+          with grpc.insecure_channel('localhost:8554') as line:
+              g.EmulatorControllerStub(line).injectAudio(packets())
           PY
       - name: The phone
         run: |
@@ -88,20 +98,20 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name call --package "$image" --device pixel_6
           sed -i 's/hw.audioInput.*/hw.audioInput=yes/' "$ANDROID_AVD_HOME/call.avd/config.ini"
-          QEMU_AUDIO_DRV=pa nohup emulator -avd call -no-window -audio pa -allow-host-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
+          QEMU_AUDIO_DRV=pa nohup emulator -avd call -no-window -audio pa -allow-host-audio -grpc 8554 -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           sleep 20
-          adb emu avd hostmicon || true
-          pactl list source-outputs short || true
+          find "$ANDROID_HOME/emulator" -name 'emulator_controller.proto'
+          room/bin/python -m grpc_tools.protoc -I "$ANDROID_HOME/emulator/lib" --python_out=room --grpc_python_out=room emulator_controller.proto
       - name: Calls
         run: |
           mkdir -p out
           for name in declined short other long dark during killed typed back home lock taps; do
-            paplay --device=room tone.wav & tone=$!
+            room/bin/python room/tone.py > "out/$name-room.txt" 2>&1 & tone=$!
             KEEP=yes ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk "$name" 2>&1 | tee "out/$name.txt" || true
             kill $tone 2> /dev/null || true
             [ "$name" = taps ] || adb exec-out run-as is.waiwai.dictation.dev tar c cache/microphone-test > "out/$name.tar" || true
-            pactl list source-outputs short || true
+            tail -3 "out/$name-room.txt"
           done
           grep -h "FAIL\|: ok\|failed:" out/*.txt || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
