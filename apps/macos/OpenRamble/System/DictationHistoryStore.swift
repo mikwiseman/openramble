@@ -50,12 +50,6 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// the middle of it, or could not finish it. Its sound is all there is.
     public let isUnfinished: Bool?
 
-    /// What stands where the words would be when the take has none.
-    public var wordlessTitle: String {
-        if isUnfinished == true { return L10n.mac("Not written down yet") }
-        return voiceLockDeviceKey == nil ? L10n.tr("Nothing recognized") : L10n.tr("Your voice wasn’t heard")
-    }
-
     public init(
         id: UUID = UUID(),
         date: Date,
