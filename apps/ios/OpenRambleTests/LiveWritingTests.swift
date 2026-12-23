@@ -15,10 +15,14 @@ private actor Ear {
     private(set) var started = 0
     private var failing = false
     private var slow = 0
+    private var holds = false
 
-    func fail() { failing = true }
+    func fail(_ now: Bool = true) { failing = now }
     /// The next decodes take until they are told to stop.
     func slowNext(_ count: Int) { slow = count }
+    /// Decodes take until `letGo`, unless they are told to stop.
+    func hold() { holds = true }
+    func letGo() { holds = false }
 
     func hear(_ samples: [Float], _ shouldYield: @Sendable () -> Bool) async throws -> ASRResult {
         started += 1
@@ -26,6 +30,11 @@ private actor Ear {
         if slow > 0 {
             slow -= 1
             while !shouldYield() { try await Task.sleep(for: .milliseconds(2)) }
+            calls.append(Call(samples: samples.count, gaveWay: true))
+            throw ASREngineError.cancelled
+        }
+        while holds, !shouldYield() { try await Task.sleep(for: .milliseconds(2)) }
+        if shouldYield() {
             calls.append(Call(samples: samples.count, gaveWay: true))
             throw ASREngineError.cancelled
         }
@@ -40,9 +49,12 @@ private actor Ear {
 
 @MainActor
 final class LiveWritingTests: XCTestCase {
-    private func page(_ ear: Ear) -> LiveWriting {
-        LiveWriting(listen: { samples, shouldYield in try await ear.hear(samples, shouldYield) })
+    private func page(_ ear: Ear, hasSpeech: LiveWriting.HasSpeech? = nil) -> LiveWriting {
+        LiveWriting(listen: { samples, shouldYield in try await ear.hear(samples, shouldYield) }, hasSpeech: hasSpeech)
     }
+
+    /// A sound under what counts as speech, and over what is surely none.
+    private func soft(seconds: Double) -> [Float] { speech(seconds: seconds).map { $0 / 30 } }
 
     func testWordsAppearAtABreath() async {
         let ear = Ear()
@@ -97,17 +109,18 @@ final class LiveWritingTests: XCTestCase {
         let page = page(ear)
         page.hear(speech(seconds: 3))
         page.hear(quiet(seconds: 0.5))
-        // Let the look begin, then stop the take while it is still running.
+        // Let the look begin, go on, and stop the take while it still runs.
         while await ear.started == 0 { await Task.yield() }
+        page.hear(speech(seconds: 1))
 
         let answer = await page.finish()
         let heard = try XCTUnwrap(answer)
 
-        XCTAssertEqual(heard.text, "heard 3 seconds")
+        XCTAssertEqual(heard.text, "heard 4 seconds")
         let calls = await ear.calls
         XCTAssertEqual(calls, [
             .init(samples: 52_800, gaveWay: true),
-            .init(samples: 56_000, gaveWay: false),
+            .init(samples: 72_000, gaveWay: false),
         ], "the look stopped at once; the last words did not wait for it")
         XCTAssertEqual(page.tentative, "", "a look that gave way shows nothing")
     }
@@ -128,8 +141,8 @@ final class LiveWritingTests: XCTestCase {
 
         XCTAssertEqual(heard.text, "heard 16 seconds heard 3 seconds")
         let calls = await ear.calls
-        // The look at the breath was overtaken by the piece and never ran.
-        XCTAssertEqual(calls.map(\.samples), [261_600, 58_400], "only the tail is left when the take stops")
+        // The piece ends in the breath that was looked at, and is that look.
+        XCTAssertEqual(calls.map(\.samples), [260_800, 58_400], "only the tail is left when the take stops")
         // The tail's words are timed from the start of the take.
         for (start, expected) in zip(heard.words.map(\.start), [0, 1, 2, 16.35, 17.35, 18.35]) {
             XCTAssertEqual(start, expected, accuracy: 0.0001)
@@ -137,19 +150,225 @@ final class LiveWritingTests: XCTestCase {
         XCTAssertEqual(heard.words.count, 6)
     }
 
-    /// The engine is asked in two ways: a look leaves out the marks that would
-    /// come and go, and everything that stays has them.
+    /// The engine is asked in two ways: a look into speech leaves out the
+    /// marks that would come and go, and everything that may stay has them.
     func testALookIsHeardApartFromWhatIsKept() async throws {
         func answer(_ text: String) -> LiveWriting.Listen {
             { samples, _ in ASRResult(text: text, audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01) }
         }
         let page = LiveWriting(listen: answer("what is kept."), look: answer("what is seen"))
+        page.hear(speech(seconds: 4))
+        await page.idle()
+        XCTAssertEqual(page.tentative, "What is seen")
+        page.hear(quiet(seconds: 0.5))
+        await page.idle()
+        XCTAssertEqual(page.tentative, "What is kept.")
+        let heard = await page.finish()
+        XCTAssertEqual(heard?.text, "what is kept.")
+    }
+
+    // MARK: - The words are there when the take ends
+
+    func testTheLookAtTheLastBreathIsTheEnd() async throws {
+        let ear = Ear()
+        let page = page(ear)
         page.hear(speech(seconds: 3))
         page.hear(quiet(seconds: 0.5))
         await page.idle()
-        XCTAssertEqual(page.tentative, "What is seen")
+        page.hear(quiet(seconds: 1))
+
+        let answer = await page.finish()
+        let heard = try XCTUnwrap(answer)
+
+        XCTAssertEqual(heard.text, "heard 3 seconds")
+        XCTAssertEqual(heard.words.map(\.start), [0, 1, 2])
+        let calls = await ear.calls
+        XCTAssertEqual(calls, [.init(samples: 52_800, gaveWay: false)], "nothing is heard twice")
+    }
+
+    func testALookThatStillRunsIsWaitedFor() async throws {
+        let ear = Ear()
+        await ear.hold()
+        let page = page(ear)
+        page.hear(speech(seconds: 3))
+        page.hear(quiet(seconds: 0.5))
+        while await ear.started == 0 { await Task.yield() }
+
+        async let answer = page.finish()
+        try await Task.sleep(for: .milliseconds(50))
+        await ear.letGo()
+        let heard = await answer
+
+        XCTAssertEqual(heard?.text, "heard 3 seconds")
+        let calls = await ear.calls
+        XCTAssertEqual(calls, [.init(samples: 52_800, gaveWay: false)], "it was not stopped, and not begun again")
+        XCTAssertEqual(page.tentative, "", "the page is over")
+    }
+
+    func testALookIntoSpeechGivesWayToTheBreath() async throws {
+        let ear = Ear()
+        await ear.slowNext(1)
+        let page = page(ear)
+        page.hear(speech(seconds: 4))
+        while await ear.started == 0 { await Task.yield() }
+        page.hear(quiet(seconds: 0.5))
+
         let heard = await page.finish()
-        XCTAssertEqual(heard?.text, "what is kept.")
+
+        XCTAssertEqual(heard?.text, "heard 4 seconds")
+        let calls = await ear.calls
+        XCTAssertEqual(calls, [.init(samples: 64_000, gaveWay: true), .init(samples: 68_800, gaveWay: false)])
+    }
+
+    /// It stands out of the quiet, so nobody has to be asked.
+    func testASoftLastWordIsHeard() async throws {
+        for pause in [0.3, 1.0] {
+            let ear = Ear()
+            let page = page(ear, hasSpeech: { _, _ in false })
+            page.hear(speech(seconds: 3))
+            page.hear(quiet(seconds: 0.3))
+            await page.idle()
+            page.hear(soft(seconds: 0.2))
+            page.hear(quiet(seconds: pause))
+
+            let heard = await page.finish()
+
+            XCTAssertNotNil(heard)
+            let calls = await ear.calls
+            XCTAssertEqual(calls.map(\.samples), [52_800, 60_800], "heard at the breath after it")
+        }
+    }
+
+    /// In a loud room a soft word does not stand out.
+    func testTheDetectorDecidesInALoudRoom() async throws {
+        actor Asked {
+            private(set) var questions: [[Int]] = []
+            func ask(_ after: Int, _ count: Int) { questions.append([after, count]) }
+        }
+        let answers: [(LiveWriting.HasSpeech?, Int)] = [
+            ({ _, _ in true }, 2),
+            ({ _, _ in false }, 1),
+            // Nobody to ask, or no answer: the take is heard again.
+            (nil, 2),
+            ({ _, _ in nil }, 2),
+            ({ _, _ in throw ASREngineError.cancelled }, 2),
+        ]
+        for (index, (hasSpeech, runs)) in answers.enumerated() {
+            let ear = Ear(), asked = Asked()
+            let ask: LiveWriting.HasSpeech = { after, samples in
+                await asked.ask(after, samples.count)
+                return try await hasSpeech?(after, samples)
+            }
+            let page = page(ear, hasSpeech: hasSpeech == nil ? nil : ask)
+            page.hear(speech(seconds: 3))
+            page.hear(soft(seconds: 0.3))
+            await page.idle()
+            page.hear(soft(seconds: 0.4))
+
+            let heard = await page.finish()
+
+            XCTAssertNotNil(heard)
+            let calls = await ear.calls
+            XCTAssertEqual(calls.map(\.samples), Array([52_800, 59_200].prefix(runs)), "case \(index)")
+            let questions = await asked.questions
+            XCTAssertEqual(questions, hasSpeech == nil ? [] : [[32_000, 38_400]], "two seconds before it, for comparison")
+        }
+    }
+
+    func testALookThatHeardNothingOrFailedIsNoEnd() async throws {
+        for fails in [true, false] {
+            let ear = Ear()
+            if fails { await ear.fail() }
+            let page = LiveWriting(listen: { samples, shouldYield in
+                let heard = try await ear.hear(samples, shouldYield)
+                guard samples.count > 52_800 else { return ASRResult(text: " ", audioDuration: 3, processingDuration: 0) }
+                return heard
+            })
+            page.hear(speech(seconds: 3))
+            page.hear(quiet(seconds: 0.5))
+            await page.idle()
+            await ear.fail(false)
+            let heard = await page.finish()
+            XCTAssertEqual(heard?.text, "heard 3 seconds", "the whole take, as without a look")
+        }
+    }
+
+    func testSilenceAfterAPieceIsNotHeardAgain() async throws {
+        for hasReader in [true, false] {
+            let ear = Ear()
+            let page = page(ear)
+            page.hasReader = hasReader
+            page.hear(speech(seconds: 16))
+            page.hear(quiet(seconds: 1))
+
+            let heard = await page.finish()
+
+            XCTAssertEqual(heard?.text, "heard 16 seconds")
+            let calls = await ear.calls
+            XCTAssertEqual(calls.map(\.samples), [hasReader ? 260_800 : 261_600], "the piece, once")
+        }
+    }
+
+    func testASoftWordAfterAPieceIsHeard() async throws {
+        let ear = Ear()
+        let page = page(ear, hasSpeech: { _, _ in false })
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 0.7))
+        page.hear(soft(seconds: 0.4))
+
+        let heard = await page.finish()
+
+        XCTAssertEqual(heard?.text, "heard 17 seconds", "together with the piece before it")
+        let calls = await ear.calls
+        XCTAssertEqual(calls.map(\.samples), [260_800, 273_600])
+    }
+
+    /// A piece that comes while its breath is still being looked at waits for
+    /// that look; one that comes while an older look runs stops it.
+    func testAPieceWaitsForTheLookAtItsBreath() async throws {
+        let ear = Ear()
+        await ear.hold()
+        let page = page(ear)
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 0.3))
+        while await ear.started == 0 { await Task.yield() }
+        page.hear(quiet(seconds: 0.7))
+        await ear.letGo()
+        await page.idle()
+
+        XCTAssertEqual(page.settled, "Heard 16 seconds")
+        let calls = await ear.calls
+        XCTAssertEqual(calls, [.init(samples: 260_800, gaveWay: false)])
+    }
+
+    func testAShortLookAfterAPieceIsNoEnd() async throws {
+        let ear = Ear()
+        let page = page(ear)
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 0.7))
+        await page.idle()
+        page.hear(speech(seconds: 2))
+        page.hear(quiet(seconds: 0.3))
+        await page.idle()
+
+        let heard = await page.finish()
+
+        XCTAssertEqual(heard?.text, "heard 19 seconds")
+        let calls = await ear.calls
+        XCTAssertEqual(calls.map(\.samples), [260_800, 42_400, 304_000], "under three seconds it is heard with the piece before it")
+    }
+
+    func testADiscardedTakeStopsItsLook() async throws {
+        let ear = Ear()
+        await ear.hold()
+        let page = page(ear)
+        page.hear(speech(seconds: 3))
+        page.hear(quiet(seconds: 0.5))
+        while await ear.started == 0 { await Task.yield() }
+        page.cancel()
+        await page.idle()
+        let calls = await ear.calls
+        XCTAssertEqual(calls, [.init(samples: 52_800, gaveWay: true)])
     }
 
     func testBlankShortTailRetryKeepsSettledWordsAndTimes() async throws {
@@ -194,7 +413,7 @@ final class LiveWritingTests: XCTestCase {
         let heard = try XCTUnwrap(answer)
 
         let calls = await ear.calls
-        XCTAssertEqual(calls.map(\.samples), [261_600, 288_000], "the piece again, with the tail")
+        XCTAssertEqual(calls.map(\.samples), [260_800, 288_000], "the piece again, with the tail")
         XCTAssertEqual(heard.text, "heard 18 seconds", "one answer, not the piece twice")
         XCTAssertEqual(heard.words.first?.start, 0)
     }
