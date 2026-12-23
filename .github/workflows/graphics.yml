@@ -23,8 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.sha }}
 
 env:
   HEADERS: vulkan-sdk-1.4.363.0
@@ -38,9 +37,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: Linux on a software card, os: ubuntu-latest, clips: 3 }
-          - { name: Mac on its graphics chip, os: macos-15, clips: 100 }
+        # Hosted Macs are few, so theirs runs only when started by hand.
+        include: >-
+          ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":40},{"name":"Mac on its graphics chip","os":"macos-15","clips":100}]'
+          || '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":40}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
