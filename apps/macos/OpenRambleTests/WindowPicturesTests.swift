@@ -494,13 +494,14 @@ private final class WindowStage {
         // is the same without the field, and the field is drawn on top.
         let fields = fields
         guard !fields.isEmpty else { return picture }
+        // The rows of a list go on under its edge. Asked now: nothing of a view
+        // that is hidden can be seen.
+        let parts = fields.map { Self.place(of: $0.visibleRect, of: $0, in: frame) }
         fields.forEach { $0.isHidden = true }
         defer { fields.forEach { $0.isHidden = false } }
         let bare = try drawing(ofWindow: frame)
-        for field in fields {
+        for (field, seen) in zip(fields, parts) {
             let place = Self.place(of: field.bounds, of: field, in: frame)
-            // The rows of a list go on under its edge.
-            let seen = Self.place(of: field.visibleRect, of: field, in: frame)
             guard !seen.isEmpty, picture.isSame(as: bare, in: seen) else { continue }
             field.isHidden = false
             let reeds = try drawing(of: field, scale: 2)
