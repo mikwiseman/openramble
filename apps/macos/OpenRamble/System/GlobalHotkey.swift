@@ -339,11 +339,12 @@ public final class SystemHotkeyEventSource: HotkeyEventSource {
         // pressing and releasing could come in reverse order, and
         // dictation would remain enabled.
         let global = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { event in
+            guard !event.isFromThisProcess else { return }
             MainActor.assumeIsolated { handler(HotkeyEvent(event)) }
         }
         guard let global else { return nil }
         let local = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { event in
-            handler(HotkeyEvent(event))
+            if !event.isFromThisProcess { handler(HotkeyEvent(event)) }
             return event
         }
         guard let local else {
@@ -354,13 +355,15 @@ public final class SystemHotkeyEventSource: HotkeyEventSource {
     }
 
     public func addKeyDownMonitor(_ handler: @escaping @MainActor (HotkeyEvent) -> Void) -> Any? {
+        // A key that stays down is one press: its repeats would pause a
+        // hands-free dictation and go on many times a second.
         let global = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown]) { event in
-            guard !event.isFromThisProcess else { return }
+            guard !event.isFromThisProcess, !event.isARepeat else { return }
             MainActor.assumeIsolated { handler(HotkeyEvent(event)) }
         }
         guard let global else { return nil }
         let local = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { event in
-            if !event.isFromThisProcess { handler(HotkeyEvent(event)) }
+            if !event.isFromThisProcess, !event.isARepeat { handler(HotkeyEvent(event)) }
             // We don't intercept anything: Escape and other keys continue
             // normal path of the active application.
             return event
@@ -396,9 +399,10 @@ extension HotkeyEvent {
 }
 
 private extension NSEvent {
-    /// The paste's ⌘V or "Send it."'s Return. OpenRamble presses them the way
-    /// a keyboard does, so they come back to its own monitors, stamped with
-    /// this process as their poster. They are never the person's keys.
+    /// The paste's ⌘V, "Send it."'s Return, or a text typed into a remote
+    /// desktop with its Shift. OpenRamble presses them the way a keyboard
+    /// does, so they come back to its own monitors, stamped with this process
+    /// as their poster. They are never the person's keys.
     var isFromThisProcess: Bool {
         cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid())
     }

@@ -563,6 +563,11 @@
       /* on the soft row its tools turn page, as an icon block on any soft block does */
       .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active, .is-asking) { background: var(--page); }
       .history > li > .t-meta { min-height: var(--size-icon-block); display: flex; align-items: center; grid-column: 1; grid-row: 1; white-space: nowrap; }
+      /* every time is as wide as the widest, so that the lines begin at one edge */
+      .history .moment { margin-inline-end: calc(3 * var(--grid)); }
+      #history .moment::after { content: var(--widest-time); display: block; height: 0; visibility: hidden; }
+      .voice-line { flex: 1; min-width: 0; align-self: center; }
+      .voice-line canvas { display: block; cursor: pointer; scale: var(--toward) 1; color: CanvasText; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .is-wordless { color: var(--secondary); }
       /* the word that is being put right, and the line under it that asks how */
@@ -804,6 +809,7 @@
         .history > li > .acts { grid-column: 1 / -1; justify-self: end; }
         .history > li.is-open > .acts { grid-row: 2; justify-self: start; }
         .is-open > .meeting-head { grid-column: 1 / -1; }
+        .history > li:is(:hover, :focus-within) > .t-meta { pointer-events: none; }
         .history > li:is(:hover, :focus-within) > .t-meta, .history > li:not(.is-open):is(:hover, :focus-within) .meeting-meta { opacity: 0; }
         .meeting-meta { padding-inline-end: 0; }
         .guide { grid-template-columns: 1fr; }
@@ -906,7 +912,7 @@
       /* The page of numbers: a reed for each day */
       .numbers {
         width: min(640px, 100% - 32px); max-height: calc(100vh - 32px);
-        margin: auto; padding: 0; border: 0; border-radius: 24px;
+        margin: auto; padding: 0; border: 0; border-radius: 24px; outline: none;
         background: var(--page); color: var(--ink); box-shadow: 0 18px 48px #0004, 0 0 0 1px var(--divider);
       }
       .numbers-page { padding: calc(6 * var(--grid)); }
@@ -917,15 +923,21 @@
       .numbers-field { margin-top: calc(4 * var(--grid)); cursor: crosshair; touch-action: pan-y; border-radius: 12px; }
       .numbers-field canvas { display: block; width: calc(100% + 40px); margin-inline: -20px; height: 168px; scale: var(--toward) 1; color: CanvasText; }
       .numbers-span { display: flex; justify-content: space-between; margin: 8px 0 0; font: var(--t-meta); color: var(--secondary); }
-      .numbers-facts {
-        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--grid));
-        margin: calc(6 * var(--grid)) 0 0;
-      }
+      .numbers-foot { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; gap: calc(4 * var(--grid)) calc(6 * var(--grid)); margin-top: calc(6 * var(--grid)); }
+      .numbers-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--grid)); margin: 0; }
+      .numbers-year { grid-area: 1 / 2 / 3 / 3; appearance: none; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: none; box-shadow: 0 0 0 1px var(--divider), 0 2px 8px #0000001f; cursor: pointer; transition: scale var(--quick); }
+      .numbers-year:hover { scale: 1.03; }
+      .numbers-year canvas { display: block; width: 104px; height: 130px; color: CanvasText; }
+      .numbers-picture { display: grid; justify-items: center; gap: calc(4 * var(--grid)); }
+      .numbers-picture[hidden] { display: none; }
+      .numbers-picture > header { justify-self: stretch; gap: calc(3 * var(--grid)); }
+      .numbers-picture > header h2 { flex: 1; }
+      .numbers-picture > canvas { height: min(660px, 100vh - 220px); aspect-ratio: 4 / 5; border-radius: 12px; box-shadow: 0 0 0 1px var(--divider); }
       .numbers-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
       .numbers-facts dd { margin: 0; font: var(--t-title); }
       .numbers-facts dt { font: var(--t-note); color: var(--secondary); }
-      .numbers-note { margin: calc(5 * var(--grid)) 0 0; font: var(--t-meta); color: var(--secondary); }
-      @media (max-width: 480px) { .numbers-page { padding: calc(5 * var(--grid)); } .numbers-count strong { font-size: 2.75rem; } }
+      .numbers-note { margin: 0; font: var(--t-meta); color: var(--secondary); }
+      @media (max-width: 480px) { .numbers-foot { grid-template: none / minmax(0, 1fr); } .numbers-year { grid-area: auto; justify-self: center; } .numbers-page { padding: calc(5 * var(--grid)); } .numbers-count strong { font-size: 2.75rem; } }
     </style>
   </head>
   <body>
@@ -1589,8 +1601,8 @@
     </div>
 
     <!-- Your numbers: one reed for every day. -->
-    <dialog class="numbers" id="numbers" aria-labelledby="numbers-title">
-      <div class="numbers-page">
+    <dialog class="numbers" id="numbers" aria-labelledby="numbers-title" tabindex="-1">
+      <div class="numbers-page" data-part="numbers">
         <header>
           <h2 class="t-head" id="numbers-title" data-part="title" aria-live="off"></h2>
           <form method="dialog"><button class="ibtn" id="numbers-close" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
@@ -1599,12 +1611,26 @@
         <p class="numbers-count" data-part="count"></p>
         <div class="numbers-field" data-part="field" role="slider" tabindex="0" autofocus><canvas aria-hidden="true"></canvas></div>
         <p class="numbers-span"><span data-part="from"></span><span data-part="today"></span></p>
-        <dl class="numbers-facts">
-          <div><dt data-label="stats.reclaimed"></dt><dd data-part="saved"></dd></div>
-          <div><dt data-label="stats.wpm"></dt><dd data-part="speed"></dd></div>
-          <div><dt data-label="stats.streak"></dt><dd data-part="row"></dd></div>
-        </dl>
-        <p class="numbers-note" data-part="note"></p>
+        <div class="numbers-foot">
+          <dl class="numbers-facts">
+            <div><dt data-label="stats.reclaimed"></dt><dd data-part="saved"></dd></div>
+            <div><dt data-label="stats.wpm"></dt><dd data-part="speed"></dd></div>
+            <div><dt data-label="stats.streak"></dt><dd data-part="row"></dd></div>
+          </dl>
+          <p class="numbers-note" data-part="note"></p>
+          <button type="button" class="numbers-year" data-part="year" data-say-title="stats.picture" data-say-aria-label="stats.picture"><canvas aria-hidden="true"></canvas></button>
+        </div>
+      </div>
+      <!-- The same days as a page of writing. -->
+      <div class="numbers-page numbers-picture" data-part="picture" hidden>
+        <header>
+          <button type="button" class="ibtn" data-part="back" data-say-aria-label="wizard.back"><span class="ic il-back" aria-hidden="true"></span></button>
+          <h2 class="t-head" id="picture-title" data-label="stats.picture"></h2>
+          <form method="dialog"><button class="ibtn" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
+        </header>
+        <canvas role="img"></canvas>
+        <p class="state" data-part="news" role="status" hidden><i aria-hidden="true"></i><span></span></p>
+        <button type="button" class="btn" data-part="save" data-label="stats.save"></button>
       </div>
     </dialog>
 
@@ -1616,6 +1642,7 @@
       import { openNumbers } from "./numbers.js";
       import { momentOfWord, wordAt } from "./moments.mjs";
       import { playButton, recordingPlayer } from "./player.js";
+      import { voiceLines } from "./lines.js";
       import { nextWord, pressedWord, wordFix } from "./word-fix.js";
       import { shapedLines } from "./shape.mjs";
       import { devicesCard } from "./devices.js";
@@ -2003,6 +2030,45 @@
 
       // ---------- the first run ----------
       const onboarding = () => !el("view-onboarding").hidden;
+
+      // ---------- the keys ----------
+      /** The letter of a key, and not what it types: on a Russian keyboard Ctrl+F is Ctrl+А. */
+      const latinLetter = (event) =>
+        (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
+      /** The letter pressed with Ctrl alone. */
+      const letterOf = (event) =>
+        event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey ? latinLetter(event) : "";
+      /** A new recording, the one the red button starts. One that runs is shown, and not ended. */
+      function startNewTake() {
+        showMode("stage");
+        if (recordPhase === "idle" && !recordButton.disabled) recordAction("start");
+        recordButton.focus();
+      }
+      function openSearch() {
+        if (currentMode !== "history") showMode("history");
+        el("history-search").select();
+        el("history-search").focus();
+      }
+      const chords = { n: startNewTake, f: openSearch, k: openSearch };
+      // The web view has keys of its own: load again, print, find the next one,
+      // save, tools. None of them belongs to Ramble, and loading again would
+      // hide a recording that goes on.
+      const isWebViewKey = (event) =>
+        ["F3", "F5", "F7", "F12"].includes(event.key)
+        || (event.altKey && !event.ctrlKey && ["ArrowLeft", "ArrowRight"].includes(event.key))
+        || (event.ctrlKey && !event.altKey && !event.metaKey
+          && [...(event.shiftKey ? "rgij" : "rpgsuj")].includes(latinLetter(event)));
+      document.addEventListener("contextmenu", (event) => {
+        // Its menu too, except where there is something to copy or to paste.
+        if (getSelection().isCollapsed && !event.target.closest("input, textarea")) event.preventDefault();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (isWebViewKey(event)) return event.preventDefault();
+        const act = chords[letterOf(event)];
+        if (!act) return;
+        event.preventDefault(); // the web view would open its own search
+        if (!event.repeat && say && !onboarding() && !document.querySelector("dialog[open]")) act();
+      });
 
       // A listening example stays in ink. Reserve live for a real capture.
       function signNode(kind) {
@@ -2606,7 +2672,16 @@
         show(el("open-numbers"), numbers.words > 0);
         return numbers;
       }
-      el("open-numbers").addEventListener("click", async () => openNumbers(el("numbers"), await paintNumbers(), say));
+      el("open-numbers").addEventListener("click", async ({ detail }) => openNumbers(el("numbers"), await paintNumbers(), say, savePicture, detail > 0));
+      /** Puts the picture of the year into Downloads. Gives back what went wrong. */
+      async function savePicture(png) {
+        try {
+          await invoke("save_picture", png);
+          return null;
+        } catch (problem) {
+          return line(problem);
+        }
+      }
       el("numbers").addEventListener("click", (event) => {
         if (event.target === el("numbers")) el("numbers").close();
       });
@@ -3475,7 +3550,7 @@
           passFocusOn(item);
           refreshMeetings();
         });
-        deletesWithKey(item, remove);
+        answersKeys(item);
 
         const actions = document.createElement("span");
         actions.className = "acts";
@@ -3586,6 +3661,8 @@
       // The tray could not do what was asked of it.
       listen("tray-problem", ({ payload }) => {
         if (onboarding()) return;
+        // The button that downloads the model is on the first page.
+        if (["voice.missing", "voice.damaged"].includes(payload.id)) return showMode("stage");
         showMode("history");
         historySays(payload);
       });
@@ -3661,7 +3738,9 @@
 
       async function refreshHistory() {
         paintNumbers().catch(() => {});
+        const before = historyRows;
         historyRows = await invoke("dictation_history");
+        if (before.length > 0 && before.every((row) => row.id !== historyRows[0]?.id)) voices.grows(historyRows[0]?.id);
         show(el("history-delete"), historyRows.length > 0);
         if (historyQuery.trim()) await search();
         else renderHistoryList();
@@ -3702,12 +3781,17 @@
         return copy;
       }
 
-      /** The Delete key on a row presses its own Delete, which asks. */
-      function deletesWithKey(item, remove) {
+      /** The keys of a row in History press its own buttons: Delete, which asks, Ctrl+C and Space. */
+      function answersKeys(item) {
         item.addEventListener("keydown", (event) => {
-          if ((event.key !== "Delete" && event.key !== "Backspace") || event.target !== item) return;
+          if (event.target !== item) return;
+          const does = event.key === "Delete" || event.key === "Backspace" ? "delete"
+            : event.key === " " ? "play"
+            : letterOf(event) === "c" && getSelection().isCollapsed ? "copy" : "";
+          const button = does && item.querySelector(`.acts [data-does="${does}"]`);
+          if (!button) return;
           event.preventDefault();
-          remove.click();
+          if (!event.repeat) button.click();
         });
       }
 
@@ -3793,26 +3877,34 @@
         return again;
       }
 
+      // Every dictation has a line, and a press on it plays from there.
+      const voices = voiceLines({
+        root: el("content-scroll"),
+        measure: (id) => invoke("voice_of", { id }),
+        heard: (id) => (id === sounding.id && (sounding.isPlaying || sounding.at > 0) ? sounding.at : null),
+        play: (id, at) => playDictation(historyRows.find((row) => row.id === id), at),
+      });
       function dictationHeard({ at = sounding.at, playing, ended }) {
         sounding.at = ended ? 0 : at;
         if (playing !== sounding.isPlaying) sounding.paint?.(playing);
         sounding.isPlaying = playing;
+        voices.moved(sounding.id);
       }
       function quietDictation() {
         if (sounding.isPlaying) invoke("pause_recording");
       }
-      /** Plays on from where it was, or while a word of it is put right, from there. */
-      async function playDictation(row) {
+      /** Plays from `at`, or while a word of it is put right, from there, or on from where it was. */
+      async function playDictation(row, at = null) {
         await player?.pause();
         if (sounding.id !== row.id) {
           sounding.paint?.(false);
           sounding = { id: row.id, at: 0, isPlaying: false };
           renderHistoryList();
         }
-        dictationHeard({ playing: true });
+        dictationHeard({ at: at ?? sounding.at, playing: true });
         let problem = null;
         try {
-          const share = fixing?.id === row.id ? momentOfWord(row.text, fixing.start, 0, 1) : null;
+          const share = at === null && fixing?.id === row.id ? momentOfWord(row.text, fixing.start, 0, 1) : null;
           await invoke("play_dictation", { id: row.id, from: sounding.at, share });
         } catch (error) {
           problem = error;
@@ -3875,7 +3967,11 @@
 
         const when = document.createElement("span");
         when.className = "t-meta";
-        when.textContent = momentOf(row, isSimilar);
+        const moment = document.createElement("span");
+        moment.className = "moment";
+        moment.textContent = momentOf(row, isSimilar);
+        when.append(moment);
+        if (row.hasAudio) when.append(voices.of(row.id));
         if (suppressed) {
           const tag = document.createElement("span");
           tag.className = "voice-lock-tag";
@@ -3967,7 +4063,7 @@
           passFocusOn(item);
           refreshHistory();
         });
-        deletesWithKey(item, remove);
+        answersKeys(item);
 
         const actions = document.createElement("span");
         actions.className = "acts";
@@ -4029,6 +4125,8 @@
       let meetingRows = [];
       /** When a dictation or a recording began. */
       const begun = (row) => row.startedAtUnix ?? row.at;
+      /** No time of day is written wider than 12:58 AM. */
+      const WIDEST = new Date(2026, 0, 1, 0, 58) / 1000;
       /** Under the heading of its day a row needs only the time. */
       const momentOf = (row, isSimilar) => (isSimilar ? say.when(begun(row)) : say.time(begun(row)));
 
@@ -4042,6 +4140,7 @@
         const listed = (found ? hitsIn(found.exact) : rows.map((row) => [row, null])).sort(([a], [b]) => begun(b) - begun(a));
         const item = (entry, isSimilar) => ("startedAtUnix" in entry[0] ? meetingItem : historyItem)(entry, isSimilar);
         const days = Map.groupBy(listed, ([row]) => new Date(begun(row) * 1000).toDateString());
+        el("history").style.setProperty("--widest-time", JSON.stringify(say.time(WIDEST)));
         el("history").replaceChildren(
           ...[...days.values()].map((entries) => {
             const day = document.createElement("section");

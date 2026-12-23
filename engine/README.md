@@ -100,7 +100,7 @@ Quantizing `pw1`/`pw2` to `Q8_0` shrinks every model file by **70.8 MB**, cuts R
 
 ## Tools and offline guarantee
 
-- `ore-cli run|time|dump MODEL CLIP.wav|LIST.txt [THREADS]` runs, times, or batch-dumps transcripts. `--no-marks` leaves out the pass that gives English without commas and full stops its marks back ([`research/marks-2026-12`](../research/marks-2026-12/README.md)).
+- `ore-cli run|time|dump MODEL CLIP.wav|LIST.txt [THREADS]` runs, times, or batch-dumps transcripts. `--no-marks` leaves out the pass that gives English and Russian without commas and full stops their marks back ([`research/marks-2026-12`](../research/marks-2026-12/README.md)).
 - `kbench MODEL` benchmarks individual kernels against generic C.
 - `selftest` verifies every kernel set, quantizer, mel frontend, thread pool, and decoder invariant without a model file.
 - `scripts/check-symbols.sh [--allow-metal] libore.a` fails if `libore.a` imports any system symbol beyond memory, math, one read-only `mmap`, a clock, and threads.

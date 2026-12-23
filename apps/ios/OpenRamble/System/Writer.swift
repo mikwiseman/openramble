@@ -204,12 +204,14 @@ actor Writer {
     func hear(
         _ samples: [Float],
         speakerConditioning: SpeakerConditioning? = nil,
+        marks: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool
     ) async throws -> ASRResult {
         guard isReady else { throw Failure.notReady }
         return try await transcriber.transcribeTimed(
             samples: samples,
             speakerConditioning: speakerConditioning,
+            marks: marks,
             shouldYield: shouldYield
         )
     }

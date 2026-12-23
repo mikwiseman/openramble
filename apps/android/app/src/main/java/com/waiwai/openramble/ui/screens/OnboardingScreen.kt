@@ -114,6 +114,7 @@ fun OnboardingScreen(
     LaunchedEffect(requestedStep) {
         if (requestedStep != null) {
             step = requestedStep
+            showsGuide = false
             onConsumeRequestedStep()
         }
     }

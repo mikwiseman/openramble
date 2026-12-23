@@ -318,6 +318,8 @@ extension ReedField {
     public struct Paint {
         public var ink: CGColor
         public var sun, sunHigh: CGColor?
+        /// The field is alone on its sheet, with nothing painted under it.
+        public var isAlone = false
         public init(ink: CGColor, sun: CGColor? = nil, sunHigh: CGColor? = nil) {
             self.ink = ink
             self.sun = sun
@@ -328,37 +330,50 @@ extension ReedField {
     /// Paints the field into a context whose origin is the top left corner.
     public func draw(in context: CGContext, paint: Paint) {
         let stage = size == .stage
-        // A layer of its own, because the mist takes away from what is drawn.
+        // The mist takes away from what is drawn, so where something else lies
+        // under the field it needs a layer of its own, as large as the page.
         let misty = stage && lying < 1
-        if misty { context.beginTransparencyLayer(auxiliaryInfo: nil) }
+        let isLayered = misty && !paint.isAlone
+        if isLayered { context.beginTransparencyLayer(auxiliaryInfo: nil) }
         if stage, let sun = paint.sun, let sunHigh = paint.sunHigh { drawSun(in: context, sun: sun, sunHigh: sunHigh) }
-        // Reeds of one shade are filled together: a field of hundreds is then a
-        // few dozen shapes for the processor.
-        var shades: [Int: CGMutablePath] = [:]
+        // Neighbours of one shade are filled together. Core Graphics goes over
+        // the whole box around a shape, however little of it is filled: a shape
+        // with reeds from one end of the page to the other costs a page.
+        var tufts: [Tuft: CGMutablePath] = [:]
         var depth = 0
         func fill() {
-            for (shade, path) in shades.sorted(by: { $0.key < $1.key }) {
-                context.setFillColor(paint.ink.copy(alpha: Double(shade) / Self.shades) ?? paint.ink)
+            var shade = 0
+            for (tuft, path) in tufts.sorted(by: { $0.key < $1.key }) {
+                if tuft.shade != shade {
+                    shade = tuft.shade
+                    context.setFillColor(paint.ink.copy(alpha: Double(shade) / Self.shades) ?? paint.ink)
+                }
                 context.addPath(path)
                 context.fillPath()
             }
-            shades = [:]
+            tufts = [:]
         }
         for (index, reed) in reeds.enumerated() {
             if reed.depth != depth { fill(); depth = reed.depth }
-            add(reed, isChosen: index == chosen, to: &shades)
+            add(reed, isChosen: index == chosen, to: &tufts)
         }
         fill()
-        if misty {
-            drawMist(in: context)
-            context.endTransparencyLayer()
-        }
+        if misty { drawMist(in: context) }
+        if isLayered { context.endTransparencyLayer() }
+    }
+
+    /// Reeds of one row that are filled together.
+    private struct Tuft: Hashable, Comparable {
+        /// Points along the ground.
+        static let width = 40.0
+        let shade, place: Int
+        static func < (one: Tuft, two: Tuft) -> Bool { (one.shade, one.place) < (two.shade, two.place) }
     }
 
     private static let shades = 40.0
 
-    /// Adds one reed as it stands to the others of its shade.
-    private func add(_ reed: Reed, isChosen: Bool, to shades: inout [Int: CGMutablePath]) {
+    /// Adds one reed as it stands to its neighbours of the same shade.
+    private func add(_ reed: Reed, isChosen: Bool, to tufts: inout [Tuft: CGMutablePath]) {
         let stage = size == .stage, days = size == .days
         let row = rows[reed.depth]
         // The field grows outward from the middle, where the sun comes up, and
@@ -381,32 +396,15 @@ extension ReedField {
         let strength = mix(row.ink * light * mix(1, 0.6, down) * up, 0.1, flat)
         let shade = Int((strength * Self.shades).rounded())
         guard shade > 0 else { return }
-        let path = shades[shade] ?? CGMutablePath()
-        shades[shade] = path
+        // All reeds that lie down as one word have one foot, so they stay one.
+        let tuft = Tuft(shade: shade, place: Int((foot.x / Tuft.width).rounded(.down)))
+        let path = tufts[tuft] ?? CGMutablePath()
+        tufts[tuft] = path
         blade(
             in: path, foot: foot, belly: belly, tip: tip,
             thick: mix(reed.width, stage ? 5 : 3, flat), taper: mix(0.3, 1, flat)
         )
         if reed.ear, flat == 0 { ear(of: reed, in: path, belly: belly, tip: tip, up: up) }
-    }
-
-    /// One reed: widest at the foot, thin at the tip, and round at both ends.
-    private func blade(
-        in path: CGMutablePath, foot: CGPoint, belly: CGPoint, tip: CGPoint, thick: Double, taper: Double
-    ) {
-        let half = thick / 2
-        let low = atan2(belly.y - foot.y, belly.x - foot.x) + .pi / 2
-        let high = atan2(tip.y - belly.y, tip.x - belly.x) + .pi / 2
-        let waist = half * mix(taper, 1, 0.6)
-        func at(_ point: CGPoint, _ angle: Double, _ by: Double) -> CGPoint {
-            CGPoint(x: point.x + cos(angle) * by, y: point.y + sin(angle) * by)
-        }
-        path.move(to: at(foot, low, half))
-        path.addQuadCurve(to: at(tip, high, half * taper), control: at(belly, (low + high) / 2, waist))
-        path.addArc(center: tip, radius: half * taper, startAngle: high, endAngle: high + .pi, clockwise: true)
-        path.addQuadCurve(to: at(foot, low, -half), control: at(belly, (low + high) / 2, -waist))
-        path.addArc(center: foot, radius: half, startAngle: low + .pi, endAngle: low, clockwise: true)
-        path.closeSubpath()
     }
 
     /// The seed head on some of the reeds: a slim drop that ends at the tip.
@@ -449,10 +447,13 @@ extension ReedField {
         let reach = radius * (2.3 + level * 1.5)
         func shaded(_ colour: CGColor, _ alpha: Double) -> CGColor { colour.copy(alpha: alpha) ?? colour }
         if let glow = gradient(shaded(sunHigh, (0.16 + 0.14 * level) * up), shaded(sunHigh, 0)) {
+            context.saveGState()
+            context.clip(to: CGRect(x: middle.x - reach, y: middle.y - reach, width: reach * 2, height: reach * 2))
             context.drawRadialGradient(
                 glow, startCenter: middle, startRadius: radius * 0.7, endCenter: middle, endRadius: reach,
                 options: .drawsBeforeStartLocation
             )
+            context.restoreGState()
         }
         guard let face = gradient(shaded(sunHigh, up), shaded(sun, up)) else { return }
         context.saveGState()
@@ -470,11 +471,32 @@ extension ReedField {
     }
 }
 
+// MARK: - One reed
+
+/// One reed: widest at the foot, thin at the tip, and round at both ends.
+func blade(
+    in path: CGMutablePath, foot: CGPoint, belly: CGPoint, tip: CGPoint, thick: Double, taper: Double
+) {
+    let half = thick / 2
+    let low = atan2(belly.y - foot.y, belly.x - foot.x) + .pi / 2
+    let high = atan2(tip.y - belly.y, tip.x - belly.x) + .pi / 2
+    let waist = half * mix(taper, 1, 0.6)
+    func at(_ point: CGPoint, _ angle: Double, _ by: Double) -> CGPoint {
+        CGPoint(x: point.x + cos(angle) * by, y: point.y + sin(angle) * by)
+    }
+    path.move(to: at(foot, low, half))
+    path.addQuadCurve(to: at(tip, high, half * taper), control: at(belly, (low + high) / 2, waist))
+    path.addArc(center: tip, radius: half * taper, startAngle: high, endAngle: high + .pi, clockwise: true)
+    path.addQuadCurve(to: at(foot, low, -half), control: at(belly, (low + high) / 2, -waist))
+    path.addArc(center: foot, radius: half, startAngle: low + .pi, endAngle: low, clockwise: true)
+    path.closeSubpath()
+}
+
 // MARK: - Arithmetic
 
-private func clamped(_ value: Double) -> Double { min(1, max(0, value)) }
-private func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { from + (to - from) * amount }
-private func eased(_ amount: Double) -> Double { amount * amount * (3 - 2 * amount) }
+func clamped(_ value: Double, _ low: Double = 0, _ high: Double = 1) -> Double { min(high, max(low, value)) }
+func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { from + (to - from) * amount }
+func eased(_ amount: Double) -> Double { amount * amount * (3 - 2 * amount) }
 private func toward(_ value: Double, _ goal: Double, _ by: Double) -> Double {
     value < goal ? min(goal, value + by) : max(goal, value - by)
 }

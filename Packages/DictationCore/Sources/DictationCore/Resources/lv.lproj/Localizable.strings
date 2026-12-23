@@ -27,6 +27,7 @@
 "Add" = "Pievienot";
 "Add a space after each dictation" = "Pievienot atstarpi pēc katra diktāta";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Pievienojiet ⌘, ⌃ vai ⌥ — parasts taustiņš nostrādātu, kamēr rakstāt.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Pievienojiet ⌃ vai ⌥. Tikai ar ⌘ taustiņš vairs nedarbotos citās lietotnēs.";
 "Allow camera access" = "Atļaujiet piekļuvi kamerai";
 "Allow in Settings" = "Atļaujiet iestatījumos";
 "Allow microphone access" = "Atļaujiet piekļuvi mikrofonam";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Solis %@ no %@ · %@";
 "Still transcribing" = "Joprojām atšifrē";
 "Stop" = "Apturēt";
-"Stop playback" = "Apturēt atskaņošanu";
 "Stop recording" = "Apturēt ierakstu";
 "Stop recording and quit?" = "Vai apturēt ierakstu un iziet?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Apturēts, jo ierakstu vairs nevarēja rakstīt diskā. Viss līdz tam brīdim ir saglabāts.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Atjaunot nepabeigtu diktātu";
 "Paused, %@. Press Space to resume." = "Pauze, %@. Lai turpinātu, nospiediet atstarpi.";
 "Flag" = "Atzīmēt";
-"Flag this moment (⌃⌘M)" = "Atzīmēt šo brīdi (⌃⌘M)";
 "Flags (%@)" = "Atzīmes (%@)";
 "Show only what was said near the flags" = "Rādīt tikai pie atzīmēm teikto";
 "Notes" = "Piezīmes";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to pārrakstīt — viss notiek šajā ierīcē.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Nokopējiet uzvedni un ielīmējiet to savā MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu.";
 "Voice Lock needs one more small download." = "Voice Lock nepieciešama vēl viena neliela lejupielāde.";
-"Marks this moment in a dictation or a recording." = "Atzīmē šo brīdi diktātā vai ierakstā.";
+"Marks this moment in a recording." = "Atzīmē šo brīdi ierakstā.";
 "Words stay hidden while “%@” is on." = "Vārdi paliek paslēpti, kamēr ir ieslēgts „%@”.";
 "Connected" = "Savienots";
 "Until it is here, dictations wait in History." = "Līdz tam diktāti gaida vēsturē.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Neizdevās saglabāt jūsu balsi šajā Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nav pieejams. Pārbaudiet to iestatījumos.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Vēstures fails bija bojāts. Ramble atguva, ko varēja. Diktātus bez teksta var atpazīt vēlreiz.";
+"Your year as a picture" = "Gads vienā attēlā";
+"Save picture" = "Saglabāt attēlu";

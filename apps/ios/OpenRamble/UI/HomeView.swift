@@ -17,6 +17,7 @@ struct HomeView: View {
     @Environment(TakeStore.self) private var store
     @Environment(Devices.self) private var devices
     @Environment(DiarizationSetup.self) private var diarization
+    @Environment(HomeKeys.self) private var keys
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var path: [TakeNavigationTarget] = []
@@ -38,6 +39,9 @@ struct HomeView: View {
     /// down as lines and the words are written.
     @State private var settling: Take.ID?
     @State private var liesDown = false
+    /// Whose line in the list has yet to grow.
+    @State private var newestLine = NewestLine()
+    @FocusState private var searchFocused: Bool
 
     @Environment(\.accessibilityReduceMotion) private var still
     private var wide: Bool { horizontalSizeClass == .regular }
@@ -65,11 +69,11 @@ struct HomeView: View {
                         .navigationTitle("History")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { visibilityButton }
-                        .modifier(SearchesHistory(finder: finder, isPresented: $searching))
+                        .modifier(SearchesHistory(finder: finder, isPresented: $searching, isFocused: $searchFocused))
                         .disabled(active)
                 } detail: {
                     if let target = selectedTarget, store.take(target.id) != nil {
-                        TakeView(id: target.id, foundWord: target.word).id(target)
+                        TakeView(id: target.id, foundWord: target.word, isSearching: searchFocused).id(target)
                             .toolbar {
                                 ToolbarItem(placement: .topBarLeading) {
                                     Button("Done") { self.selectedTarget = nil }.disabled(active)
@@ -88,24 +92,6 @@ struct HomeView: View {
                         }
                 }
             }
-        }
-        .background {
-            Group {
-                Button { search() } label: { EmptyView() }
-                    .disabled(active)
-                    .keyboardShortcut("f", modifiers: .command)
-                Button {
-                    if !active {
-                        path = []
-                        selectedTarget = nil
-                        closeSearch()
-                    }
-                    Task { await dictation.toggle() }
-                } label: { EmptyView() }
-                .keyboardShortcut("r", modifiers: .command)
-            }
-            .opacity(0)
-            .accessibilityHidden(true)
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .sheet(isPresented: $showsNumbers) { NumbersView(stats: allNumbers) }
@@ -139,11 +125,17 @@ struct HomeView: View {
         }
         .modifier(FollowsTheDay(today: $today))
         .onAppear { if finder.find == nil { startSearchOver() } }
+        .onChange(of: keys.request) { _, request in
+            guard let request else { return }
+            keys.request = nil
+            answer(request)
+        }
         .onChange(of: dictation.isRecording) { _, recording in
             if recording { showLive() }
         }
         .onChange(of: dictation.recordingID) { stopped, running in
             settling = running == nil && dictation.continuingID == nil ? stopped : nil
+            if let settling { newestLine.expect(settling) }
             liesDown = settling != nil && !still
         }
         // A long one is written in the list, where its progress is.
@@ -163,6 +155,22 @@ struct HomeView: View {
             guard let id else { return }
             dictation.pendingSpotlightTakeID = nil
             select(id)
+        }
+    }
+
+    /// A key was pressed, on whatever page the person is.
+    private func answer(_ request: HomeKeys.Request) {
+        guard !active else { return }
+        switch request {
+        case .start:
+            path = []
+            selectedTarget = nil
+            closeSearch()
+            Task { await dictation.start() }
+        case .search:
+            // It would open under a sheet.
+            if showsSettings || showsNumbers || teachesVoice || choosesFile || shareItem != nil { return }
+            search()
         }
     }
 
@@ -346,7 +354,8 @@ struct HomeView: View {
     private var actions: HistoryActions {
         HistoryActions(
             open: { select($0) }, share: openShare, delete: delete,
-            openNumbers: { showsNumbers = true }, showFlaggedOnly: { flaggedOnly = $0 }
+            openNumbers: { showsNumbers = true }, showFlaggedOnly: { flaggedOnly = $0 },
+            newestLine: newestLine
         )
     }
 
@@ -357,7 +366,8 @@ struct HomeView: View {
 
     private var empty: some View {
         ScrollView {
-            Text("Tap and talk.")
+            // Not while the microphone is off: the notice says what to do.
+            Text(dictation.notice == .microphoneDenied ? "" : "Tap and talk.")
                 .typeset(Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -419,9 +429,12 @@ private struct SearchField: View {
 private struct SearchesHistory: ViewModifier {
     @Bindable var finder: RecallSearch
     @Binding var isPresented: Bool
+    let isFocused: FocusState<Bool>.Binding
 
     func body(content: Content) -> some View {
-        content.searchable(text: $finder.query, isPresented: $isPresented, prompt: "Search dictations")
+        content
+            .searchable(text: $finder.query, isPresented: $isPresented, prompt: "Search dictations")
+            .searchFocused(isFocused)
     }
 }
 
@@ -466,9 +479,12 @@ struct HistoryRow: View, Equatable {
         let _ = Drawn.count("row")
         HStack(alignment: .top, spacing: 8) {
             Button { actions.open(take.id) } label: {
-                CoveredHistoryRow(take: take, isCovered: covered, featured: featured)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
+                CoveredHistoryRow(
+                    take: take, isCovered: covered, featured: featured,
+                    sound: dictation.store.lineSound(of: take), newestLine: actions.newestLine
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             if take.hasWords && !covered {
@@ -650,6 +666,9 @@ private struct CoveredHistoryRow: View {
     let take: Take
     let isCovered: Bool
     let featured: Bool
+    /// What its line is measured from.
+    let sound: URL?
+    let newestLine: NewestLine
     @Environment(Dictation.self) private var dictation
 
     private var barFractions: (CGFloat, CGFloat) {
@@ -660,20 +679,7 @@ private struct CoveredHistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(take.meta)
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                if let flagCount = take.momentFlags?.count, flagCount > 0 {
-                    HStack(spacing: 2) {
-                        Image(systemName: "flag.fill")
-                            .font(.caption2)
-                        Text(verbatim: flagCount.formatted())
-                            .typeset(Bauspiel.Typography.meta)
-                    }
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                }
-            }
+            HistoryLine(take: take, sound: sound, newest: newestLine)
             if isCovered, take.state == .written {
                 let bars = barFractions
                 GeometryReader { proxy in

@@ -472,8 +472,8 @@ struct SettingsView: View {
             .frame(width: iconSide, height: iconSide)
     }
 
-    /// A row that leaves the app: the forward arrow, grey like the system's
-    /// own chevron, at the row's trailing edge at every text size.
+    /// A row that leaves the app: the forward arrow, as light as the
+    /// system's own chevron, at the row's trailing edge at every text size.
     /// (Bauspiel's open chevron opens a pop-up, not a place.)
     private func leaving(_ label: some View) -> some View {
         HStack(spacing: 8) {
@@ -481,7 +481,7 @@ struct SettingsView: View {
             Spacer(minLength: 0)
             Image("ic-forward-16")
                 .flipsForRightToLeftLayoutDirection(true)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Color(.tertiaryLabel))
                 .accessibilityHidden(true)
         }
     }

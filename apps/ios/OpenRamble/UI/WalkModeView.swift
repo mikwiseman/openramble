@@ -7,6 +7,7 @@ import SwiftUI
 struct WalkModeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let time = Bauspiel.Typography.Role(
         face: .label, size: 56, lineHeight: 64, tracking: 0, tabular: true, textStyle: .largeTitle
@@ -56,7 +57,8 @@ struct WalkModeView: View {
         _ title: Text, symbol: String, leads: Bool, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 12) {
+            // Lying on its side the screen has no height for two lines.
+            (verticalSizeClass == .compact ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 12))) {
                 Image(systemName: symbol).font(.system(size: 34, weight: .medium)).accessibilityHidden(true)
                 title.typeset(Bauspiel.Typography.title).multilineTextAlignment(.center)
             }

@@ -1,5 +1,6 @@
 import Combine
 import DictationCore
+import IOSurface
 import QuartzCore
 import SwiftUI
 
@@ -25,7 +26,7 @@ struct ReedsView: View {
 
     var body: some View {
         GeometryReader { place in
-            FieldSurface(ink: ink, sky: motion.sky, hasSun: motion.hasSun) {
+            FieldSurface(ink: ink, sky: motion.sky, sun: motion.hasSun ? Bauspiel.Palette.live : nil) {
                 motion.turn(to: phase)
                 return motion.pace(still: still).picturesPerSecond
             } picture: { width, height, time in
@@ -123,21 +124,51 @@ typealias FieldPlatformView = NSView
 typealias FieldRepresentable = NSViewRepresentable
 #endif
 
+/// Something drawn with reeds: the field, the line of a dictation, the page of
+/// a year.
+protocol ReedDrawing {
+    /// Paints it into a context whose origin is the top left corner.
+    func draw(in context: CGContext, paint: ReedField.Paint)
+}
+
+extension ReedField: ReedDrawing {}
+
+/// How much of a drawing has grown, 0 to 1. It grows once, and then stands.
+@MainActor
+final class Growth {
+    private var start: TimeInterval?
+    private(set) var isDone = false
+
+    func amount(at time: TimeInterval, seconds: Double) -> Double {
+        guard !isDone else { return 1 }
+        let begun = start ?? time
+        start = begun
+        isDone = time - begun >= seconds
+        return isDone ? 1 : (time - begun) / seconds
+    }
+
+    func finish() { isDone = true }
+}
+
 /// A field on a layer that draws itself in step with the display. In SwiftUI's
 /// own canvas every picture went through the whole page, which cost the capsule
 /// more than a processor core.
+///
+/// A field that moves is painted beside the main thread, and one that stands on
+/// it, so that a page never appears without its field.
 struct FieldSurface: FieldRepresentable {
     let ink: Color
     /// The part of the field's height left free above it.
     var sky = 0.0
     /// Points left free at either side, where a bent reed reaches.
     var sides = 0.0
-    /// The sun is the recording light, so only a page that records has one.
-    var hasSun = false
+    /// The sun is the recording light, so only a page that records has one, and
+    /// the picture of a year, on its best day.
+    var sun: Color?
     /// Pictures a second that are needed now, none while nothing moves.
     let rate: @MainActor () -> Int
     /// The field as it is at a moment.
-    let picture: @MainActor (_ width: Double, _ height: Double, _ time: TimeInterval) -> ReedField?
+    let picture: @MainActor (_ width: Double, _ height: Double, _ time: TimeInterval) -> (any ReedDrawing)?
 
     private func show(on surface: FieldLayer, in environment: EnvironmentValues) {
         surface.sky = sky
@@ -147,10 +178,10 @@ struct FieldSurface: FieldRepresentable {
         surface.isMirrored = environment.layoutDirection == .rightToLeft
         surface.paint = ReedField.Paint(
             ink: ink.resolve(in: environment).cgColor,
-            sun: hasSun ? Bauspiel.Palette.live.resolve(in: environment).cgColor : nil,
-            sunHigh: hasSun ? Bauspiel.Brand.dot.resolve(in: environment).cgColor : nil
+            sun: sun?.resolve(in: environment).cgColor,
+            sunHigh: sun == nil ? nil : Bauspiel.Brand.dot.resolve(in: environment).cgColor
         )
-        surface.redraw()
+        surface.changed()
     }
 
     #if canImport(UIKit)
@@ -169,19 +200,22 @@ final class FieldLayer: FieldPlatformView {
     /// Writing begins where the reader's lines do, and so does the wind.
     fileprivate var isMirrored = false
     fileprivate var rate: @MainActor () -> Int = { 0 }
-    fileprivate var picture: @MainActor (Double, Double, TimeInterval) -> ReedField? = { _, _, _ in nil }
+    fileprivate var picture: @MainActor (Double, Double, TimeInterval) -> (any ReedDrawing)? = { _, _, _ in nil }
+    /// Runs for as long as something moves.
     private var clock: CADisplayLink?
+
+    private let easel = Easel()
+    /// The picture that is seen, and the last one that was asked for.
+    private var shown: Easel.Picture?
+    private var asked = 0
+    private var isPainting = false
+    /// Seconds of a processor that one picture has needed lately.
+    private var cost = 0.0
 
     fileprivate init() {
         super.init(frame: .zero)
         #if canImport(UIKit)
         isOpaque = false
-        contentMode = .redraw
-        #if os(iOS)
-        // Sixty pictures a second of a field as big as the page are most of
-        // the main thread. Core Animation paints them beside it.
-        layer.drawsAsynchronously = true
-        #endif
         #else
         wantsLayer = true
         layerContentsRedrawPolicy = .onSetNeedsDisplay
@@ -191,18 +225,19 @@ final class FieldLayer: FieldPlatformView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("FieldLayer is made in code") }
 
+    /// The page around the field was composed again. While the clock runs, the
+    /// next picture has whatever is new, and an additional one would only cost.
+    fileprivate func changed() {
+        if clock == nil { redraw() }
+    }
+
     /// Another picture, and more after it for as long as something moves.
     @objc fileprivate func redraw() {
-        #if canImport(UIKit)
-        setNeedsDisplay()
-        #else
-        needsDisplay = true
-        #endif
-
         let pictures = isSeen ? rate() : 0
         guard pictures > 0 else {
             clock?.invalidate()
             clock = nil
+            presentSoon()
             return
         }
         if clock == nil {
@@ -213,22 +248,73 @@ final class FieldLayer: FieldPlatformView {
             #endif
             clock?.add(to: .main, forMode: .common)
         }
-        let wanted = Float(pictures)
+        let wanted = Float(ReedMotion.affordable(pictures, at: cost))
         if clock?.preferredFrameRateRange.preferred != wanted {
             clock?.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)
         }
+        paintNext()
+    }
+
+    /// The next picture of a field that moves. A processor that is still busy
+    /// with the last one leaves this one out: the reeds go by the time and not
+    /// by the picture, so they are as fast as ever.
+    private func paintNext() {
+        guard !isPainting, let sketch = sketch() else { return }
+        isPainting = true
+        easel.paint(sketch) { [weak self] picture in
+            guard let self else { return }
+            isPainting = false
+            // Meanwhile one may have been painted at once, and it is newer.
+            guard let picture, picture.number > shown?.number ?? 0 else { return }
+            shown = picture
+            cost += (picture.seconds - cost) * (cost == 0 ? 1 : 0.1)
+            presentSoon()
+        }
+    }
+
+    /// Puts the picture on the layer. One that stands, and the first of a new
+    /// size, is painted here and now.
+    private func present(on layer: CALayer?) {
+        if clock == nil || shown?.size != pixels {
+            shown = sketch().flatMap { easel.paint($0) }
+            if clock == nil { easel.rest() }
+        }
+        layer?.contents = shown?.surface
+    }
+
+    private func sketch() -> Easel.Sketch? {
+        let height = bounds.height / (1 + sky)
+        guard var paint, let size = pixels,
+              let drawing = picture(bounds.width - sides * 2, height, CACurrentMediaTime())
+        else { return nil }
+        paint.isAlone = true
+        asked += 1
+        return Easel.Sketch(
+            number: asked, drawing: drawing, paint: paint, size: size, scale: scale,
+            field: CGPoint(x: isMirrored ? bounds.width - sides : sides, y: bounds.height - height),
+            isMirrored: isMirrored
+        )
+    }
+
+    private var pixels: Easel.Size? {
+        let width = Int((bounds.width * scale).rounded(.up)), height = Int((bounds.height * scale).rounded(.up))
+        return width > 0 && height > 0 ? Easel.Size(width: width, height: height) : nil
     }
 
     #if canImport(UIKit)
     private var isSeen: Bool { window != nil }
+    private var scale: CGFloat { max(1, traitCollection.displayScale) }
+
+    private func presentSoon() { setNeedsLayout() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        present(on: layer)
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         redraw()
-    }
-
-    override func draw(_ rect: CGRect) {
-        if let canvas = UIGraphicsGetCurrentContext() { paint(on: canvas) }
     }
     #else
     override var isFlipped: Bool { true }
@@ -237,7 +323,21 @@ final class FieldLayer: FieldPlatformView {
     /// A recording goes on for an hour behind other windows: nothing is drawn
     /// there.
     private var isSeen: Bool { window?.occlusionState.contains(.visible) ?? false }
+    private var scale: CGFloat { window?.backingScaleFactor ?? 2 }
     private var covering: AnyCancellable?
+
+    private func presentSoon() { needsDisplay = true }
+
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() { present(on: layer) }
+
+    /// Only for a picture that is taken of the view.
+    override func draw(_ dirtyRect: NSRect) {
+        guard let canvas = NSGraphicsContext.current?.cgContext else { return }
+        var sketch = sketch()
+        sketch?.paint.isAlone = false
+        sketch?.draw(in: canvas)
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -248,21 +348,103 @@ final class FieldLayer: FieldPlatformView {
         redraw()
     }
 
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        needsDisplay = true
+    }
+
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         needsDisplay = true
     }
-
-    override func draw(_ dirtyRect: NSRect) {
-        if let canvas = NSGraphicsContext.current?.cgContext { paint(on: canvas) }
-    }
     #endif
+}
 
-    private func paint(on canvas: CGContext) {
-        let height = bounds.height / (1 + sky)
-        guard let paint, let field = picture(bounds.width - sides * 2, height, CACurrentMediaTime()) else { return }
-        canvas.translateBy(x: isMirrored ? bounds.width - sides : sides, y: bounds.height - height)
-        if isMirrored { canvas.scaleBy(x: -1, y: 1) }
-        field.draw(in: canvas, paint: paint)
+/// Where the pictures of one field are painted, one after the other. Filling a
+/// whole page with reeds takes an old processor longer than there is between two
+/// pictures, and on the main thread nothing else would answer meanwhile.
+private final class Easel: @unchecked Sendable {
+    /// In pixels.
+    struct Size: Equatable { let width, height: Int }
+
+    /// One picture to paint, with the place of the field on it in points.
+    struct Sketch: @unchecked Sendable {
+        let number: Int
+        let drawing: any ReedDrawing
+        var paint: ReedField.Paint
+        let size: Size
+        let scale: CGFloat
+        let field: CGPoint
+        let isMirrored: Bool
+
+        /// Into a context whose origin is the top left corner of the picture.
+        func draw(in canvas: CGContext) {
+            canvas.saveGState()
+            canvas.translateBy(x: field.x, y: field.y)
+            if isMirrored { canvas.scaleBy(x: -1, y: 1) }
+            drawing.draw(in: canvas, paint: paint)
+            canvas.restoreGState()
+        }
+    }
+
+    struct Picture: @unchecked Sendable {
+        let number: Int
+        let size: Size
+        let surface: IOSurface
+        let seconds: TimeInterval
+    }
+
+    private static let colours = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+    private let queue = DispatchQueue(label: "reeds", qos: .userInteractive)
+    /// The last one painted stands at the end. One is seen, one may be on its way
+    /// to the screen, and the third is free.
+    private var surfaces: [IOSurface] = []
+
+    func paint(_ sketch: Sketch) -> Picture? { queue.sync { painted(sketch) } }
+
+    func paint(_ sketch: Sketch, then show: @escaping @MainActor @Sendable (Picture?) -> Void) {
+        queue.async { [self] in
+            let picture = painted(sketch)
+            DispatchQueue.main.async { MainActor.assumeIsolated { show(picture) } }
+        }
+    }
+
+    /// A field that stands needs one surface, and a list has many such fields.
+    func rest() { queue.async { [self] in surfaces = surfaces.suffix(1) } }
+
+    private func painted(_ sketch: Sketch) -> Picture? {
+        let start = CACurrentMediaTime()
+        guard let surface = free(sketch.size) else { return nil }
+        surface.lock(options: [], seed: nil)
+        defer { surface.unlock(options: [], seed: nil) }
+        guard let canvas = CGContext(
+            data: surface.baseAddress, width: sketch.size.width, height: sketch.size.height,
+            bitsPerComponent: 8, bytesPerRow: surface.bytesPerRow, space: Self.colours,
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        ) else { return nil }
+        canvas.clear(CGRect(x: 0, y: 0, width: sketch.size.width, height: sketch.size.height))
+        canvas.translateBy(x: 0, y: CGFloat(sketch.size.height))
+        canvas.scaleBy(x: sketch.scale, y: -sketch.scale)
+        sketch.draw(in: canvas)
+        canvas.flush()
+        surfaces.append(surface)
+        return Picture(
+            number: sketch.number, size: sketch.size, surface: surface, seconds: CACurrentMediaTime() - start
+        )
+    }
+
+    /// Takes out the surface that was painted longest ago, once the screen has
+    /// let go of it.
+    private func free(_ size: Size) -> IOSurface? {
+        surfaces.removeAll { $0.width != size.width || $0.height != size.height }
+        if surfaces.count >= 3 {
+            return surfaces.dropLast().firstIndex { !$0.isInUse }.map { surfaces.remove(at: $0) }
+        }
+        let surface = IOSurface(properties: [
+            .width: size.width, .height: size.height, .bytesPerElement: 4,
+            .pixelFormat: UInt32(0x4247_5241), // BGRA
+        ])
+        surface?.setAttachment(CGColorSpace.sRGB as String, forKey: kIOSurfaceColorSpace as String)
+        return surface
     }
 }

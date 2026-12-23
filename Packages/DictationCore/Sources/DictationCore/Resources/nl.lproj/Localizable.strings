@@ -27,6 +27,7 @@
 "Add" = "Voeg toe";
 "Add a space after each dictation" = "Voeg een spatie toe na elk dictaat";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Voeg ⌘, ⌃ of ⌥ toe — een losse toets zou reageren terwijl je typt.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Voeg ⌃ of ⌥ toe. Met alleen ⌘ zou de toets niet meer werken in andere apps.";
 "Allow camera access" = "Sta cameratoegang toe";
 "Allow in Settings" = "Sta toe in Instellingen";
 "Allow microphone access" = "Sta microfoontoegang toe";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Stap %@ van %@ · %@";
 "Still transcribing" = "Nog bezig met transcriberen";
 "Stop" = "Stop";
-"Stop playback" = "Stop afspelen";
 "Stop recording" = "Stop opname";
 "Stop recording and quit?" = "Opname stoppen en afsluiten?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Gestopt omdat er niet meer naar de opname kon worden geschreven. Alles tot dat moment is bewaard.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Herstel een onvoltooid dictaat";
 "Paused, %@. Press Space to resume." = "Gepauzeerd, %@. Druk op de spatiebalk om door te gaan.";
 "Flag" = "Markeer";
-"Flag this moment (⌃⌘M)" = "Markeer dit moment (⌃⌘M)";
 "Flags (%@)" = "Markeringen (%@)";
 "Show only what was said near the flags" = "Toon alleen wat bij de markeringen is gezegd";
 "Notes" = "Notities";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Selecteer tekst, druk op deze toetscombinatie en zeg hoe die lokaal moet worden herschreven.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopieer een prompt voor je AI-app, zodat die het woordenboek op je Mac en iPhone personaliseert.";
 "Voice Lock needs one more small download." = "Voice Lock heeft nog één kleine download nodig.";
-"Marks this moment in a dictation or a recording." = "Markeert dit moment in een dictaat of opname.";
+"Marks this moment in a recording." = "Markeert dit moment in een opname.";
 "Words stay hidden while “%@” is on." = "Woorden blijven verborgen zolang “%@” aanstaat.";
 "Connected" = "Gekoppeld";
 "Until it is here, dictations wait in History." = "Tot die tijd wachten dictaten in Geschiedenis.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Kan je stem niet op deze Mac bewaren.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock is niet beschikbaar. Controleer Voice Lock in Instellingen.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Het geschiedenisbestand was beschadigd. Ramble heeft teruggehaald wat kon. Dictaten zonder tekst kunnen opnieuw worden herkend.";
+"Your year as a picture" = "Jouw jaar als afbeelding";
+"Save picture" = "Bewaar afbeelding";

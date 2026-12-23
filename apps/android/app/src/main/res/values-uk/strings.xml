@@ -301,6 +301,7 @@
     <string name="stats_days">Днів поспіль</string>
     <string name="stats_note">Лише числа, і лише на ваших пристроях.</string>
     <string name="stats_typing">Час заощаджено порівняно з набором зі швидкістю %1$s слова за хвилину.</string>
+    <string name="stats_picture">Ваш рік на одній картинці</string>
     <string name="action_save">Зберегти</string>
     <string name="state_paused">Призупинено</string>
     <string name="voice_note_title">Голосова нотатка</string>

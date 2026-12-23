@@ -27,6 +27,7 @@
 "Add" = "Dodaj";
 "Add a space after each dictation" = "Dodawaj spację po każdym dyktowaniu";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Dodaj ⌘, ⌃ lub ⌥ – sam klawisz uruchamiałby się podczas pisania.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Dodaj ⌃ lub ⌥. Z samym ⌘ klawisz przestałby działać w innych aplikacjach.";
 "Allow camera access" = "Pozwól na dostęp do kamery";
 "Allow in Settings" = "Pozwól w Ustawieniach";
 "Allow microphone access" = "Pozwól na dostęp do mikrofonu";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Krok %@ z %@ · %@";
 "Still transcribing" = "Transkrypcja wciąż trwa";
 "Stop" = "Zatrzymaj";
-"Stop playback" = "Zatrzymaj odtwarzanie";
 "Stop recording" = "Zatrzymaj nagrywanie";
 "Stop recording and quit?" = "Zatrzymać nagrywanie i zakończyć?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Zatrzymano, bo nie dało się dalej zapisywać nagrania. Wszystko do tej chwili zachowano.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Przywróć niedokończone dyktowanie";
 "Paused, %@. Press Space to resume." = "Pauza, %@. Naciśnij spację, aby wznowić.";
 "Flag" = "Znacznik";
-"Flag this moment (⌃⌘M)" = "Oznacz ten moment (⌃⌘M)";
 "Flags (%@)" = "Znaczniki (%@)";
 "Show only what was said near the flags" = "Pokaż tylko to, co powiedziano przy znacznikach";
 "Notes" = "Notatki";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Zaznacz tekst, naciśnij ten skrót i powiedz, jak go przeredagować – lokalnie.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiuje prompt do wklejenia w aplikacji AI, aby spersonalizowała słownik na Macu i iPhonie.";
 "Voice Lock needs one more small download." = "Voice Lock wymaga jeszcze jednego małego pobrania.";
-"Marks this moment in a dictation or a recording." = "Oznacza ten moment w dyktowaniu lub nagraniu.";
+"Marks this moment in a recording." = "Oznacza ten moment w nagraniu.";
 "Words stay hidden while “%@” is on." = "Słowa pozostają ukryte, dopóki włączone jest „%@”.";
 "Connected" = "Połączono";
 "Until it is here, dictations wait in History." = "Do tego czasu dyktowania czekają w Historii.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Nie udało się zapisać Twojego głosu na tym Macu.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock jest niedostępny. Sprawdź go w Ustawieniach.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Plik historii był uszkodzony. Ramble odzyskał, co się dało. Dyktowania bez tekstu można rozpoznać ponownie.";
+"Your year as a picture" = "Twój rok na obrazku";
+"Save picture" = "Zapisz obrazek";

@@ -30,6 +30,7 @@ use ramble_model::ModelState;
 use ramble_recall::Found;
 use ramble_sync::Event;
 use serde::Serialize;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -752,6 +753,29 @@ pub fn get_meeting_transcript(
         .map_err(|error| action_error("error.meeting", &error))
 }
 
+/// Where a person finds what the app made for them.
+fn downloads(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
+    // A small Linux desktop may name no folder for downloads.
+    let named = app.path().download_dir();
+    named.or_else(|_| Ok(app.path().home_dir()?.join("Downloads")))
+}
+
+/// Puts the picture of a year, a PNG, into Downloads and opens it.
+#[tauri::command(async)]
+pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> Result<(), Line> {
+    let failed = |error: &dyn std::fmt::Display| action_error("error.picture", error);
+    let tauri::ipc::InvokeBody::Raw(png) = picture.body() else {
+        return Err(failed(&"no picture"));
+    };
+    let folder = downloads(&app).map_err(|error| failed(&error))?;
+    std::fs::create_dir_all(&folder).map_err(|error| failed(&error))?;
+    let name = format!("Ramble {}.png", crate::roadmap::today() / 10_000);
+    let file = crate::meetings::page::save(&folder, &name, png).map_err(|error| failed(&error))?;
+    // It is saved, also where no program opens it, and the page says where it is.
+    let _ = tauri_plugin_opener::open_path(file, None::<&str>);
+    Ok(())
+}
+
 /// Turns a recording into one page, puts it into Downloads and opens it.
 #[tauri::command]
 pub async fn make_recording_page(
@@ -761,12 +785,7 @@ pub async fn make_recording_page(
     title: String,
     when: String,
 ) -> Result<(), Line> {
-    // A small Linux desktop may name no folder for downloads.
-    let folder = app
-        .path()
-        .download_dir()
-        .or_else(|_| Ok(app.path().home_dir()?.join("Downloads")))
-        .map_err(|error: tauri::Error| action_error("error.page", &error))?;
+    let folder = downloads(&app).map_err(|error| action_error("error.page", &error))?;
     let meetings = Arc::clone(&meetings);
     // An hour of sound takes some seconds to pack.
     let page = tauri::async_runtime::spawn_blocking(move || {
@@ -810,6 +829,24 @@ fn play(
         .and_then(|sound| sound.from(from).map_err(|error| error.to_string()))
         .and_then(|sound| player.play(id, sound, tell))
         .map_err(|error| action_error("error.play", &error))
+}
+
+/// The sound of a dictation as its line in History is drawn from it.
+#[derive(Debug, Clone, Serialize)]
+pub struct Voice {
+    pub seconds: f64,
+    /// How loud each part of it is, in half decibels below full scale.
+    pub wind: Vec<u8>,
+}
+
+/// Measure how loud a dictation is along its length. Nothing without a sound.
+#[tauri::command(async)]
+pub fn voice_of(dictation: State<'_, Arc<Dictation>>, id: String) -> Voice {
+    let ramble_audio::wind::Wind { seconds, parts } = dictation.wind(&id);
+    Voice {
+        seconds,
+        wind: parts,
+    }
 }
 
 /// How long before a word its sound begins. When it was said is reckoned from
@@ -1315,6 +1352,23 @@ mod tests {
         assert_eq!((take.samples.len(), take.flags.len()), (1_600, 1));
     }
 
+    /// F5 and Ctrl+R are keys of the web view. A page that starts anew knows
+    /// nothing of the recording it was showing.
+    #[test]
+    fn the_page_does_not_load_again_over_a_recording() {
+        let recorder = LibraryRecorder::default();
+        assert!(recorder.lets_the_page_reload(), "the first load");
+
+        recorder.0.lock().unwrap().samples = vec![0.1; 1_600];
+        assert!(!recorder.lets_the_page_reload(), "a paused recording");
+
+        recorder.0.lock().unwrap().discard();
+        let writing = recorder.0.lock().unwrap();
+        assert!(!recorder.lets_the_page_reload(), "its words are written");
+        drop(writing);
+        assert!(recorder.lets_the_page_reload(), "nothing is left to lose");
+    }
+
     #[test]
     fn a_second_download_cannot_start_while_one_is_running() {
         DOWNLOADING.store(false, Ordering::SeqCst);
@@ -1442,6 +1496,18 @@ impl LibraryRecorder {
         }
         let LibraryTake { samples, files, .. } = std::mem::take(&mut *take);
         dictation.keep_for_next_start(&samples, ramble_audio::ENGINE_SAMPLE_RATE, files);
+    }
+
+    /// The page may load again. While it records, or its words are being
+    /// written (which holds the lock), a page that starts anew would show
+    /// nothing of that, and the microphone would stay open unseen.
+    pub fn lets_the_page_reload(&self) -> bool {
+        let take = match self.0.try_lock() {
+            Ok(take) => take,
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return false,
+        };
+        take.capture.is_none() && take.samples.is_empty()
     }
 }
 

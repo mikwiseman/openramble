@@ -232,7 +232,9 @@ final class StaysFastHomeTests: XCTestCase {
         for (ago, text) in [(1.0, "The newest one."), (26, "Yesterday."), (27, "Before that."), (75, "Days ago.")] {
             rig.store.insert(Take(recordedAt: .now.addingTimeInterval(-ago * hour), duration: 4, text: text, state: .written))
         }
-        let actions = HistoryActions(open: { _ in }, share: { _ in }, delete: { _ in }, openNumbers: {}, showFlaggedOnly: { _ in })
+        let actions = HistoryActions(
+            open: { _ in }, share: { _ in }, delete: { _ in }, openNumbers: {}, showFlaggedOnly: { _ in }, newestLine: NewestLine()
+        )
         let takes = rig.store.takes
 
         func look(_ view: some View) throws -> (frames: [CGRect], gestures: [[String]], picture: Data) {

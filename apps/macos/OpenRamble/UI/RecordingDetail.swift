@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// One finished recording: borderless editorial header, clean video/transcript
 /// reading flow, and an integrated precision audio playback deck.
 struct RecordingDetail: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let recording: MeetingRecordingMetadata
     @ObservedObject var player: RecordingPlayer
 
@@ -35,7 +35,9 @@ struct RecordingDetail: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            RecordingTransport(player: player, flags: state.momentFlags(for: recording.id)) {
+            RecordingTransport(
+                player: player, flags: state.momentFlags(for: recording.id), flagShortcut: state.momentFlagShortcut
+            ) {
                 _ = state.dropMomentFlag(at: player.currentTime, itemID: recording.id)
             }
                 .padding(.horizontal, 28)
@@ -65,9 +67,10 @@ struct RecordingDetail: View {
             case .making, nil: break
             }
         }
-        .onKeyPress(.space) {
+        // Held down it is still one press.
+        .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
             guard !isRenaming, !titleIsFocused else { return .ignored }
-            player.toggle()
+            if press.phase == .down { player.toggle() }
             return .handled
         }
         .onChange(of: titleIsFocused) { _, focused in
@@ -708,7 +711,7 @@ struct RecordingDetail: View {
 
 /// Makes a page of the recording, and then says in the same place where it is.
 private struct PageTool: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let id: UUID
 
     var body: some View {
@@ -734,7 +737,7 @@ private struct PageTool: View {
 /// Where the page is, or why there is none: a line of its own, so the name of
 /// a file and a reason have room.
 private struct PageOutcome: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let id: UUID
 
     var body: some View {
@@ -794,7 +797,7 @@ private struct AtWork: View {
 /// The live recording: the voice sign and a line while nothing is said, then
 /// the words as they arrive, with a flag for a moment to come back to.
 struct LiveRecordingDetail: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @State private var reeds = ReedMotion(size: .stage)
 
     private var phase: ReedField.Phase {
@@ -827,7 +830,7 @@ struct LiveRecordingDetail: View {
                     )
                 }
                 .buttonStyle(SoftButtonStyle())
-                .keyboardShortcut("m", modifiers: .command)
+                .help(RecordingTransport.flagHelp(state.momentFlagShortcut))
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.horizontal, 24)
                 .padding(.top, 14)

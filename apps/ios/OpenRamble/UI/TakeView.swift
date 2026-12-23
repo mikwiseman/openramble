@@ -17,12 +17,15 @@ struct TakeView: View {
     let id: Take.ID
     /// The word a search found, counted from zero.
     var foundWord: Int?
+    /// Something is typed in the search beside this page.
+    var isSearching = false
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(WordBook.self) private var wordBook
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var height
     @State private var text = ""
     @State private var loaded = false
     @State private var editing = false
@@ -68,7 +71,10 @@ struct TakeView: View {
         let audio = store.audioURL(for: take)
         return content(take, audio: audio, continuing: continuing, writingContinuation: writingContinuation)
             .privacySensitive()
-            .background { NeutralSurface() }
+            .background {
+                NeutralSurface()
+                keys(for: take, audio: audio, resting: !continuing && !writingContinuation)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(continuing)
             .onAppear {
@@ -117,6 +123,12 @@ struct TakeView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if continuing { RecordingDock() }
             }
+            // The words fade before they reach it, as they do at the buttons.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if !continuing, hasLine(take, writingContinuation: writingContinuation), let audio {
+                    TakeLine(take: take, sound: audio, player: player).transition(.opacity)
+                }
+            }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
             .announces(intelligenceError)
             .sheet(item: $shareItem) { item in
@@ -159,6 +171,53 @@ struct TakeView: View {
                 activity.isEligibleForHandoff = true
                 activity.userInfo = ["text": text]
             }
+    }
+
+    /// The line stands under words that are read. On a screen that is as low as
+    /// a phone on its side the words need all of it, and Play is there still.
+    private func hasLine(_ take: Take, writingContinuation: Bool) -> Bool {
+        take.state == .written && !editing && !writingContinuation && height != .compact
+    }
+
+    /// What the keys of an attached keyboard do here. Nobody sees these
+    /// buttons: they give the iPad the names it lists while Command is held.
+    private func keys(for take: Take, audio: URL?, resting: Bool) -> some View {
+        let keys = TakeKeys(isRead: resting && !editing && !isUnderSomething, isSearching: isSearching)
+        return Group {
+            if keys.copies, take.hasWords {
+                Button("Copy") { copyByKey(take) }
+                    .keyboardShortcut("c", modifiers: .command)
+            }
+            if keys.plays, let audio {
+                Button(player.isPlaying ? "Pause" : "Play") { player.toggle(audio) }
+                    .keyboardShortcut(.space, modifiers: [])
+            }
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+
+    private var isUnderSomething: Bool {
+        shareItem != nil || fixingWord != nil || activeSummary != nil || showsTranslation
+            || confirmsDelete || confirmsWritingAgain || confirmsDiscardContinuation
+    }
+
+    /// Text that is selected copies itself, in the notes or in the search.
+    /// Without any, no one answers the system's own Copy, and the page does.
+    private func copyByKey(_ take: Take) {
+        let copy = #selector(UIResponderStandardEditActions.copy(_:))
+        if !UIApplication.shared.sendAction(copy, to: nil, from: nil, for: nil) { copyWords(of: take) }
+    }
+
+    private func copyWords(of take: Take) {
+        var current = take
+        current.text = activeDisplayText(for: take)
+        dictation.copy(current)
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
+            copied = false
+        }
     }
 
     /// One line above the words while a rewrite works, after it, when a
@@ -258,16 +317,7 @@ struct TakeView: View {
         }
         if take.hasWords {
             ToolbarItem(placement: .bottomBar) {
-                Button {
-                    var current = take
-                    current.text = activeDisplayText(for: take)
-                    dictation.copy(current)
-                    copied = true
-                    Task {
-                        try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
-                        copied = false
-                    }
-                } label: {
+                Button { copyWords(of: take) } label: {
                     Label {
                         Text(copied ? "Copied" : "Copy")
                     } icon: {
@@ -394,51 +444,60 @@ struct TakeView: View {
                         .frame(maxWidth: .infinity)
                 } else {
                     VStack(spacing: 0) {
-                        if take.hasFlags {
-                            momentFlagsBar(for: take, audio: audio)
-                        }
-                        if let shaped = take.shapedText, !shaped.isEmpty {
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: 14) {
-                                    HStack(spacing: 8) {
-                                        Text(take.shapedRamble.recipe?.title ?? String(localized: "Shape"))
-                                            .typeset(Bauspiel.Typography.smallLabel)
-                                            .foregroundStyle(Bauspiel.Palette.onInk)
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 4)
-                                            .background(Bauspiel.Palette.ink, in: Capsule())
-                                        Button { dictation.revertShape(take.id) } label: {
-                                            Text("Show original")
+                        if take.hasFlags { momentFlags(of: take, audio: audio) }
+                        Group {
+                            if let shaped = take.shapedText, !shaped.isEmpty {
+                                ScrollView {
+                                    VStack(alignment: .leading, spacing: 14) {
+                                        HStack(spacing: 8) {
+                                            Text(take.shapedRamble.recipe?.title ?? String(localized: "Shape"))
                                                 .typeset(Bauspiel.Typography.smallLabel)
-                                                .foregroundStyle(Bauspiel.Palette.ink)
-                                                .frame(minHeight: Bauspiel.Size.target)
-                                                .contentShape(.rect)
+                                                .foregroundStyle(Bauspiel.Palette.onInk)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 4)
+                                                .background(Bauspiel.Palette.ink, in: Capsule())
+                                            Button { dictation.revertShape(take.id) } label: {
+                                                Text("Show original")
+                                                    .typeset(Bauspiel.Typography.smallLabel)
+                                                    .foregroundStyle(Bauspiel.Palette.ink)
+                                                    .frame(minHeight: Bauspiel.Size.target)
+                                                    .contentShape(.rect)
+                                            }
+                                            .buttonStyle(.plain)
+                                            Spacer(minLength: 0)
                                         }
-                                        .buttonStyle(.plain)
-                                        Spacer(minLength: 0)
+                                        ShapedText(text: shaped, role: WordsSize.for(shaped).role)
+                                        foot(of: take)
                                     }
-                                    ShapedText(text: shaped, role: WordsSize.for(shaped).role)
-                                    foot(of: take)
+                                    .frame(maxWidth: 680, alignment: .leading)
+                                    .padding(.horizontal, Self.margin)
+                                    .padding(.top, 16)
+                                    .padding(.bottom, 32)
                                 }
-                                .frame(maxWidth: 680, alignment: .leading)
-                                .padding(.horizontal, Self.margin)
-                                .padding(.top, 16)
-                                .padding(.bottom, 32)
+                                .frame(maxWidth: .infinity)
+                            } else {
+                                Reader(
+                                    lines: lines,
+                                    role: role,
+                                    player: player,
+                                    hasSound: audio != nil,
+                                    opensAt: foundWord,
+                                    footer: { foot(of: take) }
+                                ) { word in
+                                    openWordFix(word, for: take)
+                                }
+                                .frame(maxWidth: 680)
+                                .frame(maxWidth: .infinity)
                             }
-                            .frame(maxWidth: .infinity)
-                        } else {
-                            Reader(
-                                lines: lines,
-                                role: role,
-                                player: player,
-                                hasSound: audio != nil,
-                                opensAt: foundWord,
-                                footer: { foot(of: take) }
-                            ) { word in
-                                openWordFix(word, for: take)
+                        }
+                        // Under the flags the words fade before they end.
+                        .mask {
+                            VStack(spacing: 0) {
+                                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: take.hasFlags ? 14 : 0)
+                                Color.black
                             }
-                            .frame(maxWidth: 680)
-                            .frame(maxWidth: .infinity)
+                            .ignoresSafeArea()
                         }
                     }
                 }
@@ -559,46 +618,26 @@ struct TakeView: View {
         .disabled(workingIntelligence)
     }
 
-    /// The flags set in Walk Mode, on the length of the take.
-    private func momentFlagsBar(for take: Take, audio: URL?) -> some View {
+    /// The flags of the dictation: a tap plays from there. On the line under the
+    /// words they stand as marks.
+    private func momentFlags(of take: Take, audio: URL?) -> some View {
         let flags = (take.momentFlags ?? []).sorted { $0.offsetSeconds < $1.offsetSeconds }
-        let total = max(1, take.duration)
-        return VStack(alignment: .leading, spacing: 8) {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Bauspiel.Palette.soft2)
-                        .frame(height: 6)
-                    PlayedPart(player: player, total: total, width: geo.size.width)
-                    ForEach(flags) { flag in
-                        let frac = CGFloat(flag.normalizedPosition(totalDuration: total))
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(Bauspiel.Palette.ink)
-                            .frame(width: 4, height: 18)
-                            .padding(.leading, max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
-                    }
-                }
-                .frame(maxHeight: .infinity)
-            }
-            .frame(height: 22)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    FlagThisMoment(player: player) { _ = dictation.addMomentFlag(to: take.id, at: $0, label: nil) }
-                    ForEach(flags) { flag in
-                        let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
-                        FlagChip(title: time, leads: false) {
-                            if let audio {
-                                player.play(audio, from: flag.offsetSeconds)
-                            }
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                FlagThisMoment(player: player) { _ = dictation.addMomentFlag(to: take.id, at: $0, label: nil) }
+                ForEach(flags) { flag in
+                    let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
+                    FlagChip(title: time, leads: false) {
+                        if let audio {
+                            player.play(audio, from: flag.offsetSeconds)
                         }
-                        .accessibilityLabel(Text(verbatim: [String(localized: "Flag"), time].dotted))
-                        .accessibilityHint("Play")
                     }
+                    .accessibilityLabel(Text(verbatim: [String(localized: "Flag"), time].dotted))
+                    .accessibilityHint("Play")
                 }
             }
         }
-        .padding(.horizontal, Self.margin)
+        .contentMargins(.horizontal, Self.margin, for: .scrollContent)
         .padding(.top, 10)
         .frame(maxWidth: 680)
     }
@@ -854,23 +893,8 @@ private struct TakeFacts: View, Equatable {
     }
 }
 
-/// How far the playback is on the flags' line. A view of its own, because it
-/// is drawn twenty times a second.
-private struct PlayedPart: View {
-    let player: AudioPlayer
-    let total: TimeInterval
-    let width: CGFloat
-
-    var body: some View {
-        if let pos = player.position {
-            Capsule()
-                .fill(Bauspiel.Palette.ink)
-                .frame(width: max(4, width * CGFloat(min(1, max(0, pos / total)))), height: 6)
-        }
-    }
-}
-
-/// The flag that can be planted where the playback is, for the same reason.
+/// The flag that can be planted where the playback is. A view of its own: the
+/// place changes twenty times a second, and the page does not.
 private struct FlagThisMoment: View {
     let player: AudioPlayer
     let plant: (TimeInterval) -> Void
@@ -1061,10 +1085,13 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     /// How many words of the page the playback has reached: a page that shows
     /// them is told once a word. `nil` without playback or without times.
     private(set) var spoken: Int?
+    /// Seconds of the sound that is open, once it is known.
+    private(set) var length: TimeInterval?
     @ObservationIgnored private var activeURL: URL?
     @ObservationIgnored private var audioPlayer: AVAudioPlayer?
     @ObservationIgnored private var mediaPlayer: AVPlayer?
-    @ObservationIgnored private var mediaDuration: TimeInterval?
+    /// The phone was told that sound comes.
+    @ObservationIgnored private var hasSession = false
     @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var sliceStopTask: Task<Void, Never>?
@@ -1093,17 +1120,44 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     func play(_ url: URL, from start: TimeInterval) {
-        if activeURL != url {
-            stop()
-        }
-        if audioPlayer == nil && mediaPlayer == nil {
+        // A tapped word that was to end soon does not end this.
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
+        guard open(url) else { return }
+        if !hasSession {
+            hasSession = true
             Task.detached(priority: .userInitiated) {
                 try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
                 try? AVAudioSession.sharedInstance().setActive(true)
             }
+        }
+        go(to: start)
+        audioPlayer?.play()
+        mediaPlayer?.play()
+        isPlaying = true
+        follow()
+    }
+
+    /// Goes to another place. A sound that plays goes on from there, and one
+    /// that does not waits there.
+    func move(_ url: URL, to place: TimeInterval) {
+        if open(url) { go(to: place) }
+    }
+
+    /// Where the sound is now, for a picture that is drawn as it goes on, and
+    /// `nil` while it is at rest. `position` says it only twenty times a second.
+    var now: TimeInterval? { audioPlayer == nil && mediaPlayer == nil ? nil : currentTime() }
+
+    /// The sound of `url`, ready to play, and `false` when it cannot be read.
+    private func open(_ url: URL) -> Bool {
+        if activeURL != url {
+            stop()
+        }
+        if audioPlayer == nil && mediaPlayer == nil {
             if let made = try? AVAudioPlayer(contentsOf: url) {
                 made.delegate = self
                 audioPlayer = made
+                length = made.duration
                 activeURL = url
             } else if let asset = try? LocalAudioAsset.make(url: url) {
                 let item = AVPlayerItem(asset: asset)
@@ -1121,37 +1175,25 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
                     if let loaded = try? await asset.load(.duration) {
                         let seconds = loaded.seconds
                         if seconds.isFinite && seconds > 0 {
-                            self?.mediaDuration = seconds
+                            self?.length = seconds
                         }
                     }
                 }
             } else {
-                return
+                return false
             }
         }
-        if let audioPlayer {
-            audioPlayer.currentTime = min(max(start, 0), max(audioPlayer.duration - 0.05, 0))
-            audioPlayer.play()
-            isPlaying = true
-            position = audioPlayer.currentTime
-            follow()
-            return
-        }
-        if let mediaPlayer {
-            let duration = mediaDuration ?? mediaPlayer.currentItem?.duration.seconds
-            let clamped: TimeInterval
-            if let duration, duration.isFinite, duration > 0 {
-                clamped = min(max(start, 0), max(duration - 0.05, 0))
-            } else {
-                clamped = max(start, 0)
-            }
-            let target = CMTime(seconds: clamped, preferredTimescale: 600)
-            mediaPlayer.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
-            mediaPlayer.play()
-            isPlaying = true
-            position = clamped
-            follow()
-        }
+        return true
+    }
+
+    private func go(to place: TimeInterval) {
+        let end = length ?? mediaPlayer?.currentItem?.duration.seconds ?? .infinity
+        let place = end.isFinite && end > 0 ? min(max(place, 0), max(end - 0.05, 0)) : max(place, 0)
+        audioPlayer?.currentTime = place
+        mediaPlayer?.seek(
+            to: CMTime(seconds: place, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero
+        )
+        position = place
     }
 
     func pause() {
@@ -1175,7 +1217,8 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
         audioPlayer = nil
         mediaPlayer?.pause()
         mediaPlayer = nil
-        mediaDuration = nil
+        length = nil
+        hasSession = false
         activeURL = nil
         isPlaying = false
         position = nil

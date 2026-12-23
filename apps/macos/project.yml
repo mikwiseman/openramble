@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.66.0"
-    CURRENT_PROJECT_VERSION: "133"
+    MARKETING_VERSION: "0.67.0"
+    CURRENT_PROJECT_VERSION: "134"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -79,6 +79,9 @@ targets:
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
       - path: ../../design/DayField.swift
+      - path: ../../design/LineView.swift
+      - path: ../../design/LinePlayer.swift
+      - path: ../../design/YearPicture.swift
       - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
@@ -281,6 +284,9 @@ targets:
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
       - path: ../../design/DayField.swift
+      - path: ../../design/LineView.swift
+      - path: ../../design/LinePlayer.swift
+      - path: ../../design/YearPicture.swift
       - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: OpenRamble
@@ -323,6 +329,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.tests
         PRODUCT_NAME: OpenRambleTests
         GENERATE_INFOPLIST_FILE: YES
+        # Registers the app's font before the first test (TestFonts.swift).
+        INFOPLIST_KEY_NSPrincipalClass: TestFonts
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
         # The test bundle is loaded into someone else's process (xctest), so it needs

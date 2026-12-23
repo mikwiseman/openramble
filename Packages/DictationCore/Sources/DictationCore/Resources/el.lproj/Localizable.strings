@@ -27,6 +27,7 @@
 "Add" = "Προσθήκη";
 "Add a space after each dictation" = "Προσθήκη κενού μετά από κάθε υπαγόρευση";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Προσθέστε ⌘, ⌃ ή ⌥ — ένα απλό πλήκτρο θα λειτουργούσε και την ώρα που πληκτρολογείτε.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Προσθέστε ⌃ ή ⌥. Μόνο με ⌘ το πλήκτρο θα σταματούσε να λειτουργεί στις άλλες εφαρμογές.";
 "Allow camera access" = "Επιτρέψτε την πρόσβαση στην κάμερα";
 "Allow in Settings" = "Επιτρέψτε το στις Ρυθμίσεις";
 "Allow microphone access" = "Επιτρέψτε την πρόσβαση στο μικρόφωνο";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Βήμα %@ από %@ · %@";
 "Still transcribing" = "Η απομαγνητοφώνηση συνεχίζεται";
 "Stop" = "Διακοπή";
-"Stop playback" = "Διακοπή αναπαραγωγής";
 "Stop recording" = "Διακοπή εγγραφής";
 "Stop recording and quit?" = "Διακοπή εγγραφής και έξοδος;";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Σταμάτησε επειδή δεν ήταν πλέον δυνατή η αποθήκευση της εγγραφής. Ό,τι καταγράφηκε ως εκείνη τη στιγμή διατηρήθηκε.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Επαναφορά ημιτελούς υπαγόρευσης";
 "Paused, %@. Press Space to resume." = "Σε παύση, %@. Πατήστε το πλήκτρο διαστήματος για συνέχεια.";
 "Flag" = "Σήμανση";
-"Flag this moment (⌃⌘M)" = "Σήμανση αυτής της στιγμής (⌃⌘M)";
 "Flags (%@)" = "Σημάνσεις (%@)";
 "Show only what was said near the flags" = "Εμφάνιση μόνο όσων ειπώθηκαν κοντά στις σημάνσεις";
 "Notes" = "Σημειώσεις";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Επιλέξτε κείμενο, πατήστε αυτή τη συντόμευση και πείτε πώς να ξαναγραφτεί τοπικά.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Αντιγράψτε μια οδηγία για να την επικολλήσετε στην εφαρμογή ΤΝ, ώστε να προσαρμόσει το λεξικό σας σε Mac και iPhone.";
 "Voice Lock needs one more small download." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη.";
-"Marks this moment in a dictation or a recording." = "Σημειώνει αυτή τη στιγμή σε μια υπαγόρευση ή εγγραφή.";
+"Marks this moment in a recording." = "Σημειώνει αυτή τη στιγμή σε μια εγγραφή.";
 "Words stay hidden while “%@” is on." = "Οι λέξεις μένουν κρυφές όσο είναι ενεργό το «%@».";
 "Connected" = "Συνδέθηκε";
 "Until it is here, dictations wait in History." = "Μέχρι τότε οι υπαγορεύσεις περιμένουν στο Ιστορικό.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Δεν ήταν δυνατή η αποθήκευση της φωνής σας σε αυτό το Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Το Voice Lock δεν είναι διαθέσιμο. Ελέγξτε το στις Ρυθμίσεις.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Το αρχείο του ιστορικού ήταν κατεστραμμένο. Το Ramble επανέφερε ό,τι μπορούσε. Οι υπαγορεύσεις χωρίς κείμενο μπορούν να αναγνωριστούν ξανά.";
+"Your year as a picture" = "Η χρονιά σας σε εικόνα";
+"Save picture" = "Αποθήκευση εικόνας";

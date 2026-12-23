@@ -6,7 +6,7 @@
 // and Kotlin ports can be checked against the same numbers.
 
 /** A repeatable random number in 0..<1: the same field grows on every platform. */
-function random(seed) {
+export function random(seed) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -16,9 +16,9 @@ function random(seed) {
   };
 }
 
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+export const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const mix = (from, to, amount) => from + (to - from) * amount;
-const ease = (amount) => amount * amount * (3 - 2 * amount);
+export const ease = (amount) => amount * amount * (3 - 2 * amount);
 
 export const MOTION = {
   tick: 1 / 120, // the springs always move in steps of this size
@@ -245,7 +245,7 @@ function tick(field, level, phase) {
   }
 }
 
-function rgba([red, green, blue], alpha) {
+export function rgba([red, green, blue], alpha) {
   return `rgba(${red},${green},${blue},${alpha.toFixed(3)})`;
 }
 
@@ -306,7 +306,7 @@ export function draw(context, field, paint) {
 }
 
 /** One reed: widest at the foot, thin at the tip, and round at both ends. */
-function blade(path, foot, belly, tip, thick, taper) {
+export function blade(path, foot, belly, tip, thick, taper) {
   const half = thick / 2;
   const low = Math.atan2(belly[1] - foot[1], belly[0] - foot[0]) + Math.PI / 2;
   const high = Math.atan2(tip[1] - belly[1], tip[0] - belly[0]) + Math.PI / 2;

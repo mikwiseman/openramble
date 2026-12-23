@@ -185,7 +185,8 @@ final class MeetingCaptureTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(230))
         let summary = try await capture.stop()
 
-        XCTAssertGreaterThanOrEqual(summary.frameCount, 1_600)
+        // As long as the time that passed, however late the timer was.
+        XCTAssertGreaterThanOrEqual(summary.frameCount, 230 * 16)
         XCTAssertFalse(summary.microphoneEverDeliveredBuffers)
         XCTAssertFalse(sink.blocks.isEmpty)
         XCTAssertTrue(sink.blocks.allSatisfy { block in

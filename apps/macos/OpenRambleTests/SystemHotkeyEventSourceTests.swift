@@ -39,6 +39,31 @@ final class SystemHotkeyEventSourceTests: XCTestCase {
         XCTAssertEqual(delivered, 0)
     }
 
+    /// A text typed into a remote desktop presses Shift, and a person already
+    /// holding the key for the next take must not lose it to that.
+    func testAModifierFromThisProcessIsNotThePersons() throws {
+        var changes = 0
+        let flags = try XCTUnwrap(source.addFlagsMonitor { _ in changes += 1 })
+        defer { source.removeMonitor(flags) }
+        func shift(postedBy process: Int64?) throws -> NSEvent {
+            let key = try XCTUnwrap(CGEvent(
+                keyboardEventSource: CGEventSource(stateID: .combinedSessionState),
+                virtualKey: CGKeyCode(kVK_Shift),
+                keyDown: true
+            ))
+            key.type = .flagsChanged
+            key.flags = .maskShift
+            if let process { key.setIntegerValueField(.eventSourceUnixProcessID, value: process) }
+            return try XCTUnwrap(NSEvent(cgEvent: key))
+        }
+
+        NSApp.sendEvent(try shift(postedBy: nil))
+        XCTAssertEqual(changes, 0)
+
+        NSApp.sendEvent(try shift(postedBy: 0))
+        XCTAssertEqual(changes, 1)
+    }
+
     /// The person's keys come from the keyboard, not from this process, and
     /// still arrive.
     func testAKeyFromAnotherProcessArrives() throws {

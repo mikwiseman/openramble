@@ -50,3 +50,6 @@
 "System" = "Sustav";
 "Light" = "Svijetlo";
 "Dark" = "Tamno";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ova verzija govornog modela učila je iz vaših diktata. Kad je isključena, Ramble koristi standardni model.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Napravljena je za stariji govorni model, pa Ramble koristi standardni.";
+"This version is damaged, so Ramble uses the standard one." = "Ova je verzija oštećena, pa Ramble koristi standardni model.";

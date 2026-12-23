@@ -27,6 +27,7 @@
 "Add" = "Добавить";
 "Add a space after each dictation" = "Добавлять пробел после диктовки";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Добавьте ⌘, ⌃ или ⌥ — обычная клавиша будет срабатывать при наборе текста.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Добавьте ⌃ или ⌥. С одной ⌘ клавиша перестанет работать в других приложениях.";
 "Allow camera access" = "Разрешите доступ к камере";
 "Allow in Settings" = "Разрешите в Настройках";
 "Allow microphone access" = "Разрешите доступ к микрофону";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Шаг %@ из %@ · %@";
 "Still transcribing" = "Расшифровка ещё идёт";
 "Stop" = "Стоп";
-"Stop playback" = "Остановить воспроизведение";
 "Stop recording" = "Остановить запись";
 "Stop recording and quit?" = "Остановить запись и выйти?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Запись остановлена: не удалось продолжить сохранение. Всё, что удалось записать, сохранено.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Восстановить незавершённую диктовку";
 "Paused, %@. Press Space to resume." = "Пауза, %@. Нажмите пробел, чтобы продолжить.";
 "Flag" = "Метка";
-"Flag this moment (⌃⌘M)" = "Отметить этот момент (⌃⌘M)";
 "Flags (%@)" = "Метки (%@)";
 "Show only what was said near the flags" = "Показать только сказанное рядом с метками";
 "Notes" = "Заметки";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Выделите текст, нажмите сочетание и скажите, как его переписать локально.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone.";
 "Voice Lock needs one more small download." = "Для Voice Lock нужна ещё одна небольшая загрузка.";
-"Marks this moment in a dictation or a recording." = "Отмечает этот момент в диктовке или записи.";
+"Marks this moment in a recording." = "Отмечает этот момент в записи.";
 "Words stay hidden while “%@” is on." = "Слова не показываются, пока включена настройка «%@».";
 "Connected" = "Подключено";
 "Until it is here, dictations wait in History." = "До этого диктовки ждут в Истории.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Не удалось сохранить ваш голос на этом Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock недоступен. Проверьте его в Настройках.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Файл истории был повреждён. Ramble вернул всё, что удалось. Диктовки без текста можно распознать ещё раз.";
+"Your year as a picture" = "Ваш год на одной картинке";
+"Save picture" = "Сохранить картинку";

@@ -155,6 +155,17 @@ export function words(page) {
       return capital(new Intl.DateTimeFormat(locale, parts).format(date));
     },
 
+    /** From the month of one day to that of another: "Jan – Dec 2026", or one alone, "December 2026". */
+    months: (from, to) => {
+      const [first, last] = [from, to].map((date) => inNumbers(date).slice(0, 7));
+      if (!known(Intl.DateTimeFormat)) return first === last ? last : `${first} – ${last}`;
+      const parts = { year: "numeric", month: first === last ? "long" : "short" };
+      const written = new Intl.DateTimeFormat(locale, parts).formatRange(from, to);
+      // "янв. 2026 г. – дек. 2026 г.": a year that both share is said once.
+      const year = to.getFullYear();
+      return capital(written.replace(new RegExp(`^(\\p{L}+\\.?)[\\s\\p{Z}]${year}[^–—]*?([\\s\\p{Z}]*[–—].*${year})`, "u"), "$1$2"));
+    },
+
     /** Over a day in History: "Today", "Yesterday", "Thursday, December 3", and last year "December 3, 2025". */
     dayHeading: (seconds, now = new Date()) => {
       const date = new Date(seconds * 1000);

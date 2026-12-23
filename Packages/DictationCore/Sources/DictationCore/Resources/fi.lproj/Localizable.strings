@@ -27,6 +27,7 @@
 "Add" = "Lisää";
 "Add a space after each dictation" = "Lisää välilyönti jokaisen sanelun jälkeen";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Lisää ⌘, ⌃ tai ⌥ – pelkkä näppäin laukeaisi kirjoittaessasi.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Lisää ⌃ tai ⌥. Pelkän ⌘:n kanssa näppäin lakkaisi toimimasta muissa apeissa.";
 "Allow camera access" = "Salli kameran käyttö";
 "Allow in Settings" = "Salli asetuksissa";
 "Allow microphone access" = "Salli mikrofonin käyttö";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Vaihe %@/%@ · %@";
 "Still transcribing" = "Muunnetaan vielä tekstiksi";
 "Stop" = "Lopeta";
-"Stop playback" = "Pysäytä toisto";
 "Stop recording" = "Lopeta tallennus";
 "Stop recording and quit?" = "Pysäytetäänkö tallennus ja lopetetaan appi?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Pysähtyi, koska tallennetta ei voitu enää kirjoittaa levylle. Kaikki siihen asti tallennettu säilytettiin.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Palauta keskeneräinen sanelu";
 "Paused, %@. Press Space to resume." = "Keskeytetty, %@. Jatka painamalla välilyöntiä.";
 "Flag" = "Merkitse";
-"Flag this moment (⌃⌘M)" = "Merkitse tämä hetki (⌃⌘M)";
 "Flags (%@)" = "Merkit (%@)";
 "Show only what was said near the flags" = "Näytä vain merkkien lähellä sanottu";
 "Notes" = "Muistiinpanot";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Valitse teksti, paina tätä oikotietä ja kerro, miten se kirjoitetaan uudelleen laitteella.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopioi kehote, jonka sijoitat tekoälyappiin, niin se personoi Macin ja iPhonen sanaston.";
 "Voice Lock needs one more small download." = "Voice Lock tarvitsee vielä yhden pienen latauksen.";
-"Marks this moment in a dictation or a recording." = "Merkitsee tämän hetken sanelussa tai tallenteessa.";
+"Marks this moment in a recording." = "Merkitsee tämän hetken tallenteessa.";
 "Words stay hidden while “%@” is on." = "Sanat pysyvät piilossa, kun ”%@” on päällä.";
 "Connected" = "Yhdistetty";
 "Until it is here, dictations wait in History." = "Siihen asti sanelut odottavat historiassa.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Ääntäsi ei voitu tallentaa tälle Macille.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock ei ole käytettävissä. Tarkista se asetuksista.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Historiatiedosto oli vioittunut. Ramble palautti sen, minkä pystyi. Sanelut ilman tekstiä voi tunnistaa uudelleen.";
+"Your year as a picture" = "Vuotesi kuvana";
+"Save picture" = "Tallenna kuva";

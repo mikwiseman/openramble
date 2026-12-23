@@ -108,14 +108,15 @@ struct FollowsTheDay: ViewModifier {
     }
 }
 
-/// What the lines of History do. It is never compared: each of them does the
-/// same for as long as the list stands.
+/// What the rows of History do, and which of them has a line yet to grow. It is
+/// never compared: it is the same for as long as the list stands.
 struct HistoryActions {
     let open: (Take.ID) -> Void
     let share: (Take) -> Void
     let delete: (Take) -> Void
     let openNumbers: () -> Void
     let showFlaggedOnly: (Bool) -> Void
+    let newestLine: NewestLine
 }
 
 /// The days and their dictations. Compared by what it shows, so that a letter

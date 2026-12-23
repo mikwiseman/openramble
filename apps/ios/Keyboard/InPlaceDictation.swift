@@ -213,15 +213,19 @@ final class InPlaceDictation {
         }
         let writer = writer
         let quiet = QuietTake()
+        // The marks the engine adds afterwards would come and go in a look.
+        let hear: @Sendable (Bool, [Float], @escaping @Sendable () -> Bool) async throws -> ASRResult = {
+            marks, samples, shouldYield in
+            try await ready.value
+            return try await Stretches.hear(
+                quiet.raised(samples), maxSeconds: seconds, shouldYield: shouldYield
+            ) {
+                try await writer.hear($0, marks: marks, shouldYield: $1)
+            }
+        }
         let live = LiveWriting(
-            listen: { samples, shouldYield in
-                try await ready.value
-                return try await Stretches.hear(
-                    quiet.raised(samples), maxSeconds: seconds, shouldYield: shouldYield
-                ) {
-                    try await writer.hear($0, shouldYield: $1)
-                }
-            },
+            listen: { try await hear(true, $0, $1) },
+            look: { try await hear(false, $0, $1) },
             polish: polish
         )
         self.live = live

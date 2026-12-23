@@ -297,6 +297,7 @@
     <string name="stats_days">Dagen op rij</string>
     <string name="stats_note">Alleen cijfers, op je eigen apparaten.</string>
     <string name="stats_typing">Bespaarde tijd, vergeleken met %1$s getypte woorden per minuut.</string>
+    <string name="stats_picture">Jouw jaar als afbeelding</string>
     <string name="action_save">Opslaan</string>
     <string name="state_paused">Gepauzeerd</string>
     <string name="voice_note_title">Spraaknotitie</string>

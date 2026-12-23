@@ -27,6 +27,7 @@
 "Add" = "Żid";
 "Add a space after each dictation" = "Żid spazju wara kull dettatura";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Żid ⌘, ⌃ jew ⌥ — tasta waħedha tiskatta waqt li tikteb.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Żid ⌃ jew ⌥. Bi ⌘ biss, it-tasta ma tibqax taħdem f’apps oħra.";
 "Allow camera access" = "Ippermetti l-kamera";
 "Allow in Settings" = "Ippermetti f'System Settings";
 "Allow microphone access" = "Ippermetti l-aċċess għall-mikrofonu";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Pass %@ minn %@ · %@";
 "Still transcribing" = "Għadu qed jittraskrivi";
 "Stop" = "Waqqaf";
-"Stop playback" = "Waqqaf id-daqq";
 "Stop recording" = "Waqqaf ir-reġistrazzjoni";
 "Stop recording and quit?" = "Twaqqaf ir-reġistrazzjoni u toħroġ?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Waqfet għax ir-reġistrazzjoni ma setgħetx tibqa' tinkiteb. Dak kollu sa dak il-mument inżamm.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Irkupra dettatura mhux mitmuma";
 "Paused, %@. Press Space to resume." = "Fil-pawża, %@. Agħfas l-ispazju biex tkompli.";
 "Flag" = "Immarka";
-"Flag this moment (⌃⌘M)" = "Immarka dan il-mument (⌃⌘M)";
 "Flags (%@)" = "Marki (%@)";
 "Show only what was said near the flags" = "Uri biss dak li ntqal ħdejn il-marki";
 "Notes" = "Noti";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Agħżel test, agħfas dan ix-shortcut u għid kif jinkiteb mill-ġdid fuq l-apparat.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Ikkopja prompt biex twaħħlu fl-app AI tiegħek ħalli tippersonalizza d-dizzjunarju tal-Mac u tal-iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock jeħtieġ tniżżil żgħir ieħor.";
-"Marks this moment in a dictation or a recording." = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni.";
+"Marks this moment in a recording." = "Jimmarka dan il-mument f'reġistrazzjoni.";
 "Words stay hidden while “%@” is on." = "Il-kliem jibqa’ moħbi sakemm “%@” ikun mixgħul.";
 "Connected" = "Imqabbad";
 "Until it is here, dictations wait in History." = "Sa dakinhar id-dettaturi jistennew fl-Istorja.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Leħnek ma setax jiġi ssejvjat fuq dan il-Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock mhux disponibbli. Iċċekkjah fl-Issettjar.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Il-fajl tal-istorja kellu l-ħsara. Ramble irkupra dak li seta’. Id-dettaturi mingħajr test jistgħu jingħarfu mill-ġdid.";
+"Your year as a picture" = "Is-sena tiegħek fi stampa";
+"Save picture" = "Issejvja l-istampa";

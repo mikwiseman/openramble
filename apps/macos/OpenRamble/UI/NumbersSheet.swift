@@ -8,6 +8,8 @@ struct NumbersSheet: View {
     let stats: RambleStatsSnapshot
     /// The day under the pointer, or the one the arrow keys reached.
     @State var day: Int?
+    /// The picture of the year stands in the place of the numbers.
+    @State var showsPicture = false
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isFieldFocused: Bool
 
@@ -15,6 +17,21 @@ struct NumbersSheet: View {
 
     var body: some View {
         let numbers = RambleNumbers(stats)
+        let year = SpokenYear(numbers)
+        Group {
+            if showsPicture, let year {
+                YearPicturePage(year: year, back: { showsPicture = false }, close: { dismiss() })
+            } else {
+                page(numbers, year)
+            }
+        }
+        .padding(28)
+        .frame(width: 640)
+        .background(Bauspiel.Palette.page)
+        .followingInterfaceLanguage()
+    }
+
+    private func page(_ numbers: RambleNumbers, _ year: SpokenYear?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(day.map { Self.longDay(numbers.date(of: $0), locale) } ?? L10n.tr("Your numbers"))
@@ -28,24 +45,30 @@ struct NumbersSheet: View {
                     .accessibilityLabel(L10n.tr("Close"))
             }
 
-            Text(count(day.map { numbers.days[$0] } ?? numbers.words))
-                .bauspiel(Bauspiel.Typography.heading)
-                .foregroundStyle(Bauspiel.Palette.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(height: 80)
-                .padding(.top, 12)
-                .accessibilityHidden(day != nil)
+            HStack(alignment: .bottom, spacing: 24) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(count(day.map { numbers.days[$0] } ?? numbers.words))
+                        .bauspiel(Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .frame(height: 80)
+                        .padding(.top, 12)
+                        .accessibilityHidden(day != nil)
 
-            HStack(alignment: .top, spacing: 40) {
-                fact(L10n.tr("Time saved"), RambleNumbers.span(minutes: numbers.minutesSaved, locale: locale))
-                fact(L10n.tr("Words per minute"), numbers.wordsPerMinute.formatted(whole))
-                fact(L10n.tr("Days in a row"), Double(numbers.daysInARow).formatted(whole))
+                    HStack(alignment: .top, spacing: 32) {
+                        fact(L10n.tr("Time saved"), RambleNumbers.span(minutes: numbers.minutesSaved, locale: locale))
+                        fact(L10n.tr("Words per minute"), numbers.wordsPerMinute.formatted(whole))
+                        fact(L10n.tr("Days in a row"), Double(numbers.daysInARow).formatted(whole))
+                    }
+                    .padding(.top, 16)
+                    // They are about all the days, not about the one being read out.
+                    .opacity(day == nil ? 1 : 0)
+                    .accessibilityHidden(day != nil)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let year { YearPictureButton(year: year) { showsPicture = true } }
             }
-            .padding(.top, 16)
-            // They are about all the days, not about the one being read out.
-            .opacity(day == nil ? 1 : 0)
-            .accessibilityHidden(day != nil)
 
             field(numbers)
 
@@ -68,10 +91,6 @@ struct NumbersSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 20)
         }
-        .padding(28)
-        .frame(width: 640)
-        .background(Bauspiel.Palette.page)
-        .followingInterfaceLanguage()
     }
 
     private func field(_ numbers: RambleNumbers) -> some View {

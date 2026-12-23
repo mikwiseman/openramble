@@ -1,4 +1,3 @@
-import Combine
 import DictationCore
 import LocalASR
 import XCTest
@@ -210,9 +209,8 @@ final class AppStateTests: XCTestCase {
     }
 
     /// The permission poll runs forever by design — so an unchanged tick must
-    /// publish nothing. `@Published` does not deduplicate, and an unguarded
-    /// write here re-rendered the entire menu bar scene once a second for the
-    /// whole life of the process.
+    /// change nothing. An unguarded write here once drew the entire menu bar
+    /// again every second for the whole life of the process.
     func testSteadyStatePermissionTickPublishesNothing() async throws {
         permissions.accessibilityGranted = true
         permissions.microphoneGranted = true
@@ -225,13 +223,11 @@ final class AppStateTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
 
-        var publishes = 0
-        let subscription = state.objectWillChange.sink { _ in publishes += 1 }
+        let watch = StateWatch(state)
         state.refreshPermissions()
         state.refreshPermissions()
-        subscription.cancel()
 
-        XCTAssertEqual(publishes, 0, "an unchanged permission tick must not touch published state")
+        XCTAssertEqual(watch.changes, 0, "an unchanged permission tick must not touch what is shown")
     }
 
     func testScenario003() {
@@ -558,6 +554,32 @@ final class AppStateTests: XCTestCase {
         state.refreshPermissions()
 
         XCTAssertEqual(state.lastNotice?.message.contains("Accessibility access was revoked"), true)
+    }
+
+    /// Right ⌘ and Return, "send" in a chat, pressed while the last words are
+    /// still being written: the press starts nothing, and the shortcut it turns
+    /// into used to delete the dictation before it.
+    func testAShortcutPressedRightAfterADictationKeepsIt() async throws {
+        try installModelMarker()
+        harness.transcription.delay = .milliseconds(300)
+        let state = makeState()
+        await state.refreshModelState()
+        func wait(for reached: DictationState) async throws {
+            for _ in 0..<400 where state.dictationState != reached { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertEqual(state.dictationState, reached)
+        }
+        monitor.onPress?()
+        try await wait(for: .listening)
+        monitor.onRelease?()
+        try await wait(for: .transcribing)
+
+        monitor.onPress?()
+        monitor.onAbortShortcut?()
+
+        try await wait(for: .idle)
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ping test"])
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"])
     }
 
     func testScenario016() {

@@ -1,6 +1,5 @@
 import AppKit
 import AVFoundation
-import Combine
 import DictationCore
 import Darwin
 import LocalASR
@@ -101,12 +100,10 @@ final class AppStateIdleTests: XCTestCase {
         // What a start publishes comes first.
         try await Task.sleep(for: .milliseconds(500))
 
-        var published = 0
-        let watching = state.objectWillChange.sink { published += 1 }
+        let watch = StateWatch(state)
         try await Task.sleep(for: .milliseconds(500))
-        watching.cancel()
 
-        XCTAssertEqual(published, 0)
+        XCTAssertEqual(watch.changes, 0)
     }
 
     /// Woken by a person, whether or not the displays say so.
@@ -414,26 +411,16 @@ final class AppStateIdleTests: XCTestCase {
         state.installModel()
         try await waitFor("download has started") { self.harness.downloader.hasStarted }
 
-        // The install's last act publishes how much is still to download, just
-        // after its final state, so whatever the screen holds at that instant is
-        // the install's verdict. A fixed sleep used to guess at that instant; a
-        // slow CI runner once found the download still in progress.
-        var verdict: ModelState?
-        let installEnded = state.$remainingDownloadMegabytes.dropFirst().first().sink { _ in
-            verdict = state.modelState
-        }
-        defer { installEnded.cancel() }
-
         // A permanent failure, deliberately: transient ones are retried now, and
         // a retried download is still a download — it must not flash "failed"
         // between attempts. 404 is not retried, so it surfaces immediately, and
         // that is what this test is about: the failure stays on screen instead
         // of silently resetting to "not installed".
         harness.downloader.release(throwing: .httpStatus(404))
-        try await waitFor("install finished") { verdict != nil }
+        try await waitFor("install finished") { !state.isInstalling }
 
-        guard case let .failed(.download(detail)) = verdict else {
-            XCTFail("download error did not remain visible: \(String(describing: verdict))")
+        guard case let .failed(.download(detail)) = state.modelState else {
+            XCTFail("the download ended without its reason: \(state.modelState)")
             return
         }
         XCTAssertTrue(detail.contains("404"), "the reason must reach the user: \(detail)")

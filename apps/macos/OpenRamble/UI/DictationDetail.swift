@@ -8,7 +8,7 @@ import Translation
 /// The selected sentence is the focus. Copy stays beside it at any
 /// length. Playback and recognition require the original audio.
 struct DictationDetail: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let entry: HistoryEntry
     @ObservedObject var player: HistoryAudioPlayer
     @State private var translationTrigger = UUID()
@@ -82,7 +82,11 @@ struct DictationDetail: View {
                     translatedCard(translation)
                 }
 
-                BlockDivider(inset: 0)
+                if let audioURL = playableSound {
+                    DictationLine(entry: entry, file: audioURL, player: player)
+                } else {
+                    BlockDivider(inset: 0)
+                }
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
@@ -243,22 +247,22 @@ struct DictationDetail: View {
         player.playSlice(entry.id, url: audioURL, range: range)
     }
 
+    private var playableSound: URL? {
+        player.unreadableID == entry.id ? nil : state.historyAudioURL(for: entry)
+    }
+
     @ViewBuilder
     private var playback: some View {
-        if let audioURL = state.historyAudioURL(for: entry), player.unreadableID != entry.id {
+        if let audioURL = playableSound {
             HStack(spacing: 8) {
                 Button {
                     player.toggle(entry.id, url: audioURL)
                 } label: {
-                    if isPlaying {
-                        SignView(sign: .stop, size: 12, ink: Bauspiel.Palette.ink)
-                    } else {
-                        ToolIcon(symbol: "play.fill")
-                    }
+                    ToolIcon(symbol: isPlaying ? "pause.fill" : "play.fill")
                 }
                 .buttonStyle(IconBlockButtonStyle())
-                .help(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this audio"))
-                .accessibilityLabel(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this audio"))
+                .help(isPlaying ? L10n.tr("Pause") : L10n.tr("Play this audio"))
+                .accessibilityLabel(isPlaying ? L10n.tr("Pause") : L10n.tr("Play this audio"))
 
                 Button(L10n.tr("Transcribe again")) { state.retranscribeHistoryEntry(entry) }
                     .buttonStyle(SoftButtonStyle())
@@ -302,7 +306,7 @@ private extension ShapeRecipe {
 
 /// The waiting take, pinned to the top of the history detail pane.
 struct WaitingTakePin: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let waiting: WaitingWords
 
     var body: some View {
@@ -358,7 +362,7 @@ struct WaitingTakePin: View {
 /// Audio kept after an interrupted dictation: a soft block with the
 /// needs-you sign on top of the sidebar.
 struct UnfinishedDictationsNote: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -386,84 +390,6 @@ struct UnfinishedDictationsNote: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentBlock(padding: 12)
         .accessibilityElement(children: .contain)
-    }
-}
-
-@MainActor
-final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
-    @Published private(set) var playingID: UUID?
-    /// The dictation whose sound did not open: the page says so instead of a
-    /// button that does nothing.
-    @Published private(set) var unreadableID: UUID?
-    private var player: AVAudioPlayer?
-    private var sliceStopTask: Task<Void, Never>?
-
-    func toggle(_ id: UUID, url: URL) {
-        if playingID == id {
-            stop()
-            return
-        }
-        stop()
-        guard let created = open(url, of: id) else { return }
-        created.delegate = self
-        player = created
-        playingID = id
-        created.play()
-    }
-
-    /// Plays a bounded slice (e.g. ~0.6s padded around a clicked word) and stops cleanly.
-    func playSlice(_ id: UUID, url: URL, range: Range<TimeInterval>) {
-        stop()
-        guard let created = open(url, of: id) else { return }
-        let maxEnd = created.duration > 0 ? created.duration : range.upperBound
-        let start = max(0, min(maxEnd, range.lowerBound))
-        let end = max(start, min(maxEnd, range.upperBound))
-        let span = max(0.1, end - start)
-        created.delegate = self
-        created.currentTime = start
-        player = created
-        playingID = id
-        created.play()
-        sliceStopTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(Int((span * 1_000).rounded(.up))))
-            guard !Task.isCancelled, let self, self.playingID == id else { return }
-            self.stop()
-        }
-    }
-
-    /// Plays from `offset` seconds onward (used by Ask My Rambles `[mm:ss]` citations).
-    func playFrom(_ id: UUID, url: URL, offset: TimeInterval) {
-        stop()
-        guard let created = open(url, of: id) else { return }
-        let clamped = max(0, min(created.duration, offset))
-        created.delegate = self
-        created.currentTime = clamped
-        player = created
-        playingID = id
-        created.play()
-    }
-
-    private func open(_ url: URL, of id: UUID) -> AVAudioPlayer? {
-        let opened = try? AVAudioPlayer(contentsOf: url)
-        unreadableID = opened == nil ? id : nil
-        return opened
-    }
-
-    func stop() {
-        sliceStopTask?.cancel()
-        sliceStopTask = nil
-        player?.stop()
-        player = nil
-        playingID = nil
-    }
-
-    func stopIfPlaying(_ id: UUID) {
-        guard playingID == id else { return }
-        stop()
-    }
-
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully: Bool) {
-        Task { @MainActor [weak self] in self?.stop() }
     }
 }
 

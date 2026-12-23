@@ -59,6 +59,7 @@ let package = Package(
             dependencies: [
                 "LocalASR",
                 .product(name: "DictationCore", package: "DictationCore"),
+                .product(name: "DictationAudio", package: "DictationCore"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

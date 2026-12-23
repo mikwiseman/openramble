@@ -196,6 +196,8 @@ struct VoiceLockTeachingView: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
+        // What a press on the Action button is told while the lesson goes on.
+        .overlay(alignment: .bottom) { NoticeView().padding(.bottom, 12) }
     }
 
     @ViewBuilder private var startControl: some View {
