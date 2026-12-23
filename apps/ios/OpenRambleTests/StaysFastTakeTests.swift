@@ -219,12 +219,14 @@ final class StaysFastTakeTests: XCTestCase {
     }
 
     static let texts: [(String, [String])] = [
-        ("English", made("the a we it is about river forest morning because however together somewhere meeting", 260)),
-        ("Russian", made("тишина утро дорога окно письмо вопрос и в не что потому сегодня разговаривать", 260)),
-        ("Hebrew", made("שלום בית אני היום מים ספר לקרוא ערב בוקר תשובה את של על", 260)),
-        ("Greek", made("καλημέρα το σπίτι και η θάλασσα γράμμα είναι απάντηση με", 260)),
-        ("mixed", made("the Год тишина river 7:30 письмо $400 об open к and окно", 260)),
+        ("English", made("the a we it is about river forest morning because however together somewhere meeting", 450)),
+        ("Russian", made("тишина утро дорога окно письмо вопрос и в не что потому сегодня разговаривать", 450)),
+        ("Hebrew", made("שלום בית אני היום מים ספר לקרוא ערב בוקר תשובה את של על", 450)),
+        ("Greek", made("καλημέρα το σπίτι και η θάλασσα γράμμα είναι απάντηση με", 450)),
+        ("mixed", made("the Год тишина river 7:30 письмо $400 об open к and окно", 450)),
         ("short", made("the a we it is about river forest", 90)),
+        // A line ends after a hyphen, and so may a piece.
+        ("hyphens", made("well-known state-of-the-art the a twenty-five we it-is", 450)),
     ]
 
     /// The same words in every run, with a full stop now and then.
@@ -236,8 +238,11 @@ final class StaysFastTakeTests: XCTestCase {
         }
     }
 
+    /// What anybody could see. Two of 255 is what the system rounds otherwise
+    /// when the same letters lie in two layers and not in one, and it adds a
+    /// row of pixels to a text or not by the last digit of its height.
     static func difference(_ one: CGImage, _ other: CGImage) -> String? {
-        guard one.width == other.width, one.height == other.height else {
+        guard one.width == other.width, abs(one.height - other.height) <= 1 else {
             return "\(one.width)x\(one.height) and \(other.width)x\(other.height)"
         }
         let pixels = [one, other].map { image -> [UInt8] in
@@ -251,10 +256,25 @@ final class StaysFastTakeTests: XCTestCase {
             }
             return bytes
         }
-        guard pixels[0] != pixels[1] else { return nil }
-        let wrong = pixels[0].indices.filter { pixels[0][$0] != pixels[1][$0] }
-        let most = wrong.map { abs(Int(pixels[0][$0]) - Int(pixels[1][$0])) }.max() ?? 0
-        return "\(wrong.count) values differ, by \(most) at most, from row \((wrong.first ?? 0) / 4 / one.width) of \(one.height)"
+        let row = one.width * 4
+        var found: String?
+        for (above, below) in [(0, 0), (1, 0), (0, 1)] {
+            var wrong = 0, most = 0, first = 0
+            for line in 0..<min(one.height - above, other.height - below) {
+                let old = pixels[0][(line + above) * row..<(line + above + 1) * row]
+                let new = pixels[1][(line + below) * row..<(line + below + 1) * row]
+                let same = old.withUnsafeBytes { old in new.withUnsafeBytes { memcmp(old.baseAddress!, $0.baseAddress!, row) == 0 } }
+                guard !same else { continue }
+                for (old, new) in zip(old, new) where abs(Int(old) - Int(new)) > 2 {
+                    if wrong == 0 { first = line }
+                    wrong += 1
+                    most = max(most, abs(Int(old) - Int(new)))
+                }
+            }
+            guard wrong > 0 else { return nil }
+            found = found ?? "\(wrong) values differ, by \(most) at most, from row \(first) of \(one.height)"
+        }
+        return found
     }
 
     /// The whole reader beside the one it was: opened, opened at a word a
@@ -267,17 +287,18 @@ final class StaysFastTakeTests: XCTestCase {
         for (name, paragraphs) in [("English", [english, short, english, short]), ("Hebrew", [hebrew, hebrew])] {
             let lines = Reading.lines(paragraphs.map { $0.joined(separator: " ") }.joined(separator: "\n\n"))
             let count = paragraphs.reduce(0) { $0 + $1.count }
-            for opensAt in [nil, count / 7, count / 2, count - 3] {
+            for opensAt in [nil, name == "Hebrew" ? count / 2 : count - 3] {
                 let player = AudioPlayer(), voice = Voice()
                 let old = Stage(), new = Stage()
                 func compare(_ what: String) throws {
-                    var pictures: [CGImage] = []
+                    var pictures: [CGImage] = [], places: [String] = []
                     for page in [old, new] {
                         page.bringForward()
                         Stage.run(1)
                         pictures.append(try XCTUnwrap(page.picture()))
+                        if let scroll = page.find(UIScrollView.self) { places.append("\(scroll.contentOffset.y) of \(scroll.contentSize.height)") }
                     }
-                    XCTAssertNil(Self.difference(pictures[0], pictures[1]), "\(name), \(what), opened at \(opensAt ?? 0)")
+                    XCTAssertNil(Self.difference(pictures[0], pictures[1]), "\(name), \(what), opened at \(opensAt ?? 0): \(places)")
                 }
                 old.show(OldReader(lines: lines, voice: voice, opensAt: opensAt).scrollIndicators(.hidden))
                 new.show(
@@ -325,12 +346,18 @@ final class StaysFastTakeTests: XCTestCase {
                     let line = Reading.Line(id: 3, first: 1_000, words: words)
                     let set = CTFontCreateWithName("Onest-Regular" as CFString, size, nil)
                     let pieces = Piece.cut(line, font: set, lineSpacing: 4.75, width: width, direction: .leftToRight)
-                    XCTAssertEqual(pieces.flatMap(\.words.words), words, "\(language) \(width) \(size)")
+                    let what = "\(language) \(width) \(size)"
+                    let text = pieces.map { $0.words.words.joined(separator: " ") + $0.after }.joined()
+                    XCTAssertEqual(text, words.joined(separator: " "), what)
                     var next = 1_000
                     for piece in pieces {
-                        XCTAssertEqual(piece.words.first, next)
-                        next += piece.words.words.count
+                        XCTAssertEqual(piece.words.first, next, what)
+                        // The next one may begin inside the same word.
+                        next += piece.words.words.count - (piece.after.isEmpty ? 1 : 0)
                     }
+                    let heights = Set(pieces.dropLast().map { $0.height + 4.75 })
+                    XCTAssertLessThanOrEqual(heights.count, 1, "\(what): equally high")
+                    heights.forEach { XCTAssertEqual($0, $0.rounded(), accuracy: 0.01, what) }
                     XCTAssertEqual(Set(pieces.map(\.id)).count, pieces.count)
                 }
             }

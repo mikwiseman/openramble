@@ -5,12 +5,12 @@ import SwiftUI
 /// One paragraph of a take, however long: a lecture without a pause is one
 /// paragraph of nine thousand words.
 ///
-/// A long one is drawn in pieces of a dozen lines, each made when it comes to
-/// the screen, so opening it makes a few of them and a spoken word draws one.
-/// A piece ends where the screen ends a line, so it looks like one `Text`.
+/// A long one is drawn in pieces of a dozen lines to forty, and a spoken word
+/// draws one of them again and not the hour. A piece ends where the screen
+/// ends a line, so it looks like one `Text`.
 struct Paragraph: View, Equatable {
-    /// With fewer words, about 24 lines on an iPhone, it is one `Text` as it is.
-    static let leastWords = 150
+    /// With fewer words, about two screens, it is one `Text`.
+    static let leastWords = 400
 
     let line: Reading.Line
     /// The width its lines are broken at.
@@ -30,15 +30,13 @@ struct Paragraph: View, Equatable {
         if pieces.count == 1 {
             SpokenLine(line: line, player: player, hasSound: hasSound)
         } else {
+            // Not lazy: the page has to know how high the paragraph is, or a
+            // word a search found is not where the page opens.
             VStack(alignment: .leading, spacing: 0) {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(pieces.dropLast()) { piece in
-                        JoinsTheNext(spacing: lineSpacing) { text(piece, goesOn: true) }
-                    }
+                ForEach(pieces.dropLast()) { piece in
+                    JoinsTheNext(spacing: lineSpacing) { text(piece) }
                 }
-                // Not in the lazy stack, which rounds its height up to a
-                // whole point: what follows would stand lower.
-                pieces.last.map { text($0, goesOn: false) }
+                pieces.last.map(text)
             }
             // VoiceOver reads the paragraph, as it does a short one.
             .accessibilityElement(children: .ignore)
@@ -46,9 +44,9 @@ struct Paragraph: View, Equatable {
         }
     }
 
-    private func text(_ piece: Piece, goesOn: Bool) -> some View {
+    private func text(_ piece: Piece) -> some View {
         let height = piece.height, doubt = piece.doubt
-        return SpokenLine(line: piece.words, goesOn: goesOn, player: player, hasSound: hasSound)
+        return SpokenLine(line: piece.words, after: piece.after, player: player, hasSound: hasSound)
             .onGeometryChange(for: Bool.self) { abs($0.size.height - height) > doubt } action: {
                 if $0 { wholeAt = width }
             }
@@ -65,104 +63,123 @@ struct Paragraph: View, Equatable {
     }
 }
 
-/// A few lines of a long paragraph.
+/// Some lines of a long paragraph.
 struct Piece: Identifiable {
-    /// The words, numbered as in the whole text.
+    var id = 0
+    /// The words, numbered as in the whole text. A long word that a line ends
+    /// in is the last of one piece and the first of the next.
     var words: Reading.Line
+    /// The space before the next piece, if a word ends here.
+    var after = ""
     /// How high its lines are together, and how far a `Text` may be from that
     /// and still have the same lines.
     var height: CGFloat = 0
     var doubt: CGFloat = .infinity
 
-    var id: Int { words.first }
-
-    /// Twelve lines, and always a multiple of four: a line is a whole number
-    /// of points and the air under it 4.75, so every piece begins on a whole
-    /// point, where its first line stands in the whole paragraph.
-    static let lines = 12
+    /// As few of these as come to whole points, so that a piece begins exactly
+    /// where its first line stands in one `Text`. A line of Onest is 1.275 of
+    /// its size high and the air under it 3 or 4.75: forty always do.
+    static let lines = 12...40
     /// SwiftUI moves a word down to keep the last line of a short text
     /// company, and does not at the end of a long one.
     static let lastLines = 4
+    /// Core Text sets a longer text by other rules, each letter a hair
+    /// elsewhere. A piece is never so long.
+    static let mostCharacters = 10_240
 
-    /// Cuts a paragraph where Core Text, and so SwiftUI, breaks its lines.
+    /// Cuts a paragraph where Core Text, and so SwiftUI, breaks its lines. All
+    /// pieces but the last have as many. A paragraph whose letters run both
+    /// ways stays whole.
     static func cut(
         _ line: Reading.Line, font: CTFont, lineSpacing: CGFloat, width: CGFloat, direction: LayoutDirection
     ) -> [Piece] {
-        let words = line.words
-        let rightToLeft = words.first { $0.contains(where: \.isLetter) }?.runsRightToLeft ?? false
-        let oneWay = runsOnly(direction, words)
-        let lineHeight = CTFontGetAscent(font).rounded() + CTFontGetDescent(font).rounded() + CTFontGetLeading(font).rounded()
-        let fourLines = 4 * (lineHeight + lineSpacing)
-        guard fourLines == fourLines.rounded() else { return [Piece(words: line)] }
-        // The first word after each piece, and how many lines the piece has.
-        var parts: [(end: Int, lines: Int)] = []
-        var start = 0
+        let words = line.words, whole = [Piece(words: line)]
+        let lineHeight = CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
+        let lines = Self.lines.first { count in
+            let height = CGFloat(count) * (lineHeight + lineSpacing)
+            return abs(height - height.rounded()) < 0.01
+        }
+        guard let lines, runsOnly(direction, words) else { return whole }
+        // Where each piece ends, and how many lines it has.
+        var parts: [(end: Place, lines: Int)] = []
+        var start = Place(word: 0)
+        let end = Place(word: words.count)
         // Core Text takes four hundred milliseconds for the lines of sixty
-        // thousand characters at once, and seventeen a piece at a time.
-        var length = 600
-        while start < words.count {
+        // thousand characters at once, and twenty a piece at a time.
+        var length = lines * 50
+        while start != end {
             let ends = lineEnds(words, from: start, characters: length, font: font, width: max(width, 100))
-            let place = ends.indices.first { index in
-                guard index + 1 >= lines, (index + 1).isMultiple(of: 4), let end = ends[index], end < words.count else { return false }
-                return oneWay || canPart(words[end - 1], words[end], rightToLeft: rightToLeft)
-            }
-            if let place, let end = ends[place] {
-                parts.append((end, place + 1))
-                length = words[start..<end].reduce(0) { $0 + $1.utf16.count + 1 } * 3 / 2
+            if ends.count >= lines, ends[lines - 1] != end {
+                start = ends[lines - 1]
+                parts.append((start, lines))
+            } else if ends.last == end {
                 start = end
-            } else if ends.last == words.count {
-                parts.append((words.count, ends.count))
-                start = words.count
+                parts.append((end, ends.count))
             } else {
                 length *= 2
+                guard length <= mostCharacters else { return whole }
             }
         }
         if parts.count > 1, let last = parts.last, last.lines < lastLines {
             parts.removeLast()
-            parts[parts.count - 1] = (last.end, parts[parts.count - 1].lines + last.lines)
+            parts[parts.count - 1] = (last.end, lines + last.lines)
         }
-        start = 0
-        return parts.map { part in
+        start = Place(word: 0)
+        return parts.enumerated().map { number, part in
             defer { start = part.end }
+            var held = Array(words[start.word..<part.end.word])
+            if part.end.unit > 0 { held.append(String(words[part.end.word].utf16.prefix(part.end.unit)) ?? "") }
+            if start.unit > 0 { held[0] = String(held[0].utf16.dropFirst(start.unit)) ?? "" }
             return Piece(
-                words: Reading.Line(id: line.first + start, first: line.first + start, words: Array(words[start..<part.end])),
+                id: number,
+                words: Reading.Line(id: line.first + start.word, first: line.first + start.word, words: held),
+                after: part.end.unit > 0 || part.end == end ? "" : " ",
                 height: CGFloat(part.lines) * (lineHeight + lineSpacing) - lineSpacing,
                 doubt: lineHeight / 2
             )
         }
     }
 
-    /// The number of the word after each line, `nil` where a line ends inside
-    /// a word. Without the last line, if the paragraph goes on after these
-    /// characters: it is not full yet.
+    /// Where a line ends: before a word, or so many UTF-16 units into it.
+    private struct Place: Equatable {
+        var word: Int
+        var unit = 0
+    }
+
+    /// The end of every line. Without the last one, if the paragraph goes on
+    /// after these characters: it is not full yet.
     private static func lineEnds(
-        _ words: [String], from first: Int, characters: Int, font: CTFont, width: CGFloat
-    ) -> [Int?] {
+        _ words: [String], from start: Place, characters: Int, font: CTFont, width: CGFloat
+    ) -> [Place] {
         var text = ""
         var length = 0
-        var after: [Int: Int] = [:]
-        var stop = first
+        // Where each word begins in the text.
+        var begins: [Int] = []
+        var stop = start.word
         while stop < words.count, length < characters {
-            let word = stop + 1 < words.count ? words[stop] + " " : words[stop]
+            var word = stop + 1 < words.count ? words[stop] + " " : words[stop]
+            if stop == start.word { word = String(word.utf16.dropFirst(start.unit)) ?? word }
+            begins.append(length)
             text += word
             length += word.utf16.count
             stop += 1
-            after[length] = stop
         }
         let attributes = [NSAttributedString.Key(kCTFontAttributeName as String): font]
         let setter = CTTypesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-        var ends: [Int?] = []
+        var ends: [Place] = []
         var place = 0
+        var word = 0
         while place < length {
             place += max(1, CTTypesetterSuggestLineBreak(setter, place, Double(width)))
-            ends.append(after[place])
+            while word + 1 < begins.count, begins[word + 1] <= place { word += 1 }
+            let unit = place - begins[word] + (word == 0 ? start.unit : 0)
+            ends.append(place == length ? Place(word: stop) : Place(word: start.word + word, unit: unit))
         }
         return stop < words.count ? ends.dropLast() : ends
     }
 
-    /// Whether every letter runs as the page does. Then a paragraph can be cut
-    /// after any line and its pieces are equally high, so that the lazy stack
-    /// knows its whole height and a found word is where it was.
+    /// Whether every letter runs as the page does. Where two directions meet,
+    /// a mark at the edge of a text may stand on its other side.
     private static func runsOnly(_ direction: LayoutDirection, _ words: [String]) -> Bool {
         words.allSatisfy { word in
             word.unicodeScalars.allSatisfy { scalar in
@@ -176,21 +193,12 @@ struct Piece: Identifiable {
             }
         }
     }
-
-    /// Whether a line can end here and a `Text` too. A mark or a figure at the
-    /// edge of a text may stand on its other side where two directions meet.
-    private static func canPart(_ before: String, _ after: String, rightToLeft: Bool) -> Bool {
-        [before.last, after.first].allSatisfy { letter in
-            guard let letter, letter.isLetter else { return false }
-            return String(letter).runsRightToLeft == rightToLeft
-        }
-    }
 }
 
 /// Puts the next piece where the next line of one `Text` would stand. The
 /// height of a `Text` is rounded up to a pixel; with the air under them, the
 /// lines of a piece come to whole points.
-struct JoinsTheNext: Layout {
+private struct JoinsTheNext: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -206,13 +214,13 @@ struct JoinsTheNext: Layout {
 /// A line in ink as far as the voice has come: all of it without playback.
 struct SpokenLine: View {
     let line: Reading.Line
-    var goesOn = false
+    var after = ""
     let player: AudioPlayer
     let hasSound: Bool
 
     var body: some View {
         let inked = player.spoken.map { min(max($0 - line.first, 0), line.words.count) } ?? line.words.count
-        ReaderLine(line: line, goesOn: goesOn, inked: inked, tappable: hasSound && player.timeline != nil).equatable()
+        ReaderLine(line: line, after: after, inked: inked, tappable: hasSound && player.timeline != nil).equatable()
     }
 }
 
@@ -220,8 +228,8 @@ struct SpokenLine: View {
 /// long take costs one line a word, not the whole page.
 struct ReaderLine: View, Equatable {
     let line: Reading.Line
-    /// The same paragraph goes on in the next `Text`.
-    var goesOn = false
+    /// The space at its end, if the paragraph goes on in the next `Text`.
+    var after = ""
     let inked: Int
     let tappable: Bool
 
@@ -251,7 +259,7 @@ struct ReaderLine: View, Equatable {
 
     private func run(_ start: Int, _ end: Int, _ color: Color) -> AttributedString {
         let words = line.words[start..<end].joined(separator: " ")
-        var run = AttributedString(start < end && (goesOn || end < line.words.count) ? words + " " : words)
+        var run = AttributedString(start == end ? "" : words + (end < line.words.count ? " " : after))
         run.foregroundColor = color
         return run
     }
