@@ -136,7 +136,7 @@ final class WaitingWordsTests: XCTestCase {
         L10n.shared.language = .russian
         XCTAssertEqual(
             TakeOutcome.kept(chord: "⌃⌘V").message,
-            "Сохранено в Истории. ⌃⌘V вставит."
+            "Сохранено в Ramble. Вставить: ⌃⌘V."
         )
         XCTAssertEqual(TakeOutcome.pasted(into: "Заметки").message, "Вставлено в Заметки.")
     }
