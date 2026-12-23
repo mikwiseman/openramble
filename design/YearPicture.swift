@@ -85,7 +85,8 @@ struct YearPicture: View {
         guard first.day / 100 != last.day / 100 else {
             return last.noon().formatted(.dateTime.month(.wide).year().locale(locale).startingALine)
         }
-        return (first.noon()..<last.noon()).formatted(Date.IntervalFormatStyle(locale: locale).month(.abbreviated).year())
+        let months = (first.noon()..<last.noon()).formatted(Date.IntervalFormatStyle(locale: locale).month(.abbreviated).year())
+        return YearPage.yearOnce(months, year: last.day / 10_000)
     }
 
     /// "Ramble 2026.png".
