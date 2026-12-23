@@ -310,8 +310,10 @@ final class RecordingPlayer: ObservableObject {
         patience = nil
     }
 
+    /// Counted from the first press. An output that starts and stops at once is
+    /// asked again and again, and that ends too.
     private func waitForAnAnswer() {
-        patience?.cancel()
+        guard patience == nil else { return }
         patience = Task { @MainActor [weak self, speakers] in
             try? await Task.sleep(for: speakers.patience)
             guard !Task.isCancelled, let self, self.isWaking else { return }
