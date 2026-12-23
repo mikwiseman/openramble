@@ -1,7 +1,7 @@
 name: One click on a row
 
 # Not to be merged. How a click that a test makes inside its own program reaches
-# a row of a list, on macOS 15 and 26, with and without a double click on the row.
+# a row of a list on macOS 26, with and without a double click on the row.
 
 on:
   push:
@@ -13,13 +13,9 @@ permissions:
 
 jobs:
   row:
-    name: Row (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel, macos-15-intel, macos-26]
+    name: Row (macos-26-intel)
+    runs-on: macos-26-intel
+    timeout-minutes: 12
     steps:
       - name: Click
         run: |
@@ -32,6 +28,13 @@ jobs:
           final class Front: NSWindow {
               override var isKeyWindow: Bool { true }
               override var isMainWindow: Bool { true }
+          }
+          /// Says that it is the program in front.
+          final class Active: NSApplication {
+              static weak var front: NSWindow?
+              override var isActive: Bool { true }
+              override var keyWindow: NSWindow? { Self.front }
+              override var mainWindow: NSWindow? { Self.front }
           }
           struct Rows: View {
               let gesture: String
@@ -66,7 +69,7 @@ jobs:
           @MainActor var serial = 100
           @main @MainActor enum Main {
               static func main() {
-                  setvbuf(stdout, nil, _IOLBF, 0); let app = NSApplication.shared
+                  setvbuf(stdout, nil, _IOLBF, 0); let app: NSApplication = CommandLine.arguments.contains("active") ? Active.shared : NSApplication.shared; print("class", type(of: app))
                   let a = CommandLine.arguments
                   if a.contains("accessory") { app.setActivationPolicy(.accessory) } else if a.contains("prohibited") { app.setActivationPolicy(.prohibited) }
                   if a.contains("launch") { app.finishLaunching() }
@@ -74,35 +77,45 @@ jobs:
                   print("macOS", ProcessInfo.processInfo.operatingSystemVersionString)
                   for gesture in ["none", "two", "both"] {
                       for front in [false, true] {
-                          for way in ["queue", "cell", "table.mouseDown", "window.sendEvent"] {
+                          for way in ["queue, first responder", "window.sendEvent, first responder", "cell, first responder", "queue, up later, first responder"] {
                               var got: [String] = []
                               let host = NSHostingController(rootView: Rows(gesture: gesture) { got.append("\($0.sorted())") })
                               let w: NSWindow = front ? Front(contentViewController: host) : NSWindow(contentViewController: host)
                               w.styleMask = CommandLine.arguments.contains("full") ? [.titled, .closable, .resizable, .fullSizeContentView] : [.titled, .resizable]; w.isReleasedWhenClosed = false
-                              w.setContentSize(NSSize(width: 300, height: 400)); w.setFrameOrigin(NSPoint(x: -10000, y: -10000)); w.orderBack(nil)
+                              w.setContentSize(NSSize(width: 300, height: 400)); w.setFrameOrigin(NSPoint(x: -10000, y: -10000)); w.orderBack(nil); Active.front = w
                               drain(0.4)
                               guard let t = table(in: w.contentView!) else { print("no table"); continue }
+                              if way.contains("first") { _ = w.makeFirstResponder(t) }
+                              if way == "queue, first responder" {
+                                  func walk(_ v: NSView, _ depth: Int) {
+                                      let g = v.gestureRecognizers
+                                      if !g.isEmpty { print("   REC \(gesture) \(front) depth \(depth) \(String(describing: type(of: v)).prefix(30)): " + g.map { "\(String(describing: type(of: $0))) delays \($0.delaysPrimaryMouseButtonEvents)" }.joined(separator: ", ")) }
+                                      for s in v.subviews { walk(s, depth + 1) }
+                                  }
+                                  walk(t.rowView(atRow: 2, makeIfNecessary: true)!, 0)
+                                  print("   REC table \(gesture): " + t.gestureRecognizers.map { "\(String(describing: type(of: $0))) \($0.delaysPrimaryMouseButtonEvents)" }.joined(separator: ", "))
+                              }
                               var line: [String] = []
                               do { let r = t.rect(ofRow: 2); let p = t.convert(NSPoint(x: r.midX, y: r.midY), to: nil); var v = w.contentView!.superview!.hitTest(p); var names: [String] = []; while let x = v { names.append(String(describing: type(of: x)).prefix(38) + (x.acceptsFirstMouse(for: nil) ? "+" : "-")); if x === t { break }; v = x.superview }; print("   hit:", names.joined(separator: " < "), "visible", w.isVisible, "style", a.contains("full")) }
                               for row in [2, 3, 1] {
                                   let r = t.rect(ofRow: row + (t.numberOfRows > 5 ? 1 : 0)); let p = t.convert(NSPoint(x: r.midX, y: r.midY), to: nil)
                                   got = []
                                   switch way {
-                                  case "queue":
+                                  case "queue, first responder":
                                       app.postEvent(event(.leftMouseDown, p, w, 0), atStart: false); app.postEvent(event(.leftMouseUp, p, w, 0), atStart: false); drain(0.3)
                                   case "numbered":
                                       serial += 1; app.postEvent(event(.leftMouseDown, p, w, serial), atStart: false); app.postEvent(event(.leftMouseUp, p, w, serial), atStart: false); drain(0.3)
                                   case "moved":
                                       serial += 1; app.postEvent(event(.mouseMoved, p, w, serial), atStart: false); drain(0.1); serial += 1
                                       app.postEvent(event(.leftMouseDown, p, w, serial), atStart: false); drain(0.05); app.postEvent(event(.leftMouseUp, p, w, serial), atStart: false); drain(0.3)
-                                  case "cell", "cell up later":
+                                  case "cell, first responder", "cell up later":
                                       serial += 1; let hit = w.contentView!.superview!.hitTest(p)!
-                                      if way == "cell" { app.postEvent(event(.leftMouseUp, p, w, serial), atStart: false) } else { let n = serial; Timer.scheduledTimer(withTimeInterval: 0.08, repeats: false) { _ in MainActor.assumeIsolated { app.postEvent(event(.leftMouseUp, p, w, n), atStart: false) } } }
+                                      if way == "cell, first responder" { app.postEvent(event(.leftMouseUp, p, w, serial), atStart: false) } else { let n = serial; Timer.scheduledTimer(withTimeInterval: 0.08, repeats: false) { _ in MainActor.assumeIsolated { app.postEvent(event(.leftMouseUp, p, w, n), atStart: false) } } }
                                       hit.mouseDown(with: event(.leftMouseDown, p, w, serial)); drain(0.3)
                                   case "no source":
                                       let hit = w.contentView!.superview!.hitTest(p)!
                                       print("   recognizers", sequence(first: hit, next: { $0.superview }).map { "\(String(describing: type(of: $0)).prefix(26)): \($0.gestureRecognizers.map { String(describing: type(of: $0)) })" }.filter { !$0.hasSuffix("[]") })
-                                  case "queue, up later":
+                                  case "queue, up later, first responder":
                                       app.postEvent(event(.leftMouseDown, p, w, 0), atStart: false)
                                       Timer.scheduledTimer(withTimeInterval: 0.08, repeats: false) { _ in MainActor.assumeIsolated { app.postEvent(event(.leftMouseUp, p, w, 0), atStart: false) } }
                                       drain(0.4)
@@ -124,4 +137,6 @@ jobs:
 
           S
           sw_vers; swiftc -parse-as-library -O -o row row.swift || exit 1
-          ./row none & p=$!; sleep 170; kill $p 2>/dev/null; true
+          (./row none & p=$!; sleep 100; kill $p) > none.txt 2>&1 &
+          (./row active & p=$!; sleep 100; kill $p) > active.txt 2>&1 &
+          wait; cat none.txt active.txt
