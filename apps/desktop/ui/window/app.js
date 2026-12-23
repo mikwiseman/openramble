@@ -350,10 +350,15 @@ listen("window-shown", () => {
   tell("shown");
 });
 
+/** So long the first picture waits for the sound system, in ms. It can take seconds, and a broken one may never answer. */
+const SOUND_WAIT = 400;
+
 /** Asks for all that the first picture needs. Until then there is no word on the page. */
 export async function begin() {
   const or = (value) => () => value;
-  const [page, hotkey, startsAtLogin, notices, model, voiceLock, microphones, preferences, history, recordings, microphone, platform, folder, version, numbers] = await Promise.all([
+  // What comes later than that is painted when it comes.
+  const sound = Promise.all([refresh.voiceLock(), refresh.microphones(), refresh.microphone()]);
+  const [page, hotkey, startsAtLogin, notices, model, preferences, history, recordings, platform, folder, version, numbers] = await Promise.all([
     invoke("l10n"),
     invoke("dictation_hotkey"),
     invoke("start_at_login").catch((problem) => {
@@ -362,20 +367,18 @@ export async function begin() {
     }),
     invoke("session_notices"),
     invoke("model_report"),
-    invoke("voice_lock_status"),
-    invoke("microphones").catch(or(app.microphones)),
     invoke("preferences").catch(or(app.preferences)),
     invoke("dictation_history").catch(or([])),
     invoke("list_meetings").catch(or([])),
-    invoke("microphone").catch(or("ready")),
     invoke("platform_surface").catch(or(app.platform)),
     invoke("meetings_folder").catch(or("")),
     invoke("app_version").catch(or("")),
     invoke("numbers").catch(or(null)),
+    Promise.race([sound, new Promise((ok) => setTimeout(ok, SOUND_WAIT))]),
   ]);
   Object.assign(app, {
-    say: words(page), hotkey, startsAtLogin, notices: notices ?? [], model, voiceLock, microphones, preferences,
-    history: keepSame([], history), recordings: keepSame([], recordings), microphone, platform, folder, version, numbers,
+    say: words(page), hotkey, startsAtLogin, notices: notices ?? [], model, preferences,
+    history: keepSame([], history), recordings: keepSame([], recordings), platform, folder, version, numbers,
   });
   changed = new Set();
   refresh.terms();

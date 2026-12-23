@@ -91,8 +91,9 @@
 .live.is-warned .live-field { height: clamp(160px, 100% - 21rem, 480px); }
 /* The light round the sun reaches over the field when it is loud: it fades out and has no edge. */
 .live-reeds { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); }
-/* It lies over the sun that the reeds draw, and has no face of its own. The numbers are those of reeds.js. */
-.live-sun { appearance: none; border: 0; margin: 0; padding: 0; position: absolute; left: 50%; top: 40%; width: calc(min(80cqw, 100cqh) * .29); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: transparent; cursor: pointer; transition: background-color var(--quick); }
+/* It lies over the sun that the reeds draw, and has no face of its own. The numbers are those of reeds.js.
+   The first width is for the WebKit of 2022, which does not know the units of the second. */
+.live-sun { appearance: none; border: 0; margin: 0; padding: 0; position: absolute; left: 50%; top: 40%; width: 120px; width: calc(min(80cqw, 100cqh) * .29); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: transparent; cursor: pointer; transition: background-color var(--quick); }
 .live-sun:active { background: rgba(0, 0, 0, .12); }
 .live-left { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
 .live-left p { margin: 0; }

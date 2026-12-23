@@ -550,6 +550,21 @@ test("the newest words are in sight until the person scrolls up", { skip }, asyn
   await page.waitForSelector(at("latest"), { state: "hidden" });
 });
 
+test("the newest words stay in sight while the window or its text changes size", { skip }, async () => {
+  const page = await record("silent=1", { width: 1080, height: 760 });
+  await emit(page, "live-words", { words: Array.from({ length: 80 }, (_, one) => `Sentence ${one} of a long talk.`).join(" ") });
+  await page.waitForFunction(() => document.querySelector(".live-words").scrollTop > 0);
+  const isAtEnd = () => page.waitForFunction(() => {
+    const { scrollHeight, scrollTop, clientHeight } = document.querySelector(".live-words");
+    return scrollHeight - scrollTop - clientHeight < 2 && document.querySelector('[data-does="latest"]').hidden;
+  }, null, { timeout: 2000 });
+  // An edge that is drawn: another size in every picture.
+  for (let step = 1; step <= 12; step += 1) await page.setViewportSize({ width: 1080 - step * 30, height: 760 - step * 16 });
+  await isAtEnd();
+  await page.evaluate(() => (document.documentElement.style.fontSize = "150%"));
+  await isAtEnd();
+});
+
 test("covered words are covered here too", { skip }, async () => {
   const page = await record("silent=1");
   await page.evaluate(() => import("/window/app.js").then(({ setPreference }) => setPreference("set_cover_history", { enabled: true })));

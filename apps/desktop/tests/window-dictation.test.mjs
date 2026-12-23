@@ -218,7 +218,7 @@ test("a press on the line plays from there, in Hebrew from the right", { skip },
     assert.ok((await ink()) < whole * 0.7, "what was not heard yet is pale");
     // Drawn along the line, a hand is silent until it lets go.
     const count = await asked(page, "play_dictation");
-    await page.mouse.move(x + width * 0.3, y + 40);
+    await page.mouse.move(x + width * 0.4, y + 40); // clear of the marked moment, from either side
     await page.mouse.down();
     await page.mouse.move(x + width * 0.5, y + 40, { steps: 4 });
     assert.equal(await asked(page, "play_dictation"), count);

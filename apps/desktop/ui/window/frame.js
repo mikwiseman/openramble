@@ -130,7 +130,6 @@ export function theWindow(pages) {
       list.clearSearch();
       return list.rename(id);
     },
-    focusRecord: () => record.focus(),
   };
 
   const list = side(frame);

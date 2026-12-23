@@ -107,20 +107,26 @@ export function livePage(frame) {
     write(fresh, now.fresh);
     if (isFollowing) toLatest();
   }
+  const sizes = () => `${words.host.offsetHeight} ${scroller.clientHeight}`;
+  let followed = ""; // the sizes when the newest words were put in sight last
   function toLatest() {
     scroller.scrollTop = scroller.scrollHeight;
+    followed = sizes();
   }
   scroller.addEventListener("scroll", () => {
-    isFollowing = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= AT_THE_END;
+    const isAtEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= AT_THE_END;
+    // Words that have less room are not words that somebody scrolled up.
+    isFollowing = isAtEnd || (isFollowing && sizes() !== followed);
     const isAway = !isFollowing && recorder.isRunning;
     if (latest.hidden !== isAway) return;
     // A button that goes while it has the keyboard gives it to the words.
     if (!isAway && latest === document.activeElement) scroller.focus({ preventScroll: true });
     latest.hidden = !isAway;
   }, { passive: true });
-  // A warning or a lower window takes some of the height, and the newest words stay in sight.
+  // A warning or a lower window takes some of the height, larger text needs more, and the newest words stay in sight.
   const resized = new ResizeObserver(() => isFollowing && toLatest());
   resized.observe(scroller);
+  resized.observe(words.host);
 
   // ---------- what the last one left to say ----------
   let isShown = false; // covered words that were asked for
@@ -148,13 +154,15 @@ export function livePage(frame) {
     isAsking = true;
     const level = await recorder.level();
     isAsking = false;
-    if (!isClosed && recorder.phase === "live") reeds.level(level);
+    if (!isClosed && recorder.phase === "live") reeds?.level(level);
   }
+  /** The colours of a canvas are known once it stands on the page. Before that the reeds would be painted in none. */
+  let isThere = false;
   function drawField() {
     const { phase, isRunning } = recorder;
     show(field, isRunning);
     show(sun, phase === "live");
-    const next = reedsFor(phase);
+    const next = isThere && reedsFor(phase);
     if (next) {
       reeds ??= grow(canvas, { size: "stage", seed: 7 });
       reeds.phase(next);
@@ -177,6 +185,12 @@ export function livePage(frame) {
   }
 
   draw();
+  // The page is put on the sheet as soon as it is made.
+  queueMicrotask(() => {
+    if (isClosed) return;
+    isThere = true;
+    drawField();
+  });
   return {
     node,
     land: () => (recorder.isRunning ? scroller : (node.querySelector(".live-left-acts .pill") ?? scroller)).focus({ preventScroll: true }),

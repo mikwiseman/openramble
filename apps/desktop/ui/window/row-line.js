@@ -14,6 +14,8 @@ const HEIGHT = 17;
 const GAP = 3;
 /** The most reeds a row has room for, and the share of the reeds of the large line. */
 const MOST = 34;
+/** And beside the moment that a search found. */
+const MOST_BESIDE = 22;
 const SHARE = 0.36;
 /** Room for the last reeds, which bend beyond their feet. */
 const LEANS = 10;
@@ -26,8 +28,8 @@ onColours(() => {
   for (const line of painted) line.paint();
 });
 
-/** The line of `row`, and `line.close()` for when its row leaves the screen. */
-export function rowLine(row) {
+/** The line of `row`, and `line.close()` for when its row leaves the screen. `isBeside`: a moment stands before it. */
+export function rowLine(row, { isBeside = false } = {}) {
   const canvas = make("canvas", { className: "row-line", "aria-hidden": "true" });
   let planted = null;
   let isClosed = false;
@@ -50,7 +52,7 @@ export function rowLine(row) {
       if (isClosed) return;
       const { seconds, wind } = await voiceOf(row);
       if (isClosed || !wind.length) return;
-      const reeds = Math.max(6, Math.min(MOST, Math.round(reedsIn(seconds || lengthOf(row)) * SHARE)));
+      const reeds = Math.max(6, Math.min(isBeside ? MOST_BESIDE : MOST, Math.round(reedsIn(seconds || lengthOf(row)) * SHARE)));
       planted = plantLine({ wind, room: reeds * GAP, height: HEIGHT });
       canvas.style.width = `${planted.width + LEANS}px`;
       painted.add(line);

@@ -21,7 +21,7 @@ export function guidePage(frame) {
     return paragraph;
   };
   const item = (title, ...about) => make("div", { className: "guide-item" }, make("h3", {}, title), ...about);
-  const about = (id, inside) => item(say.label(id), words(`${id}Text`, inside));
+  const about = (title, text, inside) => item(say.label(title), words(text, inside));
   const chapter = (id, ...items) => make("section", { className: "guide-part", "aria-labelledby": id }, make("h2", { id }, say.label(id)), ...items);
   const spoken = (name) => ({ english: say.say(`commands.${name}.en`), russian: say.say(`commands.${name}.ru`) });
 
@@ -49,7 +49,7 @@ export function guidePage(frame) {
       }),
       make("dl", { "aria-live": "polite" }, EXAMPLES[say.language === "ru" ? "ru" : "en"].flatMap(([name, pair]) =>
         // English or Russian speech, whatever the window reads in.
-        [make("dt", {}, say.label(name)), own(say.say(`${shows}.${pair}`), "dd")])),
+        [make("dt", {}, say.label(name)), own(say.say(shows === "said" ? `said.${pair}` : `typed.${pair}`), "dd")])),
     ]);
   drawExamples();
 
@@ -61,7 +61,7 @@ export function guidePage(frame) {
     chapter("guide.dictation",
       item([say.label("guide.hold"), " ", keyCap()], words("guide.holdText"), words("dictating.handsFree", { key: keyCap() })),
       item(say.label("welcome.waiting"), words("guide.waitingHere", { key: keyCap(), later: say.label("take.later") })),
-      about("guide.clipboard"),
+      about("guide.clipboard", "guide.clipboardText"),
       item(say.label("guide.signs"), make("ul", { className: "signs" },
         sign(face.listening, "take.listening", "sign.listeningText"),
         sign(face.writing, "take.writing", "sign.writingText"),
@@ -69,23 +69,23 @@ export function guidePage(frame) {
         sign(face.need, "sign.needsYou", "sign.needsYouText")))),
     chapter("cleanVerbatim",
       item(say.label("guide.rules"), words("guide.rulesText"), words("guide.rulesLanguages"), examples.host),
-      about("guide.scratch", spoken("scratch")),
-      about("guide.newLine", spoken("newLine"))),
+      about("guide.scratch", "guide.scratchText", spoken("scratch")),
+      about("guide.newLine", "guide.newLineText", spoken("newLine"))),
     chapter("terms.title",
-      about("guide.developer"),
+      about("guide.developer", "guide.developerText"),
       item(say.label("guide.teach"), words("guide.dictionaryHere", { terms: say.label("terms.title") })),
-      about("guide.dictionary", { file })),
-    chapter("guide.noisyRooms", about("guide.noisyVoiceLock"), about("guide.noisyEveryMic")),
+      about("guide.dictionary", "guide.dictionaryText", { file })),
+    chapter("guide.noisyRooms", about("guide.noisyVoiceLock", "guide.noisyVoiceLockText"), about("guide.noisyEveryMic", "guide.noisyEveryMicText")),
     chapter("window.everything",
       item(say.label("window.dictations"), words("guide.saidHere")),
       item(say.label("meetings.title"), words("meetings.note")),
       // Only where the desktop has a place for it.
-      app.platform.tray && about("guide.tray", { switch: say.label(isLinux ? "startup.linux" : "startup.windows") })),
+      app.platform.tray && about("guide.tray", "guide.trayText", { switch: say.label(isLinux ? "startup.linux" : "startup.windows") })),
     chapter("guide.privacy",
-      about("guide.languages"),
-      about("guide.offline"),
-      isLinux && about("guide.clipboardHistory"),
-      about("guide.network")));
+      about("guide.languages", "guide.languagesText"),
+      about("guide.offline", "guide.offlineText"),
+      isLinux && about("guide.clipboardHistory", "guide.clipboardHistoryText"),
+      about("guide.network", "guide.networkText")));
 
   return { node, paint() {}, land: () => back.focus({ preventScroll: true }) };
 }

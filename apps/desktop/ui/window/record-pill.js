@@ -119,6 +119,6 @@ export function recordPill(frame) {
     if (changed.has("hidden")) clearInterval(tick);
     if (changed.has("shown")) paint();
   });
-  return { node, paint: () => (paint(), paintNotes()), focus: () => press.focus() };
+  return { node, paint: () => (paint(), paintNotes()) };
 }
 

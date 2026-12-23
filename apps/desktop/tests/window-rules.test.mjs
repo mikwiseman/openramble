@@ -4,6 +4,7 @@
 //   node --test apps/desktop/tests/window-rules.test.mjs
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as index from "../ui/window/list-index.mjs";
 import * as place from "../ui/window/place.mjs";
@@ -65,13 +66,16 @@ const world = {
   recordings: [recording("r", noon - 30), recording("s", noon - 90_000)],
 };
 
+/** The rows from the first to the last. */
+const orderOf = (all) => all.flatMap(({ items }) => items.map(({ row }) => row.id));
+
 test("dictations and recordings stand in one list, by days, the newest first", () => {
   const all = index.parts(world);
   assert.deepEqual(all.map(({ items }) => items.map(({ row }) => row.id)), [["a", "r", "b"], ["c", "s"]]);
-  assert.deepEqual(index.orderOf(index.parts({ ...world, scope: "recordings" })), ["r", "s"]);
-  assert.deepEqual(index.orderOf(index.parts({ ...world, scope: "dictations" })), ["a", "b", "c"]);
+  assert.deepEqual(orderOf(index.parts({ ...world, scope: "recordings" })), ["r", "s"]);
+  assert.deepEqual(orderOf(index.parts({ ...world, scope: "dictations" })), ["a", "b", "c"]);
   // A dictation that was tried again stands where its time puts it.
-  assert.deepEqual(index.orderOf(index.parts({ history: [...world.history].reverse(), recordings: [] })), ["a", "b", "c"]);
+  assert.deepEqual(orderOf(index.parts({ history: [...world.history].reverse(), recordings: [] })), ["a", "b", "c"]);
 });
 
 test("a search keeps the days and puts what is similar after them, the closest first", () => {
@@ -109,4 +113,21 @@ test("a setting is found by its name and by the one it had before", () => {
   const groups = GROUPS.map(({ id }) => id);
   assert.ok(SETTINGS.every(({ group }) => groups.includes(group)));
   assert.equal(new Set(SETTINGS.map(({ id }) => id)).size, SETTINGS.length);
+});
+
+test("the page asks at once for every module its start needs, and for no other", () => {
+  const read = (name) => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
+  const reached = new Set();
+  const follow = (name) => {
+    for (const [, from] of read(name).matchAll(/^(?:import|export)\b[^;]*?\bfrom "(\.[^"]+)"/gm)) {
+      const next = new URL(from, `ui:/${name}`).pathname.slice(1);
+      if (reached.has(next)) continue;
+      reached.add(next);
+      follow(next);
+    }
+  };
+  follow("window/main.js");
+  assert.ok(reached.size > 40, `only ${reached.size} modules found: the scan no longer reads the imports`);
+  const asked = [...read("index.html").matchAll(/<link rel="modulepreload" href="([^"]+)" \/>/g)].map(([, name]) => name);
+  assert.deepEqual(asked, [...reached].sort());
 });

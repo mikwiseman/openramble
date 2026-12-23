@@ -4,7 +4,7 @@
 
 import { app, attempt, changeTerms, tell } from "./app.js";
 import { announce, morePill, note, openMenu, pageTitle, pill, scrollPage, well } from "./controls.js";
-import { attribute, direct, make, own, part, show, sign, write } from "./dom.js";
+import { direct, make, own, part, show, sign, write } from "./dom.js";
 import { advice, canAdd, entryOf, glimpse, hint, matching, missing, rowsOf, SEARCHED_ABOVE, writtenNow } from "./dictionary-rules.mjs";
 import { longList } from "./long-list.js";
 

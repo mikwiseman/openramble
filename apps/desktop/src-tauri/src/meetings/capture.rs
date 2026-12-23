@@ -385,7 +385,10 @@ impl Sources {
         // System audio best-effort: its failure NEVER blocks the microphone.
         let of_system = timeline.behind(Door::Open);
         let system = capture_system
-            .then(|| open_system_audio(&microphone::system(), &of_system))
+            .then(|| {
+                let host = microphone::system().ok_or("there is no sound system")?;
+                open_system_audio(&host, &of_system)
+            })
             .and_then(|opened| {
                 let failed = |reason: &String| {
                     eprintln!("Meeting system audio unavailable (recording mic only): {reason}");

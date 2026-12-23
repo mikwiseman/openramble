@@ -3,6 +3,7 @@
 //   NODE_PATH=$(npm root -g) node --test apps/desktop/tests/window-settings.test.mjs
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { asked, does, emit, isOn, theBrowser } from "./browser.mjs";
 
@@ -344,14 +345,12 @@ test("How Ramble works says all that the guide said, and goes back to where it w
   await page.click(does("howItWorks"));
   await isOn(page, "guide");
   const words = await page.textContent(".guide");
-  const wanted = await page.evaluate(async () => {
-    const { strings } = await window.__TAURI__.core.invoke("l10n");
-    // These three name places that the window no longer has, and have others in their stead.
-    const others = { "guide.teachText": "guide.dictionaryHere", "guide.historyText": "guide.saidHere", "guide.waitingText": "guide.waitingHere" };
-    const elsewhere = ["guide", "guide.lead", "guide.replay", "guide.topics", "guide.compare", "guide.desktop", "guide.history", "guide.dictionaryHere", "guide.saidHere", "guide.waitingHere"];
-    const all = Object.keys(strings).filter((id) => /^(guide|sign|typed)\b/.test(id) && !elsewhere.includes(id) && !/typed\.correction\.ru/.test(id));
-    return all.map((id) => [id, strings[others[id] ?? id].split(/\{\w+\}/)]);
-  });
+  const code = readFileSync(new URL("../ui/window/guide.js", import.meta.url), "utf8");
+  const { strings } = await page.evaluate(() => window.__TAURI__.core.invoke("l10n"));
+  // Its name for the two tabs is only heard, and one example is for Russian.
+  const isThere = (id) => (code.includes(`"${id}"`) && id !== "guide.compare") || (id.startsWith("typed.") && id !== "typed.correction.ru");
+  const wanted = Object.keys(strings).filter((id) => /^(guide|sign|typed)\./.test(id) && isThere(id)).map((id) => [id, strings[id].split(/\{\w+\}/)]);
+  assert.ok(wanted.length > 35, `${wanted.length} sentences`);
   for (const [id, pieces] of wanted) for (const piece of pieces) assert.ok(words.includes(piece.trim()), `${id}: ${piece}`);
   assert.match(words, /“scratch that”.*«отмени последнее»/s);
   await page.click(does("example-said"));

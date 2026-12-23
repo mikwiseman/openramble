@@ -37,7 +37,7 @@ export function theBrowser() {
       server.stdout.once("data", ready);
       server.once("exit", () => failed(new Error("preview.mjs did not start")));
     });
-    home = `http://localhost:${port}/index.html`;
+    home = `http://localhost:${port}`;
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   });
   after(async () => {
@@ -46,20 +46,28 @@ export function theBrowser() {
     assert.deepEqual(troubles, []);
   });
 
+  async function go(name, query, isThere, { width = 1080, height = 760, before, ...more }) {
+    const context = await browser.newContext({ viewport: { width, height }, ...more });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => troubles.push(`${query}: ${error.message}`));
+    page.on("console", (line) => {
+      if (["error", "warning"].includes(line.type())) troubles.push(`${query}: ${line.text()}`);
+    });
+    if (before) await page.addInitScript(before);
+    await page.goto(`${home}/${name}?${/(^|&)platform=/.test(query) ? "" : "platform=linux&"}${query}`);
+    await page.waitForSelector(isThere);
+    return page;
+  }
+
   return {
     skip,
-    /** Opens the window as `query` says: see the list in preview.mjs. It is closed when its test ends. */
-    async open(query, { width = 1080, height = 760, ...more } = {}) {
-      const context = await browser.newContext({ viewport: { width, height }, ...more });
-      const page = await context.newPage();
-      page.on("pageerror", (error) => troubles.push(`${query}: ${error.message}`));
-      page.on("console", (line) => {
-        if (["error", "warning"].includes(line.type())) troubles.push(`${query}: ${line.text()}`);
-      });
-      await page.goto(`${home}?${/(^|&)platform=/.test(query) ? "" : "platform=linux&"}${query}`);
-      await page.waitForSelector(".window");
-      return page;
-    },
+    /**
+     * Opens the window as `query` says: see the list in preview.mjs. `before` runs in the page before its own
+     * scripts, and the rest is how large it is and what the system prefers. All are closed at the end of the file.
+     */
+    open: (query, how = {}) => go("index.html", query, ".window", how),
+    /** The same for the block beside the text, which has a page of its own. */
+    openBlock: (query, how = {}) => go("take.html", query, "#stage > :not([hidden])", { width: 520, height: 480, ...how }),
   };
 }
 

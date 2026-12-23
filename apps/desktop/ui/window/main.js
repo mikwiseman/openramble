@@ -23,7 +23,6 @@ function paintSurface() {
   const root = document.documentElement.classList;
   root.toggle("is-linux", os === "linux");
   root.toggle("is-win11", os === "windows" && win11);
-  root.toggle("is-win10", os === "windows" && !win11);
   const isForced = new URLSearchParams(location.search).get("solid") === "1";
   root.toggle("solid", isForced || os !== "windows" || !win11 || !transparencyEnabled || app.preferences.solidSurfaces || !app.isFocused);
 }

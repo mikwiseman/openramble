@@ -66,9 +66,6 @@ export function parts({ history, recordings, scope = "all", found = null }) {
   return similar.length ? [...days, { kind: "similar", day: null, items: similar }] : days;
 }
 
-/** From the first row to the last. */
-export const orderOf = (all) => all.flatMap(({ items }) => items.map(({ row }) => row.id));
-
 /** The start of what was said, in one line: an hour of words is not laid out to show five of them. */
 export const lineOf = (text) => text.slice(0, 200).split(/\s*\n\s*/).join(" ").trim();
 

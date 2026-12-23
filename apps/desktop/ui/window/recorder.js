@@ -9,8 +9,6 @@ import { app, complain, invoke, listen, on, refresh, tell } from "./app.js";
 export const LONGEST = 600;
 /** Held for so long, the button is a key: it records until it is let go. */
 const HELD = 400; // milliseconds
-/** A moment is worth marking once a recording is long enough to lose it in. */
-export const WORTH_A_FLAG = 60;
 
 let elapsed = 0; // milliseconds before the last start
 let started = 0;

@@ -178,7 +178,8 @@ export function homePage(frame) {
     parts.lines.draw([JSON.stringify(under)], () =>
       under.map(({ id, values, isProblem }) =>
         make("p", { className: isProblem ? "is-problem" : "", role: isProblem ? "status" : undefined }, isProblem && make("i", { className: "sg need", "aria-hidden": "true" }), make("span", {}, say.say(id, values)))));
-    if (isSeen) grown(app.phase);
+    // The colours of a canvas are known once it stands on the page.
+    if (isSeen && node.isConnected) grown(app.phase);
   }
 
   // ---------- what needs the person ----------
@@ -205,7 +206,11 @@ export function homePage(frame) {
   paintTake();
   foot.paint();
   // The page is put on the sheet as soon as it is made.
-  queueMicrotask(() => isSeen && foot.begin());
+  queueMicrotask(() => {
+    if (!isSeen || !node.isConnected) return;
+    grown(app.phase);
+    foot.begin();
+  });
 
   return {
     node,

@@ -161,6 +161,8 @@ export function side(frame) {
     const day = new Date().toDateString(); // at midnight Today becomes Yesterday
     const made = [app.say, app.history, app.recordings, app.terms, search_.scope, search_.found, search_.query, day, recorder.isRunning, recorder.left, app.platform];
     if (made.length === from.length && made.every((one, at) => one === from[at])) return paintRows();
+    // Something new at the top does not move what somebody reads further down.
+    const before = { items, at: list.scrollTop, isIt: from.length && [4, 6].every((at) => from[at] === made[at]) };
     from = made;
     const isSearching = Boolean(search_.query.trim());
     const all = parts({ history: app.history, recordings: app.recordings, scope: search_.scope, found: isSearching ? search_.found : null });
@@ -183,11 +185,13 @@ export function side(frame) {
       top += HEIGHTS[item.kind];
       if (item.kind === "row" && !whereIs.has(item.id)) whereIs.set(item.id, at);
     });
-    const before = order;
+    const were = order;
     order = [...whereIs.keys()];
     // Who looks at several of them wants to know which of them are still in sight.
-    if (before.length !== order.length || before.some((id, index) => id !== order[index])) tell("order");
+    if (were.length !== order.length || were.some((id, index) => id !== order[index])) tell("order");
     rows.style.height = `${top + END}px`;
+    const stays = before.isIt && before.at > 0 && before.items.find((item) => item.kind === "row" && item.top >= before.at && whereIs.has(item.id));
+    if (stays) list.scrollTop = before.at + items[whereIs.get(stays.id)].top - stays.top;
     paintRows();
   }
 
@@ -248,7 +252,7 @@ export function side(frame) {
     if (item.kind === "heading") return { node: make("div", { className: "heading", role: "presentation" }, item.title), close };
     if (item.kind === "nothing") return { node: make("p", { className: "nothing" }, item.title), close };
     if (item.kind === "find") {
-      const node = make("button", { type: "button", className: "find", tabIndex: -1 }, make("span", {}, item.isOwn ? own(item.title) : item.title), make("small", {}, item.place));
+      const node = make("button", { type: "button", className: "find", tabIndex: -1 }, make("span", { title: item.title }, item.isOwn ? own(item.title) : item.title), make("small", {}, item.place));
       node.addEventListener("click", item.go);
       return { node, close };
     }
@@ -267,7 +271,8 @@ export function side(frame) {
     const isIt = isRecording(row);
     const text = isIt ? row.title || row.preview : row.text;
     const head = make("div", { className: "row-head" });
-    const trouble = isIt ? { live: "meetings.transcribing", waitingForModel: "meetings.waitingForModel", failed: "meetings.failed", partial: "meetings.partial" }[row.transcriptionState] : null;
+    const state = isIt && { live: "meetings.transcribing", waitingForModel: "meetings.waitingForModel", failed: "meetings.failed", partial: "meetings.partial" }[row.transcriptionState];
+    const news = state && app.say.label(state);
     if (naming === key) head.append(nameField(row));
     else if (row.voiceLockSuppressed) head.append(quiet(app.say.label("history.anotherVoice")));
     else if (!isIt && isWordless(row)) head.append(quiet(app.say.label("history.wordless")));
@@ -278,13 +283,14 @@ export function side(frame) {
     const cover = head.querySelector(".cover");
     if (cover) cover.style.width = `${coveredShare(text)}%`;
 
-    const line = rowLine(row);
+    const foundAt = isIt && hit?.startMs != null ? clock(hit.startMs / 1000) : null;
+    const line = rowLine(row, { isBeside: foundAt !== null });
     const length = lengthOf(row);
-    const foot = make("div", { className: "row-foot" },
+    const foot = make("div", { className: `row-foot${news ? " is-told" : ""}` },
       make("span", { className: "row-time" }, isSimilar ? app.say.day(new Date(begun(row) * 1000)) : app.say.time(begun(row))), line.node,
-      make("span", { className: "row-place" }, trouble ? app.say.label(trouble) : length ? clock(Math.round(length)) : ""));
+      make("span", { className: "row-place", ...(news && { title: news }) }, news || (length ? clock(Math.round(length)) : "")));
     const node = make("div", { className: "row", role: "option", id: `row-${key}`, dataset: { id: row.id }, title: app.say.when(begun(row)) }, head, foot);
-    if (hit?.startMs != null && isIt) foot.firstChild.after(make("span", { className: "row-at" }, clock(hit.startMs / 1000)));
+    if (foundAt) foot.firstChild.after(make("span", { className: "row-at" }, foundAt));
     return { node, close: line.close };
   }
   const quiet = (text) => make("span", { className: "is-quiet" }, text);
@@ -312,10 +318,11 @@ export function side(frame) {
       paintRows();
     };
     input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === "Escape") {
+      if (!event.isComposing && ["Enter", "Escape"].includes(event.key)) {
         event.preventDefault();
-        list.focus();
+        // First, because a field that loses the keyboard keeps the name.
         finish(event.key === "Enter");
+        list.focus();
       }
       event.stopPropagation();
     });

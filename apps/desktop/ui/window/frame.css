@@ -79,9 +79,12 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .row-name { appearance: none; border: 0; margin: -2px -6px; padding: 2px 6px; flex: 1; min-width: 0; height: calc(1.1875rem + 4px); border-radius: 6px; background: var(--sheet); color: var(--ink); font: var(--w-row); box-shadow: 0 0 0 1px var(--edge); }
 .row-foot { display: flex; align-items: flex-end; height: 1.125rem; margin-top: .1875rem; font: var(--w-tiny); color: var(--caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row-time { flex: none; min-width: 4.125rem; padding-inline-end: 8px; }
+/* Words need the room more than the line needs its edge. */
+.is-told .row-time { min-width: 0; }
 .row-at { flex: none; padding-inline-end: 8px; color: var(--secondary); }
-.row-line { flex: none; height: 17px; }
-.row-place { flex: 1; min-width: 0; text-align: end; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 8px; }
+/* The line gives way before the words beside it do. */
+.row-line { flex: 0 1000000 auto; min-width: 0; height: 17px; }
+.row-place { flex: 1 1 auto; min-width: 0; text-align: end; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 8px; }
 
 /* The end of the list goes under the button and fades out before it. */
 .list-end { position: absolute; inset-inline: 0; bottom: 0; height: 104px; pointer-events: none; background: linear-gradient(transparent, var(--ground) 58%); }
@@ -89,7 +92,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 :root.is-win11:not(.solid) .list { -webkit-mask-image: linear-gradient(#000 calc(100% - 104px), transparent calc(100% - 44px)); mask-image: linear-gradient(#000 calc(100% - 104px), transparent calc(100% - 44px)); }
 
 /* ---------- Record ---------- */
-.record { position: absolute; z-index: 12; bottom: 16px; inset-inline-start: 12px; width: 264px; }
+.record { position: absolute; z-index: 12; bottom: 16px; inset-inline-start: 12px; min-width: 264px; }
 .record-pill { display: flex; align-items: center; height: 50px; padding: 4px; border-radius: 25px; background: var(--raised); box-shadow: 0 0 0 1px var(--hairline), 0 1px 2px rgba(25, 26, 30, .06), 0 8px 24px rgba(25, 26, 30, .12); }
 :root.dark .record-pill { box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(0, 0, 0, .35); }
 /* Over the page it is smaller, and stands in the corner at the end, clear of what is written. */
@@ -103,7 +106,9 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .record-press:disabled { cursor: default; color: var(--secondary); }
 [data-phase="live"] .record-press, [data-phase="live"] .record-press:hover { cursor: default; background: none; }
 .record-word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.is-clock .record-word { font-variant-numeric: tabular-nums; }
+/* The time is never shortened. */
+.is-clock { padding-inline: 14px 6px; gap: 10px; }
+.is-clock .record-word { flex: 1 0 auto; font-variant-numeric: tabular-nums; }
 .record-more { display: flex; align-items: center; gap: 2px; }
 [data-phase="idle"] .record-more .ic { rotate: 180deg; }
 .record-more .pill.is-ink { min-width: 0; padding-inline: 14px; margin-inline-start: 4px; }
@@ -111,11 +116,12 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .dot { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--brand-dot); transition: scale var(--release) var(--out); }
 .dot.is-small { width: 9px; height: 9px; }
 .dot.is-open { background: none; box-shadow: inset 0 0 0 2px var(--edge); }
-[data-phase="live"] .dot { animation: breathe 2.4s ease-in-out infinite; }
-@keyframes breathe { 50% { opacity: .55; } }
+/* It stands still while it records, as on the Mac: a light that breathes has the
+   whole window painted sixty times a second, on every page, for as long as a
+   recording runs. The clock beside it says that it does. */
 
 .record-notes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-.record-note { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 16px; border-radius: 16px; background: var(--raised); color: var(--ink); font: var(--w-small); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(25, 26, 30, .12); animation: come var(--quick) var(--out); }
+.record-note { width: 264px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 16px; border-radius: 16px; background: var(--raised); color: var(--ink); font: var(--w-small); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(25, 26, 30, .12); animation: come var(--quick) var(--out); }
 [dir="rtl"] .record-note { padding: 4px 16px 4px 4px; }
 .record-note > span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; padding-block: 6px; }
 .window:not(.has-list) .record-note { width: 288px; align-self: flex-end; }

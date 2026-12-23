@@ -51,7 +51,7 @@ test("a value goes into its named place, as it was written", () => {
 
 test("a label preserves translated words and inserted values", () => {
   const say = words(page("en", {}));
-  assert.equal(say.say("wizard.downloadNote", { size: "494 MB" }), "One 494 MB download. No account.");
+  assert.equal(say.say("voice.size", { size: "494 MB" }), "494 MB to download");
   assert.match(say.label("take.copied", { shortcut: "Ctrl+V" }), /Ctrl\+V/);
   assert.equal(say.label("take.listening"), "Listening");
 });
@@ -251,7 +251,7 @@ test("every string the window names is in the table", () => {
     names(/say\.(?:say|label|count)\(\s*"([^"]+)"/g);
     names(/say\.into\([^,]+,\s*"([^"]+)"/g);
     // Anywhere: a quoted id of one of the table's groups, as in "wizard.sayFirst".
-    names(new RegExp(`"((?:${groups.join("|")})\\.[A-Za-z0-9.]+)"`, "g"));
+    names(new RegExp(`"((?:${groups.join("|")})\\.(?!m?js")[A-Za-z0-9.]+)"`, "g")); // and not the file shape.mjs
   }
   assert.ok(named.size > 100, `only ${named.size} ids found: the scan no longer reads the window`);
   const holes = [...named].filter(([id]) => !isIn(english, id));

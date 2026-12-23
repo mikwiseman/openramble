@@ -22,13 +22,9 @@ test("a language may put its controls anywhere, and a French sign stays with its
 
 test("every sentence of Home has its controls", () => {
   const folder = new URL("../src-tauri/l10n/", import.meta.url);
-  const words = JSON.parse(readFileSync(new URL("new/home.json", folder), "utf8"));
   const tables = readdirSync(folder).filter((name) => name.endsWith(".json") && name !== "notes.json").map((name) => JSON.parse(readFileSync(new URL(name, folder), "utf8")));
   const slots = (id, text) => assert.deepEqual(sentenceWords(text).flat().filter(({ slot }) => slot).map(({ slot }) => slot).sort(), { "home.hold": ["key"], "home.hears": ["microphone", "who"] }[id]);
-  for (const id of ["home.hold", "home.hears"]) {
-    slots(id, words[id].en);
-    for (const table of tables) if (table[id]) slots(id, table[id]);
-  }
+  for (const id of ["home.hold", "home.hears"]) for (const table of tables) if (table[id]) slots(id, table[id]);
 });
 
 test("a name gets a capital letter where it begins a sentence", () => {

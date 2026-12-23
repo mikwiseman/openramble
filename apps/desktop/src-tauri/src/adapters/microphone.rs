@@ -198,14 +198,19 @@ fn microphones_of(host: &cpal::Host) -> Result<Vec<(Choice, cpal::Device)>, cpal
 }
 
 /// What everything but a chosen microphone is recorded and played through.
-pub fn system() -> cpal::Host {
+///
+/// Nothing where Linux has no sound system that can be asked. A mistake in
+/// `~/.asoundrc` is enough for that, and `cpal::default_host` panics then: the
+/// command that asked would never answer.
+pub fn system() -> Option<cpal::Host> {
     // Left alone, cpal goes to the sound server where there is one. ALSA's
     // default ends there too, and does not wait for two seconds of sound.
     #[cfg(target_os = "linux")]
-    if let Ok(alsa) = cpal::host_from_id(cpal::HostId::Alsa) {
-        return alsa;
-    }
-    cpal::default_host()
+    return [cpal::HostId::Alsa, cpal::HostId::PulseAudio]
+        .into_iter()
+        .find_map(|id| cpal::host_from_id(id).ok());
+    #[cfg(not(target_os = "linux"))]
+    Some(cpal::default_host())
 }
 
 #[cfg(target_os = "linux")]
@@ -278,7 +283,8 @@ fn look() -> (Vec<Choice>, Option<String>) {
     if let Some(answer) = server::ask(ask) {
         return answer;
     }
-    let (list, name) = ask(&system()).unwrap_or_default();
+    let answer = system().and_then(|host| ask(&host).ok());
+    let (list, name) = answer.unwrap_or_default();
     // ALSA alone calls its own "default", which names no microphone. Where
     // there is only one, it is that one.
     let only = (list.len() == 1).then(|| list[0].name.clone());
@@ -300,7 +306,7 @@ pub fn in_use() -> (Option<String>, Option<String>) {
         now.chosen
     } else {
         system()
-            .default_input_device()
+            .and_then(|host| host.default_input_device())
             .and_then(|device| uid(&device))
     };
     (id, now.in_use)
@@ -327,7 +333,7 @@ fn find(chosen: &Choice) -> Option<Result<Heard, Closed>> {
     if let Some(list) = server::ask(microphones_of) {
         return pick(list);
     }
-    pick(microphones_of(&system()).ok()?)
+    pick(microphones_of(&system()?).ok()?)
 }
 
 /// A microphone that is about to be heard.
@@ -477,7 +483,7 @@ where
 
 /// The system's own microphone.
 fn default_microphone() -> Result<Heard, Closed> {
-    let host = system();
+    let host = system().ok_or(Closed::NoDevice)?;
     let device = host.default_input_device().ok_or(Closed::NoDevice)?;
     let config = device.default_input_config();
     #[cfg(windows)]
@@ -545,7 +551,7 @@ fn has_device() -> bool {
     if chosen().is_some() && now().missing.is_none() {
         return true;
     }
-    let Some(device) = system().default_input_device() else {
+    let Some(device) = system().and_then(|host| host.default_input_device()) else {
         return false;
     };
     // Windows names a default input only when one exists. ALSA always names

@@ -19,7 +19,7 @@
 .setting-control .fact { color: var(--secondary); text-align: end; }
 .setting-control .figure { font: var(--w-small); font-variant-numeric: tabular-nums; }
 /* A download keeps its figure, its blocks and its button on one line. */
-.setting-control:has(.prog) { flex: none; max-width: 72%; }
+.setting-control:has(.prog) { max-width: 72%; }
 .setting .prog i { width: 10px; }
 .path { overflow-wrap: anywhere; }
 .path, .can-copy { -webkit-user-select: text; user-select: text; cursor: text; }
