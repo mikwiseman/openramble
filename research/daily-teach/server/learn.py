@@ -18,7 +18,7 @@ from pathlib import Path
 
 RATE, PASSES, SEEDS = .001, 3, (1, 2, 3)        # the gentle setting the training code's own tests of 22 December 2026 ended with
 HOLD = 3                                        # chosen on 23 December 2026 among 0, 1, 3, 10, 30 and 300, see README.md
-QUIET = 10                                      # among 0, 1 and 10
+QUIET = 1                                       # among 0, 1, 3 and 10
 
 
 def rows(path):
