@@ -49,12 +49,6 @@ enum Reading {
             .first { $0.unicodeScalars.contains(where: \.properties.isAlphabetic) } ?? ""
     }
 
-    /// `WordsSize.for`, which counts letters up to 600: it has to see no more
-    /// of an hour's sixty thousand.
-    static func size(of text: String) -> WordsSize {
-        WordsSize.for(String(text.prefix(601)))
-    }
-
     /// `WordFix.occurrenceCount` in a text that is cut into words already.
     /// Only words that begin with the same letter are stripped and compared.
     static func count(of spoken: String, in lines: [Line]) -> Int {

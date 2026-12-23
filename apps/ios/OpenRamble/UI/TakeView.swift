@@ -368,7 +368,7 @@ struct TakeView: View {
         continuing: Bool,
         writingContinuation: Bool
     ) -> some View {
-        let role = Reading.size(of: text).role
+        let role = WordsSize.for(text).role
         if continuing {
             ListeningPage()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -417,7 +417,7 @@ struct TakeView: View {
                                         .buttonStyle(.plain)
                                         Spacer(minLength: 0)
                                     }
-                                    ShapedText(text: shaped, role: Reading.size(of: shaped).role)
+                                    ShapedText(text: shaped, role: WordsSize.for(shaped).role)
                                     foot(of: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)
@@ -448,7 +448,7 @@ struct TakeView: View {
                         WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
                         if let draft = dictation.drafts[take.id], !draft.isEmpty {
                             Text(draft)
-                                .typeset(Reading.size(of: draft).role)
+                                .typeset(WordsSize.for(draft).role)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }
@@ -927,7 +927,7 @@ private struct ContinuationWritingReader: View {
     let draft: String?
 
     var body: some View {
-        let role = Reading.size(of: TakeContinuation.joinText(existing: existing, addition: draft ?? "")).role
+        let role = WordsSize.for(TakeContinuation.joinText(existing: existing, addition: draft ?? "")).role
         let hasExisting = !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
         ScrollView {

@@ -109,15 +109,6 @@ final class StaysFastTakeTests: XCTestCase {
         XCTAssertNil(Drawn.counts["facts"], "and the nine thousand words are not counted for it")
     }
 
-    func testTheSizeOfTheWordsIsTheSame() {
-        for piece in ["a", "ё", "e\u{301}", "👩‍👩‍👧", "🇫🇷", "ש", " ", "\r\n"] {
-            for count in [0, 1, 139, 140, 141, 599, 600, 601, 602, 5_000] {
-                let text = String(repeating: piece, count: count)
-                XCTAssertEqual(Reading.size(of: text), WordsSize.for(text), "\(piece) \(count)")
-            }
-        }
-    }
-
     func testATappedWordAndHowOftenItIsSaid() {
         let text = """
         «Привет», the 7:30 train… Привет привет, ПРИВЕТ-привет! don’t Don’t (don’t) İstanbul istanbul ΟΔΟΣ οδός Οδοσ\r\n\
@@ -363,7 +354,8 @@ private struct Opened {
     init(_ which: KeyPath<Library, UUID>, waits: Bool = true, before: (SpeedRig, UUID) -> Void = { _, _ in }) throws {
         library = try Library(count: 2, withTheHour: true)
         rig = SpeedRig(store: TakeStore(root: library.root))
-        id = library[keyPath: which]
+        let id = library[keyPath: which], player = player
+        self.id = id
         before(rig, id)
         let start = Stage.cpu()
         page.show(rig.dress(NavigationStack { TakeView(id: id, player: player) }))
