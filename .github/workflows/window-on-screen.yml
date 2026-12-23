@@ -28,7 +28,7 @@ jobs:
   look:
     name: Look (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 95
     strategy:
       fail-fast: false
       matrix:
@@ -124,6 +124,13 @@ jobs:
         env:
           TAG: ${{ inputs.tag || 'probe-0.67.0' }}
         run: |
+          # Until the draft holds the build after the one that froze.
+          for _ in $(seq 150); do
+            now=$(gh api "repos/$GH_REPO/releases?per_page=5" --jq '.[]|select(.tag_name=="probe-0.67.0")|.assets[]|select(.name|endswith(".dmg"))|select(.state=="uploaded")|.digest')
+            [[ -n "$now" && "$now" != sha256:94c37225* ]] && break
+            sleep 30
+          done
+          echo "$now"
           for tag in $TAG; do "$RUNNER_TEMP/look.sh" "$tag"; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
