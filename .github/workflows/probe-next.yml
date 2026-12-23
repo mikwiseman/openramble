@@ -96,6 +96,7 @@ jobs:
           usleep(100_000)
           for turn in 1...(words.contains("two") ? 2 : 1) {
               send(isRight ? .rightMouseDown : .leftMouseDown, count: Int64(turn))
+              if words.contains("slow") { usleep(350_000) }
               send(isRight ? .rightMouseUp : .leftMouseUp, count: Int64(turn))
           }
           S
@@ -206,6 +207,13 @@ jobs:
             ./press 110 $((808-y)); sleep 1; (($(field) == 0)) && [[ "$(head_)" == *$( ((y == 350)) && echo "48 s" || echo "31 min")* ]] && opened=$((opened+1))
           done; done
           echo "=== two clicks gave a field $named of 20 times, one click opened without a field $opened of 20 times"
+          # A slow hand, high and low in the row.
+          slow=0; calm=0
+          for turn in 1 2 3 4 5; do for y in 338 474; do
+            ./press 60 $y two slow; sleep 1; (($(field) == 1)) && slow=$((slow+1)); keys 'key code 53'
+            ./press 60 $((812-y)) slow; sleep 1; (($(field) == 0)) && [[ "$(head_)" == *$( ((y == 338)) && echo "48 s" || echo "31 min")* ]] && calm=$((calm+1))
+          done; done
+          echo "=== slow: two clicks gave a field $slow of 10 times, one click opened $calm of 10 times"
           # Two clicks on a dictation, and on a tab, name nothing.
           tap All below 250; ./press 110 440 two; sleep 1; echo "a dictation: fields $(field)"; photo two-on-a-dictation
           ./press 172 272 two; sleep 1; echo "a tab: fields $(field)"
