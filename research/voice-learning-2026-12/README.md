@@ -24,9 +24,9 @@ there are no words from texts and no numbers of recordings.
 the base model's list has least of. The lessons come from the other recordings, 46 minutes at most, in pieces of at most 20 seconds. The teachers of `daily-teach` write the lessons, GigaAM-v4 for Russian and Cohere for English. No
 text by people is used for teaching. In the meetings only stretches count in which nobody else speaks.
 
-**Captions that do not fit.** A held-back Russian piece goes when the caption differs in more than half of its words from both what 5.1 and what the
-teacher wrote. A person goes, and the sixth comes in, when after that 5.1 is wrong in more than 30 of 100 words, because then the captions are not what was said. Both are
-decided with 5.1 as it is, before a taught version is looked at.
+**Captions.** Their times are too rough to cut by, so a held-back talk is read in pieces that end at the quietest moment between 8 and 20 seconds, and
+judged as one text against all its captions. A person goes, and the sixth comes in, when 5.1 is wrong in more than 30 of 100 words, because then the captions are not what was
+said. This is decided with 5.1 as it is, before a taught version is looked at.
 
 **Counting.** Wrong, missing and extra words against the text people wrote, as in `daily-teach`. Um and uh, marks, capitals and broken-off words do not
 count, and a number counts as one thing whether it is written in digits or words. See `score.py`.

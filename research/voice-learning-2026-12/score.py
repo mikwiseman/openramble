@@ -46,9 +46,13 @@ def rows(p):
 
 
 def count(d, who, version):
-    """[(wrong, words)] of every held-back piece."""
+    """[(wrong, words)] of every held-back piece, or of every talk that was cut in pieces only for reading."""
     said = {r["id"]: r["text"] for r in rows(d / "out" / f"{who}-{version}.jsonl")}
-    return [wrong(said[r["id"]], r["human"]) for r in rows(d / who / "test.jsonl")]
+    talks = {}
+    for r in rows(d / who / "test.jsonl"):
+        t = talks.setdefault(r.get("talk", r["id"]), ([], []))
+        t[0].append(said[r["id"]]), t[1].append(r["human"])
+    return [wrong(" ".join(a), " ".join(b)) for a, b in talks.values()]
 
 
 def change(pairs):

@@ -1,8 +1,8 @@
 """On the rented machine: recordings of public speakers become pieces, and the teachers' texts become lessons. Prints counts, never words.
 
 cut.py pieces DIR    DIR/plan.json {person: {"learn": [recording], "test": [recording]}}, oldest first, DIR/yo/<recording>.wav, DIR/captions.json {recording:
-                     [[start, end, text]]} and DIR/known.json {recording: [[start, end]]}, stretches the model may have learned from. Writes <person>/wav,
-                     pieces.jsonl (to teach) and test.jsonl (with the people's text as "human"), and turns FLAC of people cut elsewhere into WAV.
+                     [[start, end, text]]}. Writes <person>/wav, pieces.jsonl (to teach) and test.jsonl. A held-back talk is read in pieces and judged as
+                     one text, so the first piece of a "talk" carries the "human" text of all. FLAC of people cut elsewhere becomes WAV.
 cut.py ask DIR       pieces.jsonl and wav/ of everybody together, as ../daily-teach/server/small.py wants them.
 cut.py lessons DIR   texts.jsonl of the teachers becomes <person>/learn.jsonl, by the rules of ../daily-teach.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import rules
 
-LEARN, TEST, PIECE = 46 * 60, 20 * 60, 20.0
+LEARN, TEST = 46 * 60, 20 * 60
 
 
 def rows(p):
@@ -30,61 +30,54 @@ def loudness(x, hop=160):
     return (10 * np.log10((x[:n * hop].reshape(n, hop) ** 2).mean(1) + 1e-10)).tolist()
 
 
-def spoken(captions, pauses, end):
-    """Neighbouring captions become pieces of 2 to 20 seconds. A piece begins and ends in a pause of the sound near the edge of a caption; where there is
-    none within 0.6 seconds, the captions stay together, and if that grows too long they are left out."""
-    def near(t):
-        c = min((c for c, _ in pauses), key=lambda c: abs(c - t), default=None)
-        return c if c is not None and abs(c - t) <= .6 else None
+def stretch(captions, pauses, end, most):
+    """(end, text) of the first `most` seconds of a talk: it ends in the pause nearest to the edge of a caption."""
     caps = sorted((float(a), float(b), t) for a, b, t in captions if t.strip())
-    out, begin, text = [], None, []
-    for k, (a, b, t) in enumerate(caps):
-        if begin is None:
-            begin, text = near(a) if a > .6 else 0.0, []
-            if begin is None:
-                continue
-        text.append(t)
-        after = caps[k + 1][0] if k + 1 < len(caps) else end
-        stop = near(b if after - b > .6 else (b + after) / 2)
-        if stop is None or stop <= begin:
-            if b - begin > PIECE:
-                begin = None
-            continue
-        ahead = caps[k + 1][1] - begin if k + 1 < len(caps) else 99
-        if after - b > 1.5 or ahead > PIECE or stop - begin > 12:
-            if 2 <= stop - begin <= PIECE:
-                out.append((round(begin, 2), round(stop, 2), " ".join(text)))
-            begin = None
-    return out
+    stop = next((b for _, b, _ in caps if b >= most), None)
+    if stop is None:
+        return end, " ".join(t for _, _, t in caps)
+    return min((c for c, _ in pauses), key=lambda c: abs(c - stop)), " ".join(t for _, b, t in caps if b <= stop)
+
+
+def whole(end, db, least=8, most=20):
+    """(start, end) of pieces that leave nothing out: each ends in the quietest tenth of a second in reach, pause or no pause."""
+    import numpy as np
+    soft, out, s = np.convolve(db, np.ones(10) / 10, "same"), [], 0.0
+    while end - s > most:
+        a = int((s + least) * 100)
+        out.append((s, (a + int(np.argmin(soft[a:int((s + most) * 100)]))) / 100))
+        s = out[-1][1]
+    return out + [(s, end)]
 
 
 def pieces(d):
     import soundfile as sf
     plan = json.loads((d / "plan.json").read_text()) if (d / "plan.json").exists() else {}
-    captions, known = (json.loads((d / f"{n}.json").read_text()) if plan else {} for n in ("captions", "known"))
+    captions = json.loads((d / "captions.json").read_text(encoding="utf-8")) if plan else {}
     for who, p in plan.items():
         (d / who / "wav").mkdir(parents=True, exist_ok=True)
         n = 0
         for part, name, most in (("test", "test", TEST), ("learn", "pieces", LEARN)):
-            out, total, left = [], 0, 0
-            for rec in p[part] if part == "test" else reversed(p[part]):        # the newest lessons, as at home
+            out, total = [], 0
+            for rec in p[part]:
+                if total >= most - 60:
+                    break
                 x, rate = sf.read(d / "yo" / f"{rec}.wav", dtype="float32")
                 assert rate == 16000 and x.ndim == 1
-                db = loudness(x)
-                cuts = spoken(captions[rec], rules.pauses(db, least=.15), len(x) / rate) if part == "test" else [(a, b, "") for a, b in rules.pieces(len(x) / rate, db)]
-                for a, b, text in cuts if part == "test" else reversed(cuts):
-                    if total >= most:
+                db, end, human = loudness(x), len(x) / rate, None
+                if part == "test":
+                    end, human = stretch(captions[rec], rules.pauses(db, least=.15), end, most - total)
+                    db = db[:int(end * 100)]
+                for a, b in whole(end, db) if part == "test" else rules.pieces(end, db):
+                    if part == "learn" and total >= most:
                         break
-                    if part == "test" and any(min(b, d1) - max(a, c1) > 0 for c1, d1 in known.get(rec, [])):
-                        left += 1
-                        continue
                     n += 1
                     i = f"{who}-{n:04d}"
                     sf.write(d / who / "wav" / f"{i}.wav", x[int(a * rate):int(b * rate)], rate, subtype="PCM_16")
-                    out.append({"id": i, "audio": f"wav/{i}.wav", "duration": round(b - a, 3), **({"human": text} if part == "test" else {})})
-                    total += b - a
-            put(d / who / f"{name}.jsonl", out if part == "test" else out[::-1])
-            print(who, name, len(out), "pieces", round(total / 60, 1), "min; left out as known", left, flush=True)
+                    out.append({"id": i, "audio": f"wav/{i}.wav", "duration": round(b - a, 3), **({"talk": f"{who}-{rec}", "human": human} if part == "test" else {})})
+                    total, human = total + b - a, ""
+            put(d / who / f"{name}.jsonl", out)
+            print(who, name, len(out), "pieces", round(total / 60, 1), "min", flush=True)
     for f in d.glob("*/wav/*.flac"):
         x, rate = sf.read(f, dtype="int16")
         sf.write(f.with_suffix(".wav"), x, rate, subtype="PCM_16")
