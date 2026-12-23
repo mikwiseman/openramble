@@ -681,18 +681,23 @@ extension CleanVerbatim {
     /// One word, or one protected span, with the whitespace in front of it.
     struct Token {
         var separator: String
-        var text: String
+        var text: String { didSet { (word, punctuation) = Self.parts(of: text) } }
         let isProtected: Bool
+        /// The word without its closing punctuation, lowercased. Kept, because
+        /// the rules ask for it hundreds of times.
+        private(set) var word: String
+        /// The closing punctuation alone.
+        private(set) var punctuation: String
 
-        /// The word without its closing punctuation, lowercased.
-        var word: String {
-            String(text.reversed().drop(while: { CleanVerbatim.trailingPunctuation.contains($0) }).reversed())
-                .lowercased()
+        init(separator: String, text: String, isProtected: Bool) {
+            (self.separator, self.text, self.isProtected) = (separator, text, isProtected)
+            (word, punctuation) = Self.parts(of: text)
         }
 
-        /// The closing punctuation alone.
-        var punctuation: String {
-            String(text.reversed().prefix(while: { CleanVerbatim.trailingPunctuation.contains($0) }).reversed())
+        private static func parts(of text: String) -> (word: String, punctuation: String) {
+            let last = text.lastIndex { !CleanVerbatim.trailingPunctuation.contains($0) }
+            let end = last.map(text.index(after:)) ?? text.startIndex
+            return (text[..<end].lowercased(), String(text[end...]))
         }
 
         var endsWithComma: Bool { text.last == "," }
