@@ -203,3 +203,4 @@ machine cost $1.96.
 - `stage.py`: the texts of the other teacher, on the rented machine
 - `teachers.py`: small and big teachers on a Mac, and the rule between them
 - `score.py`: counts wrong words, on the Mac
+- `IN_THE_APP.md`: how a lesson could run inside the app
