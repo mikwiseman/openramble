@@ -124,7 +124,7 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
-    /// The menu's line about a failed update opens Settings → About, and the
+    /// The menu's line about a failed update opens Settings, and the
     /// look at the disk there used to erase the reason.
     func testAFailedUpdateKeepsItsReasonInSettings() async throws {
         try harness.installPreviousModelMarker()

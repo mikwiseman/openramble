@@ -182,8 +182,8 @@ final class RecordingHotkeyTests: XCTestCase {
         XCTAssertEqual(harness.makeState().screenRecordingShortcut, SettingsDefaults.screenRecordingShortcut)
     }
 
-    /// The first recording still explains itself. The sheet lives on the
-    /// Recordings window, so that press is the one case that must open it.
+    /// The first recording still explains itself. The question stands
+    /// in the window, so that press is the one case that must open it.
     func testTheFirstPressPresentsTheIntroInsteadOfStarting() throws {
         harness.permissions.microphoneGranted = true
         let state = harness.makeState()

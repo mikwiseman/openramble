@@ -140,9 +140,9 @@ final class OverlayContentTests: XCTestCase {
     }
 
     /// "Show words while I talk" once did nothing, silently, with Voice Lock
-    /// on or History covered. The row names the setting in its way.
+    /// on or the text covered. The row says which of them is in its way.
     @MainActor
-    func testTheSwitchForLiveWordsNamesWhatKeepsThemAway() throws {
+    func testTheSwitchForLiveWordsKnowsWhatKeepsThemAway() throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
         let state = harness.makeState()
@@ -155,10 +155,9 @@ final class OverlayContentTests: XCTestCase {
             enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
         )]
         XCTAssertEqual(state.livePreviewCover, .voiceLock)
-        XCTAssertEqual(state.livePreviewCover?.line, "Words stay hidden while “Voice Lock” is on.")
 
         state.coverHistoryText = true
-        XCTAssertEqual(state.livePreviewCover?.line, "Words stay hidden while “Cover text in History” is on.")
+        XCTAssertEqual(state.livePreviewCover, .coveredText)
     }
 
     /// Words nobody may see are not looked for either, and the switch is off

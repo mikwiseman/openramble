@@ -2444,7 +2444,7 @@ final class RecoveredFileTests: XCTestCase {
     }
 
     /// "Delete All" means every copy of what was said: the menu, Copy Last
-    /// and the failed-insertion slot, not just the History window.
+    /// and the failed-insertion slot, not just the list in the window.
     func testDeleteAllForgetsEveryCopy() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
