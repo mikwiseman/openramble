@@ -145,6 +145,28 @@ struct SpokenLine: Identifiable, Equatable {
             return SpokenLine(id: at, words: words)
         }
     }
+
+    /// The same words in the lines that the eye sees, when the page is `width`
+    /// wide and each word as wide as `widths` says. A paragraph of a thousand
+    /// words is then made only as far as it is read.
+    static func broken(_ lines: [SpokenLine], to width: CGFloat, widths: [CGFloat]) -> [SpokenLine] {
+        var broken: [SpokenLine] = []
+        func add(_ words: ArraySlice<Word>) { broken.append(SpokenLine(id: broken.count, words: Array(words))) }
+        for line in lines {
+            var start = 0
+            var x: CGFloat = 0
+            for (at, word) in line.words.enumerated() {
+                if x > 0, x + widths[word.id] > width {
+                    add(line.words[start..<at])
+                    start = at
+                    x = 0
+                }
+                x += widths[word.id]
+            }
+            add(line.words[start...])
+        }
+        return broken
+    }
 }
 
 /// When each word of a dictation was said.

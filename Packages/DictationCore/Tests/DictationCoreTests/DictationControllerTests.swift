@@ -301,6 +301,25 @@ private actor TranscriptionRouteLog {
     }
 }
 
+/// Cleans a text only when it is told to.
+private final class HeldPipeline: TextProcessing, @unchecked Sendable {
+    private let lock = NSLock()
+    private let gate = DispatchSemaphore(value: 0)
+    private var begun = false
+    private var ended = false
+
+    var hasBegun: Bool { lock.withLock { begun } }
+    var hasEnded: Bool { lock.withLock { ended } }
+    func goOn() { gate.signal() }
+
+    func run(_ recognized: String) -> TextPipeline.Run {
+        lock.withLock { begun = true }
+        gate.wait()
+        defer { lock.withLock { ended = true } }
+        return TextPipeline().run(recognized)
+    }
+}
+
 // MARK: - Tests
 
 @MainActor
@@ -803,6 +822,46 @@ final class DictationControllerTests: XCTestCase {
 
         let inserted = await inserter.insertedTexts
         XCTAssertTrue(inserted.isEmpty, "\u{041E}\u{0442}\u{043C}\u{0435}\u{043D}\u{0430} \u{0432}\u{043E} \u{0432}\u{0440}\u{0435}\u{043C}\u{044F} \u{0440}\u{0430}\u{0441}\u{043F}\u{043E}\u{0437}\u{043D}\u{0430}\u{0432}\u{0430}\u{043D}\u{0438}\u{044F} \u{043E}\u{0431}\u{044F}\u{0437}\u{0430}\u{043D}\u{0430} \u{043F}\u{0440}\u{0435}\u{0434}\u{043E}\u{0442}\u{0432}\u{0440}\u{0430}\u{0442}\u{0438}\u{0442}\u{044C} \u{0432}\u{0441}\u{0442}\u{0430}\u{0432}\u{043A}\u{0443}")
+    }
+
+    /// A long text is cleaned beside the main thread, so its take can be
+    /// cancelled meanwhile. Nothing of it may reach the next one.
+    func testCancelWhileALongTextIsCleanedLeavesTheNextTakeAlone() async throws {
+        let pipeline = HeldPipeline()
+        let long = String(repeating: "one more word ", count: 400)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: long, audioDuration: 200, processingDuration: 0.1) },
+            inserter: inserter,
+            overlay: overlay,
+            sounds: sounds,
+            pipeline: { _ in pipeline }
+        )
+        var finished = 0
+        controller.onTakeFinished = { _, _, _, _, _ in
+            finished += 1
+            return true
+        }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop()
+        for _ in 0..<400 where !pipeline.hasBegun { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(pipeline.hasBegun)
+
+        controller.cancel()
+        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(controller.state, .idle)
+        controller.transformBeforeInsert = { text, _ in text }
+        pipeline.goOn()
+        // The first cleaning of a process takes longer than the ones after it.
+        for _ in 0..<2_000 where !pipeline.hasEnded { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(pipeline.hasEnded)
+        await settle(40)
+
+        XCTAssertNotNil(controller.transformBeforeInsert, "it waits for the next take")
+        XCTAssertEqual(finished, 0)
+        let inserted = await inserter.insertedTexts
+        XCTAssertTrue(inserted.isEmpty)
     }
 
     // MARK: Errors

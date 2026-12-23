@@ -152,6 +152,12 @@ private struct HeardWords: View {
     let player: RecordingPlayer
     let canHear: Bool
 
+    /// What the times of the words depend on.
+    private struct Times: Equatable {
+        let text: String
+        let canHear: Bool
+    }
+
     @State private var clock: WordClock?
     @State private var heard: Int?
 
@@ -172,10 +178,14 @@ private struct HeardWords: View {
                 languages: { state.dictationLanguages + [entry.language].compactMap { $0 } },
                 canFix: { !state.isRetranscribing },
                 fix: { state.fixWordInHistory(entry: entry, $0) }
-            )
+            ),
+            isPage: true
         )
-        .onChange(of: entry.text, initial: true) { readTimes() }
-        .onChange(of: canHear) { readTimes() }
+        .task(id: Times(text: entry.text, canHear: canHear)) {
+            // Who goes down the list with the arrow keys reads no times.
+            try? await Task.sleep(for: .milliseconds(120))
+            if !Task.isCancelled { readTimes() }
+        }
         .onReceive(player.$currentTime.combineLatest(player.$duration, player.$isPlaying)) { position, length, isPlaying in
             let isUnderWay = VoicePlace.heard(position, of: length, isPlaying: isPlaying) != nil
             let next = isUnderWay ? clock?.heard(at: position) : nil

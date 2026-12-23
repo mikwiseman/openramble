@@ -226,8 +226,9 @@ public struct DictationHistoryStore: Sendable {
     public func loadAtLaunch() -> (entries: [HistoryEntry], wasDamaged: Bool) {
         // The app ended before it could do this itself.
         forgetDeleted()
+        if let found = try? readToChange() { return found }
         let isDamaged = fileManager.contents(atPath: indexURL.path).map { !entries(in: $0).isWhole } ?? false
-        return ((try? loadToChange()) ?? load(), isDamaged)
+        return (load(), isDamaged)
     }
 
     /// One entry of a damaged list, if that one can be read.
@@ -248,13 +249,15 @@ public struct DictationHistoryStore: Sendable {
     /// take there is. Of one that can be read only in part a copy is set aside
     /// first, and what could be read becomes the list, with the sound of the
     /// others: they can be recognized again.
-    private func loadToChange() throws -> [HistoryEntry] {
-        guard fileManager.fileExists(atPath: indexURL.path) else { return [] }
+    private func loadToChange() throws -> [HistoryEntry] { try readToChange().entries }
+
+    private func readToChange() throws -> (entries: [HistoryEntry], wasDamaged: Bool) {
+        guard fileManager.fileExists(atPath: indexURL.path) else { return ([], false) }
         // Before the list that is remembered: that one would hide it.
         guard fileManager.isReadableFile(atPath: indexURL.path) else { throw CocoaError(.fileReadNoPermission) }
         // Asked before the file is read: one that changes meanwhile is another.
         let file = FileStamp(indexURL)
-        if let known = lastSeen.list(in: file) { return known }
+        if let known = lastSeen.list(in: file) { return (known, false) }
         guard let data = fileManager.contents(atPath: indexURL.path) else { throw CocoaError(.fileReadNoPermission) }
         let list = entries(in: data)
         if !list.isWhole {
@@ -262,10 +265,10 @@ public struct DictationHistoryStore: Sendable {
             try fileManager.copyItem(at: indexURL, to: directory.appending(path: name, directoryHint: .notDirectory))
             let mended = (list.entries + soundWithoutEntry(in: list.entries)).sorted { $0.date > $1.date }
             try write(mended)
-            return mended
+            return (mended, true)
         }
         lastSeen.remember(list.entries, in: file)
-        return list.entries
+        return (list.entries, false)
     }
 
     /// Recordings here that no entry names, as takes without words. The list
@@ -429,10 +432,23 @@ public struct DictationHistoryStore: Sendable {
     }
 
     /// Drop unpinned entries older than `maxAge` relative to `now`, deleting their audio.
+    /// `sweeping` also goes through the folder for files that no entry names,
+    /// which takes the longer the more there is.
     @discardableResult
-    public func prune(olderThan maxAge: TimeInterval, now: Date = Date()) throws -> [HistoryEntry] {
+    public func prune(
+        olderThan maxAge: TimeInterval, now: Date = Date(), sweeping: Bool = true
+    ) throws -> [HistoryEntry] {
         let entries = try loadToChange()
         let cutoff = now.addingTimeInterval(-maxAge)
+        if sweeping { sweep(besides: entries, writtenBefore: cutoff) }
+        let kept = entries.filter { $0.isKept || $0.agesFrom >= cutoff }
+        guard kept.count != entries.count else { return entries }
+        try write(kept)
+        removeAudio(of: entries, except: kept)
+        return kept
+    }
+
+    private func sweep(besides entries: [HistoryEntry], writtenBefore cutoff: Date) {
         // A damaged list set aside holds words too, and so does what no list
         // names any more. Each keeps the time it was last written.
         let named = Set(entries.compactMap(\.audioFileName).flatMap {
@@ -445,11 +461,6 @@ public struct DictationHistoryStore: Sendable {
             let written = try? fileManager.attributesOfItem(atPath: file.path)[.modificationDate] as? Date
             if let written, written < cutoff { try? fileManager.removeItem(at: file) }
         }
-        let kept = entries.filter { $0.isKept || $0.agesFrom >= cutoff }
-        guard kept.count != entries.count else { return entries }
-        try write(kept)
-        removeAudio(of: entries, except: kept)
-        return kept
     }
 
     /// `entries` within `limit`. The limit counts ordinary dictations. A starred one is a
@@ -689,8 +700,9 @@ public struct DictationHistoryStore: Sendable {
 
     private func write(_ entries: [HistoryEntry]) throws {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Without spaces and an order that nobody reads: the whole list is
+        // written after every dictation, and the next one waits for it.
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         // Deliberately the default date strategy, matching `load()`. An
         // encoder configured for ISO-8601 against a plain decoder writes a
         // history that reads back as empty — every entry silently lost at the
