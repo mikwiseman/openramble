@@ -8,6 +8,7 @@ pub mod adapters;
 pub mod commands;
 pub mod devices;
 pub mod dictation;
+pub mod engine_use;
 pub mod l10n;
 pub mod meetings;
 pub mod on_disk;
