@@ -1,0 +1,109 @@
+name: Click through the window
+
+# Not to be merged. Everything in the window that a click, a menu or a key does,
+# in the finished app, on the macOS most people have.
+
+on:
+  push:
+    branches: [claude/project-thread-qsbsus]
+    paths: [.github/workflows/click-through.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  through:
+    name: Through (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.67.0
+    steps:
+      - name: Click through it
+        run: |
+          set +e; cd "$RUNNER_TEMP"; mkdir -p get out
+          cat > press.swift <<'S'
+          import CoreGraphics
+          import Foundation
+          let words = CommandLine.arguments
+          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
+          let kind = words.count > 3 ? words[3] : "one"
+          func send(_ type: CGEventType, _ button: CGMouseButton = .left, count: Int64 = 1, at: CGPoint? = nil) {
+              let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at ?? place, mouseButton: button)
+              event?.setIntegerValueField(.mouseEventClickState, value: count)
+              event?.post(tap: .cghidEventTap)
+              usleep(120_000)
+          }
+          send(.mouseMoved)
+          switch kind {
+          case "right": send(.rightMouseDown, .right); send(.rightMouseUp, .right)
+          case "two": for n in 1...2 { send(.leftMouseDown, count: Int64(n)); send(.leftMouseUp, count: Int64(n)) }
+          case "down":
+              for _ in 0..<12 {
+                  CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -60, wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap)
+                  usleep(30_000)
+              }
+          default: send(.leftMouseDown); send(.leftMouseUp)
+          }
+          S
+          swiftc -o press press.swift
+          gh release download "$TAG" --pattern '*.dmg' --dir get
+          gh release download probe-0.67.0 --pattern world.zip --dir get
+          hdiutil attach -nobrowse -mountpoint "$PWD/dmg" get/*.dmg > /dev/null; cp -R dmg/OpenRamble.app /Applications/; hdiutil detach dmg > /dev/null
+          app=/Applications/OpenRamble.app; id=is.waiwai.dictation
+          for key in onboardingCompleted systemAudioIntroShown; do defaults write $id $key -bool YES; done
+          for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write $id $key -bool NO; done
+          ditto -xk get/world.zip world
+          root=$(dirname "$(find world -name arguments -maxdepth 3 | head -1)")
+          mkdir -p "$HOME/Library/Application Support"; cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
+          settings=(); while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
+          # The made-up graphics card there cannot draw the picture of the year.
+          [[ $(sw_vers -productVersion) == 15.* ]] && rm -f "$HOME/Library/Application Support/OpenRamble/ramble-stats.json"
+          ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'$id'")' -e "$1" -e 'end tell' 2>&1; }
+          keys() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
+          n=10
+          photo() { sleep 2; screencapture -x -R 0,0,1100,760 "out/$n-$1.png"; echo "$n $1: $(ask 'get name of windows')"; n=$((n+1)); }
+          open $app --args "${settings[@]}"; sleep 8; open $app; sleep 6
+          ask 'set frontmost to true'; ask 'set position of window 1 to {0, 30}'; ask 'set size of window 1 to {1000, 700}'; sleep 2
+          photo home
+          ./press 490 172; photo word-of-the-sentence; keys 'key code 53'
+          ./press 904 482; photo year; keys 'key code 53'; photo back-from-year
+          ./press 560 650; photo a-day-of-the-reeds
+          ./press 110 146
+          ./press 150 100; keys 'keystroke "dinner"'; photo search; keys 'key code 36'; photo search-return
+          keys 'keystroke "f" using command down'; keys 'key code 53'; photo search-left
+          ./press 110 222; photo settings
+          ./press 890 212; photo settings-key; keys 'key code 53'
+          ./press 893 421; photo settings-switch; ./press 893 421
+          ./press 470 160; photo settings-recordings
+          ./press 567 160; photo settings-shortcuts
+          ./press 651 160; photo settings-privacy
+          ./press 727 160; photo settings-general
+          ./press 650 500 down; photo settings-scrolled
+          ./press 376 160; sleep 1; ./press 882 368; photo teach; keys 'key code 53'; photo back-from-teach
+          ./press 110 184; ./press 450 176; keys 'keystroke "pine apple"'; keys 'key code 48'; keys 'keystroke "Pineapple"'; photo dictionary-typed
+          ./press 880 176; photo dictionary-added
+          ./press 630 295; photo dictionary-row; keys 'key code 53'
+          ./press 110 440; photo said
+          ./press 440 200; photo word-menu; keys 'key code 53'
+          ./press 440 147; photo bullets
+          ./press 368 147; ./press 438 408; photo three-dots; keys 'key code 53'
+          ./press 110 512 right; photo row-menu; keys 'key code 53'
+          ./press 110 512; keys 'key code 125'; photo arrow-down
+          keys 'key code 51 using command down'; photo deleted; keys 'keystroke "z" using command down'; photo undone
+          ./press 252 690; photo record-arrow; keys 'key code 53'
+          ./press 116 57; photo list-away; ./press 116 57; photo list-back
+          ./press 110 690; photo record; 
+          log show --last 6m --predicate 'process == "OpenRamble" AND messageType >= error' --style compact 2>/dev/null | cut -c1-220 | tail -30
+          cp ~/Library/Logs/DiagnosticReports/OpenRamble* out/ 2>/dev/null; true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: through-${{ matrix.os }}
+          path: ${{ runner.temp }}/out
