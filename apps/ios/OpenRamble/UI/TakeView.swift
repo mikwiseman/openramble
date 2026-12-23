@@ -456,54 +456,63 @@ struct TakeView: View {
                         .frame(maxWidth: 680)
                         .frame(maxWidth: .infinity)
                 } else {
-                    Group {
-                        if let shaped = take.shapedText, !shaped.isEmpty {
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: 14) {
-                                    HStack(spacing: 8) {
-                                        Text(take.shapedRamble.recipe?.title ?? String(localized: "Shape"))
-                                            .typeset(Bauspiel.Typography.smallLabel)
-                                            .foregroundStyle(Bauspiel.Palette.onInk)
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 4)
-                                            .background(Bauspiel.Palette.ink, in: Capsule())
-                                        Button { dictation.revertShape(take.id) } label: {
-                                            Text("Show original")
-                                                .typeset(Bauspiel.Typography.smallLabel)
-                                                .foregroundStyle(Bauspiel.Palette.ink)
-                                                .frame(minHeight: Bauspiel.Size.target)
-                                                .contentShape(.rect)
-                                        }
-                                        .buttonStyle(.plain)
-                                        Spacer(minLength: 0)
-                                    }
-                                    ShapedText(text: shaped, role: WordsSize.for(shaped).role)
-                                    foot(of: take)
-                                }
-                                .frame(maxWidth: 680, alignment: .leading)
-                                .padding(.horizontal, Self.margin)
-                                .padding(.top, 16)
-                                .padding(.bottom, 32)
-                            }
-                            .frame(maxWidth: .infinity)
-                        } else {
-                            Reader(
-                                lines: lines,
-                                role: role,
-                                // Before the take is played every word is in full ink.
-                                spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
-                                tappable: timeline != nil && store.audioURL(for: take) != nil,
-                                opensAt: foundWord,
-                                footer: { foot(of: take) }
-                            ) { word in
-                                openWordFix(word, for: take)
-                            }
-                            .frame(maxWidth: 680)
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .safeAreaBar(edge: .top, spacing: 0) {
+                    VStack(spacing: 0) {
                         if take.hasFlags { momentFlags(of: take) }
+                        Group {
+                            if let shaped = take.shapedText, !shaped.isEmpty {
+                                ScrollView {
+                                    VStack(alignment: .leading, spacing: 14) {
+                                        HStack(spacing: 8) {
+                                            Text(take.shapedRamble.recipe?.title ?? String(localized: "Shape"))
+                                                .typeset(Bauspiel.Typography.smallLabel)
+                                                .foregroundStyle(Bauspiel.Palette.onInk)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 4)
+                                                .background(Bauspiel.Palette.ink, in: Capsule())
+                                            Button { dictation.revertShape(take.id) } label: {
+                                                Text("Show original")
+                                                    .typeset(Bauspiel.Typography.smallLabel)
+                                                    .foregroundStyle(Bauspiel.Palette.ink)
+                                                    .frame(minHeight: Bauspiel.Size.target)
+                                                    .contentShape(.rect)
+                                            }
+                                            .buttonStyle(.plain)
+                                            Spacer(minLength: 0)
+                                        }
+                                        ShapedText(text: shaped, role: WordsSize.for(shaped).role)
+                                        foot(of: take)
+                                    }
+                                    .frame(maxWidth: 680, alignment: .leading)
+                                    .padding(.horizontal, Self.margin)
+                                    .padding(.top, 16)
+                                    .padding(.bottom, 32)
+                                }
+                                .frame(maxWidth: .infinity)
+                            } else {
+                                Reader(
+                                    lines: lines,
+                                    role: role,
+                                    // Before the take is played every word is in full ink.
+                                    spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
+                                    tappable: timeline != nil && store.audioURL(for: take) != nil,
+                                    opensAt: foundWord,
+                                    footer: { foot(of: take) }
+                                ) { word in
+                                    openWordFix(word, for: take)
+                                }
+                                .frame(maxWidth: 680)
+                                .frame(maxWidth: .infinity)
+                            }
+                        }
+                        // Under the flags the words fade before they end.
+                        .mask {
+                            VStack(spacing: 0) {
+                                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: take.hasFlags ? 14 : 0)
+                                Color.black
+                            }
+                            .ignoresSafeArea()
+                        }
                     }
                 }
             case .writing:
