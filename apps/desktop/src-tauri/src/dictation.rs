@@ -792,6 +792,7 @@ impl Dictation {
                 // The microphone first: nobody waits for a music player.
                 self.media
                     .on_recording_start(self.preferences.get().media_auto_pause);
+                self.warm_up();
                 Ok(())
             }
             Err(error) => {
@@ -1976,6 +1977,42 @@ impl Dictation {
         }
     }
 
+    /// The engine of `directory`, loaded unless it is there already.
+    fn load<'a>(
+        slot: &'a mut Option<(PathBuf, Engine)>,
+        directory: &Path,
+    ) -> Result<&'a Engine, String> {
+        let known = slot.take().filter(|(current, _)| current == directory);
+        let loaded = match known {
+            Some(loaded) => loaded,
+            None => {
+                let loaded = Engine::load(directory).map_err(|error| error.to_string())?;
+                loaded.set_beam_width(DESKTOP_BEAM_WIDTH);
+                if let Some(notice) = loaded.report().notice() {
+                    eprintln!("{notice}");
+                }
+                (directory.to_path_buf(), loaded)
+            }
+        };
+        Ok(&slot.insert(loaded).1)
+    }
+
+    /// Load the engine while the person speaks, so that the first words do not
+    /// wait for it. Where it cannot be loaded, the dictation says so.
+    pub fn warm_up(&self) {
+        if !self.engine.try_lock().is_ok_and(|slot| slot.is_none()) {
+            return;
+        }
+        let (engine, store) = (Arc::clone(&self.engine), self.active_store());
+        let directory = store.engine_directory();
+        std::thread::spawn(move || {
+            let mut slot = engine
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let _ = Self::load(&mut slot, &directory);
+        });
+    }
+
     fn recognize_slot(
         engine: &Mutex<Option<(PathBuf, Engine)>>,
         vocabulary: &Mutex<Vec<String>>,
@@ -1991,23 +2028,8 @@ impl Dictation {
         let mut slot = engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if slot
-            .as_ref()
-            .is_none_or(|(current, _)| current.as_path() != directory)
-        {
-            let loaded = Engine::load(directory).map_err(|error| error.to_string())?;
-            loaded.set_beam_width(DESKTOP_BEAM_WIDTH);
-            if let Some(notice) = loaded.report().notice() {
-                eprintln!("{notice}");
-            }
-            if !vocab.is_empty() {
-                let _ = loaded.set_vocabulary(&vocab);
-            }
-            *slot = Some((directory.to_path_buf(), loaded));
-        } else if let Some((_, loaded)) = slot.as_ref() {
-            let _ = loaded.set_vocabulary(&vocab);
-        }
-        let loaded = &slot.as_ref().expect("just loaded").1;
+        let loaded = Self::load(&mut slot, directory)?;
+        let _ = loaded.set_vocabulary(&vocab);
         let filter_mode =
             VoiceLockFilterMode::resolve(loaded.has_speaker_cond(), voice_lock.is_some());
         let prepared_cond = if filter_mode.use_native_cond {

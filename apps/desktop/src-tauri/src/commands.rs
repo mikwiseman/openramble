@@ -1561,6 +1561,7 @@ pub fn library_record(
                 }
                 take.device = capture.device_uid().map(str::to_owned);
                 take.capture = Some(capture);
+                dictation.warm_up();
             }
         }
         "pause" => take.pause()?,
