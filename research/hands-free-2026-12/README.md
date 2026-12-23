@@ -63,3 +63,49 @@ with the pictures that `RecordingPictures` chose.
 | words and pictures | 8 of 8 | 28 in all, 2 to 5 each |
 
 This is in the Mac app: Share, For an AI app, and `openramble meetings get`.
+
+### A wrong word said again
+
+The idea: select the wrong word, say it again, and it is replaced.
+
+- It is rare. In 793 dictations of three and a half days one word was clearly
+  said again after a miss, at most two (`again.py`, and a look at the pairs on
+  the same Mac). A rule that did it without a selection, by likeness alone,
+  would have replaced the wrong thing in at least three of five.
+- A word on its own is harder than in a sentence. Of 274 lone words by many
+  people (Speech Commands, 31 everyday words) Voice 5.1 wrote 79% right. Of 657
+  rare words inside LibriSpeech sentences it wrote 91% right.
+- Telling the engine "not this word" would not help: of 78 missed rare words,
+  heard once more from the same reader, the same wrong word came back twice.
+  (Those were cut out of another sentence, which is harder than a word said on
+  purpose: 18% right.)
+
+So the second try is less sure than the first, and it asks for the person's
+hand and eye. Not built.
+
+### The same words into a second window
+
+`again.py` and a count of nearly equal takes in two apps within ten minutes: 0
+of 764 dictations in three and a half days were spoken twice. On the Mac "Paste
+last dictation" (Control, Command and V) already puts them into the next window
+with one chord. Nothing to build.
+
+### Dictating while muted in a call
+
+Not tried in a real call yet. What is known on the Mac:
+
+- Zoom, Teams and Meet mute themselves, not the microphone. Apple says of the
+  mute that AirPods and an app share that it
+  [is specific to the app and leaves the hardware alone](https://developer.apple.com/documentation/avfaudio/avaudioapplication/setinputmuted(_:)).
+- Ramble opens the microphone beside other apps, without Apple's voice
+  processing. The one report of an app that silences another
+  [names two apps that both use it](https://developer.apple.com/forums/thread/751100).
+- While Ramble itself recorded the microphone and the Mac's sound, 72 of 74
+  dictations came through on one person's Mac, and 71 of the 74 in one long
+  recording. That is one app, not two.
+
+So there is probably nothing to build. The check takes two minutes with a second
+person or phone in the call: mute in Zoom, Teams and Meet, hold the key, say one
+sentence, and ask whether the call heard it. Once with the Mac's microphone and
+once with AirPods, muted by their stem. A headset with its own mute switch is
+silent for every app, and that is as it should be.
