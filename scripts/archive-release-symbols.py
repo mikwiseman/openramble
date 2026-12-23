@@ -32,7 +32,11 @@ def archive_symbols(archive, output, commit):
     if not re.fullmatch(r'\d+\.\d+\.\d+', version) or not re.fullmatch(r'\d+', build):
         raise ValueError('Invalid release version/build')
     records = {}
-    for executable, dsym in [('OpenRamble', 'OpenRamble.app'), ('openramble-cli', 'openramble-cli')]:
+    executables = [('OpenRamble', 'OpenRamble.app'), ('openramble-cli', 'openramble-cli')]
+    # The helper that teaches Ramble a voice. An app built without it is whole.
+    if (app / 'Contents/MacOS/ramble-lessons').exists():
+        executables.append(('ramble-lessons', 'ramble-lessons'))
+    for executable, dsym in executables:
         binary = app / 'Contents/MacOS' / executable
         symbols = archive / 'dSYMs' / (dsym + '.dSYM')
         ids = uuids(binary)

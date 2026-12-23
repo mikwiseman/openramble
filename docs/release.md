@@ -44,6 +44,15 @@ bundle identifier and warns the person at that Mac that OpenRamble "includes a
 component that will not open in macOS 28". Intel support remains experimental:
 native speed and microphone behavior on Intel hardware are not measured.
 
+It needs Xcode 26.4 or newer, for Swift 6.3, and Xcode's Metal compiler, which
+is a download of its own. [The lesson helper](#the-lesson-helper) is built with
+both. This says whether they are there, and what to do if not:
+
+```bash
+xcodebuild -downloadComponent MetalToolchain
+./scripts/build-lesson-helper.sh --check
+```
+
 Run once on a trusted Mac:
 
 ```bash
@@ -130,8 +139,8 @@ permanent bundle identifier, Release configuration, archive layout, and DMG
 name. It is structural coverage only; it cannot substitute for Developer ID,
 notarization, Gatekeeper, or the release-time offline-recognition gate.
 
-The build signs nested Sparkle components and the command-line tool from the
-inside out, submits the DMG for notarization, staples the ticket, and verifies
+The build signs nested Sparkle components, the command-line tool and the lesson
+helper from the inside out, submits the DMG for notarization, staples the ticket, and verifies
 Gatekeeper acceptance. It then mounts that exact read-only DMG and verifies the
 app name, production bundle identifier, version, build, feed URL, permanent
 public key, minimum macOS version, signatures, entitlements, architectures, and
@@ -145,11 +154,50 @@ contains the model downloader although it offers no command that downloads.
 Do not describe this binary as transport-free: what a release proves is that it
 recognizes speech while the system denies it the network.
 
+### The lesson helper
+
+"Learn my voice" is given by a second program in the app,
+`Contents/MacOS/ramble-lessons` (`Packages/LessonHelper`). It is built with MLX,
+which runs on Apple silicon only, so it is the one program in the image without
+an Intel half. The app does not depend on it: it looks for the file, and an app
+without it is whole and does not offer lessons.
+
+- **Built** by `./scripts/build-lesson-helper.sh`, which `build-dmg.sh` calls
+  after the archive. For a signed image it starts from nothing. It refuses an
+  Xcode that is too old, a tag of MLX that has moved to another commit, a
+  program for a newer macOS or another processor, missing Metal kernels, and MLX
+  with JACCL.
+- **Put** beside `openramble-cli`. Its Metal kernels go to
+  `Contents/Resources/mlx-swift_Cmlx.bundle`, where MLX looks for them from the
+  program's own folder and where the app's signature seals them. The licences of
+  what is compiled in are in `Contents/Resources/lessons-LICENSES.txt`.
+- **Signed** before the app, as `is.waiwai.dictation.lessons`, with the hardened
+  runtime and no entitlements. MLX has macOS compile kernels while it runs, as
+  Ramble's own engine does, and that needs none.
+- **Checked** by `smoke-installed-artifact.sh` in the mounted image: arm64 and
+  nothing else, macOS 14.0, kernels, licences, identifier, no entitlements. Then
+  it runs `ramble-lessons --check-network`. MLX brings code for sockets, so the
+  helper shuts the network for itself before anything else; here it tries to
+  reach this Mac and a public address, and macOS has to refuse both. Do not run
+  it under `sandbox-exec`: it could not shut its own network inside another
+  sandbox, and stops.
+
+`LESSON_HELPER=0` leaves it out, in `build-dmg.sh`, `release.sh` and `ship.sh`.
+Everyone who has switched the feature on then gets no more lessons with that
+update.
+
+A new version of MLX changes the version in `Packages/LessonHelper/Package.swift`
+and the commit in `scripts/build-lesson-helper.sh`. Read what is new in it about
+the network, and look for new licences.
+
+For a Debug build, run `./scripts/build-lesson-helper.sh` once. Xcode takes the
+result from `artifacts/lesson-helper` into `OpenRambleDev`.
+
 ## Symbols
 
 `release.sh` archives the exact `.xcarchive`, including binaries and dSYMs, to
 `~/.openramble/release-symbols/OpenRamble-<version>-symbols.zip` after verification.
-It validates the app and CLI UUIDs, records version/build/source commit and binary
+It validates the UUIDs of the app, the CLI and the lesson helper, records version/build/source commit and binary
 hashes, and refuses to overwrite a different build. This directory survives the
 next build's cleanup. `ship.sh` uploads the ZIP alongside the DMG as a durable
 backup on GitHub Releases. Keep these archives for every distributed version.
@@ -187,9 +235,11 @@ feed must exactly match the uploaded DMG.
 4. The packaged `openramble-cli` recognizes the synthetic fixture with
    `network*` denied by the OS, and the application contains no
    `openramble-asr-worker` from earlier versions.
-5. The main landing at `https://ramble.is/` shows this version and build
+5. The smoke test ended with "Lesson helper: arm64 alone, opened no connection
+   when it tried".
+6. The main landing at `https://ramble.is/` shows this version and build
    and downloads the same DMG.
-6. An older installed build can discover and install the update through
+7. An older installed build can discover and install the update through
    Sparkle.
 
 ## Windows and Linux

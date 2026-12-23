@@ -322,6 +322,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Unter macOS 15 übersetzt du im Fenster von Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Meine Stimme lernen";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Nachts, während dein Mac lädt, lernt Ramble aus deinen Diktaten und macht weniger Fehler. Alles bleibt auf diesem Mac.";
+"Needs one download of %@ MB." = "Dafür werden einmal %@ MB geladen.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble nutzt das Standardmodell. Das Gelernte bleibt auf diesem Mac, bis du es löschst.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Solange „%@“ auf „%@“ steht, gibt es nichts, woraus Ramble lernen kann.";
+"Downloading, %@" = "Wird geladen, %@";
+"%@ of %@ minutes of your dictations so far." = "Bisher %@ von %@ Minuten deiner Diktate.";
+"%@ of %@ new minutes of your dictations so far." = "Bisher %@ von %@ neuen Minuten deiner Diktate.";
+"Learns tonight, while your Mac is charging." = "Lernt heute Nacht, während dein Mac lädt.";
+"Learn now" = "Jetzt lernen";
+"Learning, %@" = "Lernt, %@";
+"Learning, %@. It goes on when Ramble is free." = "Lernt, %@. Es geht weiter, wenn Ramble frei ist.";
+"Ramble has learned from your dictations." = "Ramble hat aus deinen Diktaten gelernt.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Aus %@ Minuten gelernt: %@ weniger Fehler in Diktaten, die Ramble noch nie gehört hatte.";
+"The last lesson made nothing better, so nothing changed." = "Die letzte Lektion hat nichts verbessert, also hat sich nichts geändert.";
+"The last lesson broke off. Ramble tries again another night." = "Die letzte Lektion ist abgebrochen. Ramble versucht es in einer anderen Nacht noch einmal.";
+"A lesson needs %@ GB of free space on this Mac." = "Eine Lektion braucht %@ GB freien Speicherplatz auf diesem Mac.";
+"Ramble does not learn in Low Power Mode." = "Im Stromsparmodus lernt Ramble nicht.";
+"Deleting what Ramble learned" = "Gelerntes wird gelöscht";
+"Delete what it learned…" = "Gelerntes löschen …";
+"Delete what Ramble learned?" = "Löschen, was Ramble gelernt hat?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble schreibt wieder mit dem Standardmodell. Das Gelernte und der Download dafür werden gelöscht, das gibt bis zu %@ frei. Deine Diktate bleiben.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Der optionale Lehrer für „Meine Stimme lernen“ ist TheWhisper large-v3-turbo © TheStage AI, lizenziert unter CC BY 4.0, entstanden aus Whisper © OpenAI (MIT). MLX-Konvertierung von EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Deine Stimme";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Diese Version des Sprachmodells hat aus deinen eigenen Diktaten gelernt. Ist sie ausgeschaltet, verwendet Ramble das Standardmodell.";

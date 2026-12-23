@@ -322,6 +322,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "I macOS 15 översätter du i Rambles fönster.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Lär dig min röst";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "På natten, medan din Mac laddas, lär sig Ramble av dina dikteringar och gör färre fel. Allt stannar på den här Macen.";
+"Needs one download of %@ MB." = "Kräver en hämtning på %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble använder standardmodellen. Det den har lärt sig finns kvar på den här Macen tills du raderar det.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Det finns inget att lära av så länge ”%@” står på ”%@”.";
+"Downloading, %@" = "Hämtar, %@";
+"%@ of %@ minutes of your dictations so far." = "Hittills %@ av %@ minuter av dina dikteringar.";
+"%@ of %@ new minutes of your dictations so far." = "Hittills %@ av %@ nya minuter av dina dikteringar.";
+"Learns tonight, while your Mac is charging." = "Lär sig i natt, medan din Mac laddas.";
+"Learn now" = "Lär dig nu";
+"Learning, %@" = "Lär sig, %@";
+"Learning, %@. It goes on when Ramble is free." = "Lär sig, %@. Det fortsätter när Ramble är ledig.";
+"Ramble has learned from your dictations." = "Ramble har lärt sig av dina dikteringar.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Lärde sig av %@ minuter: %@ färre fel i dikteringar den aldrig hade hört.";
+"The last lesson made nothing better, so nothing changed." = "Den senaste lektionen gjorde inget bättre, så inget ändrades.";
+"The last lesson broke off. Ramble tries again another night." = "Den senaste lektionen avbröts. Ramble försöker igen en annan natt.";
+"A lesson needs %@ GB of free space on this Mac." = "En lektion kräver %@ GB ledigt utrymme på den här Macen.";
+"Ramble does not learn in Low Power Mode." = "Ramble lär sig inte i energisparläge.";
+"Deleting what Ramble learned" = "Raderar det Ramble har lärt sig";
+"Delete what it learned…" = "Radera det den har lärt sig…";
+"Delete what Ramble learned?" = "Vill du radera det Ramble har lärt sig?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble skriver med standardmodellen igen. Det den har lärt sig och hämtningen för det raderas, vilket frigör upp till %@. Dina dikteringar finns kvar.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Den valfria läraren för ”Lär dig min röst” är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). MLX-konvertering av EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Din röst";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Den här versionen av talmodellen har lärt sig av dina egna dikteringar. När den är avstängd använder Ramble standardmodellen.";

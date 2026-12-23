@@ -26,6 +26,7 @@ The Mac app connects to the internet only to download a speech model and to chec
 | Download the speech model | When you start a download | Hugging Face, with GitHub Releases as a fallback | Your IP address and the download request |
 | Download the speaker model (14 MB) | Together with the speech model | Hugging Face | Your IP address and the download request |
 | Download the optional Hebrew model | When you start that download | Hugging Face | Your IP address and the download request |
+| Download the optional teacher for Learn my voice (0.87 GB) | When you switch on Learn my voice | Hugging Face | Your IP address and the download request |
 | Check for updates | About once a day, unless turned off in Settings | GitHub Pages | Your IP address and the app version |
 | Download an update | Only after you click | GitHub Releases | Your IP address and the download request |
 
@@ -50,6 +51,12 @@ On a Mac with the model installed, you can also see it work without a network:
 ./scripts/test-zero-network-trace.sh
 ```
 
+The program that learns your voice is built with [MLX](https://github.com/ml-explore/mlx-swift), a library that also has code for talking to other computers. Ramble does not use that code, and the program shuts the network for itself before it does anything else: from then on macOS refuses every connection it could try. The check fails if that is no longer the first thing it does. For every release the finished program tries to reach your own Mac and a public address, and has to be refused both. You can ask it yourself, and it answers `network shut`:
+
+```bash
+/Applications/OpenRamble.app/Contents/MacOS/ramble-lessons --check-network
+```
+
 ## What Ramble stores
 
 ### On the Mac
@@ -58,6 +65,11 @@ Everything is in `~/Library/Application Support/OpenRamble`:
 
 - **Dictation history.** Keeps your dictations with their sound, so you can play, copy or delete them. By default it keeps every one (Keep my dictations: Forever); you can choose 30 days, 7 days, 24 hours or Never. Pinned dictations stay until you delete them. For ten seconds after you delete a dictation you can bring it back with Undo. Then its sound is erased, or earlier when you quit Ramble. When Voice Lock hears another voice, none of its words are shown or kept, but the sound of the dictation stays in the list like any other, in case the lock missed yours. Recognizing it again still leaves the other voice out. With Never, Ramble says that your voice wasn't heard, or that nothing was recognized, and the sound stays only until you quit Ramble. If the list of dictations is ever damaged, Ramble keeps what it can still read, lists the sound of the others so that it can be recognized again, and sets a copy aside in the same folder (`history-unreadable-….json`). The copy goes when Keep my dictations says so, and with Delete all. Deleting one dictation takes its words out of it.
 - **Recordings.** Keeps each meeting, screen recording, or imported file copy with its audio and transcript until you delete it (deleting moves it to Trash). The sound takes about 43 MB an hour once it is written down. **A page with words and sound** writes one more file, only when you ask for it: the words, the names, the summary if there is one, and the sound, in your Downloads folder. The page loads nothing from the internet and tells nobody that it was opened. Ramble does not send it; whoever you give the file to has all of that recording.
+- **Learn my voice.** From version 0.68, on Macs with Apple silicon. It is off until you switch it on.
+  - **What it does.** At night, while the Mac is charging and nobody uses it, or when you ask for it, Ramble learns from the dictations in your history that still have their sound. It never uses recordings, such as meetings and files, and it learns nothing while History is set to keep nothing. Dictations in which somebody else talks are left out. The teacher you downloaded listens to them and writes down what you said, and a copy of the speech model learns from that. The copy is then tried on dictations it did not learn from, and stays only if it makes fewer mistakes there. All of it happens on this Mac.
+  - **What it keeps.** The version that learned, in `Models/Personal`. It is one file of about 0.9 GB. On an APFS disk, which every Mac starts from, it shares the parts that did not change with the standard model and takes less room. Only your user account can read it (mode `0600`), it is left out of backups, and it stays until you delete it. Ramble's settings keep a few numbers about the last lesson: when it was, how it ended, the date of the newest dictation it had, how many minutes taught and tested, and how many words of the test were wrong. The journal of technical events notes the steps of a lesson and the same counts.
+  - **What it never writes to the disk.** Words, copies of your dictations, or what the teacher wrote.
+  - **What deleting does.** The file holds the numbers of the speech model and no text or sound. But what Ramble learned from a dictation stays in it after you delete that dictation. Delete what was learned to remove that too: it takes the version, the numbers and the teacher off the disk. If you delete a dictation while a lesson is using it, the lesson ends.
 - **Backups.** Your dictations and recordings are in Time Machine like any other document of yours. Versions 0.64 and 0.65 left them out by mistake. Left out are the models, the sound of a dictation that is being written, sound saved after an error, your voice profiles, crash drafts, your numbers, and the keys of the devices you add.
 - **Voiceprints, Voice Lock, and Spotlight.** Local Voiceprints (`voiceprints.json`) are created only when you choose "Remember this voice locally", and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB) is made only when you teach Ramble your voice. You teach it once, for every microphone, and teaching again replaces it. Both files stay on this Mac and can be deleted in one click. Optional local Spotlight indexing is off by default and clears immediately when turned off.
 - **Technical events and error reports.** Ramble keeps a journal of technical events, timings and error codes for up to 7 days and 5 MB. **Keep a problem log on this Mac** in Settings, Ramble turns it off and clears it. **Save a report** under it writes a local ZIP with that journal and scrubbed crash reports. Neither contains audio, transcripts, or clipboard contents, and Ramble never uploads them. See [docs/diagnostics.md](diagnostics.md).

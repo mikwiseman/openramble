@@ -13,6 +13,11 @@ packages:
     path: ../../Packages/DictationCore
   LocalASR:
     path: ../../Packages/LocalASR
+  # What "Learn my voice" decides, and the words between the app and its helper.
+  # The helper itself (Packages/LessonHelper) is no package of this project:
+  # every build of the app would then compile MLX and need Xcode 26.4.
+  VoiceLessons:
+    path: ../../Packages/VoiceLessons
   # The shared core, as a Swift package. Its binary is produced by
   # scripts/build-ffi.sh and is not committed, so that script runs before the
   # application is built.
@@ -113,6 +118,8 @@ targets:
         product: DictationAudio
       - package: LocalASR
         product: LocalASR
+      - package: VoiceLessons
+        product: VoiceLessons
       - package: RambleCoreFFI
         product: RambleCore
       - package: RambleCoreFFI
@@ -227,6 +234,17 @@ targets:
             find "$PLUGIN_DST" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
             find "$PLUGIN_DST" -name "*.pyc" -delete 2>/dev/null || true
           fi
+      # A Debug build takes the helper behind "Learn my voice" if somebody made
+      # one with scripts/build-lesson-helper.sh. Without it the app is whole and
+      # does not offer lessons. The image gets its own from build-dmg.sh.
+      - name: Put the lesson helper in, if there is one
+        basedOnDependencyAnalysis: false
+        script: |
+          helper="$SRCROOT/../../artifacts/lesson-helper"
+          if [ "$CONFIGURATION" = "Debug" ] && [ -x "$helper/ramble-lessons" ]; then
+            . "$SRCROOT/../../scripts/lib/lesson-helper.sh"
+            put_lesson_helper_in "$helper" "$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME"
+          fi
 
   OpenRambleCLI:
     type: tool
@@ -318,6 +336,8 @@ targets:
         product: DictationAudio
       - package: LocalASR
         product: LocalASR
+      - package: VoiceLessons
+        product: VoiceLessons
       - package: RambleCoreFFI
         product: RambleCore
       - package: RambleCoreFFI

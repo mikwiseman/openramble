@@ -751,6 +751,9 @@ final class AppHarness {
     var keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
     /// Where a test announces a switch of keyboards.
     let keyboardNotifications = NotificationCenter()
+    /// What "Learn my voice" finds on this Mac. Without it there is no helper,
+    /// as on an Intel Mac.
+    var lessons: LessonCenter.Surroundings?
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
 
@@ -878,7 +881,7 @@ final class AppHarness {
                 },
                 keyboardNotifications: keyboardNotifications,
                 activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:)
-            )
+            ).learning(in: lessons)
         )
     }
 
@@ -901,6 +904,11 @@ final class AppHarness {
     /// The 14 MB CoreML speaker diarization bundle, verified and on disk.
     func installDiarizationModelMarker() throws {
         try installMarker(for: try ModelManifest.bundledDiarization())
+    }
+
+    /// The teacher behind "Learn my voice", verified and on disk.
+    func installLessonTeacherMarker() throws {
+        try installMarker(for: try ModelManifest.bundledLessonTeacher())
     }
 
     /// Where the speaker diarization model would be installed under this harness.
@@ -988,6 +996,14 @@ final class AppHarness {
             installedFiles: installedFiles.sorted { $0.path < $1.path }
         )
         try JSONEncoder().encode(marker).write(to: layout.readyMarker)
+    }
+}
+
+private extension AppEnvironment {
+    func learning(in lessons: LessonCenter.Surroundings?) -> AppEnvironment {
+        var environment = self
+        environment.lessons = lessons
+        return environment
     }
 }
 

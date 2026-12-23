@@ -3,11 +3,16 @@
 # this is declared to the user.
 #
 # Exactly three places in the Mac app may reach the network:
-# • ModelDownloading.swift — downloading a model using a button
+# • ModelDownloading.swift — downloading a model using a button, the teacher
+#   of "Learn my voice" among them
 # • SparkleUpdater.swift — update checks (on by default, can be turned off)
 #   and update downloads, which always need a click
 # • RambleDevices/Nearby.swift — the person's own devices on the local network,
 #   once they have added one; held to that network below
+#
+# The Mac app's helper that teaches Ramble a voice (Packages/LessonHelper) has
+# none. MLX, which it is built on, brings code for sockets, so the helper shuts
+# the network for itself before anything else, and that is held to below.
 #
 # The iPhone app has two: the same Nearby.swift, and
 # apps/ios/OpenRamble/System/ModelDownload.swift, the model download the person
@@ -55,6 +60,8 @@ ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/L
 SHIPPING_PATHS=(
   Packages/DictationCore/Sources
   Packages/LocalASR/Sources
+  Packages/VoiceLessons/Sources
+  Packages/LessonHelper/Sources
   Packages/RambleCoreFFI/Sources/RambleDevices
   apps/macos/OpenRamble
   apps/macos/OpenRambleCLI
@@ -109,6 +116,86 @@ done < <(grep -rnE "$FORBIDDEN" "${SHIPPING_PATHS[@]}" 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -vE 'URLSessionModelDownloader\(\)|: ModelDownloading' \
   || true)
+
+# The helper behind "Learn my voice" reads what a person said, and is built on a
+# library that can talk to other computers: MLX always has its ring, and JACCL
+# unless it is switched off. So its own code is read above like the app's, with
+# no exception, and four more things are pinned here: it shuts the network
+# before any other line of it runs, the shutting is the one macOS enforces,
+# JACCL stays out, and nothing new comes in with a dependency. On the finished
+# program, build-lesson-helper.sh looks for the same, and
+# smoke-installed-artifact.sh has it try to connect.
+LESSON_HELPER=Packages/LessonHelper
+echo "Checking the helper that learns a voice..."
+lesson_violation() {
+  if [[ $status -eq 0 ]]; then
+    echo ""
+    echo "VIOLATION: the helper that learns a voice could reach the network."
+    status=1
+  fi
+  echo "  $1"
+}
+for folder in "$LESSON_HELPER/Sources" Packages/VoiceLessons/Sources; do
+  [[ -d "$folder" ]] || lesson_violation "$folder is not there, so nobody has read it"
+done
+# Ways out that need no name from the list above: the sockets of C, other
+# programs, and MLX's own way to other computers. main.swift may name socket and
+# connect, because --check-network tries both after the shut.
+LESSON_FORBIDDEN='\b(socket|connect|getaddrinfo|gethostbyname|popen|system|posix_spawnp?|fork|execve?|execvp|dlopen)[[:space:]]*\(|\bProcess\(|MLXDistributed|@main\b'
+while IFS= read -r hit; do
+  code="${hit#*:*:}"
+  if [[ "$hit" == "$LESSON_HELPER/Sources/ramble-lessons/main.swift:"* ]]; then
+    code=$(sed -E 's/(^|[^A-Za-z0-9_])(socket|connect)[[:space:]]*\(/\1/g' <<< "$code")
+    grep -qE "$LESSON_FORBIDDEN" <<< "$code" || continue
+  fi
+  lesson_violation "$hit"
+done < <(grep -rnE "$LESSON_FORBIDDEN" "$LESSON_HELPER/Sources" Packages/VoiceLessons/Sources 2>/dev/null \
+  | grep -vE ':[0-9]+: *//' || true)
+
+# The first line of main.swift that is no import and no comment. One that is
+# only compiled sometimes, inside an #if, does not count.
+first=$(awk '
+  inside { if ($0 !~ /\*\/[ \t]*$/) next; inside = 0; next }
+  /^[ \t]*\/\*/ && !/\*\// { inside = 1; next }
+  /^[ \t]*(\/\/.*)?$/ { next }
+  /^(@[A-Za-z]+ )?import [A-Za-z.]+[ \t]*(\/\/.*)?$/ { next }
+  /^#if (canImport|os)\([A-Za-z]+\)$/ { depth++; next }
+  /^#else$/ { next }
+  /^#endif$/ { depth--; next }
+  { print (depth ? "inside an #if: " : "") $0; exit }
+' "$LESSON_HELPER/Sources/ramble-lessons/main.swift" 2>/dev/null || true)
+[[ "$first" == 'guard lesson_shut_network() == 0 else {'* ]] \
+  || lesson_violation "main.swift no longer shuts the network first, but begins with: ${first:-nothing}"
+while IFS= read -r hit; do
+  lesson_violation "the shut is replaced by another function of its name: $hit"
+done < <(grep -rnE 'func[[:space:]]+lesson_shut_network' "$LESSON_HELPER/Sources" Packages/VoiceLessons/Sources 2>/dev/null || true)
+
+quiet=$(grep -vE '^[[:space:]]*//' "$LESSON_HELPER/Sources/LessonQuiet/LessonQuiet.c" 2>/dev/null || true)
+for required in \
+  '#ifdef __APPLE__' \
+  'int shut = sandbox_init(kSBXProfileNoNetwork, SANDBOX_NAMED, &why);' \
+  'return shut;'; do
+  grep -qF -- "$required" <<< "$quiet" || lesson_violation "LessonQuiet.c no longer has the line '$required'"
+done
+
+manifest=$(grep -vE '^[[:space:]]*//' "$LESSON_HELPER/Package.swift" 2>/dev/null || true)
+grep -qE '\.package\(url: "https://github\.com/ml-explore/mlx-swift", exact: "[0-9.]+", traits: \[\]\)' <<< "$manifest" \
+  || lesson_violation "Package.swift no longer takes one exact mlx-swift with traits: []"
+if grep -qF 'JACCL' <<< "$manifest"; then
+  lesson_violation "Package.swift switches on JACCL, MLX's way to other computers"
+fi
+# A new dependency is added here in the same review as the code that needs it.
+while IFS= read -r source; do
+  case "$source" in
+    'url: "https://github.com/ml-explore/mlx-swift"' | \
+    'url: "https://github.com/apple/swift-numerics"' | \
+    'path: "../VoiceLessons"' | 'path: "../../engine"') ;;
+    *) lesson_violation "Package.swift takes something that is not on this list: $source" ;;
+  esac
+done < <(grep -E '\.package\(' <<< "$manifest" | grep -oE '(url|path|id): *"[^"]*"' || true)
+if grep -vE '^[[:space:]]*//' Packages/VoiceLessons/Package.swift 2>/dev/null | grep -F '.package(' > /dev/null; then
+  lesson_violation "VoiceLessons, which the app and the helper share, takes a dependency"
+fi
 
 # The way to the person's other devices stays on the local network: nothing
 # looks up a name on the internet, the mobile connection is out, and both the
@@ -690,6 +777,6 @@ fi
 
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the page of the Windows and Linux app names no address; the browser version asks another server only for the model, in model.js."
+  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the helper that learns a voice shuts it for itself before anything else; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the page of the Windows and Linux app names no address; the browser version asks another server only for the model, in model.js."
 fi
 exit $status

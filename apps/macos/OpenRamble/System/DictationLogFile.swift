@@ -14,6 +14,8 @@ enum DiagnosticEvent: String, Codable, Sendable {
     case recordingIdle, recordingStarting, recordingActive, recordingPaused, recordingStopping, recordingFailed
     case cameraChanging, cameraChanged, cameraFailed, cameraEnabled, cameraDisabled
     case screenSetupOpened, screenSetupClosed, systemSleeping, systemWoke
+    case lessonStarted, lessonVoices, lessonTeacher, lessonLearned, lessonTested, lessonPaused, lessonResumed
+    case lessonBetter, lessonNotBetter, lessonTooLittle, lessonFailed, lessonStopped
 }
 
 /// Local support history: at most seven UTC dates and 5 MB in total.

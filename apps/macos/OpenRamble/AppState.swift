@@ -236,6 +236,9 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
+    /// What "Learn my voice" needs of this Mac. `nil` where the app has no
+    /// helper to learn with, and in a test that is about something else.
+    var lessons: LessonCenter.Surroundings?
     /// Shared with the worker supervisor so its off-main recovery loop can
     /// read the pressure tier without hopping through AppState.
 
@@ -402,7 +405,7 @@ public struct AppEnvironment {
         let restoreReporter = ClipboardRestoreReporter()
         let activeApplication = ActiveApplicationSnapshot()
         let sharedMicrophoneFeed = SharedMicrophoneFeed()
-        return AppEnvironment(
+        var environment = AppEnvironment(
             defaults: .standard,
             paths: .standard(),
             permissions: SystemPermissions(),
@@ -501,6 +504,8 @@ public struct AppEnvironment {
                 )
             },
         )
+        environment.lessons = .system()
+        return environment
     }
 }
 
@@ -552,6 +557,7 @@ public final class AppState {
                 )
                 takeTaskRole.begin()
             }
+            lessons?.look()
             switch dictationState {
             case .idle:
                 diagnostics.record(.dictationIdle)
@@ -687,12 +693,20 @@ public final class AppState {
     /// dictations, on the few Macs that have one. See `PersonalModel`.
     public private(set) var personalModel: PersonalModel = .none
     /// Whether Ramble recognizes with that version. Off is the standard model.
+    /// Where the app can teach, it is also the switch for new lessons.
     public var usesPersonalModel: Bool {
         didSet {
             guard oldValue != usesPersonalModel else { return }
             defaults.set(usesPersonalModel, forKey: Keys.usesPersonalModel)
+            lessons?.look()
             Task { await refreshModelState() }
         }
+    }
+    /// "Learn my voice". `nil` on an Intel Mac and in a build without the helper.
+    var lessons: LessonCenter?
+    /// The window plays something. A lesson stands still for it.
+    @ObservationIgnored var isPlayingBack = false {
+        didSet { if isPlayingBack != oldValue { lessons?.look() } }
     }
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
@@ -901,6 +915,7 @@ public final class AppState {
     public private(set) var meetingState: MeetingState = .idle {
         didSet {
             guard oldValue != meetingState else { return }
+            lessons?.look()
             switch meetingState {
             case .idle: diagnostics.record(.recordingIdle)
             case .starting: diagnostics.record(.recordingStarting)
@@ -1055,6 +1070,7 @@ public final class AppState {
             // recording would look at all of them again each time.
             if let oldValue, transcribingRecordingID == nil { loadedTranscripts[oldValue] = liveTranscript }
             if transcribingRecordingID == nil { applyPendingModelSwitch() }
+            lessons?.look()
         }
     }
     /// Dictation always wins the engine; meeting decodes wait their turn.
@@ -1116,6 +1132,7 @@ public final class AppState {
             }
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
             takeOutOfSpotlight(whatLeft: oldValue)
+            lessons?.dictationsChanged()
         }
     }
 
@@ -1143,7 +1160,9 @@ public final class AppState {
         didSet {
             guard oldValue != historyRetention else { return }
             defaults.set(historyRetention.rawValue, forKey: Keys.historyRetention)
+            let before = history
             applyHistoryRetention()
+            lessons?.wereDeleted(Set(DictationHistoryStore.gone(from: before, to: history)))
         }
     }
 
@@ -1714,8 +1733,8 @@ public final class AppState {
     /// until it finishes, and a look at the disk would contradict it.
     @ObservationIgnored private var isHebrewStoreBusy = false
     private var diarizationStore: ModelStore?
-    @ObservationIgnored private var diarizationModelDirectory: URL?
-    private var diarizationModelBytes: Int64 = 0
+    @ObservationIgnored private(set) var diarizationModelDirectory: URL?
+    private(set) var diarizationModelBytes: Int64 = 0
     @ObservationIgnored private var diarizationModelFileCount = 0
     @ObservationIgnored private var currentModelName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
     @ObservationIgnored private var previousModelName = ""
@@ -1739,13 +1758,15 @@ public final class AppState {
     /// the person repairs or removes them, as `engineLoadFailure` is.
     @ObservationIgnored private var hebrewLoadFailure: String?
     @ObservationIgnored private var personalModelFolder: PersonalModelFolder?
+    @ObservationIgnored private var shippedModelFile: ModelManifest.File?
+    @ObservationIgnored private let lessonSurroundings: LessonCenter.Surroundings?
     /// The personal version the engine refused. A newer one lies in another
     /// folder and is tried again.
     @ObservationIgnored private var refusedPersonalModel: URL?
     private let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
-    @ObservationIgnored private var activeModel: ActiveModelDirectory?
+    @ObservationIgnored private(set) var activeModel: ActiveModelDirectory?
     /// The lineup chose another model while a dictation was running.
     @ObservationIgnored private var modelSwitchPending = false
     @ObservationIgnored var historyStore: DictationHistoryStore?
@@ -1985,6 +2006,7 @@ public final class AppState {
         announcer = environment.announcer
         openSystemAudioSettingsPane = environment.openSystemAudioSettings
         playSystemAudioProbe = environment.playSystemAudioProbe
+        lessonSurroundings = environment.lessons
 
         hotkey = DictationHotkey(rawValue: environment.defaults.string(forKey: Keys.hotkey) ?? "")
             ?? SettingsDefaults.hotkey
@@ -2194,6 +2216,7 @@ public final class AppState {
             self.store = store
             primaryEngineDirectory = layout.engineDirectory
             personalModelFolder = PersonalModelFolder(models: try paths.models(), standard: manifest)
+            shippedModelFile = manifest.files.first
             if let equivalentManifest = try ModelManifest.bundledEquivalentCurrent() {
                 let equivalentLayout = try ModelInstallLayout(manifest: equivalentManifest, root: try paths.models())
                 equivalentCurrentStore = ModelStore(
@@ -2272,6 +2295,10 @@ public final class AppState {
             devices = startDevices(
                 fileURL: try paths.support().appending(path: "devices.json", directoryHint: .notDirectory)
             )
+
+            if let lessonSurroundings {
+                try? startLessons(in: lessonSurroundings, models: try paths.models(), downloader: modelDownloader)
+            }
 
             momentFlagsFileURL = try paths.support()
                 .appending(path: "moment-flags.json", directoryHint: .notDirectory)
@@ -3369,6 +3396,7 @@ public final class AppState {
             rollingChainsByHistoryID[entry.id] = nil
         }
         forgetMomentFlags(of: gone.map(\.id))
+        lessons?.wereDeleted(Set(gone.map(\.id)))
         justDeleted = deleted
         endOfUndo?.cancel()
         endOfUndo = Task { [weak self] in
@@ -3426,6 +3454,7 @@ public final class AppState {
         }
         forgetMomentFlags(of: history.map(\.id))
         forgetDeleted()
+        lessons?.wereDeleted(Set(history.map(\.id)))
         history = []
         // Words of takes that were cancelled or cut off wait here for a rescue.
         // "Delete all" means them too.
@@ -6578,6 +6607,7 @@ public final class AppState {
             reschedulePermissionPolling()
             callDetector.rest()
         }
+        lessons?.look()
     }
 
     public func requestAccessibility() {
@@ -6780,7 +6810,7 @@ public final class AppState {
     }
 
     /// A take or a recording is being recognized, or is about to be.
-    private var isRecognitionInProgress: Bool {
+    var isRecognitionInProgress: Bool {
         dictationState != .idle || meetingState != .idle || transcribingRecordingID != nil
     }
 
@@ -7165,6 +7195,14 @@ public final class AppState {
     private var personalEngineDirectory: URL? {
         guard usesPersonalModel, currentEngineDirectory == primaryEngineDirectory else { return nil }
         return personalModel.directory
+    }
+
+    /// The file of the model this app ships and its sum, while the file is here
+    /// and Ramble writes with it or with a version of it.
+    var shippedModel: (file: URL, sum: String)? {
+        guard modelState.isReady, upgradeState == nil, currentEngineDirectory == primaryEngineDirectory,
+              let folder = primaryEngineDirectory, let shippedModelFile else { return nil }
+        return (folder.appending(path: shippedModelFile.path, directoryHint: .notDirectory), shippedModelFile.sha256)
     }
 
     /// The engine could not open `folder`. When that was the personal version,

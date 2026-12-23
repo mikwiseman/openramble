@@ -223,7 +223,7 @@ xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble \
   -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-`./scripts/build-dmg.sh` builds an app called `OpenRambleDev` with an identifier of its own (`is.waiwai.dictation.dev`), so the permissions of your installed Ramble stay as they are.
+`./scripts/build-dmg.sh` builds an app called `OpenRambleDev` with an identifier of its own (`is.waiwai.dictation.dev`), so the permissions of your installed Ramble stay as they are. It also builds the helper behind Learn my voice, which needs Xcode 26.4 and its Metal compiler (`xcodebuild -downloadComponent MetalToolchain`). `LESSON_HELPER=0 ./scripts/build-dmg.sh` leaves the helper out, and the app then does not offer to learn a voice. For a build in Xcode, run `./scripts/build-lesson-helper.sh` once before it.
 
 ### iPhone and iPad
 

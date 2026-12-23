@@ -322,6 +322,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "В macOS 15 переводите в окне Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Изучать мой голос";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Ночью, пока ваш Mac заряжается, Ramble учится на ваших диктовках и делает меньше ошибок. Всё остаётся на этом Mac.";
+"Needs one download of %@ MB." = "Нужно один раз загрузить %@ МБ.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble использует обычную модель. Выученное остаётся на этом Mac, пока вы его не удалите.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Пока для «%@» выбрано «%@», учиться не на чем.";
+"Downloading, %@" = "Загрузка, %@";
+"%@ of %@ minutes of your dictations so far." = "Минут ваших диктовок пока: %@ из %@.";
+"%@ of %@ new minutes of your dictations so far." = "Новых минут ваших диктовок пока: %@ из %@.";
+"Learns tonight, while your Mac is charging." = "Будет учиться этой ночью, пока ваш Mac заряжается.";
+"Learn now" = "Учиться сейчас";
+"Learning, %@" = "Учится, %@";
+"Learning, %@. It goes on when Ramble is free." = "Учится, %@. Продолжит, когда Ramble освободится.";
+"Ramble has learned from your dictations." = "Ramble учился на ваших диктовках.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Учился на %@ мин: на %@ меньше ошибок в диктовках, которых раньше не слышал.";
+"The last lesson made nothing better, so nothing changed." = "Последний урок ничего не улучшил, поэтому ничего не изменилось.";
+"The last lesson broke off. Ramble tries again another night." = "Последний урок прервался. Ramble попробует снова в другую ночь.";
+"A lesson needs %@ GB of free space on this Mac." = "Для урока нужно %@ ГБ свободного места на этом Mac.";
+"Ramble does not learn in Low Power Mode." = "В режиме энергосбережения Ramble не учится.";
+"Deleting what Ramble learned" = "Удаляется то, что выучил Ramble";
+"Delete what it learned…" = "Удалить выученное…";
+"Delete what Ramble learned?" = "Удалить то, что выучил Ramble?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble снова будет писать с обычной моделью. Выученное и загруженное для этого удалятся, освободится до %@. Ваши диктовки останутся.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Необязательный учитель для «Изучать мой голос» — TheWhisper large-v3-turbo © TheStage AI, лицензия CC BY 4.0, создан на основе Whisper © OpenAI (MIT). Конвертация в MLX — EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Ваш голос";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Эта версия речевой модели училась на ваших диктовках. Когда она выключена, Ramble использует обычную модель.";

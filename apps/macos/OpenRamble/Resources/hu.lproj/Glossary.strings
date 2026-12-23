@@ -322,6 +322,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15 alatt a Ramble ablakában fordíthat.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Hangom megtanulása";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Éjjel, amíg a Mac töltődik, a Ramble tanul az Ön diktálásaiból, és kevesebbet hibázik. Minden ezen a Macen marad.";
+"Needs one download of %@ MB." = "Egyszer le kell tölteni hozzá %@ MB-ot.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "A Ramble a szokásos modellt használja. Amit megtanult, ezen a Macen marad, amíg Ön nem törli.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Nincs miből tanulni, amíg a „%@” beállítása „%@”.";
+"Downloading, %@" = "Letöltés, %@";
+"%@ of %@ minutes of your dictations so far." = "Az Ön diktálásaiból eddig %@ / %@ perc van meg.";
+"%@ of %@ new minutes of your dictations so far." = "Az Ön új diktálásaiból eddig %@ / %@ perc van meg.";
+"Learns tonight, while your Mac is charging." = "Ma éjjel tanul, amíg a Mac töltődik.";
+"Learn now" = "Tanulás most";
+"Learning, %@" = "Tanulás, %@";
+"Learning, %@. It goes on when Ramble is free." = "Tanulás, %@. Folytatódik, amint a Ramble szabad.";
+"Ramble has learned from your dictations." = "A Ramble tanult az Ön diktálásaiból.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "%@ percből tanult: %@-kal kevesebb hiba olyan diktálásokban, amelyeket sosem hallott.";
+"The last lesson made nothing better, so nothing changed." = "Az utolsó lecke semmin sem javított, ezért semmi sem változott.";
+"The last lesson broke off. Ramble tries again another night." = "Az utolsó lecke megszakadt. A Ramble egy másik éjjel újra megpróbálja.";
+"A lesson needs %@ GB of free space on this Mac." = "Egy leckéhez %@ GB szabad hely kell ezen a Macen.";
+"Ramble does not learn in Low Power Mode." = "A Ramble alacsony energiaellátású módban nem tanul.";
+"Deleting what Ramble learned" = "A megtanultak törlése";
+"Delete what it learned…" = "A megtanultak törlése…";
+"Delete what Ramble learned?" = "Törli, amit a Ramble megtanult?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "A Ramble újra a szokásos modellel ír. A megtanultak és a hozzájuk letöltött fájlok törlődnek, ezzel legfeljebb %@ szabadul fel. A diktálásai megmaradnak.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "A „Hangom megtanulása” opcionális tanítója a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. MLX-konverzió: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Az Ön hangja";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "A beszédmodellnek ez a változata az Ön diktálásaiból tanult. Ha ki van kapcsolva, a Ramble a szokásos modellt használja.";

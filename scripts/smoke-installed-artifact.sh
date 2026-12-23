@@ -10,6 +10,9 @@ else
 fi
 cd "$REPOSITORY_ROOT"
 
+# shellcheck source=lib/lesson-helper.sh
+source scripts/lib/lesson-helper.sh
+
 PROJECT_YML="apps/macos/project.yml"
 OFFICIAL_FEED_URL="https://mikwiseman.github.io/openramble/appcast.xml"
 PERMANENT_PUBLIC_KEY="9ATQM2BrR8XItn19YR1bHKzPn32SZ2oiyJb3dbqaJOI="
@@ -27,6 +30,8 @@ EXPECTED_APP_NAME="${EXPECTED_APP_NAME:-}"
 EXPECTED_BUNDLE_ID="${EXPECTED_BUNDLE_ID:-}"
 REQUIRE_DEVELOPER_ID="${REQUIRE_DEVELOPER_ID:-0}"
 REQUIRE_OFFLINE_RECOGNITION="${REQUIRE_OFFLINE_RECOGNITION:-0}"
+# 1: the image must have the lesson helper. One that is there is always checked.
+REQUIRE_LESSON_HELPER="${REQUIRE_LESSON_HELPER:-0}"
 
 for value_name in EXPECTED_VERSION EXPECTED_BUILD EXPECTED_MIN_OS EXPECTED_FEED_URL EXPECTED_PUBLIC_KEY; do
   [[ -n "${!value_name}" ]] || {
@@ -40,6 +45,10 @@ done
 }
 [[ "$REQUIRE_OFFLINE_RECOGNITION" == "0" || "$REQUIRE_OFFLINE_RECOGNITION" == "1" ]] || {
   echo "REQUIRE_OFFLINE_RECOGNITION accepts only 0 or 1." >&2
+  exit 1
+}
+[[ "$REQUIRE_LESSON_HELPER" == "0" || "$REQUIRE_LESSON_HELPER" == "1" ]] || {
+  echo "REQUIRE_LESSON_HELPER accepts only 0 or 1." >&2
   exit 1
 }
 if [[ "$REQUIRE_DEVELOPER_ID" == "1" && "$REQUIRE_OFFLINE_RECOGNITION" != "1" ]]; then
@@ -190,6 +199,20 @@ RETIRED_WORKER="$APP/Contents/MacOS/openramble-asr-worker"
 RETIRED_RUNTIME="$APP/Contents/Frameworks/CTranscribe.framework"
 [[ ! -e "$RETIRED_RUNTIME" ]] || { echo "Unexpected retired runtime: $RETIRED_RUNTIME" >&2; exit 1; }
 
+# The helper that teaches Ramble its owner's voice. An app without it is whole
+# and does not offer lessons; half of it is a fault.
+LESSONS="$APP/$LESSON_PROGRAM"
+if [[ -e "$LESSONS" ]]; then
+  HAS_LESSONS=1
+  LESSONS_SUMMARY="arm64 alone"
+  check_lesson_helper "$LESSONS" "$APP/$LESSON_KERNELS" "$EXPECTED_MIN_OS"
+else
+  HAS_LESSONS=0
+  LESSONS_SUMMARY="not in this image"
+  [[ "$REQUIRE_LESSON_HELPER" == "0" ]] || { echo "No lesson helper: $LESSONS" >&2; exit 1; }
+  [[ ! -e "$APP/$LESSON_KERNELS" ]] || { echo "Kernels without their lesson helper: $APP/$LESSON_KERNELS" >&2; exit 1; }
+fi
+
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 SPARKLE_VERSION="$SPARKLE/Versions/B"
 NESTED_CODE_COMPONENTS=(
@@ -200,6 +223,9 @@ NESTED_CODE_COMPONENTS=(
   "$SPARKLE_VERSION/Updater.app"
   "$SPARKLE"
 )
+if [[ "$HAS_LESSONS" == "1" ]]; then
+  NESTED_CODE_COMPONENTS+=("$LESSONS")
+fi
 
 codesign --verify --strict --verbose=2 "$APP"
 for component in "${NESTED_CODE_COMPONENTS[@]}"; do
@@ -222,6 +248,42 @@ cli_signature_identifier=$(codesign -dvv "$CLI" 2>&1 \
   echo "Invalid CLI signature identifier: $cli_signature_identifier" >&2
   exit 1
 }
+
+if [[ "$HAS_LESSONS" == "1" ]]; then
+  lessons_signature=$(codesign -dvv "$LESSONS" 2>&1)
+  grep -Fxq "Identifier=$EXPECTED_BUNDLE_ID.lessons" <<< "$lessons_signature" || {
+    echo "Invalid lesson helper signature identifier:" >&2
+    sed -n 's/^Identifier=/  /p' <<< "$lessons_signature" >&2
+    exit 1
+  }
+  grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\(([a-z-]+,)*runtime(,[a-z-]+)*\)' <<< "$lessons_signature" || {
+    echo "The lesson helper is signed without the hardened runtime." >&2
+    exit 1
+  }
+  lessons_entitlements=$(codesign -d --entitlements :- "$LESSONS" 2>/dev/null || true)
+  [[ -z "$lessons_entitlements" ]] || {
+    echo "The lesson helper must have no entitlements, got:" >&2
+    echo "$lessons_entitlements" >&2
+    exit 1
+  }
+
+  # The promise about it: MLX brings code for sockets, and the helper shuts the
+  # network for itself before anything else. Here the finished program, as it
+  # was signed, tries to reach this Mac and a public address, and macOS has to
+  # refuse both. Not under sandbox-exec: a process that is in a sandbox already
+  # can't enter a second one, and the helper would stop. Never on an Intel Mac,
+  # which has no half of it to run.
+  if [[ "$HOST_ARCH" == "arm64" ]]; then
+    LESSONS_STATUS=0
+    LESSONS_ANSWER=$("$LESSONS" --check-network </dev/null 2>&1) || LESSONS_STATUS=$?
+    if [[ "$LESSONS_STATUS" != "0" ]] || ! grep -Fxq "network shut" <<< "$LESSONS_ANSWER"; then
+      echo "The lesson helper did not prove that its network is shut (code $LESSONS_STATUS):" >&2
+      echo "$LESSONS_ANSWER" >&2
+      exit 1
+    fi
+    LESSONS_SUMMARY="arm64 alone, opened no connection when it tried"
+  fi
+fi
 
 audio_input_entitlement=$(
   codesign -d --entitlements :- "$APP" 2>/dev/null \
@@ -270,6 +332,8 @@ fi
 while IFS= read -r binary; do
   file "$binary" | grep -q 'Mach-O' || continue
   codesign --verify --strict --verbose=2 "$binary"
+  # The one exception, by its full path. It was held to arm64 alone above.
+  [[ "$binary" != "$LESSONS" ]] || continue
   archs=$(lipo -archs "$binary")
   [[ "$archs" == "arm64 x86_64" || "$archs" == "x86_64 arm64" ]] || {
     echo "Not universal arm64/x86_64: $binary ($archs)" >&2
@@ -297,6 +361,11 @@ do
     exit 1
   }
 done
+
+if [[ "$HAS_LESSONS" == "1" && ! -s "$APP/$LESSON_LICENSES" ]]; then
+  echo "No licences of the lesson helper: $APP/$LESSON_LICENSES" >&2
+  exit 1
+fi
 
 if [[ "$REQUIRE_OFFLINE_RECOGNITION" == "1" ]]; then
   # The CLI resolves the engine folder from this root exactly as a user's run
@@ -359,4 +428,4 @@ sys.exit(4)'
     scripts/tests/test-cli-transcription.py --cli "$CLI" --audio "$FIXTURE"
 fi
 
-echo "Installed artifact smoke: exact identity/version/build/feed/key/minOS, universal arm64/x86_64 code ($HOST_ARCH run here), mounted DMG layout, embedded inference runtime and CLI, entitlement, signature and resources OK."
+echo "Installed artifact smoke: exact identity/version/build/feed/key/minOS, universal arm64/x86_64 code ($HOST_ARCH run here), mounted DMG layout, embedded inference runtime and CLI, entitlement, signature and resources OK. Lesson helper: $LESSONS_SUMMARY."

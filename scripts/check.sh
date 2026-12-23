@@ -1,7 +1,7 @@
 #!/bin/bash
 # Banish everything that should be green before committing.
 #
-# ./scripts/check.sh both packages + application + network gate
+# ./scripts/check.sh the packages + application + network gate
 # ./scripts/check.sh --fast packets and gate only (seconds, no Xcode)
 # ./scripts/check.sh --app application only
 # ./scripts/check.sh --ios the iPhone app, in the iOS Simulator (CI runs it on
@@ -74,7 +74,7 @@ Check the network: curl -sSI https://github.com/sparkle-project/Sparkle/releases
 # --- Steps ------------------------------------------------------------------
 
 run_packages() {
-  for package in DictationCore LocalASR; do
+  for package in DictationCore LocalASR VoiceLessons; do
     echo "→ $package"
     local log
     log=$(mktemp)

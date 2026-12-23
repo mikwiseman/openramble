@@ -279,8 +279,10 @@ struct SpeechModelRow: View {
                     openKeyboard: {}
                 )
             }
-            // Only a Mac that holds a version taught on its owner has this row.
-            if let detail = PersonalModelRow.detail(for: state.personalModel) {
+            if let lessons = state.lessons {
+                LearnMyVoiceRow(state: state, lessons: lessons)
+            } else if let detail = PersonalModelRow.detail(for: state.personalModel) {
+                // This Mac cannot learn by itself, and holds a version that did.
                 SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
                     .disabled(state.personalModel.directory == nil)
             }
@@ -310,6 +312,57 @@ struct SpeechModelRow: View {
             hasMirror: state.modelHasMirror,
             modelName: state.activeModelName.isEmpty ? state.availableUpgradeName : state.activeModelName
         )
+    }
+}
+
+/// One switch for the lessons and for what was learned. Off is the normal model.
+private struct LearnMyVoiceRow: View {
+    var state: AppState
+    let lessons: LessonCenter
+    @State private var asksToDelete = false
+
+    var body: some View {
+        let title = L10n.mac("Learn my voice")
+        let plan = LearnMyVoicePlan(.init(state, lessons))
+        SettingRow(title: title, hint: plan.hint) {
+            if let progress = plan.progress {
+                RowProgress(name: title, fraction: progress, label: nil)
+            }
+            if let press = plan.press {
+                Button(press.title) { act(press) }.buttonStyle(.pill)
+            }
+            if lessons.bytes > 0 {
+                MoreMenu(kind: .quiet) {
+                    Button(L10n.mac("Delete what it learned…"), role: .destructive) { asksToDelete = true }
+                }
+            }
+            Toggle(title, isOn: Binding(get: { state.usesPersonalModel }, set: { state.learnVoice($0) }))
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityHint(plan.hint)
+        }
+        .disabled(lessons.isDeleting)
+        .saysAloud(plan.isProblem ? plan.hint : nil)
+        .task { await lessons.refresh() }
+        .confirmationDialog(
+            L10n.mac("Delete what Ramble learned?"), isPresented: $asksToDelete, titleVisibility: .visible
+        ) {
+            Button(L10n.tr("Delete"), role: .destructive) { state.deleteWhatWasLearned() }
+            Button(L10n.tr("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.mac(
+                "Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay.",
+                lessons.bytes.formatted(.byteCount(style: .file).locale(L10n.shared.language.locale))
+            ))
+        }
+    }
+
+    private func act(_ press: LearnMyVoicePlan.Press) {
+        switch press {
+        case .download, .tryAgain, .downloadAgain: lessons.fetch()
+        case .cancelDownload: lessons.cancelFetch()
+        case .learnNow: lessons.learnNow()
+        case .stop: lessons.stop()
+        }
     }
 }
 
@@ -575,6 +628,7 @@ private struct Credits: View {
             line(L10n.tr("OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0."))
             line(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
             line(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference."))
+            line(L10n.mac("The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo."))
             line(L10n.mac("The typeface is Onest, under the SIL Open Font License."))
         }
         .textSelection(.enabled)

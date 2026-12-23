@@ -322,6 +322,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Käännä macOS 15:ssä Ramblen ikkunassa.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Opi ääneni";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Yöllä, kun Macisi latautuu, Ramble oppii saneluistasi ja tekee vähemmän virheitä. Kaikki pysyy tällä Macilla.";
+"Needs one download of %@ MB." = "Tarvitaan yksi %@ Mt:n lataus.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble käyttää vakiomallia. Opittu säilyy tällä Macilla, kunnes poistat sen.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Opittavaa ei ole, kun ”%@” on ”%@”.";
+"Downloading, %@" = "Ladataan, %@";
+"%@ of %@ minutes of your dictations so far." = "Sanelujasi on tähän mennessä %@ / %@ minuuttia.";
+"%@ of %@ new minutes of your dictations so far." = "Uusia sanelujasi on tähän mennessä %@ / %@ minuuttia.";
+"Learns tonight, while your Mac is charging." = "Oppii ensi yönä, kun Macisi latautuu.";
+"Learn now" = "Opi nyt";
+"Learning, %@" = "Opitaan, %@";
+"Learning, %@. It goes on when Ramble is free." = "Opitaan, %@. Jatkuu, kun Ramble on vapaa.";
+"Ramble has learned from your dictations." = "Ramble on oppinut saneluistasi.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Opittu %@ minuutista: %@ vähemmän virheitä saneluissa, joita se ei ollut koskaan kuullut.";
+"The last lesson made nothing better, so nothing changed." = "Viimeisin oppitunti ei parantanut mitään, joten mikään ei muuttunut.";
+"The last lesson broke off. Ramble tries again another night." = "Viimeisin oppitunti keskeytyi. Ramble yrittää uudelleen jonakin toisena yönä.";
+"A lesson needs %@ GB of free space on this Mac." = "Oppitunti tarvitsee %@ Gt vapaata tilaa tällä Macilla.";
+"Ramble does not learn in Low Power Mode." = "Ramble ei opi alivirtatilassa.";
+"Deleting what Ramble learned" = "Poistetaan Ramblen oppimaa";
+"Delete what it learned…" = "Poista opittu…";
+"Delete what Ramble learned?" = "Poistetaanko se, mitä Ramble on oppinut?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble kirjoittaa taas vakiomallilla. Opittu ja sitä varten ladattu poistetaan, mikä vapauttaa enintään %@. Sanelusi säilyvät.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Asetuksen ”Opi ääneni” valinnainen opettaja on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). MLX-muunnos: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Äänesi";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Tämä puhemallin versio on oppinut omista saneluistasi. Kun se on pois käytöstä, Ramble käyttää vakiomallia.";

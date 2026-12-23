@@ -322,6 +322,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Στο macOS 15, μεταφράστε στο παράθυρο του Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Εκμάθηση της φωνής μου";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Τη νύχτα, όσο το Mac σας φορτίζει, το Ramble μαθαίνει από τις υπαγορεύσεις σας και κάνει λιγότερα λάθη. Όλα μένουν σε αυτό το Mac.";
+"Needs one download of %@ MB." = "Χρειάζεται μία λήψη %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Το Ramble χρησιμοποιεί το τυπικό μοντέλο. Όσα έμαθε μένουν σε αυτό το Mac μέχρι να τα διαγράψετε.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Δεν υπάρχει κάτι για να μάθει όσο η ρύθμιση «%@» είναι «%@».";
+"Downloading, %@" = "Λήψη, %@";
+"%@ of %@ minutes of your dictations so far." = "Μέχρι τώρα %@ από %@ λεπτά υπαγορεύσεών σας.";
+"%@ of %@ new minutes of your dictations so far." = "Μέχρι τώρα %@ από %@ νέα λεπτά υπαγορεύσεών σας.";
+"Learns tonight, while your Mac is charging." = "Θα μάθει απόψε, όσο το Mac σας φορτίζει.";
+"Learn now" = "Εκμάθηση τώρα";
+"Learning, %@" = "Εκμάθηση, %@";
+"Learning, %@. It goes on when Ramble is free." = "Εκμάθηση, %@. Συνεχίζεται όταν το Ramble είναι ελεύθερο.";
+"Ramble has learned from your dictations." = "Το Ramble έμαθε από τις υπαγορεύσεις σας.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Έμαθε από %@ λεπτά: %@ λιγότερα λάθη σε υπαγορεύσεις που δεν είχε ακούσει ποτέ.";
+"The last lesson made nothing better, so nothing changed." = "Το τελευταίο μάθημα δεν βελτίωσε κάτι, οπότε δεν άλλαξε τίποτα.";
+"The last lesson broke off. Ramble tries again another night." = "Το τελευταίο μάθημα διακόπηκε. Το Ramble θα δοκιμάσει ξανά κάποια άλλη νύχτα.";
+"A lesson needs %@ GB of free space on this Mac." = "Ένα μάθημα χρειάζεται %@ GB ελεύθερου χώρου σε αυτό το Mac.";
+"Ramble does not learn in Low Power Mode." = "Το Ramble δεν μαθαίνει σε λειτουργία χαμηλής ισχύος.";
+"Deleting what Ramble learned" = "Διαγραφή όσων έμαθε το Ramble";
+"Delete what it learned…" = "Διαγραφή όσων έμαθε…";
+"Delete what Ramble learned?" = "Να διαγραφούν όσα έμαθε το Ramble;";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Το Ramble θα γράφει ξανά με το τυπικό μοντέλο. Όσα έμαθε και η λήψη γι’ αυτά διαγράφονται και ελευθερώνονται έως %@. Οι υπαγορεύσεις σας μένουν.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Ο προαιρετικός δάσκαλος για την «Εκμάθηση της φωνής μου» είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Μετατροπή σε MLX: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Η φωνή σας";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Αυτή η έκδοση του μοντέλου ομιλίας έμαθε από τις δικές σας υπαγορεύσεις. Όταν είναι απενεργοποιημένη, το Ramble χρησιμοποιεί το τυπικό μοντέλο.";

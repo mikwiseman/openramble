@@ -322,6 +322,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15 sistemoje verskite Ramble lange.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Mokytis mano balso";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Naktį, kol jūsų Mac įkraunamas, Ramble mokosi iš jūsų diktavimų ir daro mažiau klaidų. Viskas lieka šiame Mac.";
+"Needs one download of %@ MB." = "Reikia vieną kartą atsisiųsti %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble naudoja standartinį modelį. Tai, ką jis išmoko, lieka šiame Mac, kol to neištrinsite.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Nėra iš ko mokytis, kol „%@“ nustatyta į „%@“.";
+"Downloading, %@" = "Atsisiunčiama, %@";
+"%@ of %@ minutes of your dictations so far." = "Kol kas %@ iš %@ min. jūsų diktavimų.";
+"%@ of %@ new minutes of your dictations so far." = "Kol kas %@ iš %@ naujų min. jūsų diktavimų.";
+"Learns tonight, while your Mac is charging." = "Mokysis šiąnakt, kol jūsų Mac įkraunamas.";
+"Learn now" = "Mokytis dabar";
+"Learning, %@" = "Mokosi, %@";
+"Learning, %@. It goes on when Ramble is free." = "Mokosi, %@. Tęs, kai Ramble bus laisvas.";
+"Ramble has learned from your dictations." = "Ramble mokėsi iš jūsų diktavimų.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Išmokta iš %@ min.: %@ mažiau klaidų diktavimuose, kurių jis nebuvo girdėjęs.";
+"The last lesson made nothing better, so nothing changed." = "Paskutinė pamoka nieko nepagerino, todėl niekas nepasikeitė.";
+"The last lesson broke off. Ramble tries again another night." = "Paskutinė pamoka nutrūko. Ramble bandys dar kartą kitą naktį.";
+"A lesson needs %@ GB of free space on this Mac." = "Pamokai šiame Mac reikia %@ GB laisvos vietos.";
+"Ramble does not learn in Low Power Mode." = "Ramble nesimoko mažos energijos režimu.";
+"Deleting what Ramble learned" = "Trinama tai, ką Ramble išmoko";
+"Delete what it learned…" = "Ištrinti tai, ką išmoko…";
+"Delete what Ramble learned?" = "Ištrinti tai, ką Ramble išmoko?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble vėl rašys standartiniu modeliu. Tai, ką jis išmoko, ir tam atsisiųsti failai bus ištrinti, taip atlaisvinant iki %@. Jūsų diktavimai liks.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Papildomas „Mokytis mano balso“ mokytojas – TheWhisper large-v3-turbo © TheStage AI, licencija CC BY 4.0, sukurtas iš Whisper © OpenAI (MIT). MLX konversija – EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Jūsų balsas";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ši kalbos modelio versija mokėsi iš jūsų diktavimų. Kai ji išjungta, Ramble naudoja standartinį modelį.";

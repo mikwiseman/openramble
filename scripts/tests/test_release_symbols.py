@@ -31,7 +31,7 @@ class ReleaseSymbolsTests(unittest.TestCase):
                 'CFBundleVersion': '42', 'CFBundleExecutable': 'OpenRamble'}))
             source = root / 'probe.c'
             source.write_text('int main(void) { return 0; }\n')
-            for name in ['OpenRamble', 'openramble-cli']:
+            for name in ['OpenRamble', 'openramble-cli', 'ramble-lessons']:
                 obj = root / (name + '.o')
                 subprocess.run(['xcrun', 'clang', '-g', '-c', str(source), '-o', str(obj)], check=True)
                 subprocess.run(['xcrun', 'clang', str(obj), '-o', str(binaries / name)], check=True)
@@ -47,6 +47,7 @@ class ReleaseSymbolsTests(unittest.TestCase):
                 manifest = json.loads(z.read(next(n for n in names if n.endswith('/symbols.json'))))
                 self.assertEqual(manifest['commit'], 'a' * 40)
                 self.assertEqual(manifest['build'], '42')
+                self.assertEqual(set(manifest['binaries']), {'OpenRamble', 'openramble-cli', 'ramble-lessons'})
                 self.assertTrue(any('/dSYMs/OpenRamble.app.dSYM/' in n for n in names))
                 self.assertTrue(any(n.endswith('/MacOS/OpenRamble') for n in names))
             # A dSYM from another build must stop publishing, never replace the archive.
