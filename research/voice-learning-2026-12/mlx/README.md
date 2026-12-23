@@ -55,8 +55,8 @@ and after it.
 - The 8-bit weights are unfolded, and the values that meet them are not rounded. The engine rounds both.
 - **The rate is the same for all numbers, and it does not fit all of them** (in the recipe on the server, too). A shift moves by up to 0.001 a step. What
   enters the first block is typically about 245, the blocks after it 5, the last block 0.4, and the encoder's output is about 0.02. So for N = 0 a step is a
-  twentieth of a value, and the loss rises again in the third pass; for the blocks in the middle a shift hardly moves and the scales do the work. A shift
-  measured in the size of its own value would be the first thing to try. Nothing was tuned here.
+  twentieth of a value, and the loss rises again in the third pass; for the blocks in the middle a shift hardly moves and the scales do the work. With
+  `--sized` a shift counts in the size of the values that enter its block; see "Shifts in their own size". It is off unless asked for.
 
 ## How it was checked
 
@@ -110,6 +110,19 @@ people, all with the lock on: 24 in which only strangers speak, 36 with the owne
 
 So five minutes of lessons don't harm the lock, whether the model is held with the lock on or not. This is too little to say what the price and the clips with the lock on are good for: on
 the server, where one person's 42 minutes taught and nothing held the model, the lock broke.
+
+**Shifts in their own size.** The same lessons once more with the last 4 blocks, 8 minutes of public clips, three trainings each and their average. "Moved" is over 20 of the clips of other people,
+with the lock on.
+
+| a shift of 1 means | loss, lessons | loss, held back | each training | clips moved |
+|---|---|---|---|---|
+| (not taught) | 0.1232 | 0.1381 | | 0 |
+| 1, as so far | 0.1134 | 0.1361 | 0.1360, 0.1361, 0.1361 | 0.0007 |
+| the size of its own channel | 0.1117 | 0.1362 | 0.1362, 0.1362, 0.1363 | 0.0009 |
+| the size of its block, `--sized` | 0.1080 | 0.1349 | 0.1348, 0.1349, 0.1351 | 0.0015 |
+
+So with `--sized` four blocks learn from five minutes what all 32 learned without it (0.1349, one training), in a fifth of the time. One speaker and one minute of held-back speech: a reason to test it
+properly and nothing more. It is also a faster rate for the shifts, and more passes or a higher rate for all numbers were not tried beside it. The test is in `../README.md`.
 
 ## What it costs
 

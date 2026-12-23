@@ -52,6 +52,7 @@ class Pupil:
         self.model, self.taught, self.first = model, taught, model.blocks - taught
         self.weights = [model.block(i) for i in range(self.first, model.blocks)]
         self.careful, self.nothing = False, model.past([])
+        self.unit = mx.ones((max(1, taught), 1))        # what a shift of 1 means, for each block; see measured()
 
     def zeros(self):
         return {k: mx.zeros((max(1, self.taught), self.model.d)) for k in ("scale", "shift")}
@@ -64,7 +65,7 @@ class Pupil:
         """From what enters the first taught block to the encoder's output. at_once: compute it block by block now, with no way back, in little memory."""
         for i, w in enumerate(self.weights or [None]):
             step = mx.checkpoint(self.one) if self.careful else self.one
-            x = step(x, p["scale"][i], p["shift"][i], w, who)
+            x = step(x, p["scale"][i], p["shift"][i] * self.unit[i], w, who)
             if at_once:
                 mx.eval(x)
         return x.astype(mx.float32)
@@ -82,6 +83,17 @@ class Pupil:
         longest = max(map(len, xs))
         self.careful |= longest * KEPT * self.taught * self.model.dtype.size > memory() / 16
         return xs
+
+    def measured(self, lessons):
+        """From now on a shift counts in the size of the values it moves: the root of the mean square of all that enters the block, over the lessons."""
+        size, frames = [0] * len(self.unit), sum(len(r["x"]) for r, _ in lessons)
+        for r, _ in lessons:
+            x = r["x"].astype(mx.float32)
+            for i, w in enumerate(self.weights or [None]):
+                size[i] = size[i] + (x ** 2).sum()
+                x = block(x.astype(self.model.dtype), w, self.model.heads).astype(mx.float32) if w else x
+            mx.eval(size)
+        self.unit = mx.sqrt(mx.stack(size) / (frames * self.model.d))[:, None]
 
     def lessons(self, rows, folder):
         """[(row, ids)] in the form batches() takes; the row also holds what the model needs. A text it cannot write teaches nothing, nor does a clip that is too long."""
@@ -210,7 +222,7 @@ def score(pupil, p, lessons, keep=False):
 
 def plain(pupil, p):
     """The numbers as fold.py reads them."""
-    each = np.stack([np.array(p["scale"]), np.array(p["shift"])], 1)
+    each = np.stack([np.array(p["scale"]), np.array(p["shift"] * pupil.unit)], 1)
     if pupil.taught:
         each = np.concatenate([np.zeros((pupil.first, *each.shape[1:])), each])
     return each.astype("<f2").tobytes()
@@ -243,6 +255,7 @@ def main():
         a.add_argument(name, type=Path)
     a.add_argument("--blocks", type=int, default=4)
     a.add_argument("--public", type=Path)
+    a.add_argument("--sized", action="store_true", help="a shift counts in the size of the values it moves, so that it learns as fast as a scale")
     a.add_argument("--exact", action="store_true", help="float32 also on a graphics processor, to see what half floats change")
     a = a.parse_args()
     began = time.time()
@@ -252,6 +265,8 @@ def main():
     pupil = Pupil(Model(a.model, mx.float32 if a.exact else device()), a.blocks)
     rows = [json.loads(x) for x in a.lessons.read_text(encoding="utf-8").splitlines()]
     lessons = pupil.lessons(rows, a.wavs)
+    if a.sized:
+        pupil.measured(lessons)
     seconds, paths = sum(r["duration"] for r, _ in lessons), []
     for f in random.Random(0).sample(files, len(files)):
         paths.append(f)

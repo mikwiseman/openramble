@@ -155,12 +155,21 @@ class Real(unittest.TestCase):
             self.assertAlmostEqual((f(1e-3) - f(-1e-3)) / 2e-3 / float((slope[name] * way).sum()), 1, delta=.03)
         self.assertGreater(apart(free["scale"], slope["scale"]), .01)      # so the price is not nothing beside the distance
 
+    def test_a_shift_counts_in_the_size_of_what_it_moves(self):
+        pupil = teach.Pupil(self.m, 2)
+        rows = [({"x": x}, []) for x in pupil.ready([model.sound(c) for c in self.clips[1:3]])]
+        pupil.measured(rows)
+        for i in (0, 1):
+            enters = np.concatenate([np.array(self.m.through([r["x"].astype(mx.float32)], range(pupil.first, pupil.first + i))[0]) for r, _ in rows])
+            self.assertAlmostEqual(float(pupil.unit[i, 0]) / np.sqrt((enters ** 2).mean()), 1, places=3)
+
     def test_the_engine_does_what_the_pupil_does(self):
         """Made-up numbers, written into a copy of the model file: by fold.py for the last blocks, and into the last norm for the encoder's output."""
         dice, out = np.random.default_rng(0), self.dir / "folded.gguf"
         clips = [(self.clips[i], self.front[i]) for i in range(2)]
         for taught in (3, 0):
             pupil = teach.Pupil(self.m, taught)
+            pupil.unit = mx.array([[.5], [2.], [1.]])[:max(1, taught)]
             size = .05 if taught else .005
             p = {k: mx.array(dice.normal(size=x.shape).astype("f2") * np.float16(size)).astype(mx.float32) for k, x in pupil.zeros().items()}
             (self.dir / "n").write_bytes(teach.plain(pupil, p))

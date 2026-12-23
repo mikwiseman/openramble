@@ -185,6 +185,11 @@ One more version learns from the texts the rented machine wrote (*all-20*), so t
 
 `teachers.py` writes and counts.
 
+**Do shifts in their own size teach more?** Written on 23 December 2026, before any version with them had read held-back speech. `mlx/README.md` shows why they are worth a test. The same eleven people,
+the lessons of *small*, the last 4 blocks, three trainings, the same public clips: once as before, once with `teach.py --sized`. The sized shifts become the standard if the versions they taught
+have at least 1 point fewer wrong words (change against 5.1, in percent) over all eleven together, no more than 1 point more in either language, and no held-back clip on which a text runs away (more than
+three times the words of the human text and more than 60). Otherwise they stay an option. Voice Lock is read after that, as before, only if they pass.
+
 **The Russian numbers are weaker than they look.** The English text was written by transcribers, the Russian one is captions, which leave words out. `score.py --two` counts only the wrong
 words that TheWhisper does not write either. Counted so, *all-40* has 22% fewer [-29, -16], all nine better, *all-20* 21% fewer, *human-10* 4% fewer [-14, +8], *way-own* 7% and *way-sure* 6% fewer.
 This count was made up **after** the results had been read, and a taught version may only have come closer to the habits both big models share. So it decides nothing. It says what to do before
