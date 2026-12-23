@@ -61,7 +61,7 @@ jobs:
           Get-AppxPackage Probe.OpenRamble | Format-List PackageFamilyName, InstallLocation, SignatureKind
           $speaker = New-Object -ComObject SAPI.SpVoice; $speaker.GetVoices() | ForEach-Object { $_.GetDescription() }
           $n = 0
-          foreach ($line in 'Coffee machines, open offices and trains are all fine by me.', 'I talk, Ramble types, and the room stays out of it.', 'This is my voice on an ordinary day, at an ordinary pace.', 'When someone else speaks, leave their words where they are.') {
+          foreach ($line in 'This is my voice on an ordinary day, at an ordinary pace.', 'When someone else speaks, leave their words where they are.', 'Coffee machines, open offices and trains are all fine by me.', 'I talk, Ramble types, and the room stays out of it.') {
             $n++; $file = New-Object -ComObject SAPI.SpFileStream; $file.Format.Type = 22; $file.Open("$PWD/line$n.wav", 3); $speaker.AudioOutputStream = $file; [void]$speaker.Speak($line); $file.Close()
           }
           Get-ChildItem line*.wav | Format-Table Name, Length
