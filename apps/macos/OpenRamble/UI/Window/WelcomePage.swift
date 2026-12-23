@@ -14,7 +14,7 @@ struct WelcomePage: View {
     var body: some View {
         GeometryReader { sheet in
             let place = WelcomePlace(sheet: sheet.size.height)
-            PageWithFoot(foot: place.foot) {
+            PageWithFoot(foot: place.foot, reachesUp: true) {
                 ScrollView {
                     words
                         .frame(maxWidth: 636, alignment: .leading)

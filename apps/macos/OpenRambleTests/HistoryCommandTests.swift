@@ -191,14 +191,14 @@ final class HistoryCommandTests: XCTestCase {
     /// The window with one thing open in it, or on Home.
     private func open(
         _ state: AppState, at id: UUID? = nil, player: RecordingPlayer = RecordingPlayer(),
-        model: WindowModel = WindowModel()
+        model: WindowModel = WindowModel(), size: NSSize = NSSize(width: 1000, height: 660)
     ) async throws -> NSWindow {
         if let id { model.open(id) }
         let content = NSHostingController(rootView: RambleWindow(state: state, window: model, player: player))
         let window = NSWindow(contentViewController: content)
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setContentSize(size)
         window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
         window.orderBack(nil)
         self.window = window
@@ -299,6 +299,26 @@ final class HistoryCommandTests: XCTestCase {
         model.go(to: .home)
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(state.recordings.first { $0.id == id }?.title, "Named in the list")
+    }
+
+    /// The reeds of the first page grow with the download, up behind Start.
+    /// Grown, they took the click from it.
+    func testStartAnswersInFrontOfTheGrownReeds() async throws {
+        harness.permissions.accessibilityGranted = true
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertTrue(state.modelState.isReady)
+        let model = WindowModel()
+        model.go(to: .welcome)
+        let window = try await open(state, model: model, size: NSSize(width: 1080, height: 760))
+        XCTAssertEqual(model.page, .welcome)
+        XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "Start waits for nothing")
+
+        // Below the title and the three rows, at the left edge of the words.
+        try click(at: NSPoint(x: 262, y: 760 - 491), in: window)
+        try await waitUntil({ model.page == .home }, "a click on Start goes on")
+        XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
     /// The list has the keyboard when the window opens, without a click.
