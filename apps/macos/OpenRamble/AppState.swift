@@ -1391,12 +1391,9 @@ public final class AppState {
             guard oldValue != targetAppLockEnabled else { return }
             defaults.set(targetAppLockEnabled, forKey: RoadmapKeys.targetAppLockEnabled)
             if !targetAppLockEnabled { lockedOriginTarget = nil }
-            syncTargetRoutingBox()
         }
     }
-    public var lockedOriginTarget: TargetApplication? {
-        didSet { syncTargetRoutingBox() }
-    }
+    public var lockedOriginTarget: TargetApplication?
 
     /// Notes written by hand next to a recording, by an earlier version. They
     /// are shown and never written again.
@@ -1458,14 +1455,6 @@ public final class AppState {
     @ObservationIgnored var momentFlagsFileURL: URL?
     @ObservationIgnored var lastLivePreviewText: String?
     @ObservationIgnored nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
-    private let targetRoutingBox = TargetRoutingBox()
-
-    private func syncTargetRoutingBox() {
-        targetRoutingBox.update(
-            targetAppLockEnabled: targetAppLockEnabled,
-            lockedOrigin: lockedOriginTarget
-        )
-    }
 
     /// A field in Settings is waiting for new keys. The app's own shortcuts rest
     /// meanwhile: the system would keep their keys from the field and do what
@@ -2059,7 +2048,6 @@ public final class AppState {
         snippetsProblem = loadedSnippets.problem
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
-        syncTargetRoutingBox()
 
         EngineNotes.isDetailed = detailedLogging
         diagnostics.record(.appLaunched)
@@ -2401,17 +2389,13 @@ public final class AppState {
             } else {
                 transcribeFile = baseTranscribeFile
             }
-            let baseTargetSnapshot = targetApplicationSnapshot
-            let routingBox = targetRoutingBox
             let controller = DictationController(
                 capture: capture,
                 transcribe: transcribeFile,
                 transcribeSamples: transcribeSamples,
                 readSamples: { try await AudioFileReader().samplesOnDiskQueue(from: $0) },
                 inserter: inserter,
-                targetApplicationSnapshot: {
-                    routingBox.resolve(frontmost: baseTargetSnapshot())
-                },
+                targetApplicationSnapshot: targetApplicationSnapshot,
                 overlay: overlay,
                 sounds: sounds,
                 recordingRecovery: recordingRecovery,
@@ -2447,7 +2431,7 @@ public final class AppState {
                 if state == .preparing {
                     if !followed { quietTake.begin() }
                     self?.beginVoiceLockCapture()
-                    self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
+                    self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
                 if state == .listening { self?.noteVoiceLockMicrophone() }
@@ -2506,7 +2490,7 @@ public final class AppState {
                 if state == .listening {
                     self?.beginRambleSessionTracking()
                     self?.captureFieldContextIfEnabled()
-                    self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.targetApplicationSnapshot())
+                    self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
                 }
                 // The moment the person stopped speaking, before any of the
@@ -8619,35 +8603,5 @@ private final class VoiceLockTeachingRing: @unchecked Sendable {
 
     func clear() {
         lock.withLock { pending.removeAll(keepingCapacity: true) }
-    }
-}
-
-/// Lock-only routing snapshot shared between `AppState` and `DictationController`'s
-/// synchronous `targetApplicationSnapshot` closure (zero MainActor hops on key-down).
-private final class TargetRoutingBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var targetAppLockEnabled = false
-    private var lockedOrigin: TargetApplication?
-
-    func update(
-        targetAppLockEnabled: Bool,
-        lockedOrigin: TargetApplication?
-    ) {
-        lock.lock()
-        self.targetAppLockEnabled = targetAppLockEnabled
-        self.lockedOrigin = lockedOrigin
-        lock.unlock()
-    }
-
-    func resolve(frontmost: TargetApplication?) -> TargetApplication? {
-        lock.lock()
-        let lockOn = targetAppLockEnabled
-        let origin = lockedOrigin
-        lock.unlock()
-
-        if lockOn, let origin {
-            return origin
-        }
-        return frontmost
     }
 }

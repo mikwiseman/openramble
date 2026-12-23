@@ -605,25 +605,31 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(opened.count, 1)
     }
 
-    /// Whoever watches the controller sees two takes, one after the other.
+    /// Whoever watches the controller sees two takes, one after the other, each
+    /// with the window its key went down in.
     func testObserversSeeTwoOrdinaryTakes() async throws {
         let controller = makeController()
         var states: [DictationState] = []
         var follows: [Bool] = []
+        var targets: [String?] = []
         controller.onStateChange = { state in
             states.append(state)
-            if state == .preparing { follows.append(controller.followedAnotherTake) }
+            guard state == .preparing else { return }
+            follows.append(controller.followedAnotherTake)
+            targets.append(controller.takeTarget?.localizedName)
         }
         try await sayTheFirst(controller)
-        press(controller)
+        press(controller, in: "Chat")
         try await until("the second microphone") { await capture.opened.count == 2 }
         release(controller)
+        inserter.setFront("Reading")
         await recognizer.letWrite(1)
         await recognizer.letWrite(2)
         try await until("all words") { controller.state == .idle && inserter.pasted.count == 2 }
         let one: [DictationState] = [.preparing, .listening, .transcribing, .inserting, .idle]
         XCTAssertEqual(states, one + one)
         XCTAssertEqual(follows, [false, true])
+        XCTAssertEqual(targets, ["Letter", "Chat"])
     }
 }
 

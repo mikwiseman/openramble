@@ -63,6 +63,27 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertFalse(isRecording)
     }
 
+    /// Words that go to the app they were started in go there take by take:
+    /// the app of the take being written is not the next one's.
+    func testTheAppOfTheFirstTakeIsNotTheNextOnes() async throws {
+        let state = try await firstTakeIsBeingWritten()
+        // Turned on while the first take runs, or before it: the same.
+        state.targetAppLockEnabled = true
+        state.lockOriginTargetIfNeeded(app("Letter"))
+        harness.inserter.frontmost = app("Chat")
+        try await pressAgain()
+        harness.monitor.onRelease?()
+        // The person looks at a third window before either text is there.
+        harness.inserter.frontmost = app("Reading")
+        try await until("the second to be the one that runs") {
+            state.lockedOriginTarget?.localizedName != "Letter" && state.lockedOriginTarget != nil
+        }
+        XCTAssertEqual(state.lockedOriginTarget?.localizedName, "Chat")
+        try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        let destinations = await harness.inserter.destinations
+        XCTAssertEqual(destinations.map { $0?.localizedName }, ["Letter", "Chat"])
+    }
+
     /// Right ⌘ and Return, pressed long enough after the first take for a
     /// microphone to be open.
     func testAShortcutDropsOnlyWhatItsKeyBegan() async throws {

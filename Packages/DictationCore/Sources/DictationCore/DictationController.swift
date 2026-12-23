@@ -377,6 +377,10 @@ public final class DictationController {
     /// Whether the running take was begun while the one before it was written.
     public private(set) var followedAnotherTake = false
 
+    /// Where the running take's words go: what was in front when its key went
+    /// down. A take that waited is not asked again.
+    public var takeTarget: TargetApplication? { targetApplication }
+
     /// Whether a take waits until the running one is written.
     public var isTakeWaiting: Bool { !nextTakes.isEmpty }
 
