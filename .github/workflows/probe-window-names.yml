@@ -1,0 +1,82 @@
+name: Probe reading a window
+
+# Not to be merged. Reads made-up windows on GitHub's Macs and says how long it took.
+
+on:
+  push:
+    branches: [claude/project-thread-hd3jrr]
+    paths: [.github/workflows/probe-window-names.yml, scripts/probe-window/**]
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: Read (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string
+          cp apps/macos/OpenRamble/System/WindowReader.swift scripts/probe-window/Sources/probe/
+          cd scripts/probe-window && swift build -c release 2>&1 | grep -vE "^\[|warning: unre" | tail -40
+          cp -R "$(swift build -c release --show-bin-path)" "$RUNNER_TEMP/bin"; ls "$RUNNER_TEMP/bin" | head -30
+      - name: Read
+        run: |
+          set +e; W="$PWD/scripts/probe-window/world"; cd "$RUNNER_TEMP"; mkdir -p out; begun=$SECONDS
+          soon() { perl -e 'alarm shift; exec @ARGV' 25 "$@"; }
+          see() { local label=$1 times=${2:-5}; shift 2; echo "== $((SECONDS-begun)) s $label"; soon ./bin/probe "$label" "$times" "$@" 2>&1; screencapture -x "out/$label.png"; }
+          keys() { soon osascript -e "tell application \"System Events\" to $1"; }
+          cat "$W/long.html" | sed 's/<[^>]*>/ /g' | tr '\n' ' ' | sed 's/Friday\./Friday.\n/g' > long.txt
+          cp "$W/en-chat1.txt" chat.txt; printf '#!/bin/bash\nclear; cat "%s/chat.txt"; sleep 40\n' "$PWD" > chat.command; chmod +x chat.command
+          # Safari
+          open -a Safari "file://$W/en-mail1.html"; sleep 12; keys 'key code 53'; see safari-mail 6 tree
+          open -a Safari "file://$W/en-chat1.html"; sleep 3; see safari-chat 5
+          open -a Safari "file://$W/ru-mail1.html"; sleep 3; see safari-ru-mail 5
+          open -a Safari "file://$W/long.html"; sleep 4; see safari-long 5
+          open -a Safari "file://$W/password.html"; sleep 3; see safari-password 2
+          keys 'keystroke tab'; keys 'keystroke "x"'; sleep 1; see safari-password-typing 2 tree
+          keys 'keystroke "n" using {command down, shift down}'; sleep 4; see safari-private 2 tree
+          pkill -x Safari; sleep 2
+          # Chrome
+          chrome() { open -na "Google Chrome" --args --no-first-run --no-default-browser-check --user-data-dir="$PWD/$1" "${@:2}"; sleep 9; }
+          chrome c1 "file://$W/en-mail1.html"; see chrome-mail 8 tree
+          open -a "Google Chrome" "file://$W/en-chat1.html"; sleep 3; see chrome-chat 5
+          open -a "Google Chrome" "file://$W/long.html"; sleep 4; see chrome-long 5
+          pkill -f "Google Chrome"; sleep 2
+          chrome c2 --incognito "file://$W/en-mail1.html"; see chrome-private 2 tree; pkill -f "Google Chrome"; sleep 2
+          chrome c3 --incognito --lang=ru -AppleLanguages "(ru)" "file://$W/en-mail1.html"; see chrome-private-ru 2; pkill -f "Google Chrome"; sleep 2
+          chrome c4 --lang=ru -AppleLanguages "(ru)" "file://$W/ru-mail1.html"; see chrome-ru 3 tree; pkill -f "Google Chrome"; sleep 2
+          # Edge, Firefox
+          open -na "Microsoft Edge" --args --no-first-run --user-data-dir="$PWD/e1" "file://$W/en-mail1.html"; sleep 9; see edge-mail 3 tree; pkill -f "Microsoft Edge"; sleep 2
+          open -na "Microsoft Edge" --args --no-first-run --user-data-dir="$PWD/e2" --inprivate "file://$W/en-mail1.html"; sleep 9; see edge-private 2 tree; pkill -f "Microsoft Edge"; sleep 2
+          open -a Firefox "file://$W/en-mail1.html"; sleep 9; see firefox 2 tree; pkill -x firefox; sleep 2
+          # Apple's own
+          open -a TextEdit "$W/en-doc1.txt"; sleep 4; see textedit-doc 5 tree
+          open -a TextEdit long.txt; sleep 4; see textedit-long 5
+          open -a Terminal chat.command; sleep 5; see terminal-chat 5 tree
+          open "$W"; sleep 3; see finder 5 tree
+          cupsfilter "$W/en-doc2.txt" > doc2.pdf 2>/dev/null; open -a Preview doc2.pdf; sleep 5; see preview-pdf 5 tree
+          printf 'From: Oisin Gallagher <oisin@example.com>\nTo: Mark Szymanski <mark@example.com>\nSubject: Handover\nDate: Mon, 21 Dec 2026 10:00:00 +0000\nContent-Type: text/plain; charset=utf-8\n\nXiomara Quintero decides there. Best, Oisin\n' > a.eml
+          open -a Mail a.eml; sleep 6; see mail-letter 3 tree
+          exit 0
+      - name: Read an Electron app
+        run: |
+          set +e; W="$PWD/scripts/probe-window/world"; cd "$RUNNER_TEMP"; begun=$SECONDS
+          perl -e 'alarm shift; exec @ARGV' 240 brew install --cask visual-studio-code 2>&1 | tail -2
+          soon() { perl -e 'alarm shift; exec @ARGV' 25 "$@"; }
+          see() { local label=$1 times=${2:-5}; shift 2; echo "== $((SECONDS-begun)) s $label"; soon ./bin/probe "$label" "$times" "$@" 2>&1; screencapture -x "out/$label.png"; }
+          open -a "Visual Studio Code" "$W/en-code1.txt"; sleep 20; see vscode 5 tree
+          ./bin/probe electron 1; sleep 3; see vscode-asked 5 tree
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-${{ matrix.os }}
+          path: ${{ runner.temp }}/out
