@@ -9,9 +9,9 @@ final class MicrophoneBreakTests: XCTestCase {
     private let began = ContinuousClock.now
 
     private func step(
-        _ away: inout MicrophoneBreak, after seconds: Double, secondsLeft: TimeInterval = .infinity
+        _ away: inout MicrophoneBreak, after seconds: Double, isOnScreen: Bool = true
     ) -> MicrophoneBreak.Step {
-        away.step(at: began + .seconds(seconds), secondsLeft: secondsLeft)
+        away.step(at: began + .seconds(seconds), isOnScreen: isOnScreen)
     }
 
     // MARK: - The rule
@@ -42,8 +42,9 @@ final class MicrophoneBreakTests: XCTestCase {
 
     func testTheWordsAreWrittenWhileIOSStillLetsTheAppRun() {
         var away = MicrophoneBreak(at: began, wasPaused: false)
-        XCTAssertEqual(step(&away, after: 1, secondsLeft: 29), .wait)
-        XCTAssertEqual(step(&away, after: 20, secondsLeft: 10), .finish)
+        XCTAssertEqual(step(&away, after: 19.9, isOnScreen: false), .wait)
+        XCTAssertEqual(step(&away, after: 20, isOnScreen: false), .finish)
+        XCTAssertLessThan(MicrophoneBreak.limitOffScreen, .seconds(30))
     }
 
     // MARK: - The take
@@ -109,9 +110,12 @@ final class MicrophoneBreakTests: XCTestCase {
     func testATakeThatIsOffTheScreenIsWrittenBeforeIOSStopsTheApp() async throws {
         let rig = await Rig()
         defer { rig.clean() }
-        rig.dictation.secondsLeft = { 9 }
+        rig.dictation.isOnScreen = { false }
         await rig.dictation.start()
         rig.recorder.onBreak?(true)
+        rig.dictation.waitForMicrophone(at: .now + .seconds(19))
+        XCTAssertTrue(rig.dictation.isPaused)
+        rig.dictation.waitForMicrophone(at: .now + MicrophoneBreak.limitOffScreen)
         try await wait("it is written") { rig.store.takes.last?.state == .written }
     }
 

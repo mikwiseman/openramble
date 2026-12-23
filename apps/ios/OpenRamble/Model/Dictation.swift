@@ -1113,8 +1113,7 @@ final class Dictation {
     /// Off the screen iOS stops an app that has no microphone, unless it asks
     /// for a little more time.
     private var timeToWait: BackgroundAllowance?
-    /// How long iOS lets the app run from now on. For ever on the screen.
-    var secondsLeft: () -> TimeInterval = { UIApplication.shared.backgroundTimeRemaining }
+    var isOnScreen: () -> Bool = { UIApplication.shared.applicationState != .background }
 
     private func microphoneIsTaken(_ isTaken: Bool) {
         guard isTaken else {
@@ -1131,24 +1130,31 @@ final class Dictation {
             return
         }
         microphoneBreak = MicrophoneBreak(at: .now, wasPaused: isPaused)
-        timeToWait = BackgroundAllowance(name: "Waiting for the microphone") {}
+        timeToWait = BackgroundAllowance(name: "Waiting for the microphone") { [weak self] in
+            Task { @MainActor [weak self] in self?.microphoneStaysAway() }
+        }
         pauseRecording()
     }
 
     /// One look at the break, asked for as long as the take is paused.
     func waitForMicrophone(at now: ContinuousClock.Instant = .now) {
-        guard let away = microphoneBreak, let step = microphoneBreak?.step(at: now, secondsLeft: secondsLeft()) else { return }
+        guard let away = microphoneBreak, let step = microphoneBreak?.step(at: now, isOnScreen: isOnScreen()) else { return }
         switch step {
         case .wait: break
         case .goOn:
             guard (try? recorder.goOn()) != nil else { return }
             endBreak()
             if !away.wasPaused { resumeRecording() }
-        case .finish:
-            microphoneBreak = nil
-            // Its own task: finishing stops the meter that is asking.
-            Task { await finish() }
+        case .finish: microphoneStaysAway()
         }
+    }
+
+    /// What was heard until the break is written. In its own task: finishing
+    /// stops the meter that asks.
+    private func microphoneStaysAway() {
+        guard microphoneBreak != nil else { return }
+        microphoneBreak = nil
+        Task { await finish() }
     }
 
     private func endBreak() {

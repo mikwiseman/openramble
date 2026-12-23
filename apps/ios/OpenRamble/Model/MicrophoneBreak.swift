@@ -16,9 +16,9 @@ struct MicrophoneBreak: Equatable, Sendable {
     /// (3GPP TS 22.082), and "I'll call you back" is over sooner than that.
     /// After a longer call nobody expects a microphone that opens by itself.
     static let limit: Duration = .seconds(45)
-    /// Off the screen iOS lets an app without a microphone run for about half
-    /// a minute. This much of it is kept to write the words in.
-    static let timeToWrite: TimeInterval = 10
+    /// Off the screen iOS stops an app that has no microphone after about half
+    /// a minute, and the last words need a part of that.
+    static let limitOffScreen: Duration = .seconds(20)
 
     /// The person had paused the take themselves, and so it stays.
     let wasPaused: Bool
@@ -32,12 +32,10 @@ struct MicrophoneBreak: Equatable, Sendable {
         self.wasPaused = wasPaused
     }
 
-    /// `secondsLeft` is how long iOS lets the app run from now on.
-    ///
     /// The limit comes first: an app that slept through a long call hears of
     /// its end when it wakes, and does not listen again.
-    mutating func step(at now: ContinuousClock.Instant, secondsLeft: TimeInterval) -> Step {
-        guard now - began < Self.limit, secondsLeft > Self.timeToWrite else { return .finish }
+    mutating func step(at now: ContinuousClock.Instant, isOnScreen: Bool) -> Step {
+        guard now - began < (isOnScreen ? Self.limit : Self.limitOffScreen) else { return .finish }
         // The other one can hold on to the microphone a moment longer.
         guard isOver, tried.map({ now - $0 >= .seconds(1) }) ?? true else { return .wait }
         tried = now
