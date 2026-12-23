@@ -43,11 +43,10 @@
 //!    **Hedges** go the same way, each only where it cannot be the word:
 //!    "like", "you know" and "I mean" set apart by commas or opening a
 //!    sentence with a comma; "like" between a form of "to be" and an
-//!    intensifier, between a verb or a preposition and a number ("takes like
-//!    10 minutes"), after "have", "or", "for" and "mean", before "if", and
-//!    between a conjunction and its clause ("but like you can't"), never where
-//!    it compares ("looks like two", "so like I said"); "I mean" never before a
-//!    correction;
+//!    intensifier, after "have", "or", "for" and "mean", before "if", and
+//!    between a conjunction and its clause ("but like you can't"), never before
+//!    a number and never where it compares ("so like I said"); "I mean" never
+//!    before a correction;
 //!    "kind of" and "sort of" only set apart by commas, since bare they soften
 //!    what is said; a sentence-opening "Well,", "Oh," (not "Oh, no"), "So"
 //!    before the speaker or the listener (bare only opening the take), and
@@ -764,27 +763,12 @@ const INTENSIFIERS: &[&str] = &[
     "kinda",
 ];
 
-/// Numbers, as words: what "like" before one means depends on the word before
-/// it ("takes like ten minutes", "looks like two").
+/// Numbers: "like" before one is "about" ("like, 10 minutes"), so it stays.
+/// "It takes 10 minutes" would be a fact where the speaker gave a guess.
 const NUMBER_WORDS: &[&str] = &[
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
     "twelve", "fifteen", "twenty", "thirty", "forty", "fifty", "hundred", "thousand", "million",
     "dozen", "couple", "few", "half",
-];
-
-/// Words that run into a number, so a "like" between them is a filler: "takes
-/// like 10 minutes", "for like two weeks". "looks like two", "I like 10 of
-/// them" and "users like two of the options" are not here.
-const LIKE_BEFORE_NUMBER: &[&str] = &[
-    "is", "was", "are", "were", "be", "been", "it's", "that's", "there's", "they're", "we're",
-    "i'm", "he's", "she's", "you're", "have", "has", "had", "having", "got", "get", "gets",
-    "getting", "gave", "give", "take", "takes", "took", "taking", "taken", "last", "lasts",
-    "lasted", "cost", "costs", "spend", "spent", "spending", "pay", "paid", "need", "needs",
-    "needed", "wait", "waited", "waiting", "run", "runs", "running", "ran", "make", "makes",
-    "made", "add", "added", "use", "used", "say", "sold", "saw", "did", "done", "for", "in", "at",
-    "about", "of", "after", "before", "with", "within", "under", "over", "by", "from", "until",
-    "till", "through", "every", "and", "or", "but", "so", "then", "only", "probably", "maybe",
-    "already", "now", "another", "the", "a", "what",
 ];
 
 /// Words that need something after them, so "like" there is a filler: "we have
@@ -863,10 +847,7 @@ const LIKE_IF_MEANT_AFTER: &[&str] = &[
 
 /// The ones no other language writes, so a short take needs no other sign that
 /// it is English. Norwegian says "for like" and "og like".
-const LIKE_ENGLISH_BEFORE: &[&str] = &[
-    "have", "has", "had", "having", "got", "takes", "take", "took", "running", "run", "waiting",
-    "wait", "needs", "need", "costs", "because", "it's", "that's", "i'm", "we're", "was", "where",
-];
+const LIKE_ENGLISH_BEFORE: &[&str] = &["have", "has", "had", "having", "got", "because", "where"];
 
 /// Conjunctions after which "like" is a filler when a clause starts: "but like
 /// it crashes". Not before a thing: "and like magic", "but like the last one".
@@ -2856,6 +2837,7 @@ impl<'a> Tokens<'a> {
                             || INTRO_WORDS.contains(&previous)))
             }
             "like" => {
+                // "about" before a number: "like, 10 minutes".
                 let next = self.items.get(end + 1);
                 let number = next.is_some_and(|token| {
                     token.text.chars().any(|c| c.is_ascii_digit())
@@ -2865,13 +2847,13 @@ impl<'a> Tokens<'a> {
                         .word_at(Some(end + 2))
                         .is_some_and(|word| NUMBER_WORDS.contains(&word.as_str())));
                 if comma_after && ((opens && rest >= 1) || after_comma) {
-                    // "It took, like, 10 minutes", but not "Like, 10 of them".
-                    return !number || !opens;
+                    return !number;
                 }
-                if bare_previous
+                if !number
+                    && bare_previous
                     && (runs_on || comma_after)
                     && (self.reads_as_english() || LIKE_ENGLISH_BEFORE.contains(&previous))
-                    && self.like_only_fills(previous, end, number)
+                    && self.like_only_fills(previous, end)
                 {
                     return true;
                 }
@@ -2894,14 +2876,10 @@ impl<'a> Tokens<'a> {
     /// Whether a "like" with no comma before it is only a filler, told by its
     /// neighbours. Chosen on 574 real ones from meetings, held on 720 of other
     /// people: a filler stands between a word that needs something after it
-    /// ("have", "or", "takes") and that something. What is compared or liked
-    /// stays: "looks like two", "people like 10 of them", "so like I said".
-    fn like_only_fills(&self, previous: &str, end: usize, number: bool) -> bool {
+    /// ("have", "or", "for") and that something. What is compared or liked
+    /// stays: "looks like rain", "or like this one", "so like I said".
+    fn like_only_fills(&self, previous: &str, end: usize) -> bool {
         let next = &self.items[end + 1];
-        if number {
-            // "one" is as often a thing: "I should so like one of them".
-            return next.word() != "one" && LIKE_BEFORE_NUMBER.contains(&previous);
-        }
         // "so like I said", "but like we've discussed": the next words tell.
         let points_back = (2..=3).any(|step| {
             self.word_at(Some(end + step))
@@ -4323,14 +4301,6 @@ mod tests {
                 "It was really slow when I opened the dashboard.",
             ),
             (
-                "The build takes like 10 minutes and it took, like, 10 minutes today.",
-                "The build takes 10 minutes and it took 10 minutes today.",
-            ),
-            (
-                "I'm running like fifteen minutes late.",
-                "I'm running fifteen minutes late.",
-            ),
-            (
                 "We have like a green button on the page, or like, a small arrow.",
                 "We have a green button on the page, or a small arrow.",
             ),
@@ -4430,6 +4400,8 @@ mod tests {
     fn hedges_that_might_be_meant_stay() {
         for text in [
             "I like the new design. It looks like rain. He was like, no way.",
+            "The build takes like 10 minutes and it took, like, 10 minutes today.",
+            "I'm running like fifteen minutes late. It took like a week, or like half of it.",
             "It looks like two people. I like 10 of them, and users like two of the options.",
             "Grab one or like this one. We have like minds. It was used or like new.",
             "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",

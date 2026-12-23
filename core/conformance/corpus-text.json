@@ -4617,11 +4617,11 @@
     "input": "Мы решили мы решили переехать на Postgres."
   },
   {
-    "name": "hedge: I'm running like fifteen minutes late.",
+    "name": "hedge: I'm running like fifteen minutes late. It took like a week, or like half of it.",
     "dictionary": [],
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
-    "input": "I'm running like fifteen minutes late."
+    "input": "I'm running like fifteen minutes late. It took like a week, or like half of it."
   },
   {
     "name": "hedge: We have like a green button on the page, or like, a small arrow.",

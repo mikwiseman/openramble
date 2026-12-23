@@ -7475,7 +7475,7 @@
     "spans" : [
 
     ],
-    "text" : "The build takes 10 minutes and it took 10 minutes today."
+    "text" : "The build takes like 10 minutes and it took, like, 10 minutes today."
   },
   {
     "afterDictionary" : "I like the new design. It looks like rain. He was like, no way.",
@@ -7912,18 +7912,18 @@
     "text" : "Мы решили переехать на Postgres."
   },
   {
-    "afterDictionary" : "I'm running like fifteen minutes late.",
+    "afterDictionary" : "I'm running like fifteen minutes late. It took like a week, or like half of it.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
 
     ],
-    "input" : "I'm running like fifteen minutes late.",
-    "name" : "hedge: I'm running like fifteen minutes late.",
+    "input" : "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "name" : "hedge: I'm running like fifteen minutes late. It took like a week, or like half of it.",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "I'm running fifteen minutes late."
+    "text" : "I'm running like fifteen minutes late. It took like a week, or like half of it."
   },
   {
     "afterDictionary" : "We have like a green button on the page, or like, a small arrow.",

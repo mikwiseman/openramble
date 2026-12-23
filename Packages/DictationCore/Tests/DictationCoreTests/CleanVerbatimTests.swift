@@ -1031,8 +1031,6 @@ final class CleanVerbatimTests: XCTestCase {
         for (input, expected) in [
             ("It was, like, really slow when I opened the dashboard.", "It was really slow when I opened the dashboard."),
             ("It was like really slow when I opened the dashboard.", "It was really slow when I opened the dashboard."),
-            ("The build takes like 10 minutes and it took, like, 10 minutes today.", "The build takes 10 minutes and it took 10 minutes today."),
-            ("I'm running like fifteen minutes late.", "I'm running fifteen minutes late."),
             ("We have like a green button on the page, or like, a small arrow.", "We have a green button on the page, or a small arrow."),
             ("It works, but like you can't scroll the page.", "It works, but you can't scroll the page."),
             ("You can hold the button like if you want to scroll.", "You can hold the button if you want to scroll."),
@@ -1069,6 +1067,8 @@ final class CleanVerbatimTests: XCTestCase {
     func testHedgesThatMightBeMeantStay() {
         for text in [
             "I like the new design. It looks like rain. He was like, no way.",
+            "The build takes like 10 minutes and it took, like, 10 minutes today.",
+            "I'm running like fifteen minutes late. It took like a week, or like half of it.",
             "It looks like two people. I like 10 of them, and users like two of the options.",
             "Grab one or like this one. We have like minds. It was used or like new.",
             "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",

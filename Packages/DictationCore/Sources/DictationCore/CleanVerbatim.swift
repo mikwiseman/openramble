@@ -54,11 +54,10 @@ import Foundation
 ///    **Hedges** go the same way, each only where it cannot be the word:
 ///    "like", "you know" and "I mean" set apart by commas ("it was, like,
 ///    slow") or opening a sentence with a comma; "like" between a form of "to
-///    be" and an intensifier ("was like really slow"), between a verb or a
-///    preposition and a number ("takes like 10 minutes"), after "have", "or",
+///    be" and an intensifier ("was like really slow"), after "have", "or",
 ///    "for" and "mean", before "if", and between a conjunction and
-///    its clause ("but like you can't"), never where it compares ("looks like
-///    two", "so like I said"); "I mean" never before a correction
+///    its clause ("but like you can't"), never before a number and never where
+///    it compares ("so like I said"); "I mean" never before a correction
 ///    ("Tuesday, I mean Wednesday", "Tuesday. I mean, Wednesday."); "kind of"
 ///    and "sort of" only set apart by commas ("it's, kind of, a mess"), since
 ///    bare they soften what is said ("I'm kind of nervous"); a
@@ -444,26 +443,12 @@ enum CleanVerbatim {
         "extremely", "pretty", "just", "kinda",
     ]
 
-    /// Numbers, as words: what "like" before one means depends on the word
-    /// before it ("takes like ten minutes", "looks like two").
+    /// Numbers: "like" before one is "about" ("like, 10 minutes"), so it stays.
+    /// "It takes 10 minutes" would be a fact where the speaker gave a guess.
     static let numberWords: Set<String> = [
         "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
         "fifteen", "twenty", "thirty", "forty", "fifty", "hundred", "thousand", "million", "dozen",
         "couple", "few", "half",
-    ]
-
-    /// Words that run into a number, so a "like" between them is a filler: "takes
-    /// like 10 minutes", "for like two weeks". "looks like two", "I like 10 of
-    /// them" and "users like two of the options" are not here.
-    static let likeBeforeNumber: Set<String> = [
-        "is", "was", "are", "were", "be", "been", "it's", "that's", "there's", "they're", "we're", "i'm",
-        "he's", "she's", "you're", "have", "has", "had", "having", "got", "get", "gets", "getting", "gave",
-        "give", "take", "takes", "took", "taking", "taken", "last", "lasts", "lasted", "cost", "costs", "spend",
-        "spent", "spending", "pay", "paid", "need", "needs", "needed", "wait", "waited", "waiting", "run",
-        "runs", "running", "ran", "make", "makes", "made", "add", "added", "use", "used", "say", "sold", "saw",
-        "did", "done", "for", "in", "at", "about", "of", "after", "before", "with", "within", "under", "over",
-        "by", "from", "until", "till", "through", "every", "and", "or", "but", "so", "then", "only", "probably",
-        "maybe", "already", "now", "another", "the", "a", "what",
     ]
 
     /// Words that need something after them, so "like" there is a filler: "we have
@@ -486,8 +471,7 @@ enum CleanVerbatim {
     /// The ones no other language writes, so a short take needs no other sign that
     /// it is English. Norwegian says "for like" and "og like".
     static let likeEnglishBefore: Set<String> = [
-        "have", "has", "had", "having", "got", "takes", "take", "took", "running", "run", "waiting", "wait",
-        "needs", "need", "costs", "because", "it's", "that's", "i'm", "we're", "was", "where",
+        "have", "has", "had", "having", "got", "because", "where",
     ]
 
     /// Conjunctions after which "like" is a filler when a clause starts: "but like
@@ -1706,11 +1690,11 @@ extension CleanVerbatim {
                 let next = end + 1 < items.count ? items[end + 1] : nil
                 let number = next.map { $0.hasDigit || CleanVerbatim.numberWords.contains($0.word) } ?? false
                     || (["a", "an"].contains(after ?? "") && CleanVerbatim.numberWords.contains(word(at: end + 2) ?? ""))
-                // "It took, like, 10 minutes", but not "Like, 10 of them".
-                if commaAfter, (opens && rest >= 1) || afterComma { return !number || !opens }
-                if start > 0, items[start - 1].punctuation.isEmpty, runsOn || commaAfter,
+                // "about" before a number: "like, 10 minutes".
+                if commaAfter, (opens && rest >= 1) || afterComma { return !number }
+                if !number, start > 0, items[start - 1].punctuation.isEmpty, runsOn || commaAfter,
                    readsAsEnglish || CleanVerbatim.likeEnglishBefore.contains(items[start - 1].word),
-                   likeOnlyFills(after: items[start - 1].word, at: end, beforeNumber: number) {
+                   likeOnlyFills(after: items[start - 1].word, at: end) {
                     return true
                 }
                 // Between a verb "to be" and an intensifier: "was like really slow".
@@ -1728,13 +1712,11 @@ extension CleanVerbatim {
         /// Whether a "like" with no comma before it is only a filler, told by
         /// its neighbours. Chosen on 574 real ones from meetings, held on 720
         /// of other people: a filler stands between a word that needs
-        /// something after it ("have", "or", "takes") and that something. What
-        /// is compared or liked stays: "looks like two", "people like 10 of
-        /// them", "so like I said".
-        private func likeOnlyFills(after previous: String, at end: Int, beforeNumber: Bool) -> Bool {
+        /// something after it ("have", "or", "for") and that something. What
+        /// is compared or liked stays: "looks like rain", "or like this one",
+        /// "so like I said".
+        private func likeOnlyFills(after previous: String, at end: Int) -> Bool {
             let next = items[end + 1]
-            // "one" is as often a thing: "I should so like one of them".
-            if beforeNumber { return next.word != "one" && CleanVerbatim.likeBeforeNumber.contains(previous) }
             // "so like I said", "but like we've discussed": the next words tell.
             let pointsBack = (2...3).contains { step in
                 word(at: end + step).map(CleanVerbatim.likeSaying.contains) ?? false
