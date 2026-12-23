@@ -15,6 +15,13 @@ give their taught numbers. The new person's own version is never among those com
 **Keep** if over all people there are at least 4% fewer wrong words, at least 4 of the 5 people have fewer, and nobody has more than 2% more. **Remove** if there are less than
 2% fewer, or if the version of the most similar speaker is not better than the average of the others' versions: then the voice says nothing. Between: unclear.
 
+Changed on 23 December at 22:45 UTC, before anything of this part was read here. What came: today's numbers (one training each) and the test recordings of the five, no lessons, nothing of the six. So the first 60 seconds
+of a person's test recordings play the first minute. They choose the version and are left out of every count. "Most like" stays what the app's speaker model says, here about that minute and the recordings of the others.
+Beside it, only to look at: the version that is surest of itself on that minute. The versions to choose from are those of the four others. In English that leaves one of the same language, so only the three who speak Russian have a
+choice within the language; the choice from all four is counted for everybody.
+
+Known before from the thread that taught them, on the same recordings: 5.1 997 wrong words of 13,412, own version 930, the version of the next person of the same language 963.
+
 Beside it, for the ceiling: the best of the others' versions, chosen by looking at the test. And the average of all others' numbers as one version: a better start for everybody.
 
 ## 2. Writes the way you write
