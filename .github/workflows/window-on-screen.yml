@@ -79,6 +79,13 @@ jobs:
             mkdir -p "$HOME/Library/Application Support"
             cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
             while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
+            # The made-up graphics card of this machine cannot draw a Canvas of
+            # SwiftUI, and any app that has one ends there
+            # (github.com/actions/runner-images/issues/15251). Without numbers
+            # Home has no picture of the year, which is one.
+            if [[ $(sw_vers -productVersion) == 15.* && $(uname -m) == x86_64 ]]; then
+              rm -f "$HOME/Library/Application Support/OpenRamble/ramble-stats.json"
+            fi
           fi
 
           ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")' -e "$1" -e 'end tell' 2>&1; }
@@ -116,7 +123,7 @@ jobs:
 
       - name: Open it and look
         env:
-          TAG: ${{ inputs.tag || 'v0.66.0 probe-0.67.0' }}
+          TAG: ${{ inputs.tag || 'probe-0.67.0' }}
         run: |
           for tag in $TAG; do "$RUNNER_TEMP/look.sh" "$tag"; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
