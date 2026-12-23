@@ -1298,12 +1298,13 @@ class DictationController(
             val staysUnseen = (waits || isHidden && !autoCopy) && !suppressedAll
             val partialFiltered = voice.partial
 
-            val polished = withContext(Dispatchers.Default) {
-                runTextPipeline(
+            val (polished, wordCount) = withContext(Dispatchers.Default) {
+                val text = runTextPipeline(
                     voice.text,
                     effectiveWords,
                     targetPackage = targetPackage,
                 )
+                text to RambleStats.countWords(text)
             }
             if (polished.isBlank()) return nothingHeard()
 
@@ -1341,10 +1342,7 @@ class DictationController(
                     _ui.value = _ui.value.copy(stageResult = merged)
                     if (never) store.delete(merged.id)
                 }
-                statsStore.recordTake(
-                    words = RambleStats.countWords(polished),
-                    speakingSeconds = take.durationSec,
-                )
+                count(wordCount, take.durationSec)
                 if (autoCopy) {
                     Clipboard.copy(context, polished)
                     showNotice(Notice.Copied, 1800L)
@@ -1377,10 +1375,7 @@ class DictationController(
             if (limit > 0) store.enforceLimit(limit)
             // A take written again was counted the first time.
             if (!suppressedAll && take.text.isBlank()) {
-                statsStore.recordTake(
-                    words = RambleStats.countWords(polished),
-                    speakingSeconds = finishedTake.durationSec,
-                )
+                count(wordCount, finishedTake.durationSec)
             }
             if (fromMicrophone && before == null && !staysUnseen) {
                 _ui.value = _ui.value.copy(stageResult = finishedTake)
@@ -1410,6 +1405,11 @@ class DictationController(
             beingWritten--
             _ui.value = _ui.value.copy(isTranscribing = beingWritten > 0)
         }
+    }
+
+    /** The numbers are written to the disk, which the thread that draws does not wait for. */
+    private fun count(words: Long, seconds: Double) {
+        scope.launch(Dispatchers.IO) { statsStore.recordTake(words = words, speakingSeconds = seconds) }
     }
 
     /** The engine reports how a recognition ended as a status code: "ok", "aborted" or "error". */
