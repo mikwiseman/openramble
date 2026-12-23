@@ -462,7 +462,7 @@ private final class Easel: @unchecked Sendable {
             .width: size.width, .height: size.height, .bytesPerElement: 4,
             .pixelFormat: UInt32(0x4247_5241), // BGRA
         ])
-        surface?.setAttachment(CGColorSpace.sRGB, forKey: kIOSurfaceColorSpace as String)
+        surface?.setAttachment(CGColorSpace.sRGB as String, forKey: kIOSurfaceColorSpace as String)
         return surface
     }
 }
