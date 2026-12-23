@@ -68,7 +68,7 @@ body:
     attributes:
       label: Anything else
       description: |
-        On the Mac you can attach an error report: Settings, Privacy, "Save error report…". It has no sound and no words in it. Open it and look before you attach it.
+        On the Mac you can attach an error report: Settings, Ramble, "Save a report". It has no sound and no words in it. Open it and look before you attach it.
   - type: checkboxes
     id: private
     attributes:

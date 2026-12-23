@@ -25,7 +25,7 @@ openramble dictionary list --json
 ```
 
 If `openramble dictionary` is unavailable, tell the user to update OpenRamble
-and to press Install under Settings → Integrations → Command-line tool.
+and to press Install under Settings → Ramble → Command line.
 
 Also inspect OpenRamble's own local transcripts and recording metadata
 (read-only) — either through the local stdio MCP server (`last_dictation`,
@@ -279,6 +279,6 @@ pronunciations of one name as multiple names.
 
 Ramble's devices give each other the dictionary by themselves, over the local
 network and without any server: the user adds them once in Ramble under
-Settings → Dictionary → Your devices. You have nothing to transfer. Say in one sentence that
+Settings → Privacy → My devices. You have nothing to transfer. Say in one sentence that
 the new words reach the iPhone, the Android phone and other computers the next
 time Ramble is open on both, and how to add a device if none is there yet.
