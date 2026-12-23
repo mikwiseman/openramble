@@ -730,6 +730,13 @@ test("the microphone that is named is the one that hears this recording", { skip
   await shows(page, ".live-over", "Headset of Nora");
 });
 
+test("a microphone that became the system's own since the list was read is named", { skip }, async () => {
+  const page = await open("model=ready&silent=1", { before: bends });
+  await page.evaluate(() => (window.bends.microphones = (now) => ({ ...now, inUse: "Studio Microphone" })));
+  await page.click(does("record"));
+  await shows(page, ".live-over", "Studio Microphone");
+});
+
 test("a recording that was cut at ten minutes says so", { skip }, async () => {
   const page = await record("silent=1", { before: bends });
   await page.evaluate(() => (window.bends.library_record = (taken, { action }) => ({ ...taken, truncated: action === "finish" })));

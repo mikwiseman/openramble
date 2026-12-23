@@ -974,7 +974,8 @@ mod tests {
 
         // Something stands in its place, as when the disk is full or closed.
         let place = service.store().directory(&id);
-        std::fs::write(&place, "in the way").unwrap();
+        std::fs::create_dir(&place).unwrap();
+        std::fs::write(place.join("in the way"), "").unwrap();
         let stopped = service.stop(MeetingEndReason::StoppedByUser, Box::new(|| {}));
         assert!(stopped.is_err());
         assert!(!service.is_recording());
@@ -982,7 +983,7 @@ mod tests {
         assert!(service.resume(Box::new(|_| {})).is_err());
         assert!(service.list().is_empty() && beside.exists());
 
-        std::fs::remove_file(&place).unwrap();
+        std::fs::remove_dir_all(&place).unwrap();
         let rows = service.list();
         assert_eq!((rows.len(), &rows[0].id, rows[0].duration), (1, &id, 1.0));
         assert!(!beside.exists() && service.left_beside().is_empty());

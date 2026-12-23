@@ -177,6 +177,13 @@ function begin(phase = "live") {
   started = performance.now();
   recorder.microphone = app.microphones.inUse;
   turn(phase);
+  // Another one may be the system's own since the list was read.
+  const at = started;
+  refresh.microphones().then(() => {
+    if (started !== at || recorder.microphone === app.microphones.inUse) return;
+    recorder.microphone = app.microphones.inUse;
+    tell("recorder");
+  });
 }
 /** One thing after another: a pause that is asked for while the microphone opens waits for it. */
 function ask(work) {

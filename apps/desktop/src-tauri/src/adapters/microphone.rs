@@ -590,11 +590,19 @@ impl Hearing {
         let looking = std::thread::Builder::new().name("openramble-microphone".into());
         let looking = looking.spawn(move || {
             let mut was_lost = false;
+            #[cfg(target_os = "linux")]
+            let mut left = Left::default();
             loop {
                 std::thread::sleep(Self::LOOKS);
+                #[cfg(target_os = "linux")]
+                let is_none_left = left.is_none();
                 let Some(hearing) = hearing.upgrade() else {
                     return;
                 };
+                #[cfg(target_os = "linux")]
+                if is_none_left {
+                    hearing.failed(cpal::ErrorKind::DeviceNotAvailable);
+                }
                 // Twice: a computer that wakes up has heard nothing for hours,
                 // and hears again a moment later.
                 let is_lost = hearing.is_lost();
@@ -607,6 +615,47 @@ impl Hearing {
         });
         if let Err(error) = looking {
             eprintln!("Nobody looks whether the microphone still hears: {error}");
+        }
+    }
+}
+
+/// Whether the sound server has any microphone left.
+///
+/// It moves the recording of one that is unplugged to another, which goes on
+/// hearing the person. Without another one PulseAudio moves it to what the
+/// speakers play, and that would be written down as their words.
+#[cfg(target_os = "linux")]
+#[derive(Default)]
+struct Left {
+    looks: u32,
+    had_some: bool,
+    without: u32,
+}
+
+#[cfg(target_os = "linux")]
+impl Left {
+    /// The server is asked each second.
+    const ASKS: u32 = 4;
+
+    fn is_none(&mut self) -> bool {
+        self.looks += 1;
+        if self.looks % Self::ASKS == 0 {
+            let count = || server::ask(|host| Ok(microphones_of(host)?.len()));
+            self.counted(within(count).flatten());
+        }
+        self.without > 1
+    }
+
+    /// Nothing where no server answered. Twice without any, because a headset
+    /// that changes how it is connected goes away and comes back.
+    fn counted(&mut self, count: Option<usize>) {
+        match count {
+            Some(0) if self.had_some => self.without += 1,
+            Some(0) | None => {}
+            Some(_) => {
+                self.had_some = true;
+                self.without = 0;
+            }
         }
     }
 }
@@ -872,6 +921,20 @@ mod tests {
 
         hearing.failed(ErrorKind::DeviceNotAvailable);
         assert!(hearing.is_lost_at(at), "unplugged");
+    }
+
+    /// Where the list never had one, the one that hears is just not in it.
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn no_microphone_is_left_only_where_there_was_one() {
+        let mut left = Left::default();
+        for count in [Some(0), None, Some(0), Some(2), Some(0), None, Some(1)] {
+            left.counted(count);
+            assert!(left.without < 2, "{count:?}");
+        }
+        left.counted(Some(0));
+        left.counted(Some(0));
+        assert_eq!(left.without, 2);
     }
 
     #[test]

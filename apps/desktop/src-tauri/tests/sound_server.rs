@@ -265,5 +265,19 @@ fn the_chosen_microphone_is_heard_through_the_sound_server() {
     drop(capture);
     assert_eq!(microphone::now().missing, None);
 
+    // The last one is unplugged. The server lets the recording go on with what
+    // the speakers play, and it ends all the same.
+    let capture = Capture::start().unwrap();
+    let (say, told) = std::sync::mpsc::channel();
+    capture.when_lost(move || say.send(()).unwrap());
+    assert!(told.recv_timeout(Duration::from_millis(1_500)).is_err());
+    let is_played = |it: &SourceInfo| it.name.to_string_lossy().ends_with(".monitor");
+    let mut now = server.lock().unwrap();
+    now.sources.retain(|(it, _)| is_played(it));
+    drop(now);
+    assert_eq!(told.recv_timeout(Duration::from_secs(5)), Ok(()));
+    assert!(capture.is_lost());
+    drop(capture);
+
     let _ = std::fs::remove_dir_all(&root);
 }

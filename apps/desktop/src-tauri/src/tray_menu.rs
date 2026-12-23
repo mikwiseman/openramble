@@ -480,15 +480,13 @@ mod tests {
         assert_eq!(record_both_words(true), "tray.stopRecording");
     }
 
-    /// Every word of the menu is in the English table, or waits in `l10n/new`
-    /// to be put there. One that is in neither would show its id.
+    /// Every word of the menu is in the English table: one that is not would
+    /// show its id.
     #[test]
     fn the_menu_has_its_words() {
         let source = include_str!("tray_menu.rs");
         let menu = source.split("#[cfg(test)]").next().unwrap();
-        let new = concat!(env!("CARGO_MANIFEST_DIR"), "/l10n/new/shell.json");
-        let english = include_str!("../l10n/en.json").to_string()
-            + &std::fs::read_to_string(new).unwrap_or_default();
+        let english = include_str!("../l10n/en.json");
         let ids = menu.split('"').filter(|it| it.starts_with("tray."));
         let mut count = 0;
         for id in ids {
