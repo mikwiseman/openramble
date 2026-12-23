@@ -1,11 +1,14 @@
 package com.waiwai.openramble
 
 import com.waiwai.openramble.model.Reading
+import com.waiwai.openramble.model.ReedField
+import com.waiwai.openramble.model.ReedShape
 import com.waiwai.openramble.model.Search
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TimedWord
 import com.waiwai.openramble.model.WordTimeline
+import com.waiwai.openramble.model.shape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -42,5 +45,24 @@ class LessWorkTest {
         assertEquals(WordTimeline.Heard(spoken = 1, marked = 0), timeline.at(0.2))
         assertEquals("a pause marks nothing", WordTimeline.Heard(spoken = 10, marked = null), timeline.at(3.9))
         assertEquals(WordTimeline.Heard(spoken = 0, marked = null), timeline.at(-1.0))
+    }
+
+    @Test
+    fun theReedsAreShapedWithoutANewObjectForEach() {
+        val field = ReedField.plant(400.0, 480.0, ReedField.Size.STAGE, 7)
+        repeat(300) { field.step(1.0 / 60, 0.6, ReedField.Phase.LISTENING) }
+        val shape = ReedShape()
+        fun picture() = field.reeds.count { field.shape(it, shape) }
+        assertEquals("all of them stand", field.reeds.size, picture())
+        val before = allocated()
+        repeat(100) { picture() }
+        val bytes = allocated() - before
+        assertTrue("$bytes bytes for ${field.reeds.size * 100} reeds", bytes < field.reeds.size * 100)
+    }
+
+    /** What this thread has asked the memory for. The phone's own classes do not know it, so it is looked up by name. */
+    private fun allocated(): Long {
+        val threads = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
+        return Class.forName("com.sun.management.ThreadMXBean").getMethod("getCurrentThreadAllocatedBytes").invoke(threads) as Long
     }
 }

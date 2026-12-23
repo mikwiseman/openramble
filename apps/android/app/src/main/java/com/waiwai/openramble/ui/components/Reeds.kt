@@ -113,6 +113,12 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
     private val shades = arrayOfNulls<Path>(SHADES + 1)
     private val oval = Path()
     private val turned = Matrix()
+    private val shape = ReedShape()
+
+    /** The mist of a field that stands is the same in every picture. */
+    private var mist: Shader? = null
+    private var mistHeight = 0.0
+    private var mistDeep = 0.0
 
     fun draw(canvas: Canvas, field: ReedField) {
         val stage = field.size == ReedField.Size.STAGE
@@ -128,7 +134,7 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
                 fill(canvas)
                 depth = reed.depth
             }
-            val shape = field.shape(reed) ?: continue
+            if (!field.shape(reed, shape)) continue
             val shade = (shape.ink * SHADES).roundToInt()
             if (shade == 0) continue
             val path = shades[shade] ?: Path().also { shades[shade] = it }
@@ -201,7 +207,12 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
         val top = (field.height * 0.72).toFloat()
         val bottom = field.height.toFloat()
         val deep = 1 - ReedField.ease(field.lying)
-        eraser.shader = LinearGradient(0f, top, 0f, bottom, 0, BLACK.faded(deep), Shader.TileMode.CLAMP)
+        if (mist == null || mistHeight != field.height || mistDeep != deep) {
+            mist = LinearGradient(0f, top, 0f, bottom, 0, BLACK.faded(deep), Shader.TileMode.CLAMP)
+            mistHeight = field.height
+            mistDeep = deep
+        }
+        eraser.shader = mist
         canvas.drawRect(0f, top, field.width.toFloat(), bottom, eraser)
     }
 

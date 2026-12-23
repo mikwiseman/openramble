@@ -330,29 +330,40 @@ private class Chance(seed: Int) {
     }
 }
 
-/** What a reed looks like now: three points, and how far it has lain down. */
-class ReedShape(
-    val footX: Double,
-    val footY: Double,
-    val bellyX: Double,
-    val bellyY: Double,
-    val tipX: Double,
-    val tipY: Double,
-    val thick: Double,
-    val taper: Double,
-    val ink: Double,
-    val grown: Double,
-    val lying: Double,
-)
+/** What a reed looks like now: three points, and how far it has lain down. One is enough to paint a field with. */
+class ReedShape {
+    var footX = 0.0
+        internal set
+    var footY = 0.0
+        internal set
+    var bellyX = 0.0
+        internal set
+    var bellyY = 0.0
+        internal set
+    var tipX = 0.0
+        internal set
+    var tipY = 0.0
+        internal set
+    var thick = 0.0
+        internal set
+    var taper = 0.0
+        internal set
+    var ink = 0.0
+        internal set
+    var grown = 0.0
+        internal set
+    var lying = 0.0
+        internal set
+}
 
-/** Where [reed] is, or null while nothing of it has grown. */
-fun ReedField.shape(reed: ReedField.Reed): ReedShape? {
+/** Says in [shape] where [reed] is, or answers false while nothing of it has grown. */
+fun ReedField.shape(reed: ReedField.Reed, shape: ReedShape): Boolean {
     val days = size == ReedField.Size.DAYS
     // The field grows outward from the middle, where the sun comes up. The
     // days grow as they came: the first one first.
     val grownHere = if (days) grown * 1.8 - reed.across * 0.8 else grown * 1.7 - abs(reed.across - 0.5) * 1.4
     val up = ReedField.ease(grownHere.coerceIn(0.0, 1.0))
-    if (up <= 0) return null
+    if (up <= 0) return false
     // Each reed lies down in its turn, first to last, as writing does.
     val flat = ReedField.ease((lying * 1.6 - reed.turn * 0.6).coerceIn(0.0, 1.0))
     val lean = ReedField.mix(reed.lean + if (days) (1 - up) * 0.6 else 0.0, PI / 2, flat)
@@ -372,17 +383,16 @@ fun ReedField.shape(reed: ReedField.Reed): ReedShape? {
         (if (days) 0.4 else 0.46) + 0.54 * (abs(reed.lean) * 1.6).coerceIn(0.0, 1.0)
     }
     val ink = size.rows[reed.depth].ink * light * ReedField.mix(1.0, 0.6, down) * up
-    return ReedShape(
-        footX = x,
-        footY = y,
-        bellyX = x + sin(low) * long * 0.56,
-        bellyY = y - cos(low) * long * 0.56,
-        tipX = x + sin(lean) * long,
-        tipY = y - cos(lean) * long,
-        thick = ReedField.mix(reed.width, if (size == ReedField.Size.STAGE) 5.0 else 3.0, flat),
-        taper = ReedField.mix(0.3, 1.0, flat),
-        ink = ReedField.mix(ink, 0.1, flat),
-        grown = up,
-        lying = flat,
-    )
+    shape.footX = x
+    shape.footY = y
+    shape.bellyX = x + sin(low) * long * 0.56
+    shape.bellyY = y - cos(low) * long * 0.56
+    shape.tipX = x + sin(lean) * long
+    shape.tipY = y - cos(lean) * long
+    shape.thick = ReedField.mix(reed.width, if (size == ReedField.Size.STAGE) 5.0 else 3.0, flat)
+    shape.taper = ReedField.mix(0.3, 1.0, flat)
+    shape.ink = ReedField.mix(ink, 0.1, flat)
+    shape.grown = up
+    shape.lying = flat
+    return true
 }
