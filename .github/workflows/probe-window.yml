@@ -1,7 +1,7 @@
 name: The click test on macOS 26
 
-# Not to be merged. The class with the clicks, compiled on macOS 26: as it is,
-# and with each of the two gestures that kept a recording shut.
+# Not to be merged. Why a click on Start does not arrive on GitHub's arm64
+# machine: the size of its screen, or its pace.
 
 on:
   push:
@@ -12,44 +12,51 @@ permissions:
   contents: read
 
 jobs:
-  click:
-    name: Click test (macos-26-intel)
-    runs-on: macos-26-intel
+  start:
+    name: Start (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: f7918247abca08cd7b48940ca07dbfc5c21ffa5a
+          path: probe
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: f511b2116b719ec678c057d270c2ad8857793be7
+          path: code
+      - name: The screen, and what AppKit does with a window
+        run: |
+          sw_vers; sysctl -n hw.ncpu; sysctl -n machdep.cpu.brand_string || true
+          mkdir small && cp probe/.github/probe/small.swift small/main.swift
+          xcrun swiftc -O small/main.swift -o small/small && ./small/small
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
         with:
-          workspaces: ". -> target"
+          workspaces: "code -> target"
       - name: Build the shared core for Swift
         env:
           FFI_PLATFORMS: macos
-        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
-      - name: Compile and click, three times
+        run: cd code && ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
+      - name: Compile and click
         run: |
-          sw_vers; xcodebuild -version
-          compile() {
-            (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination "platform=macOS,arch=$(uname -m)" \
+          cd code; python3 ../probe/.github/probe/probe-start.py
+          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
+          (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination "platform=macOS,arch=$(uname -m)" \
               ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1) \
               || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -20; exit 1; }
-          }
-          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
-          compile; x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
-          echo "=== as it is, the whole class, twice"
-          for turn in 1 2; do xcrun xctest -XCTest OpenRambleTests.HistoryCommandTests "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-260 | sort -u || true; done
-          two=OpenRambleTests.HistoryCommandTests/testNoGestureStandsOnARow,OpenRambleTests.HistoryCommandTests/testAClickOpensWhateverTheRowHolds
-          f=apps/macos/OpenRamble/UI/Window/ListRow.swift
-          for way in 'onTapGesture(count: 2) {}' 'simultaneousGesture(TapGesture(count: 2).onEnded {})'; do
-            python3 - "$way" <<'S'
-          import sys
-          f = 'apps/macos/OpenRamble/UI/Window/ListRow.swift'; s = open(f).read()
-          a = '        .modifier(RowFrame(id: recording.id, date: recording.startedAt, list: list))\n'
-          assert s.count(a) == 1
-          open(f, 'w').write(s.replace(a, a + '        .' + sys.argv[1] + '\n'))
-          S
-            echo "=== with .$way"; compile
-            xcrun xctest -XCTest "$two" "$x" 2>&1 | grep -E "' (passed|failed)|Executed" | cut -c1-200 | sort -u || true
-            git checkout -q -- "$f"
+          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
+          t=OpenRambleTests.HistoryCommandTests/testStartAnswersInFrontOfTheGrownReeds
+          run() { echo "=== $1"; shift; env "$@" xcrun xctest -XCTest "$t" "$x" 2>&1 | grep -E "PROBE|error:|' (passed|failed)" | cut -c1-260 || true; }
+          for turn in 1 2; do
+            run "AppKit's window, as on main" WIN=appkit
+            run "the window keeps its size" WIN=own
+            run "AppKit's window, click 5 s later" WIN=appkit EXTRA=5
+            run "the window keeps its size, click 5 s later" WIN=own EXTRA=5
           done
+          run "looking, AppKit's window" WIN=appkit EXTRA=5 LOOK=1
+          run "looking, the window keeps its size" WIN=own EXTRA=5 LOOK=1
+          echo "=== the whole class with the window that keeps its size, twice"
+          for turn in 1 2; do WIN=own xcrun xctest -XCTest OpenRambleTests.HistoryCommandTests "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-260 | sort -u || true; done
