@@ -165,6 +165,9 @@ struct FieldSurface: FieldRepresentable {
     /// The sun is the recording light, so only a page that records has one, and
     /// the picture of a year, on its best day.
     var sun: Color?
+    /// Its first picture fades in. The layer does that: an animation of SwiftUI
+    /// lays out the whole row of a list for each of its steps.
+    var fadesIn = false
     /// Pictures a second that are needed now, none while nothing moves.
     let rate: @MainActor () -> Int
     /// The field as it is at a moment.
@@ -173,6 +176,7 @@ struct FieldSurface: FieldRepresentable {
     private func show(on surface: FieldLayer, in environment: EnvironmentValues) {
         surface.sky = sky
         surface.sides = sides
+        surface.fadesIn = fadesIn
         surface.rate = rate
         surface.picture = picture
         surface.isMirrored = environment.layoutDirection == .rightToLeft
@@ -197,6 +201,7 @@ final class FieldLayer: FieldPlatformView {
     fileprivate var paint: ReedField.Paint?
     fileprivate var sky = 0.0
     fileprivate var sides = 0.0
+    fileprivate var fadesIn = false
     /// Writing begins where the reader's lines do, and so does the wind.
     fileprivate var isMirrored = false
     fileprivate var rate: @MainActor () -> Int = { 0 }
@@ -276,11 +281,19 @@ final class FieldLayer: FieldPlatformView {
     /// painted here and now. While a window is resized a field that moves shows
     /// its last picture stretched, for as long as the next one takes.
     private func present(on layer: CALayer?) {
+        let isFirst = layer?.contents == nil
         if clock == nil || shown == nil {
             shown = sketch().flatMap { easel.paint($0) }
             if clock == nil { easel.rest() }
         }
         layer?.contents = shown?.surface
+        if fadesIn, isFirst, shown != nil {
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 0
+            fade.duration = 0.2
+            fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            layer?.add(fade, forKey: "arrival")
+        }
     }
 
     private func sketch() -> Easel.Sketch? {
