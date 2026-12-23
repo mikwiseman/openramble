@@ -24,15 +24,13 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import rules
-import teach
-
 MOST, EACH, APART, ROUND = 20, 2, 3, 4          # places, places of one dictation, equal words that part two places, words told around a place
 UM = re.compile(r"(?:u+[mh]+|e+r+m*|e+m+|h+m+|э+[мх]*|м+)$")
 MARK, PORT = "▁", 47823
 
 
 def key(word):
+    import rules
     return "".join(rules.words(word))
 
 
@@ -110,6 +108,8 @@ def make(folder, since, other):
     if (folder / "answers.json").exists():
         raise SystemExit("there are answers already, nothing was changed")
     (folder / "sound").mkdir(parents=True, exist_ok=True)
+    import rules            # only here: opening the page needs this file and blind.html, nothing else
+    import teach
     c, people = teach.settings()
     state, k = teach.load("state.json", {}), c["check"]
     owner, day = next(k for k, p in people.items() if p.get("owner")), time.mktime(time.strptime(since, "%Y-%m-%d"))

@@ -1,4 +1,7 @@
 import json
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +50,13 @@ class Blind(unittest.TestCase):
             Path(d, "places.json").write_text(json.dumps({"places": places}))
             Path(d, "answers.json").write_text(json.dumps({"0": "first", "1": "second", "2": "second", "3": "same"}))
             self.assertEqual(blind.count(d), {"standard": 1, "other": 2, "same": 1, "left": 1, "chance": 1})
+
+    def test_the_page_opens_from_a_folder_with_only_its_two_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("blind.py", "blind.html"):
+                shutil.copy(Path(blind.__file__).parent / name, d)
+            r = subprocess.run([sys.executable, "-B", str(Path(d, "blind.py"))], capture_output=True, text=True, cwd="/")
+            self.assertIn("blind.py open", r.stderr)
 
 
 if __name__ == "__main__":
