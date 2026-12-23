@@ -13,17 +13,11 @@ permissions:
   contents: write
 
 jobs:
+  # Only macOS 26 has the Xcode it needs.
   next:
-    name: Next (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Build
+    runs-on: macos-26-intel
     timeout-minutes: 70
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel, macos-15-intel]
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
@@ -43,6 +37,40 @@ jobs:
           grep -E "warning:.*(RecordingPlayer|WindowList|ListIndex)" "$RUNNER_TEMP/build.log" | sort -u | head
           # Whatever compiled here can also be clicked by a later run.
           codesign -s - -f --entitlements OpenRamble/OpenRamble.entitlements "$RUNNER_TEMP/dd/Build/Products/Debug/OpenRambleDev.app" 2>&1 | tail -1
+      - name: Pack
+        run: |
+          cd "$RUNNER_TEMP"; mkdir -p next/world; products=dd/Build/Products/Debug
+          RAMBLE_SHOW_ROOT="$PWD/next/world" xcrun xctest -XCTest OpenRambleTests.WindowShow/testLayOutTheWorld "$products/OpenRambleTests.xctest" 2>&1 | grep -E "error:|Executed" | sort -u
+          test -f next/world/arguments; ls next/world
+          cp -R "$products/OpenRambleDev.app" next/; ditto -ck next app.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: app
+          path: ${{ runner.temp }}/app.zip
+      - name: The tests
+        run: |
+          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
+          for class in RecordingPlayerTests WindowListTests WindowHomeTests HistoryCommandTests; do
+            perl -e 'alarm 600; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$class "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-260 | sort -u || true
+          done
+
+  click:
+    name: Click (${{ matrix.os }})
+    needs: next
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: app
+          path: ${{ runner.temp }}/built
       - name: The tools
         run: |
           cd "$RUNNER_TEMP"; mkdir -p get out
@@ -128,12 +156,11 @@ jobs:
       - name: Click
         run: |
           set +e; cd "$RUNNER_TEMP"
-          gh release download probe-0.67.0 --pattern world.zip --dir get
-          app=$(find dd/Build/Products -maxdepth 2 -name OpenRambleDev.app | head -1); id=is.waiwai.dictation.dev; echo "app: $app"
+          ditto -xk built/app.zip built; app=built/OpenRambleDev.app; id=is.waiwai.dictation.dev; echo "app: $app"
           for key in onboardingCompleted systemAudioIntroShown; do defaults write $id $key -bool YES; done
           for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write $id $key -bool NO; done
-          ditto -xk get/world.zip world
-          root=$(dirname "$(find world -name arguments -maxdepth 3 | head -1)")
+          root=built/world
+          test -f $root/arguments || { echo "no made-up library"; exit 1; }
           settings=(); while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
           # The made-up graphics card there cannot draw the picture of the year.
           [[ $(sw_vers -productVersion) == 15.* ]] && find "$root" -name ramble-stats.json -delete
@@ -197,13 +224,6 @@ jobs:
           ./press 110 458; sleep 1; keys 'key code 49'; sleep 12; photo play-had-no-answer
           soon ./look $id all | grep -i "sound could not"
           true
-      - name: The tests
-        if: always()
-        run: |
-          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
-          for class in RecordingPlayerTests WindowListTests WindowHomeTests HistoryCommandTests; do
-            perl -e 'alarm 600; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$class "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-260 | sort -u || true
-          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
