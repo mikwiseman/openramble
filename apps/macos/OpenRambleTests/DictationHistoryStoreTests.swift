@@ -42,6 +42,33 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertNotNil(reopened.first?.date)
     }
 
+    /// What the store remembers of the list must never win over the file: a
+    /// second store, a restored backup or a person's own edit is the truth.
+    func testAListChangedByAnotherIsReadAgain() throws {
+        _ = try store.record(text: "one", audio: nil, limit: 0)
+        let other = DictationHistoryStore(directory: directory)
+        let two = try other.record(text: "two", audio: nil, limit: 0)
+        XCTAssertEqual(two.map(\.text), ["two", "one"])
+
+        XCTAssertEqual(try store.record(text: "three", audio: nil, limit: 0).map(\.text), ["three", "two", "one"])
+        XCTAssertEqual(try other.delete(two[0]).map(\.text), ["three", "one"])
+        XCTAssertEqual(try store.setKept(true, for: two[1]).map(\.isKept), [false, true])
+
+        try store.deleteAll()
+        XCTAssertEqual(try other.record(text: "four", audio: nil, limit: 0).map(\.text), ["four"])
+    }
+
+    /// A list that cannot be read is refused also by a store that knew it.
+    func testAListThatWentBadIsNotWrittenOverFromMemory() throws {
+        _ = try store.record(text: "one", audio: nil, limit: 0)
+        let list = directory.appending(path: "history.json")
+        try Data("not a list".utf8).write(to: list)
+        _ = try store.record(text: "two", audio: nil, limit: 0)
+        let aside = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+            .filter { $0.hasPrefix("history-unreadable-") }
+        XCTAssertEqual(aside.count, 1, "the damaged list is set aside first")
+    }
+
     func testNewestEntryComesFirst() throws {
         _ = try store.record(text: "older", audio: nil, limit: 5)
         let entries = try store.record(text: "newer", audio: nil, limit: 5)
