@@ -20,6 +20,7 @@ struct RecordingsList: View {
     /// Plays or pauses the chosen item, and says whether there was a sound.
     var onPlay: () -> Bool = { false }
     @FocusState private var isListFocused: Bool
+    @State private var keyboard = ListKeyboard()
     @State private var editingID: UUID?
     @State private var draftTitle = ""
     @FocusState private var focusedEditingID: UUID?
@@ -48,7 +49,7 @@ struct RecordingsList: View {
             }
         }
         .listStyle(.sidebar)
-        .background(ListPaintsNoSelection())
+        .background(TableUnderTheList(keyboard: keyboard))
         // The arrows, Space, Return, Delete and ⌘C work from the first moment.
         .focused($isListFocused)
         .onAppear { isListFocused = true }
@@ -81,6 +82,7 @@ struct RecordingsList: View {
             guard let editingID, newSelection != [editingID],
                   let recording = state.recordings.first(where: { $0.id == editingID }) else { return }
             commitRenaming(recording)
+            keyboard.giveToList()
         }
     }
 
@@ -172,15 +174,15 @@ struct RecordingsList: View {
             isEditing: editingID == recording.id,
             editingTitle: $draftTitle,
             focusedEditingID: $focusedEditingID,
-            // Return and Escape give the keyboard back to the list. A click
-            // elsewhere has chosen already where it goes.
+            // Return, Escape and another row give the keyboard back to the
+            // list. A click elsewhere has chosen already where it goes.
             onCommit: {
                 commitRenaming(recording)
-                isListFocused = true
+                keyboard.giveToList()
             },
             onCancel: {
                 cancelRenaming()
-                isListFocused = true
+                keyboard.giveToList()
             },
             importLine: RecordingsPlaceholder.importLine(
                 for: recording.id,
@@ -265,27 +267,92 @@ struct SelectionBlock: View {
     }
 }
 
+/// Gives the keyboard to the list. `isListFocused` cannot do that after a
+/// rename: the name field is inside the list, so the list counts as focused
+/// already, and the keyboard is nowhere once the field is gone. Not a value the
+/// list reads: asking draws no row again.
+@MainActor
+private final class ListKeyboard {
+    weak var probe: TableUnderTheList.Probe?
+
+    func giveToList() { probe?.takeKeyboard() }
+}
+
 /// The table under the list keeps selecting, by click and by key, and stops
 /// painting its own highlight, so the rows can draw the selection block.
-private struct ListPaintsNoSelection: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ view: NSView, context: Context) {}
+///
+/// A click on a row takes the keyboard out of the search. macOS leaves it there,
+/// and then Space is typed and ⌘C copies nothing.
+private struct TableUnderTheList: NSViewRepresentable {
+    let keyboard: ListKeyboard
+
+    func makeNSView(context: Context) -> Probe {
+        let probe = Probe()
+        keyboard.probe = probe
+        return probe
+    }
+
+    func updateNSView(_ view: Probe, context: Context) {}
 
     final class Probe: NSView {
+        private var clicks: Any?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            // The nearest table: the list this probe sits behind.
-            DispatchQueue.main.async { [weak self] in
-                var ancestor = self?.superview
-                while let view = ancestor {
-                    let tables = Self.tables(in: view)
-                    if !tables.isEmpty {
-                        tables.forEach { $0.selectionHighlightStyle = .none }
-                        return
-                    }
-                    ancestor = view.superview
-                }
+            if let clicks { NSEvent.removeMonitor(clicks) }
+            clicks = nil
+            guard window != nil else { return }
+            clicks = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                let number = event.windowNumber
+                let point = event.locationInWindow
+                MainActor.assumeIsolated { self?.click(at: point, inWindow: number) }
+                return event
             }
+            DispatchQueue.main.async { [weak self] in
+                self?.tables.forEach { $0.selectionHighlightStyle = .none }
+            }
+        }
+
+        /// One turn later, when the name field is gone.
+        func takeKeyboard() {
+            DispatchQueue.main.async { [weak self] in
+                guard let table = self?.tables.first else { return }
+                table.window?.makeFirstResponder(table)
+            }
+        }
+
+        private func click(at point: NSPoint, inWindow number: Int) {
+            guard let window, window.windowNumber == number, isSearching(in: window),
+                  let table = tables.first,
+                  window.contentView?.superview?.hitTest(point)?.isDescendant(of: table) == true else { return }
+            let row = table.row(at: table.convert(point, from: nil))
+            // The name of a day is a row of the table as well.
+            guard row >= 0,
+                  table.rowView(atRow: row, makeIfNecessary: false)?.isGroupRowStyle == false else { return }
+            // After the click: a double click may have opened a name field.
+            DispatchQueue.main.async { [weak self] in
+                if self?.isSearching(in: window) == true { window.makeFirstResponder(table) }
+            }
+        }
+
+        private func isSearching(in window: NSWindow) -> Bool {
+            var view = window.firstResponder as? NSView
+            while let candidate = view {
+                if candidate is NSSearchField { return true }
+                view = candidate.superview
+            }
+            return false
+        }
+
+        /// The nearest table: the list this probe sits behind.
+        private var tables: [NSTableView] {
+            var ancestor = superview
+            while let view = ancestor {
+                let found = Self.tables(in: view)
+                if !found.isEmpty { return found }
+                ancestor = view.superview
+            }
+            return []
         }
 
         private static func tables(in view: NSView) -> [NSTableView] {
