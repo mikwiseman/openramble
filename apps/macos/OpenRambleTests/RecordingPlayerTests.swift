@@ -195,6 +195,20 @@ final class RecordingPlayerTests: XCTestCase {
         XCTAssertEqual(player.currentTime, 0)
     }
 
+    /// Headphones that come and go stop the sound the moment it runs. It is
+    /// asked for again, and not for ever.
+    func testAnOutputThatStopsAtOnceIsSaid() async throws {
+        let player = RecordingPlayer(engine: AVAudioEngine(), speakers: Speakers(patience: .milliseconds(200)) { _ in
+            Thread.sleep(forTimeInterval: 0.02)
+            return true
+        })
+        player.load(id: UUID(), url: try recording())
+        player.toggle()
+        try await wait(.seconds(2)) { player.failedToLoad }
+        XCTAssertTrue(player.failedToLoad)
+        XCTAssertFalse(player.isPlaying)
+    }
+
     /// The place that was asked for last is the one that is heard.
     func testASlowOutputStartsAtTheLastPlace() async throws {
         try playOnTheRealOutput()
