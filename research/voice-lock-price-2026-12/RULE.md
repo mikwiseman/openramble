@@ -1,0 +1,33 @@
+# Voice Lock without its price: the rule
+
+Written on 23 December 2026, 23:40 Moscow, before any clip was read by the model.
+
+## The question
+
+With Voice Lock on, Voice 5.1 hears only its owner. The price on the sealed clips: quiet Russian goes from 5.0 to 7.1 wrong words of 100, and 12 of 500 takes come back empty. Can that price go away without any training, by reading a take with the lock on and with it off and steering between the two?
+
+The idea is classifier-free guidance, arXiv 2609.30476. Two differences to keep in mind. The paper trained its Whisper for both readings and its second reading writes everybody, while Voice 5.1 is used here as it is. The paper's own gain from steering alone is small (0.1 to 2.9 points); most of what it reports came from that training.
+
+## The clips
+
+Nothing sealed is read. Two sets are built with the project's own builder (`research/crowded-rooms-2026-12/build_benchmark.py`) from the open development parts of its sources: Common Voice 22 Russian dev, RuLS dev, LibriSpeech dev-clean and dev-other, simulated rooms, MUSAN.
+
+- **Set A, for choosing.** Any number of forms may be tried on it.
+- **Set B, for the verdict.** Other people than in A, both as owners and as strangers. One form is read on it, once.
+
+The model file is the one the desktop apps ship, `openramble-voice-v5-Q8_0.gguf` (2e016d73…), in the engine of the main branch.
+
+## What passes, on set B, against today's lock on the same clips
+
+| # | Row | Passes when |
+|---|---|---|
+| 1 | Quiet Russian | at least three quarters of the price are gone (price: wrong words with the lock on minus with it off), and the 95% interval of the gain lies wholly on the good side |
+| 2 | Empty takes, quiet Russian and English together | at most one more than with the lock off |
+| 3 | Only a stranger speaks, English and Russian | not more words a minute, and not more takes with words, than today. The goal beyond that is a quarter fewer takes with words |
+| 4 | A stranger talks over the owner, English and Russian, each | at most 0.3 points worse, and the interval's bad end at most 1.0 |
+| 5 | Café crowd while the owner is silent, each | at most 5 words a minute, and at most 0.5 more than today |
+| 6 | Café, and speaking with pauses, English and Russian, each | at most 0.3 points worse |
+| 7 | Quiet English | at most 0.1 points worse |
+| 8 | Time | reported. Above 1.3 times today's mean time for a take it is "works, but too slow for the app" |
+
+Intervals are paired, 2,000 draws over speakers. If rows 1 and 2 pass and any of 3 to 7 fails, the result is "no". If the price on set B is too small to judge, the result is "not shown".
