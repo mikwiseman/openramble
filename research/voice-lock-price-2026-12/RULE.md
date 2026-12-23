@@ -31,3 +31,16 @@ The model file is the one the desktop apps ship, `openramble-voice-v5-Q8_0.gguf`
 | 8 | Time | reported. Above 1.3 times today's mean time for a take it is "works, but too slow for the app" |
 
 Intervals are paired, 2,000 draws over speakers. If rows 1 and 2 pass and any of 3 to 7 fails, the result is "no". If the price on set B is too small to judge, the result is "not shown".
+
+## Added on 23 December, 23:59 Moscow, before set B was read
+
+Nothing above is changed. After 800 of the 1,800 clips of set A the question itself moved, so this says beforehand how set B is judged now.
+
+**What was seen.** The price isn't there on open clips. Quiet Russian, lock off and on: 6.14 and 6.08 on the project's development split (160 takes, texts saved on 20 December), 3.74 and 3.24 on set A (161 takes). No take was empty. A voice sample cut to 5 seconds gave 2 empty takes of 161, both from one person whose cut sample was mostly silence and hardly resembled them. Cut to 3 seconds, none of the 128 takes read came back empty, so a short sample alone is not the reason.
+
+**Set B answers two questions, each once.**
+
+1. *Is there a price at all when the voice sample is a proper one?* "No price" if quiet Russian with the lock on is at most 0.3 worse than with it off, the interval's upper end is at most 1.0, and at most one take more is empty. "There is a price" if the whole interval lies above zero. Otherwise "open".
+2. *Does one rule leave out more takes in which only a stranger speaks?* The rule is chosen on set A and on the project's development split, and works only with numbers the app already computes, so that it costs no second reading. It passes if at least a quarter of today's written stranger-only takes are gone in English and in Russian, rows 3 to 7 hold as written above, and at most one in 200 of the owner's takes that have words today is left out. Those takes are listed one by one.
+
+If the rule passes, it is a finding for the judge and not a change to the app. If row 1 finds no price, steering between two readings has nothing to repair and is closed as an idea for Voice 5.1.
