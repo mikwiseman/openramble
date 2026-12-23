@@ -140,6 +140,25 @@ final class StaysFastHomeTests: XCTestCase {
         XCTAssertEqual(days.reduce(0) { $0 + $1.takes.count }, 20_000)
     }
 
+    /// The app is open at midnight, or the person lands somewhere else.
+    func testTheDaysAreCutAnewInAnotherTimeZone() throws {
+        let home = NSTimeZone.default
+        defer { NSTimeZone.default = home }
+        try open(60)
+        func theSystemSays() {
+            NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
+        }
+        after { theSystemSays() }
+        XCTAssertEqual(drawn("days"), 0, "it is the same day in the same place")
+        XCTAssertEqual(drawn("row"), 0)
+
+        NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Pacific/Kiritimati"))
+        after { theSystemSays() }
+        XCTAssertEqual(drawn("days"), 1)
+        XCTAssertGreaterThan(drawn("row"), 2, "each of them was said at another time of the day")
+        XCTAssertEqual(try lines(), 60 + TakeList.days(rig.store.takes).count)
+    }
+
     // MARK: - Where the list stands
 
     func testTheListGoesUpToANewDictationAndStaysForOneFromTheWatch() throws {
