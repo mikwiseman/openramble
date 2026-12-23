@@ -1,0 +1,81 @@
+name: Window on screen
+
+# Opens a finished Ramble on GitHub's Macs and photographs its screen, page by
+# page. The unit tests draw the window into a picture themselves, and a macOS
+# can leave things out of such a picture. Here nothing is drawn by us: this is
+# what a person sees.
+
+on:
+  push:
+    branches: [claude/project-thread-qifoog]
+    paths: [.github/workflows/window-on-screen.yml]
+
+permissions:
+  # A draft release is seen only by a token that may write.
+  contents: write
+
+jobs:
+  look:
+    name: Look (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    env:
+      TAG: v0.66.0
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: The app
+        run: |
+          sw_vers; ls -d /Applications/Xcode*.app
+          mkdir -p "$RUNNER_TEMP/get" "$RUNNER_TEMP/look"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --dir "$RUNNER_TEMP/get"
+          shasum -a 256 "$RUNNER_TEMP"/get/*.dmg
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP"/get/*.dmg > /dev/null
+          app=$(ls -d "$RUNNER_TEMP"/dmg/*.app | head -1)
+          codesign --verify --strict "$app" && spctl --assess --type execute -v "$app" || true
+          cp -R "$app" /Applications/
+          echo "APP=/Applications/$(basename "$app")" >> "$GITHUB_ENV"
+
+      - name: Its pages on the screen
+        timeout-minutes: 8
+        run: |
+          cat > "$RUNNER_TEMP/press.swift" <<'S'
+          import CoreGraphics
+          import Foundation
+          let words = CommandLine.arguments
+          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
+          for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+              CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
+              usleep(120_000)
+          }
+          S
+          swiftc -o "$RUNNER_TEMP/press" "$RUNNER_TEMP/press.swift"
+          id=$(defaults read "$APP/Contents/Info" CFBundleIdentifier)
+          for key in onboardingCompleted systemAudioIntroShown; do defaults write "$id" "$key" -bool YES; done
+          for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write "$id" "$key" -bool NO; done
+          photo() { sleep 2; screencapture -x "$RUNNER_TEMP/look/$1.png"; echo "$1: $(windows)"; }
+          windows() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'") to get {name, position, size} of windows' 2>&1 || true; }
+          open "$APP"; sleep 6; open "$APP"; sleep 4
+          process="$(basename "$APP" .app)"
+          osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")
+            set frontmost to true
+            set position of window 1 to {0, 30}
+            set size of window 1 to {1000, 700}
+          end tell' || true
+          photo 1-home
+          osascript -e 'tell application "System Events" to keystroke "," using command down' || true
+          photo 2-settings
+          "$RUNNER_TEMP/press" 110 184 || true   # Dictionary, in the list on the left
+          photo 3-dictionary
+          "$RUNNER_TEMP/press" 110 146 || true   # Home
+          photo 4-home-again
+          log show --last 3m --predicate 'process == "'"$process"'" AND messageType >= error' --style compact 2>/dev/null | tail -20 | cut -c1-240 || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: look-${{ matrix.os }}
+          path: ${{ runner.temp }}/look
