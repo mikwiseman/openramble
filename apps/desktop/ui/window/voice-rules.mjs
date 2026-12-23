@@ -99,6 +99,16 @@ export const isListening = (stage) => stage === "listening";
  */
 export const canVisitCafe = ({ stage, wasRead, canWrite, language }) => stage === "taught" && wasRead && canWrite && language !== "he";
 
+/**
+ * What stands under the café's own text: the sentence over it and the text
+ * written without the voice. Nothing where that is word for word the same.
+ */
+export function withoutVoice({ withVoice, without }) {
+  const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
+  if (!words(without)) return { id: "cafe.nothing", text: "" };
+  return words(without) === words(withVoice) ? null : { id: "cafe.without", text: without };
+}
+
 /** The sentence over the line: what to do, what went wrong, or that it is done. */
 export function leadOf(stage, lesson, cafe = null) {
   if (stage === "stopped") return lesson.problem;

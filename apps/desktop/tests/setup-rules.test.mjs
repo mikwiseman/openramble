@@ -279,6 +279,10 @@ test("the café is for a voice that was just read, a model that is there, and a 
   assert.ok(voice.canVisitCafe(visit));
   // Taught another day, still reading, still downloading, and Hebrew, which it does not write.
   for (const other of [{ wasRead: false }, { stage: "listening" }, { canWrite: false }, { language: "he" }]) assert.ok(!voice.canVisitCafe({ ...visit, ...other }));
+  const under = (without) => voice.withoutVoice({ withVoice: "One might, with less reason than now.", without })?.id;
+  assert.equal(under("One might be late."), "cafe.without");
+  assert.equal(under(" "), "cafe.nothing");
+  assert.equal(under("one might with less reason than now"), undefined, "the same words are not said twice");
   const lesson = voice.fresh({ enrolledSeconds: 0 });
   assert.equal(voice.leadOf("taught", lesson).id, "teach.known");
   assert.equal(voice.leadOf("taught", lesson, { withVoice: "", without: "" }).id, "cafe.lead");
