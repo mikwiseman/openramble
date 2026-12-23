@@ -58,8 +58,14 @@ struct LiveTake: Sendable, Equatable {
     private var looking: LiveLooks
     /// The length of the quiet now running, in samples.
     private var quiet = 0
+    /// The softest sound of that quiet, which is the room, and the loudest one
+    /// since the take might have ended.
+    private var room = Float.infinity
+    private var loudest: Float = 0
     /// Whether anything was said since the last breath that was looked at.
     private var said = false
+    /// Whether what was heard last may have been a word too soft for speech.
+    private var saidSoftly = false
     private var gaveUp = false
 
     /// How much of the waiting audio somebody has already listened to, when
@@ -67,6 +73,12 @@ struct LiveTake: Sendable, Equatable {
     /// when a finished piece holds everything said. `nil` as soon as the person
     /// goes on. This is the Mac's `SpeechSegmenter.speculativeEndOffset`, with
     /// the looks of the iPhone and the voice of this take.
+    ///
+    /// A last word can be softer than what counts as speech, and the engine's
+    /// detector, which hears it beside the loud ones, misses many of those: 11
+    /// of 44 that peak at 0.012, in a take that peaks at 0.25. But a word
+    /// stands out of the quiet around it. So a sound twice as loud as the room
+    /// is taken for one, and the next breath is looked at again.
     private(set) var ending: Int?
 
     init(parameters: Parameters = Parameters(), sampleRate: Int = 16_000) {
@@ -102,17 +114,27 @@ struct LiveTake: Sendable, Equatable {
         // Measured against the limit of this take, so that both rules below
         // keep the one they were found with.
         limit = voice.limit(hearing: peak, for: Double(count) / Double(sampleRate))
-        let peak = peak * parameters.pieces.speechPeak / limit
-        let speaks = peak >= parameters.pieces.speechPeak
-        quiet = speaks ? 0 : quiet + count
-        if speaks {
-            said = true
+        let level = peak * parameters.pieces.speechPeak / limit
+        let speaks = level >= parameters.pieces.speechPeak
+        quiet += count
+        // The last few samples of a buffer say nothing about the room.
+        if count >= sampleRate / 20 { room = min(room, peak) }
+        if ending != nil { loudest = max(loudest, peak) }
+        let standsOut = loudest > max(softest, room * 2)
+        if speaks || standsOut {
+            // After a piece a soft sound alone is no reason for a look.
+            said = said || speaks || ending != 0
+            saidSoftly = !speaks
             ending = nil
+            quiet = 0
+            room = .infinity
+            loudest = 0
         }
-        if let cut = segmenter.observe(peak: peak, count: count) {
+        if let cut = segmenter.observe(peak: level, count: count) {
             looking.spent()
             said = false
-            ending = 0
+            // A soft word may have come after the cut.
+            ending = saidSoftly ? nil : 0
             return .keep(samples: cut)
         }
         let waiting = segmenter.pendingSampleCount

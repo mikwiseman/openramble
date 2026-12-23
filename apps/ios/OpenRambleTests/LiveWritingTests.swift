@@ -220,7 +220,27 @@ final class LiveWritingTests: XCTestCase {
         XCTAssertEqual(calls, [.init(samples: 64_000, gaveWay: true), .init(samples: 68_800, gaveWay: false)])
     }
 
+    /// It stands out of the quiet, so nobody has to be asked.
     func testASoftLastWordIsHeard() async throws {
+        for pause in [0.3, 1.0] {
+            let ear = Ear()
+            let page = page(ear, hasSpeech: { _, _ in false })
+            page.hear(speech(seconds: 3))
+            page.hear(quiet(seconds: 0.3))
+            await page.idle()
+            page.hear(soft(seconds: 0.2))
+            page.hear(quiet(seconds: pause))
+
+            let heard = await page.finish()
+
+            XCTAssertNotNil(heard)
+            let calls = await ear.calls
+            XCTAssertEqual(calls.map(\.samples), [52_800, 59_200], "heard at the breath after it")
+        }
+    }
+
+    /// In a loud room a soft word does not stand out.
+    func testTheDetectorDecidesInALoudRoom() async throws {
         actor Asked {
             private(set) var questions: [[Int]] = []
             func ask(_ after: Int, _ count: Int) { questions.append([after, count]) }
@@ -241,7 +261,7 @@ final class LiveWritingTests: XCTestCase {
             }
             let page = page(ear, hasSpeech: hasSpeech == nil ? nil : ask)
             page.hear(speech(seconds: 3))
-            page.hear(quiet(seconds: 0.3))
+            page.hear(soft(seconds: 0.3))
             await page.idle()
             page.hear(soft(seconds: 0.4))
 
@@ -291,7 +311,7 @@ final class LiveWritingTests: XCTestCase {
 
     func testASoftWordAfterAPieceIsHeard() async throws {
         let ear = Ear()
-        let page = page(ear, hasSpeech: { _, _ in true })
+        let page = page(ear, hasSpeech: { _, _ in false })
         page.hear(speech(seconds: 16))
         page.hear(quiet(seconds: 0.7))
         page.hear(soft(seconds: 0.4))
