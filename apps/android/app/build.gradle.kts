@@ -26,8 +26,9 @@ android {
         versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 23
         versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.11.0"
 
-        // There are no other tests that run on a phone: SpeedTest.kt says how to start it.
-        testInstrumentationRunner = "com.waiwai.openramble.SpeedTest"
+        // What runs on a phone: SpeedTest.kt says how to start it, and scripts/test-android-start.sh asks for
+        // PlacedWidget. A test build can name only one.
+        testInstrumentationRunner = "com.waiwai.openramble.${project.findProperty("openramblePhoneTest") ?: "SpeedTest"}"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }

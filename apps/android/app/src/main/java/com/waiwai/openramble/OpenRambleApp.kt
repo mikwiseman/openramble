@@ -106,7 +106,9 @@ class AppContainer(app: Application) {
         startup = scope.launch { modelSetup.refresh() }
         dictation.opening = startup
         dictation.writeWhatWasCutOff()
-        scope.launch {
+        // The widget asks this container what to say, so it is drawn once there is one. Without a name of its own
+        // the first drawing would run right here, before the app has the container.
+        scope.launch(Dispatchers.Main) {
             combine(dictation.ui, settings.state, dictation.keptVoices) { ui, chosen, voices ->
                 Triple(ui.isRecording, chosen.voiceLockEnabled, voices.isKnown)
             }.distinctUntilChanged().collect { withContext(Dispatchers.Default) { DictationWidgetProvider.refresh(app) } }
