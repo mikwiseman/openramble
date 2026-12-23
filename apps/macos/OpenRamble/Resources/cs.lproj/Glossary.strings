@@ -332,3 +332,6 @@
 "Deleted." = "Smazáno.";
 "Deleted %lld items." = "Smazáno: %lld.";
 "Your correction was kept." = "Vaše oprava zůstala.";
+"Not written down yet" = "Zatím nepřepsáno";
+"An unfinished dictation is in your list again, with its sound." = "Nedokončené diktování je zpět v seznamu i se zvukem.";
+"Unfinished dictations in your list again, with their sound: %@" = "Nedokončená diktování zpět v seznamu i se zvukem: %@";

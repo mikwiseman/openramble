@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Alle löschen</string>
     <string name="settings_clear_title">Alle Diktate löschen?</string>
     <string name="settings_clear_body">Alle Diktate und ihr Audio werden endgültig gelöscht.</string>
+    <string name="settings_clear_older_title">Ältere Diktate löschen?</string>
+    <string name="settings_clear_older_body">Dies kann nicht rückgängig gemacht werden.</string>
     <string name="settings_remove_model_title">Sprachmodell löschen?</string>
     <string name="settings_remove_model_body">Gibt %1$d MB frei. Du kannst es jederzeit erneut herunterladen.</string>
     <string name="settings_section_language">Sprache der App</string>

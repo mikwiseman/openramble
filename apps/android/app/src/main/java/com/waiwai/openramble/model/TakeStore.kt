@@ -264,16 +264,6 @@ class TakeStore(
     }
 
     @Synchronized
-    fun enforceLimit(maxCount: Int) {
-        if (maxCount <= 0 || _takes.value.size <= maxCount) return
-        val sorted = _takes.value.sortedByDescending { it.createdAtMs }
-        val keep = sorted.take(maxCount)
-        val drop = sorted.drop(maxCount)
-        commit(keep)
-        deleteAudio(drop)
-    }
-
-    @Synchronized
     fun pruneOlderThan(maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()) {
         val cutoff = nowMs - maxAgeMs
         val current = _takes.value
