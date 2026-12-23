@@ -149,6 +149,35 @@ ORE_INLINE uint16_t ore_rd16(const uint8_t * p) {
     return v;
 }
 
+// ---- a * b + c, rounded once ----------------------------------------------------
+
+// What the fused instruction of newer processors gives, bit for bit. Code that
+// runs before a kernel is chosen may not use that instruction on x86, and a C
+// library on a processor without it (one from before 2013, and a cheap one of
+// today) works it out so slowly that it took a third of a recognition there.
+#if (ORE_X86 && !defined(__FMA__)) || ORE_WASM
+ORE_INLINE float ore_fmaf(float a, float b, float c) {
+    const double product = (double) a * b;  // exact: 48 bits of 53
+    double       sum     = product + c;
+    uint64_t     bits;
+    memcpy(&bits, &sum, 8);
+    // Rounded a second time the sum is right, unless the first time left it just
+    // between two floats. Then the first rounding is taken back as far as its
+    // last bit tells. The floats next to zero lie at other places: always so.
+    if ((bits & 0x1fffffffu) == 0x10000000u || fabs(sum) < 0x1p-126) {
+        const double part = sum - product;
+        const double rest = (product - (sum - part)) + (c - part);
+        if ((rest > 0.0 || rest < 0.0) && !(bits & 1u)) {
+            bits += (rest > 0.0) == (sum > 0.0) ? 1u : (uint64_t) -1;
+            memcpy(&sum, &bits, 8);
+        }
+    }
+    return (float) sum;
+}
+#else
+#define ore_fmaf fmaf
+#endif
+
 // ---- exp ----------------------------------------------------------------------
 
 // Single-precision exp, the same operations in the same order as the vector
@@ -157,9 +186,9 @@ ORE_INLINE uint16_t ore_rd16(const uint8_t * p) {
 // computes it.
 ORE_INLINE float ore_expf(float x) {
     const float r = 0x1.8p23f;
-    const float z = fmaf(x, 0x1.715476p+0f, r);
+    const float z = ore_fmaf(x, 0x1.715476p+0f, r);
     const float n = z - r;
-    const float b = fmaf(-n, 0x1.7f7d1cp-20f, fmaf(-n, 0x1.62e4p-1f, x));
+    const float b = ore_fmaf(-n, 0x1.7f7d1cp-20f, ore_fmaf(-n, 0x1.62e4p-1f, x));
     uint32_t    zb, one;
     const float f1 = 1.0f;
     memcpy(&zb, &z, 4);
@@ -169,17 +198,17 @@ ORE_INLINE float ore_expf(float x) {
     float          k;
     memcpy(&k, &kb, 4);
     const float u = b * b;
-    const float j = fmaf(fmaf(fmaf(0x1.0e4020p-7f, b, 0x1.573e2ep-5f), u, fmaf(0x1.555e66p-3f, b, 0x1.fffdb6p-2f)), u,
-                         0x1.ffffecp-1f * b);
+    const float p = ore_fmaf(0x1.0e4020p-7f, b, 0x1.573e2ep-5f), q = ore_fmaf(0x1.555e66p-3f, b, 0x1.fffdb6p-2f);
+    const float j = ore_fmaf(ore_fmaf(p, u, q), u, 0x1.ffffecp-1f * b);
     const float an = fabsf(n);
-    if (!(an > 126.0f)) return fmaf(j, k, k);
+    if (!(an > 126.0f)) return ore_fmaf(j, k, k);
     const uint32_t d   = (n <= 0.0f) ? 0x82000000u : 0u;
     const uint32_t s1b = d + 0x7f000000u, s2b = e - d;
     float          s1, s2;
     memcpy(&s1, &s1b, 4);
     memcpy(&s2, &s2b, 4);
     if (an > 192.0f) return s1 * s1;
-    return fmaf(s2, j, s2) * s1;
+    return ore_fmaf(s2, j, s2) * s1;
 }
 
 // ---- GGUF tensor element types we read --------------------------------------

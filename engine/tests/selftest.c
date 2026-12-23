@@ -64,6 +64,49 @@ static void test_half(void) {
     CHECK(ore_f32_to_f16(1e9f) == 0x7c00, "half precision: overflow is not infinity");
 }
 
+// ---- a * b + c, rounded once --------------------------------------------------------
+
+static float float_of(uint32_t bits) {
+    float f;
+    memcpy(&f, &bits, 4);
+    return f;
+}
+
+// Against the C library's, which is exact and on many processors slow.
+static void test_fused(void) {
+    // A sum that falls just beside the middle between two floats, so that
+    // rounding it to a double first loses on which side: up, down, negative, and
+    // among the smallest floats.
+    static const float hard[][4] = {
+        { 0x1.000002p+0f, 0x1.000002p-24f, 1.0f, 0x1.000002p+0f },
+        { 0x1.fffffep-1f, 0x1p-24f, 1.0f, 1.0f },
+        { -0x1.000002p+0f, 0x1.000002p-24f, -1.0f, -0x1.000002p+0f },
+        { 0x1p-100f, 0x1p-100f, 0x1p-149f, 0x1p-149f },
+        { 0x1.000002p-75f, 0x1.000002p-75f, 0x1p-126f, 0x1.000002p-126f },
+        { 0x1.fffffep+127f, 2.0f, -0x1.fffffep+127f, 0x1.fffffep+127f },
+        { 3.0f, 5.0f, -15.0f, 0.0f },
+    };
+    int bad = 0;
+    for (size_t i = 0; i < sizeof(hard) / sizeof(hard[0]); ++i) {
+        bad += ore_fmaf(hard[i][0], hard[i][1], hard[i][2]) != hard[i][3];
+    }
+    CHECK(bad == 0, "fused: %d of the hard cases are rounded wrongly", bad);
+    bad = 0;
+    for (int i = 0; i < 2000000; ++i) {
+        uint32_t a = (rnd_u32() << 16) ^ rnd_u32(), b = (rnd_u32() << 16) ^ rnd_u32(), c = (rnd_u32() << 16) ^ rnd_u32();
+        if (i & 1) {
+            // Of about the same size, which most random ones are not.
+            a = (a & 0x80ffffffu) | 0x3f000000u;
+            b = (b & 0x80fff000u) | 0x3f000000u;
+            c = (c & 0x87ffffffu) | 0x38000000u;
+        }
+        const float x = float_of(a), y = float_of(b), z = float_of(c);
+        const float want = fmaf(x, y, z), got = ore_fmaf(x, y, z);
+        bad += memcmp(&want, &got, 4) != 0 && !(isnan(want) && isnan(got));
+    }
+    CHECK(bad == 0, "fused: %d results differ from the C library's", bad);
+}
+
 // ---- exp --------------------------------------------------------------------------
 
 static void test_exp(void) {
@@ -4037,6 +4080,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
+    test_fused();
     test_exp();
     test_greek_final_sigma();
     test_letters_the_alphabet_lacks();
