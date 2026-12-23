@@ -109,6 +109,22 @@ enum KeyboardTakes {
         .sorted { $0.recordedAt < $1.recordedAt }
     }
 
+    /// Where the notes of the takes that are here would be, oldest first, for
+    /// `RecentRow`. Nothing is read: a recording's file is made when the take
+    /// starts, so the dates of the files put the takes in order.
+    static func notes(in folder: URL) -> [URL] {
+        let key = URLResourceKey.creationDateKey
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [key])) ?? []
+        return files
+            .filter { $0.pathExtension == "wav" }
+            .map { audio -> (started: Date, note: URL) in
+                let started = (try? audio.resourceValues(forKeys: [key]))?.creationDate ?? .distantPast
+                return (started, audio.deletingPathExtension().appendingPathExtension("json"))
+            }
+            .sorted { $0.started < $1.started }
+            .map(\.note)
+    }
+
     static func hasUnfinishedAudio(in folder: URL) -> Bool {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return files.contains { $0.hasSuffix(".wav") }
@@ -130,5 +146,41 @@ enum KeyboardTakes {
     static func remove(_ id: UUID, in folder: URL) {
         try? FileManager.default.removeItem(at: audioURL(for: id, in: folder))
         try? FileManager.default.removeItem(at: noteURL(for: id, in: folder))
+    }
+}
+
+/// The recent takes over the keys, newest first: those spoken here that the
+/// app has not filed yet, then the last ones it has.
+///
+/// Whoever dictates only into the keyboard leaves thousands here, and their
+/// notes hold the time of every word. So the notes are read a page at a time,
+/// when the row comes to them.
+struct RecentRow {
+    /// More than a phone's width holds, even of takes that say only "OK".
+    static let page = 12
+
+    /// The notes not read yet, oldest first.
+    private(set) var notes: [URL] = []
+    /// What the app has filed. It comes after the last of the notes.
+    private(set) var filed: [KeyboardBridge.RecentTake] = []
+
+    /// The next takes that have words. Empty when there are no more.
+    mutating func next() -> [KeyboardBridge.RecentTake] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        var takes: [KeyboardBridge.RecentTake] = []
+        while takes.count < Self.page, let note = notes.popLast() {
+            // A note says what a chip needs under the same names. The words'
+            // times are left where they are.
+            guard let data = FileManager.default.contents(atPath: note.path),
+                  let take = try? decoder.decode(KeyboardBridge.RecentTake.self, from: data),
+                  !take.text.isEmpty else { continue }
+            takes.append(take)
+        }
+        if notes.isEmpty {
+            takes += filed
+            filed = []
+        }
+        return takes
     }
 }

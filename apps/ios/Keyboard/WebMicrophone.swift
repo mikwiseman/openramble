@@ -47,7 +47,9 @@ final class WebMicrophone: NSObject {
         case stopping(CheckedContinuation<Void, Never>)
     }
 
-    private let view: WKWebView
+    /// Made when it is first needed (`attach`): the keyboard owns nothing
+    /// slower to make, and its keys come first.
+    private var view: WKWebView?
     private let ear = Ear()
     private var state = State.idle
     private var isLoaded = false
@@ -66,26 +68,24 @@ final class WebMicrophone: NSObject {
     /// How long the page may take to hand over its last sound.
     private static let lastSound: Duration = .milliseconds(300)
 
-    override init() {
+    /// Puts the page in the keyboard's window, where the system lets it hear.
+    /// Once: the page then stays for as long as the keyboard lives.
+    func attach(to parent: UIView) {
+        guard view == nil else { return }
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.allowsInlineMediaPlayback = true
         // The person's press on the red block is the gesture; the page has none.
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.add(ear, name: Self.channel)
-        view = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: configuration)
-        super.init()
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: configuration)
         ear.microphone = self
         view.alpha = 0.01
         view.isUserInteractionEnabled = false
         view.accessibilityElementsHidden = true
         view.uiDelegate = self
         view.navigationDelegate = self
-    }
-
-    /// Puts the page in the keyboard's window, where the system lets it hear.
-    func attach(to parent: UIView) {
-        guard view.superview == nil else { return }
+        self.view = view
         parent.insertSubview(view, at: 0)
         view.loadHTMLString(Self.page, baseURL: Self.address)
     }
@@ -96,7 +96,8 @@ final class WebMicrophone: NSObject {
     }
 
     /// Opens the microphone, and returns when the first sound has arrived, so
-    /// what the keyboard then shows as listening is listening.
+    /// what the keyboard then shows as listening is listening. The page must
+    /// be put up first (`attach`); it need not be loaded yet.
     func start(patience: Duration) async throws {
         guard case .idle = state else { return }
         attempt += 1
@@ -171,7 +172,7 @@ final class WebMicrophone: NSObject {
 
     private func run(_ script: String) {
         // The answer is ignored: the page says what happened in a message.
-        view.evaluateJavaScript("\(script); null") { _, _ in }
+        view?.evaluateJavaScript("\(script); null") { _, _ in }
     }
 
     fileprivate func receive(_ message: WKScriptMessage) {
@@ -248,7 +249,7 @@ extension WebMicrophone: WKNavigationDelegate {
         // page is put back for the next take.
         ended()
         isLoaded = false
-        view.loadHTMLString(Self.page, baseURL: Self.address)
+        webView.loadHTMLString(Self.page, baseURL: Self.address)
     }
 }
 
