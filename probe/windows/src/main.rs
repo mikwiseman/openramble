@@ -1,3 +1,4 @@
+mod pairs;
 // Temporary: which way a program without a window may put another program's window in front.
 use std::mem::{size_of, zeroed};
 use std::process::Command;
@@ -43,6 +44,14 @@ fn click(window: HWND) -> bool {
     wait(250);
     unsafe { GetForegroundWindow() == window }
 }
+/// Side by side, so that every title bar can be clicked.
+fn lay(all: &[HWND]) {
+    for (at, window) in all.iter().enumerate() {
+        let (column, row) = ((at % 3) as i32, (at / 3) as i32);
+        unsafe { MoveWindow(*window, column * 635, row * 470, 630, 460, 1) };
+    }
+    wait(500);
+}
 fn no_key() {
     let mut keys: [INPUT; 2] = unsafe { zeroed() };
     for (at, key) in keys.iter_mut().enumerate() {
@@ -74,6 +83,19 @@ fn main() {
         }
         return;
     }
+    match words.get(1).map(String::as_str) {
+        Some("listen") => return pairs::listen(&words[2]),
+        Some("pairs") => {
+            as_at_home();
+            return pairs::walk(&words[2], &words[3], &words[4]);
+        }
+        _ => {}
+    }
+    as_at_home();
+    ways_to_the_front();
+}
+
+fn as_at_home() {
     let mut lock: u32 = 0;
     unsafe { SystemParametersInfoW(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, &mut lock as *mut _ as _, 0) };
     println!("foreground lock timeout here: {lock} ms");
@@ -81,6 +103,9 @@ fn main() {
     let set = unsafe { SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, 200_000 as _, 0) };
     unsafe { SystemParametersInfoW(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, &mut lock as *mut _ as _, 0) };
     println!("set: {set}, now {lock} ms");
+}
+
+fn ways_to_the_front() {
     for one in windows() {
         println!("  open: {:?} {:?}", class(one), title(one));
     }
@@ -91,7 +116,11 @@ fn main() {
         ("a key without a meaning, then it", |to| unsafe { no_key(); SetForegroundWindow(to); }),
         ("AttachThreadInput", attached),
     ];
-    for front in ["beta", "Read me", "cmd.exe", "Temp", "Character Map"] {
+    let fronts = ["beta", "Read me", "cmd.exe", "Temp", "Character Map"];
+    let mut all = vec![home];
+    all.extend(fronts.iter().filter_map(|front| find(front)));
+    lay(&all);
+    for front in fronts {
         let Some(other) = find(front) else {
             println!("no window {front:?}");
             continue;

@@ -4,4 +4,5 @@ version = "0.0.0"
 edition = "2021"
 [workspace]
 [dependencies]
-winapi = { version = "0.3", features = ["winuser", "processthreadsapi", "errhandlingapi", "windef", "minwindef"] }
+winapi = { version = "0.3", features = ["winuser", "processthreadsapi", "errhandlingapi", "windef", "minwindef", "playsoundapi", "consoleapi", "wincon", "processenv", "winbase"] }
+clipboard-win = "5"
