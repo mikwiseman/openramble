@@ -1,0 +1,43 @@
+name: Probe window (tests on a Mac)
+# Temporary, for the branch claude/everyday-window. Removed with its last commit.
+on:
+  push:
+    branches: [claude/everyday-window]
+    paths:
+      - .github/workflows/probe-window-tests.yml
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Tests (macos-26-intel)
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+          cache-on-failure: true
+      - name: DictationCore
+        run: |
+          set -o pipefail
+          swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors 2>&1 | grep -E "error|warning|Compiling|Build" | tail -20
+          swift test --skip-build --package-path Packages/DictationCore --filter "DictationController|DictationSpeed|DictationFailure" 2>&1 | grep -E "error|failed|Executed" | tail -30
+      - name: The app's tests
+        if: always()
+        run: |
+          FFI_PLATFORMS=macos ./scripts/build-ffi.sh 2>&1 | tail -5
+          cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination "platform=macOS,arch=$(uname -m)" \
+            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
+          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
+          bad=0
+          for one in TextInserterTests RemoteDesktopTypingTests PasteKeyTests LandedPasteRestoreFailureTests HostOnlyPasteboardTests AppStateTakeDestinationTests AppStateWaitingWordsTests WaitingWordsTests RoadmapMacFeaturesTests AppStateTests; do
+            echo "== $one"
+            perl -e 'alarm shift; exec @ARGV' 900 xcrun xctest -XCTest "OpenRambleTests.$one" "$x" > one.log 2>&1 || bad=1
+            grep -E "error:|Executed|' failed" one.log | cut -c1-400
+          done
+          exit $bad
