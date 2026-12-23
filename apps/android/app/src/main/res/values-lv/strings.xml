@@ -173,17 +173,6 @@
     <string name="devices_differed">Skaitļi nesakrita, tāpēc nekas netika kopīgots. Mēģiniet vēlreiz.</string>
     <string name="devices_needs_update">Atjauniniet Ramble abās ierīcēs un mēģiniet vēlreiz.</string>
     <string name="devices_lost">Savienojums pārtrūka. Mēģiniet vēlreiz.</string>
-    <string name="take_write_on">Rakstīt ierīcē %1$s</string>
-    <string name="sent_sending">Sūta uz ierīci %1$s</string>
-    <string name="sent_asks">Tagad atļaujiet to ierīcē %1$s.</string>
-    <string name="sent_written">Nosūtīts uz ierīci %1$s.</string>
-    <string name="sent_waits">Jūsu vārdi gaida ierīces %1$s ekrānā.</string>
-    <string name="sent_refused">Ierīce %1$s neļauj šim tālrunim tur rakstīt. To var mainīt tās iestatījumos.</string>
-    <string name="sent_busy">Ierīce %1$s pašlaik ir aizņemta. Pēc brīža mēģiniet vēlreiz.</string>
-    <string name="sent_not_reached">Neizdevās sasniegt ierīci %1$s. Nekas netika nosūtīts.</string>
-    <string name="sent_no_answer">Ierīce %1$s neatbildēja. Pirms sūtāt vēlreiz, paskatieties tur.</string>
-    <string name="sent_old">Vispirms atjauniniet Ramble ierīcē %1$s.</string>
-    <string name="sent_too_long">Teksts ir pārāk garš ierīcei %1$s. Sūtiet to pa daļām.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Pieskarieties un runājiet</string>

@@ -178,17 +178,6 @@
     <string name="devices_differed">Числа не совпали, поэтому ничего не передано. Попробуйте ещё раз.</string>
     <string name="devices_needs_update">Обновите Ramble на обоих устройствах и попробуйте ещё раз.</string>
     <string name="devices_lost">Связь прервалась. Попробуйте ещё раз.</string>
-    <string name="take_write_on">Написать на устройстве %1$s</string>
-    <string name="sent_sending">Отправка на устройство %1$s</string>
-    <string name="sent_asks">Теперь разрешите это на устройстве %1$s.</string>
-    <string name="sent_written">Отправлено на устройство %1$s.</string>
-    <string name="sent_waits">Ваш текст ждёт на экране устройства %1$s.</string>
-    <string name="sent_refused">На устройстве %1$s этому телефону не разрешено писать. Это можно изменить там же, в настройках Ramble.</string>
-    <string name="sent_busy">Устройство %1$s сейчас занято. Попробуйте ещё раз чуть позже.</string>
-    <string name="sent_not_reached">Нет связи с устройством %1$s. Ничего не отправлено.</string>
-    <string name="sent_no_answer">Устройство %1$s не ответило. Прежде чем отправлять ещё раз, проверьте, не появился ли там текст.</string>
-    <string name="sent_old">Сначала обновите Ramble на устройстве %1$s.</string>
-    <string name="sent_too_long">Этот текст слишком длинный для устройства %1$s. Отправьте его по частям.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Нажмите и говорите</string>

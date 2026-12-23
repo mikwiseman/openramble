@@ -228,8 +228,7 @@ const screens = [
   }],
   // The block beside the text while a dictation runs, in all it can say.
   ...["handsFree", "copied", "kept", "voiceLocked", "voiceLockedHeld", "failed", "failedHeld", "nothingToInsert", "nothingRecognized", "nothingRecognizedHeld",
-    "onlySilence", "truncated", "noMicrophone", "microphonePermission", "waiting", "waitingCopied", "waitingUnkept",
-    "asking", "wrote", "waitingFrom"].map((block) => [`block: ${block}`, `take.html?block=${block}`]),
+    "onlySilence", "truncated", "noMicrophone", "microphonePermission", "waiting", "waitingCopied", "waitingUnkept"].map((block) => [`block: ${block}`, `take.html?block=${block}`]),
 ];
 
 async function look(names, address, press) {

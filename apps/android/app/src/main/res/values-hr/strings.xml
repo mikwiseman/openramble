@@ -173,17 +173,6 @@
     <string name="devices_differed">Brojevi nisu bili isti, pa ništa nije podijeljeno. Pokušajte ponovno.</string>
     <string name="devices_needs_update">Ažurirajte Ramble na oba uređaja pa pokušajte ponovno.</string>
     <string name="devices_lost">Veza je prekinuta. Pokušajte ponovno.</string>
-    <string name="take_write_on">Napiši na uređaju %1$s</string>
-    <string name="sent_sending">Slanje na uređaj %1$s</string>
-    <string name="sent_asks">Sada to dozvolite na uređaju %1$s.</string>
-    <string name="sent_written">Poslano na uređaj %1$s.</string>
-    <string name="sent_waits">Vaše riječi čekaju na zaslonu uređaja %1$s.</string>
-    <string name="sent_refused">Uređaj %1$s ne dozvoljava ovom telefonu da ondje piše. To možete promijeniti u njegovim postavkama.</string>
-    <string name="sent_busy">Uređaj %1$s trenutačno je zauzet. Pokušajte ponovno za koji trenutak.</string>
-    <string name="sent_not_reached">Uređaj %1$s nije dostupan. Ništa nije poslano.</string>
-    <string name="sent_no_answer">Uređaj %1$s nije odgovorio. Pogledajte ondje prije nego što ponovno pošaljete.</string>
-    <string name="sent_old">Najprije ažurirajte Ramble na uređaju %1$s.</string>
-    <string name="sent_too_long">Tekst je predug za uređaj %1$s. Pošaljite ga u dijelovima.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Dodirnite i govorite</string>

@@ -177,17 +177,6 @@
     <string name="devices_differed">In-numri ma kinux l-istess, għalhekk ma nqasam xejn. Erġa’ pprova.</string>
     <string name="devices_needs_update">Aġġorna Ramble fuq iż-żewġ apparati, imbagħad erġa’ pprova.</string>
     <string name="devices_lost">Il-konnessjoni ntilfet. Erġa’ pprova.</string>
-    <string name="take_write_on">Ikteb fuq %1$s</string>
-    <string name="sent_sending">Qed jintbagħat lil %1$s</string>
-    <string name="sent_asks">Issa agħti l-permess fuq %1$s.</string>
-    <string name="sent_written">Intbagħat lil %1$s.</string>
-    <string name="sent_waits">Kliemek qed jistenna fuq l-iskrin ta’ %1$s.</string>
-    <string name="sent_refused">L-apparat %1$s ma jħallix lil dan it-telefon jikteb hemm. Tista’ tbiddel dan fl-issettjar tiegħu.</string>
-    <string name="sent_busy">L-apparat %1$s okkupat bħalissa. Erġa’ pprova ftit aktar tard.</string>
-    <string name="sent_not_reached">L-apparat %1$s ma setax jintlaħaq. Ma ntbagħat xejn.</string>
-    <string name="sent_no_answer">L-ebda risposta minn %1$s. Iċċekkja hemm qabel ma terġa’ tibgħat.</string>
-    <string name="sent_old">L-ewwel aġġorna Ramble fuq %1$s.</string>
-    <string name="sent_too_long">It-test twil wisq għal %1$s. Ibgħat parti parti.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Agħfas u tkellem</string>

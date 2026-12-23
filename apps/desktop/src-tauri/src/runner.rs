@@ -14,15 +14,13 @@
 //! tap waits out the moment in which a second one could follow before its take
 //! is dropped. A hold is over when the key comes up, with no wait.
 
-use crate::adapters::capture::{Recording, MAXIMUM_TAKE_SECONDS};
+use crate::adapters::capture::MAXIMUM_TAKE_SECONDS;
 use crate::adapters::hotkey::Hotkey;
 use crate::adapters::inject::{self, Target};
-use crate::devices::{Desk, Wanted};
 use crate::dictation::Dictation;
 use crate::session::Outcome;
 use crate::take::{Block, Mark, TakeBlock, TAP_LIMIT};
-use ramble_sync::{Fate, Wish};
-use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 pub struct Runner {
@@ -38,9 +36,6 @@ pub struct Runner {
     /// microphone to stop, and the one that opened a moment later would stay
     /// live with nothing left to close it. One at a time rules that out.
     take: Mutex<()>,
-    /// Whether another device may write here now: the screen is not locked, and
-    /// Ramble records nothing. A meeting counts, and so does the window.
-    pub(crate) is_free: fn() -> bool,
 }
 
 /// Where the key is in its gesture.
@@ -87,7 +82,6 @@ impl Runner {
             hotkey: Mutex::new(hotkey),
             key: Mutex::new(Key::default()),
             take: Mutex::new(()),
-            is_free: || !inject::is_locked() && !Recording::is_running(),
         })
     }
 
@@ -341,12 +335,10 @@ impl Runner {
 
     /// Later: the block leaves and the words stay in History.
     pub fn later(&self) {
-        let Some(waiting) = self.dictation.waiting() else {
+        if self.dictation.waiting().is_none() {
             return;
-        };
+        }
         match self.dictation.release_waiting() {
-            // They are in the history of the device that heard them.
-            Some(_) if waiting.from.is_some() => self.block.show(Block::Hidden),
             Some(ending) => self.block.show(Block::Ending { ending }),
             // History never had them and the clipboard refused them: the
             // block is the only place they are, so it stays.
@@ -418,56 +410,6 @@ impl Runner {
     }
 }
 
-impl Desk for Runner {
-    /// The words of another device go the way of a dictation: pasted where the
-    /// person is now, or waiting on the block. They are not in History here,
-    /// because they are in the history of the device that heard them.
-    ///
-    /// They never wait for their turn: whoever sent them would not know any more
-    /// where they land.
-    fn write(&self, from: &str, text: String, wanted: Wanted) -> Fate {
-        // Whoever dictates has this until the words are out.
-        let _take = match self.take.try_lock() {
-            Ok(take) => take,
-            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
-            Err(TryLockError::WouldBlock) => return Fate::Busy,
-        };
-        // Words on the block are the person's, copied ones as long as it says so.
-        let waiting = self.dictation.waiting();
-        if waiting.is_some_and(|words| !words.copied) || self.block().shows_words() {
-            return Fate::Busy;
-        }
-        let is_free = self.is_free;
-        let no = move || match () {
-            () if !wanted() => Some(Fate::Refused),
-            () if !is_free() => Some(Fate::Busy),
-            () => None,
-        };
-        if let Some(fate) = no() {
-            return fate;
-        }
-        let delivery = &self.dictation.delivery;
-        let still = no.clone();
-        let target = inject::target().map(|one| one.for_another(move || still().is_none()));
-        if delivery.types_for_you && (delivery.paste)(&text, target).is_ok() {
-            self.block.show(Block::Wrote { name: from.into() });
-            return Fate::Written;
-        }
-        // It may have been called off on the way.
-        if let Some(fate) = no() {
-            return fate;
-        }
-        self.dictation.wait_from(from, text);
-        self.show_waiting(false);
-        Fate::Waits
-    }
-
-    fn ask(&self, wish: Option<Wish>) {
-        self.block
-            .ask(wish.map(|Wish { id, name }| Block::Asking { id, name }));
-    }
-}
-
 /// Say what the block does not.
 ///
 /// Never the words: `Outcome` carries none, on purpose.
@@ -522,145 +464,13 @@ mod tests {
         });
         assert!(!dictation.land("Ship it Friday.".into(), |_, _| !kept_nowhere_else, None));
         dictation.delivery.paste = retry;
-        runner_over(dictation)
-    }
-
-    fn runner_over(dictation: Dictation) -> (Arc<Runner>, Arc<Dictation>, Arc<Mutex<Vec<Block>>>) {
         let dictation = Arc::new(dictation);
+
         let drawn = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&drawn);
         let block = TakeBlock::new(move |block| sink.lock().unwrap().push(block.clone()));
-        let mut runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
-        Arc::get_mut(&mut runner).unwrap().is_free = || true;
+        let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
         (runner, dictation, drawn)
-    }
-
-    /// A runner on which nothing waits.
-    fn runner_that_is_free(
-        paste: fn(&str, Option<Target>) -> Result<(), InjectError>,
-        types_for_you: bool,
-    ) -> (Arc<Runner>, Arc<Dictation>, Arc<Mutex<Vec<Block>>>) {
-        runner_over(Dictation::for_tests(Delivery {
-            paste,
-            copy: must_not_copy,
-            types_for_you,
-        }))
-    }
-
-    fn must_not_copy(_: &str) -> Result<(), InjectError> {
-        panic!("the clipboard is the person's")
-    }
-
-    /// The phone waits for the answer, and may write here.
-    fn wanted() -> Wanted {
-        Arc::new(|| true)
-    }
-
-    /// What waits on the block is the person's. A text from a phone moves none of
-    /// it, wherever else it is, and leaves the clipboard alone.
-    #[test]
-    fn words_that_wait_are_not_moved_for_a_phone() {
-        for kept_nowhere_else in [true, false] {
-            let (runner, dictation, _) = runner_with_waiting_words(
-                |words, _| pastes(words),
-                must_not_copy,
-                kept_nowhere_else,
-            );
-            runner.show_waiting(false);
-            let fate = runner.write("Phone", "Late.".into(), wanted());
-            assert_eq!(fate, Fate::Busy);
-            assert_eq!(dictation.waiting().unwrap().words, "Ship it Friday.");
-            runner.act();
-            let fate = runner.write("Phone", "Late.".into(), wanted());
-            assert_eq!(fate, Fate::Written);
-        }
-        // Copied words wait for the person's own paste, as long as the block
-        // says so. Then they are gone from it, and only the clipboard has them.
-        let (runner, dictation, _) = runner_over(Dictation::for_tests(Delivery {
-            paste: |words, _| pastes(words),
-            copy: pastes,
-            types_for_you: false,
-        }));
-        dictation.land("Ship it Friday.".into(), |_, _| true, None);
-        assert!(dictation.waiting().unwrap().copied);
-        runner.show_waiting(false);
-        let fate = runner.write("Phone", "Late.".into(), wanted());
-        assert_eq!(fate, Fate::Busy);
-        runner.block.show(Block::Hidden);
-        let fate = runner.write("Phone", "Late.".into(), wanted());
-        assert_eq!(fate, Fate::Waits);
-    }
-
-    /// Whoever waits for the key would write long after the phone gave up.
-    #[test]
-    fn a_phone_hears_at_once_that_somebody_dictates() {
-        let (mut runner, _, drawn) = runner_that_is_free(|_, _| panic!("not now"), true);
-        let take = runner.take();
-        let (fate, is_early) = std::thread::scope(|scope| {
-            let write = scope.spawn(|| runner.write("Phone", "Late.".into(), wanted()));
-            let since = Instant::now();
-            while !write.is_finished() && since.elapsed() < Duration::from_secs(5) {
-                std::thread::sleep(Duration::from_millis(5));
-            }
-            let is_early = write.is_finished();
-            drop(take);
-            (write.join(), is_early)
-        });
-        assert!(is_early, "it does not wait for the dictation");
-        assert_eq!(fate.unwrap(), Fate::Busy);
-        // Ramble records in its window, or the screen is locked.
-        Arc::get_mut(&mut runner).unwrap().is_free = || false;
-        let fate = runner.write("Phone", "Late.".into(), wanted());
-        assert_eq!(fate, Fate::Busy);
-        assert!(drawn.lock().unwrap().is_empty());
-    }
-
-    /// The phone is forgotten, or gone, while the paste is on its way.
-    #[test]
-    fn a_text_that_nobody_wants_any_more_is_not_kept() {
-        let (runner, dictation, drawn) =
-            runner_that_is_free(|words, _| clipboard_unusable(words), true);
-        let asked = std::sync::atomic::AtomicBool::new(true);
-        let once: Wanted = Arc::new(move || asked.swap(false, std::sync::atomic::Ordering::SeqCst));
-        let fate = runner.write("Phone", "Late.".into(), once);
-        assert_eq!((fate, dictation.waiting()), (Fate::Refused, None));
-        assert!(drawn.lock().unwrap().is_empty());
-        let (runner, ..) = runner_that_is_free(|_, _| panic!("not wanted"), true);
-        let fate = runner.write("Phone", "Late.".into(), Arc::new(|| false));
-        assert_eq!(fate, Fate::Refused);
-    }
-
-    /// What a phone sent and could not land is on the block with its name, and
-    /// on the clipboard only after a click there.
-    #[test]
-    fn a_text_that_cannot_land_waits_on_the_block_alone() {
-        for types_for_you in [true, false] {
-            let blocked = |_: &str, _| Err(InjectError::Keystroke("blocked".into()));
-            let (runner, dictation, drawn) = runner_that_is_free(blocked, types_for_you);
-            let fate = runner.write("Phone", "Late.".into(), wanted());
-            assert_eq!(fate, Fate::Waits);
-            let waiting = dictation.waiting().unwrap();
-            assert_eq!(
-                (&*waiting.words, waiting.from, waiting.copied),
-                ("Late.", Some("Phone".into()), false)
-            );
-            assert!(drawn.lock().unwrap().last().unwrap().shows_words());
-            assert!(
-                dictation.listed().is_empty(),
-                "History here has nothing of it"
-            );
-            // Not now: the phone has them, and that is all.
-            runner.later();
-            assert_eq!((dictation.waiting(), runner.block()), (None, Block::Hidden));
-        }
-        let (runner, dictation, _) = runner_over(Dictation::for_tests(Delivery {
-            paste: |_, _| panic!("nothing types here"),
-            copy: pastes,
-            types_for_you: false,
-        }));
-        runner.write("Phone", "Late.".into(), wanted());
-        runner.act();
-        assert!(dictation.waiting().unwrap().copied, "after a click");
     }
 
     fn key_is_drawn_down(block: &Block) -> bool {

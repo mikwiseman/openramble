@@ -32,8 +32,6 @@ import com.waiwai.openramble.ui.screens.RootScreen
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielTheme
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 object IncomingIntentPolicy {
     /** Opened again from the recent apps, the activity gets its old intent, which was answered long ago. */
@@ -141,11 +139,6 @@ class MainActivity : ComponentActivity() {
             val route by pendingRoute.collectAsState()
             LaunchedEffect(settingsState.blockScreenshots) {
                 applyScreenshotPolicy(settingsState.blockScreenshots)
-            }
-            LaunchedEffect(Unit) {
-                val on = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                container.devices.view.map { it.keepsScreenOn }.distinctUntilChanged()
-                    .collect { keeps -> window.setFlags(if (keeps) on else 0, on) }
             }
             // Until the system forgets the last choice, it would say that choice is the colour of the phone.
             LaunchedEffect(settingsState.appearance) {

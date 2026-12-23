@@ -175,17 +175,6 @@
     <string name="devices_differed">Čísla sa nezhodovali, preto sa nič nezdieľalo. Skúste to znova.</string>
     <string name="devices_needs_update">Aktualizujte Ramble na oboch zariadeniach a skúste to znova.</string>
     <string name="devices_lost">Spojenie sa prerušilo. Skúste to znova.</string>
-    <string name="take_write_on">Napísať na zariadení %1$s</string>
-    <string name="sent_sending">Odosiela sa do zariadenia %1$s</string>
-    <string name="sent_asks">Teraz to povoľte na zariadení %1$s.</string>
-    <string name="sent_written">Odoslané do zariadenia %1$s.</string>
-    <string name="sent_waits">Vaše slová čakajú na obrazovke zariadenia %1$s.</string>
-    <string name="sent_refused">Zariadenie %1$s nedovoľuje tomuto telefónu písať. Zmeniť to môžete v jeho nastaveniach.</string>
-    <string name="sent_busy">Zariadenie %1$s je teraz zaneprázdnené. Skúste to znova o chvíľu.</string>
-    <string name="sent_not_reached">Zariadenie %1$s nie je dostupné. Nič sa neodoslalo.</string>
-    <string name="sent_no_answer">Zariadenie %1$s neodpovedalo. Skôr než text odošlete znova, pozrite sa tam.</string>
-    <string name="sent_old">Najprv aktualizujte Ramble na zariadení %1$s.</string>
-    <string name="sent_too_long">Text je pre zariadenie %1$s príliš dlhý. Pošlite ho po častiach.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Klepnite a hovorte</string>

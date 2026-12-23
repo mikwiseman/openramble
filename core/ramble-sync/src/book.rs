@@ -169,7 +169,6 @@ mod tests {
             key: [key; 32],
             called: true,
             known: 0,
-            writes: None,
         };
         let mut book = Book::default();
         book.keep(pair(1));

@@ -36,28 +36,6 @@ export function devicesCard(root, problemLine, ask) {
     return line;
   }
 
-  /** Whether what is dictated there may appear here. Only once it wanted to. */
-  function writesRow({ id, name, writes }, say) {
-    const line = document.createElement("label");
-    line.className = "settings-row is-switch devices-writes";
-    const text = document.createElement("span");
-    text.className = "settings-row-text";
-    const title = document.createElement("span");
-    title.textContent = say.label("devices.mayWrite");
-    const under = document.createElement("span");
-    under.className = "t-note";
-    under.textContent = say.say("devices.mayWriteNote");
-    text.append(title, under);
-    const toggle = document.createElement("input");
-    toggle.type = "checkbox";
-    toggle.className = "tog";
-    toggle.checked = writes;
-    toggle.setAttribute("aria-label", `${title.textContent}: ${name}`);
-    toggle.addEventListener("change", () => ask("let_device_write", { id, allow: toggle.checked }));
-    line.append(text, toggle);
-    return line;
-  }
-
   add.addEventListener("click", () => ask("set_adding_device", { adding: !view.adding }));
   part("same").addEventListener("click", () => ask("compare_device", { same: true }));
   part("different").addEventListener("click", () => ask("compare_device", { same: false }));
@@ -85,12 +63,11 @@ export function devicesCard(root, problemLine, ask) {
       const near = adding && !asking ? nearby : [];
       part("list").replaceChildren(
         ...near.map(({ id, name }) => row(name, "", say.label("devices.connect"), () => ask("add_device", { id }))),
-        ...(adding ? [] : devices).flatMap((device) => {
-          const { id, name, met, writes } = device;
-          const synced = met ? say.say("devices.synced", { when: say.when(met / 1000) }) : "";
-          const known = row(name, synced, say.label("devices.forget"), () => ask("forget_device", { id }));
-          return typeof writes === "boolean" ? [known, writesRow(device, say)] : [known];
-        }),
+        ...(adding ? [] : devices).map(({ id, name, met }) =>
+          row(name, met ? say.say("devices.synced", { when: say.when(met / 1000) }) : "", say.label("devices.forget"), () =>
+            ask("forget_device", { id }),
+          ),
+        ),
       );
       problemLine.hidden = !problem;
       problemLine.querySelector("span").textContent = problem ? say.say(`devices.${problem}`) : "";

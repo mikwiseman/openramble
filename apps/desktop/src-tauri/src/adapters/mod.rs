@@ -14,8 +14,6 @@ pub mod inject;
 #[cfg(target_os = "linux")]
 pub mod linux_keyboard;
 #[cfg(target_os = "linux")]
-mod linux_lock;
-#[cfg(target_os = "linux")]
 pub mod linux_tray;
 #[cfg(target_os = "linux")]
 #[allow(unsafe_code)]

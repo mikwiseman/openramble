@@ -32,21 +32,6 @@ object Wording {
         TakeFailure.NOT_WRITTEN, null -> R.string.failure_not_written
     }
 
-    /** What became of words that were sent to a computer. Its name goes in the blank. */
-    @StringRes
-    fun sent(fate: Fate): Int = when (fate) {
-        Fate.SENDING -> R.string.sent_sending
-        Fate.ASKS -> R.string.sent_asks
-        Fate.WRITTEN -> R.string.sent_written
-        Fate.WAITS -> R.string.sent_waits
-        Fate.REFUSED -> R.string.sent_refused
-        Fate.BUSY -> R.string.sent_busy
-        Fate.NOT_REACHED -> R.string.sent_not_reached
-        Fate.NO_ANSWER -> R.string.sent_no_answer
-        Fate.OLD -> R.string.sent_old
-        Fate.TOO_LONG -> R.string.sent_too_long
-    }
-
     @StringRes
     fun modelFailure(reason: ModelFailure): Int = when (reason) {
         ModelFailure.DOWNLOAD_STOPPED -> R.string.setup_failed_stopped

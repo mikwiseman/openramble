@@ -171,17 +171,6 @@
     <string name="devices_differed">Numerot eivät olleet samat, joten mitään ei jaettu. Yritä uudelleen.</string>
     <string name="devices_needs_update">Päivitä Ramble molemmissa laitteissa ja yritä uudelleen.</string>
     <string name="devices_lost">Yhteys katkesi. Yritä uudelleen.</string>
-    <string name="take_write_on">Kirjoita laitteelle %1$s</string>
-    <string name="sent_sending">Lähetetään laitteelle %1$s</string>
-    <string name="sent_asks">Salli se nyt laitteessa %1$s.</string>
-    <string name="sent_written">Lähetetty laitteelle %1$s.</string>
-    <string name="sent_waits">Sanasi odottavat laitteen %1$s näytöllä.</string>
-    <string name="sent_refused">Tämä puhelin ei saa kirjoittaa laitteelle %1$s. Voit muuttaa sen siellä asetuksissa.</string>
-    <string name="sent_busy">Laite %1$s on juuri nyt varattu. Yritä hetken kuluttua uudelleen.</string>
-    <string name="sent_not_reached">Laitteeseen %1$s ei saatu yhteyttä. Mitään ei lähetetty.</string>
-    <string name="sent_no_answer">Laite %1$s ei vastannut. Tarkista tilanne siellä, ennen kuin lähetät uudelleen.</string>
-    <string name="sent_old">Päivitä ensin Ramble laitteessa %1$s.</string>
-    <string name="sent_too_long">Teksti on liian pitkä laitteelle %1$s. Lähetä se osissa.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Napauta ja puhu</string>

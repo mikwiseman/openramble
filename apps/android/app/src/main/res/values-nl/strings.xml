@@ -171,17 +171,6 @@
     <string name="devices_differed">De getallen waren niet gelijk, dus er is niets gedeeld. Probeer het opnieuw.</string>
     <string name="devices_needs_update">Werk Ramble op beide apparaten bij en probeer het dan opnieuw.</string>
     <string name="devices_lost">De verbinding is verbroken. Probeer het opnieuw.</string>
-    <string name="take_write_on">Typen op %1$s</string>
-    <string name="sent_sending">Verzenden naar %1$s</string>
-    <string name="sent_asks">Sta het nu toe op %1$s.</string>
-    <string name="sent_written">Verzonden naar %1$s.</string>
-    <string name="sent_waits">Je woorden wachten op het scherm van %1$s.</string>
-    <string name="sent_refused">Deze telefoon mag niet typen op %1$s. Je kunt dat daar wijzigen in de instellingen.</string>
-    <string name="sent_busy">%1$s is nu met iets anders bezig. Probeer het zo opnieuw.</string>
-    <string name="sent_not_reached">%1$s is niet bereikbaar. Er is niets verzonden.</string>
-    <string name="sent_no_answer">Geen antwoord van %1$s. Kijk daar eerst voordat je het opnieuw verzendt.</string>
-    <string name="sent_old">Werk eerst Ramble bij op %1$s.</string>
-    <string name="sent_too_long">De tekst is te lang voor %1$s. Verzend hem in delen.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tik en spreek</string>

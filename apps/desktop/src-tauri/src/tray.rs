@@ -414,7 +414,6 @@ mod tests {
                 copied,
                 job: KeyJob::Paste,
                 kept_nowhere_else: false,
-                from: None,
             },
             key: Hotkey::RightControl,
             key_down: false,

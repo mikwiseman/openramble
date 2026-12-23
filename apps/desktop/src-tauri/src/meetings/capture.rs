@@ -19,7 +19,6 @@ use super::format::{
     MEETING_SAMPLE_RATE,
 };
 use super::writer::{MeetingWriter, WriterError};
-use crate::adapters::capture::Recording;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use std::collections::{BTreeMap, BTreeSet};
@@ -147,7 +146,6 @@ impl SystemCaptureHandle {
 /// An active dual-track meeting recording writing incrementally to `.incomplete/<id>/`.
 pub struct LiveMeetingCapture {
     _mic_stream: cpal::Stream,
-    _recording: Recording,
     system_handle: Option<SystemCaptureHandle>,
     tx: mpsc::Sender<PipelineMessage>,
     worker: Option<JoinHandle<CaptureSummary>>,
@@ -159,7 +157,6 @@ pub struct LiveMeetingCapture {
 impl LiveMeetingCapture {
     /// Open `audio.wav` + `peaks.bin` inside `directory` and start dual-track capture.
     pub fn start(directory: &Path, capture_system: bool) -> Result<Self, MeetingCaptureError> {
-        let recording = Recording::begins();
         let mut writer = MeetingWriter::new(directory);
         writer.open().map_err(MeetingCaptureError::Writer)?;
 
@@ -244,7 +241,6 @@ impl LiveMeetingCapture {
 
         Ok(Self {
             _mic_stream: mic_stream,
-            _recording: recording,
             system_handle,
             tx,
             worker: Some(worker),

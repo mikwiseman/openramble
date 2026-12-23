@@ -292,19 +292,6 @@
     <!-- The other device speaks a newer or older version. -->
     <string name="devices_needs_update">Update Ramble on both devices, then try again.</string>
     <string name="devices_lost">The connection was lost. Try again.</string>
-    <!-- A dictation on the phone, written on a computer nearby. %1$s is the name of that computer. -->
-    <string name="take_write_on">Write on %1$s</string>
-    <string name="sent_sending">Sending to %1$s</string>
-    <string name="sent_asks">Now allow it on %1$s.</string>
-    <!-- The paste was sent there. Whether the program took it, nobody can tell, so it is not said. -->
-    <string name="sent_written">Sent to %1$s.</string>
-    <string name="sent_waits">Your words wait on the screen of %1$s.</string>
-    <string name="sent_refused">%1$s doesn’t let this phone write there. You can change that in its settings.</string>
-    <string name="sent_busy">%1$s is in the middle of something else. Try again in a moment.</string>
-    <string name="sent_not_reached">%1$s could not be reached. Nothing was sent.</string>
-    <string name="sent_no_answer">No answer from %1$s. Look there before you send it again.</string>
-    <string name="sent_old">Update Ramble on %1$s first.</string>
-    <string name="sent_too_long">This is too long to write on %1$s. Send it in parts.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <!-- Next to the record button. Short: there is room for two short lines. -->

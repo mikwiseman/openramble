@@ -1233,12 +1233,6 @@ pub fn forget_device(devices: State<'_, Arc<Devices>>, id: String) {
     devices.tell(Event::Forget { id });
 }
 
-/// Whether what is dictated on this device may be written on this computer.
-#[tauri::command(async)]
-pub fn let_device_write(devices: State<'_, Arc<Devices>>, id: String, allow: bool) {
-    devices.tell(Event::Allow { id, allow });
-}
-
 /// Add a timestamped Moment Flag bookmark (to an existing entry or active take).
 #[tauri::command]
 pub fn add_moment_flag(

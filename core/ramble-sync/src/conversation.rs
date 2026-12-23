@@ -10,8 +10,7 @@
 //!
 //! A known pair: each side shows that it holds the pair's key, over a fresh
 //! key for this conversation only. Then the caller sends its ledger, the
-//! listener joins it and sends the result back. Or the caller sends one text,
-//! and the listener says what became of it.
+//! listener joins it and sends the result back.
 
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
@@ -19,7 +18,6 @@ use sha2::{Digest, Sha256};
 
 use crate::channel::{derive, digits, tag, Channel, Keys, Problem, Transcript};
 use crate::ledger::Ledger;
-use crate::text::{seen, Fate};
 use crate::LONGEST_FRAME;
 
 const VERSION: u32 = 1;
@@ -53,10 +51,6 @@ pub struct Pair {
     /// when the digits were compared. Only a later removal ends this pair.
     #[serde(default, skip_serializing_if = "is_never")]
     pub known: u64,
-    /// Whether the person lets the other device write on this one. Nothing until
-    /// it wants to for the first time. A pair that is made anew asks anew.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub writes: Option<bool>,
 }
 
 fn is_never(at: &u64) -> bool {
@@ -145,14 +139,6 @@ pub enum Effect {
     },
     /// Give the ledger as it is now to [`Conversation::share`].
     Share,
-    /// This known device wants this text written here. What becomes of it goes to
-    /// [`Conversation::wrote`].
-    Text {
-        from: Device,
-        text: String,
-    },
-    /// What became of the text of this device.
-    Fate(Fate),
     /// Everything is said. Close the connection.
     Done,
     /// Close the connection. Nothing was joined after this.
@@ -199,17 +185,7 @@ enum Open {
 enum Sealed {
     Match,
     Differ,
-    Ledger {
-        ledger: Ledger,
-    },
-    /// Never said to a device that does not announce that it takes a text: one
-    /// that is older would end the call.
-    Text {
-        text: String,
-    },
-    Fate {
-        fate: Fate,
-    },
+    Ledger { ledger: Ledger },
 }
 
 enum Step {
@@ -231,12 +207,8 @@ enum Step {
     },
     /// Has greeted a known device, waits for its answer.
     Greeted(Pair),
-    /// Waits for the ledger of this device, or for a text of it.
+    /// Waits for the ledger of this device.
     Sharing(Channel, Device),
-    /// Has a text of the other device to write here.
-    Writing(Channel),
-    /// Has sent a text, waits to hear what became of it.
-    Sent(Channel),
     Over,
 }
 
@@ -247,8 +219,6 @@ pub(crate) struct Conversation {
     called: bool,
     transcript: Transcript,
     step: Step,
-    /// What is sent instead of the ledger, once the other device is known.
-    text: Option<String>,
 }
 
 impl Conversation {
@@ -262,7 +232,6 @@ impl Conversation {
             called,
             transcript: Transcript::default(),
             step,
-            text: None,
         }
     }
 
@@ -291,13 +260,6 @@ impl Conversation {
         });
         this.step = Step::Greeted(with);
         (this, vec![first])
-    }
-
-    /// Greets a known device to have `text` written there.
-    pub fn write(with: Pair, name: &str, text: String, random: Randomness) -> (Self, Vec<Effect>) {
-        let (mut this, first) = Self::greet(with, name, random);
-        this.text = Some(text);
-        (this, first)
     }
 
     /// Answers whoever calls.
@@ -347,19 +309,6 @@ impl Conversation {
             self.step = Step::Over;
         }
         shared
-    }
-
-    /// Tells the other device what became of its text, after [`Effect::Text`].
-    pub fn wrote(&mut self, fate: Fate) -> Vec<Effect> {
-        let Step::Writing(channel) = &mut self.step else {
-            return Vec::new();
-        };
-        let mut effects = vec![seal(channel, &Sealed::Fate { fate })];
-        if fate.is_last_answer() {
-            self.step = Step::Over;
-            effects.push(Effect::Done);
-        }
-        effects
     }
 
     /// The person looked at both screens.
@@ -465,7 +414,7 @@ impl Conversation {
                     Ok(effects)
                 }
                 Sealed::Differ => Err(Problem::Refused),
-                _ => Err(Problem::Damaged),
+                Sealed::Ledger { .. } => Err(Problem::Damaged),
             },
             Step::Greeted(pair) => {
                 let Open::Hello { key, tag, .. } = self.read(frame)? else {
@@ -475,23 +424,12 @@ impl Conversation {
                     .verify_slice(&tag)
                     .map_err(|_| Problem::Stranger)?;
                 let met = Effect::Met(pair.device.id.clone());
-                let mut channel = self.channel(key, &pair.key)?;
-                if let Some(text) = self.text.take() {
-                    let sent = seal(&mut channel, &Sealed::Text { text });
-                    self.step = Step::Sent(channel);
-                    return Ok(vec![met, sent]);
-                }
-                self.step = Step::Sharing(channel, pair.device);
+                self.step = Step::Sharing(self.channel(key, &pair.key)?, pair.device);
                 Ok(vec![met, Effect::Share])
             }
             Step::Sharing(mut channel, device) => {
-                let ledger = match unseal(&mut channel, frame)? {
-                    Sealed::Ledger { ledger } => ledger,
-                    Sealed::Text { text } if !self.called => {
-                        self.step = Step::Writing(channel);
-                        return Ok(vec![Effect::Text { from: device, text }]);
-                    }
-                    _ => return Err(Problem::Damaged),
+                let Sealed::Ledger { ledger } = unseal(&mut channel, frame)? else {
+                    return Err(Problem::Damaged);
                 };
                 let from = device.id.clone();
                 let mut effects = vec![Effect::Join { from, ledger }];
@@ -502,18 +440,6 @@ impl Conversation {
                 effects.push(Effect::Done);
                 Ok(effects)
             }
-            Step::Sent(mut channel) => match unseal(&mut channel, frame)? {
-                Sealed::Fate { fate } if fate.is_last_answer() => {
-                    Ok(vec![Effect::Fate(fate), Effect::Done])
-                }
-                Sealed::Fate { fate } if fate.is_answer() => {
-                    self.step = Step::Sent(channel);
-                    Ok(vec![Effect::Fate(fate)])
-                }
-                _ => Err(Problem::Damaged),
-            },
-            // One text for each call.
-            Step::Writing(_) => Err(Problem::Damaged),
             Step::Over => Ok(Vec::new()),
         }
     }
@@ -529,7 +455,6 @@ impl Conversation {
                 key: derive(&transcript, &secret, "ramble pair"),
                 called: self.called,
                 known: 0,
-                writes: None,
             },
             i_agree: false,
             they_agree: false,
@@ -622,14 +547,15 @@ pub(crate) fn is_id(text: &str) -> bool {
     (1..=64).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_alphanumeric())
 }
 
-/// A name as it is shown and said: one short line, with nothing in it that
-/// nobody sees or that turns the words around it.
+/// A name as it is shown and said: one short line, and nothing that turns the
+/// words around it.
 pub(crate) fn one_line(name: &str) -> String {
-    let is_break = |letter: char| letter.is_control() || matches!(letter, '\u{2028}' | '\u{2029}');
+    let turns = |letter| matches!(letter, '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
     let mut line = String::new();
-    for letter in seen(&name.replace(is_break, ""))
+    for letter in name
         .trim()
         .chars()
+        .filter(|&one| !one.is_control() && !turns(one))
         .take(MOST_LETTERS)
     {
         if line.len() + letter.len_utf8() <= LONGEST_NAME {
@@ -896,7 +822,6 @@ mod tests {
             device: device("other"),
             called: true,
             known: 0,
-            writes: None,
         };
         // As the phone says it.
         let hints = Pair::hints(&[other.clone(), with_mac.clone()], "a1b2");
@@ -1038,8 +963,8 @@ mod tests {
         assert!(one_line(&"😀".repeat(80)).len() <= LONGEST_NAME);
         // Nothing in it turns the digits beside it around.
         assert_eq!(
-            one_line("\u{200b} Mik\u{2019}s \u{202e}M\u{61c}ac\u{2028} 👩\u{200d}💻\u{3164} "),
-            "Mik\u{2019}s Mac 👩\u{200d}💻"
+            one_line(" Mik\u{2019}s \u{202e}Mac\u{2028} "),
+            "Mik\u{2019}s Mac"
         );
         assert_eq!(
             (one_word("iphone"), one_word("<b>")),

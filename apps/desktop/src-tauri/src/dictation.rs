@@ -1395,23 +1395,6 @@ impl Dictation {
         false
     }
 
-    /// Words that the device `name` heard, and that did not land here, wait on
-    /// the block and nowhere else: its history has them, this one keeps nothing
-    /// of them, and what is on the clipboard is the person's.
-    pub(crate) fn wait_from(&self, name: &str, words: String) {
-        *self.waiting_slot() = Some(Waiting {
-            words,
-            copied: false,
-            job: if self.delivery.types_for_you {
-                KeyJob::Paste
-            } else {
-                KeyJob::Copy
-            },
-            kept_nowhere_else: false,
-            from: Some(name.to_string()),
-        });
-    }
-
     pub(crate) fn landed_at(&self) -> Option<Instant> {
         *self
             .landed_at
@@ -1463,9 +1446,7 @@ impl Dictation {
                 }
                 Err(error) => {
                     let words = std::mem::take(&mut waiting.words);
-                    let from = waiting.from.take();
                     *waiting = Waiting::after_paste(&error, words, waiting.kept_nowhere_else);
-                    waiting.from = from;
                 }
             },
             KeyJob::Copy => waiting.copied = (self.delivery.copy)(&waiting.words).is_ok(),

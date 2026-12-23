@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -64,11 +63,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -79,11 +76,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
-import com.waiwai.openramble.model.DevicesView
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.MomentFlag
 import com.waiwai.openramble.model.OrdinaryWords
-import com.waiwai.openramble.model.OtherDevice
 import com.waiwai.openramble.model.ShapeRecipe
 import com.waiwai.openramble.model.ShownWord
 import com.waiwai.openramble.model.TakeState
@@ -128,8 +123,6 @@ fun TakeScreen(
     dictation: DictationController,
     onBack: () -> Unit,
     onContinueTake: (String) -> Unit = {},
-    devices: DevicesView = DevicesView(),
-    onWriteThere: (OtherDevice, String) -> Unit = { _, _ -> },
 ) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
@@ -189,9 +182,6 @@ fun TakeScreen(
     val shapedText = remember(take.text, take.rawVerbatimText, selectedRecipe) {
         if (selectedRecipe == ShapeRecipe.ORIGINAL) take.text else selectedRecipe.of(take.cleanVerbatimText())
     }
-    // What became of the words is said on the page they were sent from, as long as they are the same ones.
-    var sentFromHere by rememberSaveable(take.id, shapedText) { mutableStateOf(false) }
-    val sent = devices.sent?.takeIf { sentFromHere }
     val shownWords = remember(take.text) { ShownWord.of(take.text) }
     val timeline = remember(take.text, take.words) { WordTimeline.of(shownWords.map { it.text }, take.words) }
 
@@ -332,29 +322,6 @@ fun TakeScreen(
                             if (recipe != ShapeRecipe.ORIGINAL) selectedWordIndex = null
                         },
                     )
-                    devices.computersNear.forEach { computer ->
-                        SoftButton(
-                            text = stringResource(R.string.take_write_on, computer.name),
-                            enabled = devices.sent?.fate?.isOpen != true,
-                            onClick = {
-                                sentFromHere = true
-                                onWriteThere(computer, activeCopyOrShareText())
-                            },
-                        )
-                    }
-                    if (sent != null) {
-                        // As high as a button, so the words below move once, at the tap, and not with every answer.
-                        Text(
-                            text = stringResource(Wording.sent(sent.fate), sent.name),
-                            style = Bauspiel.Typography.body.textStyle(),
-                            color = palette.ink,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = Bauspiel.Size.target)
-                                .wrapContentHeight()
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
                 }
             }
 

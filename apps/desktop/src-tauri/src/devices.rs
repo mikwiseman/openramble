@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use ramble_history::kept::{write_json, Kept};
 use ramble_history::stats::Numbers;
-use ramble_sync::{Book, Circle, Effect, Event, Fate, Here, View, Wish, Word};
+use ramble_sync::{Book, Circle, Effect, Event, Here, View, Word};
 use ramble_text::dictionary::DictionaryReplacement;
 
 use crate::adapters::nearby::{Nearby, Order};
@@ -24,22 +24,9 @@ const FILE: &str = "devices.json";
 /// is sent once.
 const SETTLE: Duration = Duration::from_secs(3);
 
-/// Whether a text may still be written: see [`Circle::may_type`].
-pub type Wanted = Arc<dyn Fn() -> bool + Send + Sync>;
-
-/// Where the words of another device are written.
-pub trait Desk: Send + Sync {
-    /// Pastes `text` where the person is now, as long as it is `wanted`, and says
-    /// what became of it. The device is called `from`.
-    fn write(&self, from: &str, text: String, wanted: Wanted) -> Fate;
-    /// A device wants to write here for the first time, or does not any more.
-    fn ask(&self, wish: Option<Wish>);
-}
-
 pub struct Devices {
     file: PathBuf,
     dictation: Arc<Dictation>,
-    desk: Arc<dyn Desk>,
     circle: Mutex<Circle>,
     /// Not while the file is there and cannot be read. Until then nothing
     /// happens here, so that no empty list is written over it.
@@ -110,15 +97,13 @@ fn circle_in(file: &std::path::Path) -> (Circle, bool) {
     let kind = if cfg!(windows) { "windows" } else { "linux" };
     let mut book: Kept<Book> = open_kept(file.to_path_buf(), "notice.devicesDamaged");
     let is_read = book.value().is_ok();
-    let circle = Circle::new(book.get(), &computer_name(), kind);
-    (circle.takes_texts(), is_read)
+    (Circle::new(book.get(), &computer_name(), kind), is_read)
 }
 
 impl Devices {
     pub fn open(
         dictation: Arc<Dictation>,
         root: &std::path::Path,
-        desk: Arc<dyn Desk>,
         changed: impl Fn() + Send + Sync + 'static,
     ) -> Arc<Self> {
         let file = root.join(FILE);
@@ -128,7 +113,6 @@ impl Devices {
             is_read: AtomicBool::new(is_read),
             file,
             dictation,
-            desk,
             nearby: Mutex::default(),
             changes: AtomicU64::default(),
             changed: Box::new(changed),
@@ -278,7 +262,6 @@ impl Devices {
                         break;
                     }
                 }
-                Effect::Type { call, name, text } => self.type_here(call, name, text),
                 Effect::Show => shows = true,
                 Effect::Again { seconds } => self.say_changed(Duration::from_secs(seconds)),
             }
@@ -288,25 +271,8 @@ impl Devices {
             self.tell(Event::NoNetwork);
         }
         if shows {
-            self.desk.ask(self.view().wish);
             (self.changed)();
         }
-    }
-
-    /// A paste takes a moment, and what else happens on the network goes on.
-    fn type_here(&self, call: i64, name: String, text: String) {
-        let (this, desk) = (self.this.clone(), Arc::clone(&self.desk));
-        let here = self.this.clone();
-        let wanted = move || {
-            let here = here.upgrade();
-            here.is_some_and(|this| hold(&this.circle).may_type(call))
-        };
-        std::thread::spawn(move || {
-            let fate = desk.write(&name, text, Arc::new(wanted));
-            if let Some(this) = this.upgrade() {
-                this.tell(Event::Typed { call, fate });
-            }
-        });
     }
 
     fn open_network(&self, name: String) -> Result<Nearby, String> {
@@ -356,37 +322,13 @@ impl Devices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::adapters::hotkey::Hotkey;
-    use crate::adapters::inject::{InjectError, Target};
     use crate::adapters::nearby::wire::{between, crowd, sent_away, ON_AIR};
     use crate::dictation::tests::dictation_keeping_history_in;
-    use crate::runner::Runner;
-    use crate::take::{Block, TakeBlock};
     use ramble_sync::Trouble;
     use std::time::Instant;
 
-    /// What was pasted into the program in front, on whichever computer.
-    static PASTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-    /// A paste that has begun and does not end.
-    static HELD_UP: AtomicBool = AtomicBool::new(false);
-
-    fn pastes(words: &str, _: Option<Target>) -> Result<(), InjectError> {
-        if words.starts_with("Slowly") {
-            HELD_UP.store(true, Ordering::SeqCst);
-            until("the test goes on", || !HELD_UP.load(Ordering::SeqCst));
-            return Err(InjectError::NoTarget);
-        }
-        if words.starts_with("No field") {
-            return Err(InjectError::NoTarget);
-        }
-        hold(&PASTED).push(words.to_string());
-        Ok(())
-    }
-
     struct Computer {
         devices: Arc<Devices>,
-        runner: Arc<Runner>,
         dictation: Arc<Dictation>,
         root: PathBuf,
     }
@@ -403,16 +345,9 @@ mod tests {
                 .join(format!("openramble-devices-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             std::fs::create_dir_all(&root).unwrap();
-            let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
-            dictation.delivery.paste = pastes;
-            let dictation = Arc::new(dictation);
-            let block = TakeBlock::new(|_| {});
-            let mut runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
-            Arc::get_mut(&mut runner).unwrap().is_free = || true;
-            let desk = Arc::clone(&runner) as Arc<dyn Desk>;
+            let dictation = Arc::new(dictation_keeping_history_in(root.join("History"), &root));
             Self {
-                devices: Devices::open(Arc::clone(&dictation), &root, desk, || {}),
-                runner,
+                devices: Devices::open(Arc::clone(&dictation), &root, || {}),
                 dictation,
                 root,
             }
@@ -593,8 +528,7 @@ mod tests {
         let whole = r#"{"name":"kept"}"#;
         let _ = std::fs::remove_file(&file);
         std::fs::create_dir(&file).unwrap();
-        let runner = Arc::clone(&desk.runner);
-        let devices = Devices::open(Arc::clone(&desk.dictation), &desk.root, runner, || {});
+        let devices = Devices::open(Arc::clone(&desk.dictation), &desk.root, || {});
         devices.tell(Event::Adding { adding: true });
         assert!(hold(&devices.nearby).is_none(), "nothing is opened");
         std::fs::remove_dir(&file).unwrap();
@@ -649,105 +583,6 @@ mod tests {
                 .all(|one| one.devices.view().devices.len() == 1)
                 && desk.dictionary() == lap.dictionary()
         });
-    }
-
-    /// Sends `text` to the only other device, as a phone does.
-    fn sends(from: &Computer, text: &str) {
-        let id = from.devices.view().devices[0].device.id.clone();
-        let text = text.to_string();
-        from.devices.tell(Event::Write { id, text });
-    }
-
-    fn fate(of: &Computer) -> Option<Fate> {
-        of.devices.view().sent.map(|sent| sent.fate)
-    }
-
-    /// Over real sockets, through the same paste as a dictation.
-    #[test]
-    fn words_said_to_one_computer_are_written_on_the_other_after_one_yes() {
-        let (phone, desk) = (Computer::new("phone-says"), Computer::new("desk-writes"));
-        added(&phone, &desk);
-        phone.finds(&desk);
-        let said = "Ich komme später — опоздаю 👩\u{200d}💻, “10 minutes”.";
-        let pasted = || {
-            let all = hold(&PASTED);
-            all.iter().filter(|one| **one == said).count()
-        };
-        sends(&phone, said);
-        until("the desk asks", || {
-            matches!(desk.runner.block(), Block::Asking { .. })
-        });
-        until("the phone knows", || fate(&phone) == Some(Fate::Asks));
-        assert_eq!(pasted(), 0, "nothing before the yes");
-        let Block::Asking { id, .. } = desk.runner.block() else {
-            panic!()
-        };
-        desk.devices.tell(Event::Allow {
-            id: id.clone(),
-            allow: true,
-        });
-        until("written", || fate(&phone) == Some(Fate::Written));
-        assert_eq!(pasted(), 1, "exactly these words, and once");
-        assert!(matches!(desk.runner.block(), Block::Wrote { .. }));
-
-        // Nobody is asked again, a line break presses nothing, and words that
-        // find no field wait.
-        sends(&phone, &format!("{said}\n"));
-        until("again", || pasted() == 2);
-        until("told", || fate(&phone) == Some(Fate::Written));
-        sends(&phone, "No field\r\nis open.");
-        until("they wait", || fate(&phone) == Some(Fate::Waits));
-        assert_eq!(desk.dictation.waiting().unwrap().words, "No field is open.");
-
-        desk.devices.tell(Event::Allow { id, allow: false });
-        sends(&phone, said);
-        until("a no", || fate(&phone) == Some(Fate::Refused));
-        assert_eq!(pasted(), 2);
-        // What was said on the phone is in no file of the desk.
-        for file in ["devices.json", "History/history.json"] {
-            let text = std::fs::read_to_string(desk.root.join(file)).unwrap_or_default();
-            assert!(!text.contains("No field") && !text.contains("minutes"));
-        }
-    }
-
-    /// The phone leaves the room while the question is open.
-    #[test]
-    fn a_question_leaves_with_the_phone_and_nothing_is_written() {
-        let (phone, desk) = (Computer::new("phone-left"), Computer::new("desk-asked"));
-        added(&phone, &desk);
-        phone.finds(&desk);
-        sends(&phone, "Nobody waits for this.");
-        until("the desk asks", || {
-            matches!(desk.runner.block(), Block::Asking { .. })
-        });
-        phone.devices.tell(Event::Stop);
-        until("the question is gone", || {
-            desk.runner.block() == Block::Hidden
-        });
-        let id = desk.devices.view().devices[0].device.id.clone();
-        desk.devices.tell(Event::Allow { id, allow: true });
-        std::thread::sleep(Duration::from_millis(200));
-        assert!(!hold(&PASTED).iter().any(|one| one.starts_with("Nobody")));
-    }
-
-    /// The person forgets the phone while its text is on the way to the cursor.
-    #[test]
-    fn forgetting_the_phone_calls_its_text_off() {
-        let (phone, desk) = (Computer::new("phone-out"), Computer::new("desk-out"));
-        added(&phone, &desk);
-        phone.finds(&desk);
-        let id = desk.devices.view().devices[0].device.id.clone();
-        desk.devices.tell(Event::Allow {
-            id: id.clone(),
-            allow: true,
-        });
-        sends(&phone, "Slowly.");
-        until("the paste begins", || HELD_UP.load(Ordering::SeqCst));
-        desk.devices.tell(Event::Forget { id });
-        HELD_UP.store(false, Ordering::SeqCst);
-        std::thread::sleep(Duration::from_millis(200));
-        assert_eq!(desk.dictation.waiting(), None);
-        assert_eq!(desk.runner.block(), Block::Hidden);
     }
 
     /// The best that somebody in between can do: be the lap for the desk, and
@@ -928,43 +763,6 @@ mod tests {
         println!("from the change: {} ms", start.elapsed().as_millis());
         let file = std::fs::metadata(desk.root.join(FILE)).unwrap();
         println!("devices.json: {} KB", file.len() / 1024);
-    }
-
-    /// A phone for the real program, over the real network of this machine:
-    /// `scripts/e2e-write-there.sh` starts it, answers the question with a
-    /// click, and reads the text field.
-    #[test]
-    #[ignore]
-    fn a_phone_for_the_real_program() {
-        let root = PathBuf::from(std::env::var("RAMBLE_ROOT").unwrap());
-        let say = |what: &str| println!("phone: {what}");
-        let (phone, desk) = (Computer::new("phone-real"), Computer::new("desk-real"));
-        added(&phone, &desk);
-        // The real program is the computer that was added.
-        desk.devices.tell(Event::Stop);
-        phone.devices.tell(Event::Stop);
-        std::fs::copy(desk.root.join(FILE), root.join(FILE)).unwrap();
-        say("added");
-        ON_AIR.store(true, Ordering::Relaxed);
-        phone.devices.tell(Event::Start);
-        let patient = |what: &str, is_so: &dyn Fn() -> bool| {
-            let start = Instant::now();
-            while !is_so() {
-                assert!(start.elapsed() < Duration::from_secs(60), "never: {what}");
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            say(what);
-        };
-        patient("near", &|| phone.devices.view().devices[0].takes);
-        sends(&phone, &std::env::var("RAMBLE_FIRST").unwrap());
-        patient("asks", &|| fate(&phone) == Some(Fate::Asks));
-        patient("written", &|| fate(&phone) == Some(Fate::Written));
-        sends(&phone, &std::env::var("RAMBLE_SECOND").unwrap());
-        patient("again", &|| fate(&phone) == Some(Fate::Written));
-        patient("sees a lock", &|| root.join("locked").exists());
-        sends(&phone, "Nobody is here.");
-        patient("busy", &|| fate(&phone) == Some(Fate::Busy));
-        ON_AIR.store(false, Ordering::Relaxed);
     }
 
     /// Needs a network that carries Bonjour, so it runs by hand:

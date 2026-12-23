@@ -175,17 +175,6 @@
     <string name="devices_differed">Skaičiai nesutapo, todėl niekas nebuvo bendrinama. Bandykite dar kartą.</string>
     <string name="devices_needs_update">Atnaujinkite Ramble abiejuose įrenginiuose ir bandykite dar kartą.</string>
     <string name="devices_lost">Ryšys nutrūko. Bandykite dar kartą.</string>
-    <string name="take_write_on">Parašyti įrenginyje %1$s</string>
-    <string name="sent_sending">Siunčiama į įrenginį %1$s</string>
-    <string name="sent_asks">Dabar leiskite tai įrenginyje %1$s.</string>
-    <string name="sent_written">Išsiųsta į įrenginį %1$s.</string>
-    <string name="sent_waits">Jūsų žodžiai laukia įrenginio %1$s ekrane.</string>
-    <string name="sent_refused">Įrenginys %1$s neleidžia šiam telefonui ten rašyti. Tai galite pakeisti jo nustatymuose.</string>
-    <string name="sent_busy">Įrenginys %1$s dabar užimtas. Netrukus bandykite dar kartą.</string>
-    <string name="sent_not_reached">Nepavyko pasiekti įrenginio %1$s. Nieko neišsiųsta.</string>
-    <string name="sent_no_answer">Įrenginys %1$s neatsakė. Prieš siųsdami dar kartą, pažiūrėkite ten.</string>
-    <string name="sent_old">Pirmiausia atnaujinkite Ramble įrenginyje %1$s.</string>
-    <string name="sent_too_long">Tekstas per ilgas įrenginiui %1$s. Siųskite jį dalimis.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Bakstelėkite ir kalbėkite</string>
