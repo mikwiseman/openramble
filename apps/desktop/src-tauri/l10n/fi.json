@@ -408,7 +408,7 @@
   "try.how": "Pidä {key} painettuna ja puhu. Päästä irti, niin sanasi kirjoitetaan.",
   "try.seeAll": "Katso kaikki, mitä Ramble osaa",
   "try.sentencePhrase": "Tavataanko keskiviikkona kolmelta?",
-  "voice.damaged": "Puhemalli on vioittunut ({reason}). Lataa se uudelleen.",
+  "voice.damaged": "Puhemalli on vioittunut. Lataa se uudelleen.",
   "voice.download": "Lataa",
   "voice.downloadNew": "Lataa päivitys",
   "voice.downloading": "Puhemallia ladataan.",

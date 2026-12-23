@@ -408,7 +408,7 @@
   "try.how": "Hold {key} nede, og tal. Slip, og dine ord bliver skrevet.",
   "try.seeAll": "Se alt, hvad Ramble kan",
   "try.sentencePhrase": "Kan vi mødes på onsdag klokken tre?",
-  "voice.damaged": "Talemodellen er beskadiget ({reason}). Hent den igen.",
+  "voice.damaged": "Talemodellen er beskadiget. Hent den igen.",
   "voice.download": "Hent",
   "voice.downloadNew": "Hent opdatering",
   "voice.downloading": "Henter talemodellen.",

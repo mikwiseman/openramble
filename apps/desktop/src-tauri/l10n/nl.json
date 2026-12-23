@@ -408,7 +408,7 @@
   "try.how": "Houd {key} ingedrukt en spreek. Laat los en je woorden worden getypt.",
   "try.seeAll": "Bekijk alles wat Ramble kan",
   "try.sentencePhrase": "Zullen we woensdag om drie uur afspreken?",
-  "voice.damaged": "Het spraakmodel is beschadigd ({reason}). Download het opnieuw.",
+  "voice.damaged": "Het spraakmodel is beschadigd. Download het opnieuw.",
   "voice.download": "Downloaden",
   "voice.downloadNew": "Update downloaden",
   "voice.downloading": "Het spraakmodel wordt gedownload.",

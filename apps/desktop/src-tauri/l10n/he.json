@@ -408,7 +408,7 @@
   "try.how": "מחזיקים את {key} ומדברים. משחררים, והמילים מוקלדות.",
   "try.seeAll": "לראות כל מה ש-Ramble יודע לעשות",
   "try.sentencePhrase": "Can we meet on Wednesday at three?",
-  "voice.damaged": "מודל הדיבור פגום ({reason}). יש להוריד אותו מחדש.",
+  "voice.damaged": "מודל הדיבור פגום. יש להוריד אותו מחדש.",
   "voice.download": "הורדה",
   "voice.downloadNew": "הורדת עדכון",
   "voice.downloading": "מודל הדיבור בהורדה.",

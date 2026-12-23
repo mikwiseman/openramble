@@ -156,7 +156,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     detail:
       model === "ready"
         ? null
-        : { id: model === "previous" ? "voice.previousReady" : model === "damaged" ? "voice.damaged" : "voice.missing", with: { reason: "model.onnx is 0 bytes" } },
+        : { id: model === "previous" ? "voice.previousReady" : model === "damaged" ? "voice.damaged" : "voice.missing" },
     problem: model === "damaged",
     downloadBytes: sizes[model] ?? 0,
   });

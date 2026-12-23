@@ -414,7 +414,7 @@
   "try.how": "Držite {key} in govorite. Spustite in besede se zapišejo.",
   "try.seeAll": "Oglejte si vse, kar Ramble zmore",
   "try.sentencePhrase": "Se lahko dobimo v sredo ob treh?",
-  "voice.damaged": "Govorni model je poškodovan ({reason}). Prenesite ga znova.",
+  "voice.damaged": "Govorni model je poškodovan. Prenesite ga znova.",
   "voice.download": "Prenesi",
   "voice.downloadNew": "Prenesi posodobitev",
   "voice.downloading": "Prenašanje govornega modela.",

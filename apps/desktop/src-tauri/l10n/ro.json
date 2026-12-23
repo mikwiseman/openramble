@@ -411,7 +411,7 @@
   "try.how": "Țineți apăsat {key} și vorbiți. Eliberați, iar cuvintele dvs. sunt scrise.",
   "try.seeAll": "Vedeți tot ce poate face Ramble",
   "try.sentencePhrase": "Ne putem vedea miercuri la trei?",
-  "voice.damaged": "Modelul de vorbire este deteriorat ({reason}). Descărcați-l din nou.",
+  "voice.damaged": "Modelul de vorbire este deteriorat. Descărcați-l din nou.",
   "voice.download": "Descărcați",
   "voice.downloadNew": "Descărcați actualizarea",
   "voice.downloading": "Se descarcă modelul de vorbire.",

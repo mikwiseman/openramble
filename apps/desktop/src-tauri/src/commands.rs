@@ -80,11 +80,9 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
             ModelState::Ready => None,
             ModelState::NotInstalled if previous_ready => Some(Line::new("voice.previousReady")),
             ModelState::NotInstalled => Some(Line::new("voice.missing")),
-            // Said plainly, including why, because "needs repair" alone tells a
-            // person nothing about what to do next.
-            ModelState::NeedsRepair(reason) => {
-                Some(Line::new("voice.damaged").with("reason", reason.as_str()))
-            }
+            // What to do next. The reason names a file and is English: it helps
+            // nobody who reads this.
+            ModelState::NeedsRepair(_) => Some(Line::new("voice.damaged")),
         },
         download_bytes: dictation.download_byte_count(),
     }
@@ -1548,7 +1546,7 @@ mod tests {
         let lines = [
             Line::new("voice.previousReady"),
             Line::new("voice.missing"),
-            Line::new("voice.damaged").with("reason", "missing: model.gguf"),
+            Line::new("voice.damaged"),
             Line::new("download.running"),
             failure(DownloadError::AllSourcesFailed("timed out".into())).unwrap(),
             failure(DownloadError::UnapprovedRedirect("example.org".into())).unwrap(),

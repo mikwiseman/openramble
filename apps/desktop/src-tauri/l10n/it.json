@@ -411,7 +411,7 @@
   "try.how": "Tieni premuto {key} e parla. Rilascia e le tue parole vengono scritte.",
   "try.seeAll": "Scopri tutto ciò che Ramble sa fare",
   "try.sentencePhrase": "Ci vediamo mercoledì alle tre?",
-  "voice.damaged": "Il modello vocale è danneggiato ({reason}). Scaricalo di nuovo.",
+  "voice.damaged": "Il modello vocale è danneggiato. Scaricalo di nuovo.",
   "voice.download": "Scarica",
   "voice.downloadNew": "Scarica aggiornamento",
   "voice.downloading": "Download del modello vocale.",

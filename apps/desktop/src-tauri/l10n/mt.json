@@ -417,7 +417,7 @@
   "try.how": "Żomm {key} u tkellem. Erħi, u kliemek jinkiteb.",
   "try.seeAll": "Ara dak kollu li jista’ jagħmel Ramble",
   "try.sentencePhrase": "Nistgħu niltaqgħu nhar l-Erbgħa fit-tlieta?",
-  "voice.damaged": "Il-mudell tad-diskors għandu ħsara ({reason}). Erġa’ niżżlu.",
+  "voice.damaged": "Il-mudell tad-diskors għandu ħsara. Erġa’ niżżlu.",
   "voice.download": "Niżżel",
   "voice.downloadNew": "Niżżel l-aġġornament",
   "voice.downloading": "Qed jitniżżel il-mudell tad-diskors.",

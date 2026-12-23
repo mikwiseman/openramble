@@ -414,7 +414,7 @@
   "try.how": "Laikykite {key} ir kalbėkite. Atleiskite, ir jūsų žodžiai bus užrašyti.",
   "try.seeAll": "Peržiūrėti viską, ką gali Ramble",
   "try.sentencePhrase": "Ar galime susitikti trečiadienį trečią valandą?",
-  "voice.damaged": "Kalbos modelis sugadintas ({reason}). Atsisiųskite jį iš naujo.",
+  "voice.damaged": "Kalbos modelis sugadintas. Atsisiųskite jį iš naujo.",
   "voice.download": "Atsisiųsti",
   "voice.downloadNew": "Atsisiųsti naujinį",
   "voice.downloading": "Atsisiunčiamas kalbos modelis.",

@@ -564,6 +564,21 @@ impl Dictation {
         self.store.state()
     }
 
+    /// Whether every byte of the model that hears now is right. Reads all of
+    /// it, once for the files as they are. A damaged one leaves the memory:
+    /// its successor has the same place, and would never be loaded.
+    pub fn active_model_is_whole(&self) -> bool {
+        let is_whole = self.active_store().is_whole();
+        if !is_whole {
+            let mut slot = self
+                .engine
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            drop(slot.take());
+        }
+        is_whole
+    }
+
     pub fn previous_model_is_ready(&self) -> bool {
         self.previous_store
             .as_ref()

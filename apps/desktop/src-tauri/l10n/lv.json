@@ -411,7 +411,7 @@
   "try.how": "Turiet {key} un runājiet. Atlaidiet, un jūsu vārdi tiks uzrakstīti.",
   "try.seeAll": "Skatīt visu, ko prot Ramble",
   "try.sentencePhrase": "Vai varam satikties trešdien trijos?",
-  "voice.damaged": "Runas modelis ir bojāts ({reason}). Lejupielādējiet to vēlreiz.",
+  "voice.damaged": "Runas modelis ir bojāts. Lejupielādējiet to vēlreiz.",
   "voice.download": "Lejupielādēt",
   "voice.downloadNew": "Lejupielādēt atjauninājumu",
   "voice.downloading": "Lejupielādē runas modeli.",

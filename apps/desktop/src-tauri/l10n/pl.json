@@ -414,7 +414,7 @@
   "try.how": "Przytrzymaj {key} i mów. Puść, a słowa zostaną wpisane.",
   "try.seeAll": "Zobacz wszystko, co potrafi Ramble",
   "try.sentencePhrase": "Możemy się spotkać w środę o trzeciej?",
-  "voice.damaged": "Model mowy jest uszkodzony ({reason}). Pobierz go ponownie.",
+  "voice.damaged": "Model mowy jest uszkodzony. Pobierz go ponownie.",
   "voice.download": "Pobierz",
   "voice.downloadNew": "Pobierz uaktualnienie",
   "voice.downloading": "Pobieranie modelu mowy.",

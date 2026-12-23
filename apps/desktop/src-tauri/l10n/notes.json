@@ -424,7 +424,7 @@
   "typed.correction.ru": "KEEP",
   "typed.fillers.en": "KEEP",
   "typed.fillers.ru": "KEEP",
-  "voice.damaged": "{reason} is a short technical reason in English.",
+  "voice.damaged": "The file of the speech model is broken. The button under it says Download.",
   "voice.download": "Button: downloads the speech model.",
   "voice.downloadNew": "Button in Settings when an older speech model is installed and a newer update is available.",
   "voice.downloading": "State of the speech model while it downloads.",

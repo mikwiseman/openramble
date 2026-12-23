@@ -408,7 +408,7 @@
   "try.how": "Tartsa nyomva a {key} billentyűt, és beszéljen. Engedje el, és a szavai megjelennek.",
   "try.seeAll": "Nézze meg, mire képes a Ramble",
   "try.sentencePhrase": "Találkozhatunk szerdán háromkor?",
-  "voice.damaged": "A beszédmodell sérült ({reason}). Töltse le újra.",
+  "voice.damaged": "A beszédmodell sérült. Töltse le újra.",
   "voice.download": "Letöltés",
   "voice.downloadNew": "Frissítés letöltése",
   "voice.downloading": "A beszédmodell letöltése folyamatban.",

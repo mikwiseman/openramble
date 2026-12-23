@@ -411,7 +411,7 @@
   "try.how": "Maintenez {key} et parlez. Relâchez, et vos mots s’écrivent.",
   "try.seeAll": "Voir tout ce que Ramble sait faire",
   "try.sentencePhrase": "On peut se voir mercredi à trois heures ?",
-  "voice.damaged": "Le modèle vocal est endommagé ({reason}). Téléchargez-le à nouveau.",
+  "voice.damaged": "Le modèle vocal est endommagé. Téléchargez-le à nouveau.",
   "voice.download": "Télécharger",
   "voice.downloadNew": "Télécharger la mise à jour",
   "voice.downloading": "Téléchargement du modèle vocal.",

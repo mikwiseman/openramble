@@ -180,6 +180,25 @@ public actor ModelStore {
         return inspectInstalledState(maintenance: true)
     }
 
+    /// Read every byte of the installed model again.
+    ///
+    /// The look at the disk goes by sizes and times. A disk that lost a part of
+    /// a file leaves both, and then the engine hears nothing, without an error.
+    /// So whoever got no words where somebody spoke asks here. The label loses
+    /// what it knew of the files, and until they are read and right it stays
+    /// so: a damaged model is still damaged after a restart.
+    @discardableResult
+    public func readEveryByte() -> ModelState {
+        guard activeTask == nil, state.isReady else { return state }
+        do {
+            try writeReadyMarker(installedFiles: nil)
+        } catch {
+            // A disk that can't be written says nothing about the model.
+            return state
+        }
+        return refreshState()
+    }
+
     /// Read-only inspection for other processes (including the CLI). Never
     /// recovers a promotion, sweeps staging, removes files or rewrites markers:
     /// another process may currently be installing the model.
@@ -841,7 +860,7 @@ public actor ModelStore {
         }.sorted { $0.path < $1.path }
     }
 
-    private func writeReadyMarker(installedFiles: [ModelReadyMarker.InstalledFile]) throws {
+    private func writeReadyMarker(installedFiles: [ModelReadyMarker.InstalledFile]?) throws {
         let marker = ModelReadyMarker(
             manifest: manifest,
             verifiedAt: Date(),

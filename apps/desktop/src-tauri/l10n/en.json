@@ -424,7 +424,7 @@
   "typed.correction.ru": "Поезд уходит в шесть.",
   "typed.fillers.en": "I think we should roll back the release.",
   "typed.fillers.ru": "Я думаю, мы должны подождать до пятницы.",
-  "voice.damaged": "The speech model is damaged ({reason}). Download it again.",
+  "voice.damaged": "The speech model is damaged. Download it again.",
   "voice.download": "Download",
   "voice.downloadNew": "Download update",
   "voice.downloading": "Downloading the speech model.",

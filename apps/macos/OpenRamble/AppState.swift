@@ -1698,6 +1698,10 @@ public final class AppState {
     public let updater = SparkleUpdater()
 
     @ObservationIgnored private var store: ModelStore?
+    /// A dictation without words has the model read. The model of a test is an
+    /// empty file of the right size.
+    @ObservationIgnored var doubtsItsModel = true
+    @ObservationIgnored private var didReadEveryByte = false
     /// Identical Voice v3 weights shipped under the pre-HF GGUF header metadata.
     /// Honored as current so Macs that already hold it do not re-download 486 MB.
     @ObservationIgnored private var equivalentCurrentStore: ModelStore?
@@ -2648,7 +2652,7 @@ public final class AppState {
                     if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
                         try? AppPaths.excludeFromBackup(sound)
                     }
-                    self.diagnostics.record(.dictationUnrecognized)
+                    self.countUnrecognized()
                     guard leftOutByLock else { return true }
                     let notice = DictationNotice(
                         kind: .info,
@@ -2704,7 +2708,7 @@ public final class AppState {
                 }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
-                if text.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
+                if text.isEmpty { self.countUnrecognized() }
                 return true
             }
             controller.historyEndsWithApp = { [weak self] in self?.historyRetention == .never }
@@ -6781,6 +6785,30 @@ public final class AppState {
         // The first look at a new version reads all of it. While the switch is
         // off nothing waits for that but its own row in Settings.
         if !usesPersonalModel { await refreshPersonalModel() }
+    }
+
+    /// Somebody spoke and no word came. It can be the take, and it can be a
+    /// damaged model, which hears nothing and reports no error. So every byte
+    /// of the model in use is read, once until it is replaced or Ramble
+    /// starts again. When all are right nobody hears of it. When one is wrong
+    /// the window and the menu offer the download.
+    private func countUnrecognized() {
+        diagnostics.record(.dictationUnrecognized)
+        guard doubtsItsModel, !didReadEveryByte, !isInstalling, let folder = activeModel?.current else { return }
+        // The person's own version is not here: it is read at every start.
+        let stores = [
+            (primaryEngineDirectory, store), (equivalentCurrentEngineDirectory, equivalentCurrentStore),
+            (previousEngineDirectory, previousStore), (hebrewEngineDirectory, hebrewStore),
+        ]
+        guard let serving = stores.first(where: { $0.0 == folder })?.1 else { return }
+        didReadEveryByte = true
+        Task { [weak self] in
+            guard !(await serving.readEveryByte().isReady), let self else { return }
+            // What replaces it has the same folder, and would never be loaded.
+            await self.transcriber?.unload()
+            self.didReadEveryByte = false
+            await self.refreshModelState()
+        }
     }
 
     /// A look at the disk finds no model after a failed download, which is no

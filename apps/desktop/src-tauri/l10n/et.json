@@ -408,7 +408,7 @@
   "try.how": "Hoidke klahvi {key} all ja rääkige. Laske lahti ja Ramble kirjutab teie sõnad.",
   "try.seeAll": "Vaadake kõike, mida Ramble suudab",
   "try.sentencePhrase": "Kas saame kolmapäeval kell kolm kokku?",
-  "voice.damaged": "Kõnemudel on kahjustatud ({reason}). Laadige see uuesti alla.",
+  "voice.damaged": "Kõnemudel on kahjustatud. Laadige see uuesti alla.",
   "voice.download": "Laadi alla",
   "voice.downloadNew": "Laadi värskendus alla",
   "voice.downloading": "Kõnemudelit laaditakse alla.",

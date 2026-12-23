@@ -414,7 +414,7 @@
   "try.how": "Podržte {key} a hovorte. Pustite a slová sa napíšu.",
   "try.seeAll": "Zobraziť všetko, čo Ramble dokáže",
   "try.sentencePhrase": "Stretneme sa v stredu o tretej?",
-  "voice.damaged": "Rečový model je poškodený ({reason}). Stiahnite ho znova.",
+  "voice.damaged": "Rečový model je poškodený. Stiahnite ho znova.",
   "voice.download": "Stiahnuť",
   "voice.downloadNew": "Stiahnuť aktualizáciu",
   "voice.downloading": "Sťahuje sa rečový model.",
