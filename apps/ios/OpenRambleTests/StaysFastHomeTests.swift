@@ -188,10 +188,10 @@ final class StaysFastHomeTests: XCTestCase {
             let all = takes.filter { $0.id != recording && $0.voiceLockSuppressed != true }
             let shown = flaggedOnly ? TakeList.flagged(all) : all
             let days = TakeList.days(shown)
-            var before: [HistoryLine] = []
+            var before: [HistoryEntry] = []
             for group in days.reversed() {
                 before.append(.day(group.day, isNewest: group.takes.last?.id == shown.last?.id))
-                before += group.takes.reversed().map(HistoryLine.take)
+                before += group.takes.reversed().map(HistoryEntry.take)
             }
             let history = History.of(takes, recording: recording, flaggedOnly: flaggedOnly, calendar: .current)
             XCTAssertEqual(history.lines, before)

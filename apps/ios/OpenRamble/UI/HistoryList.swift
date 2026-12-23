@@ -2,7 +2,7 @@ import RambleDevices
 import SwiftUI
 
 /// One line of History: the heading of a day, or a dictation under it.
-enum HistoryLine: Identifiable, Equatable {
+enum HistoryEntry: Identifiable, Equatable {
     enum ID: Hashable { case day(Date), take(Take.ID) }
 
     case day(Date, isNewest: Bool)
@@ -25,7 +25,7 @@ enum HistoryLine: Identifiable, Equatable {
 
 /// What History shows, the newest day and its newest dictation first.
 struct History: Equatable {
-    var lines: [HistoryLine] = []
+    var lines: [HistoryEntry] = []
     /// The newest dictation in it, which a wide screen shows beside the list.
     var latest: Take?
     /// Some have a flag, also while the others are shown.
@@ -43,7 +43,7 @@ struct History: Equatable {
     static func of(_ takes: [Take], recording: Take.ID?, flaggedOnly: Bool, calendar: Calendar) -> History {
         let all = takes.filter { shows($0, recording: recording) }
         let shown = flaggedOnly ? TakeList.flagged(all) : all
-        var lines: [HistoryLine] = []
+        var lines: [HistoryEntry] = []
         for (place, group) in TakeList.days(shown, calendar: calendar).reversed().enumerated() {
             lines.append(.day(group.day, isNewest: place == 0))
             for take in group.takes.reversed() { lines.append(.take(take)) }
@@ -143,8 +143,8 @@ struct HistoryList: View, Equatable {
 
     var body: some View {
         let _ = Drawn.count("history")
-        let selected = selected.map(HistoryLine.ID.take)
-        let featured = featured.map(HistoryLine.ID.take)
+        let selected = selected.map(HistoryEntry.ID.take)
+        let featured = featured.map(HistoryEntry.ID.take)
         ScrollViewReader { proxy in
             List {
                 if history.hasFlags {
@@ -170,7 +170,7 @@ struct HistoryList: View, Equatable {
                 // and not all of them. What the list itself reads of a line, its
                 // insets and its background, has to stand outside of `equatable`.
                 ForEach(history.lines) { line in
-                    HistoryLineView(
+                    HistoryEntryView(
                         line: line, today: today.day, covered: covered,
                         featured: line.id == featured,
                         // They count every dictation, so not beside a part of them.
@@ -190,7 +190,7 @@ struct HistoryList: View, Equatable {
                 // Up to the day's heading, not only to the new words. What
                 // comes from the watch does not move a page that is read.
                 guard newest != nil, !newestIsFromWatch, let day = history.newestDay else { return }
-                proxy.scrollTo(HistoryLine.ID.day(day), anchor: .top)
+                proxy.scrollTo(HistoryEntry.ID.day(day), anchor: .top)
             }
         }
     }
@@ -211,8 +211,8 @@ struct HistoryList: View, Equatable {
     }
 }
 
-private struct HistoryLineView: View, Equatable {
-    let line: HistoryLine
+private struct HistoryEntryView: View, Equatable {
+    let line: HistoryEntry
     let today: Date
     let covered: Bool
     let featured: Bool
