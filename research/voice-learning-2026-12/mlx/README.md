@@ -95,18 +95,21 @@ marks.
 
 So the gradient points the right way. It says nothing about use: the model already had 2 of those 184 words wrong, and still has 2 after every training.
 
-**And Voice Lock?** The same lessons, one training each, N = 4, with 8 minutes of public clips made by `crowd.py` from 20 people of LibriSpeech test-clean. Read on 60 clips of 20 other
+**And Voice Lock?** The same lessons, one training each, with 8 minutes of public clips made by `crowd.py` from 20 people of LibriSpeech test-clean. Read on 60 clips of 20 other
 people, all with the lock on: 24 in which only strangers speak, 36 with the owner in them.
 
-| public clips in the teaching | loss, held back | clips moved | strangers: how unlikely silence is, for each 80 ms | written in | owner silenced |
-|---|---|---|---|---|---|
-| not taught | 0.1381 | 0 | 0.0028 | 4 of 24 | 0 of 36 |
-| lock off only | 0.1360 | 0.0007 | 0.0027 | 4 of 24 | 0 of 36 |
-| with the lock on, no price | 0.1360 | 0.0007 | 0.0027 | 4 of 24 | 0 of 36 |
-| with the lock on, `QUIET` 1 | 0.1360 | 0.0007 | 0.0026 | 4 of 24 | 0 of 36 |
-| with the lock on, `QUIET` 10 | 0.1366 | 0.0008 | 0.0021 | 4 of 24 | 0 of 36 |
+| N | public clips in the teaching | loss, held back | clips moved | strangers: how unlikely silence is, for each 80 ms | written in | owner silenced |
+|---|---|---|---|---|---|---|
+| | not taught | 0.1381 | 0 | 0.0028 | 4 of 24 | 0 of 36 |
+| 4 | lock off only | 0.1360 | 0.0007 | 0.0027 | 4 of 24 | 0 of 36 |
+| 4 | with the lock on, no price | 0.1360 | 0.0007 | 0.0027 | 4 of 24 | 0 of 36 |
+| 4 | with the lock on, `QUIET` 1 | 0.1360 | 0.0007 | 0.0026 | 4 of 24 | 0 of 36 |
+| 4 | with the lock on, `QUIET` 10 | 0.1366 | 0.0008 | 0.0021 | 4 of 24 | 0 of 36 |
+| 32 | lock off only | 0.1349 | 0.0046 | 0.0030 | 4 of 24 | 0 of 36 |
+| 32 | with the lock on, `QUIET` 1 | 0.1349 | 0.0060 | 0.0027 | 4 of 24 | 0 of 36 |
 
-So four blocks and five minutes hardly touch the lock, held with it on or not. All 32 blocks: being measured.
+So five minutes of lessons don't harm the lock, whether the model is held with the lock on or not. This is too little to say what the price and the clips with the lock on are good for: on
+the server, where one person's 42 minutes taught and nothing held the model, the lock broke.
 
 ## What it costs
 
