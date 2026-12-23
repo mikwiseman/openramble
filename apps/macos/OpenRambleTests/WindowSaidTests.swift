@@ -77,6 +77,19 @@ final class WindowSaidTests: XCTestCase {
         }
     }
 
+    func testALongParagraphIsCutWhereItsLinesEnd() {
+        let paragraphs = SpokenLine.all(in: "aa bbb c\n\ndddddddd ee")
+        let widths = paragraphs.flatMap(\.words).map { CGFloat($0.text.count * 10) }
+        func lines(_ width: CGFloat) -> [SpokenLine] { SpokenLine.broken(paragraphs, to: width, widths: widths) }
+        // What fits exactly stays, and a word wider than the page stands alone.
+        XCTAssertEqual(lines(60).map { $0.words.map(\.text) }, [["aa", "bbb", "c"], [], ["dddddddd"], ["ee"]])
+        XCTAssertEqual(lines(50).map { $0.words.map(\.text) }, [["aa", "bbb"], ["c"], [], ["dddddddd"], ["ee"]])
+        XCTAssertEqual(lines(1_000).map(\.words), paragraphs.map(\.words))
+        // Every word keeps its place in the text.
+        XCTAssertEqual(lines(50).flatMap(\.words).map(\.id), [0, 1, 2, 3, 4])
+        XCTAssertEqual(lines(50).map(\.id), [0, 1, 2, 3, 4])
+    }
+
     func testWordsTakeTheTimesTheyWereHeardAt() {
         let stored = [word("Hello", 0.5, 0.9), word("big", 1, 1.2), word("world", 1.5, 2)]
         let clock = WordClock(text: "Hello, big world.", stored: stored, duration: 3)

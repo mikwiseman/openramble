@@ -7,24 +7,32 @@ import SwiftUI
 struct WordFlowLayout: Layout {
     var horizontalSpacing: CGFloat = 5
     var verticalSpacing: CGFloat = 2
+    /// The pieces are known to fit into one line. A rounding of the width must
+    /// not throw the last of them into a second one.
+    var isOneLine = false
+
+    /// The pieces' own sizes. They are asked for by both passes and each time
+    /// the width changes, and to measure a text takes long.
+    func makeCache(subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
+    }
 
     /// A piece takes its own width. One wider than the whole line folds into
     /// it instead of pushing everything beside it out of the window.
-    private func size(of piece: LayoutSubview, in width: CGFloat) -> CGSize {
-        let own = piece.sizeThatFits(.unspecified)
-        return own.width > width ? piece.sizeThatFits(ProposedViewSize(width: width, height: nil)) : own
+    private func size(of piece: LayoutSubview, own: CGSize, in width: CGFloat) -> CGSize {
+        own.width > width ? piece.sizeThatFits(ProposedViewSize(width: width, height: nil)) : own
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0
         var y: CGFloat = 0
         var lineHeight: CGFloat = 0
         var widest: CGFloat = 0
 
-        for subview in subviews {
-            let size = size(of: subview, in: maxWidth)
-            if x > 0 && x + size.width > maxWidth {
+        for (subview, own) in zip(subviews, cache) {
+            let size = size(of: subview, own: own, in: maxWidth)
+            if x > 0 && x + size.width > maxWidth && !isOneLine {
                 widest = max(widest, x - horizontalSpacing)
                 x = 0
                 y += lineHeight + verticalSpacing
@@ -34,17 +42,18 @@ struct WordFlowLayout: Layout {
             lineHeight = max(lineHeight, size.height)
         }
         widest = max(widest, max(0, x - horizontalSpacing))
-        return CGSize(width: maxWidth.isFinite ? max(widest, maxWidth) : widest, height: y + lineHeight)
+        guard maxWidth.isFinite else { return CGSize(width: widest, height: y + lineHeight) }
+        return CGSize(width: isOneLine ? maxWidth : max(widest, maxWidth), height: y + lineHeight)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
         var x = bounds.minX
         var y = bounds.minY
         var lineHeight: CGFloat = 0
 
-        for subview in subviews {
-            let size = size(of: subview, in: bounds.width)
-            if x > bounds.minX && x + size.width > bounds.maxX {
+        for (subview, own) in zip(subviews, cache) {
+            let size = size(of: subview, own: own, in: bounds.width)
+            if x > bounds.minX && x + size.width > bounds.maxX && !isOneLine {
                 x = bounds.minX
                 y += lineHeight + verticalSpacing
                 lineHeight = 0
