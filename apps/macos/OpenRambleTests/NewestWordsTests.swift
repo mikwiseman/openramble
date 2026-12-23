@@ -85,8 +85,11 @@ private struct Drawing {
     /// The box around everything drawn in these columns, or nil on bare ground.
     func ink(in columns: Range<Int>, above bottom: Int? = nil) -> CGRect? {
         var box: CGRect?
-        for y in 0..<min(down, (bottom ?? height) * 2) {
-            for x in columns.lowerBound * 2..<min(across, columns.upperBound * 2) where grey[y * across + x] < 200 {
+        let last = min(down, (bottom ?? height) * 2)
+        let left = columns.lowerBound * 2
+        let right = min(across, columns.upperBound * 2)
+        for y in 0..<last {
+            for x in left..<right where grey[y * across + x] < 200 {
                 let dot = CGRect(x: Double(x) / 2, y: Double(y) / 2, width: 0.5, height: 0.5)
                 box = box?.union(dot) ?? dot
             }
@@ -95,6 +98,13 @@ private struct Drawing {
     }
 
     func columns(_ columns: Range<Int>) -> [UInt8] {
-        (0..<down).flatMap { y in grey[(y * across + columns.lowerBound * 2)..<(y * across + columns.upperBound * 2)] }
+        let left = columns.lowerBound * 2
+        let right = columns.upperBound * 2
+        var found: [UInt8] = []
+        for y in 0..<down {
+            let row = y * across
+            found.append(contentsOf: grey[(row + left)..<(row + right)])
+        }
+        return found
     }
 }
