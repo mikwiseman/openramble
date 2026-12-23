@@ -2318,23 +2318,34 @@
         recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
         el("take-done").hidden = el("take-discard").hidden = !paused;
         clearInterval(meter);
+        let last = -1;
         const tick = () => {
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
-          const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-          el("record-status").textContent = recordProblem ? line(recordProblem)
-            : recordPhase === "working" ? say.label("take.writing")
-            : recordPhase === "idle" ? (recordButton.disabled ? "" : say.say("record.how"))
-            : say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock;
-          // A moment is worth marking once a recording is long enough to lose it in.
-          el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {
             if (seconds >= 600) { queueMicrotask(() => recordAction("finish")); return; }
-            invoke("library_level").then(level => stageField.level(level)).catch(() => {});
+            hear();
           }
+          if (seconds === last) return;
+          last = seconds;
+          const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+          write(el("record-status"), recordProblem ? line(recordProblem)
+            : recordPhase === "working" ? say.label("take.writing")
+            : recordPhase === "idle" ? (recordButton.disabled ? "" : say.say("record.how"))
+            : say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock);
+          // A moment is worth marking once a recording is long enough to lose it in.
+          show(el("take-flag"), (live || paused) && seconds >= 60);
         };
         el("record-status").setAttribute("aria-live", recordProblem ? "polite" : "off");
         tick();
         if (live) meter = setInterval(tick, 50);
+      }
+      /** How loud it is, asked once at a time: an answer that is late does not let the questions pile up. */
+      let isHearing = false;
+      async function hear() {
+        if (isHearing || document.hidden) return;
+        isHearing = true;
+        await invoke("library_level").then((level) => stageField.level(level), () => {});
+        isHearing = false;
       }
       function recordSays(problem) {
         recordProblem = problem;
