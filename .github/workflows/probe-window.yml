@@ -6,34 +6,59 @@ on:
 permissions:
   contents: read
 jobs:
-  ways:
-    name: Ways (${{ matrix.os }})
+  pairs:
+    name: Pairs (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [macos-15-intel, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - run: |
+          fetch-depth: 0
+      - name: Build the inserter of main and of this branch
+        run: |
           sw_vers
-          mkdir -p "$RUNNER_TEMP/look" "$RUNNER_TEMP/Probe.app/Contents/MacOS"
-          cat > "$RUNNER_TEMP/Probe.app/Contents/Info.plist" <<'P'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <plist version="1.0"><dict>
-          <key>CFBundleIdentifier</key><string>local.probe</string>
-          <key>CFBundleExecutable</key><string>probe</string>
-          <key>CFBundlePackageType</key><string>APPL</string>
-          <key>LSUIElement</key><true/>
-          </dict></plist>
-          P
-          swiftc -swift-version 5 -O -o "$RUNNER_TEMP/Probe.app/Contents/MacOS/probe" probe/mac/ways.swift
-          OUT="$RUNNER_TEMP/look" "$RUNNER_TEMP/Probe.app/Contents/MacOS/probe" 2>&1 | tee "$RUNNER_TEMP/look/ways.txt"
+          cd probe/mac/pairs
+          for one in Before After; do mkdir -p "Sources/$one"; cp main.swift "Sources/$one/"; done
+          for file in TextInserter SystemServices; do
+            git show "origin/main:apps/macos/OpenRamble/System/$file.swift" > "Sources/Before/$file.swift"
+            cp "../../../apps/macos/OpenRamble/System/$file.swift" Sources/After/
+          done
+          swift build -c release 2>&1 | grep -v '^\[' | tail -40
+      - name: Before
+        run: |
+          mkdir -p "$RUNNER_TEMP/look/before"
+          OUT="$RUNNER_TEMP/look/before" probe/mac/pairs/.build/release/Before 2>&1 | tee "$RUNNER_TEMP/look/before.txt"
+      - name: After
+        run: |
+          mkdir -p "$RUNNER_TEMP/look/after"
+          OUT="$RUNNER_TEMP/look/after" probe/mac/pairs/.build/release/After 2>&1 | tee "$RUNNER_TEMP/look/after.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: ways-${{ matrix.os }}
+          name: pairs-${{ matrix.os }}
           path: ${{ runner.temp }}/look
+
+  windows-ways:
+    name: Ways (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: cargo build --release --manifest-path probe/windows/Cargo.toml
+      - run: |
+          mkdir -p /c/Temp look
+          printf 'one\r\n' > /c/Temp/one.txt; printf 'two\r\n' > /c/Temp/two.txt
+          printf '<title>Read me</title><textarea autofocus></textarea>' > /c/Temp/page.html
+          powershell -Command "Start-Process notepad C:\Temp\one.txt; Start-Process notepad C:\Temp\two.txt; Start-Process cmd; Start-Process explorer C:\Temp; Start-Process charmap; Start-Process msedge '--no-first-run','--user-data-dir=C:\Temp\edge','file:///C:/Temp/page.html'"
+          sleep 12
+          probe/windows/target/release/ways.exe 2>&1 | tee look/ways.txt

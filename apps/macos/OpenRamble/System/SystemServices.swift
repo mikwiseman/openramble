@@ -49,8 +49,7 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
 
     func current() -> TargetApplication? {
         guard let app = lock.withLock({ target }) else { return nil }
-        let pid = app.processIdentifier
-        return app.guardingFocus { FocusReading.read(in: pid) }
+        return app.guardingFocus()
     }
 
     private func store(_ application: NSRunningApplication, onlyIfEmpty: Bool) {
@@ -118,6 +117,21 @@ extension FocusReading where Element == FocusedElement {
         let window = answered ? ask(kAXFocusedWindowAttribute) : nil
         return answered || field != nil ? .place(field: field, window: window) : .noAnswer
     }
+
+    /// Ask for the window first and then for the field: a field takes the
+    /// keyboard only in the window that has it.
+    fileprivate func takeTheKeyboard() {
+        guard case .place(let field, let window) = self else { return }
+        if let window = window?.element {
+            AXUIElementSetMessagingTimeout(window, 0.2)
+            AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+            AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
+        }
+        if let field = field?.element {
+            AXUIElementSetMessagingTimeout(field, 0.2)
+            AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        }
+    }
 }
 
 extension TargetApplication {
@@ -126,6 +140,7 @@ extension TargetApplication {
     func guardingFocus<Element: Equatable & Sendable>(
         attempts: Int = 4,
         pause: Duration = .milliseconds(80),
+        return giveBack: (@Sendable (FocusReading<Element>) -> Void)? = nil,
         _ read: @escaping @Sendable () -> FocusReading<Element>
     ) -> Self {
         @Sendable func ask() async -> FocusReading<Element> {
@@ -144,7 +159,32 @@ extension TargetApplication {
             let now = await Task.detached(priority: .userInitiated) { await ask() }.value
             return original.stillHolds(now)
         }
+        app.takeFocusBack = giveBack.map { giveBack in
+            {
+                let original = await first.value
+                await Task.detached(priority: .userInitiated) {
+                    giveBack(original)
+                    // An application answers for the change a moment later.
+                    for _ in 0..<30 where !original.stillHolds(read()) {
+                        try? await Task.sleep(for: .milliseconds(10))
+                    }
+                }.value
+            }
+        }
         return app
+    }
+
+    /// The same for the field that has the keyboard in this application now.
+    fileprivate func guardingFocus(attempts: Int = 4) -> Self {
+        let pid = processIdentifier
+        return guardingFocus(attempts: attempts, return: { $0.takeTheKeyboard() }) { FocusReading.read(in: pid) }
+    }
+
+    /// The same, and it has been read: what happens next may move the keyboard.
+    func guardingFocusNow() async -> Self {
+        let place = guardingFocus(attempts: 1)
+        _ = await place.hasOriginalFocus?()
+        return place
     }
 }
 
