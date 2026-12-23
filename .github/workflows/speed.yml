@@ -17,6 +17,10 @@ on:
         description: Revision to compare with
         type: string
         default: ''
+      parts:
+        description: Pages of the Android app, all of them when empty ("take,stuck" says what holds the page of a dictation)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -170,6 +174,8 @@ jobs:
           adb shell wm density 210
           sleep 30
       - name: Time both in turns
+        env:
+          SPEED_PARTS: ${{ inputs.parts || (github.event_name == 'push' && 'take,stuck' || '') }}
         run: python3 -I scripts/speed/android.py apks-before apks-now
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

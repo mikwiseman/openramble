@@ -10,6 +10,7 @@ import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.os.Debug
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -63,6 +64,8 @@ import kotlin.math.sin
  *     adb shell am instrument -w -e only cold    is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
  *     adb shell am instrument -w -e only place   is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
  *     adb shell am instrument -w                 is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
+ *
+ * With `take,stuck` it also says what the main thread was at while it was busy with one thing for longest.
  */
 class SpeedTest : Instrumentation() {
     private var only: Set<String> = emptySet()
@@ -512,8 +515,47 @@ class SpeedTest : Instrumentation() {
         private val ours = ArrayList<Double>()
         private var slowest = emptyList<Double>()
         private var missed = 0
-        private var began = 0L
         private var longest = 0L
+
+        /** When the main thread began what it does now, or 0 while it waits for something to do. */
+        @Volatile
+        private var began = 0L
+
+        /** Where the main thread was, looked at again and again, while it was busy with one thing for longest. */
+        private var stuck = emptyList<String>()
+        private var collected = emptyList<Long>()
+
+        init {
+            Thread(::lookWhereItIsStuck, "speed-stuck").apply { isDaemon = true }.start()
+        }
+
+        private fun lookWhereItIsStuck() {
+            val main = Looper.getMainLooper().thread
+            var thing = 0L
+            var seen = emptyList<String>()
+            while (true) {
+                Thread.sleep(20)
+                val now = began
+                if (now == 0L || System.nanoTime() - now < STUCK_NS) continue
+                val place = main.stackTrace.take(45).joinToString(" < ", "${main.state} ") {
+                    "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}"
+                }
+                seen = if (now == thing) seen + place else listOf(place)
+                thing = now
+                synchronized(this) { if (seen.size > stuck.size) stuck = seen }
+            }
+        }
+
+        /** The places where it was seen most often, and how often and how long the app waited for room in its memory. */
+        fun stuckAt(): List<String> = synchronized(this) {
+            val waited = garbage().zip(collected) { now, then -> now - then }
+            listOf("collected ${waited[0]} times, waited ${waited[1]} times and ${waited[2]} ms for it") +
+                stuck.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(4)
+                    .map { "${it.value} of ${stuck.size}: ${it.key}" }
+        }
+
+        private fun garbage() = listOf("art.gc.gc-count", "art.gc.blocking-gc-count", "art.gc.blocking-gc-time")
+            .map { Debug.getRuntimeStat(it)?.toLongOrNull() ?: 0 }
 
         fun follow(window: Window) = window.addOnFrameMetricsAvailableListener(this, Handler(thread.looper))
 
@@ -528,7 +570,12 @@ class SpeedTest : Instrumentation() {
 
         override fun println(line: String) {
             val now = System.nanoTime()
-            if (line.startsWith(">")) began = now else if (began != 0L) synchronized(this) { longest = maxOf(longest, now - began) }
+            if (line.startsWith(">")) {
+                began = now
+            } else if (began != 0L) {
+                synchronized(this) { longest = maxOf(longest, now - began) }
+                began = 0L
+            }
         }
 
         fun begin() = synchronized(this) {
@@ -537,6 +584,8 @@ class SpeedTest : Instrumentation() {
             slowest = emptyList()
             missed = 0
             longest = 0L
+            stuck = emptyList()
+            collected = garbage()
         }
 
         fun summary(): String = synchronized(this) {
@@ -556,6 +605,8 @@ class SpeedTest : Instrumentation() {
                 FrameMetrics.DRAW_DURATION,
             )
 
+            const val STUCK_NS = 60_000_000L
+
             /** Where the slowest picture was slow: waiting, the four of [OURS], and the thread of the graphics chip. */
             val PARTS = intArrayOf(FrameMetrics.UNKNOWN_DELAY_DURATION) + OURS +
                 intArrayOf(FrameMetrics.SYNC_DURATION, FrameMetrics.COMMAND_ISSUE_DURATION, FrameMetrics.SWAP_BUFFERS_DURATION)
@@ -570,6 +621,7 @@ class SpeedTest : Instrumentation() {
         val summary = watch.summary()
         runOnMainSync { Looper.getMainLooper().setMessageLogging(null) }
         say("SPEED $name $summary ${more()}".trimEnd())
+        if ("stuck" in only) watch.stuckAt().forEach { say("SPEED stuck $name, $it") }
     }
 
     private fun say(line: String) {
