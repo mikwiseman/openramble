@@ -52,6 +52,8 @@ class RealMicrophone : Instrumentation() {
     }
 
     override fun onStart() {
+        // This thread begins before the app does.
+        waitForIdleSync()
         val failure = runCatching {
             startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             waitForIdleSync()
