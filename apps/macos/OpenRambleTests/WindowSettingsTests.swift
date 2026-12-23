@@ -1,5 +1,6 @@
 import AppKit
 import DictationCore
+import LocalASR
 import XCTest
 
 final class WindowSettingsTests: XCTestCase {
@@ -46,6 +47,22 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertTrue(KeepRule.deletes(.sevenDays, dictations: [], drafts: [old.agesFrom], now: now))
         XCTAssertTrue(KeepRule.deletes(.never, dictations: [pinned], drafts: [], now: now), "Never takes the pinned ones too")
         XCTAssertFalse(KeepRule.deletes(.never, dictations: [], drafts: [], now: now))
+    }
+
+    /// The time that counts already deletes nothing when it is chosen again.
+    func testTheSameTimeChosenAgainAsksNothing() {
+        let old = (agesFrom: Date(timeIntervalSinceNow: -90 * 86_400), isKept: false)
+        for choice in HistoryRetention.allCases {
+            XCTAssertFalse(
+                KeepRule.asks(choice, insteadOf: choice, isMoreThere: true, dictations: [old], drafts: [old.agesFrom])
+            )
+        }
+        XCTAssertTrue(KeepRule.asks(.sevenDays, insteadOf: .forever, isMoreThere: false, dictations: [old], drafts: []))
+        XCTAssertFalse(KeepRule.asks(.forever, insteadOf: .sevenDays, isMoreThere: true, dictations: [old], drafts: []))
+        // Words can also wait in a copy of a list that was damaged.
+        XCTAssertTrue(KeepRule.asks(.never, insteadOf: .forever, isMoreThere: true, dictations: [], drafts: []))
+        XCTAssertFalse(KeepRule.asks(.never, insteadOf: .forever, isMoreThere: false, dictations: [], drafts: []))
+        XCTAssertFalse(KeepRule.asks(.sevenDays, insteadOf: .forever, isMoreThere: true, dictations: [], drafts: []))
     }
 
     func testANumberChosenInAnEarlierVersionIsSaid() {
@@ -111,6 +128,25 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertEqual(plan.pills, [.keyboardSettings])
         XCTAssertTrue(plan.canDelete)
         XCTAssertFalse(plan.showsReady)
+    }
+
+    /// It comes with the speech model. Where it did not, Settings offers it,
+    /// also to somebody who never asked to be the only one heard: recordings
+    /// need it for the names of the people.
+    func testTheModelForVoicesCanBeFetchedWhenItIsMissing() {
+        for state in [ModelState.notInstalled, .failed(.download("offline")), .repairRequired("x")] {
+            XCTAssertTrue(VoiceModelPlan.isShown(state, hasSpeechModel: true, isWaitedFor: false))
+            XCTAssertTrue(VoiceModelPlan.isShown(state, hasSpeechModel: false, isWaitedFor: true))
+            XCTAssertFalse(
+                VoiceModelPlan.isShown(state, hasSpeechModel: false, isWaitedFor: false), "it comes with the speech model"
+            )
+        }
+        XCTAssertTrue(
+            VoiceModelPlan.isShown(.downloading(receivedBytes: 1, totalBytes: 2), hasSpeechModel: false, isWaitedFor: false)
+        )
+        XCTAssertFalse(
+            VoiceModelPlan.isShown(.ready(directory: URL(filePath: "/")), hasSpeechModel: true, isWaitedFor: true)
+        )
     }
 
     // MARK: Permissions and the voice

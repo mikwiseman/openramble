@@ -45,8 +45,9 @@ struct TalkRow: View {
         let isNow = place.turn == turn.id
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             if margin > 0 {
-                TalkTime(seconds: turn.said.start, canHear: actions.canHear, play: actions.play)
-                    .opacity(isHovered || isNow ? 1 : 0)
+                TalkTime(
+                    seconds: turn.said.start, isShown: isHovered || isNow, canHear: actions.canHear, play: actions.play
+                )
                     .frame(width: margin - 2, alignment: .trailing)
                     .padding(.trailing, 2)
             }
@@ -90,19 +91,25 @@ struct TalkRow: View {
 /// When it was said. A click plays from there.
 private struct TalkTime: View {
     let seconds: TimeInterval
+    /// Only its ink goes: a view without opacity is not there for a screen
+    /// reader.
+    let isShown: Bool
     let canHear: Bool
     let play: (TimeInterval) -> Void
     @State private var isHovered = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
+        let ink = isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary
         Button { play(seconds) } label: {
             Text(RecordingTime.clock(seconds))
-                .written(WindowType.tiny, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .written(WindowType.tiny, isShown || isFocused ? ink : .clear)
                 .lineLimit(1)
                 .fixedSize()
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .focused($isFocused)
         .disabled(!canHear)
         .onHover { isHovered = $0 }
         .help(L10n.mac("Play from %@", RecordingTime.clock(seconds)))

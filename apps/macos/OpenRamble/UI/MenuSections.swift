@@ -44,20 +44,19 @@ enum MenuRow: Hashable {
 /// - Transcribing is seconds and cannot be meaningfully cancelled from a menu
 ///   that takes longer to open; Escape still works.
 /// - Recognized text recovery and retained audio are different promises. Text
-///   can be retried in place; audio is announced by the failure notice the
-///   moment it is kept and lives behind a row in Settings afterwards. The menu
-///   itself stays about dictation — a permanent "Recovered Recordings (2)…"
-///   row read as unexplained debris, not as care. The single exception is a
-///   recovery-storage fault: when safe cleanup cannot be persisted, hiding
-///   retained voice data would break the privacy promise, so that state keeps
-///   its menu row until it is resolved.
+///   can be retried in place. Audio that was kept has a row while there is
+///   any: every notice about it says that it is here, and on Home it can be put
+///   away. It goes within seven days, and the row with it. After a
+///   recovery-storage fault, when safe cleanup cannot be persisted, the row
+///   stays until that is resolved: hiding voice data would break the privacy
+///   promise.
 /// - At rest the menu is six rows: what can be started, what is being listened
 ///   to, and the way into the window or out of the app. Settings and everything
 ///   that was said are in the window, one click further.
 /// - A row above those six is something that needs the person: words that
-///   could not land, an unfinished dictation, setup, a new voice. It goes
-///   when it is dealt with. Settings has a row only then too, while setup is
-///   not done, and it opens at what is missing.
+///   could not land, an unfinished dictation, kept audio, setup, a new voice.
+///   It goes when it is dealt with. Settings has a row only then too, while
+///   setup is not done, and it opens at what is missing.
 /// - While a recording runs, the rows are what can be done to it: pause, mark
 ///   the moment, stop.
 enum MenuSections {
@@ -71,6 +70,7 @@ enum MenuSections {
         isDictationReady: Bool,
         wordsAreWaiting: Bool,
         recoveryStorageFaulted: Bool,
+        recoveredRecordings: Int = 0,
         takes: Int,
         recordingState: AppState.MeetingState = .idle,
         hasVoiceUpgrade: Bool = false,
@@ -117,7 +117,7 @@ enum MenuSections {
             if wordsAreWaiting, takes > 0 {
                 sections.append((0..<min(takes, takeLimit)).map(MenuRow.take))
             }
-            if recoveryStorageFaulted {
+            if recoveryStorageFaulted || recoveredRecordings > 0 {
                 sections.append([.revealRecoveredRecordings])
             }
             if recordingState == .idle {

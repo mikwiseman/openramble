@@ -17,6 +17,9 @@ struct WordActions {
     let replay: (Int) -> Void
     /// The languages it may be in, for telling a word from a mishearing.
     let languages: () -> [String]
+    /// Not while the words are still being written: a correction would be
+    /// written over. Asked at the click, so the page does not follow the work.
+    var canFix: () -> Bool = { true }
     let fix: (WordCorrection) -> Void
 }
 
@@ -266,8 +269,12 @@ private final class WordMenuView: NSView {
         if desk.actions?.canHear == true {
             menu.addItem(item(L10n.mac("Hear it"), #selector(hear)))
         }
-        menu.addItem(item(L10n.mac("Fix it, and remember…"), #selector(fix)))
-        if !menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bounds.height + 4), in: self) { desk.close() }
+        if desk.actions?.canFix() == true {
+            menu.addItem(item(L10n.mac("Fix it, and remember…"), #selector(fix)))
+        }
+        if menu.items.isEmpty || !menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bounds.height + 4), in: self) {
+            desk.close()
+        }
     }
 
     private func item(_ title: String, _ action: Selector) -> NSMenuItem {

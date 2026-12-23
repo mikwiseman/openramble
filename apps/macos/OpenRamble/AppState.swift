@@ -840,6 +840,9 @@ public final class AppState {
     /// limits. The menu exposes the count and an exact Finder destination;
     /// crash recovery is never a hidden disk write.
     public private(set) var recoveredRecordingCount = 0
+    /// The date of the newest of them, so that Home can tell a new one from
+    /// those the person has put away.
+    public private(set) var newestRecoveredRecording: Date?
     /// One re-run at a time: the engine takes one call, and a queue of them
     /// would be a queue nobody asked for.
     public private(set) var isRetranscribing = false
@@ -1109,6 +1112,7 @@ public final class AppState {
                 recoveredText = nil
             }
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
+            takeOutOfSpotlight(whatLeft: oldValue)
         }
     }
 
@@ -1752,7 +1756,7 @@ public final class AppState {
     /// does not see the failure disk - the state is kept here until explicit recovery.
     @ObservationIgnored private var engineLoadFailure: String?
     /// Retry/Delete recovery are performed one at a time and block the hotkey.
-    @ObservationIgnored private var isRecoveryOperationActive = false
+    @ObservationIgnored private(set) var isRecoveryOperationActive = false
     /// A press of the dictation key while a paste of the last take finishes
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
@@ -2918,7 +2922,7 @@ public final class AppState {
     private func applyRecordingRecoveryResult(
         _ result: AbandonedRecordingImportResult
     ) {
-        showRecoveredRecordings(result.recordings.count)
+        showRecoveredRecordings(result.recordings)
         if result.storageFaulted {
             let isNewFault = !recordingRecoveryStorageFaulted
             recordingRecoveryStorageFaulted = true
@@ -2952,9 +2956,13 @@ public final class AppState {
     }
 
     /// The look for unfinished recordings comes every minute and almost always
-    /// finds the same number, and each write draws whatever shows it again.
-    private func showRecoveredRecordings(_ count: Int) {
-        if count != recoveredRecordingCount { recoveredRecordingCount = count }
+    /// finds the same ones, and each write draws whatever shows them again.
+    private func showRecoveredRecordings(_ recordings: [URL]) {
+        if recordings.count != recoveredRecordingCount { recoveredRecordingCount = recordings.count }
+        let newest = recordings.compactMap { recording in
+            try? recording.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        }.max()
+        if newest != newestRecoveredRecording { newestRecoveredRecording = newest }
     }
 
     private func refreshRecoveredRecordingCount() {
@@ -2962,7 +2970,7 @@ public final class AppState {
         Task { [weak self] in
             guard let self else { return }
             do {
-                self.showRecoveredRecordings(try await recordingRecovery.recordings().count)
+                self.showRecoveredRecordings(try await recordingRecovery.recordings())
             } catch {
                 engineLog.error(
                     "couldn't refresh recovered recording count: \(error.localizedDescription, privacy: .public)"
@@ -3264,6 +3272,11 @@ public final class AppState {
         let cleanSpoken = correction.spoken.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanWritten = correction.written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanWritten.isEmpty else { return }
+        // The transcription writes all of its words again when it ends.
+        guard !areWordsComing(for: recordingID) else {
+            notify(DictationNotice(kind: .warning, message: L10n.tr("Couldn’t save the change.")))
+            return
+        }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
         guard let store = meetingStore else { return }
         var utterances = loadedTranscripts[recordingID] ?? store.transcript(for: recordingID)?.utterances ?? []
@@ -3304,12 +3317,20 @@ public final class AppState {
     }
 
     public func deleteHistoryEntry(_ entry: HistoryEntry) {
+        deleteHistoryEntries([entry.id])
+    }
+
+    /// Deletes several dictations as one change: the file is written once and
+    /// the list is drawn once, however many go. Other ids are left alone.
+    public func deleteHistoryEntries(_ ids: Set<HistoryEntry.ID>) {
         guard let historyStore else { return }
-        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) { try historyStore.delete(entry) }
-        guard !history.contains(where: { $0.id == entry.id }) else { return }
-        forgetMomentFlags(of: [entry.id])
-        rollingChainsByHistoryID[entry.id] = nil
-        SpotlightIndexer.remove(identifiers: [SpotlightIndexer.dictationIdentifier(for: entry.id)])
+        let gone = history.filter { ids.contains($0.id) }
+        guard !gone.isEmpty else { return }
+        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) { try historyStore.delete(gone) }
+        // All of them went, or none did.
+        guard !history.contains(where: { ids.contains($0.id) }) else { return }
+        forgetMomentFlags(of: gone.map(\.id))
+        for entry in gone { rollingChainsByHistoryID[entry.id] = nil }
     }
 
     /// Delete every copy of what was said: History, and the two in-memory
@@ -3329,7 +3350,6 @@ public final class AppState {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
             return
         }
-        let removedIDs = history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) }
         forgetMomentFlags(of: history.map(\.id))
         history = []
         // Words of takes that were cancelled or cut off wait here for a rescue.
@@ -3343,7 +3363,6 @@ public final class AppState {
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
-        SpotlightIndexer.remove(identifiers: removedIDs)
     }
 
     /// Put a stored transcript back on the clipboard: the words the page shows,
@@ -4077,10 +4096,15 @@ public final class AppState {
     /// Test-only idle-unload countdown override (see AppEnvironment).
     private let idleUnloadDelayOverride: Duration?
 
-    /// The Welcome page owns this flag; the engine only reads it, to know
-    /// whether the person has finished setting the app up.
-    private var hasCompletedOnboarding: Bool {
+    /// Whether the person has finished setting the app up. The Welcome page
+    /// says so.
+    var hasCompletedOnboarding: Bool {
         defaults.bool(forKey: Self.onboardingCompletedKey)
+    }
+
+    func finishOnboarding() {
+        defaults.removeObject(forKey: Self.onboardingSavedStepKey)
+        defaults.set(true, forKey: Self.onboardingCompletedKey)
     }
 
     nonisolated static let onboardingCompletedKey = "onboardingCompleted"
@@ -5329,6 +5353,13 @@ public final class AppState {
         importer.resume(recordings)
     }
 
+    /// Whether the words of a recording are being written now, or will be when
+    /// its turn comes. Until then nothing else may change them: it would be
+    /// written over.
+    func areWordsComing(for id: UUID) -> Bool {
+        id == transcribingRecordingID || RecordingsPlaceholder.importing(id, activity: importActivity) != nil
+    }
+
     /// Whether a transcript that did not finish can be read from the sound once
     /// more: one voice stream, with its sound still whole. The two sides of a
     /// call are told apart only while it is recorded, and so are other
@@ -5340,8 +5371,9 @@ public final class AppState {
         }
         guard importer != nil, !recording.isMeeting,
               recording.isImported || !isVoiceLockActive,
-              transcribingRecordingID != recording.id,
-              RecordingsPlaceholder.importing(recording.id, activity: importActivity) == nil
+              !areWordsComing(for: recording.id),
+              // Its voices are being told apart, and that ends in the words too.
+              diarizingRecordingID != recording.id
         else { return false }
         return meetingStore?.rawAudioURL(for: recording.id) != nil
     }
@@ -5634,6 +5666,15 @@ public final class AppState {
         }
     }
 
+    /// Something found in Spotlight was deleted here. It leaves the index too:
+    /// earlier versions left things there.
+    func sayGoneFromSpotlight(_ id: UUID) {
+        SpotlightIndexer.remove(identifiers: [
+            SpotlightIndexer.dictationIdentifier(for: id), SpotlightIndexer.recordingIdentifier(for: id),
+        ])
+        notify(DictationNotice(kind: .info, message: L10n.mac("It is no longer in Ramble.")))
+    }
+
     public func takePendingSpotlightItemID() -> UUID? {
         defer { pendingSpotlightItemID = nil }
         return pendingSpotlightItemID
@@ -5642,6 +5683,18 @@ public final class AppState {
     func indexDictationInSpotlight(_ entry: HistoryEntry) {
         guard spotlightIndexingEnabled else { return }
         SpotlightIndexer.indexDictation(id: entry.id, text: entry.text, date: entry.date)
+    }
+
+    /// What leaves History leaves Spotlight, however it went: deleted, grown
+    /// too old, or over the limit. The two lists are compared beside the main
+    /// thread, because nearly every change only adds a take to a long one.
+    private func takeOutOfSpotlight(whatLeft before: [HistoryEntry]) {
+        guard spotlightIndexingEnabled, !before.isEmpty else { return }
+        let now = history
+        Task.detached(priority: .utility) {
+            let gone = DictationHistoryStore.gone(from: before, to: now)
+            SpotlightIndexer.remove(identifiers: gone.map { SpotlightIndexer.dictationIdentifier(for: $0) })
+        }
     }
 
     func indexRecordingInSpotlight(_ id: UUID) {
@@ -7112,7 +7165,7 @@ public final class AppState {
     /// Runs on-device CoreML speaker diarization on a finished recording and
     /// matches discovered speakers against local Voiceprints.
     public func diarizeRecording(_ id: UUID) {
-        guard diarizingRecordingID == nil else { return }
+        guard diarizingRecordingID == nil, !areWordsComing(for: id) else { return }
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
@@ -7122,14 +7175,12 @@ public final class AppState {
         }
         guard let store = meetingStore,
               let metadata = store.metadata(for: id),
-              var transcript = store.transcript(for: id),
-              !transcript.utterances.isEmpty,
+              store.transcript(for: id)?.utterances.isEmpty == false,
               let audioURL = store.audioURL(for: id) else { return }
 
         let isDualChannelMeeting = metadata.isMeeting && !metadata.isImported && store.rawAudioURL(for: id) != nil
         let rawWAV = store.rawAudioURL(for: id)
         let channelLayout = metadata.channelLayout
-        let knownVoiceprints = voiceprints
         let diarizer = speakerDiarizer
 
         diarizingRecordingID = id
@@ -7158,28 +7209,7 @@ public final class AppState {
                 }
 
                 let result = try await diarizer.diarize(samples: samples, modelDirectory: modelDir)
-                guard let self, let store = self.meetingStore, var latestMeta = store.metadata(for: id) else { return }
-                let updatedUtterances = SpeakerClustering.assignSpeakers(
-                    to: transcript.utterances,
-                    segments: result.segments,
-                    channelsToDiarize: channelsToDiarize
-                )
-                transcript.utterances = updatedUtterances
-                try store.write(transcript, for: id)
-
-                let matched = SpeakerClustering.matchVoiceprints(
-                    centroids: result.centroids,
-                    voiceprints: knownVoiceprints
-                )
-                for (speakerID, name) in matched where latestMeta.speakerNames[speakerID] == nil {
-                    latestMeta.speakerNames[speakerID] = name
-                }
-                latestMeta.speakerEmbeddings = result.centroids
-                try store.write(latestMeta)
-
-                self.recordings = store.list()
-                self.loadedTranscripts[id] = updatedUtterances
-                self.indexRecordingInSpotlight(id)
+                try self?.keepVoices(result, of: id, in: channelsToDiarize)
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
@@ -7187,6 +7217,31 @@ public final class AppState {
                 ))
             }
         }
+    }
+
+    /// Writes into a recording who said what.
+    ///
+    /// Telling the voices apart takes a while. A word may have been put right
+    /// meanwhile, so the transcript is read here, and its words stay as they
+    /// are now: each gets the voice that was heard at its time.
+    func keepVoices(_ result: DiarizationResult, of id: UUID, in channels: Set<MeetingChannel>) throws {
+        guard let store = meetingStore, var metadata = store.metadata(for: id),
+              var transcript = store.transcript(for: id) else { return }
+        transcript.utterances = SpeakerClustering.assignSpeakers(
+            to: transcript.utterances, segments: result.segments, channelsToDiarize: channels
+        )
+        try store.write(transcript, for: id)
+
+        let matched = SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: voiceprints)
+        for (speakerID, name) in matched where metadata.speakerNames[speakerID] == nil {
+            metadata.speakerNames[speakerID] = name
+        }
+        metadata.speakerEmbeddings = result.centroids
+        try store.write(metadata)
+
+        recordings = store.list()
+        loadedTranscripts[id] = transcript.utterances
+        indexRecordingInSpotlight(id)
     }
 
     /// Renames a diarized speaker across a recording and optionally enrolls
@@ -8265,7 +8320,7 @@ public final class AppState {
         updateSnippets(updated)
     }
 
-    private func updateSnippets(_ updated: [VoiceSnippet]) {
+    func updateSnippets(_ updated: [VoiceSnippet]) {
         guard let problem = snippetsProblem else {
             do {
                 try snippetsStore.save(updated)
@@ -8397,7 +8452,7 @@ public final class AppState {
         snippets = shared
     }
 
-    private func updateReplacements(_ updated: [DictionaryReplacement]) {
+    func updateReplacements(_ updated: [DictionaryReplacement]) {
         guard let problem = dictionaryProblem else {
             do {
                 try replacementsStore.save(updated)

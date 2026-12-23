@@ -52,7 +52,8 @@ struct HearsRow: View {
 
     var body: some View {
         SettingRow(title: Setting.whoIsHeard.title) {
-            ChangeWord(value: word(onlyMe: state.voiceLockEnabled), name: Setting.whoIsHeard.title) {
+            // What is true now: on without a voice, the lock leaves nobody out.
+            ChangeWord(value: word(onlyMe: state.isVoiceLockActive), name: Setting.whoIsHeard.title) {
                 choice(onlyMe: true)
                 choice(onlyMe: false)
                 Divider()
@@ -74,7 +75,7 @@ struct HearsRow: View {
 
     private func choice(onlyMe: Bool) -> some View {
         Toggle(word(onlyMe: onlyMe), isOn: Binding(
-            get: { state.voiceLockEnabled == onlyMe },
+            get: { state.isVoiceLockActive == onlyMe },
             // A voice that nobody has taught yet is taught first.
             set: { _ in if state.writeOnlyMe(onlyMe) { window.go(to: .teachVoice) } }
         ))
@@ -151,15 +152,13 @@ struct VoiceRow: View {
 
     private var isKnownWord: Bool { state.isDiarizationModelAvailable && model == nil && knowledge == .all }
 
-    /// The small model that tells voices apart, while it is missing and
-    /// somebody waits for it. Before that, teaching brings it.
+    /// The small model that tells voices apart, while it is missing.
     private var model: ModelStatus.Supplement? {
-        guard state.isDiarizationModelAvailable else { return nil }
-        let isOnItsWay = switch state.diarizationModelState {
-        case .downloading, .verifying: true
-        case .notInstalled, .ready, .repairRequired, .failed, .deleting: false
-        }
-        guard state.voiceLockEnabled || hasVoice || isOnItsWay else { return nil }
+        guard state.isDiarizationModelAvailable, VoiceModelPlan.isShown(
+            state.diarizationModelState,
+            hasSpeechModel: state.modelState.isReady,
+            isWaitedFor: state.voiceLockEnabled || hasVoice
+        ) else { return nil }
         return ModelStatus.speakerSupplement(
             for: state.diarizationModelState, megabytes: max(1, state.diarizationModelMegabytes)
         )

@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Je stem was niet te horen. De opname wordt alleen bewaard tot je Ramble afsluit.";
 "This dictation couldn’t be saved." = "Kan dit dictaat niet bewaren.";
 "Saved in Ramble." = "Bewaard in Ramble.";
+"It is no longer in Ramble." = "Dit staat niet meer in Ramble.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble heeft eerst zijn spraakmodel nodig. Je vindt het in Instellingen.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "De woorden kennen";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Druk op %@ als je klaar bent. Met Escape gooi je het weg.";
-"Let go when you are done. Escape throws it away." = "Laat los als je klaar bent. Met Escape gooi je het weg.";
+"Press %@ when you are done. Escape cancels it." = "Druk op %@ als je klaar bent. Escape annuleert het dictaat.";
+"Let go when you are done. Escape cancels it." = "Laat los als je klaar bent. Escape annuleert het dictaat.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Je woorden komen bij de cursor, in elke app. Druk tweemaal om handsfree te praten.";
 
 /* WindowSidebar */

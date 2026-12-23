@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "A hangja nem hallatszott. A felvétel csak addig marad meg, amíg ki nem lép a Ramble-ből.";
 "This dictation couldn’t be saved." = "Nem sikerült menteni ezt a diktálást.";
 "Saved in Ramble." = "Mentve a Ramble-ben.";
+"It is no longer in Ramble." = "Ez már nincs meg a Ramble-ben.";
 "Ramble needs its speech model first. It is in Settings." = "A Ramble-nek előbb szüksége van a beszédmodellre. A Beállításokban találja.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Hogy értse a szavakat";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Ha végzett, nyomja meg ezt: %@. Az Escape elveti a diktálást.";
-"Let go when you are done. Escape throws it away." = "Ha végzett, engedje el a billentyűt. Az Escape elveti a diktálást.";
+"Press %@ when you are done. Escape cancels it." = "Ha végzett, nyomja meg ezt: %@. Az Escape megszakítja a diktálást.";
+"Let go when you are done. Escape cancels it." = "Ha végzett, engedje el a billentyűt. Az Escape megszakítja a diktálást.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "A szavai a kurzorhoz kerülnek, bármelyik alkalmazásban. A szabadkezes módhoz nyomja meg kétszer.";
 
 /* WindowSidebar */

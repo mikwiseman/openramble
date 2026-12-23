@@ -45,6 +45,9 @@ struct RambleWindow: View {
             .environment(\.windowShape, shape)
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
             .onChange(of: shape.isNarrow) { window.isListHidden = nil }
+            .onExitCommand {
+                if shape.showsList, shape.isNarrow { window.putListAway() } else { window.leave() }
+            }
         }
         .background(Bauspiel.Palette.ground)
         .ignoresSafeArea()
@@ -56,8 +59,19 @@ struct RambleWindow: View {
             state: state, window: window, awaitingLanguage: $filesAwaitingLanguage, isDropTargeted: $isDropTargeted
         ))
         .modifier(FollowsTheApp(state: state, window: window, player: player))
-        .onExitCommand { window.leave() }
+        // Wherever the keys go: in the list, and on the page when the list is
+        // folded away.
+        .onCommand(#selector(NSText.copy(_:)), perform: copying)
         .followingInterfaceLanguage()
+    }
+
+    /// Without an action, Copy is grey in the menu.
+    private var copying: (() -> Void)? {
+        guard !state.coverHistoryText, !window.page.chosen.isEmpty else { return nil }
+        return {
+            guard state.copyItems(window.page.chosen) else { return }
+            AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
+        }
     }
 
     private func sheet(_ shape: WindowShape) -> some View {
@@ -81,7 +95,7 @@ struct RambleWindow: View {
     private var page: some View {
         switch window.page {
         case .home: HomePage(state: state, window: window)
-        case .dictionary: DictionaryPage(state: state)
+        case .dictionary: DictionaryPage(state: state, window: window)
         case .settings: SettingsPage(state: state, window: window)
         case .recordScreen: ScreenPage(state: state, window: window)
         case .teachVoice: VoicePage(state: state, window: window)
@@ -226,12 +240,13 @@ private struct TakesFiles: ViewModifier {
 
     private func receive(_ files: [URL]) {
         guard !files.isEmpty else { return }
-        if state.importAsksForLanguage { awaitingLanguage = files } else { state.importFiles(files) }
+        // More may come while the question stands.
+        if state.importAsksForLanguage { awaitingLanguage += files } else { state.importFiles(files) }
     }
 }
 
 /// What happens in the app and concerns the page: a recording that starts is
-/// shown, one that ends opens, and what is deleted leaves the sheet.
+/// shown, and one that ends opens.
 private struct FollowsTheApp: ViewModifier {
     var state: AppState
     let window: WindowModel
@@ -242,7 +257,8 @@ private struct FollowsTheApp: ViewModifier {
             .onAppear {
                 state.reloadRecordings()
                 window.search.find = { [state] in await state.searchHistory($0) }
-                if let live = state.liveRecording { window.open(live.id) }
+                // Another page was asked for, or nothing was.
+                if window.page == .home, let live = state.liveRecording { window.open(live.id) }
                 carryOut()
                 showFound()
             }
@@ -255,8 +271,12 @@ private struct FollowsTheApp: ViewModifier {
             }
             .onChange(of: state.historyRequest) { carryOut() }
             .onChange(of: state.pendingSpotlightItemID) { showFound() }
-            .onChange(of: state.liveRecording?.id) { _, id in if let id { window.open(id) } }
-            .onChange(of: state.lastFinishedRecordingID) { _, id in if let id { window.open(id) } }
+            .onChange(of: state.liveRecording?.id) { _, id in
+                if let id, window.page.yieldsToAStart { window.open(id) }
+            }
+            .onChange(of: state.lastFinishedRecordingID) { _, id in
+                if let id, window.page.yieldsToAnEnd { window.open(id) }
+            }
             .onChange(of: window.page.open) { _, id in if id != player.loadedID { player.pause() } }
             .onChange(of: state.coverHistoryText) { _, isCovered in
                 guard isCovered else { return }
@@ -283,6 +303,9 @@ private struct FollowsTheApp: ViewModifier {
         guard let id = state.takePendingSpotlightItemID() else { return }
         window.scope = .all
         window.search.query = ""
-        window.open(id)
+        let gone = ListIndex.gone(
+            [id], dictations: state.history, recordings: state.recordings, live: state.liveRecording?.id
+        )
+        if gone.isEmpty { window.open(id) } else { state.sayGoneFromSpotlight(id) }
     }
 }

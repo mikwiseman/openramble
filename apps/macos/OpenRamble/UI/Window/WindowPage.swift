@@ -86,6 +86,19 @@ extension WindowPage {
     /// The page asks for all of the window: no list and no Record button.
     var isAlone: Bool { self == .welcome }
 
+    /// A recording that starts is shown at once, except over a page that has
+    /// the microphone or sets Ramble up.
+    var yieldsToAStart: Bool { self != .teachVoice && self != .welcome }
+
+    /// One that ends, or a file that was brought in, opens by itself only where
+    /// what was said is looked at. Whoever went on to Settings stays there.
+    var yieldsToAnEnd: Bool {
+        switch self {
+        case .home, .said, .year: true
+        case .dictionary, .settings, .recordScreen, .teachVoice, .welcome: false
+        }
+    }
+
     /// The Record button is there, except where the microphone has another job.
     var hasRecordButton: Bool { self != .welcome && self != .teachVoice }
 }

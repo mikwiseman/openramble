@@ -322,6 +322,7 @@ extension MenuSections {
             isDictationReady: state.isDictationReady,
             wordsAreWaiting: state.waitingWords != nil,
             recoveryStorageFaulted: state.recordingRecoveryStorageFaulted,
+            recoveredRecordings: state.recoveredRecordingCount,
             takes: state.menuTakes.count,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,

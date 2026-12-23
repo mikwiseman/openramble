@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Váš hlas nebolo počuť. Nahrávka zmizne, keď Ramble ukončíte.";
 "This dictation couldn’t be saved." = "Tento diktát sa nepodarilo uložiť.";
 "Saved in Ramble." = "Uložené v Ramble.";
+"It is no longer in Ramble." = "Toto už v Ramble nie je.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble najprv potrebuje rečový model. Nájdete ho v Nastaveniach.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Aby poznal slová";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Keď skončíte, stlačte %@. Escape všetko zahodí.";
-"Let go when you are done. Escape throws it away." = "Keď skončíte, pustite kláves. Escape všetko zahodí.";
+"Press %@ when you are done. Escape cancels it." = "Keď skončíte, stlačte %@. Escape diktovanie zruší.";
+"Let go when you are done. Escape cancels it." = "Keď skončíte, pustite kláves. Escape diktovanie zruší.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Slová sa objavia pri kurzore, v každej aplikácii. Po dvojitom stlačení môžete hovoriť bez držania.";
 
 /* WindowSidebar */

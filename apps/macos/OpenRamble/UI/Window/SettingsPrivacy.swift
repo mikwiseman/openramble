@@ -52,15 +52,17 @@ struct KeepRow: View {
 
     private func choose(_ choice: HistoryRetention) {
         let dictations = state.history.map { (agesFrom: $0.agesFrom, isKept: $0.isKept) }
-        let drafts = state.pendingRecoveryDrafts.map(\.lastCheckpointAt)
-        // Words can also wait in a copy of a list that was damaged. "Never"
-        // takes those too.
-        let isMoreThere = choice == .never && state.canClearHistory
-        if isMoreThere || KeepRule.deletes(choice, dictations: dictations, drafts: drafts) {
-            asked = choice
-        } else {
-            keep(choice)
-        }
+        let asks = KeepRule.asks(
+            choice,
+            insteadOf: state.historyRetention,
+            // Words can also wait in a copy of a list that was damaged.
+            isMoreThere: state.canClearHistory,
+            dictations: dictations,
+            drafts: state.pendingRecoveryDrafts.map(\.lastCheckpointAt)
+        )
+        // The same time again changes nothing, only a number of an earlier
+        // version goes.
+        if asks { asked = choice } else { keep(choice) }
     }
 
     private func keep(_ choice: HistoryRetention) {

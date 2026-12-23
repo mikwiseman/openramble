@@ -68,6 +68,7 @@ final class AppStateImportTests: XCTestCase {
         XCTAssertEqual(state.importActivity.transcribing, recording.id)
         XCTAssertEqual(state.transcript(for: recording.id), [])
         XCTAssertNotNil(state.recordingAudioURL(recording.id), "and it plays")
+        XCTAssertTrue(state.areWordsComing(for: recording.id))
 
         await harness.importEngine.releaseDecode()
         try await wait("the transcript") {
@@ -75,6 +76,7 @@ final class AppStateImportTests: XCTestCase {
         }
 
         XCTAssertEqual(state.transcript(for: recording.id).map(\.text), ["Piece 1."])
+        XCTAssertFalse(state.areWordsComing(for: recording.id))
         let prepared = await harness.importEngine.prepared
         XCTAssertEqual(prepared, [try mainEngineDirectory()])
         // Whoever speaks in a file, it is not "You": the text leaves the app
@@ -116,6 +118,39 @@ final class AppStateImportTests: XCTestCase {
             state.importActivity.isIdle && state.recordings.first?.transcriptionState == .complete
         }
         XCTAssertEqual(state.transcript(for: recording.id).map(\.text), ["Piece 1."])
+    }
+
+    /// The transcription writes all its words again when it ends. A word put
+    /// right before that was gone, so it is not taken, and the person is told.
+    func testAWordIsNotPutRightWhileItsRecordingIsTranscribed() async throws {
+        try harness.installModelMarker()
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        var partial = try await RecordingImporter.store(file: try speech("Lecture.wav"), language: .automatic, in: store, now: Date())
+        partial.transcriptionState = .partial
+        try store.write(partial)
+        let old = MeetingUtterance(channel: .microphone, start: 0, end: 2, text: "Use rambel here.")
+        try store.write(MeetingTranscript(utterances: [old]), for: partial.id)
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.loadTranscript(partial.id)
+        await harness.importEngine.holdNextDecode()
+        state.transcribeAgain(partial.id)
+        try await wait("the decode") { await self.harness.importEngine.isDecodeWaiting }
+        XCTAssertEqual(state.transcript(for: partial.id), [old], "the old words stay until the new ones are there")
+
+        let correction = WordCorrection(wordIndex: 1, spoken: "rambel", written: "Ramble", replaceAll: false, always: true)
+        state.fixWordInRecording(recordingID: partial.id, utteranceID: old.id, correction)
+        XCTAssertEqual(state.transcript(for: partial.id), [old])
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(state.lastNotice?.message, L10n.tr("Couldn’t save the change."))
+
+        await harness.importEngine.releaseDecode()
+        try await wait("the transcript") { state.importActivity.isIdle }
+        let new = try XCTUnwrap(state.transcript(for: partial.id).first)
+        state.fixWordInRecording(recordingID: partial.id, utteranceID: new.id, WordCorrection(
+            wordIndex: 0, spoken: "Piece", written: "Part", replaceAll: false, always: false
+        ))
+        XCTAssertEqual(state.transcript(for: partial.id).map(\.text), ["Part 1."])
     }
 
     /// Of several files, the window shows the first: its words are the

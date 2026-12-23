@@ -250,9 +250,22 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertNil(HomeNeed.first(facts))
     }
 
-    func testKeptAudioThatWasPutAwayComesBackOnlyWithMore() {
-        XCTAssertNil(HomeNeed.first(.init(keptAudio: 2, keptAudioPutAway: 2)))
-        XCTAssertEqual(HomeNeed.first(.init(keptAudio: 3, keptAudioPutAway: 2)), .keptAudio(3))
+    /// "Not now" is about the dictations that were there, not about how many.
+    func testKeptAudioThatWasPutAwayComesBackOnlyWithANewerOne() {
+        let then = Date(timeIntervalSince1970: 1_000_000_000)
+        let later = then.addingTimeInterval(1)
+        XCTAssertEqual(HomeNeed.first(.init(keptAudio: 2, keptAudioNewest: then)), .keptAudio(2))
+        XCTAssertNil(HomeNeed.first(.init(keptAudio: 2, keptAudioNewest: then, keptAudioPutAway: then)))
+        XCTAssertNil(
+            HomeNeed.first(.init(keptAudio: 1, keptAudioNewest: then, keptAudioPutAway: later)),
+            "the newest of them was deleted, and nothing came"
+        )
+        XCTAssertEqual(
+            HomeNeed.first(.init(keptAudio: 1, keptAudioNewest: later, keptAudioPutAway: then)), .keptAudio(1),
+            "fewer than before, and still news"
+        )
+        XCTAssertNil(HomeNeed.first(.init(keptAudio: 0, keptAudioPutAway: then)))
+        XCTAssertNil(HomeNeed.first(.init(keptAudio: 1, keptAudioPutAway: then)), "without a date it is not known to be newer")
     }
 
     func testABetterModelIsOfferedAndThenOnlyFollowed() {

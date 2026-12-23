@@ -2008,6 +2008,12 @@ final class AppStateTests: XCTestCase {
             "a fresh leftover stays within the retention window"
         )
         XCTAssertEqual(state.recoveredRecordingCount, 1)
+        XCTAssertEqual(
+            state.newestRecoveredRecording,
+            try URL(fileURLWithPath: leftover.path)
+                .resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+            "Home asks whether one is newer than those put away"
+        )
         let notices = await overlay.notices
         XCTAssertTrue(
             notices.isEmpty,

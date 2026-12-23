@@ -560,12 +560,32 @@ public struct DictationHistoryStore: Sendable {
 
     @discardableResult
     public func delete(_ entry: HistoryEntry) throws -> [HistoryEntry] {
-        let remaining = try loadToChange().filter { $0.id != entry.id }
+        try delete([entry])
+    }
+
+    /// Deletes several at once. The list is written once, however many go.
+    @discardableResult
+    public func delete(_ gone: [HistoryEntry]) throws -> [HistoryEntry] {
+        let ids = Set(gone.map(\.id))
+        let remaining = try loadToChange().filter { !ids.contains($0.id) }
         // The list first: a take that could not be deleted keeps its sound.
         try write(remaining)
-        removeAudio(of: entry)
-        ListSetAside.forget(id: entry.id, audio: entry.audioFileName, in: directory, prefix: Self.asidePrefix)
+        // A damaged list set aside is rare, and the look for one reads the
+        // whole folder, so it is not repeated for every take.
+        let hasOneAside = ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? [])
+            .contains { $0.hasPrefix(Self.asidePrefix) }
+        for entry in gone {
+            removeAudio(of: entry)
+            guard hasOneAside else { continue }
+            ListSetAside.forget(id: entry.id, audio: entry.audioFileName, in: directory, prefix: Self.asidePrefix)
+        }
         return remaining
+    }
+
+    /// The takes that were in the list before and are not in it now.
+    static func gone(from before: [HistoryEntry], to now: [HistoryEntry]) -> [HistoryEntry.ID] {
+        let here = Set(now.map(\.id))
+        return before.lazy.map(\.id).filter { !here.contains($0) }
     }
 
     /// Whether something of the person's is here besides the list: a damaged

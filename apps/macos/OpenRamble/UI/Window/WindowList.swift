@@ -36,7 +36,10 @@ final class ListModel {
         finds = ListFind.matching(window.search.query, words: state.replacements, snippets: state.snippets)
     }
 
-    func beginNaming(_ recording: MeetingRecordingMetadata) {
+    func beginNaming(_ recording: MeetingRecordingMetadata, in state: AppState) {
+        guard naming != recording.id else { return }
+        // The name that is being written elsewhere is kept, as after a click.
+        if let naming { finishNaming(naming, in: state) }
         name = recording.title ?? ""
         naming = recording.id
     }
@@ -49,6 +52,55 @@ final class ListModel {
     }
 
     func cancelNaming() { naming = nil }
+
+    /// Return in the search field opens the first thing that was found, as a
+    /// click on it does. Pressed before the answer is here, it waits for it.
+    func openFirst(
+        _ state: AppState, _ window: WindowModel, _ player: RecordingPlayer, then: @escaping @MainActor () -> Void
+    ) {
+        window.search.whenAnswered { [weak self] in
+            guard let self else { return }
+            lookBesideTheList(state, window)
+            if let find = finds.first {
+                window.open(find)
+            } else {
+                sort(state, window)
+                guard let id = contents.parts.first?.items.first?.id else { return }
+                window.open(id)
+                openWhereItWasSaid(state, window, player)
+                then()
+            }
+            window.putListAway()
+        }
+    }
+
+    /// A recording that was found by its words opens at them, ready to play.
+    func openWhereItWasSaid(_ state: AppState, _ window: WindowModel, _ player: RecordingPlayer) {
+        guard !state.coverHistoryText, let id = window.page.open, let start = passages[id]?.startSeconds,
+              state.recordings.contains(where: { $0.id == id }), player.load(id, from: state)
+        else { return }
+        player.seek(to: start)
+    }
+}
+
+extension RecordingPlayer {
+    /// Loads the sound of what was said, unless it is loaded. False when there
+    /// is nothing to play.
+    func load(_ id: UUID, from state: AppState) -> Bool {
+        guard id != state.liveRecording?.id else { return false }
+        if let recording = state.recordings.first(where: { $0.id == id }) {
+            load(
+                id: id,
+                url: state.recordingAudioURL(id),
+                videoURL: recording.captureKind == .screen ? state.recordingVideoURL(id) : nil
+            )
+        } else if let entry = state.history.first(where: { $0.id == id }), let url = state.historyAudioURL(for: entry) {
+            load(id: id, url: url)
+        } else {
+            return false
+        }
+        return duration > 0
+    }
 }
 
 extension WindowModel {
@@ -68,7 +120,7 @@ extension WindowModel {
     /// recording that runs.
     func delete(_ ids: Set<UUID>, in state: AppState, player: RecordingPlayer) {
         let order = listContents(of: state.history, state.recordings).order
-        for entry in state.history where ids.contains(entry.id) { state.deleteHistoryEntry(entry) }
+        state.deleteHistoryEntries(ids)
         let recordings = state.recordings.map(\.id).filter { ids.contains($0) && $0 != state.liveRecording?.id }
         if !recordings.isEmpty { state.trashRecordings(Set(recordings)) }
 
@@ -104,7 +156,6 @@ struct WindowList: View {
     @Environment(\.windowShape) private var shape
 
     var body: some View {
-        let copying: (() -> Void)? = state.coverHistoryText || window.page.chosen.isEmpty ? nil : { copy() }
         ScrollViewReader { reader in
             List(selection: Binding(get: { window.page.chosen }, set: { choose($0) })) {
                 ListRows(state: state, window: window, player: player, list: list)
@@ -124,17 +175,8 @@ struct WindowList: View {
                 guard list.naming == nil else { return .ignored }
                 return press.phase == .repeat || play() ? .handled : .ignored
             }
-            .onKeyPress(.return) { list.naming == nil && nameWhatIsOpen() ? .handled : .ignored }
-            .onDeleteCommand {
-                if list.naming == nil, !window.page.chosen.isEmpty {
-                    window.delete(window.page.chosen, in: state, player: player)
-                }
-            }
-            // Without an action, Copy is grey in the menu.
-            .onCommand(#selector(NSText.copy(_:)), perform: copying)
-            .onExitCommand {
-                if shape.isNarrow { window.isListHidden = nil } else { window.leave() }
-            }
+            .onKeyPress(.return) { list.naming == nil && nameWhatIsOpen(reader) ? .handled : .ignored }
+            .onDeleteCommand(perform: deleteWhatIsChosen)
             .onAppear { show(window.page.open, reader) }
             .onChange(of: window.page.open) { _, id in
                 if id != list.openedHere { show(id, reader) }
@@ -148,7 +190,7 @@ struct WindowList: View {
         guard let page = ListIndex.page(choosing: ids, from: window.page) else { return }
         window.go(to: page)
         list.openedHere = window.page.open
-        openWhereItWasSaid()
+        list.openWhereItWasSaid(state, window, player)
         makeRoom()
     }
 
@@ -158,51 +200,31 @@ struct WindowList: View {
         guard shape.isNarrow else { return }
         let event = NSApp.currentEvent
         let isAddingToTheChoice = event.map { !$0.modifierFlags.intersection([.shift, .command]).isEmpty } ?? false
-        if event?.type != .keyDown, !isAddingToTheChoice { window.isListHidden = nil }
-    }
-
-    /// A recording that was found by its words opens at them, ready to play.
-    private func openWhereItWasSaid() {
-        guard !state.coverHistoryText, let id = window.page.open, let start = list.passages[id]?.startSeconds,
-              state.recordings.contains(where: { $0.id == id }), load(id)
-        else { return }
-        player.seek(to: start)
+        if event?.type != .keyDown, !isAddingToTheChoice { window.putListAway() }
     }
 
     /// Plays what is open, and pauses it. False when it has no sound.
     private func play() -> Bool {
-        guard !state.coverHistoryText, let id = window.page.open, load(id) else { return false }
+        guard !state.coverHistoryText, let id = window.page.open, player.load(id, from: state) else { return false }
         player.toggle()
         return true
     }
 
-    private func load(_ id: UUID) -> Bool {
-        guard id != state.liveRecording?.id else { return false }
-        if player.loadedID != id {
-            if let recording = state.recordings.first(where: { $0.id == id }) {
-                player.load(
-                    id: id,
-                    url: state.recordingAudioURL(id),
-                    videoURL: recording.captureKind == .screen ? state.recordingVideoURL(id) : nil
-                )
-            } else if let entry = state.history.first(where: { $0.id == id }), let url = state.historyAudioURL(for: entry) {
-                player.load(id: id, url: url)
-            } else {
-                return false
-            }
-        }
-        return player.duration > 0
-    }
-
-    private func nameWhatIsOpen() -> Bool {
-        guard let id = window.page.open, let recording = state.recordings.first(where: { $0.id == id }) else { return false }
-        list.beginNaming(recording)
+    /// The name is written in the row, so there has to be one.
+    private func nameWhatIsOpen(_ reader: ScrollViewProxy) -> Bool {
+        guard let id = window.page.open, let recording = state.recordings.first(where: { $0.id == id }),
+              list.contents.order.contains(id)
+        else { return false }
+        reader.scrollTo(id)
+        list.beginNaming(recording, in: state)
         return true
     }
 
-    private func copy() {
-        guard state.copyItems(window.page.chosen) else { return }
-        AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
+    /// What a tab or a search leaves out of the list is not deleted from it.
+    private func deleteWhatIsChosen() {
+        guard list.naming == nil else { return }
+        let ids = window.page.chosen.intersection(list.contents.order)
+        if !ids.isEmpty { window.delete(ids, in: state, player: player) }
     }
 
     /// What was opened from elsewhere, such as a day on Home, may stand far

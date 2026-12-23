@@ -37,6 +37,25 @@ final class WindowRequestsTests: XCTestCase {
         XCTAssertEqual(window.page, page)
     }
 
+    /// Keys pressed in another app open the window only to ask what to record.
+    /// Then it goes back to how it was, unless the person went on in it.
+    func testTheWindowRemembersThatItCameOnlyToAsk() {
+        let window = WindowModel()
+        let visit = WindowVisit(wasClosed: true, from: nil)
+        window.carryOut(.page(.recordScreen), from: visit)
+        window.carryOut(.page(.recordScreen), from: nil)
+        XCTAssertEqual(window.visit, visit, "the second press does not make it stay")
+
+        window.go(to: .dictionary)
+        XCTAssertNil(window.visit)
+        window.carryOut(.page(.home), from: visit)
+        XCTAssertNil(window.visit, "a page that was asked for stays open")
+
+        window.carryOut(.page(.recordScreen), from: visit)
+        window.leave()
+        XCTAssertNil(window.visit)
+    }
+
     /// The question stands beside the Record button. Welcome and the page that
     /// learns the voice have none, so the window leaves them.
     func testTheQuestionIsAskedWhereTheRecordButtonIs() {

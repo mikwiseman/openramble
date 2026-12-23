@@ -207,6 +207,44 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: storedURL.path))
     }
 
+    func testDeletingSeveralTakesTheirSoundAndTheirWords() throws {
+        let words = [WordTimestamp(text: "take", start: 0, end: 0.3)]
+        for index in 0..<4 {
+            _ = try store.record(text: "take \(index)", audio: try makeAudio("\(index).wav"), limit: 0, words: words)
+        }
+        let all = store.load()
+        let gone = all.filter { ["take 0", "take 2"].contains($0.text) }
+        let sounds = gone.compactMap { store.audioURL(for: $0) }
+        XCTAssertEqual(sounds.count, 2)
+
+        let left = try store.delete(gone)
+
+        XCTAssertEqual(left.map(\.text), ["take 3", "take 1"])
+        XCTAssertEqual(DictationHistoryStore(directory: directory).load(), left, "and so it is on the disk")
+        XCTAssertFalse(sounds.contains { FileManager.default.fileExists(atPath: $0.path) })
+        XCTAssertTrue(gone.allSatisfy { store.words(for: $0) == nil })
+        XCTAssertEqual(left.compactMap { store.audioURL(for: $0) }.count, 2, "the others keep their sound")
+        XCTAssertEqual(wordFiles.count, 2)
+    }
+
+    /// Whichever way a take left, by a delete, its age or the limit, it is the
+    /// lists that say so.
+    func testWhatIsGoneIsWhatTheListNoLongerHolds() throws {
+        for index in 0..<4 { _ = try store.record(text: "take \(index)", audio: nil, limit: 0) }
+        let before = store.load()
+        XCTAssertEqual(DictationHistoryStore.gone(from: before, to: before), [])
+        XCTAssertEqual(DictationHistoryStore.gone(from: [], to: before), [])
+        XCTAssertEqual(DictationHistoryStore.gone(from: before, to: []), before.map(\.id))
+
+        // Another text is still the same take.
+        let reworded = try store.replaceText("reworded", for: before[1])
+        XCTAssertEqual(DictationHistoryStore.gone(from: before, to: reworded), [])
+
+        // A new take over the limit pushes the oldest out.
+        let next = try store.record(text: "take 4", audio: nil, limit: 3)
+        XCTAssertEqual(DictationHistoryStore.gone(from: reworded, to: next), [before[2].id, before[3].id])
+    }
+
     func testDeletingEverythingLeavesNothingBehind() throws {
         let audio = try makeAudio("source.wav")
         _ = try store.record(text: "one", audio: audio, limit: 5)
@@ -287,6 +325,7 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.applyLimit(1))
         XCTAssertThrowsError(try store.prune(olderThan: 60))
         XCTAssertThrowsError(try store.delete(entry))
+        XCTAssertThrowsError(try store.delete(store.load()))
         XCTAssertEqual(store.load().compactMap { store.audioURL(for: $0) }.count, 3)
     }
 

@@ -95,9 +95,10 @@ struct RecordedPage: View {
             case .making, nil: break
             }
         }
-        .onKeyPress(keys: [.space], phases: .down) { _ in
+        .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
             guard !isRenaming else { return .ignored }
-            player.toggle()
+            // Held down it is still one press.
+            if press.phase == .down { player.toggle() }
             return .handled
         }
     }
@@ -184,7 +185,10 @@ struct RecordedPage: View {
         }
         if state.isDiarizationModelAvailable {
             Button(L10n.mac("Tell the voices apart")) { state.diarizeRecording(recording.id) }
-                .disabled(!hasWords || state.diarizingRecordingID != nil || voice?.sound == nil)
+                .disabled(
+                    !hasWords || voice?.sound == nil
+                        || state.diarizingRecordingID != nil || state.areWordsComing(for: recording.id)
+                )
         }
         if state.isOnDeviceIntelligenceAvailable {
             Button(recording.summary == nil ? L10n.mac("Make a summary") : L10n.tr("Regenerate summary")) {
@@ -258,6 +262,7 @@ struct RecordedPage: View {
                 ))
             },
             languages: { state.dictationLanguages },
+            canFix: { !state.areWordsComing(for: recording.id) },
             fix: { state.fixWordInRecording(recordingID: recording.id, utteranceID: said.id, $0) }
         )
     }

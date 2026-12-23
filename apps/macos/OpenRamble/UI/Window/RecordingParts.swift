@@ -211,7 +211,7 @@ struct RecordingFilm: View {
         let outline = RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
         if let film {
             ZStack {
-                LocalRecordingVideo(player: film)
+                LocalRecordingVideo(player: film) { player.currentTime }
                 if isAtStart { cover }
             }
             .aspectRatio(16 / 9, contentMode: .fit)

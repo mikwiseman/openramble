@@ -11,7 +11,13 @@ import Observation
 public final class RecallSearch {
     public typealias Find = @MainActor (String) async -> RecallResults?
 
-    public var query = "" { didSet { if query != oldValue { look() } } }
+    public var query = "" {
+        didSet {
+            guard query != oldValue else { return }
+            waiting = nil
+            look()
+        }
+    }
     /// `nil` while nothing is searched for, or nothing has come back yet.
     public private(set) var results: RecallResults?
     /// Looks through the library. `nil` means it was stopped.
@@ -19,6 +25,10 @@ public final class RecallSearch {
 
     @ObservationIgnored private let pause: Duration
     @ObservationIgnored private var looking: Task<Void, Never>?
+    /// The words that `results` are about. While somebody types they are a
+    /// letter or two behind.
+    @ObservationIgnored private var answered: String?
+    @ObservationIgnored private var waiting: (@MainActor () -> Void)?
 
     /// `pause` is how long the words must stand still before they are looked
     /// for.
@@ -32,17 +42,29 @@ public final class RecallSearch {
     /// The same words again, in a library that has changed.
     public func lookAgain() { look() }
 
+    /// Does something with the answer to these words: now, or as soon as it
+    /// comes. Other words forget it.
+    public func whenAnswered(_ act: @escaping @MainActor () -> Void) {
+        guard !isBlank else { return }
+        if answered == query { act() } else { waiting = act }
+    }
+
     private func look() {
         looking?.cancel()
         guard !isBlank else {
             looking = nil
             results = nil
+            answered = nil
             return
         }
         looking = Task { [query, pause] in
             if pause > .zero { try? await Task.sleep(for: pause) }
             guard !Task.isCancelled, let found = await find?(query), !Task.isCancelled else { return }
             results = found
+            answered = query
+            let act = waiting
+            waiting = nil
+            act?()
         }
     }
 }

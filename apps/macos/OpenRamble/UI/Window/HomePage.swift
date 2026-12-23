@@ -92,10 +92,12 @@ private struct UnderSentence: View {
         .onChange(of: isTaking) { hasWords = false }
     }
 
+    /// Escape ends it and nothing is written. Words that were there already are
+    /// offered once more, so it does not say that they are gone.
     private var howToEnd: String {
         state.isHandsFreeActive
-            ? L10n.mac("Press %@ when you are done. Escape throws it away.", state.hotkey.titleInSentence)
-            : L10n.mac("Let go when you are done. Escape throws it away.")
+            ? L10n.mac("Press %@ when you are done. Escape cancels it.", state.hotkey.titleInSentence)
+            : L10n.mac("Let go when you are done. Escape cancels it.")
     }
 }
 

@@ -14,8 +14,9 @@ private enum PutAway {
 struct NeedWatch: View {
     var state: AppState
     @Binding var need: HomeNeed?
-    /// So many kept dictations were there at the last "Not now".
-    @AppStorage(PutAway.keptAudio) private var keptAudioPutAway = 0
+    /// The date of the newest kept dictation at the last "Not now", in seconds.
+    /// 0 until then.
+    @AppStorage(PutAway.keptAudio) private var keptAudioPutAway = 0.0
     /// The model whose failed download was put away.
     @AppStorage(PutAway.failedModel) private var failedModel = ""
     @State private var knows = false
@@ -25,10 +26,6 @@ struct NeedWatch: View {
         let next = HomeNeed.first(facts)
         Color.clear
             .onChange(of: isTime(for: next) ? next : nil, initial: true) { _, now in need = now }
-            .onChange(of: state.recoveredRecordingCount) { _, count in
-                // Fewer than before: one that comes now is news again.
-                if count < keptAudioPutAway { keptAudioPutAway = count }
-            }
             .task {
                 try? await Task.sleep(for: .milliseconds(500))
                 knows = true
@@ -62,7 +59,10 @@ struct NeedWatch: View {
         facts.hasWaitingWords = state.waitingWords != nil
         facts.interrupted = state.pendingRecoveryDrafts.first?.id
         facts.keptAudio = state.recoveredRecordingCount
-        facts.keptAudioPutAway = keptAudioPutAway
+        facts.keptAudioNewest = state.newestRecoveredRecording
+        if keptAudioPutAway > 0 {
+            facts.keptAudioPutAway = Date(timeIntervalSinceReferenceDate: keptAudioPutAway)
+        }
         facts.isKeepingOff = state.recordingRecoveryStorageFaulted
         facts.betterModel = HomeNeed.BetterModel(state.upgradeState, isOffered: state.isVoiceUpgradeOfferPresented)
         if facts.betterModel == .failed, failedModel == state.availableUpgradeName { facts.betterModel = nil }
@@ -339,7 +339,7 @@ private struct InterruptedNeed: View {
 
 private struct KeptAudioNeed: View {
     var state: AppState
-    @AppStorage(PutAway.keptAudio) private var putAway = 0
+    @AppStorage(PutAway.keptAudio) private var putAway = 0.0
 
     var body: some View {
         let isOff = state.recordingRecoveryStorageFaulted
@@ -355,7 +355,10 @@ private struct KeptAudioNeed: View {
                 .buttonStyle(.pill(.ink))
                 .accessibilityHint(L10n.tr("Opens the folder holding the kept audio"))
             if !isOff {
-                Button(L10n.tr("Not now")) { putAway = state.recoveredRecordingCount }.buttonStyle(.pill(.quiet))
+                Button(L10n.tr("Not now")) {
+                    putAway = (state.newestRecoveredRecording ?? Date()).timeIntervalSinceReferenceDate
+                }
+                .buttonStyle(.pill(.quiet))
             }
         }
     }

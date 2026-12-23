@@ -77,14 +77,14 @@ struct VoicePage: View {
                 Button(L10n.mac("Read it again"), action: again).buttonStyle(.pill)
                 Button(L10n.tr("Done"), action: finish)
                     .buttonStyle(.pill(.ink))
-                    .keyboardShortcut(.defaultAction)
+                    .keyboardShortcut(window.key(.defaultAction))
             case .stopped(.denied):
                 Button(L10n.tr("Open System Settings")) { state.openMicrophoneSettings() }.buttonStyle(.pill(.ink))
                 notNow
             case .ready, .stopped, .needsModel:
                 Button(L10n.tr("Start"), action: start)
                     .buttonStyle(.pill(.ink))
-                    .keyboardShortcut(.defaultAction)
+                    .keyboardShortcut(window.key(.defaultAction))
                 notNow
                 MicrophoneWord(state: state)
             }
@@ -94,7 +94,7 @@ struct VoicePage: View {
     private var notNow: some View {
         Button(L10n.tr("Not now"), action: window.leave)
             .buttonStyle(.pill(.quiet))
-            .keyboardShortcut(.cancelAction)
+            .keyboardShortcut(window.key(.cancelAction))
     }
 
     // MARK: What happens

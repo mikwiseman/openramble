@@ -21,6 +21,7 @@ final class MenuSectionsTests: XCTestCase {
         ready: Bool = true,
         waiting: Bool = false,
         recoveryFaulted: Bool = false,
+        recovered: Int = 0,
         takes: Int = 0,
         recording: AppState.MeetingState = .idle,
         unfinished: Int = 0
@@ -30,6 +31,7 @@ final class MenuSectionsTests: XCTestCase {
             isDictationReady: ready,
             wordsAreWaiting: waiting,
             recoveryStorageFaulted: recoveryFaulted,
+            recoveredRecordings: recovered,
             // Words that wait are the last take, by definition.
             takes: max(takes, waiting ? 1 : 0),
             recordingState: recording,
@@ -219,25 +221,17 @@ final class MenuSectionsTests: XCTestCase {
         XCTAssertTrue(everything.isSubset(of: allowed))
     }
 
-    /// Retained audio no longer occupies the daily menu: the failure notice
-    /// announces it when it happens and Settings keeps it findable. The one
-    /// state that must stay in the menu is a recovery-storage fault — hiding
-    /// voice data the app can no longer clean up would break the privacy
-    /// promise.
-    func testRecoveredAudioStaysOutOfTheMenuUnlessRecoveryFaulted() {
-        XCTAssertEqual(
-            sections(),
-            [Self.start, Self.heard, Self.places],
-            "ordinary retained recordings are a Settings affair, not menu debris"
-        )
-        XCTAssertEqual(
-            sections(recoveryFaulted: true),
-            [[.revealRecoveredRecordings], Self.start, Self.heard, Self.places]
-        )
-        XCTAssertFalse(
-            sections(state: .listening, recoveryFaulted: true)
-                .flatMap(\.self)
-                .contains(.revealRecoveredRecordings)
-        )
+    /// The notices and the window say that kept audio is in the menu under
+    /// Recovered Recordings, so the row is there while there is any. It stays
+    /// after a recovery-storage fault too: hiding voice data the app can no
+    /// longer clean up would break the privacy promise.
+    func testRecoveredAudioIsInTheMenuWhileThereIsAny() {
+        XCTAssertEqual(sections(), [Self.start, Self.heard, Self.places], "nothing was kept")
+        for menu in [sections(recovered: 1), sections(recoveryFaulted: true), sections(recoveryFaulted: true, recovered: 2)] {
+            XCTAssertEqual(menu, [[.revealRecoveredRecordings], Self.start, Self.heard, Self.places])
+        }
+        for menu in [sections(state: .listening, recovered: 1), sections(state: .listening, recoveryFaulted: true)] {
+            XCTAssertFalse(menu.flatMap(\.self).contains(.revealRecoveredRecordings))
+        }
     }
 }

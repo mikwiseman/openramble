@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Nie było słychać Twojego głosu. Nagranie zniknie, gdy zakończysz Ramble.";
 "This dictation couldn’t be saved." = "Nie udało się zapisać tego dyktowania.";
 "Saved in Ramble." = "Zapisano w Ramble.";
+"It is no longer in Ramble." = "Tego już nie ma w Ramble.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble potrzebuje najpierw modelu mowy. Znajdziesz go w Ustawieniach.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Aby rozumieć słowa";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Naciśnij %@, gdy skończysz. Escape odrzuca dyktowanie.";
-"Let go when you are done. Escape throws it away." = "Puść klawisz, gdy skończysz. Escape odrzuca dyktowanie.";
+"Press %@ when you are done. Escape cancels it." = "Naciśnij %@, gdy skończysz. Escape anuluje dyktowanie.";
+"Let go when you are done. Escape cancels it." = "Puść klawisz, gdy skończysz. Escape anuluje dyktowanie.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Słowa trafiają w miejsce kursora, w każdej aplikacji. Naciśnij dwukrotnie, aby mówić bez przytrzymywania.";
 
 /* WindowSidebar */

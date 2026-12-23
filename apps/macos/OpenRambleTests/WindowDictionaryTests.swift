@@ -164,7 +164,44 @@ final class WindowDictionaryStoreTests: XCTestCase {
         let removal = DictionaryRemoval(words: [before[1].id], of: before)
         XCTAssertTrue(state.removeFromDictionary(removal))
         XCTAssertEqual(state.replacements.map(\.written), ["Aa", "Cc"])
-        state.putBack(removal)
+        XCTAssertTrue(state.putBack(removal))
         XCTAssertEqual(state.replacements, before)
+    }
+
+    /// The page keeps Undo until it has worked, and says why it did not.
+    func testAnUndoThatFailedSaysWhyAndCanBeTriedAgain() throws {
+        let state = harness.makeState()
+        state.addDictionaryWord(written: "Aa", heardAs: "a a")
+        let before = state.replacements
+        let removal = DictionaryRemoval(words: [before[0].id], of: before)
+        XCTAssertTrue(state.removeFromDictionary(removal))
+        let saved = try XCTUnwrap(harness.defaults.data(forKey: "replacements"))
+
+        // Another program left something that cannot be read.
+        harness.defaults.set(Data("junk".utf8), forKey: "replacements")
+        state.reloadDictionaryFromStore()
+        XCTAssertFalse(state.putBack(removal))
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertNotNil(state.dictionaryProblem)
+        XCTAssertEqual(state.lastNotice?.message, state.dictionaryProblem?.message)
+
+        harness.defaults.set(saved, forKey: "replacements")
+        state.reloadDictionaryFromStore()
+        XCTAssertTrue(state.putBack(removal))
+        XCTAssertEqual(state.replacements, before)
+    }
+
+    /// The two stores are apart: words that cannot be read do not hold back a
+    /// text.
+    func testATextComesBackWhileTheWordsAreLocked() {
+        harness.defaults.set(Data("junk".utf8), forKey: "replacements")
+        let state = harness.makeState()
+        state.addSnippet(trigger: "my email", expansion: "anna@example.com")
+        let before = state.snippets
+        let removal = DictionaryRemoval(text: before[0].id, of: before)
+        XCTAssertTrue(state.removeFromDictionary(removal))
+        XCTAssertTrue(state.putBack(removal))
+        XCTAssertEqual(state.snippets, before)
+        XCTAssertNotNil(state.dictionaryProblem, "the words stay as they are")
     }
 }

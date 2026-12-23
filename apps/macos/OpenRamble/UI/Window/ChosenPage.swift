@@ -29,7 +29,7 @@ private extension WindowModel {
     /// than one thing is chosen, so there is no player to stop.
     func delete(_ ids: Set<UUID>, in state: AppState) {
         let order = listContents(of: state.history, state.recordings).order
-        for entry in state.history where ids.contains(entry.id) { state.deleteHistoryEntry(entry) }
+        state.deleteHistoryEntries(ids)
         let recordings = state.recordings.map(\.id).filter { ids.contains($0) && $0 != state.liveRecording?.id }
         if !recordings.isEmpty { state.trashRecordings(Set(recordings)) }
         forgetWhatIsGone(from: state, order: order)

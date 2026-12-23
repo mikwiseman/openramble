@@ -301,6 +301,50 @@ final class WindowDeleteTests: XCTestCase {
         XCTAssertEqual(window.page, .home)
     }
 
+    /// Return came before the answer, so it waits for it and then opens what a
+    /// click on the first row would.
+    func testReturnInTheSearchOpensWhatWasLookedFor() async throws {
+        let state = try library(["the lease ends in May", "the lamp is broken"])
+        let window = WindowModel()
+        window.search.find = { await state.searchHistory($0) }
+        window.isListHidden = false
+        let list = ListModel()
+        list.sort(state, window)
+        var isDone = false
+
+        window.search.query = "lamp"
+        list.openFirst(state, window, RecordingPlayer()) { isDone = true }
+        XCTAssertEqual(window.page, .home)
+        for _ in 0..<400 where !isDone { try await Task.sleep(for: .milliseconds(5)) }
+
+        let lamp = try XCTUnwrap(state.history.first { $0.text.contains("lamp") })
+        XCTAssertEqual(window.page, .said([lamp.id]))
+        XCTAssertNil(window.isListHidden, "it lay over the page")
+    }
+
+    /// Naming another recording kept the first field open and lost its name.
+    func testTheNameBeingWrittenIsKeptWhenAnotherOneBegins() throws {
+        let state = harness.makeState()
+        let store = try XCTUnwrap(state.meetingStore)
+        let recordings = [0.0, 60].map {
+            MeetingRecordingMetadata(
+                startedAt: Date(timeIntervalSince1970: 1_796_000_000 + $0), duration: 60,
+                systemAudio: SystemAudioSummary(wasRequested: false)
+            )
+        }
+        for recording in recordings { try store.write(recording) }
+        state.reloadRecordings()
+        let list = ListModel()
+
+        list.beginNaming(recordings[0], in: state)
+        list.name = "Plans for the shop"
+        list.beginNaming(recordings[1], in: state)
+
+        XCTAssertEqual(list.naming, recordings[1].id)
+        XCTAssertEqual(list.name, "")
+        XCTAssertEqual(state.recordings.first { $0.id == recordings[0].id }?.title, "Plans for the shop")
+    }
+
     func testAnotherRowThatIsDeletedChangesNothing() throws {
         let state = try library(["one", "two"])
         let window = WindowModel()

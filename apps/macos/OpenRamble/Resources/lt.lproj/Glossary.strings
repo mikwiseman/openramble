@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Jūsų balso nesigirdėjo. Įrašas liks tik tol, kol išeisite iš Ramble.";
 "This dictation couldn’t be saved." = "Šio diktavimo išsaugoti nepavyko.";
 "Saved in Ramble." = "Išsaugota programoje Ramble.";
+"It is no longer in Ramble." = "Programoje Ramble to nebėra.";
 "Ramble needs its speech model first. It is in Settings." = "Pirmiausia Ramble reikia kalbos modelio. Jį rasite Nustatymuose.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Suprasti žodžius";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Baigę paspauskite klavišą %@. Escape viską atšaukia.";
-"Let go when you are done. Escape throws it away." = "Baigę atleiskite klavišą. Escape viską atšaukia.";
+"Press %@ when you are done. Escape cancels it." = "Baigę paspauskite klavišą %@. Escape atšaukia diktavimą.";
+"Let go when you are done. Escape cancels it." = "Baigę atleiskite klavišą. Escape atšaukia diktavimą.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Žodžiai atsiras ties žymekliu, bet kurioje programoje. Paspauskite du kartus ir kalbėkite laisvomis rankomis.";
 
 /* WindowSidebar */

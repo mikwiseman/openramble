@@ -97,11 +97,11 @@ struct ListRow: View {
         }
         .modifier(RowFrame(id: recording.id, date: recording.startedAt, list: list))
         .onTapGesture(count: 2) {
-            if list.naming == nil { list.beginNaming(recording) }
+            list.beginNaming(recording, in: state)
         }
         .contextMenu {
             Button {
-                list.beginNaming(recording)
+                list.beginNaming(recording, in: state)
             } label: {
                 MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
             }
@@ -115,7 +115,7 @@ struct ListRow: View {
         .accessibilityElement(children: isNaming ? .contain : .ignore)
         .accessibilityLabel(words.spokenName)
         .accessibilityValue(words.spokenValue)
-        .accessibilityAction(named: L10n.tr("Rename")) { list.beginNaming(recording) }
+        .accessibilityAction(named: L10n.tr("Rename")) { list.beginNaming(recording, in: state) }
     }
 
     /// What an imported file says while its words are still coming.
@@ -271,6 +271,8 @@ private struct NameField: View {
         .onExitCommand { list.cancelNaming() }
         // A click anywhere else keeps the name, as in the Finder.
         .onChange(of: isFocused) { _, isWriting in if !isWriting { finish() } }
+        // So does folding the list away, or turning to another tab.
+        .onDisappear(perform: finish)
         .accessibilityLabel(title)
         .task { isFocused = true }
     }
@@ -338,12 +340,11 @@ struct FindRow: View {
     let window: WindowModel
     let list: ListModel
     @FocusState private var isFocused: Bool
-    @Environment(\.windowShape) private var shape
 
     var body: some View {
         Button {
             window.open(find)
-            if shape.isNarrow { window.isListHidden = nil }
+            window.putListAway()
         } label: {
             HStack(spacing: 8) {
                 Text(find.title)

@@ -65,6 +65,20 @@ enum KeepRule {
         return dictations.contains { !$0.isKept && $0.agesFrom < oldest } || drafts.contains { $0 < oldest }
     }
 
+    /// Whether a new choice is asked about before it counts. The time that
+    /// counts already has deleted what it deletes. `isMoreThere`: words are
+    /// kept that the list does not show, and "Never" takes those too.
+    static func asks(
+        _ choice: HistoryRetention,
+        insteadOf current: HistoryRetention,
+        isMoreThere: Bool,
+        dictations: [(agesFrom: Date, isKept: Bool)],
+        drafts: [Date]
+    ) -> Bool {
+        guard choice != current else { return false }
+        return choice == .never && isMoreThere || deletes(choice, dictations: dictations, drafts: drafts)
+    }
+
     /// A number of dictations that an earlier version let the person choose
     /// still counts, so the word says it.
     static func value(_ choice: HistoryRetention, limit: Int) -> String {
@@ -137,6 +151,20 @@ enum PermissionsPlan {
         switch sound {
         case .declined, .unheard: true
         case .unsupported, .notChecked, .working: false
+        }
+    }
+}
+
+/// The small model that tells voices apart.
+enum VoiceModelPlan {
+    /// Whether Settings speaks of it. It comes with the speech model, so only a
+    /// Mac that has the one and not the other has something to fetch, or
+    /// somebody whose voice waits for it.
+    static func isShown(_ state: ModelState, hasSpeechModel: Bool, isWaitedFor: Bool) -> Bool {
+        switch state {
+        case .downloading, .verifying: true
+        case .notInstalled, .repairRequired, .failed: hasSpeechModel || isWaitedFor
+        case .ready, .deleting: false
         }
     }
 }

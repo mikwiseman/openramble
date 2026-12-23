@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 /// person's way and the texts it writes for a short phrase, in one list.
 struct DictionaryPage: View {
     var state: AppState
+    @Bindable var window: WindowModel
 
     /// Put in order when the dictionary or the search changes, not on every
     /// drawing of the page.
@@ -21,8 +22,10 @@ struct DictionaryPage: View {
         PageScroll(spacing: 24) {
             head
             ForEach(problems, id: \.self) { ProblemNote($0) }
-            if let news { ProblemNote(news) }
+            // A dictionary that cannot be read is said already.
+            if let news, !problems.contains(news) { ProblemNote(news) }
             DictionaryForm(
+                draft: $window.dictionaryDraft,
                 words: state.replacements,
                 texts: state.snippets,
                 isOpen: state.isDictionaryEditable || state.areSnippetsEditable,
@@ -79,11 +82,7 @@ struct DictionaryPage: View {
             Text(removedLine(removal))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
                 .lineLimit(2)
-            Button(L10n.mac("Undo")) {
-                state.putBack(removal)
-                self.removal = nil
-            }
-            .buttonStyle(.pill)
+            Button(L10n.mac("Undo")) { undo(removal) }.buttonStyle(.pill)
         }
     }
 
@@ -137,6 +136,17 @@ struct DictionaryPage: View {
         AccessibilityNotification.Announcement(removedLine(taken)).post()
     }
 
+    private func undo(_ taken: DictionaryRemoval) {
+        guard state.putBack(taken) else {
+            // The way back stays until it has worked.
+            news = state.lastNotice?.message
+            if let news { AccessibilityNotification.Announcement(news).post() }
+            return
+        }
+        news = nil
+        removal = nil
+    }
+
     private func bringIn() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
@@ -184,6 +194,7 @@ struct DictionaryPage: View {
 
 /// "You say" → "Ramble writes". Return adds from either field.
 private struct DictionaryForm: View {
+    @Binding var draft: DictionaryDraft
     let words: [DictionaryReplacement]
     let texts: [VoiceSnippet]
     let isOpen: Bool
@@ -192,7 +203,6 @@ private struct DictionaryForm: View {
 
     enum Field: Hashable { case said, written }
 
-    @State private var draft = DictionaryDraft()
     /// Add was pressed: only then is a missing field worth a sentence.
     @State private var isAsked = false
     @State private var problem: String?

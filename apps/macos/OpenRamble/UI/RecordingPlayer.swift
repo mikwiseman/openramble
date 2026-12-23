@@ -19,10 +19,16 @@ final class RecordingPlayer: ObservableObject {
     private let player = AVAudioPlayerNode()
     private let monoMixer = AVAudioMixerNode()
     private var file: AVAudioFile?
+    /// The file that is heard: the film, or the sound where there is none.
+    private var loadedFile: URL?
     private var startFrame: AVAudioFramePosition = 0
     private var scheduleID = UUID()
     private var tick: Timer?
     private var sliceStopTask: Task<Void, Never>?
+    /// Only a slice of the sound is scheduled, and nothing after it.
+    private var isSlice = false
+    /// Where a film will stand once it is open. Nil when none is being opened.
+    private var filmStart: TimeInterval?
     private var videoTimeObserver: Any?
     nonisolated(unsafe) private var configurationObserver: NSObjectProtocol?
 
@@ -46,14 +52,24 @@ final class RecordingPlayer: ObservableObject {
     /// Loading the same recording does not reset its position. AVAudioFile
     /// reads only the header here; even a long meeting starts without making
     /// another file or loading the recording into memory.
+    ///
+    /// The same one in another file is loaded again and stays where it was: a
+    /// dictation that was continued, or a recording whose sound was packed.
     func load(id: UUID, url: URL?, videoURL: URL? = nil) {
-        guard loadedID != id else { return }
+        let heard = videoURL ?? url
+        guard loadedID != id || loadedFile != heard else { return }
+        let isSame = loadedID == id
+        let place = isSame && currentTime < duration - 0.05 ? currentTime : 0
+        let goesOn = isSame && isPlaying
         unload()
         loadedID = id
+        loadedFile = heard
         loadAudio(url)
         if let videoURL {
             loadVideo(id: id, url: videoURL)
         }
+        if place > 0 { seek(to: place) }
+        if goesOn { toggle() }
     }
 
     func unload() {
@@ -71,7 +87,10 @@ final class RecordingPlayer: ObservableObject {
         videoPlayer = nil
         videoPreviewImage = nil
         file = nil
+        isSlice = false
+        filmStart = nil
         loadedID = nil
+        loadedFile = nil
         isPlaying = false
         currentTime = 0
         duration = 0
@@ -102,6 +121,9 @@ final class RecordingPlayer: ObservableObject {
             updateTime()
             player.pause()
             engine.pause()
+            // Nothing follows a slice. Play goes on from here to the end, as
+            // it does after any other pause.
+            if isSlice { schedule(from: currentTime) }
         }
         isPlaying = false
         stopTicking()
@@ -110,6 +132,7 @@ final class RecordingPlayer: ObservableObject {
     func seek(to time: TimeInterval) {
         guard file != nil || videoPlayer != nil else { return }
         if videoPlayer != nil {
+            if filmStart != nil { filmStart = max(0, time) }
             let target = max(0, min(duration, time))
             videoPlayer?.seek(to: CMTime(seconds: target, preferredTimescale: 600)) { [weak self] _ in
                 Task { @MainActor [weak self] in
@@ -148,6 +171,7 @@ final class RecordingPlayer: ObservableObject {
         guard span > 0 else { return }
 
         if let videoPlayer {
+            if filmStart != nil { filmStart = start }
             let target = CMTime(seconds: start, preferredTimescale: 600)
             videoPlayer.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
             currentTime = start
@@ -170,6 +194,7 @@ final class RecordingPlayer: ObservableObject {
         let id = UUID()
         scheduleID = id
         self.startFrame = startFramePos
+        isSlice = true
         player.stop()
         currentTime = start
         player.scheduleSegment(
@@ -181,10 +206,11 @@ final class RecordingPlayer: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, self.scheduleID == id else { return }
-                self.currentTime = end
                 self.isPlaying = false
                 self.stopTicking()
                 self.engine.pause()
+                // The next Play goes on from the end of the slice.
+                self.schedule(from: end)
             }
         }
         playAudio()
@@ -244,20 +270,22 @@ final class RecordingPlayer: ObservableObject {
         let video = AVPlayer(playerItem: item)
         video.actionAtItemEnd = .pause
         videoPlayer = video
+        filmStart = 0
         videoTimeObserver = video.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
             queue: .main
         ) { [weak self, weak video] time in
             guard video != nil else { return }
             Task { @MainActor [weak self] in
-                guard let self, self.loadedID == id else { return }
+                // Until the film is open its clock says nothing yet.
+                guard let self, self.loadedID == id, self.filmStart == nil else { return }
                 self.currentTime = max(0, time.seconds.isFinite ? time.seconds : 0)
             }
         }
         Task { @MainActor [weak self, weak video] in
             guard let self, self.loadedID == id, let video else { return }
             let loadedDuration = try? await asset.load(.duration)
-            guard self.loadedID == id else { return }
+            guard self.videoPlayer === video else { return }
             if let loadedDuration, loadedDuration.seconds.isFinite, loadedDuration.seconds > 0 {
                 self.duration = loadedDuration.seconds
                 // A screen take uses the muxed movie as its one playback
@@ -265,19 +293,31 @@ final class RecordingPlayer: ObservableObject {
                 // but do not route it through a second audio graph.
                 self.file = nil
                 self.engine.stop()
-                self.currentTime = 0
+                // Someone may have asked for a place, or pressed Play, before
+                // its length was known.
+                let place = min(self.filmStart ?? 0, self.duration)
+                self.currentTime = place
                 self.videoPlayer = video
                 // AVPlayerLayer intentionally stays black until it has a
-                // decoded frame. Prime the item at the first frame so opening
+                // decoded frame. Prime the item at that place so opening
                 // a saved recording never looks like a failed black movie.
-                video.pause()
-                await video.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+                if !self.isPlaying { video.pause() }
+                await video.seek(
+                    to: CMTime(seconds: place, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero
+                )
+                guard self.videoPlayer === video else { return }
+                self.filmStart = nil
+                // The page shows it only while the film stands at its start.
                 let preview = await Self.makePreviewImage(from: url)
-                guard self.loadedID == id else { return }
+                guard self.videoPlayer === video else { return }
                 self.videoPreviewImage = preview
             } else {
+                let place = self.filmStart ?? 0
+                self.filmStart = nil
                 self.videoFailedToLoad = true
                 self.videoPlayer = nil
+                // The sound alone stands where the film was asked to.
+                self.seek(to: place)
             }
         }
     }
@@ -298,6 +338,7 @@ final class RecordingPlayer: ObservableObject {
         guard let file else { return }
         let id = UUID()
         scheduleID = id
+        isSlice = false
         player.stop()
         startFrame = AVAudioFramePosition(max(0, min(duration, time)) * file.processingFormat.sampleRate)
         currentTime = Double(startFrame) / file.processingFormat.sampleRate
@@ -354,7 +395,7 @@ final class RecordingPlayer: ObservableObject {
     }
 
     private func updateVideoTime() {
-        guard let time = videoPlayer?.currentTime().seconds, time.isFinite else { return }
+        guard filmStart == nil, let time = videoPlayer?.currentTime().seconds, time.isFinite else { return }
         currentTime = min(duration, max(0, time))
         if duration > 0, currentTime >= duration - 0.05 {
             isPlaying = false

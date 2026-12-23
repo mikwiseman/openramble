@@ -276,6 +276,18 @@ enum WindowFronting {
         return raised
     }
 
+    /// How things stand before the window comes forward, or nil when the person
+    /// is in it already.
+    static func visit(to id: String) -> WindowVisit? {
+        guard let app = NSApp else { return nil }
+        let isOpen = app.windows.contains {
+            $0.isRaisableWindow && WindowRaiser.matches(windowIdentifier: $0.identifier?.rawValue, sceneID: id)
+        }
+        let front = NSWorkspace.shared.frontmostApplication
+        let other = front == NSRunningApplication.current ? nil : front
+        return isOpen && other == nil ? nil : WindowVisit(wasClosed: !isOpen, from: other)
+    }
+
     /// Bring the requested window forward as soon as it exists.
     ///
     /// The app is activated on every attempt, not only on success: a person

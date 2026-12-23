@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vašega glasu ni bilo slišati. Posnetek bo izginil, ko zaprete Ramble.";
 "This dictation couldn’t be saved." = "Tega nareka ni bilo mogoče shraniti.";
 "Saved in Ramble." = "Shranjeno v Ramblu.";
+"It is no longer in Ramble." = "Tega ni več v Ramblu.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble najprej potrebuje govorni model. Najdete ga v Nastavitvah.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Da pozna besede";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Ko končate, pritisnite %@. Escape vse zavrže.";
-"Let go when you are done. Escape throws it away." = "Ko končate, spustite tipko. Escape vse zavrže.";
+"Press %@ when you are done. Escape cancels it." = "Ko končate, pritisnite %@. Escape prekliče narek.";
+"Let go when you are done. Escape cancels it." = "Ko končate, spustite tipko. Escape prekliče narek.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Besede se zapišejo na mestu kazalke, v vsaki aplikaciji. Za prostoročno govorjenje pritisnite dvakrat.";
 
 /* WindowSidebar */

@@ -22,9 +22,16 @@ extension WindowRequest {
 }
 
 extension WindowModel {
-    func carryOut(_ request: WindowRequest) {
+    /// `visit` says how things stood when it was asked for out of another app,
+    /// or with the window closed.
+    func carryOut(_ request: WindowRequest, from visit: WindowVisit? = nil) {
+        switch request {
+        case .asItIs, .recordButton: break
+        case .page, .settings, .setting: putListAway()
+        }
         switch request {
         case .asItIs: break
+        case .page(.recordScreen): askForTheScreen(from: visit)
         case let .page(page): go(to: page)
         case let .settings(group): openSettings(group)
         case let .setting(setting): openSettings(setting.group, at: setting)

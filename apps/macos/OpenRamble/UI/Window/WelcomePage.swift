@@ -34,7 +34,19 @@ struct WelcomePage: View {
             LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
         }
         .onAppear {
-            if UserDefaults.standard.bool(forKey: AppState.onboardingCompletedKey) { isAgain = true }
+            if state.hasCompletedOnboarding { isAgain = true }
+        }
+        // Whoever has all three and goes another way has finished as well.
+        .onDisappear {
+            if state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady { state.finishOnboarding() }
+        }
+        .background {
+            if isAgain {
+                Button("", action: leave)
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
         }
         .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
             guard let request else { return }
@@ -62,8 +74,7 @@ struct WelcomePage: View {
     }
 
     private func leave() {
-        UserDefaults.standard.removeObject(forKey: AppState.onboardingSavedStepKey)
-        UserDefaults.standard.set(true, forKey: AppState.onboardingCompletedKey)
+        state.finishOnboarding()
         if isAgain { window.leave() } else { window.go(to: .home) }
     }
 }

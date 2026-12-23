@@ -51,6 +51,50 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertFalse(WindowShape(width: 1200, isListHidden: false, page: .welcome).showsList)
     }
 
+    /// Whoever teaches Ramble a voice, or went on to Settings while something
+    /// was recorded, is not taken away from it.
+    func testARecordingDoesNotTurnEveryPage() {
+        let said = WindowPage.said([one])
+        let all: [WindowPage] = [.home, said, .year, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
+        XCTAssertEqual(all.filter { !$0.yieldsToAStart }, [.teachVoice, .welcome])
+        XCTAssertEqual(all.filter(\.yieldsToAnEnd), [.home, said, .year])
+    }
+
+    @MainActor
+    func testTheListOverThePageGoesWhenAPageIsAskedFor() {
+        let window = WindowModel()
+        window.openSearch()
+        XCTAssertEqual(window.isListHidden, false)
+        window.carryOut(.asItIs)
+        window.carryOut(.recordButton)
+        XCTAssertEqual(window.isListHidden, false, "the button is in the list, and the search too")
+        window.carryOut(.page(.settings))
+        XCTAssertNil(window.isListHidden)
+
+        window.isListHidden = true
+        window.carryOut(.page(.home))
+        XCTAssertEqual(window.isListHidden, true, "what the person folded away stays away")
+    }
+
+    @MainActor
+    func testReturnAndEscapeBelongToTheSearchWhileItIsTyped() {
+        let window = WindowModel()
+        XCTAssertNotNil(window.key(.defaultAction))
+        window.isTypingSearch = true
+        XCTAssertNil(window.key(.defaultAction), "Return would have started a recording")
+        XCTAssertNil(window.key(.cancelAction))
+    }
+
+    @MainActor
+    func testAnEntryOfTheDictionaryWaitsWhileAnotherPageIsOpen() {
+        let window = WindowModel()
+        window.go(to: .dictionary)
+        window.dictionaryDraft.written = "Hearthlight"
+        window.open(one)
+        window.close()
+        XCTAssertEqual(window.dictionaryDraft.written, "Hearthlight")
+    }
+
     func testEverySettingIsFoundByItsName() {
         for setting in Setting.allCases {
             XCTAssertTrue(Setting.matching(setting.title.uppercased()).contains(setting), setting.rawValue)

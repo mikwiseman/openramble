@@ -1,3 +1,4 @@
+import AppKit
 import DictationCore
 import Observation
 import SwiftUI
@@ -8,8 +9,13 @@ import SwiftUI
 @Observable
 final class WindowModel {
     private(set) var place = WindowPlace() {
-        didSet { if place.page != oldValue.page { recordingTab = .said } }
+        didSet {
+            if place.page != oldValue.page { recordingTab = .said }
+            if place.page != .recordScreen { visit = nil }
+        }
     }
+    /// Set while the window is here only to ask what to record from the screen.
+    private(set) var visit: WindowVisit?
     /// How the open recording is read. Every page of one opens with its words.
     var recordingTab = RecordingTab.said
     /// The setting to show when Settings opens, and the one it reads now.
@@ -22,6 +28,8 @@ final class WindowModel {
     var scope = LibraryScope.all
     /// While the person is still typing there is nothing to look for yet.
     let search = RecallSearch(pause: .milliseconds(120))
+    /// The caret is in the search field.
+    var isTypingSearch = false
     /// Counts the times the search field was asked for: a new number puts the
     /// caret into it.
     private(set) var searchCalls = 0
@@ -29,6 +37,9 @@ final class WindowModel {
     /// until then.
     var isListHidden: Bool?
     var isChoosingFiles = false
+    /// What stands in the form of the dictionary. It waits here while another
+    /// page is open.
+    var dictionaryDraft = DictionaryDraft()
 
     var page: WindowPage { place.page }
 
@@ -43,6 +54,20 @@ final class WindowModel {
     }
 
     func leave() { place.leave() }
+
+    func askForTheScreen(from visit: WindowVisit?) {
+        go(to: .recordScreen)
+        // Asked for twice, it still goes back to where it was at first.
+        if self.visit == nil { self.visit = visit }
+    }
+
+    /// A list that lies over the page goes when a page was asked for. Beside
+    /// it, it stays.
+    func putListAway() { if isListHidden == false { isListHidden = nil } }
+
+    /// The key of a button on the page. While somebody types a search, Return
+    /// and Escape belong to the search.
+    func key(_ shortcut: KeyboardShortcut) -> KeyboardShortcut? { isTypingSearch ? nil : shortcut }
 
     func forget(_ gone: Set<UUID>, next: UUID? = nil) { place.forget(gone, next: next) }
 
@@ -59,6 +84,23 @@ final class WindowModel {
         search.query = ""
         isListHidden = nil
         pointedSetting = nil
+    }
+}
+
+/// The window came forward out of another app to ask one thing. When that is
+/// answered, everything stands as before.
+struct WindowVisit: Equatable {
+    /// It was closed, and closes again.
+    let wasClosed: Bool
+    /// The app that was in front.
+    let from: NSRunningApplication?
+
+    @MainActor
+    func end(_ close: DismissWindowAction) {
+        if wasClosed { close(id: RambleWindow.windowID) }
+        guard let from, !from.isTerminated else { return }
+        NSApp.yieldActivation(to: from)
+        from.activate(from: .current, options: [])
     }
 }
 

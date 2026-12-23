@@ -18,8 +18,10 @@ struct WindowSidebar: View {
         VStack(spacing: 0) {
             // The window's own three buttons and the one that hides the list.
             Color.clear.frame(height: WindowSize.bar)
-            SearchWell(window: window, search: window.search, list: list, focus: $focus)
-                .padding(.horizontal, 12)
+            SearchWell(search: window.search, focus: $focus) {
+                list.openFirst(state, window, player) { focus = .list }
+            }
+            .padding(.horizontal, 12)
             PlaceRows(window: window)
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
@@ -62,6 +64,8 @@ private struct TakesTheKeyboard: ViewModifier {
                 // A field takes the caret only once it is in the window.
                 Task { @MainActor in focus.wrappedValue = isAsked ? .search : .list }
             }
+            .onChange(of: focus.wrappedValue) { _, now in window.isTypingSearch = now == .search }
+            .onDisappear { window.isTypingSearch = false }
             .onChange(of: window.searchCalls) { _, calls in
                 Self.answered = calls
                 focus.wrappedValue = .search
@@ -74,10 +78,10 @@ private struct TakesTheKeyboard: ViewModifier {
 // MARK: - Search
 
 private struct SearchWell: View {
-    let window: WindowModel
     @Bindable var search: RecallSearch
-    let list: ListModel
     let focus: FocusState<ListFocus?>.Binding
+    /// Return.
+    let openFirst: () -> Void
 
     var body: some View {
         let title = L10n.mac("Search")
@@ -92,7 +96,7 @@ private struct SearchWell: View {
             .textFieldStyle(.plain)
             .written(WindowType.row)
             .focused(focus, equals: .search)
-            .onSubmit { openFirst() }
+            .onSubmit(openFirst)
             .onKeyPress(.downArrow) {
                 focus.wrappedValue = .list
                 return .handled
@@ -121,17 +125,6 @@ private struct SearchWell: View {
     /// The first Escape empties the field, the second one leaves it.
     private func leave() {
         if search.query.isEmpty { focus.wrappedValue = .list } else { search.query = "" }
-    }
-
-    /// Return opens the first thing that was found.
-    private func openFirst() {
-        guard !search.isBlank else { return }
-        if let find = list.finds.first {
-            window.open(find)
-        } else if let id = list.contents.parts.first?.items.first?.id {
-            window.open(id)
-            focus.wrappedValue = .list
-        }
     }
 }
 
@@ -164,7 +157,6 @@ private struct ClearSearch: View {
 /// The three places that are always there.
 private struct PlaceRows: View {
     let window: WindowModel
-    @Environment(\.windowShape) private var shape
 
     private enum Place: CaseIterable {
         case home, dictionary, settings
@@ -214,7 +206,7 @@ private struct PlaceRows: View {
         } else {
             window.go(to: page(of: place))
         }
-        if shape.isNarrow { window.isListHidden = nil }
+        window.putListAway()
     }
 }
 

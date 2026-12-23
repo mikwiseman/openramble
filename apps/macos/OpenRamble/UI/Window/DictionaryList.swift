@@ -325,16 +325,16 @@ extension AppState {
         return !snippets.contains { ids.contains($0.id) }
     }
 
-    /// The way back after a removal, exactly as it was.
-    func putBack(_ removal: DictionaryRemoval) {
-        do {
-            let texts = removal.texts.isEmpty ? nil : removal.back(into: snippets)
-            try write(words: removal.back(into: replacements), snippets: texts)
-            devices?.touched()
-        } catch {
-            reportDictionaryFileProblem(
-                L10n.tr("The dictionary wasn't saved: %@", String(describing: error.localizedDescription))
-            )
+    /// The way back after a removal, exactly as it was. Whether it worked: if
+    /// not, the app has said why.
+    func putBack(_ removal: DictionaryRemoval) -> Bool {
+        if !removal.words.isEmpty {
+            let words = removal.back(into: replacements)
+            updateReplacements(words)
+            return replacements == words
         }
+        let texts = removal.back(into: snippets)
+        updateSnippets(texts)
+        return snippets == texts
     }
 }

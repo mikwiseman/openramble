@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Teie häält ei olnud kuulda. Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
 "This dictation couldn’t be saved." = "Seda dikteerimist ei õnnestunud salvestada.";
 "Saved in Ramble." = "Salvestatud Ramble'isse.";
+"It is no longer in Ramble." = "Seda ei ole enam Ramble'is.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble vajab esmalt kõnemudelit. Leiate selle seadetest.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Et sõnadest aru saada";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Lõpetamiseks vajutage klahvi %@. Escape viskab dikteerimise ära.";
-"Let go when you are done. Escape throws it away." = "Lõpetamiseks laske klahv lahti. Escape viskab dikteerimise ära.";
+"Press %@ when you are done. Escape cancels it." = "Lõpetamiseks vajutage klahvi %@. Escape tühistab dikteerimise.";
+"Let go when you are done. Escape cancels it." = "Lõpetamiseks laske klahv lahti. Escape tühistab dikteerimise.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Teie sõnad ilmuvad kursori kohale, igas rakenduses. Vabakäerežiimiks vajutage kaks korda.";
 
 /* WindowSidebar */

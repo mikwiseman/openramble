@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreVideo
 import DictationAudio
 import XCTest
 
@@ -39,6 +40,48 @@ final class RecordingPlayerTests: XCTestCase {
         try writer.append(microphone: tone, system: tone)
         try writer.finish()
         return writer.audioURL
+    }
+
+    /// A sound of this length, loud to its end, in a file of its own.
+    private func sound(_ name: String, seconds: Int) throws -> URL {
+        let folder = directory.appending(path: name)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let writer = MeetingWriter(directory: folder)
+        try writer.open()
+        let tone = (0..<(seconds * rate)).map { Float(sin(Double($0) * 0.05)) * 0.9 }
+        try writer.append(microphone: tone, system: tone)
+        try writer.finish()
+        return writer.audioURL
+    }
+
+    /// Two seconds of a grey screen.
+    private nonisolated static func film(in folder: URL) async throws -> URL {
+        let writer = try ScreenMovieWriter(url: folder.appending(path: "film.mp4"), width: 320, height: 180)
+        var made: CVPixelBuffer?
+        let attributes: [String: Any] = [kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any]]
+        CVPixelBufferCreate(kCFAllocatorDefault, 320, 180, kCVPixelFormatType_32BGRA, attributes as CFDictionary, &made)
+        let frame = try XCTUnwrap(made)
+        let second = [Float](repeating: 0.1, count: 16_000)
+        for index in 0..<2 {
+            XCTAssertTrue(writer.appendVideo(frame, at: CMTime(value: CMTimeValue(index), timescale: 1)))
+            XCTAssertTrue(writer.appendAudio(microphone: second, system: [], startFrame: index * 16_000))
+        }
+        try await writer.finish()
+        return writer.outputURL
+    }
+
+    /// `dataPlayedBack` follows the output device's clock, which offline
+    /// renders do not have, so an end is waited for on the real output, muted.
+    private func playOnTheRealOutput() throws {
+        engine.disableManualRenderingMode()
+        guard engine.outputNode.outputFormat(forBus: 0).sampleRate > 0 else {
+            throw XCTSkip("No audio output device")
+        }
+    }
+
+    private func wait(_ time: Duration = .seconds(5), until done: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + time
+        while !done(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
     }
 
     private func render(seconds: Double) throws -> [[Float]] {
@@ -186,6 +229,88 @@ final class RecordingPlayerTests: XCTestCase {
         assertCentered(try render(seconds: 0.25))
         player.pause()
         XCTAssertEqual(player.currentTime, pausedTime + 0.25, accuracy: 0.07)
+    }
+
+    /// Nothing was left to play after a word that was heard again: the player
+    /// said it played, and there was silence.
+    func testPlayGoesOnAfterASlice() async throws {
+        try playOnTheRealOutput()
+        player.load(id: UUID(), url: try sound("whole", seconds: 3))
+        engine.mainMixerNode.outputVolume = 0
+        player.playSlice(range: 2.4..<2.6)
+        XCTAssertTrue(player.isPlaying)
+        try await wait { !player.isPlaying }
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertFalse(engine.isRunning)
+        XCTAssertEqual(player.currentTime, 2.6, accuracy: 0.001)
+
+        player.toggle()
+        XCTAssertTrue(player.isPlaying)
+        try await wait { !player.isPlaying }
+        XCTAssertFalse(player.isPlaying, "only a sound that is there comes to its end")
+        XCTAssertEqual(player.currentTime, 3)
+    }
+
+    func testPlayStartsOverAfterASliceAtTheEnd() async throws {
+        try playOnTheRealOutput()
+        player.load(id: UUID(), url: try sound("whole", seconds: 3))
+        engine.mainMixerNode.outputVolume = 0
+        player.playSlice(range: 2.8..<3)
+        try await wait { !player.isPlaying }
+        XCTAssertEqual(player.currentTime, 3)
+        player.toggle()
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(player.currentTime, 0)
+        player.pause()
+    }
+
+    /// A word that was cut short is no longer a word alone: Play goes on from
+    /// there, past the end of the word.
+    func testPlayGoesOnAfterAPauseInASlice() throws {
+        player.load(id: UUID(), url: try sound("whole", seconds: 3))
+        player.playSlice(range: 1..<1.5)
+        _ = try render(seconds: 0.25)
+        player.pause()
+        XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.07)
+        player.toggle()
+        let audio = try render(seconds: 1)
+        assertCentered(audio.map { Array($0[(rate / 2)...]) })
+        player.pause()
+        XCTAssertEqual(player.currentTime, 2.25, accuracy: 0.07)
+    }
+
+    /// A dictation that was continued is the same one with another sound.
+    func testTheSameOneInAnotherFileIsLoadedAgainAndStaysWhereItWas() throws {
+        let id = UUID()
+        player.load(id: id, url: try sound("before", seconds: 2))
+        player.seek(to: 1)
+        let longer = try sound("after", seconds: 3)
+        player.load(id: id, url: longer)
+        XCTAssertEqual(player.duration, 3, accuracy: 0.001)
+        XCTAssertEqual(player.currentTime, 1, accuracy: 0.001)
+        XCTAssertFalse(player.isPlaying)
+        player.seek(to: 2.5)
+        player.toggle()
+        assertCentered(try render(seconds: 0.25))
+        player.pause()
+
+        // Another one starts at its beginning.
+        player.load(id: UUID(), url: longer)
+        XCTAssertEqual(player.currentTime, 0)
+    }
+
+    /// A recording found by its words opens at them. Its film says how long it
+    /// is a moment later, and used to go back to its start then.
+    func testAFilmOpensAtThePlaceThatWasAskedFor() async throws {
+        let film = try await Self.film(in: directory)
+        player.load(id: UUID(), url: try sound("whole", seconds: 3), videoURL: film)
+        player.seek(to: 1.25)
+        XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.001)
+        try await wait { player.duration < 2.5 && abs((player.videoPlayer?.currentTime().seconds ?? 0) - 1.25) < 0.05 }
+        XCTAssertEqual(player.duration, 2, accuracy: 0.1, "the film is open")
+        XCTAssertEqual(player.videoPlayer?.currentTime().seconds ?? 0, 1.25, accuracy: 0.05)
+        XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.05)
+        XCTAssertFalse(player.isPlaying)
     }
 
     func testMissingAudioIsReportedAndUnloadingClearsIt() {

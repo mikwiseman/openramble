@@ -111,6 +111,53 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(state.history, [entry])
     }
 
+    /// Each change writes the whole file and draws the whole list, so many
+    /// dictations go as one.
+    func testManyDictationsAreDeletedAsOneChange() throws {
+        let state = try state(with: ["one", "two", "three", "four"])
+        let left = state.history[1]
+        let gone = Set(state.history.map(\.id)).subtracting([left.id])
+        let watch = StateWatch { _ = state.history }
+
+        // Recordings can be among what was chosen. They are not its business.
+        state.deleteHistoryEntries(gone.union([UUID()]))
+
+        XCTAssertEqual(watch.changes, 1)
+        XCTAssertEqual(state.history, [left])
+        XCTAssertEqual(DictationHistoryStore(directory: directory).load(), [left])
+
+        state.deleteHistoryEntries([UUID()])
+        XCTAssertEqual(watch.changes, 1, "nothing to delete, nothing to write")
+    }
+
+    /// Telling the voices apart takes a while. A word that was put right
+    /// meanwhile used to be lost when it ended.
+    func testTheVoicesGoOntoTheWordsAsTheyAreNow() throws {
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let id = try recording(in: store)
+        let said = [
+            MeetingUtterance(channel: .microphone, start: 0, end: 2, text: "I talked to githab."),
+            MeetingUtterance(channel: .microphone, start: 2, end: 4, text: "And what did they say?"),
+        ]
+        try store.write(MeetingTranscript(utterances: said, decodedFrames: [.microphone: 64_000]), for: id)
+        let state = harness.makeState()
+        state.loadTranscript(id)
+        let heard = DiarizationResult(segments: [
+            DiarizationSegment(start: 0, end: 2, speakerID: "Speaker 1"),
+            DiarizationSegment(start: 2, end: 4, speakerID: "Speaker 2"),
+        ], centroids: ["Speaker 1": [1, 0], "Speaker 2": [0, 1]])
+
+        state.fixWordInRecording(recordingID: id, utteranceID: said[0].id, WordCorrection(
+            wordIndex: 3, spoken: "githab", written: "GitHub", replaceAll: false, always: false
+        ))
+        try state.keepVoices(heard, of: id, in: [.microphone, .system])
+
+        XCTAssertEqual(state.transcript(for: id).map(\.text), ["I talked to GitHub.", "And what did they say?"])
+        XCTAssertEqual(state.transcript(for: id).map(\.speakerID), ["Speaker 1", "Speaker 2"])
+        XCTAssertEqual(store.transcript(for: id)?.utterances, state.transcript(for: id))
+        XCTAssertEqual(store.metadata(for: id)?.speakerEmbeddings, heard.centroids)
+    }
+
     private func recording(in store: MeetingStore, at place: TimeInterval = 0) throws -> UUID {
         let recording = MeetingRecordingMetadata(
             startedAt: Date().addingTimeInterval(-place), duration: 5, title: "Plans",

@@ -23,7 +23,9 @@ struct SpokenYearPage: View {
                     Button(isSaved ? L10n.tr("Saved") : L10n.tr("Save picture"), action: save)
                         .buttonStyle(.pill(.ink))
                         .disabled(year == nil)
-                    Button(L10n.tr("Done"), action: window.leave).buttonStyle(.pill(.quiet))
+                    Button(L10n.tr("Done"), action: window.leave)
+                        .buttonStyle(.pill(.quiet))
+                        .keyboardShortcut(window.key(.cancelAction))
                 }
             }
             if let problem { ProblemNote(problem) }

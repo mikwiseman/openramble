@@ -61,12 +61,14 @@ private struct RecordCommands: View {
         // The rest print the keys chosen in Settings, which work from any
         // app. ⌘M stays Minimize while a recording runs: in a meeting that
         // is how a person puts the window away.
-        Button(L10n.mac("Record with this Mac’s sound")) {
-            state.startRecording()
-            show(.asItIs)
+        if state.systemAudioMode == .enabled {
+            Button(L10n.mac("Record with this Mac’s sound")) {
+                state.startRecording()
+                show(.asItIs)
+            }
+            .shortcutColumn(state.recordingShortcut)
+            .disabled(state.meetingState != .idle)
         }
-        .shortcutColumn(state.recordingShortcut)
-        .disabled(state.meetingState != .idle)
         Button(L10n.mac("Record the screen…")) {
             state.prepareScreenRecording()
             show(.page(.recordScreen))

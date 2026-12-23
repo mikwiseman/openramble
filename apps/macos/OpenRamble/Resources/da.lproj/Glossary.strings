@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Din stemme blev ikke hørt. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
 "This dictation couldn’t be saved." = "Denne diktering kunne ikke gemmes.";
 "Saved in Ramble." = "Gemt i Ramble.";
+"It is no longer in Ramble." = "Det er ikke længere i Ramble.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble skal først bruge sin talemodel. Du finder den i Indstillinger.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Kende ordene";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Tryk på %@, når du er færdig. Escape kasserer dikteringen.";
-"Let go when you are done. Escape throws it away." = "Slip, når du er færdig. Escape kasserer dikteringen.";
+"Press %@ when you are done. Escape cancels it." = "Tryk på %@, når du er færdig. Escape annullerer dikteringen.";
+"Let go when you are done. Escape cancels it." = "Slip, når du er færdig. Escape annullerer dikteringen.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Dine ord lander ved markøren, i enhver app. Tryk to gange for at tale håndfrit.";
 
 /* WindowSidebar */

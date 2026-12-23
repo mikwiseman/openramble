@@ -44,17 +44,15 @@ struct DictationPage: View {
             failed: { state.translateHistoryEntry(entry) }
         ))
         .onAppear(perform: load)
-        .onChange(of: entry.audioFileName) {
-            // The same dictation with another sound: it was continued.
-            player.unload()
-            load()
-        }
+        // The same dictation with another sound: it was continued.
+        .onChange(of: entry.audioFileName) { load() }
         .onChange(of: state.shapeProblem) { _, problem in
             guard let problem, problem.entryID == entry.id else { return }
             AccessibilityNotification.Announcement(problem.message).post()
         }
-        .onKeyPress(keys: [.space], phases: .down) { _ in
-            player.toggle()
+        .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
+            // Held down it is still one press.
+            if press.phase == .down { player.toggle() }
             return .handled
         }
     }
@@ -101,7 +99,8 @@ struct DictationPage: View {
             state.setHistoryEntryKept(!entry.isKept, for: entry)
         }
         Button(L10n.tr("Transcribe again")) { state.retranscribeHistoryEntry(entry) }
-            .disabled(state.isRetranscribing || !hasSound)
+            // While it is continued its words are on their way.
+            .disabled(state.isRetranscribing || !hasSound || state.dictationState != .idle)
         if !entry.text.isEmpty {
             if !hasTabs {
                 Menu(L10n.tr("Shape")) { ShapeItems(state: state, entry: entry) }

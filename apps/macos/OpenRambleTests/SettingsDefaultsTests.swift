@@ -80,6 +80,18 @@ final class SettingsDefaultsTests: XCTestCase {
         XCTAssertEqual(onBuiltIn.voiceLockProfileForActiveDevice?.enrolledDeviceUID, "BuiltInMic")
     }
 
+    /// A lock that is on without a voice leaves nobody out. The window says
+    /// "everyone" then, and choosing that turns the lock off.
+    func testALockWithoutAVoiceHearsEveryone() {
+        harness.defaults.set(true, forKey: "voiceLockEnabled")
+        let state = harness.makeState()
+        XCTAssertTrue(state.voiceLockEnabled)
+        XCTAssertFalse(state.isVoiceLockActive)
+
+        XCTAssertFalse(state.writeOnlyMe(false))
+        XCTAssertFalse(state.voiceLockEnabled)
+    }
+
     /// "Only me" before the voice is known here opens the page that teaches it;
     /// "Everyone here" only turns the lock off.
     func testOnlyMeAsksForTheVoiceWhenItIsNotKnownHere() {

@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vocea dvs. nu s-a auzit. Înregistrarea rămâne doar până ieșiți din Ramble.";
 "This dictation couldn’t be saved." = "Această dictare nu a putut fi salvată.";
 "Saved in Ramble." = "Salvat în Ramble.";
+"It is no longer in Ramble." = "Nu mai este în Ramble.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble are nevoie mai întâi de modelul de vorbire. Îl găsiți în Configurări.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Să știe cuvintele";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Apăsați %@ când ați terminat. Escape renunță la tot.";
-"Let go when you are done. Escape throws it away." = "Eliberați tasta când ați terminat. Escape renunță la tot.";
+"Press %@ when you are done. Escape cancels it." = "Apăsați %@ când ați terminat. Escape anulează dictarea.";
+"Let go when you are done. Escape cancels it." = "Eliberați tasta când ați terminat. Escape anulează dictarea.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Cuvintele apar la cursor, în orice aplicație. Apăsați de două ori pentru a vorbi cu mâinile libere.";
 
 /* WindowSidebar */

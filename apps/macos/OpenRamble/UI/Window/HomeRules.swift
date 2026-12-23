@@ -323,8 +323,10 @@ enum HomeNeed: Equatable {
         var hasWaitingWords = false
         var interrupted: UUID?
         var keptAudio = 0
-        /// So many of them were there when the person said "Not now".
-        var keptAudioPutAway = 0
+        /// The date of the newest of them.
+        var keptAudioNewest: Date?
+        /// The date of the newest one that the person put away with "Not now".
+        var keptAudioPutAway: Date?
         var isKeepingOff = false
         var betterModel: BetterModel?
     }
@@ -339,10 +341,20 @@ enum HomeNeed: Equatable {
         if facts.hasWaitingWords { return .waitingWords }
         if let id = facts.interrupted { return .interrupted(id) }
         if facts.isKeepingOff { return .keepingIsOff }
-        if facts.keptAudio > facts.keptAudioPutAway { return .keptAudio(facts.keptAudio) }
+        if facts.keptAudio > 0, isNews(facts.keptAudioNewest, after: facts.keptAudioPutAway) {
+            return .keptAudio(facts.keptAudio)
+        }
         // This passes by itself.
         if facts.isPreparing { return .preparing }
         return facts.betterModel.map(HomeNeed.betterModel)
+    }
+
+    /// "Not now" is about what was there then. A later one is news, also when
+    /// there are fewer now: each of them is deleted within seven days.
+    private static func isNews(_ newest: Date?, after putAway: Date?) -> Bool {
+        guard let putAway else { return true }
+        guard let newest else { return false }
+        return newest > putAway
     }
 
     /// How long it must last before it is said. When Ramble opens it does not

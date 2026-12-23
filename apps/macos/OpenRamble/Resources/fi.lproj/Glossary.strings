@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Ääntäsi ei kuulunut. Sanelu säilyy vain, kunnes lopetat Ramblen.";
 "This dictation couldn’t be saved." = "Tätä sanelua ei voitu tallentaa.";
 "Saved in Ramble." = "Tallennettu Rambleen.";
+"It is no longer in Ramble." = "Tätä ei enää ole Ramblessa.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble tarvitsee ensin puhemallin. Se löytyy asetuksista.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Osaa sanat";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Kun olet valmis, paina %@. Escape hylkää sanelun.";
-"Let go when you are done. Escape throws it away." = "Kun olet valmis, päästä irti. Escape hylkää sanelun.";
+"Press %@ when you are done. Escape cancels it." = "Kun olet valmis, paina %@. Escape kumoaa sanelun.";
+"Let go when you are done. Escape cancels it." = "Kun olet valmis, päästä irti. Escape kumoaa sanelun.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Sanasi ilmestyvät kohdistimen kohdalle missä tahansa apissa. Paina kahdesti, niin voit puhua kädet vapaana.";
 
 /* WindowSidebar */

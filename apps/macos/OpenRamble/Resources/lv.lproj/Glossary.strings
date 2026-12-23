@@ -40,6 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Jūsu balss netika sadzirdēta. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
 "This dictation couldn’t be saved." = "Šo diktātu neizdevās saglabāt.";
 "Saved in Ramble." = "Saglabāts lietotnē Ramble.";
+"It is no longer in Ramble." = "Lietotnē Ramble tā vairs nav.";
 "Ramble needs its speech model first. It is in Settings." = "Vispirms Ramble vajadzīgs runas modelis. Tas ir iestatījumos.";
 
 /* MenuContent */
@@ -81,8 +82,8 @@
 "Know the words" = "Saprast vārdus";
 
 /* HomePage */
-"Press %@ when you are done. Escape throws it away." = "Kad viss pateikts, nospiediet taustiņu %@. Escape visu atmet.";
-"Let go when you are done. Escape throws it away." = "Kad viss pateikts, atlaidiet. Escape visu atmet.";
+"Press %@ when you are done. Escape cancels it." = "Kad viss pateikts, nospiediet taustiņu %@. Escape atceļ diktēšanu.";
+"Let go when you are done. Escape cancels it." = "Kad viss pateikts, atlaidiet. Escape atceļ diktēšanu.";
 "Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Vārdi nonāk kursora vietā jebkurā lietotnē. Nospiediet divreiz, lai runātu ar brīvām rokām.";
 
 /* WindowSidebar */

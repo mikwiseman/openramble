@@ -617,7 +617,7 @@ extension AppState {
         case .ignore:
             break
         case let .start(handsFree):
-            guard dictationState == .idle, explainIfNotReady() else { return }
+            guard dictationState == .idle, !isRecoveryOperationActive, explainIfNotReady() else { return }
             controller?.begin(
                 handsFree: handsFree,
                 isEnabled: isDictationReady,

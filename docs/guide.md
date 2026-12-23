@@ -14,7 +14,7 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 | Windows, Linux | right Ctrl | press it twice, then once to stop, or click the red button in the window |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
-You can choose another key in Settings. On the Mac, Escape throws the dictation away.
+You can choose another key in Settings. On the Mac, Escape cancels the dictation.
 
 Inside Windows App or Microsoft Remote Desktop on the Mac, a paste from another app arrives as a bare "v", so Ramble types the text there letter by letter. Set that app's Keyboard Mode to Unicode, so that it carries every language.
 

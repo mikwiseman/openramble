@@ -11,6 +11,7 @@ struct ScreenPage: View {
     /// The display this window is on.
     @State private var here: UInt32?
     @Environment(\.windowShape) private var shape
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         let options = state.screenRecordingOptions
@@ -50,14 +51,27 @@ struct ScreenPage: View {
 
     private func buttons(canStart: Bool) -> some View {
         HStack(spacing: 8) {
-            Button(L10n.tr("Start recording")) { state.startScreenRecording() }
+            Button(L10n.tr("Start recording"), action: start)
                 .buttonStyle(.pill(.ink))
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(window.key(.defaultAction))
                 .disabled(!canStart)
-            Button(L10n.tr("Cancel"), action: window.leave)
+            Button(L10n.tr("Cancel"), action: cancel)
                 .buttonStyle(.pill(.quiet))
-                .keyboardShortcut(.cancelAction)
+                .keyboardShortcut(window.key(.cancelAction))
         }
+    }
+
+    /// A window that came forward over the app to be recorded goes before the
+    /// first picture is taken.
+    private func start() {
+        state.startScreenRecording()
+        if state.meetingState == .starting { window.visit?.end(dismissWindow) }
+    }
+
+    private func cancel() {
+        let visit = window.visit
+        window.leave()
+        visit?.end(dismissWindow)
     }
 
     /// The keys and the menu have prepared the page already. Whoever only came
