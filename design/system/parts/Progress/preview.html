@@ -1,0 +1,12 @@
+<!-- @dsCard group="What Ramble says" height=110 width=720 subtitle="Ten blocks and a figure" -->
+<div class="window is-part" id="here"></div>
+<script>
+  const { Progress, make } = Ramble;
+  const at = (part, says, isStalled) => {
+    const bar = Progress("Download");
+    bar.fill(part, isStalled);
+    here.append(make("div", { className: "is-row" }, bar, make("span", { className: "need-far" }, says)));
+  };
+  at(0.46, "336 MB of 731 MB");
+  at(0.62, "453 MB of 731 MB. Waiting for the network.", true);
+</script>

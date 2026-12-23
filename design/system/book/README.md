@@ -1,0 +1,89 @@
+Hold a key, talk, let go, and the words are there. The design does the same: it is nearly empty, it answers at once, and it goes away. Use this when you add or change anything a person sees in Ramble, on any platform. Start with the section **Adding a feature**. **On every platform** says where each part is in the code.
+
+## What it feels like
+
+- **Calm.** One window, one sheet, one sentence. The page is mostly empty, and what is there is worth reading.
+- **Plain.** Black words on white paper and one typeface. No pictures that only decorate, no tiles, no badges.
+- **True.** What moves means something: the reeds are the voice, the sun is the open microphone, a tall reed is a day with many words. The sentence on Home says what is so right now.
+- **Quick.** It answers in the frame of the press. Nothing waits for an animation, and nothing shows a spinner.
+- **It asks for nothing.** Most people never open Settings. A feature works by itself, or shows up only where it is needed.
+
+## Five moves
+
+Everything a person can do is one of five things, and each looks like only one of them. This is the most important rule here.
+
+| Do this | It looks like | Part |
+| --- | --- | --- |
+| Press | A pill | `Pill` |
+| Change | An underlined word | `ChangeWord` |
+| Turn on or off | A switch at the end of a row | `SwitchRow` |
+| Go somewhere | A row | `SideList` |
+| Look at it another way | A text tab | `TextTabs` |
+
+There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, steppers, chips, toolbars, accordions, or links in the middle of a text. What seems to need one is an underlined word with a menu, or is not needed.
+
+## Where things stand
+
+- The window is `ground` with one `sheet` on it, `window-margin` from the edge, with corners of `sheet-round`. Nothing lies on the sheet but the one card on Home (`NeedCard`), and a menu while it is open. No cards in cards.
+- Left: the search, three places (Home, Dictionary, Settings), everything that was said, and Record at the foot. Right: one page.
+- On a page the words are above and the voice is below. The sound, the reeds and the days always stand at the foot.
+- Words begin `page-side` from the edge of the sheet and `page-top` from its top, and are read no wider than `page-most`.
+- What belongs together stands close, and free room parts the rest. A `hairline` stands only between the rows of a list. No boxes round groups.
+- Everything stands on `grid`. What is pressed is `pill` high, a field is `field`, a row of Settings is at least `setting`.
+- Under 860 the list lies over the page. Write `inset-inline`, `start` and `end`, never left and right: Hebrew mirrors everything.
+
+## Colour
+
+- Nearly everything is `ink`, `secondary` or `caption` on `sheet` or `ground`. Three greys say what is read first, second and last.
+- On `well`, and on any row under the pointer, use `secondary` in place of `caption`: `caption` is too pale there.
+- **Red means that the microphone is open.** `live` and the sun are red while it is, and at no other time. Only the dot in Record is red at rest, and the sun in the picture of a year, because they are the mark of Ramble. What deletes is `danger`, a brown red, in words and never as a warning light.
+- Nothing in the window is green, blue or yellow. What went well has a tick, and what went wrong has a triangle, both in ink.
+- Gold (`brand-tile-start` to `brand-tile-end`) is the app's own tile and stands nowhere in the interface.
+- Every value has a light and a dark side and one for more contrast. Take the name and never the number.
+- In the dark, what lies on top is lighter and has no shadow.
+
+## Type
+
+- One typeface, **Onest**. Regular is for reading, and Medium for what is pressed or chosen. No bold (only the letters that a search found), no italics, no capitals for headings. Greek and Hebrew come from the system's own typeface at the same weight.
+- Large is only for what the person says and for the sentence on Home: `w-sentence`, `w-title`, `w-words`. Everything the app says itself is small: `w-text`, `w-row`, `w-small`. There is little between the two.
+- The shorter what was said is, the larger it stands: `w-words` up to 140 letters, then `w-long`.
+- Times and counts stand in columns (`tabular-nums`).
+- Sizes are in rem, so the words follow the size of text that the person chose.
+
+## Words
+
+- Say it as you would to a friend: short, plain, present. "Your words appear where the cursor is." "Pause music while I talk." "The words did not land."
+- Settings speak as the person: "Keep my dictations", "Show words while I talk". Everything else speaks to them.
+- A button says what it does, in one or two words: Copy, Continue, Delete all. Never OK, Submit, Yes.
+- Sentence case. No exclamation marks, no dashes for effect, no emoji, no jokes in what went wrong.
+- Always these words: **dictation** (key held, words written), **recording** (kept with its sound), **dictionary**, **speech model**, **my voice**. Not take, clip, transcript, vocabulary, engine, profile.
+- When something is wrong, say what happened, then what helps, and give the button. Never a code, never a question of guilt.
+- One sentence is one text for the translators, with places in it for what changes: never glue pieces together. There are 26 languages, and German is often a third longer.
+
+## What moves
+
+- The reeds move with the voice. A button goes down by one point. What comes, comes within a quarter of a second from 4 points below, and what goes is gone in a fifth. That is all.
+- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds.
+- With Reduce Motion everything is where it ends up, or fades. The reeds stand still, and the sun says how loud it is.
+
+## Signs
+
+- Two cuts from one hand: **Reed Line** for controls, **Reed Solid** for play, pause, a state, and everything at 16. See `Signs`.
+- A sign has the colour of the words beside it. It has no tile, no circle and no colour of its own.
+- A word is better than a sign. A sign stands alone only where everybody knows it: play, pause, close, search, three dots.
+- The mark is the letter with its dot. It is never redrawn, never tilted, and stays as it is in Hebrew.
+
+## For everybody
+
+- Everything works with the keyboard alone, in the order it is read. The ring is ink and two points wide, on every control.
+- Every control has a name, and says what it is and how it stands. A round pill gets its name from `title`.
+- Words have at least 4.5 to 1 on what they stand on. Lines that say "this can be changed" have 3 to 1.
+- It is right in the dark, with more contrast, with large text, in Hebrew, in German, in the smallest window, and with 5,000 dictations in the list.
+
+## Never
+
+- A second window, a wizard, a tour, a tooltip that teaches, a banner, a "New" badge, a dot that wants to be clicked.
+- A dashboard: tiles of numbers, axes, rings, percentages of a goal.
+- Glass under words, glass on glass, gradients behind text, blurred decoration.
+- Something that looks as if it can be pressed and cannot.
+- A picture of a voice that nobody spoke.

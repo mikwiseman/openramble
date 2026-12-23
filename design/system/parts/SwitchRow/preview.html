@@ -1,0 +1,10 @@
+<!-- @dsCard group="The five moves" height=220 width=720 subtitle="On or off: a click anywhere on the row turns it" -->
+<div class="window is-part" id="here"></div>
+<script>
+  const { SwitchRow } = Ramble;
+  here.append(
+    SwitchRow({ id: "music", title: "Pause music while I talk", hint: "It starts again when you are done.", isOn: true, turn() {} }),
+    SwitchRow({ id: "login", title: "Start when I sign in", isOn: false, turn() {} }),
+    SwitchRow({ id: "cover", title: "Cover the text in this window", isOn: true, isDisabled: true, turn() {} }),
+  );
+</script>

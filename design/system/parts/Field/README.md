@@ -1,0 +1,23 @@
+A field is a well to write in, with room round the words.
+
+- It says what belongs in it while it is empty. Nothing stands over it, and no star says that it must be filled.
+- 44 high, corners of 12, one line. For more words use `textarea` with the same class.
+- What is written is kept when the person leaves it or presses Enter. Escape gives back what was there.
+- With the keyboard in it, the ink ring lies close round it.
+
+```js
+well({ name: "You say", placeholder: "saint exupery", does: "spoken" })
+```
+
+```swift
+WellField(title: L10n.mac("You say"), text: $spoken)
+```
+
+## In code
+
+| Where | Name | File |
+| --- | --- | --- |
+| Windows, Linux | `well` | `apps/desktop/ui/window/controls.js` |
+| Mac | `WellField` | `apps/macos/OpenRamble/UI/Window/WindowControls.swift` |
+| iPhone | `FieldBlock` | `apps/ios/OpenRamble/UI/Blocks.swift` |
+| Android | `FieldBlock` | `apps/android/app/src/main/java/com/waiwai/openramble/ui/components/Blocks.kt` |
