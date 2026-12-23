@@ -74,6 +74,15 @@ typedef struct {
     float *         f32;
 } ore_dec_mat;
 
+// The alphabet a piece is written in, for `ore_session.letters`. A piece without
+// letters has none of these bits.
+enum {
+    ORE_LETTERS_LATIN    = 1,
+    ORE_LETTERS_CYRILLIC = 2,
+    ORE_LETTERS_GREEK    = 4,
+    ORE_LETTERS_FOREIGN  = 128,  // it has a letter that none of the person's languages uses
+};
+
 struct ore_model {
     ore_gguf * g;
     // encoder
@@ -190,6 +199,9 @@ typedef struct {
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;
+    uint8_t         alphabets;             // while a reading is held to them: ORE_LETTERS_*, else 0
+    int             want_score;
+    double          path_score;            // of the last greedy decode, when asked for
     int             other_from, other_to;  // raw[from, to) was heard in another encoding than last_proj
 } ore_dec;
 
@@ -225,6 +237,8 @@ struct ore_session {
     float                     lm_weight;      // mass-preserving LM scale lambda in [0, 2] (0 = disabled)
     float                     lm_token_bonus; // optional additive nudge in [-4, 4]
     int    marks_off;          // 1 = leave text without marks as it is
+    uint8_t * letters;         // [n_token_cls] ORE_LETTERS_* of each piece, NULL when no languages are known
+    uint8_t   letters_mine;    // the ORE_LETTERS_* alphabets the person's languages are written in
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
@@ -259,6 +273,11 @@ struct ore_session {
 ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
     return s && ore_atomic_load_i32(&s->gpu_enabled) != 0;
 }
+
+// Says which pieces hold letters of the languages `codes` ("en", "ru"). Returns 0
+// when out of memory. `n` 0, or a language whose letters are not known, says
+// nothing about any piece.
+int ore_letters_set(struct ore_session * s, const char * const * codes, int n);
 
 typedef enum {
     ORE_SCAN_NONE,       // Keep the first decode.
