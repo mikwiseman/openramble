@@ -78,7 +78,8 @@ struct ListRow: View {
         let isNaming = list.naming == recording.id
         return VStack(alignment: .leading, spacing: 3) {
             if isNaming {
-                NameField(recording: recording, state: state, list: list)
+                // Named again at once, it is another field and takes the caret.
+                NameField(recording: recording, state: state, list: list, turn: list.turn).id(list.turn)
             } else {
                 RowHead(words: words, covered: "")
             }
@@ -256,6 +257,7 @@ private struct NameField: View {
     let recording: MeetingRecordingMetadata
     var state: AppState
     @Bindable var list: ListModel
+    let turn: Int
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -278,7 +280,7 @@ private struct NameField: View {
         .onAppear { DispatchQueue.main.async { isFocused = true } }
     }
 
-    private func finish() { list.finishNaming(recording.id, in: state) }
+    private func finish() { list.finishNaming(turn, in: state) }
 }
 
 // MARK: - The running recording
