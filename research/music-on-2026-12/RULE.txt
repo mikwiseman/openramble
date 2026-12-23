@@ -1,0 +1,11 @@
+Written 2026-12-23 20:57 UTC, before any take was read.
+Counts: wrong words of 100 = (replaced + left out + added) over the reference words, the whole take of 2 s silence + sentence + 2 s silence.
+  Silent words = words whose middle lies more than 0.25 s outside the sentence. English and Russian and all three kinds of sound pooled, both languages also shown apart.
+The loudness that decides: normal (+5 dB speech over music at the microphone).
+1. Is there a problem: (b) - (a) at normal loudness is at least 1.0 of 100, or at least 1 silent word a minute. Otherwise REMOVE.
+2. "The Lock already does it": (c) - (a, Lock on) at most 1.0 of 100 at normal loudness and at most 1 silent word a minute -> REMOVE.
+3. Worth building: (d) removes at least half of what (b) has over (a), or of what (c) has over (a, Lock on), at normal loudness;
+   and with nothing playing or with headphones (d) differs from (a) by no more than 0.1 of 100.
+4. A stronger canceller of my own (long filter, both channels, drift found by itself) is read by the same rule 3. It can only turn a REMOVE of the repository's
+   canceller into UNCLEAR with a next test, never into KEEP: this is a simulated room, not a recording.
+5. Intervals: 95 %, takes drawn again by speaker, compared as pairs.

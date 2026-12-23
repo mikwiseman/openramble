@@ -1,0 +1,62 @@
+name: Probe music
+# Temporary: reads speech with sound from loudspeakers (simulated), see research/music-on-2026-12.
+on:
+  push:
+    branches: ["claude/everyday-music"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MODEL_URL: https://huggingface.co/mikwiseman/openramble-voice-v5-gguf/resolve/69945daa93523cc4b9fef3c1ef3be64fad6e7467/openramble-voice-v5-Q8_0.gguf
+  MODEL_SHA256: 2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac
+  SPEAKER_URL: https://huggingface.co/FluidInference/speaker-diarization-coreml/resolve/7eab74f3463c736418d0eb10296261ae581146c9/wespeaker_v2.mlmodelc/weights/weight.bin
+  SPEAKER_SHA256: 34004f6798d35cad7071e2fdc67e63faaa782f53697e1cb49bcb452cf81ae151
+  DATA: https://huggingface.co/datasets
+  SHARDS: 8
+jobs:
+  read:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Reader
+        run: |
+          cargo build --release --manifest-path research/music-on-2026-12/reader/Cargo.toml 2>&1 | tail -3
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q numpy scipy soundfile pyarrow pyroomacoustics==0.11.1
+          command -v ffmpeg > /dev/null || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null; }
+      - name: Sound
+        run: |
+          export MUSIC_DIR="$RUNNER_TEMP/data"; mkdir -p "$MUSIC_DIR"/{ls,cv,fleurs/en,fleurs/ru,model}; cd "$MUSIC_DIR"
+          get() { curl -sSL --fail --retry 4 -o "$2" "$1"; }
+          get "$MODEL_URL" model/voice.gguf; echo "$MODEL_SHA256  model/voice.gguf" | sha256sum -c -
+          get "$SPEAKER_URL" weight.bin; echo "$SPEAKER_SHA256  weight.bin" | sha256sum -c -
+          get "$DATA/openslr/librispeech_asr/resolve/main/clean/test/0000.parquet" ls/test-clean.parquet
+          for i in 0 1 2 3 4 5 6 7; do get "$DATA/fixie-ai/common_voice_17_0/resolve/main/ru/test-0000$i-of-00008.parquet" cv/ru-test-$i.parquet; done
+          get "$DATA/google/fleurs/resolve/main/data/en_us/audio/test.tar.gz" en.tar.gz; tar -xzf en.tar.gz -C fleurs/en
+          get "$DATA/google/fleurs/resolve/main/data/ru_ru/audio/test.tar.gz" ru.tar.gz; tar -xzf ru.tar.gz -C fleurs/ru; rm ./*.tar.gz
+          S="$GITHUB_WORKSPACE/research/music-on-2026-12"; P="$RUNNER_TEMP/venv/bin/python -I"
+          $P "$S/pick_speech.py"
+          OMP_NUM_THREADS=1 $P "$S/simulate.py" "${{ matrix.shard }}/$SHARDS" 4
+          export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1; time $P "$S/long_echo.py" 4
+          $P "$S/jobs.py"
+      - name: Read
+        run: |
+          export MUSIC_DIR="$RUNNER_TEMP/data"; cd "$MUSIC_DIR"
+          time "$GITHUB_WORKSPACE/research/music-on-2026-12/reader/target/release/music-on-reader" model weight.bin jobs.jsonl read.jsonl 4
+      # Texts and numbers only, never sound.
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: read-${{ matrix.shard }}
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/data/read.jsonl
+            ${{ runner.temp }}/data/long.jsonl
+            ${{ runner.temp }}/data/takes.json
