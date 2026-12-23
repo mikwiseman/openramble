@@ -64,6 +64,28 @@ enum Spacing {
     }
 }
 
+/// A take on its chip: the start of its words, on one line.
+enum ChipLine {
+    private static let longest = 34
+
+    /// Reads no further than the chip shows, however long the take is.
+    static func of(_ text: some Sequence<Character>) -> String {
+        var line = ""
+        var space = false
+        for character in text {
+            guard !character.isWhitespace else {
+                space = !line.isEmpty
+                continue
+            }
+            if space { line.append(" ") }
+            space = false
+            line.append(character)
+            if line.count > longest { return String(line.prefix(longest - 1)) + "…" }
+        }
+        return line
+    }
+}
+
 /// The words the keyboard last put at the cursor, which the undo key takes back.
 ///
 /// It takes them back only while they still stand right before the cursor, in

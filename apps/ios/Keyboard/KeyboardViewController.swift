@@ -29,6 +29,8 @@ final class KeyboardViewController: UIInputViewController {
     private var backspaceTimer: Timer?
     /// Delete was held and has deleted: letting go is not one more press.
     private var heldDelete = false
+    /// The recent takes the row has not come to yet.
+    private var olderTakes = RecentRow()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -42,6 +44,7 @@ final class KeyboardViewController: UIInputViewController {
             onUnlockedTake: { [weak self] in self?.startTake(allowAllVoices: true) },
             onWords: { [weak self] words in self?.show(words) },
             onInsert: { [weak self] text, take in self?.insert(text, of: take) },
+            onLastTake: { [weak self] in self?.showOlderTakes() },
             onReturn: { [weak self] in self?.type("\n") },
             onBackspaceTap: { [weak self] in self?.backspace() },
             onBackspacePressChanged: { [weak self] pressing in self?.setBackspaceRepeating(pressing) },
@@ -163,18 +166,21 @@ final class KeyboardViewController: UIInputViewController {
         state.showsRecentTakes = allowRecent
         if allowRecent {
             // Takes spoken here that the app has not filed yet come first.
-            let here = (KeyboardTakes.folder().map { KeyboardTakes.waiting(in: $0) } ?? [])
-                .reversed()
-                .compactMap(\.note)
-                .filter { !$0.text.isEmpty }
-                .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
-            state.recentTakes = here + snapshot.recentTakes
+            olderTakes = RecentRow(notes: KeyboardTakes.folder().map { KeyboardTakes.notes(in: $0) } ?? [], filed: snapshot.recentTakes)
+            state.recentTakes = olderTakes.next()
         } else {
+            olderTakes = RecentRow()
             state.recentTakes = []
             state.stripMode = .snippets
         }
         state.snippets = snapshot.snippets
         if state.snippets.isEmpty && allowRecent { state.stripMode = .recent }
+    }
+
+    /// The row came to the last take that was read.
+    private func showOlderTakes() {
+        let older = olderTakes.next()
+        if !older.isEmpty { state.recentTakes += older }
     }
 
     // MARK: - The Speak key
@@ -433,6 +439,7 @@ private struct KeyboardBarView: View {
     let onUnlockedTake: () -> Void
     let onWords: (String) -> Void
     let onInsert: (String, UUID?) -> Void
+    let onLastTake: () -> Void
     let onReturn: () -> Void
     let onBackspaceTap: () -> Void
     let onBackspacePressChanged: (Bool) -> Void
@@ -628,10 +635,15 @@ private struct KeyboardBarView: View {
                 note(String(localized: "Tap and talk"), in: Bauspiel.Palette.grey)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 4) {
+                    // Only the chips in sight are made, each with its glass.
+                    LazyHStack(spacing: 4) {
                         if showingRecent {
                             ForEach(state.recentTakes) { take in
-                                chip(preview(take.text)) { onInsert(take.text, take.id) }
+                                // Not `onAppear`: a chip that stays in sight
+                                // can become the last one again.
+                                let isLast = take.id == state.recentTakes.last?.id
+                                chip(ChipLine.of(take.text)) { onInsert(take.text, take.id) }
+                                    .onChange(of: isLast, initial: true) { _, isLast in if isLast { onLastTake() } }
                             }
                         } else {
                             ForEach(state.snippets) { snippet in
@@ -733,12 +745,6 @@ private struct KeyboardBarView: View {
 
     private var block: RoundedRectangle {
         RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-    }
-
-    private func preview(_ text: String) -> String {
-        let single = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard single.count > 34 else { return single }
-        return String(single.prefix(33)) + "…"
     }
 }
 
