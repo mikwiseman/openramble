@@ -67,3 +67,16 @@ unless asked. And the test people wrote comments on one site: how a person write
   pinned is touched.
 - **One Mac for all devices.** The taught numbers are 131 KB. The Mac's model file has 8-bit weights, the phones' file 4-bit weights. Numbers taught on the first go into the second.
   **Keep** if the phones' file wins at least three quarters of what the Mac's file wins, on the same speech.
+
+## 4. Learns your voice while you talk
+
+Voice Lock is taught by reading aloud for twelve seconds. Could Ramble learn the voice from three ordinary dictations, with nothing to read?
+
+- **People.** The 16 speakers of the AMI test meetings, each with a headset microphone (CC BY 4.0). A person's first half of the recordings teaches, 10 pieces of the second half are the test, and so are 10
+  pieces of other people.
+- **Two ways to teach.** *Twelve seconds*: one stretch of the person's talk (nobody reads aloud there). *Three takes*: three pieces of 3 to 8 seconds that sound alike, picked with nobody's help from
+  the first 20, where every fourth one is somebody else's, as on a computer that is lent out.
+- **Counting.** Voice 5.1 with the Lock on, in our engine: wrong words of the owner, and words of strangers that were written.
+
+**The way works** if the three takes are always the owner's, the owner has at most 5% more wrong words than with twelve seconds, and at most 10% more of the strangers' words are written. **Remove** if a stranger is ever
+learned as the owner. Whether Ramble may learn a voice without being asked is Mik's to decide, so at most this can end as "unclear, it works".

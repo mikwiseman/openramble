@@ -105,14 +105,18 @@ final class WritingHabitsTests: XCTestCase {
             TextPipeline(context: DictationContext(writesYouLarge: true)).process(said).text,
             "Мы ещё придём если Вы не против по-вашему напиши `вам` ещё"
         )
-        // A name taught with ё keeps it.
-        XCTAssertEqual(
-            TextPipeline(
-                replacements: [DictionaryReplacement(spoken: "артем", written: "Артём")],
-                context: DictationContext(leavesYoOut: true)
-            ).process("артем еще тут").text,
-            "Артём еще тут"
+    }
+
+    /// What the person put into the dictionary with ё is written with ё, in
+    /// every case form, whatever they do elsewhere.
+    func testATaughtNameKeepsItsYo() {
+        let taught = TextPipeline(
+            replacements: [DictionaryReplacement(spoken: "Семён", written: "Семён")],
+            context: DictationContext(leavesYoOut: true)
         )
+        XCTAssertEqual(taught.process("семен еще тут").text, "Семён еще тут")
+        XCTAssertEqual(taught.process("позвони Семену еще раз").text, "Позвони Семёну еще раз")
+        XCTAssertEqual(taught.process("мы ждем с Семеном").text, "Мы ждем с Семёном")
     }
 
     func testOnlyNumbersAreKept() throws {

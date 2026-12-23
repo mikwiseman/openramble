@@ -16372,5 +16372,20 @@
     "phoneticMatching": true,
     "context": {"writesYouLarge": true},
     "input": "можемо зустрітися з вами в середу о третій"
+  },
+  {
+    "name": "a preposition before a taught name with the same letter stays",
+    "dictionary": [{"spoken": "Сергей", "written": "Сергей", "inflects": true, "allowsPhoneticMatching": true}],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "поговори с Сергеем завтра"
+  },
+  {
+    "name": "a taught name with ё keeps it for a person who leaves ё out",
+    "dictionary": [{"spoken": "Семён", "written": "Семён", "inflects": true, "allowsPhoneticMatching": true}],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"leavesYoOut": true},
+    "input": "мы еще ждем с Семеном"
   }
 ]

@@ -24252,5 +24252,46 @@
 
     ],
     "text" : "Можемо зустрітися з вами в середу о третій"
+  },
+  {
+    "afterDictionary" : "поговори с Сергеем завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Сергей",
+        "written" : "Сергей"
+      }
+    ],
+    "input" : "поговори с Сергеем завтра",
+    "name" : "a preposition before a taught name with the same letter stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Поговори с Сергеем завтра"
+  },
+  {
+    "afterDictionary" : "мы еще ждем с Семёном",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "leavesYoOut" : true
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Семён",
+        "written" : "Семён"
+      }
+    ],
+    "input" : "мы еще ждем с Семеном",
+    "name" : "a taught name with ё keeps it for a person who leaves ё out",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы еще ждем с Семёном"
   }
 ]
