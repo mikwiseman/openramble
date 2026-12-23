@@ -40,7 +40,8 @@ struct ShapeTabs: View {
                     TranslateItems(translate: translate)
                 }
                 TabMenu(name: L10n.tr("More")) {
-                    ToolIcon(symbol: "ellipsis", size: 18)
+                    // Hidden, it would take the menu with it: see MoreMenu.
+                    ToolIcon(symbol: "ellipsis", size: 18).accessibilityHidden(false)
                 } items: {
                     ForEach(SaidTab.more(shaped: shown, hasLanguageModel: hasLanguageModel), id: \.recipeID) { recipe in
                         Button(SaidTab.name(recipe)) { choose(.shape(recipe), shaped: shaped) }
