@@ -37,7 +37,15 @@ final class FilmPicturesTests: XCTestCase {
         let second = [Float](repeating: 0.1, count: 16_000)
         for index in 0..<8 {
             if index < 6 {
-                XCTAssertTrue(writer.appendVideo(try frame(lightLeft: index < 4), at: CMTime(value: CMTimeValue(index), timescale: 1)))
+                // Made for a live screen, the writer says no while it is busy.
+                let picture = try frame(lightLeft: index < 4)
+                let time = CMTime(value: CMTimeValue(index), timescale: 1)
+                var taken = writer.appendVideo(picture, at: time)
+                for _ in 0..<500 where !taken {
+                    try await Task.sleep(for: .milliseconds(10))
+                    taken = writer.appendVideo(picture, at: time)
+                }
+                XCTAssertTrue(taken)
             }
             XCTAssertTrue(writer.appendAudio(microphone: second, system: [], startFrame: index * 16_000))
         }
@@ -53,13 +61,14 @@ final class FilmPicturesTests: XCTestCase {
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(URL(filePath: path) as CFURL, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
         XCTAssertEqual(image.width, 640)
-        var dots = [UInt8](repeating: 0, count: 2)
+        var dots = [UInt8](repeating: 0, count: image.width * image.height)
         let context = try XCTUnwrap(CGContext(
-            data: &dots, width: 2, height: 1, bitsPerComponent: 8, bytesPerRow: 2,
+            data: &dots, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width,
             space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
         ))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: 2, height: 1))
-        return dots[0] > dots[1]
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let middle = image.height / 2 * image.width
+        return dots[middle + image.width / 4] > dots[middle + image.width * 3 / 4]
     }
 
     func testEachSentenceShowsTheScreenItWasSaidAbout() async throws {
