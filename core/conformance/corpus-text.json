@@ -13979,6 +13979,128 @@
     "input": "обнови греддл, потом дженкинс и микспоннел"
   },
   {
+    "name": "heard name: a brand Russians write in their own letters",
+    "dictionary": [
+      {
+        "spoken": "Yandex",
+        "written": "Yandex",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Samsung",
+        "written": "Samsung",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Avito",
+        "written": "Avito",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Ozon",
+        "written": "Ozon",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Uber",
+        "written": "Uber",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "яндекс не видит самсунг"
+  },
+  {
+    "name": "heard name: a brand in a case, and one of four letters",
+    "dictionary": [
+      {
+        "spoken": "Yandex",
+        "written": "Yandex",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Samsung",
+        "written": "Samsung",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Avito",
+        "written": "Avito",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Ozon",
+        "written": "Ozon",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Uber",
+        "written": "Uber",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "закажи на озоне или в убере, оплати в яндексе"
+  },
+  {
+    "name": "heard name: a brand nobody taught stays",
+    "dictionary": [
+      {
+        "spoken": "Bitrise",
+        "written": "Bitrise",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "яндекс и озон привезли айфон"
+  },
+  {
+    "name": "heard name: words beside a brand stay",
+    "dictionary": [
+      {
+        "spoken": "Uber",
+        "written": "Uber",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Chrome",
+        "written": "Chrome",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Familia",
+        "written": "Familia",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "убери это, кроме кодекса, фамилия та же"
+  },
+  {
     "name": "heard name: a surname",
     "dictionary": [
       {

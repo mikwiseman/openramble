@@ -11,6 +11,8 @@
 //! Two things keep ordinary Russian safe: only a word Russian does not have is
 //! ever touched ([`RussianWords`]), and an entry with a Russian spelling of its
 //! own is left out, because what somebody wrote down is better than a guess.
+//! A brand is no such word, however often it is said: "яндекс" is Yandex for a
+//! person who taught Yandex ([`RussianBrands`]).
 
 use crate::context_gate::AcousticVerifier;
 use crate::dictionary::DictionaryReplacement;
@@ -21,6 +23,9 @@ use std::sync::OnceLock;
 
 /// Below five letters too many short words sound alike.
 const MINIMUM_LETTERS: usize = 5;
+
+/// A brand is known by its spelling, so a shorter name can be told: "озон".
+const MINIMUM_BRAND_LETTERS: usize = 4;
 
 /// The most a match may cost, in hundredths, for each letter of the name.
 const LIMIT_PER_LETTER: usize = 8;
@@ -67,8 +72,11 @@ pub(crate) fn apply_with_verifier(
             if protected.iter().any(|&range| ranges_overlap(range, word)) {
                 return None;
             }
-            russian_letters(&characters[word.0..word.1])
-                .filter(|letters| letters.len() >= 3 && !RussianWords::common().contains(letters))
+            russian_letters(&characters[word.0..word.1]).filter(|letters| {
+                letters.len() >= 3
+                    && (!RussianWords::common().contains(letters)
+                        || RussianBrands::known().contains(letters))
+            })
         })
         .collect();
     if odd.iter().all(Option::is_none) {
@@ -140,7 +148,7 @@ fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
             .bytes()
             .filter(u8::is_ascii_lowercase)
             .collect();
-        if letters.len() >= MINIMUM_LETTERS {
+        if letters.len() >= MINIMUM_BRAND_LETTERS {
             found.push(Name {
                 written,
                 sound: SpokenLatin::new(letters),
@@ -187,13 +195,17 @@ fn lookup<'a>(
         }
         heard.extend(letters);
     }
-    if heard.len() < MINIMUM_LETTERS {
+    let is_brand = size == 1 && RussianBrands::known().contains(&heard);
+    if heard.len() < MINIMUM_LETTERS && !is_brand {
         return None;
     }
 
     let mut best: Option<(usize, &Name<'a>)> = None;
     let mut tied = false;
     for name in names {
+        if name.sound.count() < MINIMUM_LETTERS && !is_brand {
+            continue;
+        }
         let limit = LIMIT_PER_LETTER * name.sound.count();
         let Some(cost) = name.sound.cost(&heard, limit) else {
             continue;
@@ -575,6 +587,45 @@ impl RussianWords {
     }
 }
 
+/// Brands that Russians write in their own letters, "яндекс" and "самсунг".
+///
+/// Speech holds them as often as ordinary words, so [`RussianWords`] knows them
+/// and would keep a taught name out. The Mac reads the same `ru-brands.txt`.
+struct RussianBrands {
+    forms: HashSet<&'static str>,
+}
+
+impl RussianBrands {
+    /// A shorter stem would make "убери" a case of "убер".
+    const SHORTEST_STEM: usize = 5;
+
+    fn known() -> &'static Self {
+        static BRANDS: OnceLock<RussianBrands> = OnceLock::new();
+        BRANDS.get_or_init(|| Self {
+            forms: include_str!(
+                "../../../Packages/DictationCore/Sources/DictationCore/Resources/ru-brands.txt"
+            )
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .flat_map(str::split_whitespace)
+            .collect(),
+        })
+    }
+
+    /// `letters`: a word in small Russian letters, "ё" already "е".
+    fn contains(&self, letters: &[char]) -> bool {
+        let has = |letters: &[char]| {
+            self.forms
+                .contains(letters.iter().collect::<String>().as_str())
+        };
+        has(letters)
+            || ENDINGS
+                .iter()
+                .filter_map(|ending| without_ending(letters, ending))
+                .any(|stem| stem.len() >= Self::SHORTEST_STEM && has(stem))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -617,6 +668,49 @@ mod tests {
         ] {
             assert_eq!(spell(&[name], text), text);
         }
+    }
+
+    #[test]
+    fn a_brand_becomes_the_name_that_was_taught() {
+        let names = [
+            "Yandex",
+            "Samsung",
+            "Avito",
+            "Ozon",
+            "Uber",
+            "iPhone",
+            "Wildberries",
+        ];
+        for (text, expected) in [
+            ("Яндекс не открывается.", "Yandex не открывается."),
+            (
+                "Оплати в яндексе и на авито.",
+                "Оплати в Yandex и на Avito.",
+            ),
+            ("Озон привёз самсунг.", "Ozon привёз Samsung."),
+            ("Закажи на озоне или в убере.", "Закажи на Ozon или в Uber."),
+            (
+                "Мой айфон видит вайлдберриз.",
+                "Мой iPhone видит Wildberries.",
+            ),
+        ] {
+            assert_eq!(spell(&names, text), expected);
+        }
+    }
+
+    #[test]
+    fn a_brand_nobody_taught_stays() {
+        let text = "Яндекс и озон привезли айфон.";
+        assert_eq!(spell(&["Bitrise", "Framer"], text), text);
+    }
+
+    #[test]
+    fn a_word_beside_a_brand_stays() {
+        let names = [
+            "Uber", "Chrome", "Codex", "Familia", "Ozon", "UKassa", "Rust",
+        ];
+        let text = "Убери это, кроме кодекса. Фамилия в указе, рост в зоне.";
+        assert_eq!(spell(&names, text), text);
     }
 
     #[test]
