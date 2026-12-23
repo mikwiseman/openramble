@@ -58,6 +58,11 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertEqual(Setting.matching("  "), [])
     }
 
+    func testASettingIsFoundByTheNameItHadBefore() {
+        XCTAssertEqual(Setting.matching(L10n.tr("Voice Lock")), [.whoIsHeard, .voice])
+        XCTAssertEqual(Setting.matching(L10n.tr("Integrations")), [.aiApps, .commandLine])
+    }
+
     /// Two rows with one name could not be told apart in the search.
     func testNoTwoSettingsHaveOneName() {
         XCTAssertEqual(Set(Setting.allCases.map(\.title)).count, Setting.allCases.count)

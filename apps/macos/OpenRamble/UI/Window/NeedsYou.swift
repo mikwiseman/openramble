@@ -280,7 +280,7 @@ private struct VoiceModelNeed: View {
     private var whereDictationsWait: String {
         state.historyRetention == .never
             ? L10n.tr("Until it is here, dictations wait under Recovered Recordings in the menu.")
-            : L10n.tr("Until it is here, dictations wait in History.")
+            : L10n.mac("Until it is here, dictations wait in the list.")
     }
 }
 
@@ -305,7 +305,7 @@ private struct WaitingNeed: View {
                 } else if waiting.canKeepForLater {
                     Button(L10n.tr("Not now")) { state.keepWaitingWordsForLater() }
                         .buttonStyle(.pill(.quiet))
-                        .accessibilityHint(L10n.tr("Keeps the words in History"))
+                        .accessibilityHint(L10n.mac("Keeps the words in Ramble"))
                 }
             }
             // Words that were copied leave by themselves, but not from under

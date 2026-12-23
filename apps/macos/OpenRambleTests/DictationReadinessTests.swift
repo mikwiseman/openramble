@@ -39,8 +39,8 @@ final class DictationReadinessTests: XCTestCase {
     /// lives in the menu bar.
     func testScenario003() {
         XCTAssertEqual(reason(microphone: false), "No microphone")
-        XCTAssertTrue(reason(accessibility: false)?.hasSuffix("Open Settings → Privacy.") == true)
-        XCTAssertTrue(reason(model: .notInstalled)?.hasSuffix("Open Settings → About.") == true)
+        XCTAssertTrue(reason(accessibility: false)?.hasSuffix("Open Ramble.") == true)
+        XCTAssertTrue(reason(model: .notInstalled)?.hasSuffix("Open Ramble.") == true)
     }
 
     func testScenario004() {

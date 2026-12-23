@@ -188,7 +188,7 @@ extension AppState {
             message: trimmed.isEmpty
                 ? L10n.tr("The draft was empty and was removed.")
                 : [
-                    isInHistory ? L10n.tr("The draft is back in History.") : nil,
+                    isInHistory ? L10n.mac("The draft is back in Ramble.") : nil,
                     isCopied ? L10n.tr("Copied to this Mac only.") : nil,
                 ].compactMap { $0 }.joined(separator: " ")
         ))

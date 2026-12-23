@@ -1048,7 +1048,7 @@ struct OverlayView: View {
                 }
                 .buttonStyle(IconBlockButtonStyle())
                 .accessibilityLabel(L10n.tr("Dismiss"))
-                .accessibilityHint(waiting.isKeptNowhereElse ? "" : L10n.tr("Keeps the words on your clipboard and in History"))
+                .accessibilityHint(waiting.isKeptNowhereElse ? "" : L10n.mac("Keeps the words on your clipboard and in Ramble"))
             }
             .padding(.leading, 16)
             .padding(.trailing, 8)
@@ -1158,7 +1158,7 @@ struct OverlayView: View {
     private var laterButton: some View {
         Button(L10n.tr("Not now")) { model.onWaitingLater?() }
             .buttonStyle(QuietButtonStyle())
-            .accessibilityHint(L10n.tr("Keeps the words in History"))
+            .accessibilityHint(L10n.mac("Keeps the words in Ramble"))
     }
 }
 

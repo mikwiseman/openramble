@@ -341,7 +341,7 @@ struct WaitingTakePin: View {
                     if waiting.canKeepForLater {
                         Button(L10n.tr("Not now")) { state.keepWaitingWordsForLater() }
                             .buttonStyle(QuietButtonStyle())
-                            .accessibilityHint(L10n.tr("Keeps the words in History"))
+                            .accessibilityHint(L10n.mac("Keeps the words in Ramble"))
                     }
                     Button(L10n.tr("Copy")) { state.copyLastDictation() }
                         .buttonStyle(InkButtonStyle())

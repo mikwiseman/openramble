@@ -30,7 +30,7 @@ enum Setting: String, CaseIterable, Identifiable {
         case .key: L10n.mac("Key to hold")
         case .microphone: L10n.tr("Microphone")
         case .whoIsHeard: L10n.mac("Ramble hears")
-        case .voice: L10n.mac("Your voice")
+        case .voice: L10n.mac("My voice")
         case .liveWords: L10n.mac("Show words while I talk")
         case .wordsPlace: L10n.mac("Where the words show")
         case .handsFreeEnd: L10n.mac("Finish when I stop talking")
@@ -70,12 +70,25 @@ enum Setting: String, CaseIterable, Identifiable {
         }
     }
 
+    /// What it was called before the one window, or what macOS calls it.
+    private var formerNames: [String] {
+        switch self {
+        case .whoIsHeard, .voice: [L10n.tr("Voice Lock")]
+        case .keep, .everything: [L10n.tr("History")]
+        case .permissions: [L10n.tr("Accessibility")]
+        case .aiApps, .commandLine: [L10n.tr("Integrations")]
+        default: []
+        }
+    }
+
     /// The settings that a search finds, in the order of the page.
     static func matching(_ query: String) -> [Setting] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
-        return allCases.filter {
-            $0.title.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        return allCases.filter { setting in
+            ([setting.title] + setting.formerNames).contains {
+                $0.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+            }
         }
     }
 }

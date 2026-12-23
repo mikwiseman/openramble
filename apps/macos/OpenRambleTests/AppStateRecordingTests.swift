@@ -119,7 +119,7 @@ final class AppStateRecordingTests: XCTestCase {
         XCTAssertEqual(harness.announcer.cues, 2)
         state.stopRecording()
         try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
-        XCTAssertEqual(harness.announcer.messages, ["Recording paused", "Saved to History."])
+        XCTAssertEqual(harness.announcer.messages, ["Recording paused", "Saved in Ramble."])
     }
 
     func testPauseAndResumeReachTheRecorder() async throws {
