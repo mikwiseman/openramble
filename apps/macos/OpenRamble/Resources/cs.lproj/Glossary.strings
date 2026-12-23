@@ -50,6 +50,6 @@
 "System" = "Systémový";
 "Light" = "Světlý";
 "Dark" = "Tmavý";
-"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Tato verze řečového modelu se učila z vašich diktátů. Když ji vypnete, použije se standardní model.";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Tato verze řečového modelu se učila z vašich diktátů. Když je vypnutá, Ramble používá standardní model.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Byla vytvořena pro starší řečový model, proto Ramble používá standardní.";
 "This version is damaged, so Ramble uses the standard one." = "Tato verze je poškozená, proto Ramble používá standardní model.";

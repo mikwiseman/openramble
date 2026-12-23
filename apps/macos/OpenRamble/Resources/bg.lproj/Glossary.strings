@@ -50,6 +50,6 @@
 "System" = "Системен";
 "Light" = "Светъл";
 "Dark" = "Тъмен";
-"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Тази версия на модела за реч се е учила от вашите диктовки. Изключете я, за да използвате стандартния модел.";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Тази версия на модела за реч се е учила от вашите диктовки. Когато е изключена, Ramble използва стандартния модел.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Направена е за по-стар модел за реч, затова Ramble използва стандартния.";
 "This version is damaged, so Ramble uses the standard one." = "Тази версия е повредена, затова Ramble използва стандартния модел.";
