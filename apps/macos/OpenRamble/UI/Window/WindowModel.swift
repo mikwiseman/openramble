@@ -65,6 +65,19 @@ extension AppState {
     }
 }
 
+private struct HomeFolderKey: EnvironmentKey {
+    static let defaultValue = FileManager.default.homeDirectoryForCurrentUser
+}
+
+extension EnvironmentValues {
+    /// Where the command line tool is linked and the AI apps keep their
+    /// settings. A test puts a folder of its own here.
+    var homeFolder: URL {
+        get { self[HomeFolderKey.self] }
+        set { self[HomeFolderKey.self] = newValue }
+    }
+}
+
 private struct WindowShapeKey: EnvironmentKey {
     static let defaultValue = WindowShape(width: 1080, isListHidden: nil)
 }

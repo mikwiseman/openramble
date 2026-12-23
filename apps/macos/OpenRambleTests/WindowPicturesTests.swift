@@ -386,6 +386,8 @@ private final class WindowStage {
         window.toolbarStyle = .unified
         let page = RambleWindow(state: world.state, window: model)
             .environment(\.colorScheme, look.isDark ? .dark : .light)
+            // Not the AI apps and the tools of whoever runs this.
+            .environment(\.homeFolder, world.harness.root)
             // Nothing is caught halfway to its place.
             .transaction { change in
                 change.animation = nil

@@ -74,6 +74,7 @@ struct LoginRow: View {
 // MARK: - Other programs
 
 struct AIAppsRow: View {
+    @Environment(\.homeFolder) private var home
     @State private var snapshot: AIWorkflowBridge.BridgeSnapshot?
     @State private var isWorking = false
     @State private var asksToConnect = false
@@ -93,7 +94,7 @@ struct AIAppsRow: View {
         .confirmationDialog(
             L10n.mac("Connect your AI apps?"), isPresented: $asksToConnect, titleVisibility: .visible
         ) {
-            Button(L10n.tr("Connect")) { run { try AIWorkflowBridge.connectAll() } }
+            Button(L10n.tr("Connect")) { run { try AIWorkflowBridge.connectAll(homeDirectory: $0) } }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.tr("Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing."))
@@ -105,7 +106,7 @@ struct AIAppsRow: View {
         // Turned on by an earlier version, it publishes after every recording,
         // so it stays in sight until it is off.
         if snapshot.autoPublishEnabled {
-            Button(L10n.tr("Turn off")) { run { try AIWorkflowBridge.turnOffAutoPublish() } }
+            Button(L10n.tr("Turn off")) { run { try AIWorkflowBridge.turnOffAutoPublish(homeDirectory: $0) } }
                 .buttonStyle(.pill)
                 .accessibilityLabel(L10n.mac("Turn off publishing after every recording"))
         }
@@ -114,7 +115,7 @@ struct AIAppsRow: View {
                 value: isPromptCopied ? L10n.tr("Prompt copied") : L10n.tr("Connected"), name: Setting.aiApps.title
             ) {
                 Button(L10n.mac("Copy a prompt that fills my dictionary"), action: copyPrompt)
-                Button(L10n.tr("Reconnect")) { run { try AIWorkflowBridge.connectAll() } }
+                Button(L10n.tr("Reconnect")) { run { try AIWorkflowBridge.connectAll(homeDirectory: $0) } }
             }
         } else {
             Button(L10n.tr("Connect")) { asksToConnect = true }.buttonStyle(.pill)
@@ -144,15 +145,17 @@ struct AIAppsRow: View {
     /// It reads the settings of other programs from the disk, away from the
     /// window.
     private func look() async {
-        snapshot = await Task.detached(priority: .userInitiated) { AIWorkflowBridge.inspect() }.value
+        let home = home
+        snapshot = await Task.detached(priority: .userInitiated) { AIWorkflowBridge.inspect(homeDirectory: home) }.value
     }
 
-    private func run(_ work: @escaping @Sendable () throws -> AIWorkflowBridge.BridgeSnapshot) {
+    private func run(_ work: @escaping @Sendable (URL) throws -> AIWorkflowBridge.BridgeSnapshot) {
+        let home = home
         isWorking = true
         problem = nil
         Task {
             do {
-                snapshot = try await Task.detached(priority: .userInitiated) { try work() }.value
+                snapshot = try await Task.detached(priority: .userInitiated) { try work(home) }.value
             } catch {
                 problem = error.localizedDescription
                 await look()
@@ -163,6 +166,7 @@ struct AIAppsRow: View {
 }
 
 struct CommandLineRow: View {
+    @Environment(\.homeFolder) private var home
     @State private var link: URL?
     @State private var problem: String?
     @State private var showsHowTo = false
@@ -182,7 +186,7 @@ struct CommandLineRow: View {
             }
         }
         .saysAloud(problem)
-        .onAppear { link = CommandLineToolInstaller.installedLink() }
+        .onAppear { link = CommandLineToolInstaller.installedLink(homeDirectory: home) }
         .confirmationDialog(
             L10n.mac("Remove the command line tool?"), isPresented: $asksToRemove, titleVisibility: .visible
         ) {
@@ -197,11 +201,11 @@ struct CommandLineRow: View {
     }
 
     private func install() {
-        attempt { _ = try CommandLineToolInstaller.install() }
+        attempt { _ = try CommandLineToolInstaller.install(homeDirectory: home) }
     }
 
     private func remove() {
-        attempt { try CommandLineToolInstaller.remove() }
+        attempt { try CommandLineToolInstaller.remove(homeDirectory: home) }
     }
 
     private func attempt(_ work: () throws -> Void) {
@@ -211,7 +215,7 @@ struct CommandLineRow: View {
         } catch {
             problem = error.localizedDescription
         }
-        link = CommandLineToolInstaller.installedLink()
+        link = CommandLineToolInstaller.installedLink(homeDirectory: home)
     }
 }
 
