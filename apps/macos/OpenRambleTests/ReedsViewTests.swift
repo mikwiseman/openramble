@@ -1,5 +1,6 @@
 import AppKit
 import DictationCore
+import QuartzCore
 import SwiftUI
 import XCTest
 
@@ -64,7 +65,8 @@ final class ReedsViewTests: XCTestCase {
     func testTheShortestLineHasItsPictureAtOnce() throws {
         let view = LineView(wind: (0..<ReedLine.short).map { UInt8($0 * 5 % 256) }).frame(width: 200)
         let (_, field) = try show(view)
-        field.window?.displayIfNeeded()
+        // The first update of the screen.
+        CATransaction.flush()
         XCTAssertNotNil(field.layer?.contents)
     }
 
