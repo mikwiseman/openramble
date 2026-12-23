@@ -180,7 +180,7 @@ words (`QUIET` 0), otherwise the same recipe. It changes no verdict and chooses 
 silences the owner, mostly in Russian (10 of the 12) and where the crowd is as loud as the owner (10 of the 12). Without it strangers get 1.3 words a minute more than with 5.1, over the
 limit of 0.5.
 
-**A gentler cost.** Written down on 23 December 2026, 09:45, before anything of it was trained or read. Two versions: `QUIET` 1 and 3, everything else as above,
+**A gentler cost.** Written down on 23 December 2026, 09:28, before anything of it was trained or read. Two versions: `QUIET` 1 and 3, everything else as above,
 the same 41.7 minutes of lessons, three trainings each, their average at strength 1.
 
 1. *Choosing.* All 2,000 clips of `sets/lock-large`, read by the training code on the rented card. This set has had its say twice and showed the cause, so it is no
