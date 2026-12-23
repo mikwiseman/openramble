@@ -286,6 +286,13 @@ fewer differences, *today* 23%) and still learns only a third of the places on n
 
 The rule for them is the same, and a mixture may take from both rounds.
 
+**Twice the speech**, to understand and not to choose, written at 23:15 before it was read: *today* and *low-8* for E1, E2, R1, R2 with 45 minutes of lessons in place of 21, the 21 among them, on the same
+held-back clips. A person who goes on dictating gives more lessons every day. Does the version go on getting better?
+
+**The one person with own dictations**, written before it was read: the same 42 minutes of lessons, by the same teachers (Cohere; for Russian GigaAM-v4, which is not *small*), as the version that is installed
+on that Mac, so that only the way differs. Read once in the app's engine on the test-only takes that Whisper large-v3 has written down (122 English, 42 Russian); Apple's texts are not used any more. By
+that judge the installed version has 23.9% fewer wrong words in English and 1.5 of 100 fewer in Russian.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.

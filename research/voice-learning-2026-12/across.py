@@ -41,6 +41,7 @@ BLOCKS, D, STEPS = 32, 1024, 5          # five durations at the end of the joint
 MATRICES = ("self_attn.linear_q", "self_attn.linear_k", "self_attn.linear_v", "self_attn.linear_out", "self_attn.linear_pos", "feed_forward1.linear1", "feed_forward1.linear2",
             "conv.pointwise_conv1", "conv.pointwise_conv2", "feed_forward2.linear1", "feed_forward2.linear2")
 OTHERS = {w: ring[k + 1:] + ring[:k] for ring in (["E1", "E2", "E3", "E4", "E5"], ["R1", "R2", "R3", "R4", "M1", "M2"]) for k, w in enumerate(ring)}
+OTHERS["ME"] = ["E1", "R1", "E2", "R2"]         # who dictates in both languages
 FEW = 800                               # clips with Voice Lock on while choosing: all with strangers alone and as many of the owner
 
 
