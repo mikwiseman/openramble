@@ -71,7 +71,6 @@ data class VoiceLockTeachingUiState(
     val phase: VoiceLockTeachingPhase = VoiceLockTeachingPhase.IDLE,
     val enrolledSeconds: Double = 0.0,
     val requiredSeconds: Double = VoiceLockGate.DEFAULT_REQUIRED_ENROLLED_SECONDS,
-    val level: Float = 0f,
     val promptIndex: Int = 0,
     val feedback: VoiceLockTeachingFeedback? = null,
     val microphoneName: String? = null,
@@ -81,10 +80,7 @@ data class DictationUiState(
     val isRecording: Boolean = false,
     val paused: Boolean = false,
     val isTranscribing: Boolean = false,
-    val elapsedSec: Double = 0.0,
     val liveDraft: String = "",
-    /** How loud it is now, 0 to 1. */
-    val level: Float = 0f,
     val progressByTakeId: Map<String, Float> = emptyMap(),
     val draftsByTakeId: Map<String, String> = emptyMap(),
     val recentlyKeptTakeId: String? = null,
@@ -97,6 +93,16 @@ data class DictationUiState(
     val pendingVoiceNoteTakeId: String? = null,
     /** The recording was begun with the voice keyboard. The keyboard ends no other. */
     val fromKeyboard: Boolean = false,
+)
+
+/**
+ * What changes many times a second while the microphone is open. It is apart from [DictationUiState], so that
+ * a sound changes only what shows it, and not every page that knows about recordings.
+ */
+data class SoundNow(
+    val elapsedSec: Double = 0.0,
+    /** How loud it is now, 0 to 1. */
+    val level: Float = 0f,
 )
 
 /**
@@ -133,6 +139,9 @@ class DictationController(
 
     private val _ui = MutableStateFlow(DictationUiState())
     val ui: StateFlow<DictationUiState> = _ui.asStateFlow()
+
+    private val _sound = MutableStateFlow(SoundNow())
+    val sound: StateFlow<SoundNow> = _sound.asStateFlow()
 
     val keptVoices: StateFlow<KeptVoices> = voiceLock.kept
     val voiceLockModelReady: Boolean
@@ -173,7 +182,7 @@ class DictationController(
             recorder.discard()
         }
         if (_teaching.value.phase != VoiceLockTeachingPhase.COMPLETED) {
-            _teaching.value = _teaching.value.copy(phase = VoiceLockTeachingPhase.IDLE, level = 0f)
+            _teaching.value = _teaching.value.copy(phase = VoiceLockTeachingPhase.IDLE)
         }
     }
 
@@ -220,7 +229,6 @@ class DictationController(
                     phase = VoiceLockTeachingPhase.LISTENING,
                     enrolledSeconds = lesson.seconds.coerceAtMost(required),
                     requiredSeconds = required,
-                    level = 0f,
                     promptIndex = promptIndex,
                     feedback = null,
                     microphoneName = recorder.activeInputDeviceName,
@@ -231,12 +239,12 @@ class DictationController(
                     if (!recorder.isRecording) {
                         _teaching.value = _teaching.value.copy(
                             phase = VoiceLockTeachingPhase.IDLE,
-                            level = 0f,
                             feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
                         )
                         return@launch
                     }
                     val level = recorder.level()
+                    _sound.value = SoundNow(level = level)
                     val nowMs = System.currentTimeMillis()
                     if (level > Loudness.VOICE) {
                         lastVoicedMs = nowMs
@@ -250,7 +258,6 @@ class DictationController(
                         phase = VoiceLockTeachingPhase.LISTENING,
                         enrolledSeconds = lesson.seconds.coerceAtMost(required),
                         requiredSeconds = required,
-                        level = level,
                         promptIndex = promptIndex,
                         feedback = feedback,
                         microphoneName = recorder.activeInputDeviceName,
@@ -284,7 +291,6 @@ class DictationController(
                                     phase = VoiceLockTeachingPhase.COMPLETED,
                                     enrolledSeconds = required,
                                     requiredSeconds = required,
-                                    level = 0f,
                                     promptIndex = promptIndex,
                                     feedback = null,
                                     microphoneName = recorder.activeInputDeviceName,
@@ -306,7 +312,6 @@ class DictationController(
                         VoiceLockEnrollResult.NotSaved -> {
                             _teaching.value = _teaching.value.copy(
                                 phase = VoiceLockTeachingPhase.IDLE,
-                                level = 0f,
                                 feedback = VoiceLockTeachingFeedback.NOT_SAVED,
                             )
                             return@launch
@@ -739,11 +744,8 @@ class DictationController(
             )
         }
         RecordingService.stop(context)
-        _ui.value = _ui.value.copy(
-            paused = true,
-            elapsedSec = recorder.durationSeconds,
-            level = 0f,
-        )
+        _ui.value = _ui.value.copy(paused = true)
+        _sound.value = SoundNow(elapsedSec = recorder.durationSeconds)
     }
 
     fun resumeRecording() {
@@ -807,14 +809,13 @@ class DictationController(
         _ui.value = _ui.value.copy(
             isRecording = true,
             paused = false,
-            elapsedSec = 0.0,
             liveDraft = "",
-            level = 0f,
             stageResult = null,
             notice = null,
             activeFlags = emptyList(),
             fromKeyboard = field != null,
         )
+        _sound.value = SoundNow()
 
         startMetering()
         startLivePreview()
@@ -850,13 +851,12 @@ class DictationController(
         _ui.value = _ui.value.copy(
             isRecording = false,
             paused = false,
-            elapsedSec = 0.0,
             liveDraft = "",
-            level = 0f,
             activeFlags = emptyList(),
             continuingTakeId = null,
             fromKeyboard = false,
         )
+        _sound.value = SoundNow()
 
         val (wavFile, duration) = closeAudio()
         if (wavFile == null || !wavFile.exists() || duration < SHORTEST_SEC) {
@@ -927,13 +927,12 @@ class DictationController(
         _ui.value = _ui.value.copy(
             isRecording = false,
             paused = false,
-            elapsedSec = 0.0,
             liveDraft = "",
-            level = 0f,
             activeFlags = emptyList(),
             continuingTakeId = null,
             fromKeyboard = false,
         )
+        _sound.value = SoundNow()
         val (wavFile, duration) = closeAudio()
         finalizePendingDiscard()
         if (!wasIme && wavFile != null && wavFile.exists() && duration >= SHORTEST_SEC) {
@@ -1479,11 +1478,8 @@ class DictationController(
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
-                _ui.value = _ui.value.copy(
-                    elapsedSec = recorder.durationSeconds,
-                    level = recorder.level(),
-                )
-                delay(50L)
+                _sound.value = SoundNow(recorder.durationSeconds, recorder.level())
+                delay(if (isOnScreen || keyboardField != null) LOOK_MS else LOOK_UNSEEN_MS)
             }
             recorder.brokenOff?.let(::finishBrokenOff)
         }
@@ -1595,6 +1591,10 @@ class DictationController(
     private companion object {
         const val SHORTEST_SEC = 0.25
         const val UNDO_MS = 5_000
+
+        /** How often the microphone is asked how loud it is, and whether it is still there. */
+        const val LOOK_MS = 50L
+        const val LOOK_UNSEEN_MS = 250L
         const val TAUGHT = "openramble-teach-"
         val COPIES = listOf(TAUGHT, AudioDecoder.COPY)
     }

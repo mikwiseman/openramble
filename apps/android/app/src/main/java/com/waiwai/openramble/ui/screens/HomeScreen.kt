@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -312,6 +313,8 @@ private fun ListeningBar(
     onOpenWalkMode: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
+    val sound = dictation.sound.collectAsState()
+    val isLong by remember { derivedStateOf { sound.value.elapsedSec >= FLAGS_FROM_SEC } }
     BarRow {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -326,11 +329,7 @@ private fun ListeningBar(
                     .size(8.dp)
                     .background(if (ui.paused) palette.secondary else palette.live, CircleShape),
             )
-            Text(
-                text = TimeFormatting.duration(ui.elapsedSec),
-                style = Bauspiel.Typography.timer.textStyle(),
-                color = palette.ink,
-            )
+            RecordedTime(dictation)
             if (onlyMe) WhoIsHeard(onlyMe = true)
         }
         // Beside each other where there is room, else one under the other.
@@ -340,7 +339,7 @@ private fun ListeningBar(
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         ) {
             // A short dictation needs no marks in it.
-            if (ui.elapsedSec >= FLAGS_FROM_SEC || ui.activeFlags.isNotEmpty()) {
+            if (isLong || ui.activeFlags.isNotEmpty()) {
                 val flags = ui.activeFlags.size
                 StagePill(onClick = { dictation.dropMomentFlag() }) {
                     PillText(stringResource(R.string.moment_flag) + if (flags == 0) "" else " ($flags)")
@@ -349,6 +348,18 @@ private fun ListeningBar(
             StagePill(onClick = onOpenWalkMode) { PillText(stringResource(R.string.walk_title)) }
         }
     }
+}
+
+/** How long the recording is, in whole seconds. Only this is written again when the next one begins. */
+@Composable
+internal fun RecordedTime(dictation: DictationController, before: String = "", color: Color = BauspielPaletteCurrent.ink) {
+    val sound = dictation.sound.collectAsState()
+    val time by remember { derivedStateOf { TimeFormatting.shownSeconds(sound.value.elapsedSec) } }
+    Text(
+        text = before + TimeFormatting.duration(time),
+        style = Bauspiel.Typography.timer.textStyle(),
+        color = color,
+    )
 }
 
 @Composable
@@ -440,7 +451,7 @@ private fun Stage(
     Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
         Reeds(
             phase = phase,
-            level = ui.level,
+            level = { dictation.sound.value.level },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = DOCK_HEIGHT - 44.dp)

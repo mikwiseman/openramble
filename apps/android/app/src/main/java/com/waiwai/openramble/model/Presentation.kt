@@ -71,8 +71,11 @@ class DownloadPace(
 }
 
 object TimeFormatting {
-    fun duration(seconds: Double): String {
-        val total = max(0, seconds.roundToInt())
+    fun shownSeconds(seconds: Double): Int = max(0, seconds.roundToInt())
+
+    fun duration(seconds: Double): String = duration(shownSeconds(seconds))
+
+    fun duration(total: Int): String {
         val h = total / 3600
         val m = (total % 3600) / 60
         val s = total % 60

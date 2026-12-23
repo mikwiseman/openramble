@@ -40,10 +40,12 @@ import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.KeyboardField
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.ReedField
+import com.waiwai.openramble.model.TextFlow
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.ui.components.ReedMotion
 import com.waiwai.openramble.ui.components.ReedPainter
@@ -55,6 +57,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 
@@ -218,7 +222,11 @@ class OpenRambleImeService : InputMethodService() {
             clipChildren = false
             clipToPadding = false
         }
-        val reeds = ReedsView(this, reedPainter(palette, resources.displayMetrics.density, hasSun = false)).apply {
+        val reeds = ReedsView(
+            this,
+            reedPainter(palette, resources.displayMetrics.density, hasSun = false),
+            level = { container()?.dictation?.sound?.value?.level ?: 0f },
+        ).apply {
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 .apply { setMargins(-dp(12f), 0, -dp(12f), 0) }
             // In a right-to-left language the wind comes from the right.
@@ -407,7 +415,6 @@ class OpenRambleImeService : InputMethodService() {
         root.addView(util)
 
         observeState()
-        rebuildChips()
         return outer
     }
 
@@ -428,7 +435,6 @@ class OpenRambleImeService : InputMethodService() {
         lastInserted = ""
         undoButton?.visibility = View.GONE
         observeState()
-        rebuildChips()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -451,6 +457,8 @@ class OpenRambleImeService : InputMethodService() {
         super.onWindowHidden()
         backspaceRepeater?.let { handler.removeCallbacks(it) }
         if (mic() == ImeMic.LISTENING) onRecordTapped()
+        // Nothing is drawn until the keys start again, which looks at the state anew.
+        stateJob?.cancel()
     }
 
     override fun onDestroy() {
@@ -515,110 +523,122 @@ class OpenRambleImeService : InputMethodService() {
         stateJob?.cancel()
         val c = container() ?: return
         stateJob = serviceScope.launch {
+            // The snippets can come a moment after the keys.
             launch {
-                // The snippets can come a moment after the keys.
-                combine(c.dictation.ui, c.wordBook.snippets) { ui, _ -> ui }.collect { ui ->
-                    val mic = mic() ?: return@collect
-                    val rec = mic == ImeMic.LISTENING
-                    val inApp = mic == ImeMic.APP_PAUSED || mic == ImeMic.APP_RECORDING
-                    discardButton?.visibility = if (rec) View.VISIBLE else View.INVISIBLE
-                    reedsView?.show(
-                        when (mic) {
-                            ImeMic.LISTENING -> ReedField.Phase.LISTENING
-                            ImeMic.WRITING -> ReedField.Phase.WRITING
-                            else -> ReedField.Phase.RESTING
-                        },
-                        ui.level,
-                    )
-
-                    recordFace?.let { face ->
-                        if (face.isSelected != rec) {
-                            face.isSelected = rec
-                            val core = face.drawable as GradientDrawable
-                            core.shape = if (rec) GradientDrawable.RECTANGLE else GradientDrawable.OVAL
-                            core.cornerRadius = dp(6f).toFloat()
-                            val inset = dp(if (rec) 19f else 7f)
-                            face.setPadding(inset, inset, inset, inset)
-                            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
-                                face.scaleX = if (rec) 1.08f else .92f
-                                face.scaleY = face.scaleX
-                                face.animate().scaleX(1f).scaleY(1f)
-                                    .setDuration(Bauspiel.Motion.Ms.quick.toLong())
-                                    .setInterpolator(Bauspiel.Motion.Curves.out::transform)
-                                    .start()
-                            }
-                        }
-                    }
-
-                    val setupNeeded = mic == ImeMic.NEEDS_MODEL || mic == ImeMic.NEEDS_MICROPHONE
-                    val opensApp = setupNeeded || inApp
-                    statusView?.setOnClickListener(if (opensApp) View.OnClickListener {
-                        startActivity(
-                            when (mic) {
-                                ImeMic.NEEDS_MODEL -> MainActivity.routeIntent(this@OpenRambleImeService, MainActivity.ROUTE_MODEL)
-                                ImeMic.NEEDS_MICROPHONE -> MainActivity.routeIntent(this@OpenRambleImeService, MainActivity.ROUTE_MIC)
-                                else -> Intent(this@OpenRambleImeService, MainActivity::class.java)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                            },
-                        )
-                    } else null)
-                    statusView?.isClickable = opensApp
-                    statusView?.isFocusable = opensApp
-                    statusView?.minimumHeight = if (opensApp) topHeight() else 0
-                    val micWorks = rec || mic == ImeMic.READY
-                    recordButton?.isEnabled = micWorks
-                    // While the words are being written the lines have the stage to themselves.
-                    recordButton?.alpha = when {
-                        micWorks -> 1f
-                        mic == ImeMic.WRITING -> 0f
-                        else -> 0.45f
-                    }
-                    recordButton?.contentDescription =
-                        text(if (rec) R.string.record_stop else R.string.tile_label)
-
-                    // The person's own words run the way they are written; the
-                    // keyboard's own words run the way its language does.
-                    val showsDraft = rec && ui.liveDraft.isNotBlank()
-                    timerView?.visibility = if (rec) View.VISIBLE else View.GONE
-                    timerView?.text = TimeFormatting.duration(ui.elapsedSec)
-                    // The newest words are the ones to read, so a long line loses its beginning.
-                    statusView?.isSingleLine = showsDraft
-                    // The states are read out. Words still being heard would talk over the person.
-                    statusView?.accessibilityLiveRegion =
-                        if (showsDraft) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE
-                    statusView?.ellipsize = if (showsDraft) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
-                    statusView?.textDirection =
-                        if (showsDraft) View.TEXT_DIRECTION_FIRST_STRONG else ownTextDirection
-                    val said = when (mic) {
-                        ImeMic.NEEDS_MODEL -> label(R.string.ime_tap_download)
-                        ImeMic.NEEDS_MICROPHONE -> label(R.string.ime_tap_allow_mic)
-                        ImeMic.APP_PAUSED -> text(R.string.ime_paused_in_app)
-                        ImeMic.APP_RECORDING -> text(R.string.first_run_reason_busy)
-                        ImeMic.LISTENING ->
-                            if (showsDraft) ui.liveDraft else label(R.string.state_listening)
-                        ImeMic.WRITING -> label(R.string.state_writing_now)
-                        // Why the last dictation put no words here, when there is a reason to tell.
-                        ImeMic.READY -> when (val notice = ui.notice) {
-                            is Notice.Error -> notice.text
-                            is Notice.Message -> notice.text
-                            else -> label(R.string.ime_tap_to_speak)
-                        }
-                    }
-                    statusView?.let { view ->
-                        if (view.text.toString() != said) {
-                            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, if (showsDraft) sp(15f) else fittingSize(view, said, rec))
-                            view.text = said
-                        }
-                    }
-                    val showsSnippets = mic == ImeMic.READY && ui.notice == null && hasSnippets()
-                    chipsScroll?.visibility = if (showsSnippets) View.VISIBLE else View.GONE
-                    statusView?.visibility = if (showsSnippets) View.GONE else View.VISIBLE
+                combine(c.dictation.ui, c.wordBook.snippets) { ui, _ -> ui }.collect {
+                    rebuildChips()
+                    show(it)
                 }
             }
             launch {
-                c.wordBook.snippets.collect { rebuildChips() }
+                c.dictation.sound.map { TimeFormatting.shownSeconds(it.elapsedSec) }.distinctUntilChanged()
+                    .collect { timerView?.text = TimeFormatting.duration(it) }
             }
         }
+    }
+
+    /** What the keyboard does now, on its keys and in the line over them. How loud it is and the time are not in it. */
+    private fun show(ui: DictationUiState) {
+        val mic = mic() ?: return
+        val rec = mic == ImeMic.LISTENING
+        val inApp = mic == ImeMic.APP_PAUSED || mic == ImeMic.APP_RECORDING
+        discardButton?.visibility = if (rec) View.VISIBLE else View.INVISIBLE
+        reedsView?.show(
+            when (mic) {
+                ImeMic.LISTENING -> ReedField.Phase.LISTENING
+                ImeMic.WRITING -> ReedField.Phase.WRITING
+                else -> ReedField.Phase.RESTING
+            },
+        )
+
+        recordFace?.let { face ->
+            if (face.isSelected != rec) {
+                face.isSelected = rec
+                val core = face.drawable as GradientDrawable
+                core.shape = if (rec) GradientDrawable.RECTANGLE else GradientDrawable.OVAL
+                core.cornerRadius = dp(6f).toFloat()
+                val inset = dp(if (rec) 19f else 7f)
+                face.setPadding(inset, inset, inset, inset)
+                if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                    face.scaleX = if (rec) 1.08f else .92f
+                    face.scaleY = face.scaleX
+                    face.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(Bauspiel.Motion.Ms.quick.toLong())
+                        .setInterpolator(Bauspiel.Motion.Curves.out::transform)
+                        .start()
+                }
+            }
+        }
+
+        val setupNeeded = mic == ImeMic.NEEDS_MODEL || mic == ImeMic.NEEDS_MICROPHONE
+        val opensApp = setupNeeded || inApp
+        statusView?.setOnClickListener(if (opensApp) View.OnClickListener {
+            startActivity(
+                when (mic) {
+                    ImeMic.NEEDS_MODEL -> MainActivity.routeIntent(this@OpenRambleImeService, MainActivity.ROUTE_MODEL)
+                    ImeMic.NEEDS_MICROPHONE -> MainActivity.routeIntent(this@OpenRambleImeService, MainActivity.ROUTE_MIC)
+                    else -> Intent(this@OpenRambleImeService, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                },
+            )
+        } else null)
+        statusView?.isClickable = opensApp
+        statusView?.isFocusable = opensApp
+        statusView?.minimumHeight = if (opensApp) topHeight() else 0
+        val micWorks = rec || mic == ImeMic.READY
+        recordButton?.isEnabled = micWorks
+        // While the words are being written the lines have the stage to themselves.
+        recordButton?.alpha = when {
+            micWorks -> 1f
+            mic == ImeMic.WRITING -> 0f
+            else -> 0.45f
+        }
+        recordButton?.contentDescription =
+            text(if (rec) R.string.record_stop else R.string.tile_label)
+
+        // The person's own words run the way they are written; the
+        // keyboard's own words run the way its language does.
+        val showsDraft = rec && ui.liveDraft.isNotBlank()
+        timerView?.visibility = if (rec) View.VISIBLE else View.GONE
+        // The newest words are the ones to read, so a long line loses its beginning.
+        statusView?.isSingleLine = showsDraft
+        // The states are read out. Words still being heard would talk over the person.
+        statusView?.accessibilityLiveRegion =
+            if (showsDraft) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE
+        statusView?.ellipsize = if (showsDraft) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
+        statusView?.textDirection =
+            if (showsDraft) draftDirection(ui.liveDraft) else ownTextDirection
+        val said = when (mic) {
+            ImeMic.NEEDS_MODEL -> label(R.string.ime_tap_download)
+            ImeMic.NEEDS_MICROPHONE -> label(R.string.ime_tap_allow_mic)
+            ImeMic.APP_PAUSED -> text(R.string.ime_paused_in_app)
+            ImeMic.APP_RECORDING -> text(R.string.first_run_reason_busy)
+            ImeMic.LISTENING ->
+                if (showsDraft) ui.liveDraft.takeLast(LINE) else label(R.string.state_listening)
+            ImeMic.WRITING -> label(R.string.state_writing_now)
+            // Why the last dictation put no words here, when there is a reason to tell.
+            ImeMic.READY -> when (val notice = ui.notice) {
+                is Notice.Error -> notice.text
+                is Notice.Message -> notice.text
+                else -> label(R.string.ime_tap_to_speak)
+            }
+        }
+        statusView?.let { view ->
+            if (view.text.toString() != said) {
+                view.setTextSize(TypedValue.COMPLEX_UNIT_PX, if (showsDraft) sp(15f) else fittingSize(view, said, rec))
+                view.text = said
+            }
+        }
+        val showsSnippets = mic == ImeMic.READY && ui.notice == null && hasSnippets()
+        chipsScroll?.visibility = if (showsSnippets) View.VISIBLE else View.GONE
+        statusView?.visibility = if (showsSnippets) View.GONE else View.VISIBLE
+    }
+
+    /** The way the first letter of [draft] runs, also when only the end of it is shown. */
+    private fun draftDirection(draft: String): Int = when {
+        draft.length <= LINE -> View.TEXT_DIRECTION_FIRST_STRONG
+        TextFlow.isRightToLeft(draft) -> View.TEXT_DIRECTION_RTL
+        else -> View.TEXT_DIRECTION_LTR
     }
 
     /** The line over the reeds holds two lines of text, also when the person reads large letters. */
@@ -643,9 +663,12 @@ class OpenRambleImeService : InputMethodService() {
     /** One key for each voice snippet. A tap writes its text. */
     private fun rebuildChips() {
         val row = chipsRow ?: return
+        val snippets = container()?.wordBook?.snippets?.value.orEmpty()
+        if (row.tag == snippets) return
+        row.tag = snippets
         val font = ResourcesCompat.getFont(this, R.font.onest_regular)
         row.removeAllViews()
-        for (snippet in container()?.wordBook?.snippets?.value.orEmpty()) {
+        for (snippet in snippets) {
             val chip = makeSoftKey(this, snippet.trigger, font, 14f).apply {
                 // As tall for the finger as the line it stands in, and a little lower to the eye.
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, topHeight()).apply {
@@ -698,21 +721,27 @@ class OpenRambleImeService : InputMethodService() {
     private companion object {
         /** The least a key measures: a finger needs 48 dp. */
         const val KEY = 48f
+
+        /** More letters than the line over the reeds can hold on any screen. */
+        const val LINE = 400
     }
 
     /** The reeds, while the keyboard listens and writes. */
-    private class ReedsView(context: Context, private val painter: ReedPainter) : View(context) {
+    private class ReedsView(
+        context: Context,
+        private val painter: ReedPainter,
+        /** Asked for every picture. */
+        private val level: () -> Float,
+    ) : View(context) {
         private val motion = ReedMotion(ReedField.Size.STAGE)
         private val density = resources.displayMetrics.density
-        private var level = 0f
 
         init {
             visibility = GONE
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
-        fun show(phase: ReedField.Phase, level: Float) {
-            this.level = level
+        fun show(phase: ReedField.Phase) {
             motion.turnTo(phase)
             if (phase != ReedField.Phase.RESTING) visibility = VISIBLE
             if (visibility == VISIBLE) postInvalidateOnAnimation()
@@ -720,7 +749,7 @@ class OpenRambleImeService : InputMethodService() {
 
         override fun onDraw(canvas: Canvas) {
             motion.grow((width / density).toDouble(), (height / density).toDouble())
-            val more = motion.move(System.nanoTime(), level, still = !android.animation.ValueAnimator.areAnimatorsEnabled())
+            val more = motion.move(System.nanoTime(), level(), still = !android.animation.ValueAnimator.areAnimatorsEnabled())
             motion.field?.let { painter.draw(canvas, it) }
             when {
                 !more -> if (motion.isBare) post { if (motion.isBare) visibility = GONE }

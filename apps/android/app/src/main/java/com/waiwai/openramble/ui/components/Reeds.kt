@@ -242,13 +242,13 @@ fun reedPainter(palette: BauspielPalette, density: Float, ink: Int = palette.ink
 )
 
 /**
- * The recording, drawn. [level] is the loudness from the microphone, 0 to 1.
+ * The recording, drawn. [level] is the loudness from the microphone, 0 to 1, asked for every picture.
  * It says nothing to a screen reader: the words beside it do.
  */
 @Composable
 fun Reeds(
     phase: ReedField.Phase,
-    level: Float,
+    level: () -> Float,
     modifier: Modifier = Modifier,
     size: ReedField.Size = ReedField.Size.STAGE,
 ) {
@@ -262,7 +262,7 @@ fun Reeds(
         do {
             val more = withFrameNanos { now ->
                 drawn = now
-                motion.move(now, loud, still = !ValueAnimator.areAnimatorsEnabled())
+                motion.move(now, loud(), still = !ValueAnimator.areAnimatorsEnabled())
             }
             delay(motion.rest)
         } while (more)
