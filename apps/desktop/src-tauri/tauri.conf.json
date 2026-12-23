@@ -51,7 +51,10 @@
     },
     "windows": {
       "nsis": {
-        "installerHooks": "windows/one-step.nsh"
+        "installerHooks": "windows/one-step.nsh",
+        "customLanguageFiles": {
+          "English": "windows/english.nsh"
+        }
       }
     },
     "category": "Productivity",
