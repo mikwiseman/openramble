@@ -329,7 +329,7 @@ private struct Stencil {
     mutating func fill(_ sheet: ReedPainter.Sheet, with ink: ReedPainter.Colour, strength: Double) {
         guard rows.first <= rows.last else { return }
         let ink = Ink(ink)
-        let full = Int(min(1, strength) * 256)
+        let full = Int((min(1, strength) * 256).rounded())
         cover.withUnsafeMutableBufferPointer { cover in
             for row in rows.first...rows.last where to[row] >= 0 {
                 let line = cover.baseAddress! + row * (width + 2)
