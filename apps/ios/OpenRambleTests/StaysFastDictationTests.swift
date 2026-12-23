@@ -377,6 +377,46 @@ final class StaysFastDictationTests: XCTestCase {
         } + own
     }
 
+    // MARK: - Coming back to the app
+
+    /// The scene and the app both say that the person is back. What is past
+    /// its time is looked for once.
+    func testComingBackLooksOnceForWhatIsPastItsTime() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.keepDictations = .sevenDays
+        app.handleApplicationState(active: false)
+        app.handleApplicationState(active: true)
+        let old = Take(recordedAt: .now.addingTimeInterval(-8 * 86_400), duration: 2, text: "Last week", state: .written)
+        rig.store.insert(old)
+
+        app.handleApplicationState(active: true)
+        XCTAssertEqual(rig.store.takes.map(\.id), [old.id], "the second word of the same return does nothing")
+
+        app.handleApplicationState(active: false)
+        app.handleApplicationState(active: true)
+        XCTAssertEqual(rig.store.takes, [], "the next return does")
+    }
+
+    /// Coming back in the middle of a dictation looks for nothing, and must
+    /// not count as having looked.
+    func testComingBackWhileRecordingDoesNotCount() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.keepDictations = .sevenDays
+        app.handleApplicationState(active: false)
+        await app.start()
+        app.handleApplicationState(active: true)
+        let old = Take(recordedAt: .now.addingTimeInterval(-8 * 86_400), duration: 2, text: "Last week", state: .written)
+        rig.store.insert(old)
+        app.discard()
+        XCTAssertNotNil(rig.store.take(old.id))
+        app.handleApplicationState(active: true)
+        XCTAssertNil(rig.store.take(old.id))
+    }
+
     // MARK: - Spotlight
 
     /// A long History goes to Spotlight in a few calls, and one that is
