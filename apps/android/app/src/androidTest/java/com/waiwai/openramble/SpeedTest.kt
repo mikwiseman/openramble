@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import android.util.Printer
@@ -65,7 +66,8 @@ import kotlin.math.sin
  *     adb shell am instrument -w -e only place   is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
  *     adb shell am instrument -w                 is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
  *
- * With `take,stuck` it also says what the main thread was at while it was busy with one thing for longest.
+ * With `take,stuck` it also says what the main thread was at while it was busy with one thing for longest,
+ * and what the thread that draws spent its time with.
  */
 class SpeedTest : Instrumentation() {
     private var only: Set<String> = emptySet()
@@ -615,13 +617,36 @@ class SpeedTest : Instrumentation() {
 
     private fun measure(name: String, more: () -> String = { "" }, what: () -> Unit) {
         runOnMainSync { Looper.getMainLooper().setMessageLogging(watch) }
+        if ("stuck" in only) shell("atrace --async_start -b 16384 gfx view")
         watch.begin()
         what()
         Thread.sleep(200)
         val summary = watch.summary()
         runOnMainSync { Looper.getMainLooper().setMessageLogging(null) }
         say("SPEED $name $summary ${more()}".trimEnd())
-        if ("stuck" in only) watch.stuckAt().forEach { say("SPEED stuck $name, $it") }
+        if ("stuck" in only) (watch.stuckAt() + drawing(shell("atrace --async_stop"))).forEach { say("SPEED stuck $name, $it") }
+    }
+
+    /** What the thread that draws was at, by Android's own trace: how long in all, how often and how long at most. */
+    private fun drawing(trace: String): List<String> {
+        class Slice(val what: String, val began: Double, var inside: Double = 0.0)
+        val open = ArrayList<Slice>()
+        val spent = HashMap<String, ArrayList<Double>>()
+        val mark = Regex("""^\s*RenderThread-\d+ .*?([\d.]+): tracing_mark_write: ([BE])(?:\|${Process.myPid()}(?:\|(.*))?)?$""")
+        for (line in trace.lineSequence()) {
+            val (at, kind, what) = mark.find(line)?.destructured ?: continue
+            val ms = at.toDouble() * 1_000
+            if (kind == "B") {
+                open += Slice(what.replace(Regex("\\d+"), "#").take(60), ms)
+            } else if (open.isNotEmpty()) {
+                val slice = open.removeAt(open.lastIndex)
+                spent.getOrPut(slice.what) { ArrayList() } += ms - slice.began - slice.inside
+                open.lastOrNull()?.let { it.inside += ms - slice.began }
+            }
+        }
+        val most = spent.entries.sortedByDescending { it.value.sum() }.take(12)
+        return listOf("drew: ${trace.length} letters of trace") +
+            most.map { (what, all) -> "drew: ${all.sum().short()} ms in ${all.size} times, at most ${all.max().short()}: $what" }
     }
 
     private fun say(line: String) {
