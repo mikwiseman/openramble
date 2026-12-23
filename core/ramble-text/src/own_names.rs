@@ -27,10 +27,12 @@ pub const MAXIMUM_NAMES: usize = 100;
 /// Below four letters too many words look like a name.
 const MINIMUM_LETTERS: usize = 4;
 
-/// A name that stands in Russian letters more often than this for each Latin
-/// one belongs in Russian letters: "Рафаэль" for a person with one "Rafael" in
-/// an English subject line. A brand is Latin however it is heard.
-const RUSSIAN_FOR_EACH_LATIN: usize = 3;
+/// How a Russian surname ends in Latin letters. In Russian text it stands in
+/// Russian ones: two slips of the recognizer must not turn every "Кузнецов" into
+/// "Kuznetsov", and once they did, nothing would ever count against them.
+const SURNAMES: [&str; 9] = [
+    "ov", "ova", "ev", "eva", "sky", "skiy", "skaya", "enko", "chuk",
+];
 
 /// The names in `takes`, the most used first. Newest take first: of two
 /// spellings used equally often the newer one is written.
@@ -91,14 +93,22 @@ pub fn found<T: AsRef<str>>(takes: &[T]) -> Vec<String> {
     }
     names.retain(|(name, takes)| {
         *takes >= MINIMUM_TAKES
+            && !is_russian_surname(name)
             && small
                 .get(&name.to_ascii_lowercase())
                 .is_none_or(|small| small.takes < *takes)
     });
     names.sort_by_key(|&(_, takes)| std::cmp::Reverse(takes));
     names.truncate(MAXIMUM_NAMES);
-    names.retain(|(name, takes)| hearing.takes_with(name) <= RUSSIAN_FOR_EACH_LATIN * takes);
+    // Mostly in Russian letters, it belongs there: "Рафаэль" for a person whose
+    // recognizer slipped twice. A brand is Latin however it is heard.
+    names.retain(|(name, takes)| hearing.takes_with(name) <= *takes);
     names.into_iter().map(|(name, _)| name).collect()
+}
+
+fn is_russian_surname(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    SURNAMES.iter().any(|ending| name.ends_with(ending))
 }
 
 struct Spelling {
@@ -243,7 +253,7 @@ mod tests {
 
     #[test]
     fn a_name_mostly_in_russian_letters_stays_russian() {
-        let mut takes = vec!["Рафаэлло придёт."; 7];
+        let mut takes = vec!["Рафаэлло придёт."; 3];
         takes.extend(["Письмо от Rafaello пришло.", "Ответь Rafaello сегодня."]);
         assert!(found(&takes).is_empty());
         assert_eq!(found(&takes[1..]), ["Rafaello"]);

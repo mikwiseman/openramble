@@ -24,11 +24,13 @@ class OwnNamesTest {
             take("Новый iPhone"),
         )
 
-        assertEquals(listOf("iPhone"), names.of(takes))
-        assertEquals(listOf("iPhone"), names.of(takes))
+        names.search(takes)
+        names.search(takes.map { it.copy(unseen = true) })
+        assertEquals(listOf("iPhone"), names.known)
         assertEquals(listOf(listOf("Мой iPhone", "Новый iPhone")), searches)
 
-        assertEquals("Deleted dictations are forgotten names", emptyList<String>(), names.of(takes.take(1)))
+        names.search(takes.take(1))
+        assertEquals("Deleted dictations are forgotten names", emptyList<String>(), names.known)
         assertEquals(1, searches.size)
     }
 }

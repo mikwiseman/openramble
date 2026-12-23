@@ -291,15 +291,6 @@ pub struct WindowTake {
 /// The recognizer, once it is loaded, and the folder of its model.
 type LoadedEngine = Option<(PathBuf, Engine)>;
 
-/// What was found in the history, and what it was found in.
-#[derive(Default)]
-struct OwnNames {
-    names: Vec<String>,
-    /// How many dictations were searched, and the newest of them.
-    rows: usize,
-    newest: Option<(String, String)>,
-}
-
 /// The running dictation service.
 pub struct Dictation {
     machine: Mutex<SessionMachine>,
@@ -316,7 +307,7 @@ pub struct Dictation {
     vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
     /// Names the person says, spelled as Ramble already wrote them. Never saved.
-    own_names: Mutex<OwnNames>,
+    own_names: Mutex<Vec<String>>,
     store: ModelStore,
     speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
@@ -462,6 +453,7 @@ impl Dictation {
     pub fn settle_history(&self) {
         let _ = self.history.mend();
         let _ = self.apply_retention();
+        self.find_own_names(&self.history.load());
         self.retire_previous_model();
     }
 
@@ -778,27 +770,19 @@ impl Dictation {
         &self.roadmap
     }
 
-    /// The names in the kept dictations, searched again when those changed.
-    fn own_names(&self) -> Vec<String> {
-        let rows = self.history.load();
-        let mut known = self
+    /// Look for the person's names in the dictations that are kept. Done when
+    /// those change, after the words have landed: nobody waits for it.
+    fn find_own_names(&self, rows: &[HistoryEntry]) {
+        let texts: Vec<&str> = rows
+            .iter()
+            .filter(|row| !row.voice_lock_suppressed)
+            .map(|row| row.text.as_str())
+            .collect();
+        let found = ramble_text::own_names::found(&texts);
+        *self
             .own_names
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let newest = rows.first().map(|row| (row.id.clone(), row.text.clone()));
-        if known.rows != rows.len() || known.newest != newest {
-            let texts: Vec<&str> = rows
-                .iter()
-                .filter(|row| !row.voice_lock_suppressed)
-                .map(|row| row.text.as_str())
-                .collect();
-            *known = OwnNames {
-                names: ramble_text::own_names::found(&texts),
-                rows: rows.len(),
-                newest,
-            };
-        }
-        known.names.clone()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = found;
     }
 
     fn pipeline_for_current_prefs(&self, app_id: Option<&str>) -> TextPipeline {
@@ -807,7 +791,11 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
-        pipeline.context.own_names = self.own_names();
+        pipeline.context.own_names = self
+            .own_names
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
         let prefs = self.preferences.get();
         let resolved = crate::roadmap::resolve_tone_profile(
             prefs.tone_profile,
@@ -1942,6 +1930,7 @@ impl Dictation {
         if !self.held.write(id, &text, row.voice_lock_suppressed) {
             self.history
                 .replace_text(id, &text, row.voice_lock_suppressed)
+                .map(|rows| self.find_own_names(&rows))
                 .map_err(|error| error.to_string())?;
         }
         Ok(heard)
@@ -2030,6 +2019,7 @@ impl Dictation {
         if !self.held.write(id, &words, suppressed) {
             self.history
                 .replace_text(id, &words, suppressed)
+                .map(|rows| self.find_own_names(&rows))
                 .map_err(|error| error.to_string())?;
         }
         self.count(&words, samples, suppressed);
@@ -2131,6 +2121,7 @@ impl Dictation {
             return Ok(());
         }
         let (rows, done) = self.history.delete_these(&stored)?;
+        self.find_own_names(&rows);
         let left: HashSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         let gone = stored.iter().filter(|id| !left.contains(**id));
         let gone: Vec<String> = gone.map(|id| id.to_string()).collect();
@@ -2148,8 +2139,9 @@ impl Dictation {
             .delete_all()
             .and(self.folder.clear())
             .and(self.roadmap.forget_damaged())?;
-        self.roadmap
-            .forget_deleted(&self.history.entries()?, &ids(&before))
+        let left = self.history.entries()?;
+        self.find_own_names(&left);
+        self.roadmap.forget_deleted(&left, &ids(&before))
     }
 
     /// Let go of what the time setting no longer keeps. Forever keeps all of
@@ -2170,6 +2162,7 @@ impl Dictation {
             self.history
                 .prune_older_than(max_age, ReferenceDate::now())?
         };
+        self.find_own_names(&left);
         self.roadmap.forget_deleted(&left, &ids(&before))
     }
 
@@ -2248,6 +2241,7 @@ impl Dictation {
                 rows = left;
             }
         }
+        self.find_own_names(&rows);
         let _ = self.roadmap.forget_deleted(&rows, &before);
         let _ = self.roadmap.attach_flags(&prefs, &id, flags.to_vec());
         Ok(true)

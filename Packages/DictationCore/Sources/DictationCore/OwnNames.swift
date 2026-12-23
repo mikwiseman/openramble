@@ -23,10 +23,11 @@ public enum OwnNames {
     /// Below four letters too many words look like a name.
     private static let minimumLetters = 4
 
-    /// A name that stands in Russian letters more often than this for each
-    /// Latin one belongs in Russian letters: "Рафаэль" for a person with one
-    /// "Rafael" in an English subject line. A brand is Latin however it is heard.
-    private static let russianForEachLatin = 3
+    /// How a Russian surname ends in Latin letters. In Russian text it stands
+    /// in Russian ones: two slips of the recognizer must not turn every
+    /// "Кузнецов" into "Kuznetsov", and once they did, nothing would ever count
+    /// against them.
+    private static let surnames = ["ov", "ova", "ev", "eva", "sky", "skiy", "skaya", "enko", "chuk"]
 
     /// The names in `takes`, the most used first. Newest take first: of two
     /// spellings used equally often the newer one is written.
@@ -71,12 +72,20 @@ public enum OwnNames {
             }
         }
         names.removeAll { name in
-            name.takes < minimumTakes || (small[name.written.lowercased()]?.takes ?? 0) >= name.takes
+            name.takes < minimumTakes || isRussianSurname(name.written)
+                || (small[name.written.lowercased()]?.takes ?? 0) >= name.takes
         }
+        // Mostly in Russian letters, it belongs there: "Рафаэль" for a person
+        // whose recognizer slipped twice. A brand is Latin however it is heard.
         return mostUsedFirst(names, by: \.takes)
             .prefix(maximumNames)
-            .filter { hearing.takes(with: $0.written) <= russianForEachLatin * $0.takes }
+            .filter { hearing.takes(with: $0.written) <= $0.takes }
             .map(\.written)
+    }
+
+    private static func isRussianSurname(_ name: String) -> Bool {
+        let name = name.lowercased()
+        return surnames.contains(where: name.hasSuffix)
     }
 
     /// In how many takes something stood. Takes come in order.

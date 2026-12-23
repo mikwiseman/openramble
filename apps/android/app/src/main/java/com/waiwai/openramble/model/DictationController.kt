@@ -1446,12 +1446,17 @@ class DictationController(
             spokenCorrections = true,
             allowPressReturn = false,
             toneProfile = if (effectiveStyle == ToneStyle.AUTO) null else effectiveStyle.key,
-            ownNames = ownNames.of(store.takes.value),
+            ownNames = ownNames.known,
         )
         return nativeRunner(raw, cfg)
     }
 
     private val ownNames = OwnNames(NativeBridge::ownNames)
+
+    /** Searches the kept dictations for the person's names, now and after every change, beside whatever else runs. */
+    suspend fun followOwnNames() {
+        withContext(Dispatchers.Default) { store.takes.collect { ownNames.search(it) } }
+    }
 
     private fun startMetering() {
         meteringJob?.cancel()

@@ -24459,5 +24459,79 @@
 
     ],
     "text" : "Сборка упала в битрайз"
+  },
+  {
+    "afterDictionary" : "письмо от кузнецова уже пришло, спроси кузнецов дома",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Письмо от Kuznetsov пришло.",
+        "Ответь Ivan Kuznetsov сегодня."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "письмо от кузнецова уже пришло, спроси кузнецов дома",
+    "name" : "own names: a Russian surname stays",
+    "ownNames" : [
+
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Письмо от кузнецова уже пришло, спроси кузнецов дома"
+  },
+  {
+    "afterDictionary" : "рейбранд уже здесь",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Созвон с Reybrand утром.",
+        "Встреча с Reybrand вечером.",
+        "Рейбранд опаздывает.",
+        "Где Рейбранд?",
+        "Позвони в Рейбранд."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "рейбранд уже здесь",
+    "name" : "own names: a slip heard twice",
+    "ownNames" : [
+
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Рейбранд уже здесь"
+  },
+  {
+    "afterDictionary" : "Reybrand уже здесь",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Созвон с Reybrand утром.",
+        "Встреча с Reybrand вечером.",
+        "Рейбранд опаздывает.",
+        "Где Рейбранд?"
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "рейбранд уже здесь",
+    "name" : "own names: as often in Latin",
+    "ownNames" : [
+      "Reybrand"
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Reybrand уже здесь"
   }
 ]

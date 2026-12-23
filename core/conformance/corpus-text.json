@@ -16500,5 +16500,49 @@
       ]
     },
     "input": "сборка упала в битрайз"
+  },
+  {
+    "name": "own names: a Russian surname stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Письмо от Kuznetsov пришло.",
+        "Ответь Ivan Kuznetsov сегодня."
+      ]
+    },
+    "input": "письмо от кузнецова уже пришло, спроси кузнецов дома"
+  },
+  {
+    "name": "own names: a slip heard twice",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Созвон с Reybrand утром.",
+        "Встреча с Reybrand вечером.",
+        "Рейбранд опаздывает.",
+        "Где Рейбранд?",
+        "Позвони в Рейбранд."
+      ]
+    },
+    "input": "рейбранд уже здесь"
+  },
+  {
+    "name": "own names: as often in Latin",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Созвон с Reybrand утром.",
+        "Встреча с Reybrand вечером.",
+        "Рейбранд опаздывает.",
+        "Где Рейбранд?"
+      ]
+    },
+    "input": "рейбранд уже здесь"
   }
 ]

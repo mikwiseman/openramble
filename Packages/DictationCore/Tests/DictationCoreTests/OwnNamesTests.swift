@@ -53,6 +53,22 @@ final class OwnNamesTests: XCTestCase {
         XCTAssertEqual(OwnNames.found(in: brand + ["Мой Samsung новый.", "Почини Samsung сегодня."]), ["Samsung"])
     }
 
+    /// Once a slip became a name, every later take would confirm it.
+    func testASlipOfTheRecognizerIsNoName() {
+        let slips = ["Письмо от Rafaello пришло.", "Ответь Rafaello сегодня."]
+        let said = ["Рафаэлло здесь.", "Где Рафаэлло?", "Рафаэлло придёт."]
+        XCTAssertEqual(OwnNames.found(in: slips + said), [])
+
+        let surname = ["Письмо от Kuznetsov пришло.", "Ответь Ivan Kuznetsov сегодня."]
+        XCTAssertEqual(OwnNames.found(in: surname), [])
+        XCTAssertEqual(OwnNames.found(in: ["Позвони Petrenko.", "Где Petrenko?"]), [])
+
+        // Beside an ordinary word a slip changes nothing.
+        let nine = OwnNames.found(in: ["Созвон в Devite утра.", "Встреча в Devite вечера."])
+        let pipeline = TextPipeline(context: DictationContext(ownNames: nine))
+        XCTAssertEqual(pipeline.process("приду в девять").text, "Приду в девять")
+    }
+
     func testUkrainianAndBulgarianAreLeftAlone() {
         XCTAssertEqual(OwnNames.found(in: ["Мій iPhone не працює.", "Де мій iPhone зараз?"]), [])
     }
