@@ -115,6 +115,14 @@ extension WindowModel {
         )
     }
 
+    /// What is chosen and still in the list. One thing that is open is meant
+    /// also when a search leaves it out; of several, only those in sight are.
+    func shownChoice(in state: AppState) -> Set<UUID> {
+        let chosen = page.chosen
+        guard chosen.count > 1 else { return chosen }
+        return chosen.intersection(listContents(of: state.history, state.recordings).order)
+    }
+
     /// Deletes what was said. What stood next to it in the list takes its place
     /// on the sheet. Whatever could not be deleted stays there, and so does the
     /// recording that runs.
@@ -252,7 +260,10 @@ private struct KeepsTheList: ViewModifier {
             .onChange(of: state.recordings) { followTheLibrary() }
             .onChange(of: window.scope) { list.sort(state, window) }
             .onChange(of: window.search.results) { list.sort(state, window) }
-            .onChange(of: window.search.query) {
+            .onChange(of: window.search.query) { before, _ in
+                // A search begins in everything: under Recordings it would say
+                // that a dictation is not there.
+                if before.allSatisfy(\.isWhitespace), !window.search.isBlank { window.scope = .all }
                 list.lookBesideTheList(state, window)
                 if window.search.isBlank { state.forgetHistorySearch() }
             }

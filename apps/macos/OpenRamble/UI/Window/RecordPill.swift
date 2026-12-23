@@ -27,7 +27,12 @@ struct RecordPill: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(PillGround())
         .overlay(alignment: .top) {
-            SoundNote(state: state, window: window).alignmentGuide(.top) { $0[.bottom] + 12 }
+            VStack(spacing: 8) {
+                DeletedNote(state: state, window: window)
+                SoundNote(state: state, window: window)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .alignmentGuide(.top) { $0[.bottom] + 12 }
         }
         .popover(isPresented: Binding(
             get: { state.isSystemAudioIntroPresented },

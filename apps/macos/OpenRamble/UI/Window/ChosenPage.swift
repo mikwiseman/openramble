@@ -6,9 +6,10 @@ import SwiftUI
 struct ChosenPage: View {
     var state: AppState
     let window: WindowModel
-    let ids: Set<UUID>
 
     var body: some View {
+        // A search or a tab may have taken some of them out of sight since.
+        let ids = window.shownChoice(in: state)
         let dictations = state.history.filter { ids.contains($0.id) }.count
         VStack(spacing: 20) {
             PageTitle(L10n.mac("%lld chosen", ids.count))
@@ -19,6 +20,7 @@ struct ChosenPage: View {
                 }
                 .buttonStyle(.pill)
             }
+            .disabled(ids.isEmpty)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

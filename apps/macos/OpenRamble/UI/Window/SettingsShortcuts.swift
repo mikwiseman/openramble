@@ -30,6 +30,8 @@ struct KeysRow: View {
     let path: ReferenceWritableKeyPath<AppState, KeyCombination?>
     /// The keys the app comes with.
     let standard: KeyCombination?
+    /// What the keys need before they do anything.
+    var hint: String?
 
     @State private var owner = UUID()
     @State private var isRecording = false
@@ -39,7 +41,7 @@ struct KeysRow: View {
 
     var body: some View {
         let keys = state[keyPath: path]
-        SettingRow(title: setting.title, hint: problem ?? (isRecording ? ShortcutRecorder.howToAnswer : nil)) {
+        SettingRow(title: setting.title, hint: problem ?? (isRecording ? ShortcutRecorder.howToAnswer : hint)) {
             if isRecording {
                 if keys != standard {
                     Button(L10n.tr("Reset to default")) { take(standard) }.buttonStyle(.pill(.quiet))

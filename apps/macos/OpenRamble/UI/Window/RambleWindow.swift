@@ -63,6 +63,8 @@ struct RambleWindow: View {
         // Wherever the keys go: in the list, and on the page when the list is
         // folded away.
         .onCommand(#selector(NSText.copy(_:)), perform: copying)
+        // A field that is being written in has an Undo of its own.
+        .onCommand(Selector(("undo:")), perform: state.justDeleted == nil ? nil : { window.putBackDeleted(in: state) })
         .followingInterfaceLanguage()
     }
 
@@ -72,7 +74,7 @@ struct RambleWindow: View {
         return {
             // Nothing was said in what is chosen: the Mac's own answer to a key
             // that has nothing to do.
-            guard state.copyItems(window.page.chosen) else { return NSSound.beep() }
+            guard state.copyItems(window.shownChoice(in: state)) else { return NSSound.beep() }
             AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
         }
     }
@@ -121,7 +123,7 @@ struct RambleWindow: View {
                 DictationPage(state: state, window: window, entry: entry, player: player).id(id)
             }
         } else {
-            ChosenPage(state: state, window: window, ids: ids)
+            ChosenPage(state: state, window: window)
         }
     }
 
@@ -278,7 +280,13 @@ private struct FollowsTheApp: ViewModifier {
                 if let id, window.page.yieldsToAStart { window.open(id) }
             }
             .onChange(of: state.lastFinishedRecordingID) { _, id in
-                if let id, window.page.yieldsToAnEnd { window.open(id) }
+                guard let id else { return }
+                if !state.recordings.contains(where: { $0.id == id }) {
+                    // It could not be filed, which was said. Its page goes.
+                    window.forgetWhatIsGone(from: state, order: window.listContents(of: state.history, state.recordings).order)
+                } else if window.page.yieldsToAnEnd {
+                    window.open(id)
+                }
             }
             .onChange(of: window.page.open) { _, id in if id != player.loadedID { player.pause() } }
             .onChange(of: state.coverHistoryText) { _, isCovered in

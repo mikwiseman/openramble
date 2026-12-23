@@ -69,6 +69,35 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(aside.count, 1, "the damaged list is set aside first")
     }
 
+    /// Deleted by mistake, a dictation comes back as it was, at its place.
+    func testADeletedDictationCanComeBackWithItsSound() throws {
+        let audio = try makeAudio("take.tmp")
+        _ = try store.record(text: "one", audio: nil, limit: 0)
+        _ = try store.record(text: "two", audio: audio, limit: 0, words: [WordTimestamp(text: "two", start: 0, end: 1)])
+        let all = try store.record(text: "three", audio: nil, limit: 0)
+        let two = all[1]
+
+        XCTAssertEqual(try store.delete([two], canComeBack: true).map(\.text), ["three", "one"])
+        XCTAssertNil(store.audioURL(for: two))
+        XCTAssertEqual(try store.putBack([two]), all)
+        XCTAssertNotNil(store.audioURL(for: two))
+        XCTAssertEqual(store.words(for: two)?.map(\.text), ["two"])
+        XCTAssertEqual(try store.putBack([two]), all, "and once is enough")
+    }
+
+    /// Whatever ends the app, what was deleted is gone at the next start.
+    func testWhatWasDeletedIsErasedAtTheNextStart() throws {
+        let audio = try makeAudio("take.tmp")
+        let one = try store.record(text: "one", audio: audio, limit: 0)[0]
+        _ = try store.delete([one], canComeBack: true)
+        let name = try XCTUnwrap(one.audioFileName)
+        let aside = directory.appending(path: "Deleted/\(name)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: aside.path))
+
+        XCTAssertEqual(DictationHistoryStore(directory: directory).loadAtLaunch().entries, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: aside.path))
+    }
+
     func testNewestEntryComesFirst() throws {
         _ = try store.record(text: "older", audio: nil, limit: 5)
         let entries = try store.record(text: "newer", audio: nil, limit: 5)

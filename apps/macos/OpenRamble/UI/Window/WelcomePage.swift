@@ -2,8 +2,8 @@ import DictationCore
 import LocalASR
 import SwiftUI
 
-/// The first run, and "How Ramble works": what Ramble is in one sentence, the
-/// three things it needs, and Start. The reeds at the foot grow with the
+/// The first run: what Ramble is in one sentence, the three things it needs,
+/// and Start. The reeds at the foot grow with the
 /// download.
 struct WelcomePage: View {
     var state: AppState
