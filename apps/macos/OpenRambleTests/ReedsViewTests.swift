@@ -36,6 +36,24 @@ final class ReedsViewTests: XCTestCase {
         return (window, try XCTUnwrap(field(in: window.contentView), "the view has no field"))
     }
 
+    /// Counts how often the screen asks a view for a picture.
+    @MainActor
+    private final class ScreenClock: NSObject {
+        private(set) var turns = 0
+        private var link: CADisplayLink?
+
+        init(of view: NSView) {
+            super.init()
+            link = view.displayLink(target: self, selector: #selector(turn))
+            link?.add(to: .main, forMode: .common)
+        }
+
+        /// The link keeps this object until then.
+        func stop() { link?.invalidate() }
+
+        @objc private func turn() { turns += 1 }
+    }
+
     private func until(_ done: () -> Bool) async throws -> Bool {
         for _ in 0..<500 {
             if done() { return true }
@@ -48,16 +66,28 @@ final class ReedsViewTests: XCTestCase {
         let motion = ReedMotion(size: .capsule)
         let view = ReedsView(motion: motion, phase: .listening) { 0.8 }
             .frame(width: ReedsView.small.width, height: ReedsView.small.height)
-        let (_, field) = try show(view)
+        let (window, field) = try show(view)
+        let clock = ScreenClock(of: field)
+        defer { clock.stop() }
 
         var pictures: [ObjectIdentifier] = []
-        let moves = try await until {
+        func hasMoved() -> Bool {
             if let picture = field.layer?.contents as AnyObject?, pictures.last != ObjectIdentifier(picture) {
                 pictures.append(ObjectIdentifier(picture))
             }
             return pictures.count >= 3
         }
-        XCTAssertTrue(moves, "the layer of the field showed \(pictures.count) pictures in five seconds")
+        var moves = try await until(hasMoved)
+        // The screen of a rented machine may ask nobody for a picture. Then the
+        // field is asked here, as the pictures of the window do it.
+        if !moves, clock.turns < 3 {
+            moves = try await until {
+                NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+                window.displayIfNeeded()
+                return hasMoved()
+            }
+        }
+        XCTAssertTrue(moves, "the field showed \(pictures.count) pictures, and the screen asked \(clock.turns) times")
     }
 
     /// The shortest line has just the room it needs, and in the middle of this
