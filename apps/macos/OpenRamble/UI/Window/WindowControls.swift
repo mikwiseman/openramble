@@ -437,12 +437,16 @@ struct SheetFade: View {
 /// A page with the voice at its foot. What is said scrolls above it.
 struct PageWithFoot<Content: View, Foot: View>: View {
     let foot: CGFloat
+    /// What stands in the foot is taller than it. The words then lie in front
+    /// of it, so that their buttons keep the clicks.
+    var reachesUp = false
     @ViewBuilder let content: () -> Content
     @ViewBuilder let bottom: () -> Foot
 
     var body: some View {
         VStack(spacing: 0) {
             content().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .zIndex(reachesUp ? 1 : 0)
             bottom().frame(maxWidth: .infinity).frame(height: foot)
         }
     }

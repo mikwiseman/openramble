@@ -26,6 +26,18 @@ final class WindowSaidTests: XCTestCase {
         XCTAssertEqual(SaidLine.dictation(HistoryEntry(date: now, text: "Hello.", audioFileName: nil)), SaidLine.when(now))
     }
 
+    func testOnlyANameThatWasWrittenIsKept() {
+        XCTAssertNil(NameDraft("Plans").written, "a name from elsewhere stays")
+        XCTAssertNil(NameDraft(nil).written)
+        var draft = NameDraft("Plans")
+        draft.text = "New plans"
+        XCTAssertEqual(draft.written, "New plans")
+        draft.text = ""
+        XCTAssertEqual(draft.written, "", "an emptied name goes")
+        draft.text = "Plans"
+        XCTAssertNil(draft.written)
+    }
+
     func testARecordingWithoutANameDoesNotSayItsDateTwice() {
         let plain = recording(duration: 125)
         XCTAssertEqual(SaidLine.recording(plain, people: nil, isNote: false), "2 min · Voice note")
