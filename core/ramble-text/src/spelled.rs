@@ -14,6 +14,7 @@
 //!
 //! Ported from `Packages/DictationCore/Sources/DictationCore/SpelledLetters.swift`.
 
+use crate::false_stops;
 use crate::written::{Piece, Pieces};
 
 /// Joined from any letters in a row, with full stops or without.
@@ -195,7 +196,11 @@ fn abbreviation(items: &[Piece], index: usize) -> Option<(usize, usize, String)>
     }
     let ends = last.ends
         && last.marks.is_empty()
-        && (next.is_empty() || (before_a_name && !TITLES.contains(&written.as_str())));
+        && (next.is_empty()
+            || (before_a_name && !TITLES.contains(&written.as_str()))
+            || false_stops::opens_a_command(
+                items[index + end..].iter().map(|item| item.text.as_str()),
+            ));
     let dot = if ends { "." } else { "" };
     Some((
         index + start,
@@ -271,6 +276,11 @@ mod tests {
                 "They drove at ten mph all day.",
             ),
             ("Send me the f. a. q.!", "Send me the FAQ!"),
+            (
+                "Open the u. r. l. scratch that.",
+                "Open the URL. scratch that.",
+            ),
+            ("The c. e. o. no longer calls.", "The CEO no longer calls."),
             ("Look in the s. r. c. folder.", "Look in the src folder."),
             ("Отправь p. d. f. клиенту.", "Отправь PDF клиенту."),
         ] {

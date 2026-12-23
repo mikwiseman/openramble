@@ -9,9 +9,11 @@ import Foundation
 /// a capital after it, so a stop before a capital is never touched.
 ///
 /// It stays after a shortened word ("etc.", "тыс."), a single letter and a
-/// short number, before a name that is written small ("npm"), in code, and in
-/// a take without a capital at its start, which says nothing about its small
-/// letters. A paragraph mark goes with the stop it followed.
+/// short number, before a name that is written small ("npm"), before a spoken
+/// command, a correction or a hesitation ("scratch that", "no, Wednesday"),
+/// whose rules need the stop, before the items of a list ("first, milk"), in
+/// code, and in a take without a capital at its start, which says nothing about
+/// its small letters. A paragraph mark goes with the stop it followed.
 ///
 /// Where Russian always writes a comma ("но", "который", "чтобы"), the stop
 /// becomes one. The recognizer often repeats the last word after such a pause
@@ -34,6 +36,30 @@ enum FalseStops {
     static let smallNames: Set<String> = [
         "npm", "npx", "pnpm", "yarn", "pip", "uv", "git", "curl", "ssh", "sudo", "cargo", "brew", "kubectl", "nginx",
         "bash", "zsh", "vim", "tmux", "ffmpeg", "pytest", "eslint", "webpack", "localhost",
+    ]
+
+    /// Spoken commands: the steps after this one obey them by the stop before them.
+    static let commands: Set<String> = [
+        "scratch that", "new line", "new paragraph", "new bullet", "bullet point", "send it", "press enter",
+        "отмени последнее", "удали последнее", "сотри последнее", "забудь это", "новая строка", "с новой строки",
+        "новый абзац", "новый пункт",
+    ]
+
+    /// Corrections, hesitations, one-word commands and the names of a list's
+    /// items, which are read by the stop before them too.
+    static let openers: Set<String> = [
+        "no", "nope", "sorry", "wait", "actually", "oops", "hold on", "i mean", "rather", "or rather", "make that",
+        "you know", "um", "uh", "uhh", "uhm", "umm", "er", "erm", "hm", "hmm", "mm", "mmm", "ah", "oh", "ok", "okay",
+        "number", "step", "item", "нет", "ой", "ох", "ах", "то есть", "точнее", "вернее", "стоп", "подожди", "погоди",
+        "прости", "простите", "извини", "извините", "сорри", "ладно", "ну", "э", "ээ", "эээ", "эм", "эмм", "мм", "ммм",
+        "отправь", "отправить", "энтер", "буллет", "пункт", "номер", "шаг",
+    ]
+
+    /// Words that open a sentence when a comma follows them: "first, milk".
+    static let openersWithAComma: Set<String> = [
+        "first", "second", "third", "fourth", "fifth", "next", "then", "finally", "last", "so", "well", "yes", "yeah",
+        "right", "anyway", "however", "also", "во-первых", "во-вторых", "в-третьих", "первое", "второе", "третье", "четвертое",
+        "потом", "затем", "наконец", "да", "итак", "короче", "значит", "кстати", "так", "слушай",
     ]
 
     /// Russian words with a comma before them wherever they stand in a sentence.
@@ -99,12 +125,49 @@ enum FalseStops {
         return chars[start..<stop].drop { !$0.isLetter && !$0.isNumber }
     }
 
+    /// The first one, two and three of `words` in small letters, and whether a
+    /// mark or the end of the text comes after them.
+    private static func openings(_ words: [Substring]) -> [(said: String, ends: Bool)] {
+        var parts: [String] = []
+        return words.prefix(3).enumerated().map { index, word in
+            var bare = word
+            while let last = bare.last, !last.isLetter, !last.isNumber { bare.removeLast() }
+            parts.append(bare.lowercased())
+            return (parts.joined(separator: " "), bare.count < word.count || index + 1 == words.count)
+        }
+    }
+
+    /// Whether `words` begin with a spoken command and nothing else is said
+    /// with it: "scratch that.", not "send it a request".
+    static func opensACommand(_ words: [Substring]) -> Bool {
+        openings(words).contains { $0.ends && commands.contains($0.said) }
+    }
+
+    /// Whether what begins at `start` is no second half of a sentence: a
+    /// command or one of the openers.
+    private static func opensItsOwnSentence(_ chars: [Character], from start: Int) -> Bool {
+        let words = String(chars[start...].prefix(60)).split(whereSeparator: \.isWhitespace)
+        if let first = words.first, first.last == ",", openersWithAComma.contains(String(first.dropLast())) {
+            return true
+        }
+        return openings(words).contains { commands.contains($0.said) || openers.contains($0.said) }
+    }
+
     /// An ordinary word in small letters, and not a name that is always small.
     private static func continues(_ chars: [Character], from start: Int) -> Bool {
         let word = wordAfter(chars, start)
         return word.first?.isLowercase == true
             && word.allSatisfy { $0.isLowercase || isJoiner($0) }
             && !smallNames.contains(String(word))
+            && !opensItsOwnSentence(chars, from: start)
+    }
+
+    /// Whether "new paragraph" or "scratch that" stands right before the stop.
+    private static func endsACommand(_ chars: [Character], before stop: Int) -> Bool {
+        let words = String(chars[max(0, stop - 40)..<stop]).split(whereSeparator: \.isWhitespace)
+        return (2...3).contains { count in
+            words.count >= count && commands.contains(words.suffix(count).joined(separator: " ").lowercased())
+        }
     }
 
     /// Whether the word before the stop is a whole word, or a number of three
@@ -112,6 +175,7 @@ enum FalseStops {
     private static func canEnd(_ chars: [Character], before stop: Int) -> Bool {
         let word = wordBefore(chars, stop)
         if word.allSatisfy({ $0.isASCII && $0.isNumber }) { return word.count >= 3 }
+        if endsACommand(chars, before: stop) { return false }
         return word.count >= 2
             && word.allSatisfy { $0.isLetter || isJoiner($0) }
             && !shortened.contains(String(word).lowercased())

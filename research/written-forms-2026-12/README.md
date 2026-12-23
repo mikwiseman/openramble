@@ -48,7 +48,7 @@ Russian (1 of 12 and 4 of 12 right), names inside addresses, "A P I" and "C I" s
   read, and the faults found were repaired.
 - 1,269 recordings of FLEURS, English and Russian, real voices: 22 change, all rightly.
 - 817 stretches of free talk and company calls: 132 change, most of them numbers in digits. All were read, the values are right.
-- Swift and Rust write the same on 43,000 lines, 26,000 of them random mixes of the words the rules know.
+- Swift and Rust write the same on 54,000 lines, 35,000 of them random mixes of the words the rules know.
 - The text steps take as long as before: 20,000 English lines in 1.6 to 2.2 seconds.
 
 ## Pauses
@@ -60,6 +60,10 @@ Open recordings with a pause put into the middle of a sentence, counted as a wro
 | 0.8 s | 3, still 3 | 4, still 4 |
 | 1.5 s | 4, still 4 | 6, now 5 |
 | 3 s | 11, now 5 | 15, now 9 |
+
+A stop before a small letter also stands before a spoken command or a correction: "Tuesday. scratch that.",
+"Tuesday. no, Wednesday". The first version of the rule took those stops away and the commands were no
+longer obeyed. The desktop app's own test found it; now the stop stays there, and the table is unchanged.
 
 No real end of a sentence was joined in 470 clips. A take longer than 15 seconds that is cut at the
 pause gets a wrong stop far more often (English 3 of 7, Russian 17 of 20) than one that is not cut

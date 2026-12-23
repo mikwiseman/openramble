@@ -7,9 +7,11 @@
 //! a capital after it, so a stop before a capital is never touched.
 //!
 //! It stays after a shortened word ("etc.", "тыс."), a single letter and a
-//! short number, before a name that is written small ("npm"), in code, and in
-//! a take without a capital at its start, which says nothing about its small
-//! letters. A paragraph mark goes with the stop it followed.
+//! short number, before a name that is written small ("npm"), before a spoken
+//! command, a correction or a hesitation ("scratch that", "no, Wednesday"),
+//! whose rules need the stop, before the items of a list ("first, milk"), in
+//! code, and in a take without a capital at its start, which says nothing about
+//! its small letters. A paragraph mark goes with the stop it followed.
 //!
 //! Where Russian always writes a comma ("но", "который", "чтобы"), the stop
 //! becomes one. The recognizer often repeats the last word after such a pause
@@ -37,6 +39,33 @@ const SHORTENED: &[&str] = &[
 const SMALL_NAMES: &[&str] = &[
     "npm", "npx", "pnpm", "yarn", "pip", "uv", "git", "curl", "ssh", "sudo", "cargo", "brew", "kubectl", "nginx",
     "bash", "zsh", "vim", "tmux", "ffmpeg", "pytest", "eslint", "webpack", "localhost",
+];
+
+/// Spoken commands: the steps after this one obey them by the stop before them.
+#[rustfmt::skip]
+const COMMANDS: &[&str] = &[
+    "scratch that", "new line", "new paragraph", "new bullet", "bullet point", "send it", "press enter",
+    "отмени последнее", "удали последнее", "сотри последнее", "забудь это", "новая строка", "с новой строки",
+    "новый абзац", "новый пункт",
+];
+
+/// Corrections, hesitations, one-word commands and the names of a list's
+/// items, which are read by the stop before them too.
+#[rustfmt::skip]
+const OPENERS: &[&str] = &[
+    "no", "nope", "sorry", "wait", "actually", "oops", "hold on", "i mean", "rather", "or rather", "make that",
+    "you know", "um", "uh", "uhh", "uhm", "umm", "er", "erm", "hm", "hmm", "mm", "mmm", "ah", "oh", "ok", "okay",
+    "number", "step", "item", "нет", "ой", "ох", "ах", "то есть", "точнее", "вернее", "стоп", "подожди", "погоди",
+    "прости", "простите", "извини", "извините", "сорри", "ладно", "ну", "э", "ээ", "эээ", "эм", "эмм", "мм", "ммм",
+    "отправь", "отправить", "энтер", "буллет", "пункт", "номер", "шаг",
+];
+
+/// Words that open a sentence when a comma follows them: "first, milk".
+#[rustfmt::skip]
+const OPENERS_WITH_A_COMMA: &[&str] = &[
+    "first", "second", "third", "fourth", "fifth", "next", "then", "finally", "last", "so", "well", "yes", "yeah",
+    "right", "anyway", "however", "also", "во-первых", "во-вторых", "в-третьих", "первое", "второе", "третье", "четвертое",
+    "потом", "затем", "наконец", "да", "итак", "короче", "значит", "кстати", "так", "слушай",
 ];
 
 /// Russian words with a comma before them wherever they stand in a sentence.
@@ -132,6 +161,45 @@ fn word_before(chars: &[char], stop: usize) -> String {
         .to_string()
 }
 
+/// The first one, two and three of `words` in small letters, and whether a
+/// mark or the end of the text comes after them.
+fn openings<'a>(words: impl Iterator<Item = &'a str>) -> Vec<(String, bool)> {
+    let mut said = String::new();
+    let mut found = Vec::new();
+    let mut words = words.take(4).peekable();
+    while let Some(word) = words.next() {
+        let bare = word.trim_end_matches(|c: char| !c.is_alphanumeric());
+        said.push_str(&bare.to_lowercase());
+        found.push((said.clone(), bare != word || words.peek().is_none()));
+        said.push(' ');
+    }
+    found.truncate(3);
+    found
+}
+
+/// Whether `words` begin with a spoken command and nothing else is said with
+/// it: "scratch that.", not "send it a request".
+pub(crate) fn opens_a_command<'a>(words: impl Iterator<Item = &'a str>) -> bool {
+    openings(words)
+        .iter()
+        .any(|(said, ends)| *ends && COMMANDS.contains(&said.as_str()))
+}
+
+/// Whether what begins at `start` is no second half of a sentence: a command
+/// or one of the openers.
+fn opens_its_own_sentence(chars: &[char], start: usize) -> bool {
+    let rest: String = chars[start..].iter().take(60).collect();
+    let with_a_comma = rest
+        .split_whitespace()
+        .next()
+        .and_then(|word| word.strip_suffix(','))
+        .is_some_and(|word| OPENERS_WITH_A_COMMA.contains(&word));
+    with_a_comma
+        || openings(rest.split_whitespace())
+            .iter()
+            .any(|(said, _)| COMMANDS.contains(&said.as_str()) || OPENERS.contains(&said.as_str()))
+}
+
 /// An ordinary word in small letters, and not a name that is always small.
 fn continues(chars: &[char], start: usize) -> bool {
     let word = word_at(chars, start);
@@ -140,6 +208,17 @@ fn continues(chars: &[char], start: usize) -> bool {
             .chars()
             .all(|c| c.is_lowercase() || matches!(c, '-' | '\'' | '’'))
         && !SMALL_NAMES.contains(&word.as_str())
+        && !opens_its_own_sentence(chars, start)
+}
+
+/// Whether "new paragraph" or "scratch that" stands right before the stop.
+fn ends_a_command(chars: &[char], stop: usize) -> bool {
+    let from = stop.saturating_sub(40);
+    let before: String = chars[from..stop].iter().collect();
+    let words: Vec<String> = before.split_whitespace().map(str::to_lowercase).collect();
+    (2..=3).any(|count| {
+        words.len() >= count && COMMANDS.contains(&words[words.len() - count..].join(" ").as_str())
+    })
 }
 
 /// Whether the word before the stop is a whole word, or a number of three
@@ -149,6 +228,9 @@ fn can_end(chars: &[char], stop: usize) -> bool {
     let length = word.chars().count();
     if word.chars().all(|c| c.is_ascii_digit()) {
         return length >= 3;
+    }
+    if ends_a_command(chars, stop) {
+        return false;
     }
     length >= 2
         && word
@@ -220,6 +302,15 @@ mod tests {
             "We ship.\u{2029}Then we rest.",
             "Готово. Дальше тесты.",
             "Bring apples etc. and call me.",
+            "We meet on Tuesday. scratch that. We meet on Wednesday.",
+            "We meet on Tuesday. uh, scratch that. We meet on Wednesday.",
+            "We meet on Tuesday. no, Wednesday.",
+            "Встретимся во вторник. отмени последнее. Встретимся в среду.",
+            "Купи молоко. с новой строки. купи хлеб.",
+            "Fix the test. send it.",
+            "Buy the following. first, milk. second, bread.",
+            "Встретимся в три. ой, в четыре.",
+            "Купить надо вот что. во-первых, хлеб. во-вторых, сыр.",
             "Купи хлеб, сыр и т. д. потом иди домой. Это 5 тыс. руб. за всё.",
             "At 5 p.m. we start. In the U.S. gymnastics grew.",
             "The c. f. o. and the c. e. o. spoke.",

@@ -26587,5 +26587,217 @@
 
     ],
     "text" : "We waited two minutes and left."
+  },
+  {
+    "afterDictionary" : "We meet on Tuesday. scratch that. We meet on Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We meet on Tuesday. scratch that. We meet on Wednesday.",
+    "name" : "false stop kept before: scratch that",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We meet on Wednesday."
+  },
+  {
+    "afterDictionary" : "We meet on Tuesday. uh, scratch that. We meet on Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We meet on Tuesday. uh, scratch that. We meet on Wednesday.",
+    "name" : "false stop kept before: a hesitation and scratch that",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We meet on Wednesday."
+  },
+  {
+    "afterDictionary" : "We meet on Tuesday. no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We meet on Tuesday. no, Wednesday.",
+    "name" : "false stop kept before: a correction",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We meet on Wednesday."
+  },
+  {
+    "afterDictionary" : "We went home. um, and then we ate.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We went home. um, and then we ate.",
+    "name" : "false stop kept before: a filler",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We went home. and then we ate."
+  },
+  {
+    "afterDictionary" : "Buy milk. new paragraph. buy bread.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Buy milk. new paragraph. buy bread.",
+    "name" : "false stop kept before: a new paragraph",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Buy milk. new paragraph. buy bread."
+  },
+  {
+    "afterDictionary" : "The list is. first, milk. second, bread. third, eggs.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The list is. first, milk. second, bread. third, eggs.",
+    "name" : "false stop kept before: a list",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The list is. first, milk. second, bread. third, eggs."
+  },
+  {
+    "afterDictionary" : "Fix the test.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Fix the test. send it.",
+    "name" : "false stop kept before: send it",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Fix the test."
+  },
+  {
+    "afterDictionary" : "Open the URL. scratch that. Open the file.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Open the u. r. l. scratch that. Open the file.",
+    "name" : "false stop kept before: scratch that after an abbreviation",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Open the file."
+  },
+  {
+    "afterDictionary" : "The CEO no longer calls.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The c. e. o. no longer calls.",
+    "name" : "false stop kept before: no longer after an abbreviation",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The CEO no longer calls."
+  },
+  {
+    "afterDictionary" : "Встретимся во вторник. отмени последнее. Встретимся в среду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встретимся во вторник. отмени последнее. Встретимся в среду.",
+    "name" : "false stop kept before: отмени последнее",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встретимся в среду."
+  },
+  {
+    "afterDictionary" : "Встретимся во вторник. нет, в среду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встретимся во вторник. нет, в среду.",
+    "name" : "false stop kept before: нет",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встретимся в среду."
+  },
+  {
+    "afterDictionary" : "Купи молоко. с новой строки. купи хлеб.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Купи молоко. с новой строки. купи хлеб.",
+    "name" : "false stop kept before: с новой строки",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купи молоко. с новой строки. купи хлеб."
+  },
+  {
+    "afterDictionary" : "Почини тест.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Почини тест. отправь.",
+    "name" : "false stop kept before: отправь",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Почини тест."
+  },
+  {
+    "afterDictionary" : "Встретимся во вторник. точнее, в среду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встретимся во вторник. точнее, в среду.",
+    "name" : "false stop kept before: точнее",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встретимся во вторник. точнее, в среду."
+  },
+  {
+    "afterDictionary" : "Купить надо вот что. во-первых, хлеб. во-вторых, сыр.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Купить надо вот что. во-первых, хлеб. во-вторых, сыр.",
+    "name" : "false stop kept before: во-первых",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купить надо вот что. во-первых, хлеб. во-вторых, сыр."
   }
 ]

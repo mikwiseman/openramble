@@ -162,7 +162,9 @@ enum SpelledLetters {
             written.append("s")
         }
         if small.contains(written) { written = written.lowercased() }
-        let ends = last.ends && last.marks.isEmpty && (next.isEmpty || (beforeAName && !titles.contains(written)))
+        let ends = last.ends && last.marks.isEmpty
+            && (next.isEmpty || (beforeAName && !titles.contains(written))
+                || FalseStops.opensACommand(items[(index + end)...].prefix(4).map { $0.text[...] }))
         return (index + start, index + end, written + (ends ? "." : "") + last.marks)
     }
 
