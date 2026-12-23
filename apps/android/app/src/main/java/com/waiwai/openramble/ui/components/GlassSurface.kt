@@ -5,15 +5,14 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
-import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 
@@ -87,34 +87,29 @@ fun readGlassAccessibility(context: Context): GlassAccessibilitySettings {
     )
 }
 
-private var lastRead = GlassAccessibilitySettings()
-private var lastReadAt = Long.MIN_VALUE / 2
+/** Asked of the system once for a page, in the theme: a page has many floating things, and each asked four services. */
+val LocalGlassAccessibility = compositionLocalOf { GlassAccessibilitySettings() }
 
-/** Android is asked once for a page, and not again for every piece of glass on it. */
+/** Read again when the window comes back to the front, for instance from the switches at the top of the screen. */
 @Composable
 fun rememberGlassAccessibility(): GlassAccessibilitySettings {
     val context = LocalContext.current
-    return remember(context) {
-        val now = SystemClock.uptimeMillis()
-        if (now - lastReadAt > 500) {
-            lastRead = readGlassAccessibility(context)
-            lastReadAt = now
-        }
-        lastRead
-    }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    return remember(context, focused) { readGlassAccessibility(context) }
 }
 
 /**
  * Floating control-layer glass surface. Never apply to content cards, lists,
  * Settings rows, dialogs, or the IME keyboard; never nest glass on glass.
  */
+@Composable
 fun Modifier.floatingGlass(
     shape: Shape,
     thick: Boolean = false,
     tint: Color? = null,
-): Modifier = composed {
+): Modifier {
     val palette = BauspielPaletteCurrent
-    val a11y = rememberGlassAccessibility()
+    val a11y = LocalGlassAccessibility.current
     val tier = resolveGlassTier(Build.VERSION.SDK_INT, a11y)
 
     if (tier == GlassTier.TONAL_SCRIM) {
@@ -123,7 +118,7 @@ fun Modifier.floatingGlass(
             a11y.increaseContrast -> palette.soft
             else -> palette.soft.copy(alpha = 0.94f)
         }
-        return@composed this
+        return this
             .shadow(elevation = 4.dp, shape = shape, clip = false)
             .clip(shape)
             .background(scrim, shape)
@@ -157,7 +152,7 @@ fun Modifier.floatingGlass(
         end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
     )
 
-    this
+    return this
         .shadow(
             elevation = if (tier == GlassTier.FULL_REFRACTION) 10.dp else 6.dp,
             shape = shape,

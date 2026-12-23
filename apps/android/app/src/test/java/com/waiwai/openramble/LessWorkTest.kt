@@ -52,7 +52,7 @@ class LessWorkTest {
         val field = ReedField.plant(400.0, 480.0, ReedField.Size.STAGE, 7)
         repeat(300) { field.step(1.0 / 60, 0.6, ReedField.Phase.LISTENING) }
         val shape = ReedShape()
-        fun picture() = field.reeds.count { field.shape(it, shape) }
+        fun picture() = field.reeds.count { field.shape(it, shape) != null }
         assertEquals("all of them stand", field.reeds.size, picture())
         val before = allocated()
         repeat(100) { picture() }
