@@ -241,6 +241,9 @@ targets:
       - path: OpenRamble/System/MeetingStore.swift
       - path: OpenRamble/System/MeetingAudioExporter.swift
       - path: OpenRamble/System/RecordingPage.swift
+      # `openramble meetings get` gives an agent the pictures the app gives it.
+      - path: OpenRamble/System/FilmPictures.swift
+      - path: OpenRamble/System/LocalRecordingAsset.swift
       - path: OpenRamble/UI/RecordingTime.swift
     dependencies:
       - package: DictationCore
