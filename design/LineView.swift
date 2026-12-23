@@ -37,9 +37,12 @@ struct LineView: View {
     /// How long the line is where it has the room.
     var width: Double { Double(wind.count) * gap + reach }
 
-    /// The part of a row of `width` in which reeds stand. A thousandth more, or
-    /// a line that fits exactly loses a reed to the rounding.
-    private func ground(in width: Double) -> Double { width - reach + 0.001 }
+    /// What the layout may take from a row when it moves both its edges to whole
+    /// pixels: half a point at each side on a screen of single pixels.
+    private static let rounding = 1.0
+    /// The part of a row of `width` in which reeds stand. A line that fits
+    /// exactly must not lose a reed to the rounding.
+    private func ground(in width: Double) -> Double { width - reach + Self.rounding }
 
     /// How long its reeds are in a row of `room`, first to last.
     func length(in room: Double) -> Double {
@@ -56,7 +59,7 @@ struct LineView: View {
             isPlaying || grows && !still && !growth.isDone ? 60 : 0
         } picture: { width, height, time in
             // A row too narrow for a line has nothing that could grow.
-            guard width >= Self.least(gap: gap, height: height) else {
+            guard width + Self.rounding >= Self.least(gap: gap, height: height) else {
                 growth.finish()
                 return nil
             }
