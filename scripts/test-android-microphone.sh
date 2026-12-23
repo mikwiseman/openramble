@@ -77,9 +77,11 @@ try() {
     typed)
       to_our_keyboard
       adb shell settings put system screen_off_timeout 15000
+      adb shell svc power stayon false
       local result=0
       while_it nothing -e only typed -e seconds 30 || result=1
       adb shell settings put system screen_off_timeout 600000
+      adb shell svc power stayon true
       adb shell input keyevent KEYCODE_WAKEUP
       adb shell wm dismiss-keyguard
       return "$result"
