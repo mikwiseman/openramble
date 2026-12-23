@@ -1,8 +1,9 @@
 #!/bin/bash
 # Records with the real microphone of a phone or an emulator, faster than it
 # opens, and on an emulator also while calls come and go, while another app has
-# the microphone, in the dark, and when Android ends the app in the middle. It
-# uses the test build and leaves nothing behind.
+# the microphone, in the dark, with the voice keyboard in another app, and when
+# Android ends the app in the middle. It uses the test build and leaves nothing
+# behind.
 #
 #     (cd apps/android && ./gradlew -PopenramblePhoneTest=RealMicrophone assembleDebug assembleDebugAndroidTest)
 #     ./scripts/test-android-microphone.sh [folder with the apks] [case...]
@@ -52,6 +53,13 @@ other_app() { adb shell am start -n "$APP.test/com.waiwai.openramble.OtherApp" -
 dark() { adb shell input keyevent KEYCODE_SLEEP; sleep 62; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; }
 killed() { other_app; sleep 5; adb shell am force-stop "$APP"; }
 nothing() { :; }
+hidden() { adb shell input keyevent "$KEY"; }
+to_our_keyboard() {
+  local keyboard="$APP/com.waiwai.openramble.system.OpenRambleImeService"
+  adb shell settings put secure show_ime_with_hard_keyboard 1
+  adb shell ime enable "$keyboard" > /dev/null
+  adb shell ime set "$keyboard" > /dev/null
+}
 
 try() {
   echo "--- $1"
@@ -66,6 +74,25 @@ try() {
       rings; sleep 4; is_answered; sleep 3
       while_it nothing -e only fails -e seconds 5
       ;;
+    typed)
+      to_our_keyboard
+      adb shell settings put system screen_off_timeout 15000
+      local result=0
+      while_it nothing -e only typed -e seconds 30 || result=1
+      adb shell settings put system screen_off_timeout 600000
+      adb shell input keyevent KEYCODE_WAKEUP
+      adb shell wm dismiss-keyguard
+      return "$result"
+      ;;
+    back | home | lock)
+      to_our_keyboard
+      case "$1" in back) KEY=KEYCODE_BACK ;; home) KEY=KEYCODE_HOME ;; lock) KEY=KEYCODE_SLEEP ;; esac
+      local result=0
+      while_it hidden -e only hidden -e seconds 15 || result=1
+      adb shell input keyevent KEYCODE_WAKEUP
+      adb shell wm dismiss-keyguard
+      return "$result"
+      ;;
     killed)
       while_it killed -e only killed -e seconds 60 || true
       runs -e only afterwards -e seconds 5
@@ -75,7 +102,7 @@ try() {
 
 if [[ $# == 0 ]]; then
   set -- taps
-  [[ "$(adb get-serialno)" != emulator-* ]] || set -- taps declined short other long dark during killed
+  [[ "$(adb get-serialno)" != emulator-* ]] || set -- taps declined short other long dark during killed typed back home lock
 fi
 failed=()
 for name in "$@"; do try "$name" || failed+=("$name"); done

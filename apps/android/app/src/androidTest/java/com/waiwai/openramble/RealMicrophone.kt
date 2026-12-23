@@ -1,5 +1,6 @@
 package com.waiwai.openramble
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
@@ -8,17 +9,21 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
 import com.waiwai.openramble.engine.RecognizeResult
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.KeyboardField
+import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.RambleStatsStore
 import com.waiwai.openramble.model.TakeStore
+import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.AudioRecorder
 import com.waiwai.openramble.system.RecordingService
 import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,7 +38,8 @@ import kotlin.random.Random
  *
  * With `-e only` it does one thing for `-e seconds` while the script makes calls, and looks at what is left of the
  * recording: `goes-on` after a short break, `ends` in a long one, `whole` where nothing takes the microphone, `fails`
- * when it was begun during a call. `killed` records until the app is ended, and `afterwards` finds that recording.
+ * when it was begun during a call. `typed` and `hidden` dictate with the voice keyboard into another app, and the script
+ * lets the screen go dark or hides the keys. `killed` records until the app is ended, and `afterwards` finds that recording.
  * With `-e keep yes` the sound stays on the phone.
  */
 class RealMicrophone : Instrumentation() {
@@ -295,7 +301,7 @@ class RealMicrophone : Instrumentation() {
     private fun interrupted(what: String) = Phone().run {
         val began = SystemClock.elapsedRealtime()
         val states = mutableListOf<State>()
-        ask { begin() }
+        if (what in listOf("typed", "hidden")) speakIntoTheKeyboard() else ask { begin() }
         say("records")
         while (true) {
             val now = SystemClock.elapsedRealtime() - began
@@ -335,10 +341,44 @@ class RealMicrophone : Instrumentation() {
                 one()
                 check(!endedItself && abs(lengths[0] - (clock / 1e3 - paused)) < 1.0) { "something is missing" }
             }
+            "typed" -> {
+                one()
+                check(!endedItself && abs(lengths[0] - clock / 1e3) < 4) { "the dark ended it" }
+            }
+            "hidden" -> {
+                one()
+                check(endedItself) { "nobody sees the red button, and the microphone is open" }
+                val take = dictation.store.takes.value.single()
+                check(take.unseen && take.text == "Said.") { "its words do not wait in the app: $take" }
+            }
             "fails" -> check(lengths.isEmpty() && listened + paused < 3) { "it waited for the end of the call" }
             else -> error("unknown: $what")
         }
         say("$what: ok")
+    }
+
+    /** Presses the red button of the voice keyboard, which stands under a field of [OtherApp]. */
+    private fun Phone.speakIntoTheKeyboard() {
+        val phase = app.container.modelSetup.javaClass.getDeclaredField("_phase").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (phase.get(app.container.modelSetup) as MutableStateFlow<ModelPhase>).value = ModelPhase.Ready(folder)
+        dictation.isOnScreen = false
+        app.startActivity(
+            Intent().setClassName("${app.packageName}.test", OtherApp::class.java.name)
+                .putExtra("field", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        val automation = uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        val name = AppLanguage.localized(app).getString(R.string.tile_label)
+        fun AccessibilityNodeInfo.find(): AccessibilityNodeInfo? = if (contentDescription == name) this else
+            (0 until childCount).firstNotNullOfOrNull { getChild(it)?.find() }
+        val end = SystemClock.uptimeMillis() + 20_000
+        while (!dictation.ui.value.isRecording) {
+            check(SystemClock.uptimeMillis() < end) { "no keyboard: ${automation.windows}" }
+            automation.windows.firstNotNullOfOrNull { it.root?.find() }?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            Thread.sleep(500)
+        }
+        check(dictation.ui.value.fromKeyboard)
     }
 
     private fun killed(): Unit = Phone(takes = File(folder, "killed")).run {
