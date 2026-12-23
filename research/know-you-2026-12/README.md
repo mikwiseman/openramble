@@ -1,0 +1,69 @@
+# Can Ramble know you in a day?
+
+Three ideas that need no training of ours and nobody's attention. Each gets a verdict: keep, remove, or unclear with the next test. All people here
+are public ones, with codes for names. This folder has counts only: no words from anyone's texts.
+
+The rules below were written on 23 December 2026 before anything was read.
+
+## 1. Your version after 60 seconds
+
+`../voice-learning-2026-12` taught a version for each of nine to eleven public speakers. Does the version of the speaker who sounds most like a new person help
+that person? Five speakers are once the new person: two English, two Russian, one who speaks both. The other six are kept unread for another confirmation, so they only
+give their taught numbers. The new person's own version is never among those compared, and neither is a version of anybody who may be the same person.
+"Most like" is what the app's own speaker model says about 60 seconds of the new person's lessons, never of the test. Same language only, and once from all.
+
+**Keep** if over all people there are at least 4% fewer wrong words, at least 4 of the 5 people have fewer, and nobody has more than 2% more. **Remove** if there are less than
+2% fewer, or if the version of the most similar speaker is not better than the average of the others' versions: then the voice says nothing. Between: unclear.
+
+Beside it, for the ceiling: the best of the others' versions, chosen by looking at the test. And the average of all others' numbers as one version: a better start for everybody.
+
+## 2. Writes the way you write
+
+People write "e-mail" or "email", "еще" or "ещё", "colour" or "color", "Вы" or "вы", and end a message with a full stop or without. Ramble writes one way for everybody.
+Can it learn the person's way from texts they wrote themselves, without asking?
+
+- **People.** Writers of comments on Stack Exchange (CC BY-SA 4.0, the public copy of April 2024): Workplace and Travel for English, ru.stackoverflow.com for Russian. 24 a language, drawn by
+  lot from those who write enough. Their first 5,000 words are "own texts". 40 later comments of 8 to 50 words are the test. Every other person is only for choosing
+  the rules; the other half is read once, at the end.
+- **What Ramble would have written.** A computer voice reads the test comment (Piper), the app's engine with Voice 5.1 (Q8) hears it, the app's text steps clean it. The person's
+  own comment is the truth.
+- **Counting.** Fixes a person would still have to make: words that differ in letters, capitals, hyphens or ё, and marks that are missing, extra or different, each counts one. A comment
+  is *helped* if it needs fewer fixes than before, *spoiled* if it needs more.
+- **Never learned:** small letters at the start (Ramble always starts with a capital letter), words that were not said, dropped apostrophes.
+
+**Keep** if on the held-back people at least 10 of 100 comments are helped, at least 10 are helped for each one spoiled, and no person has more comments spoiled than helped.
+**Remove** if fewer than 3 of 100 are helped, or fewer than 4 for each one spoiled. Between: unclear.
+
+### Result, 23 December 2026
+
+The held-back half, 12 people and 480 comments a language, read once:
+
+| | helped | spoiled | fixes before and after | verdict |
+| --- | --- | --- | --- | --- |
+| English, all habits | 8 (1.7%) | 4 | 1,527, 1,523 | remove |
+| Russian, all habits | 57 (11.9%) | 1 | 2,335, 2,270 | keep |
+| Russian, only ё and "Вы", as built | 51 (10.6%) | 1 | 2,335, 2,276 | keep |
+
+Both languages together would be 65 of 960 (6.8%): the gain is Russian. No Russian person had more comments spoiled than helped.
+
+- **ё.** 12 of the 24 Russian writers leave it out in at least nine words of ten. Ramble writes it for everybody. Writing no ё for anybody would be no better than today (54 of 480 comments
+  helped, 36 spoiled), so the default stays and the person decides.
+- **"Вы"** with a capital inside a sentence: 2 of the 12 held-back people.
+- **The end of a message.** One of the 24 leaves the last full stop out. In chats Ramble does that already.
+- **English.** British or American spelling, -ise or -ize, "e-mail" or "email": Ramble mostly has it right, and the rest is as often wrong as right.
+- **How long it takes.** The habit of ё shows after 500 to 1,200 words the person typed themselves.
+
+**What was built.** `WritingHabits` counts both habits in four numbers and keeps no words. On the Mac it learns from words corrected in Ramble's own window (two are enough), and where
+"Learn the words I fix by hand" is on, from what is changed or typed beside a dictation.
+
+**What limits it.** That switch is off by default, so today it reaches only people who correct Ramble. Learning it for everybody needs the text people type themselves, which Ramble promises not to read
+unless asked. And the test people wrote comments on one site: how a person writes to friends is not measured.
+
+## 3. Reads old ramblings again, and one Mac teaches all your devices
+
+- **Reading again.** Two cases. A better shared voice: the old text is Voice 3's or Voice 4's, the new one Voice 5.1's, on 580 open recordings (FLEURS in English and Russian,
+  AMI meetings through a headset). And a better own voice: the old text is Voice 5.1's, the new one that of the person's taught version. How many pieces get better, how many worse? A gate decides without
+  the truth whether the new text may replace the old one. **Keep** if with the gate at least five pieces get better for each one that gets worse, and nothing a person corrected or
+  pinned is touched.
+- **One Mac for all devices.** The taught numbers are 131 KB. The Mac's model file has 8-bit weights, the phones' file 4-bit weights. Numbers taught on the first go into the second.
+  **Keep** if the phones' file wins at least three quarters of what the Mac's file wins, on the same speech.

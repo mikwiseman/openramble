@@ -398,12 +398,20 @@ impl TextPipeline {
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
-        let taught = yo::taught_words(
-            self.replacements
-                .iter()
-                .map(|replacement| replacement.written.as_str()),
-        );
-        let restored = yo::restore(&polished, &taught);
+        // Who writes "еще" and "Вы" themselves gets them from Ramble too.
+        let mut restored = if self.context.leaves_yo_out {
+            polished
+        } else {
+            let taught = yo::taught_words(
+                self.replacements
+                    .iter()
+                    .map(|replacement| replacement.written.as_str()),
+            );
+            yo::restore(&polished, &taught)
+        };
+        if self.context.writes_you_large {
+            restored = yo::with_large_you(&restored);
+        }
         // Stage 8.3: deterministic tone & casing profile (zero-LLM), before
         // voice snippets so snippet expansions stay verbatim.
         let toned = if let Some(profile) = self.tone_profile {
