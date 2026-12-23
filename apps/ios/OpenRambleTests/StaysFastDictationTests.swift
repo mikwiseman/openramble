@@ -212,6 +212,68 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(saves.count, 1, "once is enough")
     }
 
+    // MARK: - What the keyboard is shown
+
+    /// The keyboard's copy is written when something in it changed, not
+    /// several times with every dictation and every look at the app.
+    func testTheKeyboardsCopyIsWrittenOnlyWhenItChanged() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        try insertWritten(in: rig.store, number: 1)
+        rig.dictation.syncKeyboardSnapshot()
+        let file = try snapshotFile(of: rig)
+        let first = try number(of: file)
+
+        rig.dictation.syncKeyboardSnapshot()
+        rig.dictation.syncKeyboardSnapshot()
+        XCTAssertEqual(try number(of: file), first, "every write makes a new file")
+
+        let next = try insertWritten(in: rig.store, number: 2)
+        rig.dictation.syncKeyboardSnapshot()
+        XCTAssertNotEqual(try number(of: file), first)
+        XCTAssertEqual(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes.first?.id, next)
+
+        // Another program reads it: one that is gone is written again.
+        try FileManager.default.removeItem(at: file)
+        rig.dictation.syncKeyboardSnapshot()
+        XCTAssertEqual(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes.first?.id, next)
+    }
+
+    /// Before the first unlock, or on a full disk, a write fails. The next
+    /// one must not take it for done.
+    func testACopyForTheKeyboardThatCouldNotBeWrittenIsWrittenNextTime() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.syncKeyboardSnapshot()
+        let folder = try snapshotFile(of: rig).deletingLastPathComponent()
+        let id = try insertWritten(in: rig.store, number: 1)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        rig.dictation.syncKeyboardSnapshot()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        XCTAssertEqual(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes, [])
+
+        rig.dictation.syncKeyboardSnapshot()
+        XCTAssertEqual(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes.map(\.id), [id])
+    }
+
+    func testTheKeyboardIsShownTheSameRecentDictationsAsBefore() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        for number in 0..<12 {
+            let id = try insertWritten(in: rig.store, number: number)
+            var take = try XCTUnwrap(rig.store.take(id))
+            if number % 4 == 1 { take.state = .silent; take.text = "" }
+            if number % 5 == 3 { take.voiceLockSuppressed = true }
+            rig.store.update(take)
+            rig.dictation.syncKeyboardSnapshot()
+            // The plain way: all of them, then the last six, newest first.
+            let expected = rig.store.takes.filter { $0.hasWords && $0.voiceLockSuppressed != true }.suffix(6).reversed()
+            let shown = KeyboardBridge.loadSnapshot(container: rig.group).recentTakes
+            XCTAssertEqual(shown.map(\.id), expected.map(\.id))
+            XCTAssertEqual(shown.map(\.text), expected.map(\.text))
+        }
+    }
+
     // MARK: - Helpers
 
     private final class Saves { var count = 0 }
@@ -241,6 +303,18 @@ final class StaysFastDictationTests: XCTestCase {
         store.setTimes([TimedWord(text: "number", start: 0, end: 0.4)], for: id)
         store.insert(take)
         return id
+    }
+
+    private func snapshotFile(of rig: Rig) throws -> URL {
+        let file = rig.group.appending(path: "KeyboardBridge/snapshot.json")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        return file
+    }
+
+    /// The system's number for a file: another one whenever it was replaced.
+    private func number(of file: URL) throws -> Int {
+        let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
+        return try XCTUnwrap(attributes[.systemFileNumber] as? Int)
     }
 
     /// Dictations the keyboard finished while the app was away, oldest first.
