@@ -276,8 +276,9 @@ struct RowWords: Equatable {
             words,
             RecordingTime.moment(entry.date),
             Self.length(entry.durationSeconds).map { RecordingTime.spoken($0) },
-            place,
             entry.isKept ? L10n.tr("Pinned") : nil,
+            // The name of an app can be long, so it comes last.
+            place,
         ])
     }
 
