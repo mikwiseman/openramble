@@ -185,6 +185,23 @@ One more version learns from the texts the rented machine wrote (*all-20*), so t
 
 `teachers.py` writes and counts.
 
+**The teachers themselves**, 23 December 2026, on the held-back speech (20 minutes a person), wrong words of 100. An M4 Pro with 24 GB; time and memory are for 20 minutes of speech on the graphics card.
+
+| | file | time | memory beside the file | English, 5 people | Russian typed by people, 2 | Russian captions, 4 |
+|---|---|---|---|---|---|---|
+| 5.1 | | | | 6.28 | 7.71 | 9.92 |
+| *small* | 0.86 GB | 73 s | 3.3 GB, file included | 5.36 | 5.97 | **9.57** |
+| Cohere, 4 bits | 1.40 GB | 26 s | 0.3 GB | **4.80** | no Russian | no Russian |
+| GigaAM v2, 8 bits | 0.83 GB | 14 s | 0.3 GB | 6.13 | **4.64** | 10.29 |
+| GigaAM-v4, 8 bits | 0.26 GB | 5 s | 0.2 GB | 7.05 | 4.79 | 10.00 |
+
+The copies are as good as the full size: *small* 6.95 against 6.96 over nine people, Cohere 4.80 against 4.77, GigaAM-v4 10.00 against 9.96. (GigaAM v2 was not run in full size.) Two threads of the processor at
+background priority are enough for GigaAM-v4: 2 min 46 s for 20 minutes. Against captions no teacher is clearly ahead of 5.1, against text typed by people all are; the captions leave words out.
+Clips that came out empty: one each for Cohere and GigaAM v2, three for GigaAM-v4.
+
+**Half floats or float32?** One training, seed 1, the last 4 blocks, *all-20*. For the English speaker both versions have 170 wrong words of 2,983 (5.1: 177), for the Russian one 153 with half floats and
+149 in float32 of 2,356 (5.1: 148); the four words come from two clips. The learned numbers lie 1.5% and 2.6% apart, and the public clips move equally far. Half floats stay: they take 48 s instead of 64 s.
+
 **Do shifts in their own size teach more?** Written on 23 December 2026, before any version with them had read held-back speech. `mlx/README.md` shows why they are worth a test. The same eleven people,
 the lessons of *small*, the last 4 blocks, three trainings, the same public clips: once as before, once with `teach.py --sized`. The sized shifts become the standard if the versions they taught
 have at least 1 point fewer wrong words (change against 5.1, in percent) over all eleven together, no more than 1 point more in either language, and no held-back clip on which a text runs away (more than
