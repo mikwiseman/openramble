@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   pictures:
@@ -19,25 +20,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel, macos-26]
+        os: [macos-26-intel]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          workspaces: ". -> target"
-      - name: Build the shared core for Swift
-        env:
-          FFI_PLATFORMS: macos
-        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
-      - name: Keep the shared core for the next probe
-        run: ditto -ck --keepParent Packages/RambleCoreFFI "$RUNNER_TEMP/ffi.zip"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ffi-${{ matrix.os }}
-          path: ${{ runner.temp }}/ffi.zip
+          name: ffi-macos-26-intel
+          run-id: 51413405496
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ffi
+      - name: The shared core of the last probe
+        run: ditto -xk "$RUNNER_TEMP/ffi/ffi.zip" Packages/; ls Packages/RambleCoreFFI
       - name: Compile
         run: |
           sw_vers; cat .github/probe.swift >> apps/macos/OpenRambleTests/WindowPicturesTests.swift
+          cat .github/probe-reeds.swift >> apps/macos/OpenRambleTests/ReedsViewTests.swift
           cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination "platform=macOS,arch=$(uname -m)" \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
@@ -46,8 +43,8 @@ jobs:
         run: |
           set +e; mkdir -p /tmp/probe-out
           x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
-          for what in WindowPicturesTests/testProbeThePictures WindowPicturesTests/testProbeTheOpening ReedsViewTests; do
-            perl -e 'alarm 420; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$what "$x" 2>&1 | grep -E "^PROBE|error:|Executed|' failed" | cut -c1-300
+          for what in WindowPicturesTests/testProbeThePictures WindowPicturesTests/testProbeTheOpening ReedsViewTests/testProbeTheReeds; do
+            perl -e 'alarm 420; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$what "$x" 2>&1 | grep -E "^PROBE|error:|Executed|' failed" | cut -c1-600
           done
           true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

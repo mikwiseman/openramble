@@ -35,102 +35,99 @@ extension WindowPicturesTests {
         view.subviews.flatMap { sub in (sub as? NSScrollView).map { [$0] } ?? scrolls(in: sub) }
     }
 
+    /// The share that nothing was drawn on.
+    private func holes(_ picture: NSBitmapImageRep) -> Double {
+        guard let data = picture.bitmapData else { return -1 }
+        var clear = 0, all = 0
+        for y in stride(from: 0, to: picture.pixelsHigh, by: 4) {
+            for x in stride(from: 0, to: picture.pixelsWide, by: 4) {
+                all += 1
+                if data[y * picture.bytesPerRow + x * 4 + 3] < 128 { clear += 1 }
+            }
+        }
+        return Double(clear) / Double(max(1, all))
+    }
+
     func testProbeThePictures() async throws {
         try? FileManager.default.createDirectory(atPath: "/tmp/probe-out", withIntermediateDirectories: true)
-        for onScreen in [false, true] {
-            let place = onScreen ? "on" : "off"
-            let world = try await makeWorld(.ordinary)
+        let world = try await makeWorld(.ordinary)
+        for (name, page) in [("dictionary", WindowPage.dictionary), ("home", .home), ("screen", .recordScreen)] {
             let shown = try await show(world, Look(size: Look.wide, isDark: false))
             let window = shown.probeWindow
-            if onScreen { window.setFrameOrigin(NSPoint(x: 0, y: 0)); window.orderFrontRegardless() }
-            for (name, page) in [("dictionary", WindowPage.dictionary), ("settings", .settings), ("home", .home)] {
-                shown.change { $0.go(to: page) }
-                try await shown.settle(for: false)
-                try await Task.sleep(for: .seconds(1))
-                let content = try XCTUnwrap(window.contentView), frame = content.superview ?? content
-                let key = "\(place)-\(name)"
-                func ink(_ picture: NSBitmapImageRep) -> String { String(format: "%.5f", picture.ink(in: shown.page)) }
-
-                let views = blankPicture(frame.bounds.size)
-                frame.cacheDisplay(in: frame.bounds, to: views)
-                say("\(key) views \(ink(views))"); keep(views, "\(key)-1-views")
-
-                let model = blankPicture(frame.bounds.size)
-                frame.layer?.render(in: NSGraphicsContext(bitmapImageRep: model)!.cgContext)
-                say("\(key) layers \(ink(model))"); keep(model, "\(key)-2-layers")
-
-                window.displayIfNeeded(); CATransaction.flush()
-                let flushed = blankPicture(frame.bounds.size)
-                frame.layer?.render(in: NSGraphicsContext(bitmapImageRep: flushed)!.cgContext)
-                say("\(key) layers flushed \(ink(flushed))"); keep(flushed, "\(key)-3-flushed")
-
-                let presented = blankPicture(frame.bounds.size)
-                frame.layer?.presentation()?.render(in: NSGraphicsContext(bitmapImageRep: presented)!.cgContext)
-                say("\(key) presentation \(ink(presented))")
-
-                let now = try shown.picture()
-                say("\(key) as the test does it \(ink(now))"); keep(now, "\(key)-4-test")
-
-                for (number, scroll) in scrolls(in: frame).enumerated() {
-                    say("\(key) scroll \(number) \(type(of: scroll)) in window \(scroll.convert(scroll.bounds, to: nil)) document \(scroll.documentView.map { "\(type(of: $0)) \($0.frame)" } ?? "none")")
-                    guard let document = scroll.documentView, document.bounds.width > 10, document.bounds.height > 10, document.bounds.height < 6000 else { continue }
-                    let all = CGRect(origin: .zero, size: document.bounds.size)
-                    let one = blankPicture(document.bounds.size)
-                    document.cacheDisplay(in: document.bounds, to: one)
-                    say(String(format: "\(key) scroll \(number) document views %.5f", one.ink(in: all))); keep(one, "\(key)-5-doc\(number)-views")
-                    let two = blankPicture(document.bounds.size)
-                    document.layer?.render(in: NSGraphicsContext(bitmapImageRep: two)!.cgContext)
-                    say(String(format: "\(key) scroll \(number) document layers %.5f", two.ink(in: all))); keep(two, "\(key)-6-doc\(number)-layers")
-                    let three = blankPicture(document.bounds.size)
-                    NSGraphicsContext.saveGraphicsState()
-                    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: three)
-                    document.displayIgnoringOpacity(document.bounds, in: NSGraphicsContext.current!)
-                    NSGraphicsContext.restoreGraphicsState()
-                    say(String(format: "\(key) scroll \(number) document ignoring opacity %.5f", three.ink(in: all)))
-                    if name == "dictionary" {
-                        say("\(key) tree of scroll \(number)"); tree(scroll)
-                        var count = 0
-                        if let layer = scroll.layer { layers(layer, 0, &count) }
-                    }
-                }
-                let shot = Process()
-                shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-                shot.arguments = ["-x", "-o", "-l\(window.windowNumber)", "/tmp/probe-out/\(key)-7-screen.png"]
-                try shot.run(); shot.waitUntilExit()
-                let file = NSBitmapImageRep.imageReps(withContentsOfFile: "/tmp/probe-out/\(key)-7-screen.png")?.first
-                say("\(key) screencapture \(shot.terminationStatus) \(file.map { "\($0.pixelsWide)x\($0.pixelsHigh)" } ?? "none")")
+            shown.change { $0.go(to: page) }
+            try await shown.settle(for: false)
+            let content = try XCTUnwrap(window.contentView), frame = content.superview ?? content
+            func take(_ what: String) {
+                let picture = blankPicture(frame.bounds.size)
+                frame.cacheDisplay(in: frame.bounds, to: picture)
+                say(String(format: "\(name) \(what): ink %.5f, nothing drawn on %.3f", picture.ink(in: shown.page), holes(picture)))
+                keep(picture, "\(name)-\(what)")
             }
+            func hiding(_ what: String, _ which: (NSView, NSScrollView) -> Bool) {
+                let views = scrolls(in: frame).flatMap { scroll in scroll.subviews.filter { which($0, scroll) } }.filter { !$0.isHidden }
+                views.forEach { $0.isHidden = true }
+                take(what)
+                views.forEach { $0.isHidden = false }
+                say("\(name) \(what): hid \(views.map { String(describing: type(of: $0)) })")
+            }
+            take("0-as-it-is")
+            hiding("1-pocket") { view, _ in String(describing: type(of: view)).contains("ScrollPocket") }
+            hiding("2-backdrop") { view, _ in String(describing: type(of: view)).contains("Backdrop") }
+            hiding("3-all-but-clip") { view, scroll in view !== scroll.contentView }
+            take("4-again")
+        }
+        // The same without the effect at the edge of what scrolls.
+        if #available(macOS 26, *) {
+            let model = WindowModel(); model.go(to: .dictionary)
+            let window = OffstageWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800), styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentViewController = NSHostingController(rootView: RambleWindow(state: world.state, window: model).scrollEdgeEffectHidden(true, for: .all))
+            window.setContentSize(NSSize(width: 1280, height: 800)); window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000)); window.orderBack(nil)
+            try await Task.sleep(for: .seconds(1))
+            let content = try XCTUnwrap(window.contentView), frame = content.superview ?? content
+            let picture = blankPicture(frame.bounds.size)
+            frame.cacheDisplay(in: frame.bounds, to: picture)
+            say(String(format: "dictionary 5-no-edge: ink %.5f, nothing drawn on %.3f", picture.ink(in: CGRect(x: 288, y: 56, width: 980, height: 700)), holes(picture)))
+            keep(picture, "dictionary-5-no-edge")
+            window.close(); window.contentViewController = nil
         }
     }
 
     func testProbeTheOpening() async throws {
+        try? FileManager.default.createDirectory(atPath: "/tmp/probe-out", withIntermediateDirectories: true)
         let look = Look(size: Look.wide, isDark: false)
         let clock = BusyClock(); clock.start(); defer { clock.stop() }
-        func open(_ kind: WindowWorld.Kind, _ name: String, _ page: WindowPage = .home) async throws {
+        func open(_ kind: WindowWorld.Kind, _ name: String, sampled: Bool = false) async throws {
             let world = try await makeWorld(kind)
-            try await clock.quiet(); clock.reset()
+            try await clock.quiet()
+            let sample = Process()
+            if sampled {
+                sample.executableURL = URL(fileURLWithPath: "/usr/bin/sample")
+                sample.arguments = ["\(ProcessInfo.processInfo.processIdentifier)", "7", "-mayDie", "-file", "/tmp/probe-out/opening-\(name).txt"]
+                try sample.run()
+                try await Task.sleep(for: .seconds(1))
+            }
+            clock.reset()
             let start = CACurrentMediaTime()
             stage = WindowStage(world, look)
             let own = (CACurrentMediaTime() - start) * 1000
-            // One call gives up after four seconds.
-            var before = -1.0
-            while before != clock.total, clock.total < 60 { before = clock.total; try await clock.quiet() }
-            say(String(format: "open \(name): own %.0f ms, busy %.0f ms", own, clock.total * 1000))
+            var line = ""
+            for _ in 0..<24 {
+                try await Task.sleep(for: .milliseconds(250))
+                line += String(format: " %.1f:%.0f", CACurrentMediaTime() - start, clock.total * 1000)
+            }
+            say(String(format: "open \(name): own %.0f ms; seconds:busy\(line)", own))
+            if sampled { sample.waitUntilExit() }
             stage?.close()
+            try await Task.sleep(for: .milliseconds(500))
         }
-        try await open(.ordinary, "ordinary, first")
-        try await open(.ordinary, "ordinary, second")
+        try await open(.ordinary, "14-first")
+        try await open(.ordinary, "14-second")
         try await open(.large(500), "500")
-        try await open(.large(5_000), "5000, first")
-        try await open(.large(5_000), "5000, second")
-        say("sampling")
-        let sample = Process()
-        sample.executableURL = URL(fileURLWithPath: "/usr/bin/sample")
-        sample.arguments = ["\(ProcessInfo.processInfo.processIdentifier)", "8", "-mayDie", "-file", "/tmp/probe-out/opening.txt"]
-        try sample.run()
-        try await Task.sleep(for: .seconds(1))
-        try await open(.large(5_000), "5000, sampled")
-        sample.waitUntilExit()
+        try await open(.large(5_000), "5000-first")
+        try await open(.large(5_000), "5000-second")
+        try await open(.large(5_000), "5000", sampled: true)
+        try await open(.ordinary, "14", sampled: true)
     }
 }
 
