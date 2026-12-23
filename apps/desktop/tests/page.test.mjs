@@ -674,6 +674,8 @@ test("a dictation leaves a line, and a press on it plays from there", { skip }, 
     const { from, share } = await page.evaluate(() => window.__preview.played);
     assert.ok(from > 0.9 && from < 1.6 && share === null, `${language}: a quarter of 4.4 seconds, not ${from}`);
     assert.ok((await ink()) < whole * 0.7, "what was not heard yet is pale");
+    // The other rows get theirs when the list has come to rest.
+    await page.waitForFunction(() => document.querySelectorAll("#history .voice-line canvas").length === 3);
     // A list that is drawn again never stands there without its lines.
     const drawn = await page.evaluate(async () => {
       document.getElementById("toggle-history-cover").click();
