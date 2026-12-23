@@ -29,12 +29,13 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)"
           rustup target add x86_64-linux-android aarch64-linux-android
           mkdir -p app/apps/android/app/src/androidTest/java/com/waiwai/openramble
-          cp apps/android/app/src/androidTest/AndroidManifest.xml app/apps/android/app/src/androidTest/
           cp apps/android/app/src/androidTest/java/com/waiwai/openramble/PlacedWidget.kt app/apps/android/app/src/androidTest/java/com/waiwai/openramble/
           cd app
+          sed -i 's/androidx.test.runner.AndroidJUnitRunner/com.waiwai.openramble.PlacedWidget/' apps/android/app/build.gradle.kts
+          grep -q PlacedWidget apps/android/app/build.gradle.kts
           if [[ "${{ matrix.repair }}" == repaired ]]; then
             perl -0pi -e 's/scope\.launch \{(\s+combine\(dictation\.ui)/scope.launch(Dispatchers.Main) {$1/' apps/android/app/src/main/java/com/waiwai/openramble/OpenRambleApp.kt
-            git diff --exit-code && exit 1
+            git diff --exit-code -- apps/android/app/src/main && exit 1
           fi
           ./scripts/build-android-native.sh all
           cd apps/android
