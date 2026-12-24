@@ -193,6 +193,23 @@ struct VoiceRow: View {
     }
 }
 
+struct LipsRow: View {
+    var state: AppState
+
+    var body: some View {
+        if state.showsLipsSetting {
+            SettingSwitch(state: state, title: L10n.mac("My lips"), path: \.lipsVoiceEnabled, hint: hint)
+                .disabled(!LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle))
+        }
+    }
+
+    private var hint: String {
+        state.isLipsCameraDenied
+            ? L10n.mac("Ramble may not use the camera. Allow it in System Settings.")
+            : L10n.mac("The camera is on while you dictate, to tell your voice from others. No picture is kept.")
+    }
+}
+
 // MARK: - While I talk, and after
 
 struct LiveWordsRow: View {

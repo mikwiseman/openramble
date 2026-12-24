@@ -652,6 +652,10 @@ final class AppHarness {
     var screenCameraPermission: Permissions.CaptureState = .granted
     var screenMicrophonePermission: Permissions.CaptureState = .granted
     var screenDisplays = [ScreenDisplayOption(id: 1, name: "Built-in Retina Display")]
+    var lipsVoiceBuildEnabled = true
+    let lipCamera = FakeLipCameraCapture()
+    var cameraAccessGranted = true
+    var cameraAccessRequestCount = 0
 
     /// Every prompt the "Still recording?" capsule was asked to show.
     var stillRecordingPrompts: [AppState.StillRecordingPrompt?] = []
@@ -835,7 +839,8 @@ final class AppHarness {
                             text: transcription.text,
                             words: transcription.words,
                             audioDuration: 2,
-                            processingDuration: 0.05
+                            processingDuration: 0.05,
+                            usedSpeakerConditioning: transcription.usedSpeakerConditioning
                         )
                     }
                 },
@@ -904,7 +909,15 @@ final class AppHarness {
                     self?.keyboardLanguages ?? KeyboardLanguages(current: "en", enabled: ["en"])
                 },
                 keyboardNotifications: keyboardNotifications,
-                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:)
+                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:),
+                lipsVoiceBuildEnabled: lipsVoiceBuildEnabled,
+                lipCameraCapture: lipCamera,
+                requestCameraAccess: { [weak self] in
+                    guard let self else { return false }
+                    self.cameraAccessRequestCount += 1
+                    self.screenCameraPermission = self.cameraAccessGranted ? .granted : .denied
+                    return self.cameraAccessGranted
+                }
             )
         )
     }
@@ -1130,6 +1143,7 @@ final class FakeTranscription: @unchecked Sendable {
     var text = "Ping test"
     /// Word timings, for the takes where a pause matters.
     var words: [ASRResult.Word] = []
+    var usedSpeakerConditioning = false
     var error: (any Error)?
     var delay: Duration?
 
@@ -1582,5 +1596,36 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     func updateBubblePosition(_ position: NormalizedPoint) {
         options.bubblePosition = position
         onBubbleChange?(options)
+    }
+}
+
+final class FakeLipCameraCapture: LipCameraCapturing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _startCount = 0
+    private var _finishCount = 0
+    private var _cancelCount = 0
+    private var _snapshot: LipCameraTakeSnapshot = .empty
+
+    var startCount: Int { lock.withLock { _startCount } }
+    var finishCount: Int { lock.withLock { _finishCount } }
+    var cancelCount: Int { lock.withLock { _cancelCount } }
+
+    func setSnapshot(_ snapshot: LipCameraTakeSnapshot) {
+        lock.withLock { _snapshot = snapshot }
+    }
+
+    func start(session: DictationSessionID) {
+        lock.withLock { _startCount += 1 }
+    }
+
+    func finish(session: DictationSessionID) -> LipCameraTakeSnapshot {
+        lock.withLock {
+            _finishCount += 1
+            return _snapshot
+        }
+    }
+
+    func cancel(session: DictationSessionID) {
+        lock.withLock { _cancelCount += 1 }
     }
 }

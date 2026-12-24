@@ -4,7 +4,11 @@ import Foundation
 /// Every setting there is, by the name it has on the page. The page draws them
 /// from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable {
+    #if DEBUG
+    case key, microphone, whoIsHeard, voice, lips, liveWords, wordsPlace, windowSize, handsFreeEnd, quieterSound, pauseMusic
+    #else
     case key, microphone, whoIsHeard, voice, liveWords, wordsPlace, windowSize, handsFreeEnd, quieterSound, pauseMusic
+    #endif
     case startingApp, spaceAfter, soundWhenNotLanded, sendIt
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
@@ -16,8 +20,13 @@ enum Setting: String, CaseIterable, Identifiable {
 
     var group: SettingsGroup {
         switch self {
+        #if DEBUG
+        case .key, .microphone, .whoIsHeard, .voice, .lips, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
+             .quieterSound, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+        #else
         case .key, .microphone, .whoIsHeard, .voice, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
              .quieterSound, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+        #endif
         case .callOffer, .knownVoices: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
@@ -32,6 +41,9 @@ enum Setting: String, CaseIterable, Identifiable {
         case .microphone: L10n.tr("Microphone")
         case .whoIsHeard: L10n.mac("Ramble hears")
         case .voice: L10n.mac("My voice")
+        #if DEBUG
+        case .lips: L10n.mac("My lips")
+        #endif
         case .liveWords: L10n.mac("Show words while I talk")
         case .wordsPlace: L10n.mac("Where the words show")
         case .windowSize: L10n.mac("Size of the listening window")
