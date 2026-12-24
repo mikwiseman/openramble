@@ -361,9 +361,21 @@ Conditions 1 and 2 fail for both ways, so 3 and 4 decide nothing any more. For t
 had 901. All eleven: 2,187, 2,122 (-3.0%) and 2,114 (-3.3%); English -6.8% and -7.5%, Russian -0.2% and -0.3%. All other numbers of this chapter, also those that chose *passes-10*,
 are the machine's and make lessons look better than they are.
 
+**GigaAM as the teacher for Russian: dropped.** The rule, written before any reading: better if its versions have at least 3 points fewer wrong words (percent of 5.1's) than the small teacher's over the six Russian
+speakers, at least 5 of 6 better, nothing runs away; below 1 point it goes. Texts by GigaAM Multilingual v2 beside TheWhisper's on the same pieces, ten passes, one training each, read once by the app's engine:
+
+| wrong words | 5.1 | taught by GigaAM | taught by the small teacher | GigaAM itself | the small teacher itself |
+|---|---|---|---|---|---|
+| R1, R2, R3, R4, captions | 922 | 988 | 951 | 965 | 897 |
+| M1, M2, typed text | 348 | 332 | 326 | 210 | 270 |
+| **six** | 1,270 | 1,320 (+3.9%) | 1,277 (+0.6%) | 1,175 | 1,167 |
+
+For none of the six is GigaAM's version the better one. By typed text GigaAM hears 40% better than 5.1, and its pupil takes over an eighth of that lead, the small teacher's pupil a quarter of a smaller one. So a better
+teacher isn't what is missing: twenty minutes of anybody's text carry little over to new speech in this way of teaching.
+
 Three things beside the rule, looked at afterwards:
 
-- **A pupil isn't better than its teacher.** Over the six the small teacher itself is only 6.5% better than 5.1. In English a lesson takes over two thirds of the teacher's lead, in Russian there is hardly any lead by these texts.
+- **How much of the teacher's lead comes across.** In English two thirds (5.1 524, the teacher 452, the pupil 476). In Russian by typed text an eighth to a quarter, see above; by captions there is hardly any lead.
 - **R4 is most likely a fault of the captions.** GigaAM, which taught nobody here, also finds R4's taught versions better (157 wrong beside its text, then 133 and 131). By people's text without R4: -6.1% and -6.8%.
 - **The app's own test finds those whom it helps** (`LessonVerdict`, 13 minutes, the small teacher as the judge, 100 draws of the clips). It keeps a version for E1, E4, E5 and R4, and mostly today's model for the
   other seven. The three kept English versions have 9.4% fewer wrong words by people's text (564 to 511; 5.8 to 12.3% each). It was written before these texts were read.
