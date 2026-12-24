@@ -1,0 +1,11 @@
+#launch-q3 - Kestrel Labs - Slack
+# general   # launch-q3   # design-crit   # random   # hiring
+Zeynep Aydin   Mateusz Wrona   Drew Castellano   Thandiwe Mokoena   Hope Ellery   Kai
+Zeynep Aydin  9:41 AM
+The Kestrel page is live on Vercel. Mateusz, can you check the numbers in Amplitude? I see a drop after the pricing step.
+Mateusz Wrona  9:44 AM
+On it. It started when we shipped Halcyon 2.4. I think it is the Plaid step again.
+Drew Castellano  9:52 AM
+Thandiwe has the recording from the Ferncliff interview. They got lost at the same place.
+Thandiwe Mokoena  9:55 AM
+Yes, uploading it to Loom now. Also Hope wants the copy for the Product Hunt post by Wednesday.

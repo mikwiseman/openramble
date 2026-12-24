@@ -146,7 +146,8 @@
 "Starts a point of a list" = "Започва точка от списък";
 "Presses Return, where you allow it" = "Натиска Return там, където сте разрешили";
 "Learn the words I fix by hand" = "Запомняй думите, които поправям ръчно";
-"Read the field I dictate into, to spell its names right" = "Чети полето, в което диктувам, за да са верни имената";
+"Read the window I dictate into, to spell its names right" = "Чети прозореца, в който диктувам, за да са верни имената";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Изключено, освен ако не го включите. Ramble чете само това, което се вижда в прозореца, само когато започнете да диктувате, и само на този Mac. Пропуска полетата за пароли и частните прозорци и забравя имената след диктовката.";
 
 /* RambleWindow */
 "Show or hide the list" = "Покажи или скрий списъка";

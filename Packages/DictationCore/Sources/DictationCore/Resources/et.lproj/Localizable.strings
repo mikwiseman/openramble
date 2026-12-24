@@ -562,7 +562,6 @@
 "No dictations yet" = "Dikteerimisi pole veel";
 "Not now" = "Hiljem";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Maci heli ei saabu. Võimalik, et Ramble'il pole lubatud „System Audio Recording“ või ei saa macOS seda väljundit salvestada (nii on Bluetoothi ja AirPlayga). Kui andsite loa just praegu, taaskäivitage Ramble.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Väljas, kui te seda sisse ei lülita. Ramble loeb ainult seda tekstivälja, kuhu dikteerite, ja ainult selles Macis.";
 "Open Accessibility settings" = "Ava Accessibility-seaded";
 "Open questions" = "Lahtised küsimused";
 "Pin" = "Säilita";

@@ -562,7 +562,6 @@
 "No dictations yet" = "Ei vielä saneluja";
 "Not now" = "Myöhemmin";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Macin toistamaa ääntä ei tule. Joko Ramblella ei ole lupaa järjestelmän äänen tallennukseen, tai tämä on äänilähtö, jota macOS ei voi tallentaa, kuten Bluetooth tai AirPlay. Jos annoit luvan juuri, avaa Ramble uudelleen.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Pois päältä, ellet laita sitä päälle. Ramble lukee vain sitä tekstikenttää, johon sanelet, ja vain tällä Macilla.";
 "Open Accessibility settings" = "Avaa Käyttöapu-asetukset";
 "Open questions" = "Avoimet kysymykset";
 "Pin" = "Kiinnitä";

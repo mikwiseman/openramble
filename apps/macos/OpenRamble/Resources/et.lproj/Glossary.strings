@@ -146,7 +146,8 @@
 "Starts a point of a list" = "Alustab loendis uut punkti";
 "Presses Return, where you allow it" = "Vajutab klahvi Return seal, kus lubate";
 "Learn the words I fix by hand" = "Õpi sõnu, mida ma käsitsi parandan";
-"Read the field I dictate into, to spell its names right" = "Loe tekstivälja, kuhu dikteerin, et kirjutada nimed õigesti";
+"Read the window I dictate into, to spell its names right" = "Loe akent, kuhu dikteerin, et kirjutada nimed õigesti";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Väljas, kui te seda sisse ei lülita. Ramble loeb ainult seda, mida aken näitab, ainult siis, kui alustate dikteerimist, ja ainult selles Macis. Paroolivälju ja privaatseid aknaid ta ei loe ning pärast dikteerimist unustab nimed.";
 
 /* RambleWindow */
 "Show or hide the list" = "Näita või peida loend";

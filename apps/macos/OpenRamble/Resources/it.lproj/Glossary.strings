@@ -146,7 +146,8 @@
 "Starts a point of a list" = "Inizia un punto dell'elenco";
 "Presses Return, where you allow it" = "Preme Invio, dove lo consenti tu";
 "Learn the words I fix by hand" = "Impara le parole che correggo a mano";
-"Read the field I dictate into, to spell its names right" = "Leggi il campo in cui sto dettando, per scrivere bene i nomi";
+"Read the window I dictate into, to spell its names right" = "Leggi la finestra in cui sto dettando, per scrivere bene i nomi";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Disattivato a meno che non lo attivi. Ramble legge solo ciò che la finestra mostra, solo quando inizi a dettare e solo su questo Mac. Tralascia i campi password e le finestre private, e dimentica i nomi dopo la dettatura.";
 
 /* RambleWindow */
 "Show or hide the list" = "Mostra o nascondi l'elenco";

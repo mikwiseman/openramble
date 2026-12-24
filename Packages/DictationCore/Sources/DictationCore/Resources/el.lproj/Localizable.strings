@@ -562,7 +562,6 @@
 "No dictations yet" = "Δεν υπάρχουν υπαγορεύσεις ακόμη";
 "Not now" = "Αργότερα";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Δεν φτάνει ήχος από όσα παίζει αυτό το Mac. Είτε δεν επιτρέπεται η Εγγραφή ήχου συστήματος για το Ramble είτε το macOS δεν μπορεί να καταγράψει αυτή την έξοδο, όπως συμβαίνει με το Bluetooth και το AirPlay. Αν μόλις δώσατε την άδεια, επανεκκινήστε το Ramble.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Ανενεργό εκτός αν το ενεργοποιήσετε. Το Ramble διαβάζει μόνο το πεδίο κειμένου όπου υπαγορεύετε, και μόνο σε αυτό το Mac.";
 "Open Accessibility settings" = "Άνοιγμα ρυθμίσεων Προσβασιμότητας";
 "Open questions" = "Ανοιχτά ερωτήματα";
 "Pin" = "Καρφίτσωμα";

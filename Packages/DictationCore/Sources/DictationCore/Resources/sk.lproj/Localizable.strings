@@ -562,7 +562,6 @@
 "No dictations yet" = "Zatiaľ žiadne diktáty";
 "Not now" = "Neskôr";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Z toho, čo Mac prehráva, nič neprichádza. Buď Ramble nemá povolené nahrávanie systémového audia, alebo macOS tento výstup nedokáže nahrať – to platí pre Bluetooth a AirPlay. Ak ste to práve povolili, znova spustite Ramble.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Vypnuté, kým to nezapnete. Ramble číta iba textové pole, do ktorého diktujete, a len na tomto Macu.";
 "Open Accessibility settings" = "Otvoriť nastavenia Prístupnosti";
 "Open questions" = "Otvorené otázky";
 "Pin" = "Pripnúť";

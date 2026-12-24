@@ -562,7 +562,6 @@
 "No dictations yet" = "Inga dikteringar än";
 "Not now" = "Senare";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Inget ljud kommer från det som den här Macen spelar upp. Antingen är systemljudsinspelning inte tillåten för Ramble, eller så är det en utgång som macOS inte kan spela in, till exempel Bluetooth och AirPlay. Om du nyss har tillåtit det startar du om Ramble.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Av tills du slår på det. Ramble läser bara textfältet du dikterar i, och bara på den här Macen.";
 "Open Accessibility settings" = "Öppna inställningar för Hjälpmedel";
 "Open questions" = "Öppna frågor";
 "Pin" = "Nåla fast";

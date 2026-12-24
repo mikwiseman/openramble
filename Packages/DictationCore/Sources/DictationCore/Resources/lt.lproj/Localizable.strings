@@ -562,7 +562,6 @@
 "No dictations yet" = "Diktavimų dar nėra";
 "Not now" = "Vėliau";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Šio Mac grojamas garsas negaunamas. Galbūt Ramble neleista įrašyti sistemos garso arba macOS negali įrašyti šios išvesties (taip yra su Bluetooth ir AirPlay). Jei ką tik leidote, paleiskite Ramble iš naujo.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Išjungta, kol neįjungiate. Ramble skaito tik tą teksto lauką, į kurį diktuojate, ir tik šiame Mac.";
 "Open Accessibility settings" = "Atidaryti „Accessibility“ nustatymus";
 "Open questions" = "Atviri klausimai";
 "Pin" = "Prisegti";

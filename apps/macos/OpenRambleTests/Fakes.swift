@@ -600,6 +600,42 @@ final class FakeFocusedField: FocusedFieldReading {
     func selectedText() -> String? { selected }
 }
 
+final class FakeWindowNames: WindowNamesReading, @unchecked Sendable {
+    private let lock = NSLock()
+    private var found: [String] = []
+    private var targets: [TargetApplication?] = []
+    private var own: [String] = []
+    private var later: AsyncStream<[String]>.Continuation?
+    private var stopped = false
+    var names: [String] {
+        get { lock.withLock { found } }
+        set { lock.withLock { found = newValue } }
+    }
+    var asked: Int { lock.withLock { targets.count } }
+    /// The application of every question.
+    var askedAbout: [String?] { lock.withLock { targets.map { $0?.localizedName } } }
+    /// Whether the last question was withdrawn.
+    var isStopped: Bool { lock.withLock { stopped } }
+    /// What the reader was told that Ramble wrote itself, at the last question.
+    var writtenByRamble: [String] { lock.withLock { own } }
+
+    func names(in target: TargetApplication?, writtenByRamble own: [String]) -> AsyncStream<[String]> {
+        AsyncStream { answer in
+            lock.withLock {
+                targets.append(target)
+                self.own = own
+                stopped = false
+                later = answer
+                answer.yield(found)
+            }
+            answer.onTermination = { [self] _ in lock.withLock { stopped = true } }
+        }
+    }
+
+    /// The page of the window comes seconds after its frame.
+    func showPage(_ names: [String]) { lock.withLock { later }?.yield(names) }
+}
+
 final class FakeOnDeviceIntelligence: OnDeviceIntelligenceServicing, @unchecked Sendable {
     private let lock = NSLock()
     var available = true
@@ -638,6 +674,7 @@ final class AppHarness {
     let suiteName: String
     let defaults: UserDefaults
     let focusedField = FakeFocusedField()
+    let windowNames = FakeWindowNames()
     let permissions = FakePermissions()
     let microphonePermissionFlow = FakeMicrophonePermissionFlow()
     let accessibilityManager = FakeAccessibilityManager()
@@ -891,6 +928,7 @@ final class AppHarness {
                 localTranscriber: recognizer ?? warmUpEngine.map { LocalTranscriber(engine: $0) },
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
+                windowNamesReader: windowNames,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
                 makeMeetingCapture: { [meetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
                     meetingCapture.onLevels = onLevels

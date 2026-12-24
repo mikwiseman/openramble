@@ -146,7 +146,8 @@
 "Starts a point of a list" = "Začne novou odrážku";
 "Presses Return, where you allow it" = "Stiskne Return tam, kde to povolíte";
 "Learn the words I fix by hand" = "Učit se slova, která ručně opravím";
-"Read the field I dictate into, to spell its names right" = "Číst pole, do kterého diktuji, a psát jména z něj správně";
+"Read the window I dictate into, to spell its names right" = "Číst okno, do kterého diktuji, a psát jména z něj správně";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Vypnuto, dokud to nezapnete. Ramble čte jen to, co okno ukazuje, jen když začnete diktovat, a jen na tomto Macu. Pole pro hesla a anonymní okna vynechává a po diktování jména zapomene.";
 
 /* RambleWindow */
 "Show or hide the list" = "Zobrazit nebo skrýt seznam";

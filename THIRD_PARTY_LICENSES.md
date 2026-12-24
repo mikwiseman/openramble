@@ -383,10 +383,19 @@ of YODAS (CC BY 3.0), Common Voice 22 (CC0 1.0), Google FLEURS (CC BY 4.0) and
 Russian LibriSpeech, OpenSLR 96 (US Public Domain).
 
 `en-words.bloom`, beside it, does the same for English, so that an ordinary
-English word is never taken for a taught name. It holds hashes and no text:
-`scripts/build_en_words.py` makes it from SCOWL (Spell Checker Oriented Word
-Lists), sizes 10 to 50, Copyright 2000-2011 by Kevin Atkinson, used and
-distributed under the notice that travels with it in `EN-WORDS-ATTRIBUTION.txt`.
+English word is never taken for a taught name, nor for a name in a window. It
+holds hashes and no text: `scripts/build_en_words.py` makes it from SCOWL (Spell
+Checker Oriented Word Lists), sizes 10 to 50, Copyright 2000-2011 by Kevin
+Atkinson, used and distributed under the notice that travels with it in
+`EN-WORDS-ATTRIBUTION.txt`.
+
+`first-names.bloom`, beside it, says which first names many people have, so that
+they are not taken for the rare names in a window. It holds hashes and no text:
+`scripts/build_first_names.py` makes it from the most frequent names of each
+year in the United States (Social Security Administration, public domain) and
+from the first names of [Natasha](https://github.com/natasha/natasha) 1.6.0,
+MIT, Copyright (c) 2016. The license text travels with it in
+`FIRST-NAMES-ATTRIBUTION.txt` and is kept as `licenses/natasha-MIT.txt`.
 
 `en-search-words.bloom` is the short list of the same kind, for the search: what
 is most likely an ordinary word is no name that was written down wrong. It holds

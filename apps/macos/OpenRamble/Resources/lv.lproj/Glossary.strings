@@ -146,7 +146,8 @@
 "Starts a point of a list" = "Sāk saraksta punktu";
 "Presses Return, where you allow it" = "Nospiež Return tur, kur to atļaujat";
 "Learn the words I fix by hand" = "Mācīties vārdus, ko izlaboju ar roku";
-"Read the field I dictate into, to spell its names right" = "Lasīt lauku, kurā diktēju, lai vārdi un nosaukumi būtu pareizi";
+"Read the window I dictate into, to spell its names right" = "Lasīt logu, kurā diktēju, lai vārdi un nosaukumi būtu pareizi";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Izslēgts, ja vien neieslēdzat. Ramble lasa tikai to, ko rāda logs, tikai tad, kad sākat diktēt, un tikai šajā Mac. Paroļu laukus un privātos logus tas izlaiž, un pēc diktēšanas vārdus aizmirst.";
 
 /* RambleWindow */
 "Show or hide the list" = "Rādīt vai slēpt sarakstu";

@@ -84,6 +84,31 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(destinations.map { $0?.localizedName }, ["Letter", "Chat"])
     }
 
+    /// Names come from the window that the words go to, not from the one that
+    /// is in front when the waiting take gets its turn.
+    func testEachTakeGetsTheNamesOfItsOwnWindow() async throws {
+        let state = harness.makeState()
+        state.useWindowNames = true
+        try harness.installModelMarker()
+        await state.refreshModelState()
+        harness.windowNames.names = ["Larkfield"]
+        harness.monitor.onPress?()
+        try await until("the names of the first window") { state.windowNames == ["Larkfield"] }
+        harness.monitor.onRelease?()
+        try await until("the recognizer") { state.dictationState == .transcribing }
+        try await until("the microphone to close") { await harness.capture.stopCount == 1 }
+
+        harness.windowNames.names = ["Quintero"]
+        harness.inserter.frontmost = app("Chat")
+        try await pressAgain()
+        harness.monitor.onRelease?()
+        harness.inserter.frontmost = app("Reading")
+        try await until("the names of the second window") { state.windowNames == ["Quintero"] }
+        try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        XCTAssertEqual(harness.windowNames.askedAbout, ["Letter", "Chat"])
+        XCTAssertEqual(state.windowNames, [])
+    }
+
     /// Right ⌘ and Return, pressed long enough after the first take for a
     /// microphone to be open.
     func testAShortcutDropsOnlyWhatItsKeyBegan() async throws {

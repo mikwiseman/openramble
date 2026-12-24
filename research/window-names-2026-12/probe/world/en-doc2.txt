@@ -1,0 +1,10 @@
+Meeting notes 14 November - Notion
+Product roadmap   Meeting notes 14 November   Hiring   Nightingale rollout   Customer calls
+Meeting notes 14 November
+Attendees: Bertrand Achterberg, Saskia Oyelowo, Chase Merriweather, June Takagi
+Nightingale rollout
+Saskia showed the pilot at St. Bartholomew. Nurses like it, the pharmacy does not. June will talk to Epic and to Cerner about the export.
+Decisions
+1. We stop the work on Osprey. 2. Bertrand buys the Yubico keys. 3. Chase writes to Merck about the study in Tromso.
+Open
+Who replaces Wilhelmina from January? Is Snowflake too expensive for us?

@@ -562,7 +562,6 @@
 "No dictations yet" = "Още няма диктовки";
 "Not now" = "По-късно";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "От звука, който възпроизвежда този Mac, не пристига нищо. Или записът на системния звук не е разрешен за Ramble, или този изход е от тези, които macOS не може да записва — като Bluetooth и AirPlay. Ако току-що сте го разрешили, рестартирайте Ramble.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Изключено, освен ако не го включите. Ramble чете само текстовото поле, в което диктувате, и само на този Mac.";
 "Open Accessibility settings" = "Отвори настройките за Accessibility";
 "Open questions" = "Отворени въпроси";
 "Pin" = "Закачи";

@@ -1,0 +1,8 @@
+SessionStore.ts - harbor-api - Visual Studio Code
+SessionStore.ts   useAuthToken.ts   RateLimiter.ts   invoice_worker.py   docker-compose.yml   README.md   CheckoutForm.tsx   prisma.schema
+import { PrismaClient } from "@prisma/client";
+export class SessionStore { private cache = new TokenBucket(maxRetries); async refreshToken(userId: string) { const session = await this.prisma.session.findUnique({ where: { userId } }); if (!session) throw new SessionExpiredError(userId); return this.rateLimiter.schedule(() => fetchProfile(session)); } }
+// TODO(ines): move to Redis once Kubernetes is upgraded, see HARBOR-218
+Ines Carvalho, 3 days ago - Add TokenBucket to SessionStore
+npm run test -- SessionStore
+FAIL src/SessionStore.test.ts > refreshToken throws SessionExpiredError
