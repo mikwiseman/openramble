@@ -11,16 +11,14 @@ import ORE
 /// contacts any address. On non-macOS platforms `ore_lips` is compiled into
 /// `ORE` for portability but never called.
 ///
-/// Supports both one-shot (`encode(_:within:)`) and incremental front-end
-/// feeding (`begin()` -> `feed(...)` while the dictation key is held ->
-/// `finish(within:)` on release), and fulfills `LipJoin.LipDecoding` and
+/// Reads one take at a time: `begin(_:)`, then `feed(...)` while the dictation
+/// key is held, then `finish(_:within:)`. Fulfills `LipJoin.LipDecoding` and
 /// `LipJoin.LipWordScoring` using the `dict.wrd.txt` and `spm.model` tables
 /// embedded in the same GGUF.
 ///
-/// Starting a new take (`begin()` or `encode(...)`) or calling
-/// `cancelCurrentTake()` immediately signals the engine's abort callback for
-/// any in-flight take and advances a take generation counter so stale work
-/// cannot queue behind or corrupt the newer take.
+/// Every call names its take. A newer take stops the work of an older one at
+/// once and takes the reader over; an older or cancelled take is refused, so
+/// whatever it still asks for can neither wait in line nor disturb the newer.
 public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJoin.LipWordScoring {
     public typealias Prefix = [Int]
 
@@ -49,6 +47,8 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
     private static let decoderStartToken = 2
     /// `<unk>` token ID in Fairseq's FLARE dictionary.
     private static let dictUnkToken = 3
+    /// What a reader that can't answer says; `LipJoin` then writes no sentence.
+    private static let noAnswer = -Double.infinity
     /// Per-piece log-probability floor matching `files/scripts/fuse.py` line 45.
     private static let pieceFloor = -12.0
     /// Per-word log-probability floor matching `files/scripts/fuse.py` line 49.
@@ -131,11 +131,10 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
     }
 
-    /// Immediately aborts any in-flight encode/feed/finish/decode work,
-    /// invalidates the active take generation so stale callbacks are ignored,
-    /// and trims temporary session scratch if no newer take has begun.
-    public func cancelCurrentTake() {
-        let gen = takeState.cancelActive()
+    /// Ends `take` for good: stops what is being computed for it, refuses what
+    /// it still asks for and frees its buffers. Never touches a newer take.
+    public func cancel(_ take: DictationSessionID) {
+        guard let gen = takeState.end(take) else { return }
         queue.async { [self] in
             guard takeState.isCurrent(gen), let state = open else { return }
             state.streamingGeneration = nil
@@ -147,10 +146,11 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
 
     // MARK: - Incremental front-end streaming (begin / feed / finish)
 
-    /// Starts an incremental take so ConvNeXt front-end work runs while the
-    /// dictation key is held. Immediately cancels any earlier in-flight take.
-    public func begin() async -> Bool {
-        let (gen, stop) = takeState.startNewTake()
+    /// Starts reading pictures for `take`, from the first one: what it was fed
+    /// before is forgotten. `false` when the take is over or a newer one has
+    /// the reader.
+    public func begin(_ take: DictationSessionID) async -> Bool {
+        guard let (gen, stop) = takeState.start(take) else { return false }
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 queue.async { [self] in
@@ -176,13 +176,14 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
     }
 
     /// Feeds `frameCount` aligned 96 x 96 grayscale `lip` and `face` frames
-    /// (`frameCount * 9216` bytes each) into an active `begin()` take.
-    public func feed(lip: [UInt8], face: [UInt8], frameCount: Int) async -> Bool {
+    /// (`frameCount * 9216` bytes each) into a take that `begin(_:)` started.
+    public func feed(
+        lip: [UInt8], face: [UInt8], frameCount: Int, for take: DictationSessionID
+    ) async -> Bool {
         guard frameCount >= 0, frameCount <= LipCropSequence.maxFrames else { return false }
         let expectedBytes = frameCount * LipCropSequence.pixelsPerFrame
         guard lip.count == expectedBytes, face.count == expectedBytes else { return false }
-        let (gen, activeStop) = takeState.currentTake()
-        guard let stop = activeStop, !stop.isAsked else { return false }
+        guard let (gen, stop) = takeState.current(take), !stop.isAsked else { return false }
         if frameCount == 0 {
             return await withCheckedContinuation { continuation in
                 queue.async { [self] in
@@ -210,18 +211,11 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
     }
 
-    /// Convenience overload feeding a `LipCropSequence` chunk into an active
-    /// `begin()` take (does not require every chunk to contain a detected face).
-    public func feed(_ crops: LipCropSequence) async -> Bool {
-        await feed(lip: crops.lip, face: crops.face, frameCount: crops.frameCount)
-    }
-
     /// Flushes the ConvNeXt tail, runs the bidirectional Conformer encoder, and
-    /// precomputes decoder cross-attention K/V for the frames fed since `begin()`.
+    /// precomputes decoder cross-attention K/V for the frames fed since `begin(_:)`.
     /// If `deadline` is provided and expires, aborts `ore_lips_finish` promptly.
-    public func finish(within deadline: Duration? = nil) async -> Bool {
-        let (gen, activeStop) = takeState.currentTake()
-        guard let stop = activeStop, !stop.isAsked else { return false }
+    public func finish(_ take: DictationSessionID, within deadline: Duration? = nil) async -> Bool {
+        guard let (gen, stop) = takeState.current(take), !stop.isAsked else { return false }
         if let deadline, deadline <= .zero {
             stop.now()
             return false
@@ -232,27 +226,6 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                 queue.async { [self] in
                     defer { timer?.cancel() }
                     continuation.resume(returning: finishOnQueue(generation: gen, until: stop))
-                }
-            }
-        } onCancel: {
-            stop.now()
-            timer?.cancel()
-        }
-    }
-
-    /// Encodes a validated crop sequence at once in memory. Produces
-    /// bit-identical encoder output to `begin()` + `feed(...)` + `finish()`.
-    /// Immediately cancels any earlier in-flight take.
-    public func encode(_ crops: LipCropSequence, within deadline: Duration? = nil) async -> Bool {
-        guard crops.isValid else { return false }
-        if let deadline, deadline <= .zero { return false }
-        let (gen, stop) = takeState.startNewTake()
-        let timer = deadline.map { DeadlineTimer(after: $0) { stop.now() } }
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                queue.async { [self] in
-                    defer { timer?.cancel() }
-                    continuation.resume(returning: encodeOnQueue(crops, generation: gen, until: stop))
                 }
             }
         } onCancel: {
@@ -365,7 +338,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                   let cutter = state.cutter,
                   !state.dictLookup.isEmpty
             else {
-                return (Self.wordFloor, prefix)
+                return (Self.noAnswer, prefix)
             }
             let memoKey = WordMemoKey(prefix: prefix, word: word)
             if let cached = state.wordMemo[memoKey] {
@@ -384,7 +357,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             var cur = prefix
             for tokenID in ids {
                 guard let curEntry = ensurePrefixOnQueue(state: state, prefix: cur) else {
-                    return (Self.wordFloor, cur)
+                    return (Self.noAnswer, cur)
                 }
                 if tokenID != Self.dictUnkToken && tokenID >= 0 && tokenID < curEntry.logProbs.count {
                     total += max(curEntry.logProbs[tokenID], Self.pieceFloor)
@@ -396,7 +369,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                 if state.decoderTree[nextKey] == nil {
                     guard stepNodeOnQueue(state: state, parentNode: curEntry.node, token: tokenID, key: nextKey) != nil
                     else {
-                        return (Self.wordFloor, cur)
+                        return (Self.noAnswer, cur)
                     }
                 }
                 cur = nextPrefix
@@ -417,35 +390,13 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                   let entry = ensurePrefixOnQueue(state: state, prefix: prefix),
                   entry.logProbs.count > Self.decoderStartToken
             else {
-                return Self.endFloor
+                return Self.noAnswer
             }
             return max(entry.logProbs[Self.decoderStartToken], Self.endFloor)
         }
     }
 
     // MARK: - Queue-confined helpers
-
-    private func encodeOnQueue(_ crops: LipCropSequence, generation: UInt64, until stop: Stop) -> Bool {
-        guard takeState.isCurrent(generation), !stop.isAsked, let state = opened() else { return false }
-        state.clearDecodeCache()
-        state.streamingGeneration = nil
-        state.activeStop = stop
-        installAbort(on: state.session, stop: stop)
-        defer {
-            ore_lips_set_abort(state.session, nil, nil)
-            withExtendedLifetime(stop) {}
-        }
-        let status = crops.lip.withUnsafeBufferPointer { lipBuf in
-            crops.face.withUnsafeBufferPointer { faceBuf in
-                ore_lips_encode(state.session, lipBuf.baseAddress, faceBuf.baseAddress, Int32(crops.frameCount), nil)
-            }
-        }
-        if status == ORE_ERR_MEMORY {
-            open = nil
-            return false
-        }
-        return status == ORE_OK && takeState.isCurrent(generation)
-    }
 
     private func feedOnQueue(
         lip: [UInt8],
@@ -790,23 +741,45 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         func now() { lock.withLock { asked = true } }
     }
 
+    /// Whose turn it is. `generation` moves on with every start and every end.
     private final class TakeCoordinator: @unchecked Sendable {
         private let lock = NSLock()
         private var generation: UInt64 = 0
+        private var take: DictationSessionID?
+        private var ended: DictationSessionID?
         private var activeStop: Stop?
 
-        func startNewTake() -> (generation: UInt64, stop: Stop) {
+        func start(_ newTake: DictationSessionID) -> (generation: UInt64, stop: Stop)? {
             lock.withLock {
+                if let ended, newTake <= ended { return nil }
+                if let take, newTake < take { return nil }
                 activeStop?.now()
                 generation &+= 1
                 let stop = Stop()
+                take = newTake
                 activeStop = stop
                 return (generation, stop)
             }
         }
 
-        func currentTake() -> (generation: UInt64, stop: Stop?) {
-            lock.withLock { (generation, activeStop) }
+        func current(_ asked: DictationSessionID) -> (generation: UInt64, stop: Stop)? {
+            lock.withLock {
+                guard asked == take, let activeStop else { return nil }
+                return (generation, activeStop)
+            }
+        }
+
+        /// Nil when the reader isn't this take's, so there is nothing to free.
+        func end(_ asked: DictationSessionID) -> UInt64? {
+            lock.withLock {
+                if ended.map({ $0 < asked }) ?? true { ended = asked }
+                guard asked == take else { return nil }
+                activeStop?.now()
+                generation &+= 1
+                take = nil
+                activeStop = nil
+                return generation
+            }
         }
 
         @discardableResult
@@ -814,6 +787,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             lock.withLock {
                 activeStop?.now()
                 generation &+= 1
+                take = nil
                 activeStop = nil
                 return generation
             }

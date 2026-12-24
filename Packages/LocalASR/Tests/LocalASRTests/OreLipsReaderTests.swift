@@ -61,16 +61,19 @@ final class OreLipsReaderTests: XCTestCase {
         XCTAssertFalse(loadedAfterRest)
     }
 
-    func testStreamingBeginFeedFinishMatchesOneShotEncodeAndScoresWords() async throws {
+    func testPicturesGivenInPartsAreReadLikeAllAtOnceAndScoreWords() async throws {
         let validPath = try XCTUnwrap(LipReadingPolicy.LocalModelPath(modelURL.path))
         let reader = OreLipsReader(modelPath: validPath)
 
         let totalFrames = 6
         let crops = makeCrops(frameCount: totalFrames)
 
-        // 1. One-shot encode + LipJoin.say + LipWordScoring.
-        let encodedOK = await reader.encode(crops)
-        XCTAssertTrue(encodedOK)
+        // 1. All at once + LipJoin.say + LipWordScoring.
+        let whole = DictationSessionID()
+        let wholeBegan = await reader.begin(whole)
+        let wholeFed = await reader.feed(lip: crops.lip, face: crops.face, frameCount: totalFrames, for: whole)
+        let wholeFinished = await reader.finish(whole)
+        XCTAssertTrue(wholeBegan && wholeFed && wholeFinished)
         XCTAssertEqual(reader.frameCount, totalFrames)
         let sayOnce = LipJoin.say(decoder: reader, frameCount: reader.frameCount, beam: 2)
         let wordOnce = reader.word(after: reader.initialPrefix, word: "cats")
@@ -88,8 +91,9 @@ final class OreLipsReaderTests: XCTestCase {
         XCTAssertLessThanOrEqual(unkWord.score, -12.0)
         XCTAssertGreaterThanOrEqual(unkWord.score, -20.0)
 
-        // 2. Incremental begin -> irregular chunk feeds -> finish must match exactly.
-        let began = await reader.begin()
+        // 2. The next take, given in uneven parts, must match exactly.
+        let take = DictationSessionID()
+        let began = await reader.begin(take)
         XCTAssertTrue(began)
         let chunkSizes = [2, 1, 3]
         var offset = 0
@@ -99,12 +103,13 @@ final class OreLipsReaderTests: XCTestCase {
             let fed = await reader.feed(
                 lip: Array(crops.lip[startByte..<endByte]),
                 face: Array(crops.face[startByte..<endByte]),
-                frameCount: count
+                frameCount: count,
+                for: take
             )
             XCTAssertTrue(fed)
             offset += count
         }
-        let finished = await reader.finish()
+        let finished = await reader.finish(take)
         XCTAssertTrue(finished)
         XCTAssertEqual(reader.frameCount, totalFrames)
 
@@ -123,35 +128,50 @@ final class OreLipsReaderTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(timings.decoderMs, 0.0)
     }
 
-    func testCancellationExpiredDeadlineAndInvalidArguments() async throws {
+    func testCancelledAndOlderTakesAreRefusedAndTheirReaderAnswersNothing() async throws {
         let validPath = try XCTUnwrap(LipReadingPolicy.LocalModelPath(modelURL.path))
         let reader = OreLipsReader(modelPath: validPath)
         let crops = makeCrops(frameCount: 2)
+        func give(_ take: DictationSessionID) async -> Bool {
+            await reader.feed(lip: crops.lip, face: crops.face, frameCount: crops.frameCount, for: take)
+        }
 
-        // Expired deadline refused immediately without encoding.
-        let expiredEncode = await reader.encode(crops, within: .zero)
-        XCTAssertFalse(expiredEncode)
+        let old = DictationSessionID()
+        let new = DictationSessionID()
+        let oldBegan = await reader.begin(old)
+        let newBegan = await reader.begin(new)
+        XCTAssertTrue(oldBegan && newBegan)
 
-        // Invalid byte lengths refused cleanly.
-        let began = await reader.begin()
-        XCTAssertTrue(began)
-        let badFeed = await reader.feed(lip: [0, 1, 2], face: [0, 1, 2], frameCount: 1)
+        // The older take is over, whatever it still asks for.
+        let oldFed = await give(old)
+        let oldFinished = await reader.finish(old)
+        let oldBeganAgain = await reader.begin(old)
+        reader.cancel(old)
+        XCTAssertFalse(oldFed || oldFinished || oldBeganAgain)
+
+        // Invalid byte lengths are refused, and the newer take goes on.
+        let badFeed = await reader.feed(lip: [0, 1, 2], face: [0, 1, 2], frameCount: 1, for: new)
         XCTAssertFalse(badFeed)
+        let newFed = await give(new)
+        let newFinished = await reader.finish(new)
+        XCTAssertTrue(newFed && newFinished)
+        XCTAssertGreaterThanOrEqual(reader.word(after: [], word: "cat").score, -20)
 
-        // Cancelling the active take invalidates pending feed/finish on that generation.
-        reader.cancelCurrentTake()
-        let staleFeed = await reader.feed(lip: crops.lip, face: crops.face, frameCount: crops.frameCount)
-        let staleFinish = await reader.finish()
-        XCTAssertFalse(staleFeed)
-        XCTAssertFalse(staleFinish)
+        // Given up, also after it was finished: no floor that looks like an answer.
+        reader.cancel(new)
+        XCTAssertEqual(reader.word(after: [], word: "cat").score, -Double.infinity)
+        XCTAssertEqual(reader.end(after: []), -Double.infinity)
+        XCTAssertEqual(LipJoin.say(decoder: reader, frameCount: 2, beam: 2), [])
+        let newBeganAgain = await reader.begin(new)
+        XCTAssertFalse(newBeganAgain)
 
-        // Expired deadline on finish cancels cleanly.
-        let began2 = await reader.begin()
-        XCTAssertTrue(began2)
-        let fed2 = await reader.feed(crops)
-        XCTAssertTrue(fed2)
-        let expiredFinish = await reader.finish(within: .zero)
-        XCTAssertFalse(expiredFinish)
+        // An expired deadline ends the take before anything is computed.
+        let late = DictationSessionID()
+        let lateBegan = await reader.begin(late)
+        let lateFed = await give(late)
+        XCTAssertTrue(lateBegan && lateFed)
+        let lateFinished = await reader.finish(late, within: .zero)
+        XCTAssertFalse(lateFinished)
     }
 
     private func makeCrops(frameCount: Int) -> LipCropSequence {
