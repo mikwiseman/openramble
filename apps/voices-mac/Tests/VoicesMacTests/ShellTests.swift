@@ -1,4 +1,5 @@
 import AppKit
+import os
 import WebKit
 import XCTest
 @testable import VoicesMac
@@ -30,7 +31,7 @@ final class ShellTests: XCTestCase {
         var person = open(ear)
         try await person.signs()
         try await person.press("Read")
-        try await person.reads()
+        let spoken = try await person.reads { ear.said }
         try await person.press("Finish")
         try await person.sees("Send")
         XCTAssertEqual(ear.opened, 1)
@@ -64,10 +65,12 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(take["bits"] as? Int, 24)
         XCTAssertFalse(try XCTUnwrap(take["model"] as? String).isEmpty)
 
-        // The second microphone counts its samples: not one is missing, and each stands in its own place.
+        // The second microphone counts its samples: not one is missing, each stands in its own place, and
+        // all of the sentence is there, from when it could be read to when the button was pressed.
         let sound = try Data(contentsOf: folder.appending(path: letter.replacingOccurrences(of: ".json", with: ".wav"))).dropFirst(44)
         let counted = stride(from: sound.startIndex + 3, to: sound.endIndex, by: 9).map { Int(sound[$0]) | Int(sound[$0 + 1]) << 8 | Int(sound[$0 + 2]) << 16 }
-        XCTAssertGreaterThan(counted.count, 48_000)
+        let (first, last) = try (XCTUnwrap(counted.first), XCTUnwrap(counted.last))
+        XCTAssertTrue(first <= spoken.lowerBound && last >= spoken.upperBound, "\(spoken) was said, and \(first) to \(last) is there")
         XCTAssertNil(zip(counted, counted.dropFirst()).first { $1 != $0 + 1 }.map { "\($0)" })
         person.closes()
     }
@@ -273,13 +276,16 @@ private final class Person {
         try await sees("All signed. Now your voice.")
     }
 
-    /// Reads one sentence, for as long as it takes to say it.
-    func reads() async throws {
+    /// Reads one sentence, for as long as it takes to say it. Gives what the ear counted meanwhile.
+    func reads(_ count: () -> Int) async throws -> ClosedRange<Int> {
         try await until("a sentence", "return Boolean(document.querySelector('.words')?.textContent && document.querySelector('#foot .is-ink:enabled'))")
+        let began = count()
         let text = try await js("return document.querySelector('.words').textContent") as? String ?? ""
         try await Task.sleep(for: .milliseconds(400 + text.count * 55))
+        let ended = count()
         try await press("Next")
         try await until("the next sentence", "return document.querySelector('.words')?.textContent !== text", ["text": text])
+        return began ... ended
     }
 }
 
@@ -290,17 +296,26 @@ private final class PretendEar: Ear {
     private(set) var opened = 0
     private var timer: DispatchSourceTimer?
     private var lost: (@MainActor () -> Void)?
+    private let count = OSAllocatedUnfairLock(initialState: 0)
     var isOpen: Bool { timer != nil }
+    /// So many samples came from each microphone since it was opened.
+    var said: Int { count.withLock { $0 } }
 
     func open(hear: @escaping @Sendable (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape {
         if let trouble { throw trouble }
         self.lost = lost
         opened += 1
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "pretend"))
-        nonisolated(unsafe) var at = 0
-        timer.setEventHandler { @Sendable in
-            let times = at ..< at + 960
-            at += 960
+        // A busy machine calls late, and a microphone loses nothing by that.
+        let start = DispatchTime.now().uptimeNanoseconds
+        count.withLock { $0 = 0 }
+        timer.setEventHandler { @Sendable [count] in
+            let due = Int((DispatchTime.now().uptimeNanoseconds - start) * 48 / 1_000_000)
+            let times = count.withLock { at in
+                defer { at = max(at, due) }
+                return at ..< max(at, due)
+            }
+            guard !times.isEmpty else { return }
             hear(packed([
                 times.map { Float($0 % 24_000 < 18_000 ? 0.01 : 0.00001) * sin(Float($0 % 24_000) / 20) },
                 times.map { Float($0) / 8_388_608 },
