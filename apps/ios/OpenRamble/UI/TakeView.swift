@@ -1029,18 +1029,6 @@ struct Reader<Footer: View>: View {
         }
     }
 
-    /// What is seen of the page. Told every few lines, not every point.
-    private struct Sight: Equatable {
-        private static var step: CGFloat { 48 }
-        let top: CGFloat
-        let height: CGFloat
-
-        init(_ page: ScrollGeometry) {
-            top = (page.contentOffset.y / Self.step).rounded(.down) * Self.step
-            height = page.containerSize.height + Self.step
-        }
-    }
-
     /// A line may be a page long. Putting the same share of the line and of
     /// the screen in one place leaves the word in view, wherever it is.
     private func open(with proxy: ScrollViewProxy) {
@@ -1048,6 +1036,18 @@ struct Reader<Footer: View>: View {
               let line = lines.last(where: { !$0.words.isEmpty && $0.first <= opensAt }) else { return }
         let share = Double(opensAt - line.first) / Double(line.words.count)
         proxy.scrollTo(line.id, anchor: UnitPoint(x: 0, y: min(1, share)))
+    }
+}
+
+/// What is seen of the page. Told every few lines, not every point.
+private struct Sight: Equatable {
+    private static var step: CGFloat { 48 }
+    let top: CGFloat
+    let height: CGFloat
+
+    init(_ page: ScrollGeometry) {
+        top = (page.contentOffset.y / Self.step).rounded(.down) * Self.step
+        height = page.containerSize.height + Self.step
     }
 }
 
