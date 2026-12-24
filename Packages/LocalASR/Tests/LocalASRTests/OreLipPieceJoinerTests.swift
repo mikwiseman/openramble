@@ -832,6 +832,33 @@ final class OreLipPieceJoinerTests: XCTestCase {
         }
     }
 
+    func testCancellationDuringColdMetadataRefusesTheSession() async throws {
+        final class AbortAfterCopy: @unchecked Sendable {
+            private let lock = NSLock()
+            private var polls = 0
+
+            func shouldAbort() -> Bool {
+                lock.withLock {
+                    polls += 1
+                    // Allow the copy and entry into cold metadata construction.
+                    return polls > 2
+                }
+            }
+        }
+
+        try await withMadeUpModels { models in
+            let today = try await models.hear()
+            let run = try XCTUnwrap(today.engineRun)
+            let stop = AbortAfterCopy()
+            let cancelled = await models.transcriber.lipJointContext(
+                run: run, seconds: nil, shouldAbort: { stop.shouldAbort() }
+            )
+            XCTAssertNil(cancelled)
+            let next = await models.transcriber.lipJointContext(run: run, seconds: nil, shouldAbort: { false })
+            XCTAssertNotNil(next)
+        }
+    }
+
     /// Whatever a join waits for or works on, the engine is free.
     func testDictationIsRecognizedWhileAJoinIsHeldUp() async throws {
         final class HeldUp: @unchecked Sendable {

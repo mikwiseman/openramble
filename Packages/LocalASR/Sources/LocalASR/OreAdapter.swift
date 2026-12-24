@@ -676,7 +676,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
                 guard first >= 0, first < end, first < Double(count) else { return nil }
                 part = Int(first)..<Int(min(end, Double(count)))
             }
-            guard !part.isEmpty, let session = ore_session_open(engine.model, 1) else { return nil }
+            guard !part.isEmpty, !shouldAbort(), let session = ore_session_open(engine.model, 1) else { return nil }
             ore_session_set_gpu_enabled(session, 0)
             self.engine = engine
             self.session = session
