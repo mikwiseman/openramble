@@ -1,0 +1,17 @@
+<!-- @dsCard group="The five moves" height=260 width=720 subtitle="Changed: a click opens what it can be instead" -->
+<div class="window is-part" id="here"></div>
+<style>.big { font: var(--w-title); color: var(--caption); margin: 0 0 24px; }</style>
+<script>
+  const { ChoiceWord, SettingRow, make } = Ramble;
+  let who = "me";
+  let keep = "forever";
+  const people = [{ id: "me", label: "only you" }, { id: "all", label: "everyone" }];
+  const times = [{ id: "forever", label: "Forever" }, { id: "month", label: "For a month" }, { id: "never", label: "Never", hint: "Nothing you say is written down" }];
+  function draw() {
+    here.replaceChildren(
+      make("p", { className: "big" }, "Ramble hears ", ChoiceWord({ name: "Ramble hears", options: people, choice: who, choose: (id) => ((who = id), draw()) }), "."),
+      SettingRow({ title: "Keep my dictations", control: ChoiceWord({ name: "Keep my dictations", options: times, choice: keep, choose: (id) => ((keep = id), draw()) }) }),
+    );
+  }
+  draw();
+</script>

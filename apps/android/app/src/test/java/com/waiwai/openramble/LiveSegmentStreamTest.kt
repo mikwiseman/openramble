@@ -71,7 +71,10 @@ class LiveSegmentStreamTest {
     private val engine = Engine()
     private var decision: Decision? = null
     private var isClosed = false
-    private val stream = LiveSegmentStream(scope, engine, { _, _ -> decision.also { decision = null } }, { isClosed = true })
+    private var stream = stream()
+
+    private fun stream(restAfterDraft: Long = 4) =
+        LiveSegmentStream(scope, engine, { _, _ -> decision.also { decision = null } }, { isClosed = true }, restAfterDraft)
 
     @After
     fun end() = scope.cancel()
@@ -261,6 +264,22 @@ class LiveSegmentStreamTest {
         until("the phrases go on") { engine.asked.size == 3 }
         assertEquals(listOf("16 s", "17 s", "18 s"), finish().texts)
         assertEquals("one at a time", listOf("16 s"), engine.shown)
+    }
+
+    /** What waits to be written when the recording ends is not written any more, however quick the drafts are. */
+    @Test
+    fun noDraftIsWrittenAfterTheEnd() {
+        stream = stream(restAfterDraft = 0)
+        engine.draftWaitsFor = CompletableDeferred()
+        hear(16, Pause.PHRASE_ENDS)
+        until("the first is being written") { engine.shown.size == 1 }
+        hear(17, Pause.PHRASE_ENDS)
+        until("the second phrase is recognized") { engine.asked.size == 2 }
+        // Its draft waits by now. And after the end the writer needs a moment to stop.
+        Thread.sleep(20)
+        finish()
+        Thread.sleep(50)
+        assertEquals(listOf("16 s"), engine.shown)
     }
 
     @Test

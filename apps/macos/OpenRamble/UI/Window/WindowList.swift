@@ -189,8 +189,9 @@ struct WindowList: View {
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
             // The table makes no row lower than 32 points, or 40 where the icons
-            // of sidebars are large in System Settings. A heading is 26.
-            .environment(\.sidebarRowSize, .small)
+            // of sidebars are large in System Settings. A heading is 26. Before
+            // macOS 26 the table is left alone, see `isExact`.
+            .transformEnvironment(\.sidebarRowSize) { if ListHeading.isExact { $0 = .small } }
             .background(TendsTheTable(list: list))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
@@ -384,7 +385,23 @@ private struct ListRows: View {
                 .selectionDisabled()
                 .listRowSeparator(.hidden)
         }
-        ForEach(list.lines) { line in row(line) }
+        said
+    }
+
+    /// What the rows need is read here, once. Before macOS 26 the table asks for
+    /// every row of the list, and where each of them reads something observed, a
+    /// long list takes seconds.
+    private var said: some View {
+        let passages = list.passages, saysSeconds = list.contents.saysSeconds
+        let first = list.finds.isEmpty && state.liveRecording == nil ? list.lines.first?.id : nil
+        return ForEach(list.lines) { line in
+            row(
+                line,
+                passage: line.item.flatMap { passages[$0.id] },
+                saysSeconds: line.item.map { saysSeconds.contains($0.id) } ?? false,
+                isFirst: line.id == first
+            )
+        }
     }
 
     /// Settings and words of the dictionary that the search holds.
@@ -417,13 +434,10 @@ private struct ListRows: View {
     /// A heading has everything that a row has, so that every line is a view of
     /// one kind and the table can count them without making them. It just can't
     /// be chosen.
-    private func row(_ line: ListLine) -> some View {
+    private func row(_ line: ListLine, passage: RecallPassage?, saysSeconds: Bool, isFirst: Bool) -> some View {
         let item = line.item
         return LineRow(
-            line: line,
-            passage: item.flatMap { list.passages[$0.id] },
-            saysSeconds: item.map { list.contents.saysSeconds.contains($0.id) } ?? false,
-            isFirst: line.id == list.lines.first?.id && list.finds.isEmpty && state.liveRecording == nil,
+            line: line, passage: passage, saysSeconds: saysSeconds, isFirst: isFirst,
             state: state, window: window, player: player, list: list
         )
         .tag(item?.id ?? Self.nothing)
@@ -487,7 +501,13 @@ private struct LineGround: View {
 }
 
 private struct ListHeading: View {
-    static let room = EdgeInsets()
+    /// Whether it stands to the point where the design has it. macOS 15 needs
+    /// 19 seconds to open 5,000 dictations when the table is told to do that, and
+    /// one second when it is not. There a heading may be 2 to 6 points higher.
+    static let isExact = if #available(macOS 26, *) { true } else { false }
+    /// Without a word about it the table gives a row 4 points above and below.
+    static let room: EdgeInsets? = isExact ? EdgeInsets() : nil
+    private static let given: CGFloat = isExact ? 0 : 4
 
     let title: String
     /// Every other one keeps a distance from the part above it.
@@ -498,8 +518,8 @@ private struct ListHeading: View {
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
-            .padding(.top, isFirst ? 8 : 21)
-            .padding(.bottom, 2)
+            .padding(.top, (isFirst ? 8 : 21) - Self.given)
+            .padding(.bottom, 2 - Self.given)
             .accessibilityAddTraits(.isHeader)
     }
 }
