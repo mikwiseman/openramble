@@ -277,7 +277,12 @@ final class StreamedDictationTests: XCTestCase {
     /// After a second listen at a pause that is another stretch of sound, so
     /// nobody may ask it about the words of the take any more.
     func testNobodyAsksHowAWordSoundedAfterASecondListen() async {
-        func dictate(stop: String, next: String) async -> (inserted: [String], decodes: Int, questions: Int) {
+        let pipeline = TextPipeline(replacements: [DictionaryReplacement(spoken: "Raycast", written: "Raycast")])
+        // The text alone would change the name. A displaced recording must
+        // not be treated as a request for text-only processing.
+        XCTAssertEqual(pipeline.process("Мы хотели открыть рейкост.").text, "Мы хотели открыть Raycast.")
+
+        func dictate(stop: String, next: String, rejects: Bool = false) async -> (inserted: [String], decodes: Int, questions: Int) {
             let loud = [Float](repeating: 0.5, count: 2 * 16_000)
             let samples = loud + [Float](repeating: 0.001, count: 24_000) + loud
             let capture = StreamingCapture(samples: samples, segments: [])
@@ -306,11 +311,10 @@ final class StreamedDictationTests: XCTestCase {
                 inserter: inserter,
                 overlay: FakeOverlay(),
                 sounds: FakeSounds(),
-                pipeline: { _ in
-                    TextPipeline(replacements: [DictionaryReplacement(spoken: "Raycast", written: "Raycast")])
-                },
+                pipeline: { _ in pipeline },
                 scoreSpan: { text, _, _ in
                     questions.value += 1
+                    if rejects { return text == "Raycast" ? -9.0 : -0.4 }
                     return text == "Raycast" ? -0.5 : -0.6
                 }
             )
@@ -319,7 +323,8 @@ final class StreamedDictationTests: XCTestCase {
         }
 
         let paused = await dictate(stop: ".", next: "Открыть")
-        XCTAssertEqual(paused.inserted, ["Мы хотели открыть Raycast."])
+        // Even a scorer that would approve the name can no longer be consulted.
+        XCTAssertEqual(paused.inserted, ["Мы хотели открыть рейкост."])
         XCTAssertEqual(paused.decodes, 2)
         XCTAssertEqual(paused.questions, 0)
 
@@ -327,6 +332,14 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(fluent.inserted, ["Мы хотели открыть Raycast."])
         XCTAssertEqual(fluent.decodes, 1)
         XCTAssertGreaterThan(fluent.questions, 0)
+
+        let veto = await dictate(stop: "", next: "открыть", rejects: true)
+        XCTAssertGreaterThan(veto.questions, 0)
+        XCTAssertEqual(veto.inserted, ["Мы хотели открыть рейкост."])
+        let lostSound = await dictate(stop: ".", next: "Открыть", rejects: true)
+        XCTAssertEqual(lostSound.decodes, 2)
+        XCTAssertEqual(lostSound.questions, 0)
+        XCTAssertEqual(lostSound.inserted, veto.inserted)
     }
 
     /// A take short enough to need no cut is the ordinary path, not a

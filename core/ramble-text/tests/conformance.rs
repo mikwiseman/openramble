@@ -112,7 +112,7 @@ struct Pause {
 }
 
 impl Pause {
-    fn settled(&self, input: &str) -> Option<String> {
+    fn settled(&self, input: &str) -> (String, Vec<TimedWordSpan>) {
         fn heard(text: &str, starts: &[i64]) -> Vec<TimedWordSpan> {
             assert_eq!(text.split_whitespace().count(), starts.len());
             text.split_whitespace()
@@ -136,7 +136,9 @@ impl Pause {
         for listen in pauses.in_piece(&take, sound, 0, false) {
             pauses.keep(&listen, &heard(&self.again, &self.again_starts));
         }
-        pauses.settled(input, &take).map(|(text, _)| text)
+        pauses
+            .settled(input, &take)
+            .unwrap_or_else(|| (input.into(), take))
     }
 }
 
@@ -244,11 +246,12 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 _ => None,
             },
         };
-        let settled = fixture
-            .pause
-            .as_ref()
-            .and_then(|p| p.settled(&fixture.input));
-        let run = pipeline.run(settled.as_deref().unwrap_or(&fixture.input));
+        let run = if let Some(pause) = &fixture.pause {
+            let (text, words) = pause.settled(&fixture.input);
+            pipeline.run_with_acoustic(&text, &words, None)
+        } else {
+            pipeline.run(&fixture.input)
+        };
 
         if run.output.text != fixture.text {
             failures.push(format!(

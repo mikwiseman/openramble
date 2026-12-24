@@ -96,6 +96,8 @@ public enum TrailingCommandParser {
 /// genuinely independent for the comparison to mean anything.
 public protocol TextProcessing: Sendable {
     func run(_ recognized: String) -> TextPipeline.Run
+    /// With timings but no scorer, a pause displaced the sound. Keep the
+    /// original spelling wherever a name would need acoustic verification.
     func run(
         _ recognized: String,
         timedWords: [TimedWordSpan],

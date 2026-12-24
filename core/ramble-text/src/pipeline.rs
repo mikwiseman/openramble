@@ -461,7 +461,8 @@ impl TextPipeline {
     }
 
     /// Run the pipeline with optional acoustic span verification against the
-    /// recognizer's cached single-segment encoder frames.
+    /// recognizer's cached single-segment encoder frames. Timings with no
+    /// scorer indicate that a pause displaced the take. Use `run` for text alone.
     pub fn run_with_acoustic(
         &self,
         recognized: &str,

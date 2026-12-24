@@ -29234,5 +29234,37 @@
 
     ],
     "text" : "Bullet 5 is wrong."
+  },
+  {
+    "afterDictionary" : "Мы хотели открыть рейкост.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Мы хотели. Открыть рейкост.",
+    "name" : "a second listen leaves an unverified name alone",
+    "pause" : {
+      "again" : "хотели открыть",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели открыть рейкост."
   }
 ]

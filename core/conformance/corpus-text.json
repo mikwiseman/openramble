@@ -19057,5 +19057,32 @@
     "phoneticMatching": true,
     "input": "Bullet 5 is wrong.",
     "mode": "prose"
+  },
+  {
+    "name": "a second listen leaves an unverified name alone",
+    "dictionary": [
+      {
+        "spoken": "Raycast",
+        "written": "Raycast",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы хотели. Открыть рейкост.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3800
+      ],
+      "again": "хотели открыть",
+      "againStarts": [
+        500,
+        1600
+      ]
+    }
   }
 ]

@@ -34,7 +34,7 @@ struct Case: Codable {
         let again: String
         let againStarts: [Int]
 
-        func settled(_ input: String) async -> String {
+        func settled(_ input: String) async -> ASRResult {
             func heard(_ text: String, _ starts: [Int]) -> ASRResult {
                 let parts = text.split(separator: " ")
                 precondition(parts.count == starts.count)
@@ -50,7 +50,7 @@ struct Case: Codable {
             var samples = [Float](repeating: 0.2, count: 5 * 16_000)
             samples[16_000..<48_000] = ArraySlice(repeating: 0, count: 32_000)
             await listener.listen(to: take, samples: samples, baseOffset: 0, isKept: false) { true }
-            return listener.settled(take).text
+            return listener.settled(take)
         }
     }
 
@@ -144,8 +144,15 @@ for testCase in cases {
         context: dictationContext,
         toneProfile: testCase.toneProfile.flatMap(ToneProfile.init(rawValue:))
     )
-    let input = await testCase.pause?.settled(testCase.input) ?? testCase.input
-    let run = pipeline.run(input)
+    let run: TextPipeline.Run
+    if let settled = await testCase.pause?.settled(testCase.input) {
+        let timed = settled.words.map {
+            TimedWordSpan(text: $0.text, startMs: Int64(($0.start * 1000).rounded()), endMs: Int64(($0.end * 1000).rounded()))
+        }
+        run = pipeline.run(settled.text, timedWords: timed, scoreSpan: nil)
+    } else {
+        run = pipeline.run(testCase.input)
+    }
     fixtures.append(Fixture(
         name: testCase.name,
         dictionary: testCase.dictionary,
