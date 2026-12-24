@@ -220,10 +220,26 @@ def heard(ear, net, owner, today, three, apple=None):
     return out
 
 
+def louder(x, room, decibels, seed):
+    """The same take with more of its own room: the room recorded alone by the same microphones, looped, from a random place."""
+    if x is None or not decibels: return x
+    room = room - room.mean(1, keepdims=True)
+    start = int(np.random.default_rng(seed).integers(room.shape[1]))
+    fade = SR // 10
+    ramp = np.linspace(0, 1, fade)
+    loop = room[:, fade:].copy()
+    loop[:, -fade:] = loop[:, -fade:] * np.sqrt(1 - ramp) + room[:, :fade] * np.sqrt(ramp)
+    long = np.tile(loop, (1, x.shape[1] // loop.shape[1] + 2))[:, start : start + x.shape[1]]
+    # The take holds the room once already, so this much more makes it `decibels` louder in all.
+    return (x + long * np.sqrt(10 ** (decibels / 10) - 1)).astype(np.float32)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("session", type=Path)
     for name in ("engine", "model", "speaker", "net"): p.add_argument("--" + name, required=name != "net")
+    p.add_argument("--louder", type=float, default=0, help="the session's own room made this many dB louder")
+    p.add_argument("--times", type=int, default=1, help="with --louder: how many different pieces of the room for each sentence")
     a = p.parse_args()
     S = json.loads((a.session / "session.json").read_text())
     ear = Ear(a.engine, a.model, a.speaker)
@@ -231,29 +247,34 @@ def main():
     owner, net = ear.voice(sample[: 20 * SR]), Net(a.net, sample) if a.net else None
     by, started = {}, time.time()
     for r in S["rows"]: by.setdefault(r["id"], {})[r["way"]] = r
+    rooms = {w: read(a.session / f"room-{w}.wav") for w in ("today", "three")} if a.louder else {}
     rows = []
     for i, two in sorted(by.items()):
         if len(two) < 2: continue
-        get = lambda name: read(a.session / name)
-        texts = heard(ear, net, owner, get(two["today"]["file"]), get(two["three"]["file"]), get(two["three"]["apple"]) if two["three"].get("apple") else None)
-        r = two["today"]
-        rows.append({"id": i, "language": r["language"], "ways": {w: {**t, "wrong": wrong(r["text"], t["text"], r["language"])} for w, t in texts.items()}})
-    (a.session / "texts.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
-    print(f"voice {S['speechLevel']:.1f} dB, room {S['noiseLevel']:.1f} dB, {len(rows)} sentences, {time.time() - started:.0f} s")
+        r, sounds = two["today"], {w: read(a.session / two[w]["file"]) for w in ("today", "three")}
+        apple = read(a.session / two["three"]["apple"]) if two["three"].get("apple") and not a.louder else None
+        for turn in range(a.times if a.louder else 1):
+            seed = [int(i), turn]
+            texts = heard(ear, net, owner, *(louder(sounds[w], rooms.get(w), a.louder, seed) for w in ("today", "three")), apple)
+            rows.append({"id": i, "language": r["language"], "ways": {w: {**t, "wrong": wrong(r["text"], t["text"], r["language"])} for w, t in texts.items()}})
+    (a.session / (f"texts-louder-{a.louder:g}.json" if a.louder else "texts.json")).write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    print(f"voice {S['speechLevel']:.1f} dB, room {S['noiseLevel']:.1f} dB, {len(by)} sentences, {time.time() - started:.0f} s")
     rng = np.random.default_rng(0)
     for language in (None, "en", "ru"):
         some = [r for r in rows if language in (None, r["language"])]
         if not some: continue
         total = sum(r["ways"]["today"]["wrong"][1] for r in some)
         print(f"\n{language or 'both languages'}: {total} words")
-        base = np.array([r["ways"]["today"]["wrong"][0] for r in some])
+        names = sorted({r["id"] for r in some})
+        count = lambda way: np.array([sum(r["ways"][way]["wrong"][0] for r in some if r["id"] == i) for i in names])
+        base = count("today")
         for way, name in WAYS.items():
             if way not in some[0]["ways"]: continue
-            errors = np.array([r["ways"][way]["wrong"][0] for r in some])
+            errors = count(way)
             span = ""
             if way != "today":
                 span = f"  better in {(errors < base).sum()}, worse in {(errors > base).sum()}"
-                draws = rng.integers(0, len(some), (4000, len(some)))
+                draws = rng.integers(0, len(names), (4000, len(names)))
                 before, after = base[draws].sum(1), errors[draws].sum(1)
                 change = 100 * (after[before > 0] / before[before > 0] - 1)
                 if base.sum(): span = f"  {100 * (errors.sum() / base.sum() - 1):+.0f}% ({np.percentile(change, 2.5):+.0f} to {np.percentile(change, 97.5):+.0f}),{span[1:]}"
