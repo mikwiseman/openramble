@@ -140,9 +140,9 @@ internal class LiveSegmentStream(
     private val phrases = PhraseBuffer(decide = decide)
     private val queue = Channel<Waiting>(Channel.UNLIMITED)
 
-    /** Whose work every phrase is. */
-    private val firstPhraseWork = EngineWork(cutAfter = true)
-    private val phraseWork = EngineWork(cutBefore = true, cutAfter = true)
+    /** Whose work every phrase is. Only the first one has nothing before it. */
+    @Volatile
+    private var phraseWork = EngineWork(cutAfter = true)
 
     /** Whose work a second listen to a pause is. It ends with the recording. */
     private val pauseWork = EngineWork()
@@ -258,12 +258,13 @@ internal class LiveSegmentStream(
         val before = phrase.early?.let { early ->
             early.result?.takeIf { runCatching { engine.isQuietAfter(phrase.samples, early.samples.size) }.getOrDefault(false) }
         }
-        val result = before ?: recognize(phrase.samples, if (recognized.samples == 0) firstPhraseWork else phraseWork)
+        val result = before ?: recognize(phrase.samples, phraseWork)
         if (result == null) {
             failed = true
             return
         }
         val base = recognized.samples
+        if (base == 0) phraseWork = EngineWork(cutBefore = true, cutAfter = true)
         recognized = recognized.plus(result, phrase.samples.size)
         drafts.trySend(recognized)
         runCatching { pauses?.hear(result.words, phrase.samples, base, isKept = true) }
@@ -302,7 +303,7 @@ internal class LiveSegmentStream(
         worker.cancel()
         writer.cancel()
         // Early work can have become a phrase meanwhile, and still run.
-        setOfNotNull(running, early, firstPhraseWork, phraseWork).forEach(engine::callOff)
+        setOfNotNull(running, early, phraseWork).forEach(engine::callOff)
         pauses?.close()
         synchronized(lock) { close() }
     }
