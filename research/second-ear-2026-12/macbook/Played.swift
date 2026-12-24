@@ -311,7 +311,8 @@ struct ListeningView: View {
 
                 1. Put your iPhone where your head usually is, about 50 cm from the Mac, its lower edge towards the Mac. It plays "voices".
                 2. Put a second phone, tablet or speaker 2 metres away, turned to a wall. It plays "noise". Two of them on two sides are even better.
-                3. Press Start here, then start all sounds, at most 3 seconds apart.
+                3. Switch on Do Not Disturb on both phones, and leave the Mac open: a call or a closed lid spoils the test.
+                4. Press Start here, then start all sounds, at most 3 seconds apart.
 
                 The recordings stay on this Mac.
                 """)

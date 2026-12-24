@@ -36,6 +36,13 @@ def main():
     P, pieces = json.loads(plan.read_text()), json.loads((recorded / "pieces.json").read_text())["pieces"]
     out.mkdir(parents=True, mode=0o700)
     rows, moved = [], []
+    # The tones come every P["block"] seconds. If a phone or the Mac paused, they don't, and nobody knows whose words come after that.
+    begins = {p["block"]: p["blockStart"] for p in pieces}
+    first = min(begins)
+    paused = [b for b, begin in begins.items() if abs(begin - begins[first] - (b - first) * P["block"]) > 2]
+    if paused:
+        print(f"a phone or the Mac paused before person {min(paused) + skipped + 1}: left out from there on")
+        pieces = [p for p in pieces if p["block"] < min(paused)]
     for block in sorted({p["block"] for p in pieces}):
         if block + skipped >= len(P["blocks"]): break
         mine, person, name = [p for p in pieces if p["block"] == block], P["blocks"][block + skipped], f"{block + skipped + 1:02d}-sample.wav"
@@ -47,9 +54,10 @@ def main():
             j = i + round(long * SR)
             return y[:, i:j] if i >= 0 and j <= y.shape[1] else None
 
-        sample = cut(next(p for p in mine if p.get("slot") is None), P["sample"] - 0.2, person["sample"] + 0.4)
+        sample = next((p for p in mine if p.get("slot") is None), None)
+        if sample: sample = cut(sample, P["sample"] - 0.2, person["sample"] + 0.4)
         if sample is None:
-            print(f"person {block + skipped + 1}: the voice sample is cut off, left out")
+            print(f"person {block + skipped + 1}: the voice sample is missing or cut off, left out")
             continue
         wavfile.write(out / name, SR, sample[0])
         for k, sentence in enumerate(person["sentences"]):
