@@ -1220,6 +1220,9 @@ mod tests {
     const RATE: usize = 16_000;
     /// What takes longer than this never comes.
     const SOON: Duration = Duration::from_secs(20);
+    /// The words wait once for the pauses, however many of them are left. A
+    /// second wait would take this long, and so would the engine.
+    const TWO_WAITS: Duration = Duration::from_millis(2 * PATIENCE.as_millis() as u64);
 
     fn answer(text: &str) -> Answer {
         heard(fake_recognized(text, 0, 900)).unwrap()
@@ -1609,11 +1612,7 @@ mod tests {
             Some(heard_again())
         });
         begun.try_recv().unwrap();
-        assert!(
-            started.elapsed() < Duration::from_millis(500),
-            "{:?}",
-            started.elapsed()
-        );
+        assert!(started.elapsed() < TWO_WAITS, "{:?}", started.elapsed());
         assert_eq!(text, before);
         assert!(pauses.has_listened());
     }
@@ -1643,11 +1642,7 @@ mod tests {
         let pauses = stream.pauses();
         let up = Instant::now();
         let outcome = stream.finish(&take);
-        assert!(
-            up.elapsed() < Duration::from_millis(500),
-            "{:?}",
-            up.elapsed()
-        );
+        assert!(up.elapsed() < TWO_WAITS, "{:?}", up.elapsed());
         let joined = finish_streamed(outcome, &take, 16_000, |_| true, |_| unreachable!())
             .unwrap()
             .unwrap();
@@ -1658,11 +1653,7 @@ mod tests {
             None
         });
         assert_eq!(text, "Мы долго хотели. Поехать туда летом.");
-        assert!(
-            up.elapsed() < Duration::from_millis(500),
-            "{:?}",
-            up.elapsed()
-        );
+        assert!(up.elapsed() < TWO_WAITS, "{:?}", up.elapsed());
     }
 
     #[test]

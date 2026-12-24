@@ -225,10 +225,11 @@ final class ThinkingPausesTests: XCTestCase {
         let up = ContinuousClock.now
         guard case let .recognized(texts) = await recognizer.finish() else { return XCTFail("the take is lost") }
         XCTAssertEqual(texts, [first.text, second.text])
-        XCTAssertLessThan(up.duration(to: .now), .milliseconds(500))
+        // One wait for all pauses: a second one, or the engine, would take longer.
+        XCTAssertLessThan(up.duration(to: .now), PauseListener.patience * 2)
         let settled = await recognizer.settled(whole, samples: samples)
         XCTAssertEqual(settled.text, whole.text)
-        XCTAssertLessThan(up.duration(to: .now), .milliseconds(500))
+        XCTAssertLessThan(up.duration(to: .now), PauseListener.patience * 2)
         XCTAssertEqual(ear.lengths.count, 3)
     }
 
