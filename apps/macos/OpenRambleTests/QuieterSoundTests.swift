@@ -1,6 +1,5 @@
 import DictationCore
 import XCTest
-@testable import OpenRamble
 
 /// The Mac's own sound goes down while the person dictates, and comes back.
 /// `QuieterSoundPolicyTests` says when and how far.

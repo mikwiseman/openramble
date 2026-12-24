@@ -1,11 +1,12 @@
 import DictationAudio
+import DictationCore
 import Foundation
 
 /// Every setting there is, by the name it has on the page. The page draws them
 /// from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable {
-    case key, microphone, whoIsHeard, voice, liveWords, wordsPlace, windowSize, handsFreeEnd, quieterSound, pauseMusic
-    case startingApp, spaceAfter, soundWhenNotLanded, sendIt
+    case key, microphone, whoIsHeard, voice, liveWords, wordsPlace, windowSize, handsFreeEnd
+    case quieterSound, checksWordsTwice, pauseMusic, startingApp, spaceAfter, soundWhenNotLanded, sendIt
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
@@ -17,7 +18,7 @@ enum Setting: String, CaseIterable, Identifiable {
     var group: SettingsGroup {
         switch self {
         case .key, .microphone, .whoIsHeard, .voice, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
-             .quieterSound, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+             .quieterSound, .checksWordsTwice, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
         case .callOffer, .knownVoices: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
@@ -37,6 +38,7 @@ enum Setting: String, CaseIterable, Identifiable {
         case .windowSize: L10n.mac("Size of the listening window")
         case .handsFreeEnd: L10n.mac("Finish when I stop talking")
         case .quieterSound: L10n.mac("Turn sound down while I talk")
+        case .checksWordsTwice: L10n.mac("Better text in noise")
         case .pauseMusic: L10n.mac("Pause music while I talk")
         case .startingApp: L10n.mac("Write in the app I started in")
         case .spaceAfter: L10n.mac("Space after each dictation")
@@ -75,10 +77,13 @@ enum Setting: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What it was called before the one window, or what macOS calls it.
-    private var formerNames: [String] {
+    func isShown(showsSecondEars: Bool) -> Bool { self != .checksWordsTwice || showsSecondEars }
+
+    /// Other names, including the words on a download button.
+    private var otherNames: [String] {
         switch self {
         case .whoIsHeard, .voice: [L10n.tr("Voice Lock")]
+        case .checksWordsTwice: ["accurate", SecondEarWords.title(for: [.russian, .english])]
         case .keep, .everything: [L10n.tr("History")]
         case .permissions: [L10n.tr("Accessibility")]
         case .recordKeys: [L10n.tr("Record")]
@@ -88,11 +93,11 @@ enum Setting: String, CaseIterable, Identifiable {
     }
 
     /// The settings that a search finds, in the order of the page.
-    static func matching(_ query: String) -> [Setting] {
+    static func matching(_ query: String, showsSecondEars: Bool = true) -> [Setting] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         return allCases.filter { setting in
-            ([setting.title] + setting.formerNames).contains {
+            setting.isShown(showsSecondEars: showsSecondEars) && ([setting.title] + setting.otherNames).contains {
                 $0.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
         }

@@ -4204,6 +4204,8 @@ done:
 
 #define ORE_SPELLING_STEP    6.0f  // the table counts in sixths of a doubling
 #define ORE_SPELLING_NEAR    4     // frames between two looks at one word
+#define ORE_SPELLING_KEPT    127   // more often than any word: a phrase that stays
+#define ORE_SPELLING_PHRASE  3     // the words of the longest of these
 
 static const float k_leans[] = { 5.0f, 8.0f };  // nats, the gentle look goes first
 #define ORE_LEANS ((int) (sizeof(k_leans) / sizeof(k_leans[0])))
@@ -4213,7 +4215,7 @@ typedef struct {
     int     text, len;   // small letters and digits, "-" between its parts
     uint8_t russian;     // has a Russian letter
     uint8_t large;       // begins with a large letter
-    uint8_t taught;      // from the person's dictionary: keeps its letters
+    uint8_t taught;      // a dictionary has it: keeps its letters
 } spelled_word;
 
 typedef struct {
@@ -4315,7 +4317,8 @@ static uint32_t table_u32(const uint8_t * p) {
 // The table: "ORS1", the number of words, where each of 16,384 buckets begins and
 // the last one ends, then three bytes a word: 16 bits of its hash, and how often
 // it is typed, with a mark in the top bit for words mostly written with large
-// letters.
+// letters. A phrase that the app's own dictionary repairs is in it as one word with
+// "-" between its parts, typed ORE_SPELLING_KEPT often.
 #define ORE_SPELLING_BUCKETS 16384u
 #define ORE_SPELLING_HEAD    (8u + 4u * (ORE_SPELLING_BUCKETS + 1u))
 
@@ -4521,8 +4524,22 @@ static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int 
     return sound_alike(sa, na, sb, nb);
 }
 
-// Marks the words that the person's dictionary spells.
+// Marks the words that the person's dictionary spells, and what the app's own one
+// repairs: it knows "фичер флэк" as "feature flag", and would not know "фичер Fleck".
 static void mark_taught(const struct ore_session * s, spelled_text * t) {
+    for (int w = 0; w < t->n; ++w) {
+        char   phrase[4 * ORE_SOUND];
+        size_t len = 0;
+        for (int k = w; k < t->n && k < w + ORE_SPELLING_PHRASE; ++k) {
+            const size_t more = (size_t) t->words[k].len;
+            if (more == 0 || len + more + 1 > sizeof(phrase)) break;
+            if (len > 0) phrase[len++] = '-';
+            memcpy(phrase + len, t->text + t->words[k].text, more);
+            len += more;
+            if (typed_often(s->spelling, phrase, len, NULL) < ORE_SPELLING_KEPT / ORE_SPELLING_STEP) continue;
+            for (int i = w; i <= k; ++i) t->words[i].taught = 1;
+        }
+    }
     const struct ore_trie * bo = s->dec.boost;
     for (int state = 0, i = 0; bo && i < t->n_raw; ++i) {
         state = ore_trie_next(bo, state, t->raw[i].id, NULL);

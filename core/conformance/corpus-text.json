@@ -18457,5 +18457,77 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "It is six dot. Two dots, not three."
+  },
+  {
+    "name": "command-enter in latin letters",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "input": "Проверь тесты. Enter."
+  },
+  {
+    "name": "command-enter in latin letters, where return is off",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Проверь тесты. Enter."
+  },
+  {
+    "name": "command-enter in latin letters, inside a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "input": "Проверь тесты и нажми Enter."
+  },
+  {
+    "name": "command-enter in latin letters, english before it",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "input": "The key is this one. Enter."
+  },
+  {
+    "name": "command-press-enter after russian words",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "input": "Проверь тесты. Press enter."
+  },
+  {
+    "name": "bullets as the recognizer writes them",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Вот список. Bullet купить молоко. Булет позвонить маме."
+  },
+  {
+    "name": "bullet before an english word stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Вот книга. Bullet Journal мне нравится."
+  },
+  {
+    "name": "a path with slash in latin letters",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Открой гитхаб точка ком slash рамбл."
+  },
+  {
+    "name": "localhost in two latin words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Открой Local Host, двоеточие 3000 slash API slash users."
+  },
+  {
+    "name": "local host with nothing after it stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это наш local host и всё."
   }
 ]

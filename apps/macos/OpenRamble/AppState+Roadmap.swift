@@ -670,6 +670,7 @@ enum RetiredStyles {
 
 enum RoadmapKeys {
     static let quieterSound = "quieterSound"
+    static let checksWordsTwice = "checksWordsTwice"
     static let autoPauseMedia = "autoPauseMedia"
     static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"

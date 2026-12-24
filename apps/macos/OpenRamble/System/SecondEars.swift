@@ -28,8 +28,8 @@ extension CohereSecondEar: SecondEarReading {}
 /// stay as they are.
 ///
 /// All of them are additions. Without one, or when anything about it is wrong,
-/// a dictation is what it always was. There is no switch: one that is here is
-/// used, and whoever doesn't want it any more removes it.
+/// a dictation is what it always was. Turning the switch off gives back the
+/// memory and leaves the files and their buttons in Settings.
 @MainActor
 @Observable
 final class SecondEars {
@@ -39,6 +39,20 @@ final class SecondEars {
     private(set) var spoken: Set<SecondEar.Language> = []
     /// The languages of this Mac and its keyboards.
     private(set) var known: Set<SecondEar.Language> = []
+
+    var isEnabled = SettingsDefaults.checksWordsTwice {
+        didSet {
+            guard oldValue != isEnabled else { return }
+            if isEnabled {
+                for (language, file) in unopened { use(file, for: language) }
+                unopened.removeAll()
+                restAllButOne()
+            } else {
+                turn += 1
+                rest()
+            }
+        }
+    }
 
     /// For tests.
     @ObservationIgnored var makeEar: (SecondEar.Language, URL) -> any SecondEarReading = { language, file in
@@ -54,13 +68,17 @@ final class SecondEars {
     /// The texts of the last dictations, and languages such as "ru-RU" of this
     /// Mac and its keyboards.
     @ObservationIgnored var person: () -> (dictations: [String], languages: [String]) = { ([], []) }
-    /// Called when one has come or gone.
-    @ObservationIgnored var onChange: () async -> Void = {}
+    /// Called when the set of readers a dictation can ask changes.
+    @ObservationIgnored var onChange: @MainActor () async -> Void = {}
 
     @ObservationIgnored private(set) var models: [SecondEarModel] = []
     @ObservationIgnored private var folder: URL?
     @ObservationIgnored private var stores: [SecondEar.Language: ModelStore] = [:]
     @ObservationIgnored private var ears: [SecondEar.Language: any SecondEarReading] = [:]
+    /// Files found or due for another check while off, including new downloads.
+    @ObservationIgnored private var unopened: [SecondEar.Language: URL] = [:]
+    /// A long take can keep a reader across a change of the switch.
+    @ObservationIgnored private var turn = 0
     /// Downloading or being removed: the store's own word is final until then.
     @ObservationIgnored private var busy: Set<SecondEar.Language> = []
     /// The one that was asked last. The next dictation is most likely for it too.
@@ -97,10 +115,13 @@ final class SecondEars {
         return state != .notInstalled || canDownload(language) && (known.contains(language) || spoken.contains(language))
     }
 
+    var isAnyShown: Bool { SecondEar.Language.allCases.contains { isShown($0) } }
+
     /// The ones Home may offer: the person dictates in the language, and there
     /// is nothing of it yet.
     var offered: [SecondEar.Language] {
-        SecondEar.Language.allCases.filter {
+        guard isEnabled else { return [] }
+        return SecondEar.Language.allCases.filter {
             states[$0] == .notInstalled && canDownload($0) && spoken.contains($0)
         }
     }
@@ -123,6 +144,7 @@ final class SecondEars {
                 use(file, for: model.language)
             } else {
                 ears[model.language] = nil
+                unopened[model.language] = nil
                 states[model.language] = AppState.keepingFailure(state(of: model.language), over: found)
             }
         }
@@ -136,11 +158,21 @@ final class SecondEars {
 
     private func use(_ file: URL, for language: SecondEar.Language) {
         let isNew = ears[language]?.file != file
-        if isNew { ears[language] = makeEar(language, file) }
         // A damaged one may have been replaced meanwhile. The reader looks into
         // a file again only when it has changed.
         guard isNew || !state(of: language).isReady else { return }
-        states[language] = .ready(directory: file.deletingLastPathComponent())
+        let ready = ModelState.ready(directory: file.deletingLastPathComponent())
+        guard isEnabled else {
+            unopened[language] = file
+            // Keep a known failure visible until we can check the file again.
+            if isNew {
+                ears[language] = nil
+                states[language] = ready
+            }
+            return
+        }
+        if isNew { ears[language] = makeEar(language, file) }
+        states[language] = ready
         ears[language]?.prepare { [weak self] isWhole in
             guard !isWhole else { return }
             Task { @MainActor in
@@ -155,6 +187,7 @@ final class SecondEars {
 
     func install(_ language: SecondEar.Language) {
         guard let store = stores[language], busy.insert(language).inserted else { return }
+        unopened[language] = nil
         let wasDamaged = state(of: language).requiresRepair
         Task {
             let latest = await store.refreshState()
@@ -183,6 +216,7 @@ final class SecondEars {
 
     func remove(_ language: SecondEar.Language) {
         guard let store = stores[language], busy.insert(language).inserted else { return }
+        unopened[language] = nil
         ears[language]?.rest()
         ears[language] = nil
         states[language] = .deleting
@@ -198,9 +232,12 @@ final class SecondEars {
 
     /// What a dictation may ask, for every language that is ready.
     var readers: [SecondEar.Language: SecondEarSource.Reader] {
+        guard isEnabled else { return [:] }
         var readers: [SecondEar.Language: SecondEarSource.Reader] = [:]
         for language in ears.keys where state(of: language).isReady {
-            readers[language] = { [weak self] samples, first in await self?.read(samples, knowing: first, language) }
+            readers[language] = { [weak self, turn] samples, first in
+                await self?.read(samples, knowing: first, language, turn: turn)
+            }
         }
         return readers
     }
@@ -208,6 +245,7 @@ final class SecondEars {
     /// A dictation begins: what it will most likely ask is brought into memory
     /// while the person speaks, so that nobody waits for the disk afterwards.
     func prepare() {
+        guard isEnabled else { return }
         let ready = ears.filter { state(of: $0.key).isReady }
         guard !ready.isEmpty else { return }
         if SecondEarModel.mayStayOpenTogether(memory: memory) {
@@ -217,14 +255,19 @@ final class SecondEars {
         }
     }
 
-    /// Gives all memory back.
+    /// Each reader queues this behind any preparation already under way.
     func rest() { ears.values.forEach { $0.rest() } }
 
-    private func read(_ samples: [Float], knowing first: String, _ language: SecondEar.Language) async -> String? {
-        guard let ear = ears[language] else { return nil }
+    private func read(
+        _ samples: [Float], knowing first: String, _ language: SecondEar.Language, turn: Int
+    ) async -> String? {
+        guard isEnabled, turn == self.turn, let ear = ears[language] else { return nil }
         last = language
         restAllButOne()
-        return await ear.read(samples, knowing: first)
+        let text = await ear.read(samples, knowing: first)
+        // The switch can go off before the read reaches the reader's queue.
+        if !isEnabled { ear.rest() }
+        return text
     }
 
     private var next: SecondEar.Language? {

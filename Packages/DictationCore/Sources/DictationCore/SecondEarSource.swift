@@ -166,8 +166,8 @@ public struct SecondEarSource: Sendable {
 
     /// Whether the respelled take may stand in for `first`: it presses the same
     /// key at the end, breaks the line as often, loses all of the text to
-    /// cleanup no more than `first` did, and still has every word the
-    /// dictionary steps had put in.
+    /// cleanup no more than `first` did, takes back a sentence as often, and
+    /// still has every word the dictionary steps had put in.
     static func mayReplace(_ first: TextPipeline.Run, of text: String, by second: TextPipeline.Run) -> Bool {
         guard second.output.command == first.output.command,
               // A spoken "new line" is no command by now but a break in the text.
@@ -175,6 +175,7 @@ public struct SecondEarSource: Sendable {
               second.output.text.isEmpty == first.output.text.isEmpty else { return false }
         let before = SecondEar.plainWords(in: first.provenance.afterDictionary).map(\.letters)
         let after = SecondEar.plainWords(in: second.provenance.afterDictionary).map(\.letters)
+        guard corrections(in: after) == corrections(in: before) else { return false }
         var rest = after[...]
         // In their order, each behind the one before.
         for step in SecondEar.steps(from: SecondEar.plainWords(in: text).map(\.letters), to: before)
@@ -184,6 +185,14 @@ public struct SecondEarSource: Sendable {
             rest = rest[(start + name.count)...]
         }
         return true
+    }
+
+    /// How often these words are ones that take a sentence away: "scratch that".
+    private static func corrections(in words: [[Unicode.Scalar]]) -> Int {
+        CleanVerbatim.corrections.reduce(0) { count, command in
+            let command = command.map { Array($0.unicodeScalars) }
+            return count + words.indices.count { words[$0...].starts(with: command) }
+        }
     }
 }
 

@@ -232,6 +232,8 @@
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";
 "Turn sound down while I talk" = "Keera heli vaiksemaks minu rääkimise ajaks";
 "Not in headphones, and never in a call" = "Mitte kõrvaklappides ega kunagi kõne ajal";
+"Better text in noise" = "Tunne kõnet müras paremini ära";
+"Your text comes a moment later" = "Tekst ilmub hetk hiljem";
 "Write in the app I started in" = "Kirjuta rakendusse, kus alustasin";
 "Space after each dictation" = "Tühik iga dikteerimise järel";
 "Sound when words did not land" = "Heli, kui sõnad ei jõudnud kohale";

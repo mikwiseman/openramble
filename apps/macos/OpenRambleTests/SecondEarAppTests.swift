@@ -60,6 +60,107 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ear.preparations, 2, "its file is fetched while the person still speaks")
     }
 
+    // MARK: The switch
+
+    func testAnUpgradeStartsOnAndRemembersBothChoices() {
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        XCTAssertNil(harness.defaults.object(forKey: "checksWordsTwice"))
+        let state = harness.makeState()
+        XCTAssertTrue(SettingsDefaults.checksWordsTwice)
+        XCTAssertTrue(state.checksWordsTwice)
+        state.checksWordsTwice = false
+        XCTAssertEqual(harness.defaults.object(forKey: "checksWordsTwice") as? Bool, false)
+        state.checksWordsTwice = true
+        XCTAssertEqual(harness.defaults.object(forKey: "checksWordsTwice") as? Bool, true)
+    }
+
+    func testOffKeepsTheFileColdUntilTheVeryNextTakeWithItOn() async throws {
+        try putFile()
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = try await started()
+        XCTAssertFalse(state.checksWordsTwice)
+        XCTAssertTrue(state.secondEars.state(of: .russian).isReady)
+        XCTAssertTrue(state.secondEars.isShown(.russian))
+        XCTAssertNil(state.secondEarSource())
+        let first = try await dictate(state)
+        XCTAssertEqual(first, "Мы идём в магозин утром")
+        XCTAssertTrue(opened.isEmpty)
+        XCTAssertEqual(ear.preparations, 0)
+        XCTAssertEqual(ear.readings, 0)
+
+        state.checksWordsTwice = true
+        XCTAssertNotNil(state.secondEarSource())
+        let second = try await dictate(state)
+        XCTAssertEqual(second, "Мы идём в магазин утром")
+        XCTAssertEqual(ear.readings, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
+    }
+
+    func testSwitchingOffWhileSpeakingKeepsTheWordsAndStopsEvenAnEarlierReader() async throws {
+        try putFile()
+        harness.defaults.set(true, forKey: "secondEarHearsLongTakes")
+        harness.defaults.set(["russian"], forKey: "secondEarAsksTheVoice")
+        let state = try await started()
+        let earlier = try XCTUnwrap(state.secondEars.readers[.russian])
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        state.checksWordsTwice = false
+        XCTAssertEqual(ear.rests, 1)
+        XCTAssertNil(state.secondEarSource())
+        let answer = await earlier([0], "")
+        XCTAssertNil(answer)
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Мы идём в магозин утром"])
+        XCTAssertEqual(ear.readings, 0)
+
+        state.checksWordsTwice = true
+        let stale = await earlier([0], "")
+        XCTAssertNil(stale, "only a fresh reader belongs to the next take")
+        XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
+        XCTAssertEqual(state.secondEarSource()?.asksTheVoice, [.russian])
+    }
+
+    func testSwitchingOffWhileReadingLeavesBothTakesIntact() async throws {
+        try putFile()
+        let state = try await started()
+        let held = AsyncStream<Void>.makeStream()
+        defer { held.continuation.finish() }
+        ear.waitForAnswer = held.stream
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        harness.monitor.onRelease?()
+        try await waitUntil { self.ear.readings == 1 }
+        state.checksWordsTwice = false
+        XCTAssertEqual(ear.rests, 1)
+        let before = ear.preparations
+        harness.monitor.onPress?()
+        try await waitUntilAsync { await self.harness.capture.startCount == 2 }
+        harness.monitor.onRelease?()
+        held.continuation.finish()
+        try await waitUntilAsync { await self.harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Мы идём в магазин утром", "Мы идём в магозин утром"])
+        XCTAssertGreaterThan(ear.rests, 1, "a read that opened after the first rest gives the memory back too")
+        XCTAssertEqual(ear.readings, 1)
+        XCTAssertEqual(ear.preparations, before)
+    }
+
+    func testCertaintyFollowsTheSwitchEvenAfterAnotherLookAtTheDisk() async throws {
+        try putFile()
+        let recognizer = CertaintyRecognizer()
+        harness.recognizer = recognizer
+        let state = try await started()
+        state.checksWordsTwice = false
+        try await waitUntilAsync { await recognizer.reports == false }
+        await state.refreshModelState()
+        let off = await recognizer.reports
+        XCTAssertEqual(off, false)
+        state.checksWordsTwice = true
+        try await waitUntilAsync { await recognizer.reports == true }
+    }
+
     /// Pieces of a long take lost words in the first count.
     func testItHearsLongTakesOnlyWhenItIsToldTo() async throws {
         try putFile()
@@ -182,6 +283,24 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual([ears.russian.rests, ears.english.rests], [1, 1])
     }
 
+    func testTurningOffRestsBothEvenWhileOneIsOpening() async throws {
+        let ears = try twoEars(memory: 24 << 30)
+        ears.english.holdPreparation = true
+        await ears.both.refresh()
+        let finish = try XCTUnwrap(ears.english.finishPreparation)
+        ears.both.isEnabled = false
+        XCTAssertEqual([ears.russian.rests, ears.english.rests], [1, 1])
+        finish(false)
+        try await waitUntil { ears.both.state(of: .english).requiresRepair }
+        await ears.both.refresh()
+        ears.both.prepare()
+        XCTAssertTrue(ears.both.readers.isEmpty)
+        XCTAssertEqual([ears.russian.preparations, ears.english.preparations], [1, 1])
+        ears.english.holdPreparation = false
+        ears.both.isEnabled = true
+        XCTAssertEqual(ears.english.preparations, 2, "the replacement seen while off is checked when switched on")
+    }
+
     // MARK: Getting one
 
     /// It is offered to whoever dictates in its language, and to nobody else.
@@ -218,6 +337,29 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertFalse(ears.state(of: .russian).isReady)
         XCTAssertTrue(ears.readers.isEmpty)
         XCTAssertTrue(harness.downloader.requestedURLs.allSatisfy { $0.host() == "huggingface.co" })
+    }
+
+    func testADownloadCanFinishWhileOffWithoutOpeningTheFile() async throws {
+        let state = try await started()
+        let ears = state.secondEars
+        let download = HeldDownload(file: harness.root.appending(path: "download"))
+        try Data([0]).write(to: download.file)
+        let digest = try ModelVerifier().sha256(of: download.file, path: "test")
+        try harness.offerRussian(ears, file: .init(path: "test", byteCount: 1, sha256: digest), using: download)
+        await ears.refresh()
+        var finished = false
+        ears.onChange = { [weak ears] in finished = ears?.state(of: .russian).isReady == true }
+        ears.install(.russian)
+        try await waitUntil { if case .downloading = ears.state(of: .russian) { true } else { false } }
+        state.checksWordsTwice = false
+        download.held.continuation.finish()
+        try await waitUntil { finished && ears.state(of: .russian).isReady }
+        XCTAssertTrue(opened.isEmpty)
+        XCTAssertTrue(ears.readers.isEmpty)
+        XCTAssertEqual(ear.preparations, 0)
+        state.checksWordsTwice = true
+        XCTAssertNotNil(state.secondEarSource())
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
     }
 
     // MARK: What is said
@@ -316,16 +458,7 @@ final class SecondEarAppTests: XCTestCase {
     /// The Russian one as it is once it has a public address.
     private func publishedEars() throws -> SecondEars {
         let ears = SecondEars()
-        ears.memory = 16 << 30
-        let manifest = ModelManifest(
-            modelID: "second-ear-russian", repository: "example/second-ear", revision: String(repeating: "a", count: 40),
-            runtimeVersion: "ore 1.0", quantization: "Q8_0", license: "MIT", files: [OreSecondEar.published[0]]
-        )
-        ears.open(
-            [SecondEarModel(language: .russian, files: OreSecondEar.published, manifest: manifest)],
-            in: try AppPaths(root: harness.root).models(), downloader: harness.downloader
-        )
-        try skipOnIntel()
+        try harness.offerRussian(ears)
         return ears
     }
 
@@ -364,11 +497,52 @@ final class SecondEarAppTests: XCTestCase {
     }
 }
 
+extension AppHarness {
+    func offerRussian(
+        _ ears: SecondEars, file: ModelManifest.File = OreSecondEar.published[0], using download: (any ModelDownloading)? = nil
+    ) throws {
+        #if !arch(arm64)
+        throw XCTSkip("A second reading needs Apple silicon")
+        #else
+        ears.memory = 16 << 30
+        ears.person = { ([], ["ru"]) }
+        let manifest = ModelManifest(
+            modelID: "second-ear-russian", repository: "example/second-ear", revision: String(repeating: "a", count: 40),
+            runtimeVersion: "test", quantization: "test", license: "MIT", files: [file]
+        )
+        ears.open(
+            [SecondEarModel(language: .russian, files: [file], manifest: manifest)],
+            in: try AppPaths(root: root).models(), downloader: download ?? downloader
+        )
+        #endif
+    }
+}
+
+private struct HeldDownload: ModelDownloading {
+    let file: URL
+    let held = AsyncStream<Void>.makeStream()
+
+    func download(
+        from url: URL, expectedBytes: Int64, onProgress: @escaping @Sendable (Int64) -> Void
+    ) async throws -> URL {
+        onProgress(0)
+        for await _ in held.stream {}
+        return file
+    }
+}
+
 /// Hears what it is told to.
 private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
     private let lock = NSLock()
     private var counts = (preparations: 0, readings: 0, rests: 0)
     private var answer: String? = "мы идем в магазин утром"
+    private var held: AsyncStream<Void>?
+    var waitForAnswer: AsyncStream<Void>? {
+        get { lock.withLock { held } }
+        set { lock.withLock { held = newValue } }
+    }
+    var holdPreparation = false
+    var finishPreparation: (@Sendable (Bool) -> Void)?
     private var whole = true
     private var url = URL(fileURLWithPath: "/")
     private var known: String?
@@ -385,11 +559,12 @@ private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
 
     func prepare(isWhole tell: (@Sendable (Bool) -> Void)?) {
         lock.withLock { counts.preparations += 1 }
-        tell?(isWhole)
+        if holdPreparation { finishPreparation = tell } else { tell?(isWhole) }
     }
 
     func read(_ samples: [Float], knowing first: String) async -> String? {
         lock.withLock { counts.readings += 1; known = first }
+        if let waitForAnswer { for await _ in waitForAnswer {} }
         return text
     }
 

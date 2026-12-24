@@ -410,6 +410,25 @@ final class SecondEarTakeTests: XCTestCase {
         ))
     }
 
+    /// "Forget this" and "scratch that" take a sentence away: the second one
+    /// neither says so for the person nor keeps them from saying it.
+    func testNoSentenceIsTakenBackOnTheSecondOnesWord() {
+        for (pipeline, said, misheard) in [
+            (TextPipeline(), "Запиши адрес. Забудь это. Жди осень.", "Запиши адрес. Забудь лето. Жди осень."),
+            (TextPipeline(), "Take the bus. Scratch that. Take the train.", "Take the bus. Scratch hat. Take the train."),
+        ] {
+            let with = pipeline.run(said), without = pipeline.run(misheard)
+            XCTAssertLessThan(with.output.text.count, without.output.text.count, "a sentence is gone")
+            XCTAssertFalse(SecondEarSource.mayReplace(without, of: misheard, by: with))
+            XCTAssertFalse(SecondEarSource.mayReplace(with, of: said, by: without))
+        }
+        // It is taken back in both, and another word is put right.
+        let first = "Идем в магозин. Забудь это. Жди осень.", pipeline = TextPipeline()
+        XCTAssertTrue(SecondEarSource.mayReplace(
+            pipeline.run(first), of: first, by: pipeline.run("Идем в магазин. Забудь это. Жди осень.")
+        ))
+    }
+
     func testATextMayNotVanish() {
         let first = "ама", pipeline = TextPipeline()
         XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run("")))

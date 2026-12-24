@@ -3,6 +3,7 @@
 //! Ported from `SpokenLists.swift`.
 
 use crate::clean::PromptMode;
+use crate::cyrillic::is_russian_letter;
 use crate::span::ProtectedSpan;
 
 const BULLET_CUES: &[&[&str]] = &[
@@ -10,7 +11,12 @@ const BULLET_CUES: &[&[&str]] = &[
     &["new", "bullet"],
     &["новый", "пункт"],
     &["буллет"],
+    &["булет"],
+    LATIN_BULLET,
 ];
+
+/// "буллет" as the recognizer also writes it: a cue only before a Russian word.
+const LATIN_BULLET: &[&str] = &["bullet"];
 
 pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
     if mode != PromptMode::Prose || text.is_empty() {
@@ -50,7 +56,10 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
                     after += 1;
                 }
                 // Require whitespace after cue (or punctuation+whitespace) followed by non-whitespace.
-                if after > ws_start && after < n {
+                if after > ws_start
+                    && after < n
+                    && (*cue != LATIN_BULLET || is_russian_letter(chars[after]))
+                {
                     matched_end = Some(after);
                     break;
                 }

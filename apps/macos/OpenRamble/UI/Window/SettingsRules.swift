@@ -17,7 +17,9 @@ enum RambleLinks {
 enum SettingsPlan {
     private static let groups = Dictionary(grouping: Setting.allCases, by: \.group)
 
-    static func rows(of group: SettingsGroup) -> [Setting] { groups[group] ?? [] }
+    static func rows(of group: SettingsGroup, showsSecondEars: Bool = true) -> [Setting] {
+        (groups[group] ?? []).filter { $0.isShown(showsSecondEars: showsSecondEars) }
+    }
 
     /// The group being read: the last one that has begun above the line under
     /// the tabs. The last group can be shorter than the window, so the end of
