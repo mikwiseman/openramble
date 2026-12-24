@@ -4,53 +4,42 @@ import Foundation
 ///
 /// Whatever goes wrong on this way, the first recognizer's words stand.
 public struct SecondEarSource: Sendable {
-    /// Longer takes are the first recognizer's alone: 30 seconds.
+    /// The longest stretch it is given at once: 30 seconds. A longer take is the
+    /// first recognizer's alone, unless `hearsLongTakes`.
     public static let longestTake = 30 * 16_000
 
     /// What the person taught Ramble. These words are never respelled.
     let taught: [DictionaryReplacement]
-    /// When the second recognizer reads.
-    public let pace: Pace
+    /// Whether a take longer than `longestTake` is heard as well: piece by piece,
+    /// as the first recognizer has cut it, while the person speaks. What it
+    /// hears in pieces may differ from one reading of it all, so this needs a
+    /// count of its own. A take up to that length is read whole, at the end.
+    public let hearsLongTakes: Bool
     /// What the second recognizer hears in 16 kHz samples, or nothing when it
     /// failed. It stops when its task is cancelled.
     let read: @Sendable ([Float]) async -> String?
 
-    public enum Pace: String, Sendable {
-        /// The whole take, once the first one has written it.
-        case atTheEnd
-        /// The take so far in every pause, and what it heard in the one the key
-        /// goes up in counts. That is the reading of the end, only earlier. A
-        /// take the key cuts off in the middle of a word is read as at the end.
-        case inPauses
-        /// Every piece as soon as it is cut, and the pauses. The take is put
-        /// together from its pieces, so it may be of any length; a piece may not
-        /// be longer than `longestTake`.
-        case inPieces
-    }
-
     public init(
         taught: [DictionaryReplacement],
-        pace: Pace = .atTheEnd,
+        hearsLongTakes: Bool = false,
         read: @escaping @Sendable ([Float]) async -> String?
     ) {
         self.taught = taught
-        self.pace = pace
+        self.hearsLongTakes = hearsLongTakes
         self.read = read
     }
 
-    /// Follows a take that begins now, unless everything waits for the end.
+    /// Follows a take that begins now, in case it becomes a long one.
     func follow() -> EarlyReadings<String>? {
-        guard pace != .atTheEnd else { return nil }
-        let reach: EarlyReadings<String>.Reach = pace == .inPieces ? .pieces : .takeSoFar(upTo: Self.longestTake)
-        return EarlyReadings(reach: reach, wants: { SecondEar.asks($0) }) { [read] samples in
+        guard hearsLongTakes else { return nil }
+        return EarlyReadings(beyond: Self.longestTake, wants: { SecondEar.asks($0) }) { [read] samples in
             samples.count <= Self.longestTake ? await read(samples) : nil
         }
     }
 
     /// Whether a take of these stretches is for the second one at all.
     func takes(_ stretches: [TakeStretch], of samples: [Float]) -> Bool {
-        samples.count <= Self.longestTake
-            || pace == .inPieces && stretches.contains { $0.range.count <= Self.longestTake }
+        samples.count <= Self.longestTake || hearsLongTakes && stretches.contains(where: isFor)
     }
 
     /// The longest a person waits for it. At the limit the first one's words go
@@ -65,23 +54,26 @@ public struct SecondEarSource: Sendable {
     ///   - stretches: how the first one read the take, piece by piece.
     ///   - early: what the second one has read while the person spoke.
     func heard(in samples: [Float], stretches: [TakeStretch], early: EarlyReadings<String>?) async -> String? {
-        // Only in pieces does it matter how the first one cut the take.
-        let whole = 0..<(stretches.last?.range.upperBound ?? 0)
-        let stretches = pace == .inPieces && stretches.count > 1 ? stretches
-            : [TakeStretch(range: whole, text: stretches.map(\.text).joined(separator: " "))]
-        early?.close(keeping: stretches.map(\.range))
-        guard let early, stretches.count > 1 || early.progress(of: whole).isStarted else {
-            return await heard(in: samples)
+        guard samples.count > Self.longestTake else {
+            early?.cancel()
+            return try? await withTranscriptionDeadline(Self.limit(forSamples: samples.count)) { [read] in
+                await read(samples)
+            }
         }
-
-        // One limit for all of them, as long as what is still to be read asks for.
+        guard let early else { return nil }
+        early.close(keeping: stretches.map(\.range))
+        // One limit for all that is missing, and never longer than for a take
+        // that is read whole.
         let missing = stretches.filter { isFor($0) && !early.progress(of: $0.range).isDone }
-        let end = ContinuousClock.now + Self.limit(forSamples: missing.reduce(0) { $0 + $1.range.count })
+        let count = min(missing.reduce(0) { $0 + $1.range.count }, Self.longestTake)
+        let end = ContinuousClock.now + Self.limit(forSamples: count)
         var texts: [String] = []
         var heardAny = false
         for stretch in stretches {
             var text: String?
-            if isFor(stretch) {
+            if early.progress(of: stretch.range).isDone {
+                text = await early.reading(of: stretch.range)
+            } else if isFor(stretch) {
                 let left = max(.zero, ContinuousClock.now.duration(to: end))
                 text = try? await withTranscriptionDeadline(left) { [read] in
                     early.progress(of: stretch.range).isStarted
@@ -99,12 +91,6 @@ public struct SecondEarSource: Sendable {
 
     private func isFor(_ stretch: TakeStretch) -> Bool {
         stretch.range.count <= Self.longestTake && SecondEar.asks(stretch.text)
-    }
-
-    private func heard(in samples: [Float]) async -> String? {
-        try? await withTranscriptionDeadline(Self.limit(forSamples: samples.count)) { [read] in
-            await read(samples)
-        }
     }
 
     /// The take with the second one's spelling, or nothing when it stays as it is.

@@ -1,127 +1,97 @@
 import Foundation
 
-/// What a second recognizer hears in a take that is still being spoken.
+/// What a second recognizer hears in the finished pieces of a long take, while
+/// the person still speaks.
 ///
-/// The recognizer of the take reads every pause and every finished piece while
-/// the key is still down (`StreamedSegmentRecognizer`). A second one asked only
-/// at the end makes the person wait for all of its work. This lets it follow the
-/// first one: when the key goes up in a pause, both have read it by then.
+/// The recognizer of the take reads every piece as soon as it is cut
+/// (`StreamedSegmentRecognizer`). A second one asked only at the end would let
+/// the person wait for the whole of a long take. This lets it follow the first
+/// one, so that only the last piece is left when the key goes up.
 ///
-/// **It never stands in the way of the take.** It begins a stretch when the
-/// first recognizer is done with it, reads one at a time, and gives a pause up
-/// as soon as the person speaks on. A reading that fails or is late is missing,
-/// and the first one's words stand.
+/// - Nothing is read before the take is longer than `beyond`: a shorter one is
+///   read as a whole, at the end. The pieces cut until then are read when it
+///   gets there.
+/// - It begins a piece when the first recognizer has written it, and reads one
+///   at a time.
+/// - It reads each piece once and no pauses. Reading every pause was tried: the
+///   key goes up so soon after the last word that it saves next to nothing, for
+///   three times the work.
+/// - A reading that fails is missing, and the first one's words stand.
 ///
 /// Several recognizers follow one take side by side, each through its own
 /// `EarlyReadings`; `wants` is where each one says which language is its own.
 public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
-    public enum Reach: Sendable {
-        /// In every pause the whole take up to there, as long as it is no longer
-        /// than this many samples. What it hears is what it would hear at the
-        /// end, except for the quiet after the last word.
-        case takeSoFar(upTo: Int)
-        /// Every pause and every piece for itself. The take is put together from
-        /// them, and what is heard may differ from one reading of it all.
-        case pieces
-    }
-
     private struct Started {
         let task: Task<Reading?, Never>
         var isDone = false
     }
 
-    private let reach: Reach
+    private let beyond: Int
     private let wants: @Sendable (_ text: String) -> Bool
     private let read: @Sendable (_ samples: [Float]) async -> Reading?
 
     private let lock = NSLock()
-    /// The pieces cut so far, in samples of the take. They stay as they are.
-    private var pieces: Set<Range<Int>> = []
+    /// The pieces cut so far, in samples of the take, that nobody has written yet.
+    private var unwritten: [Range<Int>: [Float]] = [:]
     private var end = 0
-    /// The pause that is running, which holds only until the person speaks on.
-    private var pause: Range<Int>?
-    /// The sound and the text of the pieces cut so far, for `takeSoFar`.
-    private var spoken: [Float] = []
-    private var written: [Int: String] = [:]
-    /// Where a piece was cut inside the running pause. Up to there the take has
-    /// the same words as up to the end of what was read in that pause.
-    private var cutInPause: Int?
+    /// What was written in the last pause: it may become a piece as it is.
+    private var pause: (stretch: Range<Int>, text: String)?
+    /// Pieces for this recognizer in a take that is still short.
+    private var waiting: [(piece: Range<Int>, samples: [Float])] = []
+    private var isLong = false
     private var readings: [Range<Int>: Started] = [:]
     /// The end of the chain that keeps the readings one at a time.
     private var last: Task<Reading?, Never>?
     private var isOver = false
 
     /// - Parameters:
-    ///   - wants: whether a stretch in which the first recognizer wrote `text`
-    ///     is for this one.
+    ///   - beyond: how many samples a take has before anything is read.
+    ///   - wants: whether a piece in which the first recognizer wrote `text` is
+    ///     for this one.
     ///   - read: what it hears, or nothing. It stops when its task is cancelled.
     public init(
-        reach: Reach,
+        beyond: Int,
         wants: @escaping @Sendable (_ text: String) -> Bool,
         read: @escaping @Sendable (_ samples: [Float]) async -> Reading?
     ) {
-        self.reach = reach
+        self.beyond = beyond
         self.wants = wants
         self.read = read
     }
 
     /// The same events the recognizer of the take gets, just before it.
     public func submit(_ event: LiveSegmentEvent) {
-        let given: Started? = lock.withLock {
-            guard !isOver else { return nil }
+        lock.withLock {
+            guard !isOver else { return }
             switch event {
             case let .commit(samples):
-                guard !samples.isEmpty else { return nil }
+                guard !samples.isEmpty else { return }
                 let piece = end..<end + samples.count
                 end = piece.upperBound
-                pieces.insert(piece)
-                if case let .takeSoFar(limit) = reach {
-                    // Beyond the limit nothing is read any more.
-                    if end <= limit { spoken += samples } else { spoken = [] }
-                    if pause != nil { cutInPause = end }
-                    return nil
+                if let pause, pause.stretch == piece {
+                    written(pause.text, piece: piece, samples: samples)
+                } else {
+                    unwritten[piece] = samples
                 }
-                // The pause that became this piece goes on, any other is over.
-                return changePause(to: nil, keeping: piece)
+                grown(to: end)
             case let .startSpeculative(samples, baseOffset):
-                return changePause(to: baseOffset..<baseOffset + samples.count, keeping: nil)
-            case .cancelSpeculative:
-                return changePause(to: nil, keeping: nil)
-            case .look:
-                return nil  // for whoever shows the words
+                grown(to: baseOffset + samples.count)
+            case .cancelSpeculative, .look:
+                break
             }
         }
-        given?.task.cancel()
     }
 
     /// The recognizer of the take has written `text` for a stretch.
     public func heard(_ text: String, in samples: [Float], baseOffset: Int) {
         lock.withLock {
-            let stretch = baseOffset..<baseOffset + samples.count, key = key(of: stretch)
-            var text = text, samples = samples
-            // The person may have spoken on, or cancelled, while it was written.
-            var isCurrent = !isOver && stretch == pause
-            switch reach {
-            case let .takeSoFar(limit):
-                written[baseOffset] = text
-                guard isCurrent, key.upperBound <= limit, spoken.count >= baseOffset else { return }
-                text = written.filter { $0.key <= baseOffset }.sorted { $0.key < $1.key }
-                    .map(\.value).joined(separator: " ")
-                samples = spoken.prefix(baseOffset) + samples
-            case .pieces:
-                isCurrent = isCurrent || !isOver && pieces.contains(stretch)
+            guard !isOver else { return }
+            let stretch = baseOffset..<baseOffset + samples.count
+            if let samples = unwritten.removeValue(forKey: stretch) {
+                written(text, piece: stretch, samples: samples)
+            } else {
+                pause = (stretch, text)
             }
-            guard isCurrent, readings[key] == nil, wants(text) else { return }
-            let before = last
-            let task = Task { [weak self, read, samples] () -> Reading? in
-                _ = await before?.value
-                guard !Task.isCancelled else { return nil }
-                let reading = await read(samples)
-                self?.finish(key)
-                return reading
-            }
-            readings[key] = Started(task: task)
-            last = task
         }
     }
 
@@ -130,7 +100,9 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
     public func close(keeping stretches: [Range<Int>]) {
         let given: [Started] = lock.withLock {
             isOver = true
-            let kept = Set(stretches.map(known))
+            waiting = []
+            unwritten = [:]
+            let kept = Set(stretches)
             defer { readings = readings.filter { kept.contains($0.key) } }
             return readings.filter { !kept.contains($0.key) }.map(\.value)
         }
@@ -139,45 +111,49 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
 
     public func cancel() { close(keeping: []) }
 
-    /// Whether `stretch` was begun early, and whether that reading is over.
-    public func progress(of stretch: Range<Int>) -> (isStarted: Bool, isDone: Bool) {
-        lock.withLock {
-            let started = readings[known(stretch)]
-            return (started != nil, started?.isDone ?? false)
-        }
+    /// Whether `piece` was begun early, and whether that reading is over.
+    public func progress(of piece: Range<Int>) -> (isStarted: Bool, isDone: Bool) {
+        lock.withLock { (readings[piece] != nil, readings[piece]?.isDone ?? false) }
     }
 
-    /// What was heard in a stretch that was begun early, once it is there.
+    /// What was heard in a piece that was begun early, once it is there.
     /// Cancelling the caller stops the reading.
-    public func reading(of stretch: Range<Int>) async -> Reading? {
-        guard let task = lock.withLock({ readings[known(stretch)]?.task }) else { return nil }
+    public func reading(of piece: Range<Int>) async -> Reading? {
+        guard let task = lock.withLock({ readings[piece]?.task }) else { return nil }
         return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-    }
-
-    private func finish(_ key: Range<Int>) {
-        lock.withLock { readings[key]?.isDone = true }
     }
 
     // MARK: - With the lock held
 
-    /// Which part of the take is read when the first recognizer reads `stretch`.
-    private func key(of stretch: Range<Int>) -> Range<Int> {
-        if case .takeSoFar = reach { 0..<stretch.upperBound } else { stretch }
+    private func written(_ text: String, piece: Range<Int>, samples: [Float]) {
+        guard wants(text) else { return }
+        waiting.append((piece, samples))
+        if isLong { start() }
     }
 
-    /// The reading that stands for `stretch`.
-    private func known(_ stretch: Range<Int>) -> Range<Int> {
-        guard let pause, stretch.upperBound == cutInPause, stretch.lowerBound == 0 else { return stretch }
-        return key(of: pause)
+    private func grown(to count: Int) {
+        guard !isLong, count > beyond else { return }
+        isLong = true
+        start()
     }
 
-    private func changePause(to new: Range<Int>?, keeping piece: Range<Int>?) -> Started? {
-        defer {
-            pause = new
-            cutInPause = nil
+    private func start() {
+        for (piece, samples) in waiting {
+            let before = last
+            let task = Task { [weak self, read] () -> Reading? in
+                _ = await before?.value
+                guard !Task.isCancelled else { return nil }
+                let reading = await read(samples)
+                self?.finish(piece)
+                return reading
+            }
+            readings[piece] = Started(task: task)
+            last = task
         }
-        guard let old = pause, old != new, old != piece else { return nil }
-        if case .pieces = reach, pieces.contains(old) { return nil }
-        return readings.removeValue(forKey: key(of: old))
+        waiting = []
+    }
+
+    private func finish(_ piece: Range<Int>) {
+        lock.withLock { readings[piece]?.isDone = true }
     }
 }

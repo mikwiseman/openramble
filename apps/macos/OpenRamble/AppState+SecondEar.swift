@@ -20,12 +20,11 @@ extension OreSecondEar: SecondEarReading {}
 /// live words, longer dictations, files, recordings and "Transcribe again" in
 /// History stay as they are.
 ///
-/// `defaults write is.waiwai.dictation secondEarPace inPauses` lets it read while
-/// the person still speaks, so that less is left to wait for. `inPieces` lets it
-/// hear longer dictations as well, but changes what it hears and has to be
-/// counted first. Neither is in Settings.
+/// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES` lets it
+/// hear dictations of more than 30 seconds too, piece by piece. It isn't in
+/// Settings, because that has to be counted first.
 extension AppState {
-    static let secondEarPaceKey = "secondEarPace"
+    static let secondEarHearsLongTakesKey = "secondEarHearsLongTakes"
 
     public enum SecondEarFile: Sendable, Equatable {
         case none, ready
@@ -69,7 +68,7 @@ extension AppState {
             taught: replacements + snippets.map {
                 DictionaryReplacement(spoken: $0.trigger, written: $0.trigger, inflects: false)
             },
-            pace: defaults.string(forKey: Self.secondEarPaceKey).flatMap(SecondEarSource.Pace.init) ?? .atTheEnd,
+            hearsLongTakes: defaults.bool(forKey: Self.secondEarHearsLongTakesKey),
             read: { await secondEar.read($0) }
         )
     }

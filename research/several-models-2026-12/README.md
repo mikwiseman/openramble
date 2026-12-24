@@ -21,38 +21,26 @@ memory and energy. Which words a helper may change is the rule in `SecondEar.swi
 
 - **Asking the helper only when Voice 5.1 is unsure saves little.** Every word is at 0.98 or more in 16 of
   160 quiet Russian clips, 4 of 156 from cafés and none of 158 rambling ones.
-- **Reading early is what helps.** Voice 5.1 already reads every pause and every finished piece while the
-  person speaks. A helper that follows it is done, or nearly, when the key goes up in a pause.
+- **Reading in the pauses saves next to nothing.** Voice 5.1 reads every pause while the person speaks, so a
+  helper could follow it and be done when the key goes up. Built, counted on real dictations and taken out:
+  the key goes up so soon after the last word that the helper isn't done, or something was said after the
+  last pause. And it reads two to three times the sound.
+- **Reading finished pieces can bring length, not speed.** A take of more than 30 seconds has no helper today,
+  because read whole it loses too many words and lets the person wait. Piece by piece both go away.
 
 ## What was built
 
-`EarlyReadings` in DictationCore: it gets the same events as the recognizer of the take, begins to read
-when the first model is done with a stretch, reads one at a time, and gives a pause up when the person
-speaks on. It knows nothing of languages or rules, so every helper can have its own.
+`EarlyReadings` in DictationCore: once a take is longer than 30 seconds, a helper reads its finished pieces,
+each one once, as soon as Voice 5.1 has written it. When the key goes up only the last piece is left, 0.1
+to 0.3 seconds on an M4 Pro by the speeds below, however long the take is. It knows nothing of languages
+or rules, so every helper can have its own.
 
-The Russian trial uses it when it is told to, and otherwise does what it did:
+The Russian trial uses it with `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES`. It is
+off, because the text put together from pieces needs a count of its own. Up to 30 seconds nothing changes
+either way: one reading of the whole take, after the key.
 
-| `defaults write is.waiwai.dictation secondEarPace …` | the helper reads | the text |
-|---|---|---|
-| not set (`atTheEnd`) | the whole take after the key, up to 30 s | as measured |
-| `inPauses` | the whole take so far, in every pause, up to 30 s | the reading of the end, only earlier and with less quiet after the last word. Nearly always the same words, see below |
-| `inPieces` | every pause and every finished piece for itself | put together from pieces, so a take may be of any length. **Another text than the whole reading**, not to be used before it is counted |
-
-Both help only when the key goes up in a pause, about 0.4 seconds or more after the last word. If the
-person said more after the last pause, the reading from that pause is out of date: with `inPauses` the
-helper then reads the whole take anew and the wait is today's, with `inPieces` it reads the last piece.
-
-**What the helper hears after the last word:** 0.36 to 0.47 seconds of quiet. The app looks at the sound in
-blocks of 90 ms, and the fourth quiet block in a row starts the reading, which ends there. After the key
-it hears all the quiet up to the key.
-
-The price is reading more sound than was spoken. In the takes below a helper reads 1 time the take after
-the key, 3.1 times in `inPauses` and 2.9 times in `inPieces`. Voice 5.1 reads as much today.
-
-`how_takes_end.py FOLDER` says what this is worth on a person's own recordings: how often the key goes up
-in a pause that was read, how often after more words, and the wait and the sound read for each of the
-three ways. It prints no words and no names. Not run on real dictations yet; the takes below all end in a
-pause because they were made so, and say nothing about it.
+`how_takes_end.py FOLDER` says what each way is worth on a person's own recordings: how often the key goes
+up in a pause that was read, the wait, and the sound read. It prints no words and no names.
 
 ## Whole or in pieces
 
@@ -68,21 +56,19 @@ once with other people talking 5 dB below. Read by Voice 5.1 and the helper, joi
 | 45 to 75 s, quiet (10) | 7.5 | not asked | 5.0 |
 | 45 to 75 s, people talking (10) | 23.3 | not asked | 15.7 |
 
-- **In the last pause** (`inPauses`), the 54 shorter takes that had been read both ways: the finished text
-  was the same in 49, and 8 words apart in the other five. Wrong words 3.8 against 3.6 after the key in
-  quiet, 15.1 against 15.1 with people talking. In 33 recordings of one person each, up to 20 seconds,
-  the helper wrote exactly the same words both ways.
 - **In pieces:** no sign that it costs words, and long takes get a helper at all. The real count, on
   recordings the app really cuts, belongs to the work on pull request 286. Until then it stays off.
 - The helper alone leaves out a fifth of the words of a take of half a minute read whole, and a tenth in
   pieces. The rule hides that: it only respells words Voice 5.1 has written.
+- Half a second more or less quiet at the end changed what the helper wrote in 18 of 54 of these joined
+  takes, and in none of 33 recordings of one person.
 - Limits: few takes, each made of several speakers, and either model may have met FLEURS in its training.
 
 ## On a Mac
 
 Not measured yet. `engine/scripts/team-on-a-mac.sh VOICE EAR THIRD FOLDER` does it in about nine minutes
 in a folder of its own: the wait for 5, 10, 20 and 30 seconds of speech in each arrangement, memory, and
-the energy from the chip's own counters, once after the key and in every pause. Known so far from the
+the energy from the chip's own counters, once and in every pause. Known so far from the
 trial itself, on an M4 Pro with the helper after the key: 0.07 s more after 5 seconds of speech, 0.11
 after 10, 0.33 after 30, and 15 to 46 MB beside the mapped file of 855 MB.
 
@@ -96,4 +82,4 @@ after 10, 0.33 after 30, and 15 to 46 MB beside the mapped file of 855 MB.
 | encoder in front of a language model | Granite, Qwen | a language model runtime, the largest piece of work |
 
 A helper of the last two kinds writes one word after another, so its time grows with the words, and it
-can't be stopped halfway with a use for what it has. Reading early helps those most.
+can't be stopped halfway with a use for what it has.

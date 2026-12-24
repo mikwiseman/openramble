@@ -67,18 +67,14 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertFalse(harness.defaults.bool(forKey: "usesSecondEar"))
     }
 
-    /// Reading while the person speaks is for whoever asks for it by name.
-    func testItReadsAtTheEndUnlessItIsToldOtherwise() async throws {
+    /// Long dictations are for whoever asks for them by name.
+    func testItHearsLongTakesOnlyWhenItIsTold() async throws {
         try putFile()
         harness.defaults.set(true, forKey: "usesSecondEar")
         let state = try await started()
-        XCTAssertEqual(state.secondEarSource()?.pace, .atTheEnd)
-        for (value, pace) in [
-            ("inPauses", SecondEarSource.Pace.inPauses), ("inPieces", .inPieces), ("at once", .atTheEnd),
-        ] {
-            harness.defaults.set(value, forKey: "secondEarPace")
-            XCTAssertEqual(state.secondEarSource()?.pace, pace)
-        }
+        XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, false)
+        harness.defaults.set(true, forKey: "secondEarHearsLongTakes")
+        XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
     }
 
     /// What the person taught, and what calls a snippet, is theirs.

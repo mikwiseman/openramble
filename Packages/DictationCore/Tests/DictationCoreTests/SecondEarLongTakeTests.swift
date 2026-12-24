@@ -1,0 +1,258 @@
+import XCTest
+@testable import DictationCore
+
+/// The second ear in a take of more than 30 seconds: the pieces it hears while
+/// the person speaks, and what they get from it. `SecondEarTakeTests` pin the
+/// shorter ones, which it hears as a whole.
+@MainActor
+final class SecondEarLongTakeTests: XCTestCase {
+    /// A capture with the samples in memory, which offers what the test says.
+    private actor Capture: AudioCapturing {
+        private let samples: [Float]
+        private var sink: (@Sendable (LiveSegmentEvent) -> Void)?
+        private var consumed = 0
+        private let file = URL(fileURLWithPath: "/tmp/second-ear-early.wav")
+
+        init(seconds: Double, quietAfter: Double?) {
+            let count = Int(seconds * 16_000), quiet = quietAfter.map { Int($0 * 16_000) } ?? count
+            samples = (0..<count).map { $0 < quiet ? 0.5 : 0 }
+        }
+
+        func setSegmentSink(_: (@Sendable ([Float]) -> Void)?) {}
+        func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) { self.sink = sink }
+
+        /// The person pauses `seconds` after the last cut, or a piece ends there.
+        func pause(after seconds: Double) {
+            let slice = samples[consumed..<consumed + Int(seconds * 16_000)]
+            sink?(.startSpeculative(samples: Array(slice), baseOffset: consumed))
+        }
+
+        func speakOn() { sink?(.cancelSpeculative) }
+
+        func cut(after seconds: Double) {
+            let count = Int(seconds * 16_000)
+            sink?(.commit(Array(samples[consumed..<consumed + count])))
+            consumed += count
+        }
+
+        func startRecording() async throws -> URL { file }
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
+            (file, Double(samples.count) / 16_000)
+        }
+        func takeBufferedSamples() async -> [Float]? { samples }
+        func freezeRecording() async throws -> CapturedRecording {
+            CapturedRecording(
+                url: file, duration: Double(samples.count) / 16_000, samples: samples, consumedSampleCount: consumed
+            )
+        }
+        func abortRecording() async {}
+        func readSamples() -> [Float] { samples }
+    }
+
+    private final class Asked: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lengths: [Double] = []
+        private var stops = 0
+
+        var seconds: [Double] { lock.withLock { lengths } }
+        var stopped: Int { lock.withLock { stops } }
+        func ask(_ count: Int) { lock.withLock { lengths.append(Double(count) / 16_000) } }
+        func stop() { lock.withLock { stops += 1 } }
+    }
+
+    private let inserter = FakeInserter()
+    private let asked = Asked()
+    private var reports: [SecondEarReport] = []
+
+    /// Both recognizers know a stretch by its length in seconds. The first one
+    /// is unsure of every word.
+    private func makeController(
+        _ capture: Capture, hearsLongTakes: Bool = true,
+        first: [Double: String], second: [Double: String],
+        read: (@Sendable () async -> Void)? = nil
+    ) -> DictationController {
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+            transcribeSamples: { samples in
+                let seconds = Double(samples.count) / 16_000, text = first[seconds] ?? "?"
+                let words = text.split(separator: " ").enumerated().map {
+                    ASRResult.Word(
+                        text: String($1), start: Double($0) * 0.3, end: Double($0) * 0.3 + 0.3, confidence: 0.5
+                    )
+                }
+                return ASRResult(text: text, words: words, audioDuration: seconds, processingDuration: 0.01)
+            },
+            readSamples: { _ in await capture.readSamples() },
+            inserter: inserter,
+            overlay: FakeOverlay(),
+            sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() }
+        )
+        let asked = asked
+        controller.secondEar = {
+            SecondEarSource(taught: [], hearsLongTakes: hearsLongTakes) { samples in
+                asked.ask(samples.count)
+                await read?()
+                if Task.isCancelled {
+                    asked.stop()
+                    return nil
+                }
+                return second[Double(samples.count) / 16_000]
+            }
+        }
+        controller.onSecondEar = { [weak self] in self?.reports.append($0) }
+        return controller
+    }
+
+    private func until(_ condition: @MainActor () async -> Bool) async {
+        for _ in 0..<1000 {
+            if await condition() { return }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTFail("it never came to that")
+    }
+
+    private func dictate(
+        _ controller: DictationController, speaking: @MainActor () async -> Void
+    ) async -> String? {
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await until { controller.state == .listening }
+        await speaking()
+        controller.stop()
+        await until { controller.state == .idle }
+        return await inserter.insertedTexts.last
+    }
+
+    /// Three pieces, 25 and 24 seconds and the ending after the key.
+    private let first = [25: "мы идем в магозин", 24: "а потом в библатеку", 4: "и домой к обеду"] as [Double: String]
+    private let second = [25: "мы идем в магазин", 24: "а потом в библиотеку", 4: "и домой к обеду"] as [Double: String]
+    private let spelled = "Мы идём в магазин а потом в библиотеку и домой к обеду"
+
+    /// The pieces are read while the person speaks, and the ending after the key.
+    func testALongTakeIsPutTogetherFromItsPieces() async {
+        let capture = Capture(seconds: 53, quietAfter: nil)
+        let controller = makeController(capture, first: first, second: second)
+        let text = await dictate(controller) {
+            await capture.cut(after: 25)
+            await capture.cut(after: 24)
+            await until { asked.seconds == [25, 24] }
+        }
+        XCTAssertEqual(text, spelled)
+        XCTAssertEqual(asked.seconds, [25, 24, 4])
+        XCTAssertEqual(reports.map(\.changes), [2])
+    }
+
+    /// The key goes up in a pause the first one has read. The second one hears
+    /// the same stretch of it.
+    func testTheEndingIsWhatTheFirstOneRead() async {
+        let capture = Capture(seconds: 55, quietAfter: 53)
+        let controller = makeController(capture, first: first, second: second)
+        let text = await dictate(controller) {
+            await capture.cut(after: 25)
+            await capture.cut(after: 24)
+            await capture.pause(after: 4)
+        }
+        XCTAssertEqual(text, spelled)
+        XCTAssertEqual(asked.seconds, [25, 24, 4])
+    }
+
+    func testWithoutBeingToldItHearsNoLongTake() async {
+        let capture = Capture(seconds: 53, quietAfter: nil)
+        let controller = makeController(capture, hearsLongTakes: false, first: first, second: second)
+        let text = await dictate(controller) {
+            await capture.cut(after: 25)
+            await capture.cut(after: 24)
+        }
+        XCTAssertEqual(text, "Мы идём в магозин а потом в библатеку и домой к обеду")
+        XCTAssertEqual(asked.seconds, [])
+    }
+
+    /// Up to 30 seconds it is what it was, whatever was cut: one reading of the
+    /// whole take, after the key.
+    func testAShorterTakeIsHeardAsAWhole() async {
+        let capture = Capture(seconds: 22, quietAfter: nil)
+        let controller = makeController(
+            capture, first: [17: "мы идем в магозин", 5: "а потом в библатеку"],
+            second: [17: "мы едем", 22: "мы идем в магазин а потом в библиотеку"]
+        )
+        let text = await dictate(controller) {
+            await capture.cut(after: 17)
+            try? await Task.sleep(for: .milliseconds(50))
+            XCTAssertEqual(asked.seconds, [])
+        }
+        XCTAssertEqual(text, "Мы идём в магазин а потом в библиотеку")
+        XCTAssertEqual(asked.seconds, [22])
+    }
+
+    /// The piece in the other language is the first one's alone, and so is one
+    /// that is too long.
+    func testAPieceThatIsNotForItStays() async {
+        let capture = Capture(seconds: 47, quietAfter: nil)
+        let controller = makeController(
+            capture,
+            first: [6: "we go to the shop", 31: "очень длиный кусок", 10: "и в библатеку"],
+            second: [6: "ви гоу", 31: "очень длинный кусок", 10: "и в библиотеку"]
+        )
+        let text = await dictate(controller) {
+            await capture.cut(after: 6)
+            await capture.cut(after: 31)
+        }
+        XCTAssertEqual(text, "We go to the shop очень длиный кусок и в библиотеку")
+        XCTAssertEqual(asked.seconds, [10])
+    }
+
+    func testAPieceItFailsAtStaysAndTheOthersAreRespelled() async {
+        let capture = Capture(seconds: 53, quietAfter: nil)
+        let controller = makeController(capture, first: first, second: second.filter { $0.key != 25 })
+        let text = await dictate(controller) {
+            await capture.cut(after: 25)
+            await capture.cut(after: 24)
+        }
+        XCTAssertEqual(text, "Мы идём в магозин а потом в библиотеку и домой к обеду")
+        XCTAssertEqual(reports.map(\.answered), [true])
+    }
+
+    // MARK: When it hangs or is not wanted
+
+    /// The ending never comes back. What was heard before counts, and the
+    /// person waits no longer than for a shorter take.
+    func testAnEndingThatHangsIsLeftBehind() async {
+        let stuck = Gate()
+        let capture = Capture(seconds: 53, quietAfter: nil)
+        let asked = asked
+        let controller = makeController(capture, first: first, second: second) {
+            if asked.seconds.last == 4 { await stuck.pass() }
+        }
+        var released = ContinuousClock.now
+        let text = await dictate(controller) {
+            await capture.cut(after: 25)
+            await capture.cut(after: 24)
+            await until { asked.seconds == [25, 24] }
+            released = .now
+        }
+        let waited = released.duration(to: .now)
+        await stuck.open()
+        XCTAssertEqual(text, spelled)
+        XCTAssertLessThan(waited, .seconds(3))
+    }
+
+    func testEscapeStopsWhatIsBeingRead() async {
+        let capture = Capture(seconds: 53, quietAfter: nil)
+        let controller = makeController(capture, first: first, second: second) {
+            try? await Task.sleep(for: .seconds(30))
+        }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await until { controller.state == .listening }
+        await capture.cut(after: 25)
+        await capture.cut(after: 24)
+        let asked = asked
+        await until { asked.seconds == [25] }
+        controller.cancel()
+        await until { asked.stopped == 1 }
+        await until { controller.state == .idle }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, [])
+        XCTAssertEqual(asked.seconds, [25])
+    }
+}
