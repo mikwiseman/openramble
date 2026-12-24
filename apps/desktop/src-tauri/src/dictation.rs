@@ -620,6 +620,11 @@ impl Dictation {
         self.writing().handle(event, true)
     }
 
+    /// Whether a recording takes the computer's sound now.
+    pub fn sound_is_recorded(&self, runs: bool) {
+        self.media.sound_is_recorded(runs);
+    }
+
     pub fn model_is_ready(&self) -> bool {
         #[cfg(test)]
         if self.stand_in.is_some() {

@@ -195,6 +195,8 @@ pub struct MediaPauseController {
     volume: Mutex<Option<QuieterSound>>,
     /// A take is recording, and wants quiet.
     wanted: Arc<AtomicBool>,
+    /// A recording takes the computer's sound. It would get quieter with it.
+    is_sound_recorded: AtomicBool,
     /// The thread's queue, once a take has needed it.
     jobs: Mutex<Option<Sender<Job>>>,
 }
@@ -222,12 +224,19 @@ impl MediaPauseController {
             backend,
             volume: Mutex::new(volume),
             wanted: Arc::new(AtomicBool::new(false)),
+            is_sound_recorded: AtomicBool::new(false),
             jobs: Mutex::new(None),
         }
     }
 
+    /// While the computer's sound is recorded, its volume is left alone.
+    pub fn sound_is_recorded(&self, runs: bool) {
+        self.is_sound_recorded.store(runs, Ordering::SeqCst);
+    }
+
     /// Called once dictation is recording. Returns at once.
-    pub fn on_recording_start(&self, wishes: Wishes) {
+    pub fn on_recording_start(&self, mut wishes: Wishes) {
+        wishes.quieter &= !self.is_sound_recorded.load(Ordering::SeqCst);
         if !wishes.pause && !wishes.quieter {
             return;
         }
@@ -517,13 +526,20 @@ mpv\tplaying\n\
         };
         let controller = open();
 
+        const QUIETER: Wishes = Wishes {
+            pause: false,
+            quieter: true,
+        };
         controller.on_recording_start(PAUSE);
         controller.settle();
         assert_eq!(level(), -5.0);
-        controller.on_recording_start(Wishes {
-            pause: false,
-            quieter: true,
-        });
+        // A recording of the computer's sound keeps it as loud as it is.
+        controller.sound_is_recorded(true);
+        controller.on_recording_start(QUIETER);
+        controller.settle();
+        assert_eq!(level(), -5.0);
+        controller.sound_is_recorded(false);
+        controller.on_recording_start(QUIETER);
         controller.settle();
         assert!(level() < -5.0 && note.exists());
         // This one crashed, and the next start finds what it left.
@@ -531,10 +547,7 @@ mpv\tplaying\n\
         controller.on_launch();
         controller.settle();
         assert_eq!(level(), -5.0);
-        controller.on_recording_start(Wishes {
-            pause: false,
-            quieter: true,
-        });
+        controller.on_recording_start(QUIETER);
         controller.on_quit();
         assert_eq!(level(), -5.0);
         assert!(!note.exists());
