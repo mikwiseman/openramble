@@ -5,7 +5,7 @@
 //! copied into owned values before the call that produced them returns,
 //! because the engine clears them at the start of the next run.
 
-use crate::Watch;
+use crate::{Cut, Watch};
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,6 +37,12 @@ struct RawWord {
     t1_ms: i64,
 }
 
+#[repr(C)]
+struct RawTaughtForm {
+    text: *const c_char,
+    takes_endings: c_int,
+}
+
 /// How often people type a spelling, so that English words in a Russian text
 /// come out in the letters people type them in.
 static SPELLING: &[u8] =
@@ -58,6 +64,12 @@ extern "C" {
         terms: *const *const c_char,
         n_terms: c_int,
     ) -> c_int;
+    fn ore_session_set_taught(
+        session: *mut RawSession,
+        forms: *const RawTaughtForm,
+        n: c_int,
+    ) -> c_int;
+    fn ore_session_set_cut(session: *mut RawSession, before: c_int, after: c_int);
     fn ore_session_set_languages(
         session: *mut RawSession,
         codes: *const *const c_char,
@@ -333,6 +345,7 @@ pub(crate) struct Recognizer {
     model: std::sync::Arc<Model>,
     session: *mut RawSession,
     applied_vocabulary: Vec<String>,
+    applied_taught: Vec<(String, bool)>,
     applied_languages: Vec<String>,
     attached_lm: Option<std::sync::Arc<BpeLm>>,
 }
@@ -376,6 +389,7 @@ impl Recognizer {
             model,
             session,
             applied_vocabulary: Vec::new(),
+            applied_taught: Vec::new(),
             applied_languages: Vec::new(),
             attached_lm: None,
         })
@@ -427,6 +441,47 @@ impl Recognizer {
             }
             ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for vocabulary")),
             _ => Err(Failure::Other("failed to set vocabulary")),
+        }
+    }
+
+    /// Set what the person's dictionary looks for in the finished text. An empty
+    /// slice clears the list. Re-applying an identical list is a no-op.
+    pub(crate) fn set_taught(&mut self, forms: &[(String, bool)]) -> Result<(), Failure> {
+        if self.applied_taught == forms {
+            return Ok(());
+        }
+        let texts: Vec<(CString, bool)> = forms
+            .iter()
+            .filter_map(|(text, endings)| Some((CString::new(text.as_str()).ok()?, *endings)))
+            .collect();
+        let raw: Vec<RawTaughtForm> = texts
+            .iter()
+            .map(|(text, endings)| RawTaughtForm {
+                text: text.as_ptr(),
+                takes_endings: c_int::from(*endings),
+            })
+            .collect();
+        let count = c_int::try_from(raw.len()).map_err(|_| Failure::Other("too many words"))?;
+        // SAFETY: `raw` points into `texts`, which stays alive for the call, and
+        // the engine copies every string it keeps.
+        match unsafe { ore_session_set_taught(self.session, raw.as_ptr(), count) } {
+            ORE_OK => {
+                self.applied_taught = forms.to_vec();
+                Ok(())
+            }
+            _ => Err(Failure::Other("not enough memory for the taught words")),
+        }
+    }
+
+    /// Say whether the next run is a piece of a longer recording.
+    pub(crate) fn set_cut(&mut self, cut: Cut) {
+        // SAFETY: `self.session` is open and exclusively borrowed.
+        unsafe {
+            ore_session_set_cut(
+                self.session,
+                c_int::from(cut.before),
+                c_int::from(cut.after),
+            );
         }
     }
 
