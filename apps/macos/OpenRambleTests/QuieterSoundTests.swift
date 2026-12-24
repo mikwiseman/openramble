@@ -379,6 +379,36 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertTrue(isNoteThere)
     }
 
+    @MainActor
+    func testOnePauseCannotSilenceTwoPlayers() {
+        let music = AudioProcess(bundleID: "com.apple.Music", isPlaying: true, isUsingMicrophone: false)
+        let player = AudioProcess(bundleID: "com.spotify.client", isPlaying: true, isUsingMicrophone: false)
+        let helper = AudioProcess(bundleID: "com.spotify.client.helper", isPlaying: true, isUsingMicrophone: false)
+        XCTAssertEqual(PausableMedia.activePlayerCount([music, player, helper]), 2)
+        XCTAssertEqual(PausableMedia.activePlayerCount([helper, player]), 1)
+        XCTAssertTrue(PausableMedia.isHeard([music, player], isMusicPaused: true))
+        XCTAssertFalse(PausableMedia.isHeard([helper, player], isMusicPaused: true))
+
+        // The first player may disappear before the microphone opens.
+        final class TwoPlayers: MediaTransportDriving, @unchecked Sendable {
+            var count = 2
+            func activePlayerCount() -> Int { count }
+            func isMediaActivelyPlaying() -> Bool { count > 0 }
+            func activeOutputRoute() -> MediaOutputRoute { .speakers }
+            func sendPause() { count -= 1 }
+            func sendResume() { count += 1 }
+        }
+
+        let driver = TwoPlayers()
+        let media = MediaPlaybackController(driver: driver, rules: MediaAutoPauseRules(resumeDelaySeconds: 0),
+                                            isEnabled: true)
+        media.handleDictationStarted()
+        XCTAssertEqual(driver.count, 1)
+        XCTAssertTrue(PausableMedia.isHeard([player], isMusicPaused: media.didPauseMediaForCurrentSession))
+        media.handleDictationEnded()
+        XCTAssertEqual(driver.count, 2)
+    }
+
     /// Music that was just paused goes on sending silence. A browser does not.
     func testPausedMusicIsNotHeard() {
         let music = AudioProcess(bundleID: "com.spotify.client.helper", isPlaying: true, isUsingMicrophone: false)
