@@ -137,7 +137,7 @@ final class Listening {
     private func listen() async throws {
         var first: Double?
         while finished < total {
-            let begin = try await nextPerson()
+            guard let begin = try await nextPerson() else { return }
             let origin = first ?? begin
             first = origin
             let block = Int(((begin - origin) / plan.block).rounded())
@@ -149,10 +149,10 @@ final class Listening {
         }
     }
 
-    /// Listens as today until the tone comes, and says when the person's block began.
-    private func nextPerson() async throws -> Double {
+    /// Listens as today until the tone comes, and says when the person's block began. Nothing if the sounds are over.
+    private func nextPerson() async throws -> Double? {
         let began = now
-        var levels: [Double] = []
+        var levels: [Double] = [], playing = false
         try await microphones.turn(to: .today)
         microphones.begin()
         var kept: [Float] = [], keptFrom = 0.0
@@ -161,6 +161,9 @@ final class Listening {
             let take = microphones.finish()
             microphones.begin()
             guard take.whole, let start = take.start, let sound = take.channels.first else { continue }
+            guard take.rate.truncatingRemainder(dividingBy: Mark.rate) == 0 else {
+                throw Problem(words: "The microphone speaks a format this test does not know.")
+            }
             // Two seconds are looked at together, so that the tone is never cut in half.
             if !kept.isEmpty, let place = Mark.find(in: kept + sound, rate: take.rate) {
                 let before = Double(kept.count) / take.rate
@@ -168,10 +171,14 @@ final class Listening {
             }
             (kept, keptFrom) = (sound, start)
             if step == .loudness {
-                levels = (levels + [loudness(sound, rate: take.rate, speechOnly: false)]).suffix(20)
+                let level = loudness(sound, rate: take.rate, speechOnly: false)
+                // The silence before the phones play says nothing about the voices and the noise.
+                if !playing, let quiet = levels.min(), level > quiet + 10 { (playing, levels) = (true, []) }
+                levels = (levels + [level]).suffix(20)
                 distance = Self.distance(levels)
             }
         }
+        if finished > 0 { return nil }
         throw Problem(words: "I didn't hear the voices for a while. Please open this app again and start both phones from the beginning.")
     }
 

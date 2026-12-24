@@ -4,8 +4,10 @@
 # ///
 """Turns what the app recorded while two phones played into a session that count.py reads.
 
-  uv run session.py RECORDED_FOLDER plan.json NEW_FOLDER
+  uv run session.py RECORDED_FOLDER plan.json NEW_FOLDER [FIRST]
 
+FIRST is the number of the first person the app heard, 1 if left out. If it missed the first tone, every text belongs to the wrong person, and count.py
+shows nearly every word as wrong in every way: then it was 2.
 The tone before each person tells when their words come. Cuts the same stretch out of both ways, and leaves out what isn't fair: a sentence whose
 two recordings don't hold the same sound at the same place, or in which the noise was off once.
 """
@@ -30,11 +32,13 @@ def shifted(a, b):
 
 def main():
     recorded, plan, out = (Path(p).resolve() for p in sys.argv[1:4])
+    skipped = int(sys.argv[4]) - 1 if len(sys.argv) > 4 else 0
     P, pieces = json.loads(plan.read_text()), json.loads((recorded / "pieces.json").read_text())["pieces"]
     out.mkdir(parents=True, mode=0o700)
     rows, moved = [], []
     for block in sorted({p["block"] for p in pieces}):
-        mine, person, name = [p for p in pieces if p["block"] == block], P["blocks"][block], f"{block + 1:02d}-sample.wav"
+        if block + skipped >= len(P["blocks"]): break
+        mine, person, name = [p for p in pieces if p["block"] == block], P["blocks"][block + skipped], f"{block + skipped + 1:02d}-sample.wav"
 
         def cut(piece, at, long):
             """A stretch of a recording, by its time in the person's block."""
@@ -45,7 +49,7 @@ def main():
 
         sample = cut(next(p for p in mine if p.get("slot") is None), P["sample"] - 0.2, person["sample"] + 0.4)
         if sample is None:
-            print(f"person {block + 1}: the voice sample is cut off, left out")
+            print(f"person {block + skipped + 1}: the voice sample is cut off, left out")
             continue
         wavfile.write(out / name, SR, sample[0])
         for k, sentence in enumerate(person["sentences"]):
