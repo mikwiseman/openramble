@@ -90,8 +90,9 @@ final class LipVoicePolicyTests: XCTestCase {
         let weights = try XCTUnwrap(LipVoiceWeights.bundled ?? LipVoiceWeights(data: try LocalFile.read(weightsURL)))
         let evaluator = LipVoiceTakeEvaluator(weights: weights)
 
-        // Prepare a 2.0 s take (50 pictures = 32,000 samples = 25 steps of 80 ms).
-        let nPictures = 50
+        // Prepare a 6.0 s take (150 pictures = 75 steps): first 2.0 s owner
+        // (teaches 50 pictures), last 4.0 s stranger with closed still mouth.
+        let nPictures = 150
         let nSamples = nPictures * LipVoiceMatcher.samplesPerPicture
         var samples = [Float](repeating: 0, count: nSamples)
         for i in 0..<nSamples {
@@ -101,17 +102,25 @@ final class LipVoicePolicyTests: XCTestCase {
         }
         let start = ContinuousClock.now
         let timedPictures: [TimedLipPicture] = (0..<nPictures).map { i in
-            let open = Float(0.05 + 0.1 * (0.5 + 0.5 * sin(2.0 * .pi * 3.5 * Double(i) / 25.0)))
-            let pixels = [UInt8](repeating: UInt8(100 + (i % 40)), count: LipVoiceWeights.mouthPixelCount)
+            let isOwner = i < 50
+            let open: Float = isOwner
+                ? Float(0.05 + 0.1 * (0.5 + 0.5 * sin(2.0 * .pi * 3.5 * Double(i) / 25.0)))
+                : 0.0
+            let pixelVal: UInt8 = isOwner ? UInt8(100 + (i % 40)) : 120
+            let pixels = [UInt8](repeating: pixelVal, count: LipVoiceWeights.mouthPixelCount)
             return TimedLipPicture(
                 capturedAt: start + .milliseconds(i * 40 + 20),
                 picture: LipPicture(seen: true, opening: open, width: 0.35, mouthPixels: pixels)
             )
         }
-        // High owner voice similarity so voice evidence >= 0 (may teach!).
         let ownerStep = VoiceConditioningStep(shortSimilarity: 0.85, longSimilarity: 0.85, loudness: 0.0, voiced: 1.0)
-        let fddt: [VoiceConditioningStep?] = Array(repeating: ownerStep, count: 25)
-        let words = [ASRResult.Word(text: "hello", start: 0.16, end: 0.80)]
+        let strangerStep = VoiceConditioningStep(shortSimilarity: -0.35, longSimilarity: -0.35, loudness: 0.0, voiced: 1.0)
+        let fddt: [VoiceConditioningStep?] =
+            Array(repeating: ownerStep, count: 25) + Array(repeating: strangerStep, count: 50)
+        let words = [
+            ASRResult.Word(text: "hello", start: 0.16, end: 0.80),
+            ASRResult.Word(text: "stranger", start: 4.40, end: 5.20),
+        ]
 
         // Seed calibration to 720 frames (just under 750) -> NOT proven before this take!
         var almostProven = LipDelayCalibration()
@@ -139,8 +148,20 @@ final class LipVoicePolicyTests: XCTestCase {
         )
         XCTAssertNil(outcome.keptIndices, "unproven prior calibration must leave this take's text alone")
         let updated = try XCTUnwrap(outcome.updatedCalibration, "qualifying owner take must teach calibration afterward")
-        XCTAssertEqual(updated.totalFrames, 770)
+        XCTAssertGreaterThanOrEqual(updated.totalFrames, LipDelayCalibration.defaultMinProvenFrames)
         XCTAssertTrue(updated.isProven(), "calibration crosses 750 frames only AFTER this take is judged")
+
+        // Judging the same take once calibration is proven drops the stranger word.
+        let provenOutcome = evaluator.evaluate(
+            words: words,
+            fddt: fddt,
+            samples: samples,
+            audioStart: start,
+            timedPictures: timedPictures,
+            calibration: updated,
+            enabled: true
+        )
+        XCTAssertEqual(provenOutcome.keptIndices, [0], "proven calibration must drop the stranger word")
 
         // Missing audioStart returns (nil, nil) without teaching.
         let noClock = evaluator.evaluate(

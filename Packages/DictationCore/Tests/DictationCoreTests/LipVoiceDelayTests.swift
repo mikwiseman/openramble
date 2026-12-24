@@ -252,4 +252,47 @@ final class LipVoiceDelayTests: XCTestCase {
         XCTAssertEqual(cal.bestDelayPictures, -3)
         XCTAssertTrue(cal.isProven())
     }
+
+    func testBrokenLipsFallBelowThresholdAndStopBeingProvenThroughForgetting() {
+        var earRows: [[Float]] = []
+        for t in 0..<250 {
+            earRows.append((0..<8).map { c in
+                Float(sin(Double(t) * (0.21 + 0.09 * Double(c)) + Double(c)))
+            })
+        }
+        let ear = LipAudioEmbedding(rows: earRows)
+        let seen250 = [Bool](repeating: true, count: 250)
+
+        var cal = LipDelayCalibration()
+        for _ in 0..<6 {
+            cal.add(lips: ear, ear: ear, seen: seen250)
+        }
+        XCTAssertEqual(cal.totalFrames, LipDelayCalibration.defaultMemoryFrames)
+        XCTAssertTrue(cal.isProven(), "precondition: calibration starts proven at delay 0")
+
+        // Feed uncorrelated/still broken-lips frames so the 1,500-frame rolling
+        // memory forgets the old fit until bestFit falls under 0.12.
+        let brokenLips = LipAudioEmbedding(rows: [[Float]](repeating: [Float](repeating: 0, count: 8), count: 250))
+        for _ in 0..<20 {
+            cal.add(lips: brokenLips, ear: ear, seen: seen250)
+        }
+        XCTAssertEqual(cal.totalFrames, LipDelayCalibration.defaultMemoryFrames)
+        XCTAssertLessThan(cal.bestFit, LipDelayCalibration.defaultMinBestFit)
+        XCTAssertFalse(cal.isProven(), "broken lips falling below 0.12 must leave by themselves")
+
+        let strangerEvidence = LipVoiceEvidenceScore(
+            voice: [Double](repeating: -4.0, count: 10),
+            both: [Double](repeating: -6.0, count: 10),
+            faceSeen: [Bool](repeating: true, count: 10)
+        )
+        let words = [ASRResult.Word(text: "leave-alone", start: 0.08, end: 0.40)]
+        let choice = LipVoiceWordChoice.choose(
+            words: words,
+            evidence: strangerEvidence,
+            calibration: cal,
+            enabled: true
+        )
+        XCTAssertFalse(choice.applied)
+        XCTAssertNil(choice.keptIndicesForHook)
+    }
 }

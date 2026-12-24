@@ -564,4 +564,158 @@ final class AppStateLipsVoiceTests: XCTestCase {
             "in-flight calibration from before reset must not resurrect deleted lips-voice-delay.json"
         )
     }
+
+    func testEndToEndEvaluationDropsStrangerWordAndPersistsUpdatedCalibration() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+
+        // Seed a proven prior calibration (750 frames, interior delay 0) for ("FaceTime-HD", "test-mic").
+        let store = try XCTUnwrap(state.lipDelayStore)
+        let pair = LipVoiceDevicePair(cameraUID: "FaceTime-HD", microphoneUID: "test-mic")
+        var proven = LipDelayCalibration()
+        var seedRows: [[Float]] = []
+        for t in 0..<150 {
+            seedRows.append((0..<8).map { c in Float(sin(Double(t) * (0.25 + 0.05 * Double(c)) + Double(c))) })
+        }
+        let seedEmb = LipAudioEmbedding(rows: seedRows)
+        for _ in 0..<5 {
+            proven.add(lips: seedEmb, ear: seedEmb, seen: [Bool](repeating: true, count: 150))
+        }
+        XCTAssertTrue(proven.isProven())
+        try store.save(proven, for: pair)
+
+        // 6.0 s take: first 2.0 s owner (teaches 50 pictures), last 4.0 s stranger with closed still mouth.
+        let start = ContinuousClock.now
+        let nPictures = 150
+        let samples = (0..<(nPictures * LipVoiceMatcher.samplesPerPicture)).map { i -> Float in
+            let t = Double(i) / 16_000.0
+            let env = 0.5 + 0.5 * sin(2.0 * .pi * 3.5 * t)
+            return Float(0.35 * env * sin(2.0 * .pi * 160.0 * t))
+        }
+        let pictures: [TimedLipPicture] = (0..<nPictures).map { i in
+            let isOwner = i < 50
+            let open: Float = isOwner
+                ? Float(0.05 + 0.1 * (0.5 + 0.5 * sin(2.0 * .pi * 3.5 * Double(i) / 25.0)))
+                : 0.0
+            let pixelVal: UInt8 = isOwner ? UInt8(100 + (i % 40)) : 120
+            return TimedLipPicture(
+                capturedAt: start + .milliseconds(i * 40 + 20),
+                picture: LipPicture(
+                    seen: true,
+                    opening: open,
+                    width: 0.35,
+                    mouthPixels: [UInt8](repeating: pixelVal, count: LipVoiceWeights.mouthPixelCount)
+                )
+            )
+        }
+        let ownerStep = VoiceConditioningStep(shortSimilarity: 0.85, longSimilarity: 0.85, loudness: 0.0, voiced: 1.0)
+        let strangerStep = VoiceConditioningStep(shortSimilarity: -0.35, longSimilarity: -0.35, loudness: 0.0, voiced: 1.0)
+
+        harness.lipCamera.setSnapshot(LipCameraTakeSnapshot(cameraUID: "FaceTime-HD", pictures: pictures))
+        harness.transcription.text = "Hello stranger"
+        harness.transcription.words = [
+            ASRResult.Word(text: "Hello", start: 0.16, end: 0.80),
+            ASRResult.Word(text: "stranger", start: 4.40, end: 5.20),
+        ]
+        harness.transcription.speakerConditioningFDDT =
+            Array(repeating: ownerStep, count: 25) + Array(repeating: strangerStep, count: 50)
+        await harness.capture.setBufferedSamples(samples)
+        await harness.capture.setFirstFrameAt(start)
+
+        state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await waitUntil { state.dictationState == .listening }
+        state.controller?.stop()
+        try await waitUntil { state.dictationState == .idle }
+
+        XCTAssertEqual(harness.lipVoiceWeightsLoadCount, 1, "weights should load lazily on first real lips evaluation")
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Hello"], "proven end-to-end evaluation must drop the stranger word")
+        let persisted = try XCTUnwrap(store.load(for: pair))
+        XCTAssertGreaterThan(persisted.totalFrames, proven.totalFrames, "qualifying owner moments must update saved delay calibration")
+    }
+
+    func testDictatingDuringActiveScreenRecordingNeverStartsLipCameraAndLeavesTextUntouched() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+
+        state.prepareScreenRecording()
+        try await waitUntil { !state.isLoadingScreenDisplays && !state.screenDisplays.isEmpty }
+        state.screenRecordingOptions.cameraEnabled = true
+        state.startScreenRecording()
+        try await waitUntil { state.meetingState == .recording }
+
+        harness.transcription.text = "Screen take words stay."
+        harness.transcription.words = [
+            ASRResult.Word(text: "Screen", start: 0.10, end: 0.40),
+            ASRResult.Word(text: "take", start: 0.40, end: 0.70),
+            ASRResult.Word(text: "words", start: 0.70, end: 1.00),
+            ASRResult.Word(text: "stay.", start: 1.00, end: 1.30),
+        ]
+
+        try await runDictation(state)
+
+        XCTAssertEqual(harness.lipCamera.startCount, 0, "dictating during screen recording must never start the lips camera")
+        XCTAssertEqual(harness.lipCamera.finishCount, 0)
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Screen take words stay."])
+
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+    }
+
+    func testEnablingMyLipsPromptsWhenNotDeterminedAndReflectsDeniedHintUntilGrantedOrDisabled() async throws {
+        let state = try makeState(
+            lipsVoiceBuildEnabled: true,
+            voiceLockOn: true,
+            cameraPermission: .notDetermined
+        )
+        defer { harness.tearDown() }
+        harness.cameraAccessGranted = false
+
+        XCTAssertFalse(state.isLipsCameraDenied, "denied hint must stay hidden while My lips is off")
+
+        state.lipsVoiceEnabled = true
+        try await waitUntil { self.harness.cameraAccessRequestCount == 1 && state.lipsCameraPermission == .denied }
+        XCTAssertTrue(state.isLipsCameraDenied, "refused camera permission must trigger the System Settings hint while enabled")
+        XCTAssertFalse(state.shouldStartLipCamera)
+
+        // Turning My lips off clears the denied hint immediately.
+        state.lipsVoiceEnabled = false
+        XCTAssertFalse(state.isLipsCameraDenied)
+
+        // Turning it back on while still denied shows the hint again without re-prompting.
+        state.lipsVoiceEnabled = true
+        XCTAssertEqual(harness.cameraAccessRequestCount, 1, "denied permission must not re-prompt")
+        XCTAssertTrue(state.isLipsCameraDenied)
+
+        // Granting camera in System Settings and refreshing permissions clears the hint.
+        harness.screenCameraPermission = .granted
+        state.refreshPermissions()
+        XCTAssertEqual(state.lipsCameraPermission, .granted)
+        XCTAssertFalse(state.isLipsCameraDenied)
+        XCTAssertTrue(state.shouldStartLipCamera)
+    }
+
+    func testMyLipsSettingCannotBeChangedDuringActiveDictation() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+
+        XCTAssertTrue(LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle))
+
+        await harness.capture.setBufferedSamples([Float](repeating: 0.25, count: 32_000))
+        state.controller?.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        try await waitUntil { state.dictationState == .listening }
+
+        XCTAssertFalse(
+            LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle),
+            "My lips switch must be disabled while dictation is running"
+        )
+
+        state.controller?.cancel()
+        try await waitUntil { state.dictationState == .idle }
+        XCTAssertTrue(LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle))
+    }
 }
