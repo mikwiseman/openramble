@@ -1518,7 +1518,9 @@ public final class DictationController {
             melDuration: tail?.melDuration,
             encodeDuration: tail?.encodeDuration,
             decodeDuration: tail?.decodeDuration,
-            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 }
+            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 },
+            // Checked on whole takes only, so one read in pieces is never held.
+            strangerAlone: pieces.count == 1 && tail?.strangerAlone == true
         )
     }
 
@@ -2027,7 +2029,8 @@ public final class DictationController {
 
         var effectiveText = recognized.text
         var effectiveWords = recognized.words
-        var suppressedByVoiceLock = false
+        var suppressedByVoiceLock = recognized.strangerAlone
+            && !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         var lockCouldNotCheck = false
         // Heard through the person's own voice, the take may be missing words
         // nobody counted.

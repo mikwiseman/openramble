@@ -53,6 +53,10 @@ public struct ASRResult: Sendable, Equatable {
     /// (owner FiLM + 80 ms FDDT) ran across every segment of this recognition.
     /// Callers skip post-hoc Voice Lock word deletion when this is true.
     public let usedSpeakerConditioning: Bool
+    /// The whole take is clear speech of somebody else
+    /// (`VoiceLockGate.isStrangerAlone`). Its words are not typed and its sound
+    /// stays in History.
+    public let strangerAlone: Bool
 
     public init(
         text: String,
@@ -65,7 +69,8 @@ public struct ASRResult: Sendable, Equatable {
         melDuration: TimeInterval? = nil,
         encodeDuration: TimeInterval? = nil,
         decodeDuration: TimeInterval? = nil,
-        usedSpeakerConditioning: Bool = false
+        usedSpeakerConditioning: Bool = false,
+        strangerAlone: Bool = false
     ) {
         self.text = text
         self.words = words
@@ -78,6 +83,7 @@ public struct ASRResult: Sendable, Equatable {
         self.encodeDuration = encodeDuration
         self.decodeDuration = decodeDuration
         self.usedSpeakerConditioning = usedSpeakerConditioning
+        self.strangerAlone = strangerAlone
     }
 }
 

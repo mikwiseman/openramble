@@ -21,7 +21,9 @@ use ramble_audio::quiet;
 use ramble_audio::wind::{self, Wind};
 use ramble_core::segmenter::{self, SpeechSegmenter};
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
-use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
+use ramble_core::voice_lock::{
+    is_stranger_alone, TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult,
+};
 use ramble_engine::{Engine, EngineError, SpeakerConditioning, Watch};
 use ramble_history::flags::MomentFlag;
 use ramble_history::kept::{self, Unread};
@@ -35,6 +37,27 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
+
+/// What a whole take is checked for once its words are there. Either finding
+/// leaves the words in History and types nothing.
+#[derive(Clone, Copy, Default)]
+struct HoldChecks {
+    /// Clear sound in which nothing resembles the owner.
+    stranger_alone: bool,
+    /// Voice 5.2's words from a crowd while the owner is silent.
+    crowd_pause: bool,
+}
+
+impl HoldChecks {
+    /// A take read in pieces is never held: a piece says too little about whose
+    /// take it is.
+    fn of(whole: bool, holds_a_crowd: bool) -> Self {
+        Self {
+            stranger_alone: whole,
+            crowd_pause: whole && holds_a_crowd,
+        }
+    }
+}
 
 /// Voice 5.2 can emit a full sentence from continuous babble with the owner
 /// silent. Only hold a *whole* take for review. Never remove individual words.
@@ -849,7 +872,7 @@ impl Dictation {
                             &engine_dir,
                             &resampled,
                             Some((&voice_lock_ref, device_uid.as_deref())),
-                            whole && holds_a_crowd,
+                            HoldChecks::of(whole, holds_a_crowd),
                             watch,
                         )
                         .map_err(|error| error.to_string())
@@ -940,7 +963,7 @@ impl Dictation {
                     &directory,
                     piece,
                     voice_lock,
-                    false,
+                    HoldChecks::default(),
                     watch,
                 )
             });
@@ -2253,7 +2276,7 @@ impl Dictation {
         directory: &Path,
         samples: &[f32],
         voice_lock: Option<(&VoiceLockService, Option<&str>)>,
-        check_pause: bool,
+        checks: HoldChecks,
         watch: Watch<'_>,
     ) -> Result<Answer, EngineError> {
         let vocab = vocabulary
@@ -2289,17 +2312,20 @@ impl Dictation {
             Some(_) => loaded.recognize_watching(watch, &quiet::raised(samples), cond),
             None => loaded.recognize_watching(watch, samples, cond),
         }?;
-        let review = check_pause
-            && heard.used_speaker_conditioning
+        let review = heard.used_speaker_conditioning
             && !heard.text.trim().is_empty()
             && prepared_cond.as_ref().is_some_and(|features| {
+                if checks.stranger_alone && is_stranger_alone(&features.fddt, samples) {
+                    return true;
+                }
                 let (Some(first), Some(last)) = (heard.words.first(), heard.words.last()) else {
                     return false;
                 };
                 let span = last.start_ms.saturating_sub(first.start_ms);
-                crowd_pause(&features.fddt, span, || {
-                    loaded.vad_probs(samples).ok().flatten()
-                })
+                checks.crowd_pause
+                    && crowd_pause(&features.fddt, span, || {
+                        loaded.vad_probs(samples).ok().flatten()
+                    })
             })
             && voice_lock.is_some_and(|(vl, uid)| vl.can_hold_take(samples, uid));
         Ok(Answer {
@@ -2328,7 +2354,7 @@ impl Dictation {
             &store.engine_directory(),
             samples,
             Some((&self.voice_lock, device_uid)),
-            whole && Self::holds_a_crowd(store),
+            HoldChecks::of(whole, Self::holds_a_crowd(store)),
             watch,
         )
     }
@@ -2416,7 +2442,7 @@ impl Dictation {
                 &directory,
                 samples,
                 None,
-                false,
+                HoldChecks::default(),
                 watch,
             )
         });

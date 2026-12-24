@@ -1158,10 +1158,83 @@ public struct VoiceLockGate: Sendable, Equatable {
         )
     }
 
+    /// A take in which nothing resembles the owner has its nearest stretch under
+    /// this likeness, in the short window and in the long one.
+    public static let strangerAloneLikeness: Float = 0.22
+    /// From this many decibels between loud and soft a take counts as clear
+    /// sound. A crowd or music fills the gaps, and there the owner's own
+    /// likeness drops.
+    public static let strangerAloneClearDB = 18.0
+    /// Under this share of sound above 5 kHz a take is a phone-quality call,
+    /// where the owner's likeness drops too.
+    public static let strangerAloneNarrowDB = -55.0
+
+    /// Whether a whole take is somebody else's: clear sound in which no part
+    /// resembles the owner. A model that knows the owner still writes such a
+    /// take now and then, because nobody else is there to compare with.
+    ///
+    /// `fddt` are the features the recognizer already got, four a step of
+    /// 80 ms: short and long likeness, log10 level against the middle level,
+    /// voiced. `samples` are the same take at 16 kHz. Only for a whole take,
+    /// never for single words, and only to hold it back in History, never to
+    /// throw it away. Mirrors `ramble_core::voice_lock::is_stranger_alone`; the
+    /// numbers were chosen and tested in `research/voice-lock-price-2026-12`.
+    public static func isStrangerAlone(fddt: [Float], samples: [Float]) -> Bool {
+        guard !fddt.isEmpty, fddt.count.isMultiple(of: 4), fddt.allSatisfy(\.isFinite) else { return false }
+        let steps = stride(from: 0, to: fddt.count, by: 4)
+        // The short window sees one word of the owner between two of a stranger.
+        for window in 0..<2 {
+            let nearest = steps.map { fddt[$0 + window] }.sorted(by: >).prefix(3)
+            guard nearest.reduce(0, +) / Float(nearest.count) < strangerAloneLikeness else { return false }
+        }
+        let levels = steps.map { 20.0 * Double(fddt[$0 + 2]) }
+        return percentile(levels, 0.95) - percentile(levels, 0.10) >= strangerAloneClearDB
+            && shareAboveFiveKilohertz(samples) >= strangerAloneNarrowDB
+    }
+
+    /// Sound between 5 and 7.5 kHz against 300 to 3400 Hz in decibels, over the
+    /// louder half of a 16 kHz take. Nothing to measure counts as narrow.
+    private static func shareAboveFiveKilohertz(_ samples: [Float]) -> Double {
+        let size = 512
+        let starts = (0..<(samples.count / size)).map { $0 * size }
+        guard !starts.isEmpty else { return -.infinity }
+        let energies = starts.map { start in
+            samples[start..<(start + size)].reduce(0.0) { $0 + Double($1) * Double($1) }
+        }
+        let middle = percentile(energies, 0.5)
+        let window = (0..<size).map { 0.5 - 0.5 * cos(2.0 * Double.pi * Double($0) / Double(size - 1)) }
+        let plan = Radix2FFT(size: size)
+        var re = [Double](repeating: 0, count: size)
+        var im = [Double](repeating: 0, count: size)
+        var low = 0.0
+        var high = 0.0
+        for (start, energy) in zip(starts, energies) where energy >= middle {
+            for n in 0..<size {
+                re[n] = Double(samples[start + n]) * window[n]
+                im[n] = 0
+            }
+            plan.forward(re: &re, im: &im)
+            for k in 0...(size / 2) {
+                let hertz = Double(k) * 16_000 / Double(size)
+                let power = re[k] * re[k] + im[k] * im[k]
+                if (300.0...3400.0).contains(hertz) {
+                    low += power
+                } else if (5000.0...7500.0).contains(hertz) {
+                    high += power
+                }
+            }
+        }
+        return 10 * log10((high + 1e-12) / (low + 1e-12))
+    }
+
     private static func percentile95(_ values: [Double]) -> Double {
+        percentile(values, 0.95)
+    }
+
+    private static func percentile(_ values: [Double], _ q: Double) -> Double {
         guard !values.isEmpty else { return 0 }
         let sorted = values.sorted()
-        let position = 0.95 * Double(sorted.count - 1)
+        let position = q * Double(sorted.count - 1)
         let lower = Int(floor(position))
         let upper = min(sorted.count - 1, lower + 1)
         let fraction = position - Double(lower)

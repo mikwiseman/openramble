@@ -587,6 +587,56 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertEqual(leftOut, [true], "heard through one voice, the take may miss words nobody counted")
     }
 
+    // MARK: - A stranger alone
+
+    /// Steps of 80 ms with this likeness, every fourth one a pause this much softer.
+    private func features(_ likeness: [Float], pauseDB: Float) -> [Float] {
+        likeness.enumerated().flatMap { step, near in
+            [near, near, step % 4 == 3 ? -pauseDB / 20 : 0, 1]
+        }
+    }
+
+    private func tones(_ hertz: [Double]) -> [Float] {
+        (0..<32_000).map { n in
+            Float(hertz.reduce(0) { $0 + 0.1 * sin(2 * Double.pi * $1 * Double(n) / 16_000) })
+        }
+    }
+
+    func testAStrangerAloneIsClearSoundInWhichNothingResemblesTheOwner() {
+        let wide = tones([500, 1200, 6000])
+        let stranger = [Float](repeating: 0.2, count: 40)
+        XCTAssertTrue(VoiceLockGate.isStrangerAlone(fddt: features(stranger, pauseDB: 30), samples: wide))
+
+        // One short reply of the owner is enough to keep the take.
+        var answered = stranger
+        answered.replaceSubrange(20..<23, with: [0.6, 0.6, 0.6])
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: features(answered, pauseDB: 30), samples: wide))
+        // Also when only the short window sees it.
+        var oneWord = features(stranger, pauseDB: 30)
+        for step in 20..<23 { oneWord[4 * step] = 0.6 }
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: oneWord, samples: wide))
+        // Just over the limit it stays.
+        let limit = [Float](repeating: VoiceLockGate.strangerAloneLikeness + 0.01, count: 40)
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: features(limit, pauseDB: 30), samples: wide))
+    }
+
+    func testATakeInACrowdOrOnACallIsNeverTakenForAStranger() {
+        let low = [Float](repeating: 0.2, count: 40)
+        let wide = tones([500, 1200, 6000])
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: features(low, pauseDB: 15), samples: wide), "a crowd")
+        let call = tones([500, 1200])
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: features(low, pauseDB: 30), samples: call), "a call")
+    }
+
+    func testFeaturesThatCannotBeReadHoldNothingBack() {
+        let wide = tones([500, 6000])
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: [], samples: wide))
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: [0.1, 0.1, -1], samples: wide))
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: [0.1, .nan, -1, 1], samples: wide))
+        let low = features([Float](repeating: 0.2, count: 40), pauseDB: 30)
+        XCTAssertFalse(VoiceLockGate.isStrangerAlone(fddt: low, samples: []))
+    }
+
     // MARK: - Viterbi Conformance Fixtures
 
     private struct ConformanceStats: Decodable {
