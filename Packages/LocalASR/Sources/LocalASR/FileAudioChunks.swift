@@ -146,39 +146,6 @@ actor FileAudioChunks {
     }
 }
 
-/// The server's loudness envelope (`apps/cli/src/decode.rs`): the RMS of
-/// each 20 ms after a second-order Butterworth high-pass at 100 Hz, so rumble,
-/// hum and the swell of pink noise do not count as loudness.
-struct LoudnessEnvelope {
-    private var frames: [Float] = []
-    private var sum: Float = 0
-    private var count = 0
-    private var x1: Float = 0, x2: Float = 0, y1: Float = 0, y2: Float = 0
-
-    mutating func push(_ sample: Float) {
-        let high: Float = 0.972_613_9 * (sample - 2 * x1 + x2) + 1.944_477_7 * y1 - 0.945_978 * y2
-        x2 = x1
-        x1 = sample
-        y2 = y1
-        y1 = high
-        sum += high * high
-        count += 1
-        if count == PiecePlan.frame { close() }
-    }
-
-    private mutating func close() {
-        frames.append((sum / Float(count)).squareRoot())
-        sum = 0
-        count = 0
-    }
-
-    /// The frames, the last one possibly shorter than 20 ms.
-    mutating func finish() -> [Float] {
-        if count > 0 { close() }
-        return frames
-    }
-}
-
 /// `apps/cli/src/plan.rs`, kept in step with it: both test suites pin the
 /// same cut positions. Pure, on 20 ms frames.
 ///
@@ -193,7 +160,7 @@ struct LoudnessEnvelope {
 ///    `min(2.5 s, (cap - d/n) / 2)` of the even split, so no piece is longer
 ///    than the cap.
 enum PiecePlan {
-    static let frame = 320
+    static let frame = LoudnessEnvelope.frame
     static let framesPerSecond = 50
     private static let margin: Float = 2
     private static let near = 60 * framesPerSecond

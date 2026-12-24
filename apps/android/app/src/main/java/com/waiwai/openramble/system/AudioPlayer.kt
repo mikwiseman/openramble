@@ -49,6 +49,10 @@ class AudioPlayer(
     private var heard = false
 
     private var player: MediaPlayer? = null
+
+    /** A sound that is still being prepared, and where it is to begin. */
+    private class Opening(val file: File, val player: MediaPlayer, var atSec: Double)
+    private var opening: Opening? = null
     private var pollJob: Job? = null
     private var sliceStopAtSec: Double? = null
 
@@ -56,6 +60,8 @@ class AudioPlayer(
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
     fun toggle(file: File) {
+        // Asked to play and then to stop, before there was a sound.
+        if (opening?.file == file) return stop()
         val current = player
         if (current != null && _state.value.loadedFile == file.absolutePath) {
             if (current.isPlaying) {
@@ -126,15 +132,33 @@ class AudioPlayer(
             return
         }
 
+        opening?.takeIf { it.file == file }?.let {
+            it.atSec = seconds
+            return
+        }
+
         stop()
         sliceStopAtSec = stopAtSec
-        val mp = MediaPlayer()
+        val next = Opening(file, MediaPlayer(), seconds)
+        opening = next
         try {
-            mp.setAudioAttributes(speech)
-            mp.setDataSource(file.absolutePath)
-            mp.prepare()
+            next.player.setAudioAttributes(speech)
+            next.player.setDataSource(file.absolutePath)
+            next.player.setOnPreparedListener { if (opening === next) playOpened(next) }
+            // A sound that cannot be opened is not played. What goes wrong later ends it like its last word.
+            next.player.setOnErrorListener { _, _, _ -> (opening === next).also { if (it) stop() } }
+            // A long file takes a while, in which the page would stand still.
+            next.player.prepareAsync()
+        } catch (_: Exception) {
+            stop()
+        }
+    }
+
+    private fun playOpened(opened: Opening) {
+        val mp = opened.player
+        try {
             val durSec = mp.duration / 1000.0
-            val targetMs = (seconds * 1000.0).toInt().coerceIn(0, mp.duration.coerceAtLeast(0))
+            val targetMs = (opened.atSec * 1000.0).toInt().coerceIn(0, mp.duration.coerceAtLeast(0))
             if (targetMs > 0) mp.seekTo(targetMs)
             mp.setOnCompletionListener {
                 sliceStopAtSec = null
@@ -143,18 +167,17 @@ class AudioPlayer(
                 _state.value = _state.value.copy(isPlaying = false, positionSec = 0.0)
             }
             begin(mp)
+            opening = null
             player = mp
             _state.value = PlaybackState(
                 isPlaying = true,
                 positionSec = targetMs / 1000.0,
                 durationSec = durSec,
-                loadedFile = file.absolutePath,
+                loadedFile = opened.file.absolutePath,
             )
             startPolling()
         } catch (_: Exception) {
-            sliceStopAtSec = null
-            end()
-            runCatching { mp.release() }
+            stop()
         }
     }
 
@@ -172,6 +195,8 @@ class AudioPlayer(
     fun stop() {
         sliceStopAtSec = null
         stopPolling()
+        opening?.let { runCatching { it.player.release() } }
+        opening = null
         player?.let { mp ->
             runCatching { if (mp.isPlaying) mp.stop() }
             runCatching { mp.release() }

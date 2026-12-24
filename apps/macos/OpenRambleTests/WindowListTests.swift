@@ -53,6 +53,14 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(list.parts.prefix(3).map(\.title), ["Pinned", "Today", "Yesterday"])
     }
 
+    func testTheNamesOfThePartsStandAmongTheRows() {
+        let calm = said("calm", date(9, 9)), tea = said("tea", date(9, 8)), kept = said("kept", date(7, 12), isKept: true)
+        let lines = contents([calm, tea, kept]).lines
+        XCTAssertEqual(lines.map(\.id), [.heading(.pinned), .item(kept.id), .heading(.today), .item(calm.id), .item(tea.id)])
+        XCTAssertEqual(lines.map(\.item?.id), [nil, kept.id, nil, calm.id, tea.id])
+        XCTAssertEqual(contents([]).lines, [])
+    }
+
     func testAnotherYearIsSaid() {
         let day = date(6, 0)
         XCTAssertFalse(ListPart.name(of: day, now: now, calendar: calendar).contains("2026"))

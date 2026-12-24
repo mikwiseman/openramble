@@ -1,0 +1,14 @@
+/* A part by itself: it has the sizes and the focus ring of the window, and
+ * stands on the sheet or, with `is-ground`, on the ground. Only the previews and
+ * other pages that use the parts one by one need this. */
+.window.is-part { position: relative; inset: auto; overflow: visible; min-height: 100vh; padding: 24px 28px; background: var(--sheet); }
+.window.is-part.is-ground { background: var(--ground); }
+.window.is-part > .is-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.window.is-part > .is-row + .is-row { margin-top: 16px; }
+.window.is-part .is-said { min-width: 128px; font: var(--w-small); color: var(--secondary); }
+.window.is-part > .record { position: static; width: 264px; }
+.window.is-part > .side { position: relative; height: 100%; }
+.window.is-part canvas.reeds { position: static; display: block; width: 100%; height: 220px; }
+.window.is-part canvas.reeds.is-capsule { width: 72px; height: 28px; }
+.window.is-part .home.is-days { --days: 200px; --page-side: 8px; }
+.window.is-part .year { padding: 24px 28px; }

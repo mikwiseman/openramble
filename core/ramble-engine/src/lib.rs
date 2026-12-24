@@ -22,7 +22,7 @@
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 #[allow(unsafe_code)]
@@ -321,6 +321,8 @@ pub struct Engine {
     /// True only when the last `recognize` call ran as a single segment so the
     /// session's cached encoder frames match clip-global word timestamps.
     last_single_run: AtomicBool,
+    /// How many recognitions were begun.
+    runs: AtomicU64,
 }
 
 impl Engine {
@@ -361,6 +363,7 @@ impl Engine {
             report,
             has_speaker_cond,
             last_single_run: AtomicBool::new(false),
+            runs: AtomicU64::new(0),
         })
     }
 
@@ -497,6 +500,12 @@ impl Engine {
         recognizer.score_span(text, i64::from(start_ms), i64::from(end_ms))
     }
 
+    /// The number of the last recognition. As long as it stays the same,
+    /// [`Self::score_span`] answers about the sound of that one.
+    pub fn runs(&self) -> u64 {
+        self.runs.load(Ordering::Acquire)
+    }
+
     /// Recognize 16 kHz mono audio.
     ///
     /// Long clips are cut into runs of at most [`MAX_RUN_SAMPLES`].
@@ -547,6 +556,7 @@ impl Engine {
         guard.0.clear_speaker_cond();
 
         self.last_single_run.store(false, Ordering::Release);
+        self.runs.fetch_add(1, Ordering::Release);
         let mut whole = Recognized::default();
         let mut texts = Vec::new();
         let segments = runs(samples);
@@ -1478,10 +1488,12 @@ mod tests {
             stop: Some(&stop),
             awaited: None,
         };
+        let last = engine.runs();
         assert!(matches!(
             engine.recognize_watching(watch, &tone(), None),
             Err(EngineError::Cancelled)
         ));
+        assert_ne!(engine.runs(), last, "the sound of the one before is gone");
         // What an earlier recognition looked at says nothing about the next one.
         assert_eq!(engine.recognize(&tone()).unwrap(), whole);
         stop.store(false, Ordering::Relaxed);

@@ -109,20 +109,30 @@ enum WrittenForms {
     /// inside backticks, a path or a flag, which no rule touches.
     struct Piece {
         var separator: String
-        var text: String
+        /// The rules ask for the parts below many times over, so they are cut
+        /// once for each text.
+        var text: String { didSet { cut() } }
         var locked: Bool
 
         /// The word without its closing punctuation.
-        var core: String {
-            String(text.reversed().drop(while: { WrittenForms.trailingPunctuation.contains($0) }).reversed())
-        }
-
+        private(set) var core = ""
         /// The closing punctuation alone.
-        var tail: String {
-            String(text.reversed().prefix(while: { WrittenForms.trailingPunctuation.contains($0) }).reversed())
+        private(set) var tail = ""
+        /// The core in small letters.
+        private(set) var word = ""
+
+        init(separator: String, text: String, locked: Bool) {
+            (self.separator, self.text, self.locked) = (separator, text, locked)
+            cut()
         }
 
-        var word: String { core.lowercased() }
+        private mutating func cut() {
+            let last = text.lastIndex { !WrittenForms.trailingPunctuation.contains($0) }
+            let end = last.map(text.index(after:)) ?? text.startIndex
+            core = String(text[..<end])
+            tail = String(text[end...])
+            word = core.lowercased()
+        }
     }
 
     struct Pieces {

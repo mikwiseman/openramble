@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// The 20 ms loudness of a piece and which of its frames are voiced.
