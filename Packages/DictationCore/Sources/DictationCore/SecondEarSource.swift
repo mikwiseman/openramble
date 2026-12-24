@@ -9,15 +9,19 @@ public struct SecondEarSource: Sendable {
 
     /// What the person taught Ramble. These words are never respelled.
     let taught: [DictionaryReplacement]
+    /// The person writes "еще" and not "ещё" (`WritingHabits`).
+    let leavesYoOut: Bool
     /// What the second recognizer hears in 16 kHz samples, or nothing when it
     /// failed. It stops when its task is cancelled.
     let read: @Sendable ([Float]) async -> String?
 
     public init(
         taught: [DictionaryReplacement],
+        leavesYoOut: Bool = false,
         read: @escaping @Sendable ([Float]) async -> String?
     ) {
         self.taught = taught
+        self.leavesYoOut = leavesYoOut
         self.read = read
     }
 
@@ -41,13 +45,18 @@ public struct SecondEarSource: Sendable {
     func respelled(
         _ text: String, words: [ASRResult.Word], heard: String, afterDictionary: String
     ) -> SecondEar.Outcome? {
+        // Both are one letter to the rule. A taught name gets its ё back from
+        // the dictionary, which reads the text after this.
+        let other = leavesYoOut
+            ? heard.replacing("\u{0451}", with: "\u{0435}").replacing("\u{0401}", with: "\u{0415}")
+            : heard
         let outcome = SecondEar.respell(
             text,
             words: words,
             // One piece for each word is enough: the rule looks only at the
             // least certain one, and that is what a word's certainty is.
             pieces: words.map { .init(text: "\u{2581}" + $0.text, certainty: $0.confidence ?? 1) },
-            other: heard,
+            other: other,
             keeping: SecondEar.keeping(in: text, afterDictionary: afterDictionary, taught: taught)
         )
         return outcome.changes.isEmpty ? nil : outcome

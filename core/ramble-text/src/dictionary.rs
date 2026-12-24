@@ -14,6 +14,7 @@
 //! both sides — that shape is written out directly below. It is the same
 //! decision either way, minus the risk that two engines disagree.
 
+use crate::letters::{first_small, is_word_character, same_letter};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -157,8 +158,7 @@ impl Openings {
 
 /// The same for any two characters that `eq_ignoring_case` takes for equal.
 fn rough(character: char) -> char {
-    let character = fold_yo(character);
-    character.to_lowercase().next().unwrap_or(character)
+    first_small(fold_yo(character))
 }
 
 /// Case endings Russian adds to a borrowed word.
@@ -219,8 +219,7 @@ pub(crate) fn is_inflectable(needle: &str) -> bool {
 /// nothing, so the two stand for each other on both sides — the same thing the
 /// Swift pattern does with a `[\u{0435}\u{0451}]` class.
 fn eq_ignoring_case(a: char, b: char) -> bool {
-    let (a, b) = (fold_yo(a), fold_yo(b));
-    a == b || a.to_lowercase().eq(b.to_lowercase())
+    same_letter(fold_yo(a), fold_yo(b))
 }
 
 fn fold_yo(character: char) -> char {
@@ -259,13 +258,6 @@ pub(crate) fn declining_stem(written: &str, replacing_short_i: bool) -> Option<S
     CYRILLIC_CONSONANTS
         .contains(&lowered)
         .then(|| written.to_string())
-}
-
-/// Is this character one that a word boundary must not sit inside?
-///
-/// Mirrors `\p{L}` and `\p{N}` in the Swift pattern's lookaround.
-fn is_word_character(character: char) -> bool {
-    character.is_alphabetic() || character.is_numeric()
 }
 
 fn boundary_before(text: &[char], position: usize) -> bool {

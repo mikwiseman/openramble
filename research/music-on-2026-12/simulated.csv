@@ -1,0 +1,193 @@
+where,loudness,sound,language,voice lock,what is done,takes,words,wrong of 100,95 % interval,words per minute while nobody speaks,empty takes,share of the extra mistakes removed
+"simulated loudspeaker, kind",normal,all,en+ru,off,"nothing playing, or paused",600,9387,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, kind",normal,all,en+ru,off,today,600,9387,34.22,30.0 to 39.2,22.4,18,
+"simulated loudspeaker, kind",normal,all,en+ru,off,app's canceller,600,9387,22.35,18.9 to 26.4,17.0,8,39% (32.8 to 44.3)
+"simulated loudspeaker, kind",normal,all,en+ru,off,"longer canceller, made for this test",600,9387,8.09,6.4 to 10.0,7.6,0,85% (81.5 to 88.9)
+"simulated loudspeaker, kind",normal,all,en+ru,on,"nothing playing, or paused",600,9387,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, kind",normal,all,en+ru,on,today,600,9387,12.63,10.1 to 15.7,0.3,10,
+"simulated loudspeaker, kind",normal,all,en+ru,on,app's canceller,600,9387,11.29,8.9 to 14.2,0.1,9,15% (7.6 to 22.6)
+"simulated loudspeaker, kind",normal,all,en+ru,on,"longer canceller, made for this test",600,9387,4.51,3.2 to 6.0,0.0,1,91% (86.6 to 96.1)
+"simulated loudspeaker, kind",normal,all,en,off,"nothing playing, or paused",300,6183,2.09,1.2 to 3.1,0.0,0,
+"simulated loudspeaker, kind",normal,all,en,off,today,300,6183,23.35,19.8 to 27.1,22.2,9,
+"simulated loudspeaker, kind",normal,all,en,off,app's canceller,300,6183,13.72,11.5 to 15.9,15.7,5,45% (36.5 to 53.3)
+"simulated loudspeaker, kind",normal,all,en,off,"longer canceller, made for this test",300,6183,5.39,4.2 to 6.7,8.7,0,84% (78.4 to 89.8)
+"simulated loudspeaker, kind",normal,all,en,on,"nothing playing, or paused",300,6183,1.94,1.1 to 3.0,0.0,0,
+"simulated loudspeaker, kind",normal,all,en,on,today,300,6183,6.37,4.7 to 8.2,0.2,2,
+"simulated loudspeaker, kind",normal,all,en,on,app's canceller,300,6183,5.66,4.0 to 7.5,0.3,3,16% (1.7 to 32.5)
+"simulated loudspeaker, kind",normal,all,en,on,"longer canceller, made for this test",300,6183,2.17,1.3 to 3.2,0.0,0,95% (88.7 to 101.1)
+"simulated loudspeaker, kind",normal,all,ru,off,"nothing playing, or paused",300,3204,6.55,4.4 to 8.9,0.0,0,
+"simulated loudspeaker, kind",normal,all,ru,off,today,300,3204,55.18,48.3 to 62.1,22.6,9,
+"simulated loudspeaker, kind",normal,all,ru,off,app's canceller,300,3204,39.01,32.2 to 46.3,18.3,3,33% (25.8 to 41.3)
+"simulated loudspeaker, kind",normal,all,ru,off,"longer canceller, made for this test",300,3204,13.3,9.4 to 17.4,6.5,0,86% (81.2 to 90.9)
+"simulated loudspeaker, kind",normal,all,ru,on,"nothing playing, or paused",300,3204,7.21,4.7 to 10.2,0.0,0,
+"simulated loudspeaker, kind",normal,all,ru,on,today,300,3204,24.72,19.7 to 30.0,0.3,8,
+"simulated loudspeaker, kind",normal,all,ru,on,app's canceller,300,3204,22.16,17.2 to 27.4,0.0,6,15% (6.5 to 23.3)
+"simulated loudspeaker, kind",normal,all,ru,on,"longer canceller, made for this test",300,3204,9.02,6.0 to 12.2,0.0,1,90% (83.6 to 96.4)
+"simulated loudspeaker, kind",normal,song,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, kind",normal,song,en+ru,off,today,200,3129,22.95,18.6 to 27.6,1.8,11,
+"simulated loudspeaker, kind",normal,song,en+ru,off,app's canceller,200,3129,17.16,13.6 to 21.1,1.5,5,30% (18.0 to 41.2)
+"simulated loudspeaker, kind",normal,song,en+ru,off,"longer canceller, made for this test",200,3129,5.43,3.9 to 7.2,0.9,0,91% (85.6 to 94.5)
+"simulated loudspeaker, kind",normal,song,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, kind",normal,song,en+ru,on,today,200,3129,18.86,15.1 to 23.1,0.3,9,
+"simulated loudspeaker, kind",normal,song,en+ru,on,app's canceller,200,3129,15.95,12.5 to 19.8,0.3,7,19% (10.9 to 27.5)
+"simulated loudspeaker, kind",normal,song,en+ru,on,"longer canceller, made for this test",200,3129,5.05,3.6 to 6.8,0.0,1,91% (86.7 to 95.7)
+"simulated loudspeaker, kind",normal,instrumental,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, kind",normal,instrumental,en+ru,off,today,200,3129,11.47,8.8 to 14.6,0.5,0,
+"simulated loudspeaker, kind",normal,instrumental,en+ru,off,app's canceller,200,3129,10.42,7.9 to 13.4,0.1,0,13% (0.8 to 25.0)
+"simulated loudspeaker, kind",normal,instrumental,en+ru,off,"longer canceller, made for this test",200,3129,4.22,3.0 to 5.7,0.0,0,92% (86.1 to 98.7)
+"simulated loudspeaker, kind",normal,instrumental,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, kind",normal,instrumental,en+ru,on,today,200,3129,10.29,7.7 to 13.3,0.0,0,
+"simulated loudspeaker, kind",normal,instrumental,en+ru,on,app's canceller,200,3129,9.78,7.3 to 12.8,0.1,0,8% (-7.5 to 21.4)
+"simulated loudspeaker, kind",normal,instrumental,en+ru,on,"longer canceller, made for this test",200,3129,4.19,3.0 to 5.6,0.0,0,93% (85.2 to 101.5)
+"simulated loudspeaker, kind",normal,talk,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, kind",normal,talk,en+ru,off,today,200,3129,68.23,59.7 to 77.7,65.0,7,
+"simulated loudspeaker, kind",normal,talk,en+ru,off,app's canceller,200,3129,39.47,33.9 to 46.1,49.4,3,45% (38.1 to 50.4)
+"simulated loudspeaker, kind",normal,talk,en+ru,off,"longer canceller, made for this test",200,3129,14.61,11.6 to 18.1,21.9,0,83% (78.1 to 87.3)
+"simulated loudspeaker, kind",normal,talk,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, kind",normal,talk,en+ru,on,today,200,3129,8.76,6.6 to 11.3,0.4,1,
+"simulated loudspeaker, kind",normal,talk,en+ru,on,app's canceller,200,3129,8.15,6.1 to 10.7,0.0,2,12% (-7.6 to 29.9)
+"simulated loudspeaker, kind",normal,talk,en+ru,on,"longer canceller, made for this test",200,3129,4.28,3.0 to 5.8,0.0,0,89% (79.5 to 98.4)
+"simulated loudspeaker, kind",quiet,all,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, kind",quiet,all,en+ru,off,today,200,3129,18.54,14.9 to 22.8,25.8,1,
+"simulated loudspeaker, kind",quiet,all,en+ru,off,app's canceller,200,3129,13.84,11.0 to 17.3,16.6,1,31% (19.5 to 43.3)
+"simulated loudspeaker, kind",quiet,all,en+ru,off,"longer canceller, made for this test",200,3129,4.25,3.0 to 5.7,0.3,0,96% (92.5 to 98.3)
+"simulated loudspeaker, kind",quiet,all,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, kind",quiet,all,en+ru,on,today,200,3129,5.98,4.2 to 8.2,0.0,2,
+"simulated loudspeaker, kind",quiet,all,en+ru,on,app's canceller,200,3129,6.04,4.2 to 8.3,0.0,1,-3% (-27.9 to 12.1)
+"simulated loudspeaker, kind",quiet,all,en+ru,on,"longer canceller, made for this test",200,3129,3.84,2.7 to 5.2,0.0,0,96% (77.1 to 113.8)
+"simulated loudspeaker, kind",quiet,all,en,off,"nothing playing, or paused",100,2061,2.09,1.2 to 3.1,0.0,0,
+"simulated loudspeaker, kind",quiet,all,en,off,today,100,2061,11.74,8.7 to 15.1,25.0,0,
+"simulated loudspeaker, kind",quiet,all,en,off,app's canceller,100,2061,7.96,5.6 to 10.3,14.9,0,39% (18.5 to 58.5)
+"simulated loudspeaker, kind",quiet,all,en,off,"longer canceller, made for this test",100,2061,2.43,1.5 to 3.5,0.5,0,96% (92.0 to 99.6)
+"simulated loudspeaker, kind",quiet,all,en,on,"nothing playing, or paused",100,2061,1.94,1.1 to 3.0,0.0,0,
+"simulated loudspeaker, kind",quiet,all,en,on,today,100,2061,3.3,1.8 to 5.4,0.0,1,
+"simulated loudspeaker, kind",quiet,all,en,on,app's canceller,100,2061,3.06,1.6 to 5.1,0.0,1,18% (2.3 to 87.5)
+"simulated loudspeaker, kind",quiet,all,en,on,"longer canceller, made for this test",100,2061,1.94,1.2 to 2.8,0.0,0,100% (50.0 to 166.7)
+"simulated loudspeaker, kind",quiet,all,ru,off,"nothing playing, or paused",100,1068,6.55,4.4 to 8.9,0.0,0,
+"simulated loudspeaker, kind",quiet,all,ru,off,today,100,1068,31.65,24.1 to 40.2,26.6,1,
+"simulated loudspeaker, kind",quiet,all,ru,off,app's canceller,100,1068,25.19,18.6 to 32.1,18.3,1,26% (11.7 to 40.3)
+"simulated loudspeaker, kind",quiet,all,ru,off,"longer canceller, made for this test",100,1068,7.77,5.1 to 10.8,0.0,0,95% (90.5 to 98.7)
+"simulated loudspeaker, kind",quiet,all,ru,on,"nothing playing, or paused",100,1068,7.21,4.7 to 10.2,0.0,0,
+"simulated loudspeaker, kind",quiet,all,ru,on,today,100,1068,11.14,7.4 to 15.3,0.0,1,
+"simulated loudspeaker, kind",quiet,all,ru,on,app's canceller,100,1068,11.8,8.0 to 16.1,0.0,0,-17% (-76.0 to 3.9)
+"simulated loudspeaker, kind",quiet,all,ru,on,"longer canceller, made for this test",100,1068,7.49,4.9 to 10.4,0.0,0,93% (70.0 to 114.3)
+"simulated loudspeaker, kind",quiet,song,en+ru,off,"nothing playing, or paused",67,1023,3.23,1.6 to 5.3,0.0,0,
+"simulated loudspeaker, kind",quiet,song,en+ru,off,today,67,1023,9.87,4.8 to 16.5,6.7,1,
+"simulated loudspeaker, kind",quiet,song,en+ru,off,app's canceller,67,1023,7.53,3.7 to 12.4,2.6,1,35% (5.0 to 66.2)
+"simulated loudspeaker, kind",quiet,song,en+ru,off,"longer canceller, made for this test",67,1023,3.91,2.2 to 6.0,0.0,0,90% (60.6 to 101.7)
+"simulated loudspeaker, kind",quiet,song,en+ru,on,"nothing playing, or paused",67,1023,2.93,1.6 to 4.5,0.0,0,
+"simulated loudspeaker, kind",quiet,song,en+ru,on,today,67,1023,6.65,3.0 to 11.3,0.0,2,
+"simulated loudspeaker, kind",quiet,song,en+ru,on,app's canceller,67,1023,6.84,3.3 to 11.4,0.0,1,-5% (-69.3 to 14.6)
+"simulated loudspeaker, kind",quiet,song,en+ru,on,"longer canceller, made for this test",67,1023,3.13,1.8 to 4.8,0.0,0,95% (41.7 to 129.4)
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,off,"nothing playing, or paused",67,1040,4.33,2.6 to 6.5,0.0,0,
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,off,today,67,1040,6.73,4.5 to 9.4,0.0,0,
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,off,app's canceller,67,1040,6.35,4.1 to 9.1,0.0,0,16% (-41.2 to 56.3)
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,off,"longer canceller, made for this test",67,1040,4.9,2.9 to 7.3,0.0,0,76% (43.5 to 100.0)
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,on,"nothing playing, or paused",67,1040,4.52,2.7 to 6.9,0.0,0,
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,on,today,67,1040,6.15,3.9 to 8.8,0.0,0,
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,on,app's canceller,67,1040,6.25,3.8 to 9.2,0.0,0,-6% (-85.7 to 50.0)
+"simulated loudspeaker, kind",quiet,instrumental,en+ru,on,"longer canceller, made for this test",67,1040,4.71,2.9 to 7.0,0.0,0,88% (41.2 to 200.0)
+"simulated loudspeaker, kind",quiet,talk,en+ru,off,"nothing playing, or paused",66,1066,3.28,1.9 to 4.9,0.0,0,
+"simulated loudspeaker, kind",quiet,talk,en+ru,off,today,66,1066,38.37,30.1 to 48.1,71.4,0,
+"simulated loudspeaker, kind",quiet,talk,en+ru,off,app's canceller,66,1066,27.2,20.2 to 35.2,47.8,0,32% (18.4 to 45.3)
+"simulated loudspeaker, kind",quiet,talk,en+ru,off,"longer canceller, made for this test",66,1066,3.94,2.3 to 5.9,0.8,0,98% (95.8 to 99.7)
+"simulated loudspeaker, kind",quiet,talk,en+ru,on,"nothing playing, or paused",66,1066,3.75,2.1 to 5.6,0.0,0,
+"simulated loudspeaker, kind",quiet,talk,en+ru,on,today,66,1066,5.16,3.0 to 7.6,0.0,0,
+"simulated loudspeaker, kind",quiet,talk,en+ru,on,app's canceller,66,1066,5.07,2.9 to 7.5,0.0,0,7% (-25.0 to 35.7)
+"simulated loudspeaker, kind",quiet,talk,en+ru,on,"longer canceller, made for this test",66,1066,3.66,2.1 to 5.4,0.0,0,107% (100.0 to 142.9)
+"simulated loudspeaker, kind",loud,all,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, kind",loud,all,en+ru,off,today,200,3129,87.44,81.7 to 93.7,17.1,48,
+"simulated loudspeaker, kind",loud,all,en+ru,off,app's canceller,200,3129,60.79,54.0 to 68.2,14.9,21,32% (25.7 to 37.9)
+"simulated loudspeaker, kind",loud,all,en+ru,off,"longer canceller, made for this test",200,3129,11.25,8.6 to 14.5,8.1,1,91% (88.0 to 93.4)
+"simulated loudspeaker, kind",loud,all,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, kind",loud,all,en+ru,on,today,200,3129,52.19,46.6 to 58.1,0.9,58,
+"simulated loudspeaker, kind",loud,all,en+ru,on,app's canceller,200,3129,35.76,30.8 to 41.5,0.2,21,34% (26.9 to 40.6)
+"simulated loudspeaker, kind",loud,all,en+ru,on,"longer canceller, made for this test",200,3129,7.45,5.6 to 9.7,0.1,0,92% (89.6 to 94.7)
+"simulated loudspeaker, kind",loud,all,en,off,"nothing playing, or paused",100,2061,2.09,1.2 to 3.1,0.0,0,
+"simulated loudspeaker, kind",loud,all,en,off,today,100,2061,78.26,71.0 to 86.2,14.7,21,
+"simulated loudspeaker, kind",loud,all,en,off,app's canceller,100,2061,48.71,41.0 to 56.5,15.6,12,39% (30.4 to 47.1)
+"simulated loudspeaker, kind",loud,all,en,off,"longer canceller, made for this test",100,2061,5.73,4.2 to 7.3,5.5,0,95% (93.7 to 96.7)
+"simulated loudspeaker, kind",loud,all,en,on,"nothing playing, or paused",100,2061,1.94,1.1 to 3.0,0.0,0,
+"simulated loudspeaker, kind",loud,all,en,on,today,100,2061,44.88,38.0 to 52.0,0.3,23,
+"simulated loudspeaker, kind",loud,all,en,on,app's canceller,100,2061,25.62,20.4 to 31.2,0.0,8,45% (36.2 to 53.4)
+"simulated loudspeaker, kind",loud,all,en,on,"longer canceller, made for this test",100,2061,3.78,2.6 to 5.1,0.2,0,96% (93.6 to 97.8)
+"simulated loudspeaker, kind",loud,all,ru,off,"nothing playing, or paused",100,1068,6.55,4.4 to 8.9,0.0,0,
+"simulated loudspeaker, kind",loud,all,ru,off,today,100,1068,105.15,97.1 to 113.2,19.5,27,
+"simulated loudspeaker, kind",loud,all,ru,off,app's canceller,100,1068,84.08,73.1 to 95.1,14.2,9,21% (14.5 to 29.1)
+"simulated loudspeaker, kind",loud,all,ru,off,"longer canceller, made for this test",100,1068,21.91,15.5 to 29.7,10.6,1,84% (77.8 to 89.9)
+"simulated loudspeaker, kind",loud,all,ru,on,"nothing playing, or paused",100,1068,7.21,4.7 to 10.2,0.0,0,
+"simulated loudspeaker, kind",loud,all,ru,on,today,100,1068,66.29,58.3 to 74.2,1.5,35,
+"simulated loudspeaker, kind",loud,all,ru,on,app's canceller,100,1068,55.34,47.5 to 63.2,0.3,13,19% (10.4 to 26.7)
+"simulated loudspeaker, kind",loud,all,ru,on,"longer canceller, made for this test",100,1068,14.51,10.2 to 19.2,0.0,0,88% (82.8 to 92.2)
+"simulated loudspeaker, kind",loud,song,en+ru,off,"nothing playing, or paused",67,1023,3.23,1.6 to 5.3,0.0,0,
+"simulated loudspeaker, kind",loud,song,en+ru,off,today,67,1023,82.01,73.0 to 91.4,3.1,41,
+"simulated loudspeaker, kind",loud,song,en+ru,off,app's canceller,67,1023,48.97,40.3 to 58.5,3.6,12,42% (31.7 to 51.4)
+"simulated loudspeaker, kind",loud,song,en+ru,off,"longer canceller, made for this test",67,1023,8.99,5.0 to 14.1,2.0,1,93% (87.6 to 96.4)
+"simulated loudspeaker, kind",loud,song,en+ru,on,"nothing playing, or paused",67,1023,2.93,1.6 to 4.5,0.0,0,
+"simulated loudspeaker, kind",loud,song,en+ru,on,today,67,1023,74.49,66.1 to 83.0,0.0,43,
+"simulated loudspeaker, kind",loud,song,en+ru,on,app's canceller,67,1023,44.09,36.2 to 52.9,0.0,13,42% (32.5 to 52.2)
+"simulated loudspeaker, kind",loud,song,en+ru,on,"longer canceller, made for this test",67,1023,6.94,4.3 to 10.0,0.3,0,94% (91.4 to 97.1)
+"simulated loudspeaker, kind",loud,instrumental,en+ru,off,"nothing playing, or paused",67,1040,4.33,2.6 to 6.5,0.0,0,
+"simulated loudspeaker, kind",loud,instrumental,en+ru,off,today,67,1040,48.94,40.5 to 57.6,0.3,7,
+"simulated loudspeaker, kind",loud,instrumental,en+ru,off,app's canceller,67,1040,35.0,26.5 to 45.0,0.3,3,31% (15.8 to 45.1)
+"simulated loudspeaker, kind",loud,instrumental,en+ru,off,"longer canceller, made for this test",67,1040,7.21,4.4 to 10.6,0.0,0,94% (88.1 to 97.7)
+"simulated loudspeaker, kind",loud,instrumental,en+ru,on,"nothing playing, or paused",67,1040,4.52,2.7 to 6.9,0.0,0,
+"simulated loudspeaker, kind",loud,instrumental,en+ru,on,today,67,1040,45.96,37.5 to 54.6,0.3,9,
+"simulated loudspeaker, kind",loud,instrumental,en+ru,on,app's canceller,67,1040,31.73,24.5 to 39.9,0.0,3,34% (22.7 to 44.9)
+"simulated loudspeaker, kind",loud,instrumental,en+ru,on,"longer canceller, made for this test",67,1040,6.83,4.2 to 10.1,0.0,0,94% (89.3 to 99.0)
+"simulated loudspeaker, kind",loud,talk,en+ru,off,"nothing playing, or paused",66,1066,3.28,1.9 to 4.9,0.0,0,
+"simulated loudspeaker, kind",loud,talk,en+ru,off,today,66,1066,130.21,121.6 to 140.3,48.6,0,
+"simulated loudspeaker, kind",loud,talk,en+ru,off,app's canceller,66,1066,97.28,84.5 to 110.6,41.3,6,26% (17.5 to 34.6)
+"simulated loudspeaker, kind",loud,talk,en+ru,off,"longer canceller, made for this test",66,1066,17.35,12.2 to 23.3,22.3,0,89% (85.0 to 92.4)
+"simulated loudspeaker, kind",loud,talk,en+ru,on,"nothing playing, or paused",66,1066,3.75,2.1 to 5.6,0.0,0,
+"simulated loudspeaker, kind",loud,talk,en+ru,on,today,66,1066,36.87,28.5 to 45.9,2.6,6,
+"simulated loudspeaker, kind",loud,talk,en+ru,on,app's canceller,66,1066,31.71,24.7 to 39.7,0.5,5,16% (1.1 to 29.7)
+"simulated loudspeaker, kind",loud,talk,en+ru,on,"longer canceller, made for this test",66,1066,8.54,5.5 to 12.2,0.0,0,86% (77.3 to 92.0)
+"simulated loudspeaker, unkind",normal,all,en+ru,off,"nothing playing, or paused",600,9387,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, unkind",normal,all,en+ru,off,today,600,9387,31.29,27.4 to 35.8,19.6,11,
+"simulated loudspeaker, unkind",normal,all,en+ru,off,app's canceller,600,9387,23.35,19.8 to 27.6,15.6,8,29% (22.5 to 34.6)
+"simulated loudspeaker, unkind",normal,all,en+ru,off,"longer canceller, made for this test",600,9387,10.8,8.5 to 13.6,7.6,0,74% (69.0 to 78.8)
+"simulated loudspeaker, unkind",normal,all,en+ru,on,"nothing playing, or paused",600,9387,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, unkind",normal,all,en+ru,on,today,600,9387,12.99,10.2 to 16.2,0.2,11,
+"simulated loudspeaker, unkind",normal,all,en+ru,on,app's canceller,600,9387,12.86,10.1 to 16.1,0.0,10,1% (-6.2 to 8.3)
+"simulated loudspeaker, unkind",normal,all,en+ru,on,"longer canceller, made for this test",600,9387,6.52,4.9 to 8.6,0.0,2,70% (64.3 to 76.3)
+"simulated loudspeaker, unkind",normal,all,en,off,"nothing playing, or paused",300,6183,2.09,1.2 to 3.1,0.0,0,
+"simulated loudspeaker, unkind",normal,all,en,off,today,300,6183,21.17,17.9 to 24.5,18.5,6,
+"simulated loudspeaker, unkind",normal,all,en,off,app's canceller,300,6183,13.86,11.4 to 16.3,14.3,4,38% (28.1 to 47.3)
+"simulated loudspeaker, unkind",normal,all,en,off,"longer canceller, made for this test",300,6183,5.56,4.0 to 7.2,5.6,0,82% (75.8 to 87.5)
+"simulated loudspeaker, unkind",normal,all,en,on,"nothing playing, or paused",300,6183,1.94,1.1 to 3.0,0.0,0,
+"simulated loudspeaker, unkind",normal,all,en,on,today,300,6183,6.58,4.8 to 8.6,0.1,4,
+"simulated loudspeaker, unkind",normal,all,en,on,app's canceller,300,6183,6.26,4.5 to 8.1,0.1,2,7% (-5.1 to 16.9)
+"simulated loudspeaker, unkind",normal,all,en,on,"longer canceller, made for this test",300,6183,2.85,1.9 to 4.0,0.0,0,80% (73.6 to 89.9)
+"simulated loudspeaker, unkind",normal,all,ru,off,"nothing playing, or paused",300,3204,6.55,4.4 to 8.9,0.0,0,
+"simulated loudspeaker, unkind",normal,all,ru,off,today,300,3204,50.81,44.3 to 57.4,20.7,5,
+"simulated loudspeaker, unkind",normal,all,ru,off,app's canceller,300,3204,41.67,35.1 to 48.6,16.8,4,21% (14.4 to 27.2)
+"simulated loudspeaker, unkind",normal,all,ru,off,"longer canceller, made for this test",300,3204,20.91,16.0 to 26.4,9.5,0,68% (60.8 to 74.1)
+"simulated loudspeaker, unkind",normal,all,ru,on,"nothing playing, or paused",300,3204,7.21,4.7 to 10.2,0.0,0,
+"simulated loudspeaker, unkind",normal,all,ru,on,today,300,3204,25.34,19.8 to 31.3,0.3,7,
+"simulated loudspeaker, unkind",normal,all,ru,on,app's canceller,300,3204,25.59,20.0 to 31.5,0.0,8,-1% (-11.7 to 7.5)
+"simulated loudspeaker, unkind",normal,all,ru,on,"longer canceller, made for this test",300,3204,13.61,10.0 to 17.6,0.0,2,65% (57.8 to 72.6)
+"simulated loudspeaker, unkind",normal,song,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, unkind",normal,song,en+ru,off,today,200,3129,19.43,16.1 to 23.4,2.7,4,
+"simulated loudspeaker, unkind",normal,song,en+ru,off,app's canceller,200,3129,17.07,13.7 to 21.0,1.3,2,15% (6.0 to 24.2)
+"simulated loudspeaker, unkind",normal,song,en+ru,off,"longer canceller, made for this test",200,3129,7.8,5.7 to 10.3,0.0,0,74% (66.1 to 80.8)
+"simulated loudspeaker, unkind",normal,song,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, unkind",normal,song,en+ru,on,today,200,3129,16.62,13.2 to 20.4,0.0,5,
+"simulated loudspeaker, unkind",normal,song,en+ru,on,app's canceller,200,3129,16.11,12.8 to 20.0,0.0,6,4% (-7.5 to 14.1)
+"simulated loudspeaker, unkind",normal,song,en+ru,on,"longer canceller, made for this test",200,3129,7.03,5.2 to 9.3,0.0,1,74% (68.4 to 81.2)
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,off,today,200,3129,11.06,8.3 to 14.3,0.1,0,
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,off,app's canceller,200,3129,11.51,8.7 to 14.8,0.0,0,-6% (-17.5 to 3.6)
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,off,"longer canceller, made for this test",200,3129,5.98,4.3 to 8.0,0.0,0,68% (59.4 to 77.2)
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,on,today,200,3129,10.71,7.9 to 13.9,0.0,1,
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,on,app's canceller,200,3129,11.03,8.3 to 14.4,0.0,1,-5% (-18.9 to 7.7)
+"simulated loudspeaker, unkind",normal,instrumental,en+ru,on,"longer canceller, made for this test",200,3129,5.53,4.0 to 7.4,0.0,0,74% (64.8 to 84.8)
+"simulated loudspeaker, unkind",normal,talk,en+ru,off,"nothing playing, or paused",200,3129,3.61,2.6 to 4.8,0.0,0,
+"simulated loudspeaker, unkind",normal,talk,en+ru,off,today,200,3129,63.37,55.4 to 72.1,56.0,7,
+"simulated loudspeaker, unkind",normal,talk,en+ru,off,app's canceller,200,3129,41.48,35.8 to 48.2,45.4,6,37% (29.9 to 42.7)
+"simulated loudspeaker, unkind",normal,talk,en+ru,off,"longer canceller, made for this test",200,3129,18.63,14.6 to 23.5,22.7,0,75% (69.1 to 80.2)
+"simulated loudspeaker, unkind",normal,talk,en+ru,on,"nothing playing, or paused",200,3129,3.74,2.6 to 5.1,0.0,0,
+"simulated loudspeaker, unkind",normal,talk,en+ru,on,today,200,3129,11.63,8.9 to 14.9,0.5,5,
+"simulated loudspeaker, unkind",normal,talk,en+ru,on,app's canceller,200,3129,11.44,8.7 to 14.7,0.1,3,2% (-13.2 to 16.7)
+"simulated loudspeaker, unkind",normal,talk,en+ru,on,"longer canceller, made for this test",200,3129,7.0,5.1 to 9.2,0.0,1,59% (45.3 to 70.3)

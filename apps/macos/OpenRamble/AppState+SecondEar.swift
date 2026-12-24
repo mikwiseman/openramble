@@ -62,6 +62,7 @@ extension AppState {
             taught: replacements + snippets.map {
                 DictionaryReplacement(spoken: $0.trigger, written: $0.trigger, inflects: false)
             },
+            leavesYoOut: writingHabits.leavesYoOut,
             read: { await secondEar.read($0) }
         )
     }

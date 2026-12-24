@@ -19,28 +19,43 @@ import com.waiwai.openramble.R
 /**
  * Android ends the app when a foreground service is stopped before it has shown its notification,
  * as a quick second tap would do. Such a service shows it first and then stops itself.
+ *
+ * Every start has a number. Android still hands over a start that was waiting when its service was
+ * stopped, and that says nothing about the service that was started since.
  */
 internal class ServiceState {
     private var wanted = false
     private var shown = false
+    private var last = 0
+    private var ended = 0
 
+    /** The number of this start. */
     @Synchronized
-    fun start() {
+    fun start(): Int {
         wanted = true
+        return ++last
     }
 
     /** Whether the service can be stopped now. */
     @Synchronized
     fun stop(): Boolean {
         wanted = false
-        return shown.also { shown = false }
+        return shown.also { if (it) end() }
     }
 
-    /** The notification is there. Whether the service is still wanted. */
+    /** Android has handed over [start], and the notification is there or was refused. Whether the service stops itself. */
     @Synchronized
-    fun shown(): Boolean {
-        shown = wanted
-        return wanted
+    fun begun(start: Int, isShown: Boolean = true): Boolean {
+        if (start <= ended) return false
+        shown = wanted && isShown
+        if (!shown) end()
+        return !shown
+    }
+
+    /** The service goes, with every start it was given until now. */
+    private fun end() {
+        shown = false
+        ended = last
     }
 }
 
@@ -68,7 +83,7 @@ class RecordingService : Service() {
                     0
                 }
                 val isShown = runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type) }.isSuccess
-                if (!state.shown() || !isShown) stopSelf()
+                if (state.begun(intent.getIntExtra(EXTRA_START, 0), isShown)) stopSelf()
                 if (!isShown) (application as? OpenRambleApp)?.container?.dictation?.onNotificationRefused()
             }
         }
@@ -130,11 +145,16 @@ class RecordingService : Service() {
         const val ACTION_START = "com.waiwai.openramble.action.START_RECORDING_SERVICE"
         const val ACTION_STOP = "com.waiwai.openramble.action.STOP_RECORDING_SERVICE"
 
+        private const val EXTRA_START = "start"
+
         /** False when Android does not let the service start. */
         fun start(context: Context): Boolean {
-            state.start()
+            val start = state.start()
             return runCatching {
-                context.startForegroundService(Intent(context, RecordingService::class.java).setAction(ACTION_START))
+                val intent = Intent(context, RecordingService::class.java)
+                intent.action = ACTION_START
+                intent.putExtra(EXTRA_START, start)
+                context.startForegroundService(intent)
             }.isSuccess
         }
 

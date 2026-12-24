@@ -55,6 +55,10 @@ struct FixtureContext {
     recent_terms: Option<Vec<String>>,
     #[serde(default)]
     use_built_in_pack: Option<bool>,
+    #[serde(default)]
+    leaves_yo_out: Option<bool>,
+    #[serde(default)]
+    writes_you_large: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -139,6 +143,8 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 },
                 recent_terms: ctx.recent_terms.clone().unwrap_or_default(),
                 use_built_in_pack: ctx.use_built_in_pack.unwrap_or(false),
+                leaves_yo_out: ctx.leaves_yo_out.unwrap_or(false),
+                writes_you_large: ctx.writes_you_large.unwrap_or(false),
             },
             None => DictationContext::default(),
         };

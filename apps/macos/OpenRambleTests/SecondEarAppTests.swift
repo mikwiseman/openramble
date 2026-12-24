@@ -78,6 +78,20 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ear.readings, 1)
     }
 
+    /// The habits Ramble learned hold for the second one's words too.
+    func testAPersonWhoLeavesYoOutGetsNoneFromIt() async throws {
+        try putFile()
+        harness.defaults.set(true, forKey: "usesSecondEar")
+        var habits = WritingHabits()
+        for _ in 0..<10 { habits.learn(typed: "Он еще идет.") }
+        harness.defaults.set(try JSONEncoder().encode(habits), forKey: AppState.writingHabitsKey)
+        let state = try await started(hearing: "у нас чюрный кот")
+        ear.text = "У нас чёрный кот."
+        let inserted = try await dictate(state)
+        XCTAssertEqual(inserted, "У нас черный кот")
+        XCTAssertEqual(ear.readings, 1)
+    }
+
     func testADamagedFileIsSaidAndNotUsed() async throws {
         try putFile()
         ear.isWhole = false
@@ -134,10 +148,9 @@ final class SecondEarAppTests: XCTestCase {
 
     // MARK: Helpers
 
-    private func started() async throws -> AppState {
+    private func started(hearing text: String = "мы идем в магозин утром") async throws -> AppState {
         try harness.installModelMarker()
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
-        let text = "мы идем в магозин утром"
         harness.transcription.text = text
         harness.transcription.words = text.split(separator: " ").enumerated().map {
             ASRResult.Word(text: String($1), start: Double($0) * 0.3, end: Double($0) * 0.3 + 0.3, confidence: 0.5)

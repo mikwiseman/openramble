@@ -31,13 +31,12 @@ export function theBrowser() {
 
   before(async () => {
     if (skip) return;
-    const port = 20000 + (process.pid % 20000);
-    server = spawn(process.execPath, [fileURLToPath(new URL("./preview.mjs", import.meta.url)), String(port)], { stdio: ["ignore", "pipe", "inherit"] });
-    await new Promise((ready, failed) => {
+    server = spawn(process.execPath, [fileURLToPath(new URL("./preview.mjs", import.meta.url)), "0"], { stdio: ["ignore", "pipe", "inherit"] });
+    const said = await new Promise((ready, failed) => {
       server.stdout.once("data", ready);
       server.once("exit", () => failed(new Error("preview.mjs did not start")));
     });
-    home = `http://localhost:${port}`;
+    home = new URL(String(said)).origin;
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   });
   after(async () => {

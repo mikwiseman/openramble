@@ -78,6 +78,7 @@ final class SecondEarTakeTests: XCTestCase {
         pieces: [Int] = [],
         fileBacked: Bool = false,
         sure: Double? = 0.5,
+        leavesYoOut: Bool = false,
         read: (@Sendable () async -> Void)? = nil
     ) -> DictationController {
         let capture = Capture(seconds: seconds, pieces: pieces, fileBacked: fileBacked)
@@ -101,11 +102,13 @@ final class SecondEarTakeTests: XCTestCase {
             inserter: inserter,
             overlay: FakeOverlay(),
             sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline(replacements: taught) }
+            pipeline: { _ in
+                TextPipeline(replacements: taught, context: DictationContext(leavesYoOut: leavesYoOut))
+            }
         )
         let asked = asked
         controller.secondEar = {
-            SecondEarSource(taught: taught) { samples in
+            SecondEarSource(taught: taught, leavesYoOut: leavesYoOut) { samples in
                 asked.ask(samples.count)
                 await read?()
                 if Task.isCancelled {
@@ -172,6 +175,33 @@ final class SecondEarTakeTests: XCTestCase {
         XCTAssertEqual(text, "Мы идём в магазин а потом в библиотеку")
         XCTAssertEqual(asked.samples, [12 * 16_000])
         XCTAssertEqual(reports.map(\.changes), [2])
+    }
+
+    /// Every word was there before the key went up. The text still waits for the
+    /// second one, and goes in once.
+    func testATakeThatWasReadBeforeTheKeyWentUpIsWrittenOnce() async {
+        let text = await dictate(makeController(
+            "мы идем в магозин", "а потом в библатеку",
+            second: "мы идем в магазин а потом в библиотеку", seconds: 12, pieces: [7, 5],
+            read: { try? await Task.sleep(for: .milliseconds(100)) }
+        ))
+        XCTAssertEqual(text, "Мы идём в магазин а потом в библиотеку")
+        let all = await inserter.insertedTexts
+        XCTAssertEqual(all, ["Мы идём в магазин а потом в библиотеку"])
+        XCTAssertEqual(asked.samples, [12 * 16_000])
+    }
+
+    /// Who writes "еще" gets no "чёрный" from it either, but a name they taught
+    /// with ё keeps it.
+    func testAPersonWhoLeavesYoOutGetsNoneFromIt() async {
+        let first = "вот чюрный дом сименова", second = "Вот чёрный дом Семёнова."
+        let with = await dictate(makeController(first, second: second))
+        XCTAssertEqual(with, "Вот чёрный дом Семёнова")
+        let without = await dictate(makeController(first, second: second, leavesYoOut: true))
+        XCTAssertEqual(without, "Вот черный дом Семенова")
+        let taught = DictionaryReplacement(spoken: "Семёнов", written: "Семёнов", allowsPhoneticMatching: false)
+        let named = await dictate(makeController(first, second: second, taught: [taught], leavesYoOut: true))
+        XCTAssertEqual(named, "Вот черный дом Семёнова")
     }
 
     // MARK: What it may not change

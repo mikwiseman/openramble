@@ -23,8 +23,11 @@ import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.Socket
 import java.time.LocalDate
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -74,12 +77,18 @@ class DevicesTest {
     private inner class Phone(name: String, room: Room, val folder: File = tmp.newFolder(name)) {
         val words = WordBook(File(folder, "words.json"))
         val stats = RambleStatsStore(File(folder, "stats.json"))
-        val devices = Devices(File(folder, "devices.json"), name, words, stats) { tell -> Nearby(room::bonjour, tell) }
+        val devices = Devices(File(folder, "devices.json"), name, words, stats) { tell -> Nearby(room::bonjour, tell, door()) }
 
         val view get() = devices.view.value
         fun written() = words.entries.value.map { it.written }.sorted()
         fun totalWords() = (stats.stats.value + devices.others.value).totalWords
     }
+
+    /**
+     * On 127.0.0.1 alone. A door on all addresses can get a port that another
+     * program of this computer has there, and then that program answers.
+     */
+    private fun door() = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
 
     @Before
     fun loadsTheLibraryOfThisComputer() {
@@ -248,6 +257,38 @@ class DevicesTest {
         }
     }
 
+    /** A call listens from the first moment, and how long the answer may be is said a little later. */
+    @Test
+    fun anAnswerIsHeardAlsoWhenItsLengthIsAllowedAfterTheCallBegan() {
+        val events = LinkedBlockingQueue<DeviceEvent>()
+        var lines: Nearby.Lines? = null
+        val nearby = Nearby({
+            lines = it
+            object : Nearby.Bonjour {
+                override fun announce(port: Int, text: Map<String, String>) = Unit
+                override fun close() = Unit
+            }
+        }, events::put, door())
+        try {
+            door().use { otherDoor ->
+                otherDoor.soTimeout = 5_000
+                val address = InetSocketAddress(otherDoor.inetAddress, otherDoor.localPort)
+                lines!!.found("other", listOf(address), mapOf("i" to "other"))
+                assertTrue(events.poll(5, TimeUnit.SECONDS) is DeviceEvent.Found)
+                nearby.call(-1, "other")
+                otherDoor.accept().use { other ->
+                    // Long enough for the call to listen already.
+                    Thread.sleep(200)
+                    nearby.wait(-1, seconds = 5, longest = 5)
+                    other.getOutputStream().write(Nearby.framed("hello".toByteArray()))
+                    assertEquals(DeviceEvent.Heard(-1, "hello".toByteArray()), events.poll(5, TimeUnit.SECONDS))
+                }
+            }
+        } finally {
+            nearby.close()
+        }
+    }
+
     /** Somebody on the same network who opens many connections and never stops talking. */
     @Test
     fun aStrangerWhoNeverStopsTalkingIsNotHeardForLong() {
@@ -257,7 +298,7 @@ class DevicesTest {
             override fun announce(port: Int, text: Map<String, String>) = Unit
             override fun close() = Unit
         }
-        nearby = Nearby({ silent }) { event ->
+        nearby = Nearby({ silent }, tell = { event ->
             when (event) {
                 is DeviceEvent.Called -> nearby!!.wait(event.call, seconds = 5, longest = 2_048)
                 is DeviceEvent.Heard -> {
@@ -266,7 +307,7 @@ class DevicesTest {
                 }
                 else -> Unit
             }
-        }
+        }, door())
         try {
             Socket(InetAddress.getLoopbackAddress(), nearby.port).use { stranger ->
                 stranger.soTimeout = 5_000
