@@ -367,6 +367,9 @@ Three things beside the rule, looked at afterwards:
 - **The app's own test finds those whom it helps** (`LessonVerdict`, 13 minutes, the small teacher as the judge, 100 draws of the clips). It keeps a version for E1, E4, E5 and R4, and mostly today's model for the
   other seven. The three kept English versions have 9.4% fewer wrong words by people's text (564 to 511; 5.8 to 12.3% each). It was written before these texts were read.
 
+*agreed* had been read for the five on the machine and brought half of *today* there: 963 wrong words, *today* 930, 5.1 997. It took over fewer of the teacher's mistakes (8 of 120, *today* 12) and learned less (47 of 224
+places, *today* 59). It was not read for the six.
+
 Lessons also taught Ramble to write "все" for "всё": 25 words with ё before, 8 after (R1, R2, M1). `LessonWords.lesson` in the app keeps Ramble's own ё since then.
 
 **What the gain is made of**, counted at 00:20 on the first two rounds, which changes no rule. Wrong words come apart into another word, a word left out and a word too many (against what people wrote):
