@@ -80,6 +80,7 @@ speakers with four sentences each, all written without a mistake by Voice 5.1 in
 
 - **Counted** with `count.py --hearings 4`, Voice Lock on. Chance is told by drawing people again, not sentences.
 - **Worth counting** if at least 8 people and 32 sentences are left and today's sound gives at least 8 wrong words of 100.
+- **Left out** (added 24 December, before anything was played): everybody who comes after a phone or the Mac paused, because nobody knows whose words those are.
 - **The row that decides** is the one that could ship: three joined with Voice Lock's marks, with the check.
 - **Works**: at least 25% fewer wrong words than today's sound, the interval below zero, no more wrong words in either language alone, and fewer than one of the three
   microphones alone with the interval below zero. Together with the second reading, which leans the same way, that is enough to build it into Ramble as something one can switch on.
