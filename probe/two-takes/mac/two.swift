@@ -210,8 +210,9 @@ func press(_ wait: Double, whileOneIsWrittenFrom second: String) {
     line += ending(clip: clip, looked: second, good: good, left: left)
     say(line)
 }
-for sound in quick > 0 ? [short, other] : [long, short, other] { expected[sound] = alone(sound); say("said alone: \(expected[sound]!)") }
-guard expected.values.allSatisfy({ !$0.isEmpty }) else { say("bad: the app does not dictate here"); exit(1) }
+let spoken: [String] = quick > 0 ? [short, other] : [long, short, other]
+for sound in spoken { expected[sound] = alone(sound); say("said alone: \(expected[sound]!)") }
+guard expected.count == spoken.count, expected.values.allSatisfy({ !$0.isEmpty }) else { say("bad: the app does not dictate here"); exit(1) }
 say("held after them: \(held())")
 /// A click into another application, and the key at once, before anybody knows
 /// whether it has come to the front.

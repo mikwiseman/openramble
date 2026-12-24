@@ -44,3 +44,5 @@ jobs:
         with:
           name: app-${{ matrix.os }}-${{ matrix.quick }}
           path: ${{ runner.temp }}/look
+
+# Second try, without the optimizer.

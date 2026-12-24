@@ -11,7 +11,7 @@ echo "$name $id $(defaults read "$app/Contents/Info" CFBundleShortVersionString)
 (brew install --cask blackhole-2ch; brew install switchaudio-osx) > brew.txt 2>&1 || tail -20 brew.txt
 sudo killall coreaudiod; sleep 3
 SwitchAudioSource -t input -s "BlackHole 2ch"; SwitchAudioSource -t output -s "BlackHole 2ch"
-swiftc -O -swift-version 5 "$here/two.swift" -o two || exit 1
+swiftc -Onone -swift-version 5 "$here/two.swift" -o two || exit 1
 swiftc -O -swift-version 5 "$here/pad.swift" -o pad || exit 1
 make() {
   mkdir -p "$1.app/Contents/MacOS"; cp pad "$1.app/Contents/MacOS/$1"
