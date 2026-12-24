@@ -53,15 +53,19 @@ Var IsFirstInstall
     Call CreateOrUpdateDesktopShortcut
     StrCpy $PassiveMode 1
     Call RunMainBinary
+    StrCpy $R3 0
     ${For} $R1 1 200
       Sleep 100
-      FindWindow $R2 "" "Ramble"
-      ${If} $R2 <> 0
+      ; Ramble has more windows of that name, and only one that is seen.
+      StrCpy $R2 0
+      ${Do}
+        FindWindow $R2 "" "Ramble" 0 $R2
+        ${IfThen} $R2 = 0 ${|} ${ExitDo} ${|}
         System::Call "user32::IsWindowVisible(p R2) i .R3"
-        ${If} $R3 <> 0
-          System::Call "user32::SetForegroundWindow(p R2)"
-          ${ExitFor}
-        ${EndIf}
+      ${LoopUntil} $R3 <> 0
+      ${If} $R3 <> 0
+        System::Call "user32::SetForegroundWindow(p R2)"
+        ${ExitFor}
       ${EndIf}
     ${Next}
   ${EndIf}
