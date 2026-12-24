@@ -58,7 +58,7 @@ let sentences: [Sentence] = [
     ("en", "If you are not sure what I mean, ask me before you build the whole thing."),
 ].enumerated().map { Sentence(id: String(format: "%02d", $0.offset + 1), language: $0.element.0, text: $0.element.1) }
 
-/// For the whispering round (build.sh OUT whispers): twenty to whisper, six for the lips alone.
+/// For the whispering round (build.sh OUT whispers): ten to whisper, ten more if ever needed, six for the lips alone.
 let quietSentences: [Sentence] = [
     "Can you send me the notes from yesterday's call before I leave the office?",
     "Anna will be at the airport at seven, so please book a taxi for her.",
@@ -139,11 +139,17 @@ struct Item: Sendable {
 
     /// The whispering round: all of it in quiet, and at the end a face that moves without saying anything.
     static let whispering = Bundle.main.object(forInfoDictionaryKey: "Reading") as? String == "whispers"
-    static let whispers: [Item] = quietSentences.prefix(20).map { Item(sentence: $0, kind: .whispered, way: .today) }
+    static let whispers: [Item] = whispered
         + quietSentences.dropFirst(20).map { Item(sentence: $0, kind: .lips, way: .today) }
         + [("smile", "Say nothing. Smile and look around until the next page comes"), ("chew", "Say nothing. Chew or drink something until the next page comes")].map {
             Item(sentence: Sentence(id: $0.0, language: "en", text: ""), kind: .silent, way: .today, page: $0.1, seconds: 15)
         }
+
+    /// Ten sentences, each whispered twice, once each way: Apple may take a whisper for noise in today's sound. Every other sentence begins with today's.
+    private static let whispered: [Item] = quietSentences.prefix(10).enumerated().flatMap { place, sentence -> [Item] in
+        let ways: [Way] = place % 2 == 0 ? [.today, .three] : [.three, .today]
+        return ways.enumerated().map { Item(sentence: sentence, kind: .whispered, way: $1, round: $0 + 1) }
+    }
 
     static let all = whispering ? whispers : again.map { again in loud.filter { again.sentences.contains($0.sentence.id) } } ?? quiet + loud + camera
     /// The first sentence in noise, if there is one.
@@ -754,7 +760,7 @@ final class Walk {
                 try await self.camera.ready()
                 try FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 self.step = .camera
-                if !Item.whispering { try await self.microphones.thereAndBack() }
+                try await self.microphones.thereAndBack()
                 self.session.bypassed = self.microphones.canBypass
             case .camera:
                 guard let again = Item.again else {
@@ -997,7 +1003,7 @@ struct WalkView: View {
         case .welcome:
             words(Item.whispering ? "Your lips" : "Three microphones and your lips", """
                 \(Item.whispering
-                    ? "You whisper 20 short sentences and then only move your lips for 6 more. It has to be quiet, no music. It takes about 4 minutes."
+                    ? "You whisper 10 short sentences, each twice, and then only move your lips for 6 more. It has to be quiet, no music. It takes about 4 minutes."
                     : Item.again == nil
                     ? "You read short sentences, first in quiet and then in loud noise, there each one twice. It takes about 7 minutes."
                     : "A few sentences once more, each one twice, this time all in loud noise. It takes about 4 minutes.")
@@ -1037,6 +1043,7 @@ struct WalkView: View {
                 ProgressView(value: Double(index), total: Double(Item.all.count))
                     .accessibilityLabel("Sentence \(index + 1) of \(Item.all.count)")
                 switch item.kind {
+                case .whispered where item.round == 2: reading(item.sentence.text, "Whisper it once more, the same way", .orange)
                 case .whispered: reading(item.sentence.text, "Whisper it", .blue)
                 case .lips: reading(item.sentence.text, "Only move your lips, without any voice", .purple)
                 case .covered: reading(item.sentence.text, "Hold a hand in front of your mouth and read it aloud", .purple)

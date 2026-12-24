@@ -279,6 +279,11 @@ struct HeadlessTest {
         let lips = Item.whispers.filter { $0.kind == .lips }
         let silent = Item.whispers.filter { $0.kind == .silent }
         try check(whispered.count == 20, "whispered count \(whispered.count) != 20")
+        for place in 0 ..< 10 {
+            let pair = whispered[2 * place ..< 2 * place + 2]
+            try check(Set(pair.map(\.sentence.id)).count == 1 && pair.map(\.round) == [1, 2], "whispered sentence \(place) is not read twice in a row")
+            try check(pair.map(\.way) == (place % 2 == 0 ? [.today, .three] : [.three, .today]), "whispered sentence \(place) in the wrong order")
+        }
         try check(lips.count == 6, "lips count \(lips.count) != 6")
         try check(silent.map(\.sentence.id) == ["smile", "chew"], "silent ids \(silent.map(\.sentence.id))")
         try check(silent.allSatisfy { $0.seconds == 15 }, "silent items must be 15s")
