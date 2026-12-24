@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "S’agrandit quand même si quelque chose demande de l’attention";
 "Finish when I stop talking" = "Terminer quand j’arrête de parler";
 "Pause music while I talk" = "Suspendre la musique pendant que je parle";
+"Turn sound down while I talk" = "Baisser le son quand je parle";
+"Not in headphones, and never in a call" = "Pas dans un casque, et jamais pendant un appel";
 "Write in the app I started in" = "Écrire dans l’app où j’ai commencé";
 "Space after each dictation" = "Espace après chaque dictée";
 "Sound when words did not land" = "Un son si les mots n’arrivent pas";

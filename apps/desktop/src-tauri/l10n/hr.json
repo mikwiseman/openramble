@@ -264,6 +264,8 @@
   "settings.pauseMusic": "Pauziraj glazbu dok govorim",
   "settings.privacy": "Privatnost",
   "settings.privacyNote": "Govor se prepoznaje na ovom računalu. Ramble se spaja na internet samo radi preuzimanja govornog modela.",
+  "settings.quieterSound": "Stišaj zvuk dok govorim",
+  "settings.quieterSoundNote": "Ne u slušalicama i nikad tijekom poziva",
   "settings.quit": "Zatvori",
   "settings.showMe": "Pokaži mi",
   "settings.teachAgain": "Nauči ponovno…",

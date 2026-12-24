@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Всё равно вырастет, если что-то потребует внимания";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Pause music while I talk" = "Ставить музыку на паузу, пока я говорю";
+"Turn sound down while I talk" = "Делать звук тише, пока я говорю";
+"Not in headphones, and never in a call" = "Не в наушниках и никогда во время звонка";
 "Write in the app I started in" = "Писать в то приложение, где началась диктовка";
 "Space after each dictation" = "Пробел после каждой диктовки";
 "Sound when words did not land" = "Звук, если слова не дошли";

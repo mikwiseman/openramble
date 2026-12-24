@@ -11,6 +11,8 @@ export const limits = (notices) => notices.filter((notice) => !ABOUT_FILES.inclu
 /** Whether this computer has a setting. Most of them are everywhere. */
 export function isHere(id, { platform, notices }) {
   switch (id) {
+    case "quieterSound":
+      return Boolean(platform.canTurnDownSound);
     case "pauseMusic":
       return Boolean(platform.canPauseMedia);
     // Only the windows of Windows 11 are see-through.

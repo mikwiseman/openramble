@@ -264,6 +264,8 @@
   "settings.pauseMusic": "Puneți muzica pe pauză cât vorbesc",
   "settings.privacy": "Confidențialitate",
   "settings.privacyNote": "Vorbirea este recunoscută pe acest computer. Ramble folosește internetul doar ca să descarce modelul de vorbire.",
+  "settings.quieterSound": "Dați sunetul mai încet cât vorbesc",
+  "settings.quieterSoundNote": "Nu în căști și niciodată într-un apel",
   "settings.quit": "Ieșiți",
   "settings.showMe": "Arătați-mi",
   "settings.teachAgain": "Învățați din nou…",

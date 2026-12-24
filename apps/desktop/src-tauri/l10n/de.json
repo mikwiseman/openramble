@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Musik pausieren, während ich spreche",
   "settings.privacy": "Datenschutz",
   "settings.privacyNote": "Sprache wird auf diesem Computer erkannt. Ramble nutzt das Internet nur, um das Sprachmodell herunterzuladen.",
+  "settings.quieterSound": "Ton leiser stellen, während ich spreche",
+  "settings.quieterSoundNote": "Nicht im Kopfhörer und nie während eines Anrufs",
   "settings.quit": "Beenden",
   "settings.showMe": "Zeig es mir",
   "settings.teachAgain": "Neu beibringen …",

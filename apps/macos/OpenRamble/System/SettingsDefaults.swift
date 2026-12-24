@@ -30,6 +30,7 @@ public enum SettingsDefaults {
     public static let voiceLockEnabled = false
     public static let usesPersonalModel = false
     public static let usesSecondEar = false
+    public static let quieterSound = true
     public static let autoPauseMedia = false
     public static let targetAppLockEnabled = false
     public static let translateTargetLanguage = "en"

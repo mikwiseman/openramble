@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Спирай музиката, докато говоря",
   "settings.privacy": "Поверителност",
   "settings.privacyNote": "Речта се разпознава на този компютър. Ramble използва интернет само за да изтегли модела за реч.",
+  "settings.quieterSound": "Намалявай звука, докато говоря",
+  "settings.quieterSoundNote": "Не в слушалки и никога по време на разговор",
   "settings.quit": "Изход",
   "settings.showMe": "Покажи ми",
   "settings.teachAgain": "Обучи отново…",

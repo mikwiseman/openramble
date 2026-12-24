@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Παύση μουσικής όσο μιλάω",
   "settings.privacy": "Απόρρητο",
   "settings.privacyNote": "Η ομιλία αναγνωρίζεται σε αυτόν τον υπολογιστή. Το Ramble συνδέεται στο διαδίκτυο μόνο για τη λήψη του μοντέλου ομιλίας.",
+  "settings.quieterSound": "Χαμήλωμα ήχου όσο μιλάω",
+  "settings.quieterSoundNote": "Όχι στα ακουστικά και ποτέ σε κλήση",
   "settings.quit": "Έξοδος",
   "settings.showMe": "Δείξε μου",
   "settings.teachAgain": "Εκμάθηση ξανά…",

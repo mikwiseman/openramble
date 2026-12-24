@@ -37,10 +37,10 @@ async function choose(page, name, words) {
 
 test("a computer shows the settings it has, in the order of the list", { skip }, async () => {
   const linux = await settings("model=ready");
-  assert.deepEqual(await here(linux), ["key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "pauseMusic", "folder", "keep", "cover", "everything", "devices", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]);
+  assert.deepEqual(await here(linux), ["key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "quieterSound", "pauseMusic", "folder", "keep", "cover", "everything", "devices", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]);
   const windows = await settings("model=ready&platform=win11");
   assert.ok((await here(windows)).includes("solid"));
-  assert.ok(!(await here(windows)).includes("pauseMusic"));
+  assert.ok((await here(windows)).includes("quieterSound") && !(await here(windows)).includes("pauseMusic"));
   await windows.click(does("solid"));
   await windows.waitForFunction(() => document.documentElement.classList.contains("solid"));
   const bare = await settings("model=ready&notray=1&noplayerctl=1&notices=notice.slowProcessor,notice.clipboardOnly");
@@ -199,6 +199,10 @@ test("switches and choices are kept, and go back where the computer refuses", { 
     await page.waitForSelector(`${does(name)}:checked`);
   }
   assert.equal(await asked(page, "set_media_auto_pause"), 1);
+  assert.equal(await page.isChecked(does("quieterSound")), true, "on from the start");
+  await page.click(does("quieterSound"));
+  await page.waitForSelector(`${does("quieterSound")}:not(:checked)`);
+  assert.equal(await asked(page, "set_quieter_sound"), 1);
   await page.click(does("login"));
   await says(page, row("login"), "Access is denied");
   assert.equal(await page.isChecked(does("login")), false);
@@ -285,7 +289,7 @@ test("light, dark and the language change at once", { skip }, async () => {
   await choose(page, "appearance", "System");
   await page.waitForFunction(() => document.documentElement.classList.contains("light"));
 
-  const stood = await page.$eval(".settings", (node) => (node.scrollTop = 480));
+  const stood = await page.$eval(".settings", (node) => (node.scrollTop = 540));
   await choose(page, "language", "עברית");
   await page.waitForFunction(() => document.documentElement.dir === "rtl");
   await says(page, row("language"), "Windows");
@@ -422,7 +426,7 @@ test("whatever Tab reaches has a name, shows that it is reached, and is in sight
     assert.ok(now.ring, `${now.does} shows no ring`);
     assert.ok(now.isInSight, `${now.does} is not in sight`);
   }
-  for (const name of ["group-general", "key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "pauseMusic", "folder", "keep", "cover", "everything", "add-device", "forget-mac", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]) {
+  for (const name of ["group-general", "key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "quieterSound", "pauseMusic", "folder", "keep", "cover", "everything", "add-device", "forget-mac", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]) {
     assert.ok(seen.includes(name), `Tab reaches ${name}`);
   }
 });

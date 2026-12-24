@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Det vokser stadig, når noget kræver opmærksomhed";
 "Finish when I stop talking" = "Afslut, når jeg holder op med at tale";
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";
+"Turn sound down while I talk" = "Skru ned for lyden, mens jeg taler";
+"Not in headphones, and never in a call" = "Ikke i hovedtelefoner og aldrig under et opkald";
 "Write in the app I started in" = "Skriv i den app, jeg startede i";
 "Space after each dictation" = "Mellemrum efter hver diktering";
 "Sound when words did not land" = "Lyd, når ordene ikke nåede frem";

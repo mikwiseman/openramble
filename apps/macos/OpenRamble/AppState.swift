@@ -65,6 +65,8 @@ public struct AppEnvironment {
     /// A seventh, for dual-action Shape/Command dictation.
     /// Local media transport driver for auto-pausing playback during dictation.
     public var mediaTransportDriver: any MediaTransportDriving
+    /// The volume of the Mac's own sound, turned down during dictation.
+    public var soundVolumeDriver: any SoundVolumeDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
@@ -251,6 +253,7 @@ public struct AppEnvironment {
         editSelectionShortcutMonitor: (any ShortcutMonitoring)? = nil,
         momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
         mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
+        soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver(),
         spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
         protectedInputDevice: @escaping @Sendable (AudioRoutingPolicy) -> AudioDeviceID? = { _ in nil },
         intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
@@ -348,6 +351,7 @@ public struct AppEnvironment {
         self.editSelectionShortcutMonitor = editSelectionShortcutMonitor
         self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
         self.mediaTransportDriver = mediaTransportDriver
+        self.soundVolumeDriver = soundVolumeDriver
         self.spacebarPauseInterceptor = spacebarPauseInterceptor
         self.protectedInputDevice = protectedInputDevice
         self.intelligence = intelligence
@@ -418,6 +422,7 @@ public struct AppEnvironment {
             editSelectionShortcutMonitor: CarbonShortcutMonitor(identifier: 4),
             momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
             mediaTransportDriver: SystemMediaTransportDriver(),
+            soundVolumeDriver: SystemSoundVolumeDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
             inserter: TextInserter(restoreReporter: restoreReporter),
@@ -1419,6 +1424,15 @@ public final class AppState {
     public var isRamblePaused = false
     public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
+    /// The Mac's own sound goes down while the person dictates.
+    public var quieterSound: Bool {
+        didSet {
+            guard oldValue != quieterSound else { return }
+            defaults.set(quieterSound, forKey: RoadmapKeys.quieterSound)
+            if !quieterSound { quieterSoundController.dictationEnded() }
+        }
+    }
+
     public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
@@ -1499,6 +1513,7 @@ public final class AppState {
     @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
+    let quieterSoundController: QuieterSoundController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
@@ -2002,6 +2017,14 @@ public final class AppState {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
+        quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
+            ?? SettingsDefaults.quieterSound
+        let quieterSoundController = QuieterSoundController(
+            driver: environment.soundVolumeDriver,
+            note: try? environment.paths.volumeNote()
+        )
+        quieterSoundController.appLaunched()
+        self.quieterSoundController = quieterSoundController
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
@@ -2542,7 +2565,12 @@ public final class AppState {
                     self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
-                if state == .listening { self?.noteVoiceLockMicrophone() }
+                if state == .listening {
+                    self?.noteVoiceLockMicrophone()
+                    self?.turnSoundDown()
+                } else if state != .preparing {
+                    self?.quieterSoundController.dictationEnded()
+                }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
