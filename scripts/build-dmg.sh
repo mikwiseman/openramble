@@ -114,6 +114,18 @@ if [[ "${OPENRAMBLE_DIAGNOSTICS:-0}" == "1" ]]; then
   echo "  This artifact must not be distributed."
 fi
 
+# "My lips" is for trying on one Mac until it has passed its test. The marker in
+# Info.plist is the diagnostics build's, so scripts/release.sh refuses it too.
+if [[ "${LIPS_TRIAL:-0}" == "1" ]]; then
+  if [[ "${OPENRAMBLE_DIAGNOSTICS:-0}" == "1" ]]; then
+    echo "LIPS_TRIAL cannot be combined with OPENRAMBLE_DIAGNOSTICS." >&2
+    exit 1
+  fi
+  BUILD_OVERRIDES+=(OPENRAMBLE_DIAGNOSTICS_CONDITION=LIPS_TRIAL)
+  echo "→ With \"My lips\" in Settings"
+  echo "  This artifact must not be distributed."
+fi
+
 # The second recognizer for English is for trying on one Mac until it has been
 # counted on a Mac. Once scripts/build-cohere-ear.sh has built it in a folder it
 # stays there, so an image takes it only when asked to, and scripts/release.sh
