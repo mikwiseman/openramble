@@ -49,3 +49,12 @@ cleaning in one half of the sentences and without it in the other half.
   one plain microphone hears well, the loss is in what macOS does to the sound.
 - The network's rows (`--net`) are printed for comparison and decide nothing. The camera has its own rule, in its own test.
 - A win means: build it into Ramble beside today's sound, as something one can switch on, and try it in a real cafe and with other people. It doesn't mean: switch it on for everybody.
+
+## Added 24 December, before the second reading: the order of the two readings
+
+The first session was read in two rounds, and in the second round the voice was 1.8 dB quieter and the mistakes three times as many, with every microphone. At the level that
+counted, the whole win sat in the ten sentences in which today's sound came second (63 wrong words against 7 with one plain microphone; 19 against 25 where it came first).
+The order was balanced, so the average is fair, but ten sentences each side are few. So in version 2 the two readings of a sentence follow each other directly, which way comes first
+changes within each language, and:
+
+- **A win must stand in both groups**: fewer wrong words than today's sound where today's sound was read first, and where it was read second. A win in only one of them is called open, whatever the average says.

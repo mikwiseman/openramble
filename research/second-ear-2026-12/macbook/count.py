@@ -266,6 +266,8 @@ def main():
     for r in S["rows"]:
         if r.get("kind", "aloud") == "aloud": by.setdefault(r["id"], {})[r["way"]] = r
     by = {i: two for i, two in by.items() if len(two) == 2}
+    # Each sentence was read twice, and people read the second time quieter and faster. Which way came first is part of the result.
+    first = {i: min(two, key=lambda w: S["rows"].index(two[w])) for i, two in by.items()}
     takes = {w: [read(a.session / two[w]["file"])[0] for two in by.values()] for w in ("today", "three")}
     stood = {w: float(np.median([over(x) for x in takes[w]])) for w in takes}
     print("voice over room", ", ".join(f"{w} {v:.1f} dB" for w, v in stood.items()))
@@ -304,6 +306,10 @@ def main():
         for way, base in AGAINST:
             if not any({way, base} <= r["ways"].keys() for r in some): continue
             print(f"      {way} against {base}: {against(some, way, base)}")
+        for way in WAYS:
+            if way == "today" or not any(way in r["ways"] for r in some): continue
+            halves = [[r for r in some if first[r["id"]] == w and way in r["ways"]] for w in ("today", "three")]
+            print(f"      {way}, by order: " + "; ".join(f"{name} read first: {against(h, way, 'today')}" for name, h in zip(("today's sound", "the three"), halves) if h))
 
 
 def share(rows, way):
