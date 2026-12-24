@@ -281,7 +281,8 @@ internal class LiveSegmentStream(
         writer.cancel()
         queue.close()
         // The words are waited for, and a pause is not. What is left of them is heard with the end.
-        if (pauses != null) engine.callOff(pauseWork)
+        pauseWork.isOver = true
+        if (running === pauseWork) engine.callOff(pauseWork)
         worker.join()
         synchronized(lock) { close() }
         val last = early
