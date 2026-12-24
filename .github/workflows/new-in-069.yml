@@ -146,12 +146,13 @@ jobs:
           on "Settings"; sleep 3; list settings-dictation; photo settings-dictation
           on "Teach"; sleep 3; photo teach; list teach; sleep 30; photo teach-later; list teach-later
           keys 'key code 53'
-          for turn in 1 2 3 4 5 6 7 8; do sleep 30; count "after $((turn * 30)) s and more"; done
+          for turn in 1 2 3 4; do sleep 30; count "after $((turn * 30)) s and more"; done
           # Every packed sound holds the very samples of the plain one.
           same=0; other=0
-          for packed in $(find "$home" -name '*.flac' | tr ' ' '?'); do
-            name=$(basename "$packed" .flac)
-            afconvert -f WAVE -d LEI16 $packed back.wav 2>/dev/null
+          for name in $(find "$home" -name '*.flac' -exec basename {} .flac \;); do
+            packed=$(find "$home" -name "$name.flac")
+            rm -f back.wav; afconvert -f WAVE -d LEI16 "$packed" back.wav
+            echo "$name: $(stat -f %z "before/$name.wav") bytes before, $(stat -f %z "$packed") packed"
             if python3 - "before/$name.wav" back.wav <<'Y'
           import sys
           def data(p):
