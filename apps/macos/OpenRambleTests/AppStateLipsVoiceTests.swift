@@ -724,7 +724,7 @@ final class AppStateLipsVoiceTests: XCTestCase {
         XCTAssertTrue(state.handleHandsFreeSpacebar())
         XCTAssertEqual(harness.lipCamera.cancelCount, 1, "paused means that the camera is off too")
         XCTAssertTrue(state.handleHandsFreeSpacebar())
-        state.controller?.stop()
+        state.controller?.stopHandsFree()
         try await waitUntil { state.dictationState == .idle }
 
         XCTAssertEqual(harness.lipCamera.startCount, 1, "it does not come back within the take")
