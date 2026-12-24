@@ -1,6 +1,6 @@
 # Ramble 0.69.0 for Windows and Linux
 
-Speak as it comes. Nothing gets lost, and it reads as if you had typed it.
+Speak as it comes. You can go on while your last words are still being written, and it reads as if you had typed it.
 
 - The next thought needn't wait. Press the key again while the last dictation is still being written: Ramble listens at once, and both texts land in order, each where you began it. Before, the second one was lost.
 - The words land in the window where you began, also when you looked at another one since and in hands-free dictations. If that window can't come forward, nothing is pasted and the words wait for you.
@@ -12,6 +12,7 @@ Speak as it comes. Nothing gets lost, and it reads as if you had typed it.
 - Names keep one spelling. Once "iPhone" or "Telegram" stood that way in two of your dictations, a Russian sentence no longer says "айфон" the next time. And "open the door" stays, also with OpenAI in your dictionary.
 - Search finds a name where it was written the way it was heard: "Kubernetes" finds "кубернетис" too.
 - Teaching Ramble your voice takes the 15 seconds it promises. Then a café shows what it is good for: the lines you read, with strangers talking over them, written with your voice and without it. Nothing of it is saved.
+- The small window that shows Ramble listening comes in three sizes now: as before, small, or tiny. Settings, **Size of the listening window**.
 - Windows: the installer asks nothing. A double click, and Ramble opens.
 
 Repaired:

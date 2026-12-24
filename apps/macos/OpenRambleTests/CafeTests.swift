@@ -20,9 +20,8 @@ final class CafeTests: XCTestCase {
     }
 
     func testTheMixCanBePlayedWithoutAFile() throws {
-        // Said in steps: in one expression a slow Mac gives up on its types.
-        let turn = 440 * 2 * Double.pi / 16_000
-        let tone: [Float] = (0..<32_000).map { place in Float(sin(Double(place) * turn)) * 2 }
+        let step = 440 * 2 * Double.pi / 16_000
+        let tone: [Float] = (0..<32_000).map { 2 * Float(sin(Double($0) * step)) }
         let player = try AVAudioPlayer(data: CafeSound.file(of: tone))
         XCTAssertEqual(player.duration, 2, accuracy: 0.01)
         XCTAssertEqual(player.numberOfChannels, 1)
