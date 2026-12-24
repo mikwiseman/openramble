@@ -3648,6 +3648,9 @@ static int write_synthetic_ts_gguf(const char * path, int use_bias, int nonzero_
     bb_u32(&kv, 9); bb_u32(&kv, 4); bb_u64(&kv, ND); bb_u32(&kv, 0); bb_u32(&kv, 1); ++n_kv;
     bb_str(&kv, "tokenizer.ggml.tokens");
     bb_u32(&kv, 9); bb_u32(&kv, 8); bb_u64(&kv, PV); bb_str(&kv, "a"); bb_str(&kv, "b"); bb_str(&kv, "<blk>"); ++n_kv;
+    // The blank ID controls decoding. The vocabulary also needs its control type.
+    bb_str(&kv, "tokenizer.ggml.token_type");
+    bb_u32(&kv, 9); bb_u32(&kv, 4); bb_u64(&kv, PV); bb_u32(&kv, 1); bb_u32(&kv, 1); bb_u32(&kv, 3); ++n_kv;
     if (with_ts) {
         bb_kv_u32(&kv, "openramble.ts.has_film", 1); ++n_kv;
         bb_kv_u32(&kv, "openramble.ts.film_dim", 256); ++n_kv;
