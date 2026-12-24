@@ -81,7 +81,7 @@ final class SecondEarTakeTests: XCTestCase {
         leavesYoOut: Bool = false,
         languages: Set<SecondEar.Language> = [.russian],
         isEnglish: Bool = true,
-        asksTheVoice: Bool = false,
+        asksTheVoice: Set<SecondEar.Language> = [],
         read: (@Sendable () async -> Void)? = nil,
         ear: AcousticSpanScorer? = nil
     ) -> DictationController {
@@ -225,17 +225,21 @@ final class SecondEarTakeTests: XCTestCase {
             onMain.set(onMain.get() == true || Thread.isMainThread)
             return -1
         }
-        let asked = await dictate(makeController(first, second: second, asksTheVoice: true, ear: near))
+        let asked = await dictate(makeController(first, second: second, asksTheVoice: [.russian], ear: near))
         XCTAssertEqual(asked, "Мы идём в магазин утром")
         XCTAssertEqual(onMain.get(), false)
         XCTAssertEqual(reports.map(\.changes), [1])
+        XCTAssertNotNil(reports.last?.decided)
 
         let far: AcousticSpanScorer = { text, _, _ in text.contains("школу") ? -1 : -3 }
-        let refused = await dictate(makeController(first, second: second, asksTheVoice: true, ear: far))
+        let refused = await dictate(makeController(first, second: second, asksTheVoice: [.russian], ear: far))
         XCTAssertEqual(refused, "Мы идём в школу утром")
 
         let switchedOff = await dictate(makeController(first, second: second, ear: near))
         XCTAssertEqual(switchedOff, "Мы идём в школу утром")
+        let onlyInEnglish = await dictate(makeController(first, second: second, asksTheVoice: [.english], ear: near))
+        XCTAssertEqual(onlyInEnglish, "Мы идём в школу утром")
+        XCTAssertEqual(reports.suffix(2).map(\.decided), [nil, nil])
     }
 
     /// The engine has only its last piece at hand, so the words decide as they
@@ -244,7 +248,7 @@ final class SecondEarTakeTests: XCTestCase {
         let text = await dictate(makeController(
             "мы идем в магозин", "а потом в школу",
             second: "мы идем в магазин а потом в библиотеку", seconds: 12, pieces: [7],
-            asksTheVoice: true, ear: { _, _, _ in -1 }
+            asksTheVoice: [.russian], ear: { _, _, _ in -1 }
         ))
         XCTAssertEqual(text, "Мы идём в магазин а потом в школу")
     }
