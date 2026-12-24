@@ -12,8 +12,8 @@ fn wait(ms: u64) {
     std::thread::sleep(Duration::from_millis(ms))
 }
 fn title(window: HWND) -> String {
-    let mut buffer = [0u16; 256];
-    let length = unsafe { GetWindowTextW(window, buffer.as_mut_ptr(), 256) };
+    let mut buffer = [0u16; 4096];
+    let length = unsafe { GetWindowTextW(window, buffer.as_mut_ptr(), 4096) };
     String::from_utf16_lossy(&buffer[..length.max(0) as usize])
 }
 fn class(window: HWND) -> String {
@@ -37,10 +37,13 @@ fn find(part: &str) -> Option<HWND> {
 }
 /// A click into the text, made by another process, as a hand would.
 fn click(window: HWND) -> bool {
+    press("click", window)
+}
+fn press(button: &str, window: HWND) -> bool {
     let mut place: RECT = unsafe { zeroed() };
     unsafe { GetWindowRect(window, &mut place) };
     let (x, y) = (place.left + 150, place.top + 110);
-    Command::new(std::env::current_exe().unwrap()).args(["click", &x.to_string(), &y.to_string()]).status().unwrap();
+    Command::new(std::env::current_exe().unwrap()).args([button, &x.to_string(), &y.to_string()]).status().unwrap();
     wait(250);
     unsafe { GetForegroundWindow() == window }
 }
@@ -75,6 +78,14 @@ fn attached(to: HWND) {
 
 fn main() {
     let words: Vec<String> = std::env::args().collect();
+    if words.get(1).map(String::as_str) == Some("right") {
+        unsafe {
+            SetCursorPos(words[2].parse().unwrap(), words[3].parse().unwrap());
+            mouse_event(MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0);
+            mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0);
+        }
+        return;
+    }
     if words.get(1).map(String::as_str) == Some("click") {
         unsafe {
             SetCursorPos(words[2].parse().unwrap(), words[3].parse().unwrap());

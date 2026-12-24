@@ -30,8 +30,14 @@ for one in Bundle.main.object(forInfoDictionaryKey: "PadWindows") as! [String] {
     write("", window.title + ".txt")
     windows.append(window)
 }
-// "close NAME" closes a window, as a person would.
+// A new number in "clear" empties every field. A name in "close" closes that
+// window, as a person would.
+var cleared = ""
 Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+    if let now = try? String(contentsOfFile: folder + "/clear", encoding: .utf8), now != cleared {
+        cleared = now
+        for window in windows { ((window.contentView as! NSScrollView).documentView as! NSTextView).string = ""; write("", window.title + ".txt") }
+    }
     guard let name = try? String(contentsOfFile: folder + "/close", encoding: .utf8), let window = windows.first(where: { $0.title == name }) else { return }
     try? FileManager.default.removeItem(atPath: folder + "/close"); window.close()
 }

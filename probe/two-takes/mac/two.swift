@@ -30,11 +30,23 @@ func rows() -> [String] {
 }
 func click(_ place: CGPoint) {
     for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-        CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
+        let event = CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)
+        // As from a real mouse: nobody holds a modifier. Without this a click
+        // after a posted Command V counts as one with Command.
+        event?.flags = []
+        event?.post(tap: .cghidEventTap)
         nap(0.02)
     }
 }
+func held() -> String { "0x" + String(CGEventSource.flagsState(.combinedSessionState).rawValue & 0x1f0000, radix: 16) }
+/// Every field is empty before a case, so what is in it afterwards came in it.
+var cleared = 0
+func clear() {
+    cleared += 1; try? "\(cleared)".write(toFile: "/tmp/pads/clear", atomically: true, encoding: .utf8)
+    if !until(3, { contents().values.allSatisfy(\.isEmpty) }) { say("   not empty: \(contents().filter { !$0.value.isEmpty }.keys)") }
+}
 func go(_ name: String) {
+    if front() == name { return }
     for _ in 0..<3 { click(places[name]!); if until(1.5, { front() == name }) { return } }
     say("   not in front: \(name), there is \(front())")
 }
@@ -77,6 +89,7 @@ func alone(_ sound: String) -> String {
 var expected: [String: String] = [:], total = 0, bad = 0, early = 0
 func trial(_ name: String, _ first: String, _ second: String, gap: Double = 0, during: String? = nil, then: String? = nil, closes: Bool = false, handsFree: Bool = false, sounds: (String, String)? = nil) {
     let (one, two) = sounds ?? (long, short), board = NSPasteboard.general
+    clear()
     board.clearContents(); board.setString("mine", forType: .string)
     go(first); nap(0.5)
     let before = contents(), had = rows().count
@@ -90,7 +103,7 @@ func trial(_ name: String, _ first: String, _ second: String, gap: Double = 0, d
     let looked = then ?? second
     let came = until(90) { rows().count >= had + 2 }
     nap(2.5)
-    let after = contents(), kept = rows(), clip = board.string(forType: .string) ?? "nothing"
+    let left = held(), after = contents(), kept = rows(), clip = board.string(forType: .string) ?? "nothing"
     var changed: [String: String] = [:], want: [String: String] = [:]
     for (place, text) in after where text != before[place] { changed[place] = words(String(text.dropFirst(before[place]!.count))) }
     for (place, sound) in [(closes ? nil : first, one), (second, two)] {
@@ -103,10 +116,36 @@ func trial(_ name: String, _ first: String, _ second: String, gap: Double = 0, d
     say("\(good ? "ok  " : "FAIL") \(name) | pressed again \(Int((again.pressed - said.letGo) * 1000)) ms after letting go, \(isEarly ? "first still being written" : "first in History already") | "
         + (changed.isEmpty ? "nothing landed" : changed.map { "\($0.key): \(want[$0.key] == $0.value ? "as meant" : $0.value.debugDescription)" }.sorted().joined(separator: "; "))
         + (closes && bothKept ? " | the first is kept in History" : "") + (bothKept ? "" : " | NOT KEPT \(kept.prefix(2)) \(kept.suffix(2))") + (clip == "mine" ? "" : " | clipboard \(clip.prefix(30))")
-        + (front() == looked ? "" : " | in front is \(front()), not \(looked)"))
+        + (front() == looked ? "" : " | in front is \(front()), not \(looked)") + (good ? "" : " | the system says held: \(left)"))
+}
+/// The first words are on their way into one, and the person, already in
+/// another window, presses the key again.
+func press(_ wait: Double, whileOneIsWrittenFrom second: String) {
+    let board = NSPasteboard.general
+    clear(); board.clearContents(); board.setString("mine", forType: .string)
+    go("one"); nap(0.5)
+    let had = rows().count
+    _ = hold(long); go(second)
+    guard until(90, { front() == "one" || !read("one.txt").isEmpty }) else { say("FAIL the first words never came"); total += 1; bad += 1; return }
+    let forward = now(); nap(wait); let there = front()
+    let again = hold(short)
+    let came = until(90) { rows().count >= had + 2 }
+    nap(2.5)
+    let left = held(), clip = board.string(forType: .string) ?? "nothing"
+    let changed = contents().filter { !$0.value.isEmpty }.mapValues(words), want = ["one": expected[long]!, second: expected[short]!]
+    let good = came && changed == want && clip == "mine" && front() == second
+    total += 1; bad += good ? 0 : 1
+    if !good { photo("press-\(total)-fail") }
+    say("\(good ? "ok  " : "FAIL") pressed \(Int((again.pressed - forward) * 1000)) ms after one came forward, in front then: \(there) | "
+        + (changed.isEmpty ? "nothing landed" : changed.map { "\($0.key): \(want[$0.key] == $0.value ? "as meant" : $0.value.debugDescription)" }.sorted().joined(separator: "; "))
+        + (clip == "mine" ? "" : " | clipboard \(clip.prefix(30))") + (front() == second ? "" : " | in front is \(front())") + (good ? "" : " | the system says held: \(left)"))
 }
 for sound in [long, short] { expected[sound] = alone(sound); say("said alone: \(expected[sound]!)") }
 guard expected.values.allSatisfy({ !$0.isEmpty }) else { say("bad: the app does not dictate here"); exit(1) }
+say("held after them: \(held())")
+for second in ["two", "shell"] {
+    for wait in [0, 0.1, 0.2, 0.35, 0.5, 0.8] { press(wait, whileOneIsWrittenFrom: second) }
+}
 for _ in 0..<rounds {
     for gap in [0, 0.15, 0.4, 0.8, 1.5, 2.5] { trial("one, then two after \(gap) s", "one", "two", gap: gap) }
     for gap in [0, 0.4, 1.5] { trial("one, then another app after \(gap) s", "one", "shell", gap: gap) }

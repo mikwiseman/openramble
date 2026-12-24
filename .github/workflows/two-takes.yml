@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   windows:
@@ -43,7 +44,7 @@ jobs:
         run: |
           powershell -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force" || true
           python -m pip install --quiet numpy
-          mkdir -p /c/Temp look; export ROUNDS=2
+          mkdir -p /c/Temp look; export ROUNDS=1 DURING="0 100 200 300 450 700"
           python -c "
           import wave
           a = wave.open('web/ramble/tests/inaugural.wav'); a.setpos(int(a.getframerate() * 7.7)); rest = a.readframes(a.getnframes())
@@ -87,12 +88,15 @@ jobs:
           path: ${{ runner.temp }}/app.zip
 
   mac:
-    name: Mac (${{ matrix.os }})
+    name: Mac (${{ matrix.os }}, ${{ matrix.what }})
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel, macos-15-intel]
+        include:
+          - { os: macos-26-intel, what: repaired }
+          - { os: macos-15-intel, what: repaired }
+          - { os: macos-26-intel, what: before }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 70
     steps:
@@ -103,6 +107,13 @@ jobs:
         with:
           name: app
           path: ${{ runner.temp }}
+      - name: The app before the repair, from an earlier run
+        if: matrix.what == 'before'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm "$RUNNER_TEMP/app.zip"
+          gh run download 51540773736 --repo "$GITHUB_REPOSITORY" --name app --dir "$RUNNER_TEMP"
       - name: Walk
         env:
           ROUNDS: 1
@@ -112,5 +123,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: two-${{ matrix.os }}
+          name: two-${{ matrix.os }}-${{ matrix.what }}
           path: ${{ runner.temp }}/look

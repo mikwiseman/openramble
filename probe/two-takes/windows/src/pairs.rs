@@ -1,5 +1,5 @@
 // Temporary: the real app between real windows. It is spoken to hands-free in one window while another comes forward.
-use super::{click, find, title, wait};
+use super::{click, find, press, title, wait};
 use std::io::Read;
 use std::process::{Child, Command, Stdio};
 use std::ptr::null_mut;
@@ -69,13 +69,41 @@ unsafe extern "system" fn field(window: HWND, found: isize) -> i32 {
     }
     1
 }
-fn notepad(window: HWND) -> String {
+fn edit(window: HWND) -> HWND {
     let mut found = 0usize;
     unsafe { EnumChildWindows(window, Some(field), &mut found as *mut _ as isize) };
+    found as HWND
+}
+/// Every field is empty before a case, so what is in it afterwards came in it.
+fn empty(places: &[Place]) {
+    for one in places {
+        match one.name {
+            "Edge" => {
+                press("right", one.window);
+            }
+            "Terminal" => {
+                click(one.window);
+                unsafe {
+                    keybd_event(0x1B, 0x01, 0, 0);
+                    keybd_event(0x1B, 0x01, 2, 0);
+                }
+            }
+            _ => unsafe {
+                SendMessageTimeoutW(edit(one.window), WM_SETTEXT, 0, wide("").as_ptr() as isize, SMTO_ABORTIFHUNG, 2000, null_mut());
+            },
+        }
+    }
+    if !until(3000, || places.iter().all(|one| content(one).is_empty())) {
+        let left: Vec<_> = places.iter().filter(|one| !content(one).is_empty()).map(|one| one.name).collect();
+        println!("   not empty: {left:?}");
+    }
+}
+fn notepad(window: HWND) -> String {
+    let found = edit(window);
     let mut buffer = [0u16; 4096];
     let mut length = 0;
     unsafe {
-        SendMessageTimeoutW(found as HWND, WM_GETTEXT, 4096, buffer.as_mut_ptr() as isize, SMTO_ABORTIFHUNG, 2000, &mut length)
+        SendMessageTimeoutW(found, WM_GETTEXT, 4096, buffer.as_mut_ptr() as isize, SMTO_ABORTIFHUNG, 2000, &mut length)
     };
     String::from_utf16_lossy(&buffer[..length.min(4096)])
 }
@@ -136,6 +164,9 @@ fn go(places: &[Place], name: &str) {
     }
     println!("   not in front: {name}, there is {:?}", title(unsafe { GetForegroundWindow() }));
 }
+fn note(what: &str) {
+    println!("   {} {what}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis());
+}
 /// Says one dictation, and does something meanwhile. When the key went down and when it came up.
 fn hold(sound: &str, hands_free: bool, during: Option<&mut dyn FnMut()>) -> (Instant, Instant) {
     if hands_free {
@@ -145,6 +176,10 @@ fn hold(sound: &str, hands_free: bool, during: Option<&mut dyn FnMut()>) -> (Ins
         key(true);
     }
     let pressed = Instant::now();
+    let tells = std::env::var("TIMES").is_ok();
+    if tells {
+        note("walk: key down");
+    }
     wait(300);
     let own = sound.to_string();
     let talk = std::thread::spawn(move || say(&own));
@@ -159,6 +194,9 @@ fn hold(sound: &str, hands_free: bool, during: Option<&mut dyn FnMut()>) -> (Ins
         wait(50);
     }
     key(false);
+    if tells {
+        note("walk: key up");
+    }
     (pressed, Instant::now())
 }
 #[derive(Default, Clone, Copy)]
@@ -174,6 +212,8 @@ struct Case {
     /// Which sound: the long one first, unless told otherwise.
     turned: bool,
     both_short: bool,
+    /// Pressed again so long after Ramble brought the first window forward to write in it.
+    while_written: Option<u64>,
 }
 
 pub fn two(app: &str, long: &str, short: &str, support: &str) {
@@ -181,7 +221,7 @@ pub fn two(app: &str, long: &str, short: &str, support: &str) {
     let written = "C:\\Windows\\System32\\notepad.exe";
     std::fs::write(
         "C:\\Temp\\page.html",
-        "<title>Page:</title><textarea id=a autofocus rows=20 cols=60></textarea><script>a.oninput=()=>document.title='Page:'+a.value;onfocus=()=>a.focus()</script>",
+        "<title>Page:</title><textarea id=a autofocus rows=20 cols=60></textarea><script>a.oninput=()=>document.title='Page:'+a.value;a.oncontextmenu=()=>{a.value='';a.oninput();return false};onfocus=()=>a.focus()</script>",
     ).unwrap();
     let mut places = Vec::new();
     let mut gone = None;
@@ -199,7 +239,7 @@ pub fn two(app: &str, long: &str, short: &str, support: &str) {
     let mut ramble = Command::new(app)
         .env("OPENRAMBLE_SUPPORT_ROOT", support)
         .env("WEBVIEW2_USER_DATA_FOLDER", format!("{support}-web"))
-        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(std::fs::File::create("C:\\Temp\\ramble.txt").unwrap())
         .spawn()
         .unwrap();
     wait(12_000);
@@ -224,10 +264,12 @@ pub fn two(app: &str, long: &str, short: &str, support: &str) {
         let of = |is_long: bool| if is_long { (long, long_text.as_str()) } else { (short, short_text.as_str()) };
         let (one, one_text) = of(!case.turned && !case.both_short);
         let (other, other_text) = of(case.turned);
+        empty(places);
         clipboard_win::set_clipboard_string("mine").unwrap();
         go(places, case.first);
         wait(350);
-        let (before, had) = (all(places), rows(support).len());
+        let (before, mut rest) = (all(places), rows(support));
+        let had = rest.len();
         let (_, let_go) = match case.during {
             Some(place) => hold(one, false, Some(&mut || go(places, place))),
             None => hold(one, false, None),
@@ -240,6 +282,14 @@ pub fn two(app: &str, long: &str, short: &str, support: &str) {
         if case.second != case.during.unwrap_or(case.first) {
             go(places, case.second);
         }
+        let mut there = String::new();
+        if let Some(after) = case.while_written {
+            let first = places.iter().find(|place| place.name == case.first).unwrap();
+            until(60_000, || unsafe { GetForegroundWindow() } == first.window || !content(first).is_empty());
+            wait(after);
+            let front = unsafe { GetForegroundWindow() };
+            there = format!(", in front then {:?}", places.iter().find(|place| place.window == front).map(|place| place.name));
+        }
         let is_early = rows(support).len() == had;
         let (pressed, _) = hold(other, case.hands_free, None);
         if let Some(then) = case.then {
@@ -248,7 +298,15 @@ pub fn two(app: &str, long: &str, short: &str, support: &str) {
         let looked = unsafe { GetForegroundWindow() };
         let came = until(60_000, || rows(support).len() >= had + 2);
         wait(2000);
-        let kept = rows(support);
+        // What is new in History, and not what an earlier case left there.
+        let mut kept = rows(support);
+        kept.retain(|row| match rest.iter().position(|old| old == row) {
+            Some(at) => {
+                rest.swap_remove(at);
+                false
+            }
+            None => true,
+        });
         let mut want: Vec<(&str, String)> = Vec::new();
         for (place, text) in [(if case.closes { None } else { Some(case.first) }, one_text), (Some(case.second), other_text)] {
             let Some(place) = place else { continue };
@@ -267,23 +325,35 @@ pub fn two(app: &str, long: &str, short: &str, support: &str) {
         want.sort();
         changed.sort();
         let clipboard = clipboard_win::get_clipboard_string().unwrap_or_else(|error| format!("? {error}"));
-        let both_kept = [one_text, other_text].iter().all(|text| kept.iter().any(|row| row == text));
+        let mut both = [one_text.to_string(), other_text.to_string()];
+        both.sort();
+        kept.sort();
+        let both_kept = kept == both;
         let is_back = unsafe { GetForegroundWindow() } == looked;
         let good = came && changed == want && clipboard == "mine" && both_kept && is_back;
         total += 1;
         bad += usize::from(!good);
         early += usize::from(is_early);
         println!(
-            "{:5}{} | pressed again {} ms after letting go, {} | {}{}{}{}",
-            if good { "ok  " } else { "FAIL" }, case.name, pressed.duration_since(let_go).as_millis(),
+            "{:5}{} {} | pressed again {} ms after letting go{there}, {} | {}{}{}{}",
+            if good { "ok  " } else { "FAIL" }, case.name, case.while_written.unwrap_or(case.gap), pressed.duration_since(let_go).as_millis(),
             if is_early { "first still being written" } else { "first in History already" },
             if changed == want { format!("as meant in {:?}", want.iter().map(|one| one.0).collect::<Vec<_>>()) } else { format!("landed {changed:?}") },
-            if both_kept { "" } else { " | NOT KEPT" },
+            if both_kept { String::new() } else { format!(" | in History {kept:?}") },
             if clipboard == "mine" { String::new() } else { format!(" | clipboard {clipboard:?}") },
             if is_back { String::new() } else { format!(" | now in {:?}", title(unsafe { GetForegroundWindow() })) },
         );
     };
     let plain = Case { first: "Alpha", second: "Beta", ..Case::default() };
+    for second in ["Beta", "Edge", "Terminal"] {
+        for after in std::env::var("DURING").unwrap_or_default().split_whitespace().map(|after| after.parse().unwrap()) {
+            trial(&mut places, Case { name: "while the first is written", second, while_written: Some(after), ..plain }, &mut || {});
+        }
+    }
+    let gaps = std::env::var("GAPS").unwrap_or_default();
+    for gap in gaps.split_whitespace().map(|gap| gap.parse().unwrap()) {
+        trial(&mut places, Case { name: "a gap", gap, ..plain }, &mut || {});
+    }
     let rounds: usize = std::env::var("ROUNDS").ok().and_then(|rounds| rounds.parse().ok()).unwrap_or(2);
     for _ in 0..rounds {
         for (name, gap) in [("at once", 0), ("after 0.15 s", 150), ("after 0.4 s", 400), ("after 0.8 s", 800), ("after 1.5 s", 1500), ("after 2.5 s", 2500)] {

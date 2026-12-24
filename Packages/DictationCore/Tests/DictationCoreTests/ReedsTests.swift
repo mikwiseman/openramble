@@ -75,6 +75,18 @@ final class ReedsTests: XCTestCase {
         XCTAssertEqual(shades(0.5), [Int(0.5 * ReedField.shades)])
     }
 
+    /// Two that differ in the last digit were painted one over the other, and
+    /// the first word of a line was thicker than the others.
+    func testTheReedsOfOneWordLieInOnePlace() {
+        for (width, height) in [(72.0, 28.0), (56.0, 22.0), (32 / 0.6, 13 / 0.6)] {
+            var field = ReedField.planted(width: width, height: height, size: .capsule, seed: 7)
+            for _ in 0..<20 { field.step(0.1, level: 0.8) }
+            for _ in 0..<40 { field.step(0.1, level: 0, phase: .writing) }
+            let tips = Set(field.reeds.compactMap { field.pose($0, isChosen: false)?.tip.x })
+            XCTAssertEqual(tips.count, Set(field.reeds.map(\.place.x)).count)
+        }
+    }
+
     func testTheSameFieldGrowsAsOnTheOtherPlatforms() throws {
         let golden = try golden()
         XCTAssertEqual(golden.fields.count, 3)
