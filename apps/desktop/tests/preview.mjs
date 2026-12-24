@@ -69,6 +69,9 @@
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
+//             &game=missing          Reed aloud: missing (the radio isn't heard),
+//                                    lost (the goose wins), late (words come late),
+//                                    unplugged (the microphone goes away halfway)
 //   /take.html?block=recording       starting, recording, handsFree, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
 //                                    voiceLockedHeld, failed, failedHeld,
@@ -86,7 +89,7 @@
 // was copied last.
 
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -111,6 +114,21 @@ const manifestTotalBytes =
   speechManifest.files.reduce((sum, file) => sum + file.byteCount, 0) +
   speakerManifest.files.reduce((sum, file) => sum + file.byteCount, 0);
 const policy = JSON.parse(readFileSync(join(tauri, "tauri.conf.json"), "utf8")).app.security.csp;
+const gameTexts = [
+  process.env.RAMBLE_GAME_TEXTS,
+  join(here, "../../../core/ramble-game/texts"),
+  join(here, "../../../ramble-game/texts"),
+  join(here, "../../../../ramble-game/texts"),
+].find((dir) => dir && existsSync(join(dir, "words.json")));
+const gameData = gameTexts
+  ? {
+      words: JSON.parse(readFileSync(join(gameTexts, "words.json"), "utf8")),
+      stories: {
+        en: JSON.parse(readFileSync(join(gameTexts, "stories-en.json"), "utf8")),
+        ru: JSON.parse(readFileSync(join(gameTexts, "stories-ru.json"), "utf8")),
+      },
+    }
+  : null;
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -125,7 +143,7 @@ const TYPES = {
 };
 
 // Runs in the page, before the page's own script.
-function standIn(languages, tables, manifestTotalBytes) {
+function standIn(languages, tables, manifestTotalBytes, gameData) {
   const asked = new URLSearchParams(location.search);
   const system = (asked.get("system") || "en-US").split(",");
   const spoken = (tag) => {
@@ -291,6 +309,169 @@ function standIn(languages, tables, manifestTotalBytes) {
     microphoneName: "USB-C Microphone",
   };
   let teachTimer = null;
+  const GAME_GUESTS = ["radio", "cafe", "neighbours", "band", "goose"];
+  const gameMode = asked.get("game") || "";
+  let nextGameStory = 0;
+  let game = null;
+  const gameLanguage = () => (page().language === "ru" ? "ru" : "en");
+  const gameWordsCount = (text) => text.split(/\s+/).filter(Boolean).length;
+  const gameGuestsFor = (at) => GAME_GUESTS.slice(0, Math.min(GAME_GUESTS.length, Math.floor(at / 2)));
+  const gameComerFor = (at) => (at >= 2 && at % 2 === 0 ? gameGuestsFor(at).at(-1) : null);
+  function stopGameTimers() {
+    if (!game) return;
+    clearInterval(game.timer);
+    game.timer = null;
+    for (const pending of game.writes) clearTimeout(pending);
+    game.writes.clear();
+  }
+  function gameOutcome(run) {
+    let understood = 0;
+    let words = 0;
+    let unwritten = 0;
+    let writing = 0;
+    for (const one of run.lines) {
+      if (Array.isArray(one.understood)) {
+        words += one.understood.length;
+        understood += one.understood.filter(Boolean).length;
+      } else if (one.failed) {
+        unwritten += 1;
+      } else {
+        writing += 1;
+      }
+    }
+    const beaten = GAME_GUESTS.filter((guest, turn) => {
+      const pair = run.lines.slice((turn + 1) * 2, (turn + 2) * 2).filter((one) => one.guests.includes(guest));
+      if (!pair.length) return false;
+      const written = pair.filter((one) => Array.isArray(one.understood));
+      if (written.length) {
+        const total = written.reduce((sum, one) => sum + one.understood.length, 0);
+        const right = written.reduce((sum, one) => sum + one.understood.filter(Boolean).length, 0);
+        return total > 0 && right * 3 >= total * 2;
+      }
+      return pair.some((one) => one.verdict === "through");
+    });
+    return { understood, words, unwritten, writing, beaten };
+  }
+  function emitGame(run) {
+    const activeGuests = run.isAlone ? [] : gameGuestsFor(Math.min(run.page, run.story.pages.length - 1));
+    const isNoisy = ["comes", "missing", "page", "done"].includes(run.scene) && activeGuests.length > 0;
+    const shownGuests = run.scene === "over" ? (run.isAlone ? [] : GAME_GUESTS) : activeGuests;
+    emit("voice-game", {
+      scene: run.scene,
+      guest: run.guest,
+      beaten: run.beaten,
+      verdict: run.verdict,
+      page: Math.min(run.page, run.story.pages.length - 1),
+      of: run.story.pages.length,
+      guests: shownGuests,
+      isNoisy,
+      inked: run.inked,
+      hint: run.hint,
+      wind: run.wind,
+      loud: isNoisy ? run.loud : {},
+      lines: run.lines.map(({ failed, ...one }) => one),
+      outcome: run.scene === "over" ? gameOutcome(run) : null,
+      problem: run.problem,
+    });
+  }
+  function finishGamePage(run, forcedVerdict = null) {
+    const at = run.page;
+    const isLost = forcedVerdict ? forcedVerdict === "lost" : gameMode === "lost" && at >= 10;
+    const verdict = isLost ? "lost" : "through";
+    const guests = run.isAlone ? [] : gameGuestsFor(at);
+    const line = { verdict, height: isLost ? 0.18 : 0.78, guests, understood: null, failed: false };
+    run.lines[at] = line;
+    run.scene = "done";
+    run.verdict = verdict;
+    run.hint = null;
+    run.elapsed = 0;
+    run.wind = 0;
+    const count = gameWordsCount(run.story.pages[at]);
+    const delay = gameMode === "late" ? 2200 : 150;
+    const write = setTimeout(() => {
+      run.writes.delete(write);
+      if (game !== run) return;
+      const understood = Array.from({ length: count }, (_, word) => (isLost ? word % 3 === 0 : !(at >= 2 && word === Math.floor(count / 2))));
+      line.understood = understood;
+      line.height = count ? understood.filter(Boolean).length / count : 0.5;
+      emitGame(run);
+    }, delay);
+    run.writes.add(write);
+    emitGame(run);
+  }
+  function startGameLoop(run) {
+    clearInterval(run.timer);
+    run.timer = setInterval(() => {
+      if (game !== run) return clearInterval(run.timer);
+      run.elapsed += 50;
+      const t = run.elapsed / 1000;
+      const active = run.isAlone ? [] : gameGuestsFor(run.page);
+      run.loud = Object.fromEntries(active.map((name, idx) => [name, 0.28 + 0.52 * Math.abs(Math.sin(t * (7 + idx * 2)))]));
+
+      if (run.scene === "room") {
+        run.wind = 0;
+        if (run.elapsed >= 800) {
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, verdict: null, guest: null, beaten: null });
+        }
+        return emitGame(run);
+      }
+      if (run.scene === "comes") {
+        run.wind = 0;
+        if (gameMode === "missing" && run.guest === "radio" && !run.didMissing && run.elapsed >= 400) {
+          run.didMissing = true;
+          Object.assign(run, { scene: "missing", elapsed: 0, hint: null });
+          return emitGame(run);
+        }
+        if (run.elapsed >= 700) {
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, verdict: null, guest: null, beaten: null });
+        }
+        return emitGame(run);
+      }
+      if (run.scene === "missing") {
+        run.wind = 0;
+        if (run.elapsed >= 5000) {
+          Object.assign(run, { scene: "comes", elapsed: 0, hint: null });
+        }
+        return emitGame(run);
+      }
+      if (run.scene === "page") {
+        const total = gameWordsCount(run.story.pages[run.page]);
+        run.wind = 0.25 + 0.55 * Math.abs(Math.sin(t * 9));
+        run.inked = Math.min(Math.max(0, total - 1), Math.floor((run.elapsed / 900) * total));
+        run.hint = gameMode === "lost" && run.page === 2 && run.elapsed < 450 ? "lost.radio" : null;
+        if (gameMode === "unplugged" && run.page === 3 && !run.didUnplug && run.elapsed >= 400) {
+          run.didUnplug = true;
+          clearInterval(run.timer);
+          run.timer = null;
+          Object.assign(run, { scene: "paused", wind: 0, loud: {}, problem: { id: "teach.micMissing" }, hint: null });
+          return emitGame(run);
+        }
+        if (run.elapsed >= 900) return finishGamePage(run);
+        return emitGame(run);
+      }
+      if (run.scene === "done") {
+        run.wind = 0;
+        if (run.elapsed < 400) return emitGame(run);
+        run.page += 1;
+        run.verdict = null;
+        if (run.page >= run.story.pages.length) {
+          clearInterval(run.timer);
+          run.timer = null;
+          Object.assign(run, { scene: "over", wind: 0, loud: {}, guest: null, beaten: null, hint: null });
+          return emitGame(run);
+        }
+        const guest = run.isAlone ? null : gameComerFor(run.page);
+        if (guest) {
+          const prevPair = run.lines.slice(Math.max(0, run.page - 2), run.page);
+          const prevBeaten = prevPair.some((one) => one.verdict === "through") ? (gameGuestsFor(run.page).at(-2) ?? "quiet") : null;
+          Object.assign(run, { scene: "comes", guest, beaten: prevBeaten, elapsed: 0, hint: null });
+        } else {
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, guest: null, beaten: null });
+        }
+        return emitGame(run);
+      }
+    }, 50);
+  }
   let recordedSince = 0;
   let recordedBefore = 0;
   let marks = [];
@@ -428,6 +609,89 @@ function standIn(languages, tables, manifestTotalBytes) {
     stop_voice_lock_teaching: () => {
       clearInterval(teachTimer);
       teachTimer = null;
+    },
+    voice_game_story: ({ story }) => {
+      if (!gameData) throw { id: "error.settings", with: { detail: "no game texts" } };
+      const lang = gameLanguage();
+      const list = gameData.stories[lang];
+      const raw = story === null || story === undefined ? nextGameStory : Number(story);
+      const index = ((raw % list.length) + list.length) % list.length;
+      const picked = list[index];
+      return {
+        index,
+        count: list.length,
+        id: picked.id,
+        title: picked.title,
+        titles: list.map((one) => one.title),
+        pages: picked.pages,
+        end: picked.end,
+        words: gameData.words[lang],
+      };
+    },
+    start_voice_game: ({ story }) => {
+      if (microphone !== "ready") throw { id: microphone === "off" ? "teach.micDenied" : "teach.micMissing" };
+      if (!gameData) throw { id: "error.settings", with: { detail: "no game texts" } };
+      stopGameTimers();
+      const lang = gameLanguage();
+      const list = gameData.stories[lang];
+      const index = ((Number(story || 0) % list.length) + list.length) % list.length;
+      nextGameStory = (index + 1) % list.length;
+      game = {
+        story: list[index],
+        scene: "room",
+        guest: null,
+        beaten: null,
+        verdict: null,
+        page: 0,
+        inked: 0,
+        hint: null,
+        wind: 0,
+        loud: {},
+        lines: [],
+        problem: null,
+        isAlone: false,
+        didMissing: false,
+        didUnplug: false,
+        elapsed: 0,
+        timer: null,
+        writes: new Set(),
+      };
+      emitGame(game);
+      startGameLoop(game);
+    },
+    voice_game_says: ({ what }) => {
+      if (!game) return;
+      if (what === "again" && game.scene === "page") {
+        Object.assign(game, { elapsed: 0, inked: 0, hint: null });
+        emitGame(game);
+      } else if (what === "next" && game.scene === "page") {
+        finishGamePage(game, game.inked > 0 ? "through" : "lost");
+      } else if (what === "alone" && game.scene === "missing") {
+        Object.assign(game, { isAlone: true, scene: "page", elapsed: 0, inked: 0, guest: null, hint: null, loud: {} });
+        emitGame(game);
+      } else if (what === "halt" && ["room", "comes", "missing", "page", "done"].includes(game.scene)) {
+        clearInterval(game.timer);
+        game.timer = null;
+        Object.assign(game, { pausedFrom: game.scene, scene: "paused", wind: 0, loud: {}, hint: null });
+        emitGame(game);
+      } else if (what === "resume" && game.scene === "paused") {
+        if (microphone !== "ready") throw { id: microphone === "off" ? "teach.micDenied" : "teach.micMissing" };
+        if (game.pausedFrom === "done" && game.page + 1 < game.story.pages.length) game.page += 1;
+        const nextScene = game.pausedFrom === "room" ? "room" : "page";
+        Object.assign(game, { scene: nextScene, pausedFrom: null, elapsed: 0, inked: 0, problem: null, hint: null });
+        emitGame(game);
+        startGameLoop(game);
+      }
+    },
+    voice_game_over_the_goose: () => {
+      if (!game || game.isAlone) return null;
+      const best = game.story.pages[10] ?? game.story.pages.at(-1) ?? "";
+      const without = gameMode === "lost" ? "" : `${best.split(/\s+/).slice(0, 3).join(" ")}.`;
+      return { withVoice: best, without };
+    },
+    leave_voice_game: () => {
+      stopGameTimers();
+      game = null;
     },
     meeting_status: () => ({ ...meetingRec, elapsedSeconds: recordedFor() }),
     start_meeting: () => {
@@ -847,7 +1111,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   };
 }
 
-const script = `(${standIn})(${JSON.stringify(languages)}, ${JSON.stringify(tables)}, ${manifestTotalBytes});\n`;
+const script = `(${standIn})(${JSON.stringify(languages)}, ${JSON.stringify(tables)}, ${manifestTotalBytes}, ${JSON.stringify(gameData)});\n`;
 
 // The policy as the app completes it: every script and style sheet written
 // into a page is let in by name (here by its hash), and nothing else that is

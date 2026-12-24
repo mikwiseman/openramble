@@ -416,6 +416,23 @@ good for. Each was cut and mixed from:
 - in `cafe-ru`, [Конёк-Горбунок](https://archive.org/details/konekgorbunok_1603_librivox)
   read by Mark Chulsky for LibriVox, public domain.
 
+Windows and Linux also carry the noise of the game "Reed aloud": six loops of 24
+to 45 seconds (`game-*.opus` in the same folder), cut, mixed down to one channel
+and brought to one loudness by `scripts/voices-sounds.sh`:
+
+- `game-radio`, [New Again](https://archive.org/details/josh-woodward-sandcastles)
+  by Josh Woodward, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+- `game-cafe`, a restaurant recorded by felix.blume,
+  [Freesound 422097](https://freesound.org/people/felix.blume/sounds/422097/), CC0;
+- `game-talk-en`, [The Importance of Being Earnest](https://archive.org/details/importanceofbeingearnest_1311_librivox)
+  read for LibriVox, public domain;
+- `game-talk-ru`, [a comedy by Anton Chekhov](https://archive.org/details/predlozhenie_1404_librivox)
+  read for LibriVox, public domain;
+- `game-band`, [The Gladiator](https://archive.org/details/TheGladiator) played by
+  the United States Marine Band in 2006, public domain;
+- `game-goose`, geese recorded by mycompasstv,
+  [Freesound 583856](https://freesound.org/people/mycompasstv/sounds/583856/), CC0.
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |
