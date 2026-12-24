@@ -1102,7 +1102,7 @@ final class LipReadingControllerTests: XCTestCase {
             let source = LipReadingSource(config: cfg, camera: camera, joiner: joiner)
             let res = await LipReadingCoordinator.resolveTake(
                 todayText: c.text,
-                todayWords: [],
+                todayWords: timed(c.text),
                 samples: c.samples,
                 engineRun: 1,
                 usedVoiceLock: false,
@@ -1163,6 +1163,7 @@ final class LipReadingControllerTests: XCTestCase {
     private func makeBatTake(
         samples: [Float]? = nil,
         text: String = "the bat sat",
+        words: [ASRResult.Word]? = nil,
         engineRun: UInt64? = 1,
         usedVoiceLock: Bool = false,
         camera: ScriptedLipCamera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: 2)),
@@ -1183,7 +1184,7 @@ final class LipReadingControllerTests: XCTestCase {
             isPlatformSupported: true, deadline: deadline
         )
         let controller = makeController(
-            capture: capture, inserter: inserter, asrText: text, asrWords: timed(text), duration: duration,
+            capture: capture, inserter: inserter, asrText: text, asrWords: words ?? timed(text), duration: duration,
             engineRun: engineRun, usedVoiceLock: usedVoiceLock
         ) {
             LipReadingSource(
@@ -1289,6 +1290,23 @@ final class LipReadingControllerTests: XCTestCase {
             let pasted = await take.inserter.insertedTexts
             XCTAssertEqual(pasted, ["The bat sat"])
             XCTAssertEqual(take.joiner.requests.count, 0)
+            XCTAssertEqual(take.joiner.isReadyCalls, 0)
+        }
+    }
+
+    /// The reader gives back what it was asked, and still nothing may go missing:
+    /// "not" has no time, so it belongs to no stretch of the take.
+    func testAWordWithoutATimeIsNeverLost() async {
+        let words = timed("please do not send").filter { $0.text != "not" }
+        for camera in [
+            ScriptedLipCamera(mode: .normal(delaySeconds: 1.2, durationSeconds: 2)),
+            ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: 2)),
+        ] {
+            let take = makeBatTake(text: "please do not send", words: words, camera: camera)
+            await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted, ["Please do not send"])
+            XCTAssertEqual(take.joiner.requests.count, 0, "without a time for every word the lips change nothing")
             XCTAssertEqual(take.joiner.isReadyCalls, 0)
         }
     }

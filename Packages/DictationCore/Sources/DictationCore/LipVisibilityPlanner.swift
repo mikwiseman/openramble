@@ -11,17 +11,14 @@ import Foundation
 ///   the camera warms up, or when the speaker looks away) are placed into
 ///   `.earOnly` spans and scored by the ear alone — never handed to the lip
 ///   reader and never dropped or penalized by missing video.
+/// - Without a time for every word there is no telling which pictures belong to
+///   which word, so the ear keeps the whole text.
 /// - Words with pictures receive trimmed audio + seen-crop slices aligned to the
 ///   same clock so the lip reader sees only real frames.
 public enum LipVisibilityPlanner {
     /// Minimum fraction of a word's overlapping 25 Hz video slots that must have
     /// `faceSeen == true` for the word to use lip reading.
     public static let defaultMinWordFaceCoverage: Double = 0.5
-
-    /// Maximum leading/trailing unseen frames tolerated when word timestamps are
-    /// unavailable (2 frames = 80 ms). Larger gaps without word timestamps fall
-    /// back to ear-only so opening words are never dropped.
-    public static let maxUntimedEdgeGapFrames: Int = 2
 
     public enum Span: Sendable, Equatable {
         /// Words without camera pictures: kept and scored by the ear alone.
@@ -38,6 +35,22 @@ public enum LipVisibilityPlanner {
             if case .audioVisual = self { return true }
             return false
         }
+    }
+
+    /// Whether `words` are `text`, word for word, each with its time and in the
+    /// order they were said. The spans are put together from the words, so one
+    /// without a time would be missing from the pasted text.
+    public static func hasTimeForEveryWord(of text: String, in words: [ASRResult.Word]) -> Bool {
+        let timed = words.flatMap { $0.text.split(whereSeparator: \.isWhitespace) }
+        guard timed == text.split(whereSeparator: \.isWhitespace) else { return false }
+        var last = 0.0
+        for word in words {
+            guard word.start.isFinite, word.end.isFinite, word.start >= last, word.end >= word.start else {
+                return false
+            }
+            last = word.start
+        }
+        return true
     }
 
     /// Fraction of 25 Hz frames overlapping `word` where `crops.faceSeen` is `true`.
@@ -70,29 +83,11 @@ public enum LipVisibilityPlanner {
     ) -> [Span] {
         guard !samples.isEmpty,
               sampleRate > 0,
+              hasTimeForEveryWord(of: todayText, in: words),
               let crops,
               crops.isValid,
-              let firstSeen = crops.faceSeen.firstIndex(of: true),
-              let lastSeen = crops.faceSeen.lastIndex(of: true) else {
+              let firstSeen = crops.faceSeen.firstIndex(of: true) else {
             return [.earOnly(text: todayText, words: words)]
-        }
-
-        // Without word timestamps we cannot isolate unseen opening words from
-        // seen later words, so only allow lip reading when the face covers the
-        // piece edges within a small tolerance; otherwise score by ear alone.
-        guard !words.isEmpty else {
-            let trailingGap = (crops.frameCount - 1) - lastSeen
-            if firstSeen <= maxUntimedEdgeGapFrames,
-               trailingGap <= maxUntimedEdgeGapFrames,
-               crops.seenFraction >= minWordFaceCoverage {
-                return [.audioVisual(
-                    sampleRange: 0..<samples.count,
-                    crops: crops,
-                    todayText: todayText,
-                    words: []
-                )]
-            }
-            return [.earOnly(text: todayText, words: [])]
         }
 
         let wordHasPicture = words.map { faceCoverage(for: $0, in: crops) >= minWordFaceCoverage }

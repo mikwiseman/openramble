@@ -154,20 +154,43 @@ final class LipVisibilityPlannerTests: XCTestCase {
         XCTAssertEqual(spans, [.earOnly(text: "yes", words: words)])
     }
 
-    func testUntimedTakeWithLateCameraFallsBackToEarOnlyInsteadOfDroppingFirstWords() {
-        let duration = 3.0
-        let samples = [Float](repeating: 0.2, count: Int(duration * Double(sampleRate)))
-        let cuts = makeCuts(from: 0.0, to: 3.0, delay: 1.0)
-        let crops = LipCropAligner.align(cuts: cuts, windowStart: 0.0, windowEnd: 3.0)
-        XCTAssertNotNil(crops)
+    /// The spans are put together from the words, so one without a time would be
+    /// missing from the text, and without any there is no telling what the face
+    /// was hidden for.
+    func testWithoutATimeForEveryWordTheEarKeepsTheWholeText() throws {
+        let samples = [Float](repeating: 0.2, count: 4 * sampleRate)
+        let hiddenInTheMiddle = makeCuts(from: 0.0, to: 4.0, delay: 0).filter {
+            !(1.0..<3.0).contains($0.timestampSeconds)
+        }
+        let crops = try XCTUnwrap(LipCropAligner.align(cuts: hiddenInTheMiddle, windowStart: 0, windowEnd: 4))
+        XCTAssertEqual(crops.faceSeen.first, true)
+        XCTAssertEqual(crops.faceSeen.last, true)
+        let please = ASRResult.Word(text: "please", start: 0.1, end: 0.5)
+        let not = ASRResult.Word(text: "not", start: 1.7, end: 2.0)
+        let send = ASRResult.Word(text: "send", start: 3.2, end: 3.6)
+
+        let incomplete: [[ASRResult.Word]] = [
+            [],
+            [please, send],
+            [please, send, not],
+            [please, ASRResult.Word(text: "not", start: .nan, end: .nan), send],
+            [please, ASRResult.Word(text: "not", start: 2.0, end: 1.7), send],
+        ]
+        for words in incomplete {
+            let spans = LipVisibilityPlanner.plan(
+                samples: samples, words: words, todayText: "please not send", crops: crops
+            )
+            guard spans.count == 1, case let .earOnly(text, _) = spans[0] else {
+                XCTFail("\(words.count) words: the lips got a part of a text nobody can divide")
+                continue
+            }
+            XCTAssertEqual(text, "please not send")
+        }
 
         let spans = LipVisibilityPlanner.plan(
-            samples: samples,
-            words: [],
-            todayText: "Good morning the bat sat",
-            crops: crops
+            samples: samples, words: [please, not, send], todayText: "please  not send", crops: crops
         )
-        XCTAssertEqual(spans, [.earOnly(text: "Good morning the bat sat", words: [])])
+        XCTAssertEqual(spans.map(\.isAudioVisual), [true, false, true], "a time for every word")
     }
 
     /// The microphone starts a little after the key, at no multiple of 40 ms.

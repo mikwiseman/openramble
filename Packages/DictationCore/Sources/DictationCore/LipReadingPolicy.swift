@@ -111,6 +111,8 @@ public enum LipReadingPolicy {
         case heardInPieces
         /// Voice Lock is on, and today's text was heard without it.
         case heardWithoutVoiceLock
+        /// A word of today's text has no time, so its pictures can't be found.
+        case wordsWithoutTimes
         case readerNotReady
         case noValidCrops
         case timedOut
