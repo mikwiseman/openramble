@@ -215,6 +215,19 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(TextPipeline().process(command).text, "Жди осень.")
     }
 
+    func testACommandAcrossAHesitationCannotTradePlacesWithADirectOne() {
+        let first = "Запиши адрес. Забудь лето, забудь, эм, это. Жди осень."
+        let other = "Запиши адрес. Забудь это, забудь, эм, лето. Жди осень."
+        XCTAssertEqual(text(first, other), first)
+        XCTAssertEqual(text(other, first), other)
+    }
+
+    func testAnEarlierWordCanSplitWithoutMovingATakeBack() {
+        let first = "Вот нисомной тут. Запиши адрес. Забудь это. Жди осень."
+        let other = "Вот не со мной тут. Запиши адрес. Забудь это. Жди осень."
+        XCTAssertEqual(text(first, other), other)
+    }
+
     // MARK: A word that says no
 
     /// Without its "не" a sentence says the opposite, and leaving a short word

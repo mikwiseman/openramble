@@ -277,14 +277,14 @@ public enum SecondEar {
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
         let result = write(places, of: second, into: first, runs: runs, words: words)
         // Cleanup hears a command even with a hesitation between its words.
-        guard correctionCount(first.words) == correctionCount(plainWords(in: result.text)) else {
+        guard correctionCounts(first.words) == correctionCounts(plainWords(in: result.text)) else {
             return Outcome(text: text, words: words, changes: [], heardOther: true)
         }
         return result
     }
 
-    static func correctionCount(_ words: [PlainWord]) -> Int {
-        CleanVerbatim.correctionSummary(words.lazy.map { String(String.UnicodeScalarView($0.letters)) }).count
+    static func correctionCounts(_ words: [PlainWord]) -> (Int, Int) {
+        CleanVerbatim.correctionSummary(words.lazy.map { String(String.UnicodeScalarView($0.letters)) }).counts
     }
 
     // MARK: - The rule by ear

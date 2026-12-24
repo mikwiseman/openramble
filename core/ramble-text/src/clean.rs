@@ -1605,21 +1605,29 @@ const CORRECTIONS: &[&[&str]] = &[
 
 /// Keep the first hearing through the last possible take-back. Only cleanup
 /// knows how many sentences successive commands will reach, skipping fillers.
-pub(crate) fn correction_summary(words: impl Iterator<Item = String>) -> (usize, usize) {
+/// Count direct and hesitant commands separately. Losing one and adding
+/// the other can take back a different sentence.
+pub(crate) fn correction_summary(words: impl Iterator<Item = String>) -> ((usize, usize), usize) {
     let mut previous = String::new();
-    let mut count = 0;
+    let mut previous_end = 0;
+    let (mut direct, mut hesitant) = (0, 0);
     let mut end = 0;
     for (index, word) in words.enumerate() {
         if FILLERS.contains(&word.as_str()) || GUARDED_FILLERS.contains(&word.as_str()) {
             continue;
         }
         if CORRECTIONS.contains(&[previous.as_str(), word.as_str()].as_slice()) {
-            count += 1;
+            if index == previous_end {
+                direct += 1;
+            } else {
+                hesitant += 1;
+            }
             end = index + 1;
         }
         previous = word;
+        previous_end = index + 1;
     }
-    (count, end)
+    ((direct, hesitant), end)
 }
 
 /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".

@@ -172,7 +172,7 @@ public struct SecondEarSource: Sendable {
               second.output.text.isEmpty == first.output.text.isEmpty else { return false }
         let original = SecondEar.plainWords(in: first.provenance.afterDictionary)
         let revised = SecondEar.plainWords(in: second.provenance.afterDictionary)
-        guard SecondEar.correctionCount(original) == SecondEar.correctionCount(revised) else { return false }
+        guard SecondEar.correctionCounts(original) == SecondEar.correctionCounts(revised) else { return false }
         let before = original.map(\.letters)
         let after = revised.map(\.letters)
         var rest = after[...]

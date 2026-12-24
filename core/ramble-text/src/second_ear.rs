@@ -274,13 +274,13 @@ pub fn respell(
     }
     let result = write(&places, &second, &first, &runs, words);
     // Cleanup hears a command even with a hesitation between its words.
-    if correction_count(&first.words) != correction_count(&plain_words(&result.text)) {
+    if correction_counts(&first.words) != correction_counts(&plain_words(&result.text)) {
         return unchanged(true);
     }
     result
 }
 
-fn correction_count(words: &[PlainWord]) -> usize {
+fn correction_counts(words: &[PlainWord]) -> (usize, usize) {
     crate::clean::correction_summary(words.iter().map(|word| word.letters.iter().collect())).0
 }
 
@@ -1072,6 +1072,28 @@ mod tests {
         assert_eq!(text(original, command), original);
         assert_eq!(text(command, original), command);
         assert_eq!(TextPipeline::default().process(command).text, "Жди осень.");
+    }
+
+    #[test]
+    fn respelling_cannot_move_a_take_back_to_another_sentence() {
+        let first = "Запиши адрес. Забудь это. Запиши время. Забудь, эм, лето. Жди осень.";
+        let other = "Запиши адрес. Забудь лето. Запиши время. Забудь, эм, это. Жди осень.";
+        assert_eq!(text(first, other), first);
+    }
+
+    #[test]
+    fn a_command_across_a_hesitation_cannot_trade_places_with_a_direct_one() {
+        let first = "Запиши адрес. Забудь лето, забудь, эм, это. Жди осень.";
+        let other = "Запиши адрес. Забудь это, забудь, эм, лето. Жди осень.";
+        assert_eq!(text(first, other), first);
+        assert_eq!(text(other, first), other);
+    }
+
+    #[test]
+    fn an_earlier_word_can_split_without_moving_a_take_back() {
+        let first = "Вот нисомной тут. Запиши адрес. Забудь это. Жди осень.";
+        let other = "Вот не со мной тут. Запиши адрес. Забудь это. Жди осень.";
+        assert_eq!(text(first, other), other);
     }
 
     #[test]
