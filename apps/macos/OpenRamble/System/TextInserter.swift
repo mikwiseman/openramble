@@ -493,8 +493,8 @@ public struct SystemInput: InputSystem {
 /// The modifiers of our own last keys.
 ///
 /// Our ⌘V leaves Command in the system's record of what is held, until the
-/// person next presses or lets go of a modifier. Two dictations said one after
-/// the other are pasted with nothing in between, so the second one waited for a
+/// person next touches a key or the mouse. Two dictations said one after the
+/// other are pasted with nothing in between, so the second one waited for a
 /// Command nobody held, and its words did not land.
 final class OwnKeys: @unchecked Sendable {
     private let lock = NSLock()
@@ -509,8 +509,8 @@ final class OwnKeys: @unchecked Sendable {
     func withoutThem(
         _ held: CGEventFlags, at now: TimeInterval, sinceAModifierChanged since: TimeInterval
     ) -> CGEventFlags {
-        guard let last = lock.withLock({ last }), since > now - last.at else { return held }
-        return held.subtracting(last.flags)
+        guard let own = lock.withLock({ last }), since > now - own.at else { return held }
+        return held.subtracting(own.flags)
     }
 }
 
