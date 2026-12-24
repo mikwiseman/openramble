@@ -756,6 +756,18 @@ mod tests {
     }
 
     #[test]
+    fn bullet_keeps_the_spelling_of_its_first_identifier() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose.process("Вот список. bullet eSIM для поездки.").text,
+            "Вот список.\n- eSIM для поездки."
+        );
+    }
+
+    #[test]
     fn latin_bullet_before_a_quantity_or_product_in_russian() {
         let prose = TextPipeline {
             mode: clean::PromptMode::Prose,

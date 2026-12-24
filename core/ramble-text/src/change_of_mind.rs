@@ -1150,6 +1150,7 @@ fn ends_a_sum(start: usize, tokens: &[Token]) -> bool {
     let before = |back: usize| {
         start
             .checked_sub(back)
+            .filter(|&index| !tokens[index + 1..start].iter().any(Token::ends_sentence))
             .map(|index| &tokens[index])
             .filter(|token| token.trail.is_empty())
             .map_or("", |token| token.word.as_str())
@@ -1166,7 +1167,9 @@ fn ends_a_sum(start: usize, tokens: &[Token]) -> bool {
         && (matches!(before(2), "счёт" | "счет" | "команду")
             || is_number(before(2))
                 && (before(3) == "в"
-                    || matches!(before(4), "перенеси" | "переставь" | "измени" | "замени")))
+                    || (3..=4).any(|back| {
+                        matches!(before(back), "перенеси" | "переставь" | "измени" | "замени")
+                    })))
     {
         return false;
     }
@@ -1680,6 +1683,21 @@ mod tests {
     }
 
     #[test]
+    fn math_in_an_earlier_sentence_cannot_block_a_correction() {
+        let pipeline = crate::TextPipeline::default();
+        assert_eq!(
+            pipeline.process("Divide evenly. Arrive by 5, no, 6.").text,
+            "Divide evenly. Arrive by 6."
+        );
+        assert_eq!(
+            pipeline
+                .process("Раздели поровну. Встреча на 5, нет, 6.")
+                .text,
+            "Раздели поровну. Встреча на 6."
+        );
+    }
+
+    #[test]
     fn moving_an_appointment_is_not_multiplication() {
         for (said, meant) in [
             (
@@ -1690,6 +1708,8 @@ mod tests {
                 "Переставь задачу 12 на 5, нет, 6.",
                 "Переставь задачу 12 на 6.",
             ),
+            ("Замени 12 на 5, нет, 6.", "Замени 12 на 6."),
+            ("Переставь 12 на 5, нет, 6.", "Переставь 12 на 6."),
             ("Подели счёт на 3, нет, 4.", "Подели счёт на 4."),
         ] {
             assert_eq!(apply(said), meant);

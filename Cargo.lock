@@ -3764,6 +3764,7 @@ dependencies = [
  "cc",
  "ramble-audio",
  "ramble-model",
+ "ramble-text",
  "tempfile",
 ]
 

@@ -47,6 +47,9 @@ enum SnippetSpelling {
             return active
         }
         let input = safeWords(in: text)
+        // A word like "link" in English prose needs an explicit trigger.
+        let allowSingle = text.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter)
+            || text.split(maxSplits: 1, whereSeparator: \.isWhitespace).count == 1
         var taken = Set<String>()
         var aliases: [VoiceSnippet] = []
         for snippet in active {
@@ -56,7 +59,7 @@ enum SnippetSpelling {
                 if let spelling = latin[word], input.contains(spelling) { return spelling }
                 return word
             }
-            if alternate != words {
+            if alternate != words, allowSingle || words.count > 1 {
                 aliases.append(VoiceSnippet(
                     id: snippet.id, trigger: alternate.joined(separator: " "), expansion: snippet.expansion
                 ))

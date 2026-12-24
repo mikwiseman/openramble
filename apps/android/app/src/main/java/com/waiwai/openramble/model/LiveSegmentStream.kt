@@ -130,7 +130,8 @@ internal class LiveSegmentStream(
 
     private class Phrase(val samples: FloatArray, val early: Early?) : Waiting
 
-    private class Early(val samples: FloatArray, val begunAt: Long) : EngineWork(), Waiting {
+    private class Early(val samples: FloatArray, val begunAt: Long, cutBefore: Boolean) :
+        EngineWork(cutBefore, cutAfter = true), Waiting {
         @Volatile
         var result: RecognizeResult? = null
     }
@@ -140,7 +141,8 @@ internal class LiveSegmentStream(
     private val queue = Channel<Waiting>(Channel.UNLIMITED)
 
     /** Whose work every phrase is. */
-    private val phraseWork = EngineWork()
+    private val firstPhraseWork = EngineWork(cutAfter = true)
+    private val phraseWork = EngineWork(cutBefore = true, cutAfter = true)
 
     /** Whose work a second listen to a pause is. It ends with the recording. */
     private val pauseWork = EngineWork()
@@ -215,7 +217,7 @@ internal class LiveSegmentStream(
                 enqueue(Phrase(waited.samples, before))
             }
             Pause.MAY_BE_THE_END -> if (isWorthIt(waited.samples.size)) {
-                val work = Early(waited.samples, begunAt = heard)
+                val work = Early(waited.samples, begunAt = heard, cutBefore = hasPhrase)
                 early = work
                 engine.makeRoom(forPhrase = false)
                 enqueue(work)
@@ -256,7 +258,7 @@ internal class LiveSegmentStream(
         val before = phrase.early?.let { early ->
             early.result?.takeIf { runCatching { engine.isQuietAfter(phrase.samples, early.samples.size) }.getOrDefault(false) }
         }
-        val result = before ?: recognize(phrase.samples, phraseWork)
+        val result = before ?: recognize(phrase.samples, if (recognized.samples == 0) firstPhraseWork else phraseWork)
         if (result == null) {
             failed = true
             return
@@ -300,7 +302,7 @@ internal class LiveSegmentStream(
         worker.cancel()
         writer.cancel()
         // Early work can have become a phrase meanwhile, and still run.
-        setOfNotNull(running, early, phraseWork).forEach(engine::callOff)
+        setOfNotNull(running, early, firstPhraseWork, phraseWork).forEach(engine::callOff)
         pauses?.close()
         synchronized(lock) { close() }
     }

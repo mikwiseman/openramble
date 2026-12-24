@@ -145,6 +145,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
         /// The terms the session was last given. Read and written only on
         /// `queue`.
         var appliedVocabulary: [String] = []
+        var appliedTaught: [TaughtForm] = []
         var appliedLanguages: [String] = []
         /// True only when the last run on `queue` decoded a single clip so
         /// `ore_score_span` targets that clip's cached encoder frames.
@@ -194,6 +195,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
     private let threadCount: Int32
     private let control: SessionControl
     private var vocabulary: [String] = []
+    private var taught: [TaughtForm] = []
     private var languages: [String] = []
 
     /// `threadCount` of zero lets the engine choose: up to four threads on Mac
@@ -210,6 +212,10 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// own; it never starts one. With no terms a run is what it was.
     public func setVocabulary(_ terms: [String]) {
         vocabulary = terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    public func setTaught(_ forms: [TaughtForm]) {
+        taught = forms.filter { !$0.text.utf8.contains(0) }
     }
 
     /// The languages the person writes in. They settle close calls in takes of
@@ -609,6 +615,8 @@ public actor OreAdapter: DirectedASREngineAdapting {
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard let engine else { throw ASREngineError.modelsNotLoaded }
         let vocabulary = vocabulary
+        let taught = taught
+        let cut = RecognitionCut.current
         let languages = languages
         let started = ContinuousClock.now
         return await withTaskCancellationHandler {
@@ -616,6 +624,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
                 engine.queue.async {
                     let results = Self.recognize(
                         clips, on: engine, vocabulary: vocabulary, languages: languages, timestamps: timestamps,
+                        taught: taught, cut: cut,
                         speakerConditioning: speakerConditioning, marks: marks, certainty: certainty,
                         isDictation: isDictation, cancellation: cancellation, queuedAt: started
                     )
@@ -634,6 +643,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// copied before the next run, which clears them.
     private static func recognize(
         _ clips: [[Float]], on engine: Engine, vocabulary: [String], languages: [String], timestamps: Bool,
+        taught: [TaughtForm], cut: RecognitionCut,
         speakerConditioning: SpeakerConditioning?, marks: Bool, certainty: Bool, isDictation: Bool,
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
@@ -688,6 +698,20 @@ public actor OreAdapter: DirectedASREngineAdapting {
             }
             engine.appliedVocabulary = vocabulary
         }
+
+        if engine.appliedTaught != taught {
+            let copies = taught.map { strdup($0.text) }
+            defer { copies.forEach { free($0) } }
+            let forms = zip(copies, taught).map { copy, form in
+                ore_taught_form(text: UnsafePointer(copy), takes_endings: form.takesEndings ? 1 : 0)
+            }
+            guard !copies.contains(where: { $0 == nil }), let count = Int32(exactly: forms.count),
+                  ore_session_set_taught(session, forms, count) == ORE_OK else {
+                return clips.map { _ in .failure(.inferenceFailed("not enough memory for the taught forms")) }
+            }
+            engine.appliedTaught = taught
+        }
+        ore_session_set_cut(session, cut.before ? 1 : 0, cut.after ? 1 : 0)
 
         if engine.appliedLanguages != languages {
             let copies = languages.map { strdup($0) }

@@ -434,9 +434,11 @@ final class NextTakeTests: XCTestCase {
             inserter.setHeld(false)
             XCTAssertFalse(controller.isTakeWaiting)
             XCTAssertEqual(controller.state, .transcribing, "the first one goes on")
-            try await until("the second to be thrown away") { await capture.aborted.count == 1 }
+            // Once or twice: a microphone that answers after the Escape is
+            // closed again, in case the first closing came too early for it.
+            try await until("the second to be thrown away") { await !capture.aborted.isEmpty }
             let (opened, aborted, owner) = await (capture.opened, capture.aborted, capture.owner)
-            XCTAssertEqual(aborted, [opened[1]])
+            XCTAssertEqual(Set(aborted), [opened[1]])
             XCTAssertNil(owner, "the microphone is off")
 
             await recognizer.letWrite(1)
@@ -446,6 +448,31 @@ final class NextTakeTests: XCTestCase {
             let asked = await recognizer.asked
             XCTAssertEqual(asked, [1])
         }
+    }
+
+    /// The microphone opens slowly, and Escape comes first. Its late answer
+    /// closes it once more, so that it can't stay on with nobody to stop it.
+    func testAMicrophoneThatAnswersAfterTheEscapeIsClosedAgain() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        let gate = Gate()
+        await capture.holdNextStart(until: gate)
+        press(controller)
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        controller.cancel()
+        inserter.setHeld(false)
+        try await until("the second to be thrown away") { await capture.aborted.count == 1 }
+
+        await gate.open()
+        try await until("the late microphone to close") { await capture.aborted.count == 2 }
+        let (opened, aborted, owner) = await (capture.opened, capture.aborted, capture.owner)
+        XCTAssertEqual(aborted, [opened[1], opened[1]])
+        XCTAssertNil(owner, "the microphone is off")
+
+        await recognizer.letWrite(1)
+        try await until("the first words") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter"])
+        XCTAssertEqual(notices, [])
     }
 
     /// A second Escape is about the one before.

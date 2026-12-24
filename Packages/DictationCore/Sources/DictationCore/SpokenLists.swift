@@ -58,7 +58,8 @@ public enum SpokenLists {
             // Capitalize the first character of the bullet item if it is lowercase.
             let afterCue = range.upperBound
             var replacement = prefix
-            if afterCue < result.endIndex {
+            if afterCue < result.endIndex,
+               !protectedNSRanges.contains(where: { NSLocationInRange(NSMaxRange(match.range), $0) }) {
                 let firstChar = result[afterCue]
                 let upper = String(firstChar).uppercased()
                 if upper != String(firstChar) {

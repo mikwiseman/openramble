@@ -114,7 +114,7 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
             out.push_str("\n- ");
         }
         // Capitalize the first character of the bullet item if lowercase.
-        if end < n {
+        if end < n && !spans.iter().any(|s| s.start <= end && end < s.end) {
             let first = chars[end];
             let upper: String = first.to_uppercase().collect();
             out.push_str(&upper);

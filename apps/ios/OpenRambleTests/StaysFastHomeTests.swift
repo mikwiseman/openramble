@@ -28,6 +28,7 @@ final class StaysFastHomeTests: XCTestCase {
 
     private func open(_ count: Int, searching: Bool = false) throws {
         Stage.run(until: { Self.closed == nil })
+        XCTAssertNil(Self.closed, "the page before this one is still there")
         library = try Library(count: count)
         rig = SpeedRig(store: TakeStore(root: library.root))
         stage = Stage()
@@ -52,6 +53,12 @@ final class StaysFastHomeTests: XCTestCase {
     /// these views. Change a take below the screen until the parent draws
     /// and its unchanged rows stand still. The test opens its own page.
     private func learnToCompare(searching: Bool = false) throws {
+        // Without a pool of its own the page lived until the test ended, heard
+        // the system beside the page that is measured, and drew too.
+        try autoreleasepool { try learnOnAFirstPage(searching: searching) }
+    }
+
+    private func learnOnAFirstPage(searching: Bool) throws {
         defer { close() }
         try open(60, searching: searching)
         var other = try XCTUnwrap(rig.store.takes.first { !$0.text.contains("river") })

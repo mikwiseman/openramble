@@ -620,6 +620,11 @@ public actor LocalTranscriber {
         await engine.setVocabulary(terms)
     }
 
+    /// Replaces the forms protected during spelling, also on an open model.
+    public func setTaught(_ forms: [TaughtForm]) async {
+        await engine.setTaught(forms)
+    }
+
     /// Whether the timed words of a finished short take say how sure the
     /// engine was of them, which `SecondEar` needs. A look at a running one,
     /// a file and a take over 30 seconds never do.

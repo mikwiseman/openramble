@@ -230,8 +230,8 @@ impl Pauses {
         if self.heard.is_empty() {
             return None;
         }
-        let kept =
-            crate::clean::correction_prefix(words.iter().map(|w| bare(&w.text).to_lowercase()));
+        let (_, kept) =
+            crate::clean::correction_summary(words.iter().map(|w| bare(&w.text).to_lowercase()));
         let answers: Vec<(usize, Answer)> = self
             .heard
             .iter()

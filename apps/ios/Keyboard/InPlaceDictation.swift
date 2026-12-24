@@ -358,14 +358,20 @@ final class InPlaceDictation {
 
     /// Opens the model while the microphone opens, so neither waits for the other.
     private func open(_ models: [URL]) -> Task<Void, any Error> {
-        if let opening { return opening }
+        if let opening {
+            // The model may outlive a visit to the keyboard. Refresh the book even then.
+            return Task { [writer, polish] in
+                try await opening.value
+                await writer.know(polish)
+            }
+        }
         let writer = writer
-        let terms = polish.vocabulary
+        let book = polish
         let languages = KeyboardBridge.loadLanguages()
         let task = Task { @MainActor [weak self] in
             try await writer.prepareFirstAvailable(models)
             await writer.setActiveCPUThreads(Self.threads)
-            await writer.know(terms)
+            await writer.know(book)
             await writer.expect(languages)
             await writer.warmUp()
             if let self, !self.isAway, self.phase == .idle { self.scheduleIdleSessionLifecycle() }
