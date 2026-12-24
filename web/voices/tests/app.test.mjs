@@ -32,9 +32,10 @@ before(async () => {
   server = createServer(async (request, answer) => {
     const path = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
     if (path === "/ear") return ear(answer);
+    if (path === "/preview") return answer.writeHead(200, { "Content-Type": "text/html" }).end('<iframe sandbox="allow-scripts" width="1000" height="640" src="/"></iframe>');
     if (/\/sounds\/[^/]+\.mp3$/.test(path)) return answer.writeHead(200, { "Content-Type": "audio/wav" }).end(noise(path));
     const body = await readFile(join(work, "app", path)).catch(() => null);
-    answer.writeHead(body ? 200 : 404, { "Content-Type": KINDS[extname(path)] ?? "text/plain" }).end(body ?? "");
+    answer.writeHead(body ? 200 : 404, { "Content-Type": KINDS[extname(path)] ?? "text/plain", "Access-Control-Allow-Origin": "*" }).end(body ?? "");
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   home = `http://localhost:${server.address().port}/`;
@@ -92,8 +93,9 @@ let people = 0;
 /**
  * A person in front of the app, with a Mac of their own that takes in what they
  * send. With `pages` the first story ends after so many: a whole one takes two minutes.
+ * With `forgets` the browser lets the page keep nothing, as Chrome does in a page inside another in a private window.
  */
-async function visit({ path = "", pages = null, ...traits } = {}) {
+async function visit({ path = "", pages = null, forgets = false, ...traits } = {}) {
   const mac = join(work, `mac-${people += 1}`);
   await mkdir(join(mac, "Downloads"), { recursive: true });
   const context = await browser.newContext({ locale: "en-GB", viewport: { width: 1100, height: 800 }, ...traits });
@@ -102,6 +104,14 @@ async function visit({ path = "", pages = null, ...traits } = {}) {
   if (pages) await context.route("**/game/stories-en.json", async (route) => {
     const [first, ...rest] = JSON.parse(await readFile(at("../game/stories-en.json"), "utf8"));
     await route.fulfill({ json: [{ ...first, pages: first.pages.slice(0, pages) }, ...rest] });
+  });
+  if (forgets) await context.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      const request = new EventTarget();
+      setTimeout(() => request.onerror(Object.assign(request, { error: new DOMException("The user denied permission to access the database.", "UnknownError") })));
+      return request;
+    };
+    LockManager.prototype.request = LockManager.prototype.query = async () => { throw new DOMException("", "SecurityError"); };
   });
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
@@ -602,6 +612,36 @@ describe("the app", { concurrency: 5 }, () => {
     await guest.sees("Can you out-read a goose?");
     assert.deepEqual(await guest.kept(), []);
     await guest.leaves();
+  });
+
+  test("a window that may keep nothing plays all the same, says so, and shares nothing", { timeout: 60_000 }, async () => {
+    const guest = await visit({ pages: 2, forgets: true });
+    await guest.sees("Nothing is kept here.");
+    await guest.press("Play");
+    await guest.reads(2);
+    await guest.sees("2 of 2 pages came through.");
+    assert.equal(await guest.page.getByRole("button", { name: "Share it" }).count(), 0, "nobody could take it back");
+    assert.deepEqual((await guest.kept()).map((take) => take.state), ["ready", "ready"]);
+    await guest.press("Done");
+    await guest.press("My voice");
+    await guest.sees("Nothing is kept here.");
+    await guest.press("Delete all my recordings");
+    await guest.press("Delete everything");
+    await guest.page.waitForFunction(async () => (await (await import("./keep.js")).takes()).length === 0);
+    await guest.leaves();
+
+    const anna = await visit({ path: "#invited", forgets: true });
+    await anna.sees("Open the link in an ordinary window.");
+    await anna.leaves();
+  });
+
+  test("a preview that may do nothing at all shows the first page", { timeout: 30_000 }, async () => {
+    const context = await browser.newContext({ locale: "en-GB" });
+    const page = await context.newPage();
+    await page.goto(`${home}preview`);
+    page.setDefaultTimeout(15_000);
+    await page.frameLocator("iframe").getByRole("button", { name: "Play", exact: true }).waitFor();
+    await context.close();
   });
 
   test("a try shows what the consent still misses, and the Mac doesn't take it for real", { timeout: 60_000 }, async () => {

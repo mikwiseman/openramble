@@ -111,6 +111,9 @@ async function stayAwake(on) {
 /** All takes that count, the newest last. */
 const given = async () => (await keep.takes()).filter((take) => take.state !== "open").sort((one, two) => (one.time < two.time ? -1 : 1));
 
+/** Where the voice stays. A window that keeps nothing can't share either: nobody could take it back from there. */
+const whereItStays = () => say(keep.lasts() ? "frontKeeps" : me.isInvited ? "forgetsInvited" : "forgets");
+
 /** So often each sentence and each topic was recorded. */
 async function used() {
   const times = {};
@@ -148,7 +151,7 @@ async function front(id = nextStory()) {
       best ? el("p", { class: "how" }, say("frontBest", best)) : null,
     ],
     acts: [pill(say("talk"), startTalk), pill(say("playGame"), async () => startGame(await storyOf(id)), "is-ink")],
-    small: say("frontKeeps"),
+    small: whereItStays(),
     right: [tabs(() => front(id)), isSomething || me.signed ? pill(say("mine"), home, "is-quiet") : null],
   });
   // Whoever is waiting for you looks out of the reeds.
@@ -197,7 +200,7 @@ async function ended(story, lines, takes, isNew = true) {
       el("h1", {}, say(beaten.includes("goose") ? "endAll" : "endSome")),
       el("p", { class: "say" }, `${count("endText", through, { of })}${isBest ? ` ${say("endBest")}` : ""}`),
       story.end ? el("p", { class: "say" }, press(say("tellTitle"), () => startTale(story, again))) : null,
-      shareable(mine).length ? el("p", { class: "say" }, `${say("shareText")} `, press(say("shareYes"), () => share(mine, again))) : null,
+      keep.lasts() && shareable(mine).length ? el("p", { class: "say" }, `${say("shareText")} `, press(say("shareYes"), () => share(mine, again))) : null,
     ],
     acts: [
       pill(say("keepPicture"), async () => give(await postcard({ lines, beaten, title: story.title, words: { head: say(beaten.includes("goose") ? "cardAll" : "cardSome"), text: count("endText", through, { of }), game: say("title") } }), say("saveFile")).catch(troubled)),
@@ -353,9 +356,9 @@ async function home() {
   show("counts", {
     inside: [
       el("h1", {}, minutes ? count("homeMinutes", minutes) : say(all.length ? "homeSoon" : "homeFirst")),
-      el("p", { class: "say" }, say(!isOut ? "onlyHere" : waiting.length ? "someHere" : "allSent")),
+      el("p", { class: "say" }, !keep.lasts() ? whereItStays() : say(!isOut ? "onlyHere" : waiting.length ? "someHere" : "allSent")),
     ],
-    acts: [all.length ? erase : null, me.isInvited && waiting.length ? pill(say("send"), send, "is-ink") : pill(say("playGame"), () => front(), "is-ink")].filter(Boolean),
+    acts: [all.length ? erase : null, me.isInvited && waiting.length && keep.lasts() ? pill(say("send"), send, "is-ink") : pill(say("playGame"), () => front(), "is-ink")].filter(Boolean),
     right: [me.signed ? pill(say("signed"), signedPage, "is-quiet") : null, pill(say("back"), () => front(), "is-quiet")],
   });
   if (me.isInvited && !waiting.length && spare.length) page.querySelector(".say").append(" ", el("button", { type: "button", class: "change", onclick: () => sending(spare) }, say("sendAgain")));
@@ -588,7 +591,7 @@ function talking(one, { other = null, back }) {
       now.name = null;
       closeEar();
       show("grows", {
-        inside: [el("h1", {}, say("talkKept")), el("p", { class: "say" }, say("frontKeeps"))],
+        inside: [el("h1", {}, say("talkKept")), el("p", { class: "say" }, whereItStays())],
         acts: [other ? pill(say("otherTopic"), startTalk) : null, pill(say("done"), back, "is-ink")].filter(Boolean),
       });
     }
@@ -612,7 +615,7 @@ async function start() {
   // Another tab may be recording: what it holds is not lost.
   const isAlone = await new Promise((done) => {
     if (!navigator.locks) return done(true);
-    navigator.locks.request("ramble-voices", { ifAvailable: true }, (lock) => { done(Boolean(lock)); return lock ? new Promise(() => {}) : undefined; });
+    navigator.locks.request("ramble-voices", { ifAvailable: true }, (lock) => { done(Boolean(lock)); return lock ? new Promise(() => {}) : undefined; }).catch(() => done(true));
   });
   if (isAlone) await recover();
   await makeRoom(SPARE);

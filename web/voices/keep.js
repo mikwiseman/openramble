@@ -3,8 +3,13 @@
 
 const NAME = "ramble-voices";
 let opened = null;
+let hasOpened = false;
+let isLasting = true;
 
-const asked = (request) => new Promise((done, failed) => {
+/** False in a window that may keep nothing: what is said there lives as long as the page. */
+export const lasts = () => isLasting;
+
+const asked = (request) => !(request instanceof IDBRequest) ? request : new Promise((done, failed) => {
   request.onsuccess = () => done(request.result);
   request.onerror = () => failed(request.error);
 });
@@ -20,16 +25,44 @@ function base() {
     request.onsuccess = () => {
       // Safari may close it behind the page's back: the next question opens it again.
       request.result.onclose = () => { opened = null; };
+      hasOpened = true;
       done(request.result);
     };
-    request.onerror = () => { opened = null; failed(request.error); };
+    request.onerror = () => failed(request.error);
+  }).catch(async (error) => {
+    if (!hasOpened && await isForbidden(error)) { isLasting = false; return null; }
+    opened = null;
+    throw error;
   });
   return opened;
 }
 
+/** Whether the browser lets this window keep nothing: a small preview, a page inside another in a private window. */
+async function isForbidden(error) {
+  if (error?.name === "SecurityError") return true;
+  // Chrome calls it an unknown error, and is clearer about locks.
+  return Boolean(await navigator.locks?.query().then(() => false, (refused) => refused.name === "SecurityError"));
+}
+
+/** What is kept there, and stores that answer like those of the database as far as this file asks. */
+const memory = { person: new Map(), takes: new Map(), pieces: new Map() };
+function inMemory(name) {
+  const all = memory[name]; // a key as text: the key and its value
+  const among = (range) => [...all.values()].filter(([key]) => !range || range.includes(key));
+  return {
+    get: (key) => structuredClone(all.get(JSON.stringify(key))?.[1]),
+    getAll: (range) => among(range).map(([, value]) => structuredClone(value)),
+    put(value, key = value.id) { all.set(JSON.stringify(key), [key, structuredClone(value)]); },
+    delete(what) { for (const [key] of what instanceof IDBKeyRange ? among(what) : [[what]]) all.delete(JSON.stringify(key)); },
+    clear: () => all.clear(),
+  };
+}
+
 /** Does `work` with the stores in one piece: all of it is kept, or nothing. */
 async function within(stores, mode, work) {
-  const transaction = (await base()).transaction(stores, mode);
+  const database = await base();
+  if (!database) return work(...stores.map(inMemory));
+  const transaction = database.transaction(stores, mode);
   const whole = new Promise((done, failed) => {
     transaction.oncomplete = done;
     transaction.onabort = transaction.onerror = () => failed(transaction.error);

@@ -153,6 +153,9 @@ goes on in quiet.
   got.
 - Safari deletes what a page keeps after seven days without a visit. So the app
   says that a recording is only on this device until it is sent.
+- Some windows may keep nothing: a preview, or a page inside another in a private
+  window. There the takes live as long as the page, the first page says so, and
+  nothing can be shared or sent, because nobody could take it back from there.
 
 ## Privacy
 
