@@ -14,7 +14,11 @@ final class LipDelayCalibrationStoreTests: XCTestCase {
     private func makeCalibration(delay: Int, frames: Int = 800) -> LipDelayCalibration {
         var earRows: [[Float]] = []
         for t in 0..<200 {
-            earRows.append((0..<8).map { c in Float(sin(Double(t) * (0.23 + 0.07 * Double(c)) + Double(c))) })
+            earRows.append((0..<8).map { (c: Int) -> Float in
+                let speed: Double = 0.23 + 0.07 * Double(c)
+                let turn: Double = Double(t) * speed + Double(c)
+                return Float(sin(turn))
+            })
         }
         var lipRows: [[Float]] = []
         for t in 0..<200 {

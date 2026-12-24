@@ -1920,7 +1920,7 @@ public final class AppState {
     var isLipsFDDTNeeded: Bool { lipsFDDTNeeded.withLock { $0 } }
     @ObservationIgnored var lipDelayStore: LipDelayCalibrationStore?
     @ObservationIgnored private var activeLipCameraSession: DictationSessionID?
-    @ObservationIgnored private var pendingLipTakeSnapshots: [LipCameraTakeSnapshot] = []
+    @ObservationIgnored private var pendingLipTakes = LipTakeQueue()
     @ObservationIgnored private var lipDelayResetGeneration: UInt64 = 0
     /// Optional synchronization hook used only by tests to hold an in-flight
     /// detached lip-take evaluation across a setting toggle or calibration reset.
@@ -8217,8 +8217,7 @@ public final class AppState {
     private func finishLipCameraCaptureForCurrentTake() {
         guard let session = activeLipCameraSession else { return }
         activeLipCameraSession = nil
-        let snapshot = lipCameraCapture?.finish(session: session) ?? .empty
-        pendingLipTakeSnapshots.append(snapshot)
+        if let snapshot = lipCameraCapture?.finish(session: session) { pendingLipTakes.add(snapshot) }
     }
 
     func cancelLipCameraCapture() {
@@ -8226,7 +8225,7 @@ public final class AppState {
             activeLipCameraSession = nil
             lipCameraCapture?.cancel(session: session)
         }
-        pendingLipTakeSnapshots.removeAll()
+        pendingLipTakes = LipTakeQueue()
     }
 
     private func clearLipDelayCalibrations() {
@@ -8237,11 +8236,11 @@ public final class AppState {
     private func syncLipsVoiceHook(on target: DictationController? = nil) {
         guard let controller = target ?? self.controller else { return }
         if lipsVoiceBuildEnabled && lipsVoiceEnabled {
-            controller.filterLipsVoiceWords = { [weak self] recognized, firstFrameAt, samplesProvider in
+            controller.filterLipsVoiceWords = { [weak self] recognized, soundBeganAt, samplesProvider in
                 guard let self else { return nil }
                 return await self.evaluateLipsVoiceWordsForCurrentTake(
                     recognized: recognized,
-                    firstFrameAt: firstFrameAt,
+                    soundBeganAt: soundBeganAt,
                     samplesProvider: samplesProvider
                 )
             }
@@ -8252,27 +8251,18 @@ public final class AppState {
 
     private func evaluateLipsVoiceWordsForCurrentTake(
         recognized: ASRResult,
-        firstFrameAt: ContinuousClock.Instant?,
+        soundBeganAt: ContinuousClock.Instant?,
         samplesProvider: @Sendable () async -> [Float]?
     ) async -> [Int]? {
-        let snapshot: LipCameraTakeSnapshot?
-        if !pendingLipTakeSnapshots.isEmpty {
-            snapshot = pendingLipTakeSnapshots.removeFirst()
-        } else if let session = activeLipCameraSession {
-            activeLipCameraSession = nil
-            snapshot = lipCameraCapture?.finish(session: session) ?? .empty
-        } else {
-            snapshot = nil
-        }
-
         guard lipsVoiceBuildEnabled,
               lipsVoiceEnabled,
               isVoiceLockActive,
               !isScreenRecordingActive,
-              let snapshot,
-              !snapshot.pictures.isEmpty,
               !recognized.speakerConditioningFDDT.isEmpty,
-              let firstFrameAt else {
+              let soundBeganAt,
+              let snapshot = pendingLipTakes.take(
+                  from: soundBeganAt, to: soundBeganAt + .seconds(recognized.audioDuration)
+              ) else {
             return nil
         }
 
@@ -8307,7 +8297,7 @@ public final class AppState {
                 words: words,
                 fddt: fddt,
                 samples: samples,
-                audioStart: firstFrameAt,
+                audioStart: soundBeganAt,
                 timedPictures: pictures,
                 calibration: priorCalibration,
                 enabled: true

@@ -468,7 +468,8 @@ final class AppStateLipsVoiceTests: XCTestCase {
         let nPictures = 50
         let samples = (0..<(nPictures * LipVoiceMatcher.samplesPerPicture)).map { i -> Float in
             let t = Double(i) / 16_000.0
-            return Float(0.35 * sin(2.0 * .pi * 160.0 * t))
+            let tone: Double = sin(2.0 * Double.pi * 160.0 * t)
+            return Float(0.35 * tone)
         }
         let pictures: [TimedLipPicture] = (0..<nPictures).map { i in
             TimedLipPicture(
@@ -494,7 +495,7 @@ final class AppStateLipsVoiceTests: XCTestCase {
             harness.transcription.words = [ASRResult.Word(text: "Hello", start: 0.16, end: 0.80)]
             harness.transcription.speakerConditioningFDDT = fddt
             await harness.capture.setBufferedSamples(samples)
-            await harness.capture.setFirstFrameAt(start)
+            await harness.capture.setSoundBeganAt(start)
 
             state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
             try await waitUntil { state.dictationState == .listening }
@@ -522,7 +523,7 @@ final class AppStateLipsVoiceTests: XCTestCase {
             harness.transcription.words = [ASRResult.Word(text: "Hello", start: 0.16, end: 0.80)]
             harness.transcription.speakerConditioningFDDT = fddt
             await harness.capture.setBufferedSamples(samples)
-            await harness.capture.setFirstFrameAt(start)
+            await harness.capture.setSoundBeganAt(start)
 
             state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
             try await waitUntil { state.dictationState == .listening }
@@ -566,11 +567,13 @@ final class AppStateLipsVoiceTests: XCTestCase {
         let nPictures = 50
         let samples = (0..<(nPictures * LipVoiceMatcher.samplesPerPicture)).map { i -> Float in
             let t = Double(i) / 16_000.0
-            let env = 0.5 + 0.5 * sin(2.0 * .pi * 3.5 * t)
-            return Float(0.35 * env * sin(2.0 * .pi * 160.0 * t))
+            let env: Double = 0.5 + 0.5 * sin(2.0 * Double.pi * 3.5 * t)
+            let tone: Double = sin(2.0 * Double.pi * 160.0 * t)
+            return Float(0.35 * env * tone)
         }
         let pictures: [TimedLipPicture] = (0..<nPictures).map { i in
-            let open = Float(0.05 + 0.1 * (0.5 + 0.5 * sin(2.0 * .pi * 3.5 * Double(i) / 25.0)))
+            let wave: Double = sin(2.0 * Double.pi * 3.5 * Double(i) / 25.0)
+            let open = Float(0.05 + 0.1 * (0.5 + 0.5 * wave))
             let pixels = [UInt8](repeating: UInt8(100 + (i % 40)), count: LipVoiceWeights.mouthPixelCount)
             return TimedLipPicture(
                 capturedAt: start + .milliseconds(i * 40 + 20),
@@ -583,7 +586,7 @@ final class AppStateLipsVoiceTests: XCTestCase {
         harness.transcription.words = [ASRResult.Word(text: "Hello", start: 0.16, end: 0.80)]
         harness.transcription.speakerConditioningFDDT = Array(repeating: ownerStep, count: 25)
         await harness.capture.setBufferedSamples(samples)
-        await harness.capture.setFirstFrameAt(start)
+        await harness.capture.setSoundBeganAt(start)
 
         // Seed an existing calibration file so turning My lips off genuinely deletes it.
         let store = try XCTUnwrap(state.lipDelayStore)
@@ -625,18 +628,22 @@ final class AppStateLipsVoiceTests: XCTestCase {
         )
     }
 
-    func testEndToEndEvaluationDropsStrangerWordAndPersistsUpdatedCalibration() async throws {
-        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
-        defer { harness.tearDown() }
-        state.lipsVoiceEnabled = true
-
+    /// A person whose lips are proven says "Hello", then a stranger says "stranger".
+    @discardableResult
+    private func prepareProvenTake(_ state: AppState) async throws -> (
+        store: LipDelayCalibrationStore, pair: LipVoiceDevicePair, proven: LipDelayCalibration
+    ) {
         // Seed a proven prior calibration (750 frames, interior delay 0) for ("FaceTime-HD", "test-mic").
         let store = try XCTUnwrap(state.lipDelayStore)
         let pair = LipVoiceDevicePair(cameraUID: "FaceTime-HD", microphoneUID: "test-mic")
         var proven = LipDelayCalibration()
         var seedRows: [[Float]] = []
         for t in 0..<150 {
-            seedRows.append((0..<8).map { c in Float(sin(Double(t) * (0.25 + 0.05 * Double(c)) + Double(c))) })
+            seedRows.append((0..<8).map { (c: Int) -> Float in
+                let speed: Double = 0.25 + 0.05 * Double(c)
+                let turn: Double = Double(t) * speed + Double(c)
+                return Float(sin(turn))
+            })
         }
         let seedEmb = LipAudioEmbedding(rows: seedRows)
         for _ in 0..<5 {
@@ -650,14 +657,14 @@ final class AppStateLipsVoiceTests: XCTestCase {
         let nPictures = 150
         let samples = (0..<(nPictures * LipVoiceMatcher.samplesPerPicture)).map { i -> Float in
             let t = Double(i) / 16_000.0
-            let env = 0.5 + 0.5 * sin(2.0 * .pi * 3.5 * t)
-            return Float(0.35 * env * sin(2.0 * .pi * 160.0 * t))
+            let env: Double = 0.5 + 0.5 * sin(2.0 * Double.pi * 3.5 * t)
+            let tone: Double = sin(2.0 * Double.pi * 160.0 * t)
+            return Float(0.35 * env * tone)
         }
         let pictures: [TimedLipPicture] = (0..<nPictures).map { i in
             let isOwner = i < 50
-            let open: Float = isOwner
-                ? Float(0.05 + 0.1 * (0.5 + 0.5 * sin(2.0 * .pi * 3.5 * Double(i) / 25.0)))
-                : 0.0
+            let wave: Double = sin(2.0 * Double.pi * 3.5 * Double(i) / 25.0)
+            let open: Float = isOwner ? Float(0.05 + 0.1 * (0.5 + 0.5 * wave)) : 0.0
             let pixelVal: UInt8 = isOwner ? UInt8(100 + (i % 40)) : 120
             return TimedLipPicture(
                 capturedAt: start + .milliseconds(i * 40 + 20),
@@ -681,7 +688,16 @@ final class AppStateLipsVoiceTests: XCTestCase {
         harness.transcription.speakerConditioningFDDT =
             Array(repeating: ownerStep, count: 25) + Array(repeating: strangerStep, count: 50)
         await harness.capture.setBufferedSamples(samples)
-        await harness.capture.setFirstFrameAt(start)
+        await harness.capture.setSoundBeganAt(start)
+        return (store, pair, proven)
+    }
+
+    func testEndToEndEvaluationDropsStrangerWordAndPersistsUpdatedCalibration() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+
+        let (store, pair, proven) = try await prepareProvenTake(state)
 
         state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
         try await waitUntil { state.dictationState == .listening }
@@ -693,6 +709,63 @@ final class AppStateLipsVoiceTests: XCTestCase {
         XCTAssertEqual(inserted, ["Hello"], "proven end-to-end evaluation must drop the stranger word")
         let persisted = try XCTUnwrap(store.load(for: pair))
         XCTAssertGreaterThan(persisted.totalFrames, proven.totalFrames, "qualifying owner moments must update saved delay calibration")
+    }
+
+    func testAPauseTurnsTheCameraOffAndLeavesTheWholeTakeUntouched() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+        try await prepareProvenTake(state)
+
+        state.controller?.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        try await waitUntil { state.dictationState == .listening }
+        XCTAssertEqual(harness.lipCamera.startCount, 1)
+        XCTAssertTrue(state.handleHandsFreeSpacebar())
+        XCTAssertEqual(harness.lipCamera.cancelCount, 1, "paused means that the camera is off too")
+        XCTAssertTrue(state.handleHandsFreeSpacebar())
+        state.controller?.stop()
+        try await waitUntil { state.dictationState == .idle }
+
+        XCTAssertEqual(harness.lipCamera.startCount, 1, "it does not come back within the take")
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Hello stranger"])
+    }
+
+    func testSoundWithAHoleIsNotLaidBesidePictures() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+        let (store, pair, proven) = try await prepareProvenTake(state)
+        await harness.capture.setSoundBeganAt(nil)
+
+        state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await waitUntil { state.dictationState == .listening }
+        state.controller?.stop()
+        try await waitUntil { state.dictationState == .idle }
+
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Hello stranger"])
+        XCTAssertEqual(store.load(for: pair), proven, "and it teaches nothing")
+    }
+
+    func testEachTakeGetsThePicturesMadeWhileItWasHeard() {
+        let start = ContinuousClock.now
+        func at(_ seconds: Double) -> ContinuousClock.Instant { start + .seconds(seconds) }
+        func take(_ camera: String, _ from: Double, _ to: Double) -> LipCameraTakeSnapshot {
+            LipCameraTakeSnapshot(cameraUID: camera, pictures: [
+                TimedLipPicture(capturedAt: at(from), picture: .unseen),
+                TimedLipPicture(capturedAt: at(to), picture: .unseen),
+            ])
+        }
+        var queue = LipTakeQueue()
+        queue.add(take("no words", 0.4, 2))
+        queue.add(.empty)
+        queue.add(take("second", 3.4, 6))
+        queue.add(take("third", 7.4, 9))
+        XCTAssertEqual(queue.take(from: at(3), to: at(6.1))?.cameraUID, "second")
+        XCTAssertNil(queue.take(from: at(6.2), to: at(7)), "a take without pictures leaves the next one's alone")
+        XCTAssertEqual(queue.take(from: at(7), to: at(9))?.cameraUID, "third")
+        XCTAssertNil(queue.take(from: at(10), to: at(11)))
     }
 
     func testDictatingDuringActiveScreenRecordingNeverStartsLipCameraAndLeavesTextUntouched() async throws {

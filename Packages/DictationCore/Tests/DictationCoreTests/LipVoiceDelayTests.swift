@@ -204,24 +204,31 @@ final class LipVoiceDelayTests: XCTestCase {
         // Adding with negative voice everywhere adds zero frames to calibration.
         var earRows: [[Float]] = []
         for t in 0..<80 {
-            earRows.append((0..<8).map { c in Float(sin(Double(t) * 0.3 + Double(c))) })
+            earRows.append((0..<8).map { (c: Int) -> Float in
+                let speed: Double = 0.3
+                let turn: Double = Double(t) * speed + Double(c)
+                return Float(sin(turn))
+            })
         }
         let emb = LipAudioEmbedding(rows: earRows)
         var cal = LipDelayCalibration()
         cal.add(lips: emb, ear: emb, seen: seen, voiceEvidence: [Double](repeating: -0.5, count: 40))
         XCTAssertEqual(cal.totalFrames, 0)
 
-        // Adding with first 20 steps >= 0 adds exactly the 40-picture run.
+        // Adding with first 20 steps >= 0 adds the 40-picture run, and the two
+        // pictures that bridging a gap lets it reach over its end.
         cal.add(lips: emb, ear: emb, seen: seen, voiceEvidence: voice)
-        XCTAssertEqual(cal.totalFrames, 40)
+        XCTAssertEqual(cal.totalFrames, 42)
     }
 
     func testMemoryCapScalesDownTo1500PicturesAndAdaptsToNewDelay() {
         func makePair(frameCount: Int, delay: Int, offset: Double) -> (LipAudioEmbedding, LipAudioEmbedding) {
             var earRows: [[Float]] = []
             for t in 0..<frameCount {
-                earRows.append((0..<8).map { c in
-                    Float(sin(Double(t) * (0.21 + 0.09 * Double(c)) + offset + Double(c)))
+                earRows.append((0..<8).map { (c: Int) -> Float in
+                    let speed: Double = 0.21 + 0.09 * Double(c)
+                    let turn: Double = Double(t) * speed + offset + Double(c)
+                    return Float(sin(turn))
                 })
             }
             var lipRows: [[Float]] = []
@@ -256,8 +263,10 @@ final class LipVoiceDelayTests: XCTestCase {
     func testBrokenLipsFallBelowThresholdAndStopBeingProvenThroughForgetting() {
         var earRows: [[Float]] = []
         for t in 0..<250 {
-            earRows.append((0..<8).map { c in
-                Float(sin(Double(t) * (0.21 + 0.09 * Double(c)) + Double(c)))
+            earRows.append((0..<8).map { (c: Int) -> Float in
+                let speed: Double = 0.21 + 0.09 * Double(c)
+                let turn: Double = Double(t) * speed + Double(c)
+                return Float(sin(turn))
             })
         }
         let ear = LipAudioEmbedding(rows: earRows)

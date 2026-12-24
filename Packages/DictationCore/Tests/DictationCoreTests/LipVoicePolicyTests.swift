@@ -126,7 +126,11 @@ final class LipVoicePolicyTests: XCTestCase {
         var almostProven = LipDelayCalibration()
         var seedRows: [[Float]] = []
         for t in 0..<180 {
-            seedRows.append((0..<8).map { c in Float(sin(Double(t) * (0.25 + 0.05 * Double(c)) + Double(c))) })
+            seedRows.append((0..<8).map { (c: Int) -> Float in
+                let speed: Double = 0.25 + 0.05 * Double(c)
+                let turn: Double = Double(t) * speed + Double(c)
+                return Float(sin(turn))
+            })
         }
         let seedEmb = LipAudioEmbedding(rows: seedRows)
         for _ in 0..<4 {

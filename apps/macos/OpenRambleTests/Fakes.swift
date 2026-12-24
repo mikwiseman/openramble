@@ -351,8 +351,8 @@ actor FakeCapture: AudioCapturing {
     private var duration: TimeInterval = 2.0
     /// The take's PCM, when a test needs to say what it sounded like.
     private var bufferedSamples: [Float]?
-    /// Clock instant of the take's first PCM frame, when a test supplies one.
-    private var firstFrameAt: ContinuousClock.Instant?
+    /// When the take's sound began, when a test says so.
+    private var soundBeganAt: ContinuousClock.Instant?
 
     private let file: URL
     /// Whether sound is being kept out of the take right now.
@@ -371,7 +371,7 @@ actor FakeCapture: AudioCapturing {
 
     func setDuration(_ value: TimeInterval) { duration = value }
     func setBufferedSamples(_ samples: [Float]?) { bufferedSamples = samples }
-    func setFirstFrameAt(_ value: ContinuousClock.Instant?) { firstFrameAt = value }
+    func setSoundBeganAt(_ value: ContinuousClock.Instant?) { soundBeganAt = value }
 
     func takeBufferedSamples() async -> [Float]? { bufferedSamples }
 
@@ -381,7 +381,8 @@ actor FakeCapture: AudioCapturing {
             url: stopped.url,
             duration: stopped.duration,
             samples: bufferedSamples,
-            firstFrameAt: firstFrameAt
+            startupLatency: await startupLatency(),
+            soundBeganAt: soundBeganAt
         )
     }
 

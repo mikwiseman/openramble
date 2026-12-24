@@ -44,6 +44,7 @@ jobs:
           FFI_PLATFORMS: macos
         run: ./scripts/build-ffi.sh
       - name: Build
+        id: build
         run: |
           cd apps/macos
           "$(../../scripts/pinned-xcodegen.sh)" generate
@@ -59,7 +60,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO test-without-building -only-testing:OpenRambleTests/AppStateLipsVoiceTests 2>&1 \
             | tee "$RUNNER_TEMP/lips.log" | grep -E "error:|Test Case.*(passed|failed)|Executed|TEST" | head -200
       - name: Everything
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         run: |
           cd apps/macos
           set -o pipefail

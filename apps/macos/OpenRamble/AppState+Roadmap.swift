@@ -30,6 +30,9 @@ extension AppState {
             guard controller?.setPaused(true) == true else { return false }
             _ = ramblePauseState.pause(at: now)
             isRamblePaused = true
+            // Paused, the camera sees nothing either. The sound now lacks a
+            // stretch, so the pictures could not be laid beside it anyway.
+            cancelLipCameraCapture()
             (overlay as? any OverlayModePresenting)?.setRamblePaused(true)
             persistActiveRecoveryCheckpoint(at: now)
             return true

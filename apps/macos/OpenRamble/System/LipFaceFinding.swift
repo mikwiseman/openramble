@@ -175,6 +175,28 @@ public struct LipCameraTakeSnapshot: Sendable, Equatable {
     }
 }
 
+/// Pictures of takes that ended and are still being recognized. Two can overlap,
+/// and a take without words never asks for its own, so a take gets the pictures
+/// that were made while it was heard, not simply the oldest ones.
+struct LipTakeQueue {
+    private var takes: [LipCameraTakeSnapshot] = []
+
+    mutating func add(_ take: LipCameraTakeSnapshot) {
+        if !take.pictures.isEmpty { takes.append(take) }
+    }
+
+    mutating func take(
+        from start: ContinuousClock.Instant, to end: ContinuousClock.Instant
+    ) -> LipCameraTakeSnapshot? {
+        while let next = takes.first, let first = next.pictures.first, let last = next.pictures.last {
+            guard first.capturedAt < end else { return nil }
+            takes.removeFirst()
+            if last.capturedAt > start { return next }
+        }
+        return nil
+    }
+}
+
 /// Non-blocking camera seam for dictation lip matching.
 public protocol LipCameraCapturing: Sendable {
     /// Begins capturing frames for `session` asynchronously. Never prompts for

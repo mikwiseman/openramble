@@ -370,7 +370,7 @@ public final class DictationController {
     public var filterLipsVoiceWords: (
         @MainActor (
             _ recognized: ASRResult,
-            _ firstFrameAt: ContinuousClock.Instant?,
+            _ soundBeganAt: ContinuousClock.Instant?,
             _ samples: @Sendable () async -> [Float]?
         ) async -> [Int]?
     )?
@@ -2317,7 +2317,7 @@ public final class DictationController {
             let capturedSamples = bufferedSamples
             let readSamples = self.readSamples
             let readableDeadline = recordingReadableDeadline
-            let keptIndices = await filterLipsVoiceWords(recognized, recording.firstFrameAt) {
+            let keptIndices = await filterLipsVoiceWords(recognized, recording.soundBeganAt) {
                 if let capturedSamples, !capturedSamples.isEmpty {
                     return capturedSamples
                 }

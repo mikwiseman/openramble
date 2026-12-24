@@ -175,13 +175,19 @@ final class LipVoiceWordChoiceTests: XCTestCase {
         // Build a calibration with 125 frames (5 s at 25 fps) and bestFit >= 0.3 at interior delay 0.
         var rows: [[Float]] = []
         for t in 0..<125 {
-            rows.append((0..<8).map { c in Float(sin(Double(t) * (0.25 + 0.05 * Double(c)) + Double(c))) })
+            rows.append((0..<8).map { (c: Int) -> Float in
+                let speed: Double = 0.25 + 0.05 * Double(c)
+                let turn: Double = Double(t) * speed + Double(c)
+                return Float(sin(turn))
+            })
         }
         var earRows: [[Float]] = []
         for t in 0..<125 {
-            earRows.append((0..<8).map { c in
+            earRows.append((0..<8).map { (c: Int) -> Float in
                 // Mix signal with orthogonal component to sit well above 0.3 without hitting 1.0.
-                Float(0.5 * Double(rows[t][c]) + 0.8 * cos(Double(t) * (0.71 + 0.11 * Double(c))))
+                let speed: Double = 0.71 + 0.11 * Double(c)
+                let other: Double = 0.8 * cos(Double(t) * speed)
+                return Float(0.5 * Double(rows[t][c]) + other)
             })
         }
         var cal5s = LipDelayCalibration()
@@ -241,7 +247,11 @@ final class LipVoiceWordChoiceTests: XCTestCase {
     func testEdgePeakCalibrationLeavesTextAloneEvenAfter30Seconds() {
         var earRows: [[Float]] = []
         for t in 0..<200 {
-            earRows.append((0..<8).map { c in Float(sin(Double(t) * (0.23 + 0.07 * Double(c)) + Double(c))) })
+            earRows.append((0..<8).map { (c: Int) -> Float in
+                let speed: Double = 0.23 + 0.07 * Double(c)
+                let turn: Double = Double(t) * speed + Double(c)
+                return Float(sin(turn))
+            })
         }
         var lipRows: [[Float]] = []
         for t in 0..<200 {
