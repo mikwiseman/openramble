@@ -104,12 +104,14 @@ public actor LocalTranscriber {
 
     func transcribeChunk(_ samples: [Float], generation expected: Int,
                          speakerConditioning: SpeakerConditioning? = nil,
+                         isDictation: Bool = true,
                          shouldYield: @escaping @Sendable () -> Bool) async throws -> [Result<ASRResult, ASREngineError>] {
         guard generation == expected else { throw CancellationError() }
         return try await transcribe(
             batch: [Self.levelledForFile(samples)],
             timestamps: true,
             speakerConditioning: speakerConditioning,
+            isDictation: isDictation,
             shouldYield: shouldYield
         )
     }
@@ -147,6 +149,7 @@ public actor LocalTranscriber {
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
         certainty: Bool = false,
+        isDictation: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
@@ -169,6 +172,7 @@ public actor LocalTranscriber {
                 speakerConditioning: speakerConditioning,
                 marks: marks,
                 certainty: certainty,
+                isDictation: isDictation,
                 shouldYield: shouldYield
             )
         } else {
@@ -305,6 +309,7 @@ public actor LocalTranscriber {
                         .transcribe(
                             chunks: chunks,
                             generation: generation,
+                            isDictation: isDictation,
                             speakerConditioning: speakerConditioning,
                             quiet: quiet,
                             onUpdate: onProgress
@@ -402,6 +407,7 @@ public actor LocalTranscriber {
                     .transcribe(
                         chunks: FileAudioChunks(samples: samples),
                         generation: generation,
+                        isDictation: true,
                         speakerConditioning: speakerConditioning
                     )
                 return Self.result(transcript, since: arrived)

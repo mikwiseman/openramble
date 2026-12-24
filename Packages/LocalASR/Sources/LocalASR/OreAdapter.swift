@@ -27,6 +27,14 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// and hears it again. The same as `LISTENING_AGAIN_MS` of ramble-engine.
     static let listeningAgainMilliseconds: Int32 = 300
 
+    /// How much longer a run may take to hear an unsure piece again. Words
+    /// that are still being said are heard once, and so is a file: half a
+    /// minute of it takes about as long as the clock allows here, so a busy
+    /// Mac would write other words from the same file.
+    static func listeningAgain(marks: Bool, isDictation: Bool) -> Int32 {
+        marks && isDictation ? listeningAgainMilliseconds : 0
+    }
+
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
     /// background transitions and dynamic CPU thread capping) with the active
     /// C session's lifetime.
@@ -561,13 +569,15 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// `marks` false leaves out the pass that adds commas and full stops to
     /// spontaneous speech. It is told to the engine before every run, so a
     /// take never inherits what a look asked for. With `certainty` the timed
-    /// words say how sure the engine was of them.
+    /// words say how sure the engine was of them. `isDictation` false is for
+    /// a file, see `listeningAgain`.
     public func transcribe(
         batch: [[Float]],
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
         certainty: Bool = false,
+        isDictation: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         try Task.checkCancellation()
@@ -581,6 +591,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
             speakerConditioning: speakerConditioning,
             marks: marks,
             certainty: certainty,
+            isDictation: isDictation,
             cancellation: Cancellation(shouldYield: shouldYield)
         )
         try Task.checkCancellation()
@@ -593,6 +604,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
         certainty: Bool = false,
+        isDictation: Bool = true,
         cancellation: Cancellation
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard let engine else { throw ASREngineError.modelsNotLoaded }
@@ -604,8 +616,8 @@ public actor OreAdapter: DirectedASREngineAdapting {
                 engine.queue.async {
                     let results = Self.recognize(
                         clips, on: engine, vocabulary: vocabulary, languages: languages, timestamps: timestamps,
-                        speakerConditioning: speakerConditioning, marks: marks,
-                        certainty: certainty, cancellation: cancellation, queuedAt: started
+                        speakerConditioning: speakerConditioning, marks: marks, certainty: certainty,
+                        isDictation: isDictation, cancellation: cancellation, queuedAt: started
                     )
                     // Held to here: the pointers carry no ownership, and
                     // `unload()` must not free the session under a run.
@@ -622,7 +634,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// copied before the next run, which clears them.
     private static func recognize(
         _ clips: [[Float]], on engine: Engine, vocabulary: [String], languages: [String], timestamps: Bool,
-        speakerConditioning: SpeakerConditioning?, marks: Bool, certainty: Bool,
+        speakerConditioning: SpeakerConditioning?, marks: Bool, certainty: Bool, isDictation: Bool,
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
         // A look that was called off on its way here leaves the session as the
@@ -634,7 +646,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
         // Words that are still being said change with every look, so nothing is
         // crossed out of them and nothing is heard twice.
         ore_session_set_crossing_out(session, marks ? 1 : 0)
-        ore_session_set_listening_again(session, marks ? Self.listeningAgainMilliseconds : 0)
+        ore_session_set_listening_again(session, Self.listeningAgain(marks: marks, isDictation: isDictation))
         // Always reset speaker conditioning on exit so an owner voiceprint
         // never leaks into a subsequent unconditioned dictation (even on
         // error or cancellation).
