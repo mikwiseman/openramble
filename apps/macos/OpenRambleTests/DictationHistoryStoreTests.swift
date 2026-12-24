@@ -624,6 +624,18 @@ final class DictationHistoryStoreTests: XCTestCase {
         )
     }
 
+    /// The power went away before all of the sound was on the disk: the list
+    /// shows the length of what is there.
+    func testACutOffSoundIsAsLongAsWhatItHolds() throws {
+        let sound = try makeSound("recording-cut.wav", spoken: Date())
+        var data = try Data(contentsOf: sound)
+        data.replaceSubrange(40..<44, with: withUnsafeBytes(of: UInt32(640_000).littleEndian) { Array($0) })
+        try data.write(to: sound)
+        XCTAssertEqual(try store.takeUp(sound, limit: 0).first?.durationSeconds, 1)
+        try data.prefix(44).write(to: sound)
+        XCTAssertNil(DictationHistoryStore.wavDurationSeconds(at: sound), "a head and nothing behind it")
+    }
+
     /// One second of sound in a folder beside the store's own.
     private func makeSound(_ name: String, spoken: Date) throws -> URL {
         let folder = directory.appending(path: "waiting", directoryHint: .isDirectory)

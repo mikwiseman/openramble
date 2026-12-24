@@ -444,8 +444,8 @@ public struct DictationHistoryStore: Sendable {
         return (entries, Set(fresh.map(\.id)))
     }
 
-    /// Reads the duration of a local PCM WAV file from its 44-byte header without
-    /// loading the audio payload into memory.
+    /// Reads the duration of a local PCM WAV file from its 44-byte header and
+    /// its size, without loading the audio payload into memory.
     public static func wavDurationSeconds(at url: URL) -> Double? {
         guard url.isFileURL, let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
@@ -462,14 +462,14 @@ public struct DictationHistoryStore: Sendable {
             | (UInt32(header[41]) << 8)
             | (UInt32(header[42]) << 16)
             | (UInt32(header[43]) << 24)
-        let dataBytes: UInt64
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.uint64Value,
+              size > 44
+        else { return nil }
+        // A recording that was cut off can say nothing yet, or more than its
+        // file holds.
+        var dataBytes = size - 44
         if String(decoding: header[36..<40], as: UTF8.self) == "data", headerDataBytes > 0 {
-            dataBytes = UInt64(headerDataBytes)
-        } else if let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.uint64Value,
-                  size > 44 {
-            dataBytes = size - 44
-        } else {
-            return nil
+            dataBytes = min(dataBytes, UInt64(headerDataBytes))
         }
         return Double(dataBytes) / Double(byteRate)
     }
