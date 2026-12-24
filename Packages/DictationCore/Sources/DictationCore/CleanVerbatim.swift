@@ -757,6 +757,19 @@ enum CleanVerbatim {
         ["забудь", "это"],
     ]
 
+    /// Keep the first hearing through the last possible take-back. Only cleanup
+    /// knows how many sentences successive commands will reach, skipping fillers.
+    static func correctionPrefix(_ words: some Sequence<String>) -> Int {
+        var previous = ""
+        var end = 0
+        for (index, word) in words.enumerated() {
+            if fillers.contains(word) || guardedFillers.contains(word) { continue }
+            if corrections.contains([previous, word]) { end = index + 1 }
+            previous = word
+        }
+        return end
+    }
+
     /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
     /// Before the command they do not stop it from opening the sentence. "ah" is here
     /// because the model writes a spoken "uh" that way.

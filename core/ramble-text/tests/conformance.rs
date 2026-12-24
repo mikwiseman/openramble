@@ -23,6 +23,8 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::second_ear::{self, Language, Listener, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
+use ramble_text::thinking_pauses::{Pauses, Sound};
+use ramble_text::TimedWordSpan;
 use ramble_text::{ContextAppCategory, DictationContext, ToneProfile, VoiceSnippet};
 use serde::Deserialize;
 use std::cell::RefCell;
@@ -93,11 +95,49 @@ struct Fixture {
     /// What the Mac found in the earlier dictations.
     #[serde(default)]
     own_names: Option<Vec<String>>,
+    pause: Option<Pause>,
     input: String,
     text: String,
     command: Option<String>,
     after_dictionary: String,
     spans: Vec<Span>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Pause {
+    starts: Vec<i64>,
+    again: String,
+    again_starts: Vec<i64>,
+}
+
+impl Pause {
+    fn settled(&self, input: &str) -> Option<String> {
+        fn heard(text: &str, starts: &[i64]) -> Vec<TimedWordSpan> {
+            assert_eq!(text.split_whitespace().count(), starts.len());
+            text.split_whitespace()
+                .zip(starts)
+                .map(|(word, &start_ms)| TimedWordSpan {
+                    text: word.into(),
+                    start_ms,
+                    end_ms: start_ms + 300,
+                })
+                .collect()
+        }
+        let mut samples = vec![0.2; 5 * 16_000];
+        samples[16_000..48_000].fill(0.0);
+        let sound = Sound {
+            samples: &samples,
+            rate: 16_000,
+            peak: 0.02,
+        };
+        let mut pauses = Pauses::default();
+        let take = heard(input, &self.starts);
+        for listen in pauses.in_piece(&take, sound, 0, false) {
+            pauses.keep(&listen, &heard(&self.again, &self.again_starts));
+        }
+        pauses.settled(input, &take).map(|(text, _)| text)
+    }
 }
 
 fn command_name(command: Option<TrailingCommand>) -> Option<String> {
@@ -204,7 +244,11 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 _ => None,
             },
         };
-        let run = pipeline.run(&fixture.input);
+        let settled = fixture
+            .pause
+            .as_ref()
+            .and_then(|p| p.settled(&fixture.input));
+        let run = pipeline.run(settled.as_deref().unwrap_or(&fixture.input));
 
         if run.output.text != fixture.text {
             failures.push(format!(

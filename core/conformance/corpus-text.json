@@ -18899,5 +18899,29 @@
     "phoneticMatching": true,
     "mode": "prose",
     "input": "🙂 До моей подписи и дома."
+  },
+  {
+    "name": "a second listen cannot extend a take-back",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Встреча в десять. Договор готов. Удали последнее.",
+    "pause": { "starts": [100, 500, 800, 3100, 3500, 4000, 4500], "again": "десять, договор", "againStarts": [800, 1600] }
+  },
+  {
+    "name": "a false stop after a take-back still goes",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Удали последнее. Мы хотели. Поехать туда.",
+    "pause": { "starts": [0, 200, 400, 700, 3100, 3600], "again": "хотели поехать", "againStarts": [700, 1600] }
+  },
+  {
+    "name": "successive take-backs with a hesitation",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "План готов. Договор подписан. Можно идти. Забудь это. Сотри эм последнее.",
+    "pause": { "starts": [100, 500, 3100, 3300, 3500, 3700, 3900, 4100, 4300, 4500, 4700], "again": "готов договор", "againStarts": [500, 1600] }
   }
 ]

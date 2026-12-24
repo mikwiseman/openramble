@@ -20,11 +20,38 @@ struct Case: Codable {
     var context: Context?
     /// Optional tone profile ("casual", "prose", "codeTerminal", "literal").
     var toneProfile: String?
+    var pause: Pause?
     let input: String
 
     struct Snippet: Codable {
         let trigger: String
         let expansion: String
+    }
+
+    /// Word starts in ms, with quiet from 1 to 3 seconds, shortened on the second listen.
+    struct Pause: Codable {
+        let starts: [Int]
+        let again: String
+        let againStarts: [Int]
+
+        func settled(_ input: String) async -> String {
+            func heard(_ text: String, _ starts: [Int]) -> ASRResult {
+                let parts = text.split(separator: " ")
+                precondition(parts.count == starts.count)
+                let words = zip(parts, starts).map { part, ms in
+                    let start = Double(ms) / 1000
+                    return ASRResult.Word(text: String(part), start: start, end: start + 0.3)
+                }
+                return ASRResult(text: text, words: words, audioDuration: 0, processingDuration: 0)
+            }
+            let take = heard(input, starts)
+            let second = heard(again, againStarts)
+            let listener = PauseListener { _ in second }
+            var samples = [Float](repeating: 0.2, count: 5 * 16_000)
+            samples[16_000..<48_000] = ArraySlice(repeating: 0, count: 32_000)
+            await listener.listen(to: take, samples: samples, baseOffset: 0, isKept: false) { true }
+            return listener.settled(take).text
+        }
     }
 
     struct Entry: Codable {
@@ -58,6 +85,7 @@ struct Fixture: Codable {
     let toneProfile: String?
     /// What `OwnNames` found in the earlier dictations.
     let ownNames: [String]?
+    let pause: Case.Pause?
     let input: String
     let text: String
     let command: String?
@@ -81,7 +109,8 @@ guard arguments.count == 3 else {
 let corpusData = try Data(contentsOf: URL(fileURLWithPath: arguments[1]))
 let cases = try JSONDecoder().decode([Case].self, from: corpusData)
 
-let fixtures: [Fixture] = cases.map { testCase in
+var fixtures: [Fixture] = []
+for testCase in cases {
     let replacements = testCase.dictionary.map { entry in
         DictionaryReplacement(
             spoken: entry.spoken,
@@ -115,8 +144,9 @@ let fixtures: [Fixture] = cases.map { testCase in
         context: dictationContext,
         toneProfile: testCase.toneProfile.flatMap(ToneProfile.init(rawValue:))
     )
-    let run = pipeline.run(testCase.input)
-    return Fixture(
+    let input = await testCase.pause?.settled(testCase.input) ?? testCase.input
+    let run = pipeline.run(input)
+    fixtures.append(Fixture(
         name: testCase.name,
         dictionary: testCase.dictionary,
         snippets: testCase.snippets,
@@ -127,6 +157,7 @@ let fixtures: [Fixture] = cases.map { testCase in
         context: testCase.context,
         toneProfile: testCase.toneProfile,
         ownNames: ownNames,
+        pause: testCase.pause,
         input: testCase.input,
         text: run.output.text,
         command: run.output.command?.rawValue,
@@ -134,7 +165,7 @@ let fixtures: [Fixture] = cases.map { testCase in
         spans: run.provenance.spans.map {
             Fixture.Span(kind: $0.kind.rawValue, start: $0.range.lowerBound, end: $0.range.upperBound, text: $0.text)
         }
-    )
+    ))
 }
 
 /// The starter dictionary, recorded rather than hand-copied.

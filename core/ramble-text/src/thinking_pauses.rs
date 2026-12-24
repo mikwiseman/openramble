@@ -227,11 +227,19 @@ impl Pauses {
         {
             return None;
         }
+        if self.heard.is_empty() {
+            return None;
+        }
+        let kept =
+            crate::clean::correction_prefix(words.iter().map(|w| bare(&w.text).to_lowercase()));
         let answers: Vec<(usize, Answer)> = self
             .heard
             .iter()
             .filter_map(|known| {
                 let next = word_after((known.quiet.start + known.quiet.end) / 2, words)?;
+                if next <= kept {
+                    return None;
+                }
                 let (before, after) = (&words[next - 1].text, &words[next].text);
                 Some((next, answer(&known.words, before, after)?))
             })
@@ -760,6 +768,31 @@ mod tests {
         assert_eq!(settled, "Мы долго хотели поехать туда летом.");
         // Another text than the words is nobody's sentence.
         assert!(pauses.settled("Мы хотели.", &whole).is_none());
+    }
+
+    #[test]
+    fn taking_back_a_sentence_cannot_cross_a_stop_that_was_heard_first() {
+        let mut pauses = Pauses::default();
+        let take = words(&[
+            ("Встреча", 100),
+            ("в", 500),
+            ("десять.", 800),
+            ("Договор", 3_100),
+            ("готов.", 3_500),
+            ("Удали", 4_000),
+            ("последнее.", 4_500),
+        ]);
+        let text = "Встреча в десять. Договор готов. Удали последнее.";
+        for listen in pauses.left(&take, heard(&sound(&[1.0, -2.0, 2.0]))) {
+            pauses.keep(&listen, &words(&[("десять,", 800), ("договор", 1_600)]));
+        }
+        let settled = pauses.settled(text, &take);
+        let written = settled.as_ref().map_or(text, |(s, _)| s.as_str());
+        assert_eq!(written, text);
+        assert_eq!(
+            crate::TextPipeline::default().process(written).text,
+            "Встреча в 10."
+        );
     }
 
     #[test]

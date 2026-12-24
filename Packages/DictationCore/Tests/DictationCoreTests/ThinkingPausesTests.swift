@@ -142,6 +142,18 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertEqual(settled.processingDuration, 0.2, accuracy: 0.001)
     }
 
+    func testTakingBackASentenceCannotCrossAStopThatWasHeardFirst() async {
+        let again = result([("десять,", 0.8), ("договор", 1.6)])
+        let take = result([
+            ("Встреча", 0.1), ("в", 0.5), ("десять.", 0.8), ("Договор", 3.1), ("готов.", 3.5),
+            ("Удали", 4), ("последнее.", 4.5),
+        ])
+        let listener = PauseListener { _ in again }
+        let settled = await listener.settled(take, samples: sound(1, -2, 2))
+        XCTAssertEqual(settled.text, take.text)
+        XCTAssertEqual(TextPipeline().process(settled.text).text, "Встреча в 10.")
+    }
+
     func testATakeWithoutSuchAPauseIsNotHeardAgain() async {
         let ear = Ear()
         let listener = PauseListener { ear.note($0); throw CancellationError() }
