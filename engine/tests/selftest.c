@@ -3598,9 +3598,12 @@ static int write_synthetic_ts_gguf(const char * path, int use_bias, int nonzero_
         }
     }
 
-    // Minimal valid decoder tensors.
-    ts_add_tensor(ts, &nt, "pred.embed.weight", 0, 2, PH, PV, 0, 0, NULL);
-    ts_add_tensor(ts, &nt, "pred.lstm.0.Wx", 0, 2, PH, 4 * PH, 0, 0, NULL);
+    // Emit "a" with duration 0 at the start and after "b", then "b" with duration 1.
+    // Two symbols per frame exercise greedy replay without triggering the six-symbol beam retry.
+    const float embed[PV * PH] = { [0] = 1.0f, [PH] = -1.0f };
+    const float wx[4 * PH * PH] = { [2 * PH * PH] = 1.0f };  // First cell reads the embedding sign.
+    ts_add_tensor(ts, &nt, "pred.embed.weight", 0, 2, PH, PV, 0, 0, embed);
+    ts_add_tensor(ts, &nt, "pred.lstm.0.Wx", 0, 2, PH, 4 * PH, 0, 0, wx);
     ts_add_tensor(ts, &nt, "pred.lstm.0.Wh", 0, 2, PH, 4 * PH, 0, 0, NULL);
     ts_add_tensor(ts, &nt, "pred.lstm.0.bias", 0, 1, 4 * PH, 0, 0, 0, NULL);
     // Pass through the first JH channels so speaker conditioning is visible at the joint.
@@ -3608,10 +3611,15 @@ static int write_synthetic_ts_gguf(const char * path, int use_bias, int nonzero_
     for (int j = 0; j < JH; ++j) enc_w[j * D + j] = 1.0f;
     ts_add_tensor(ts, &nt, "joint.enc.weight", 0, 2, D, JH, 0, 0, enc_w);
     ts_add_tensor(ts, &nt, "joint.enc.bias", 0, 1, JH, 0, 0, 0, NULL);
-    ts_add_tensor(ts, &nt, "joint.pred.weight", 0, 2, PH, JH, 0, 0, NULL);
+    // Each normalized encoder channel is bounded by sqrt(D) = 4. Only the positive
+    // predictor output after "a" lifts the scores for "b" and duration 1 above 4.
+    const float pred_w[JH * PH] = { [0] = 64.0f, [PH] = 64.0f };
+    const float out_w[(PV + ND) * JH] = { [JH] = 1.0f, [(PV + 1) * JH + 1] = 1.0f };
+    const float out_b[PV + ND] = { [0] = 4.0f, [PV] = 4.0f };
+    ts_add_tensor(ts, &nt, "joint.pred.weight", 0, 2, PH, JH, 0, 0, pred_w);
     ts_add_tensor(ts, &nt, "joint.pred.bias", 0, 1, JH, 0, 0, 0, NULL);
-    ts_add_tensor(ts, &nt, "joint.out.weight", 0, 2, JH, PV + ND, 0, 0, NULL);
-    ts_add_tensor(ts, &nt, "joint.out.bias", 0, 1, PV + ND, 0, 0, 0, NULL);
+    ts_add_tensor(ts, &nt, "joint.out.weight", 0, 2, JH, PV + ND, 0, 0, out_w);
+    ts_add_tensor(ts, &nt, "joint.out.bias", 0, 1, PV + ND, 0, 0, 0, out_b);
 
     // Serialize GGUF v3.
     ts_bytebuf kv = { 0 };
@@ -5423,6 +5431,7 @@ static void test_joint_inner_step_api(const char * scratch) {
                 if (logits[info.n_tokens + i] > logits[info.n_tokens + di]) di = i;
             }
             const int dur = info.durations[di];
+            CHECK(k == still && dur == still, "joint_api: frame %d symbol %d got id=%d duration=%d", t, still, k, dur);
             if (k != info.blank_id) {
                 if (n_replay < 256) replay_ids[n_replay++] = (int32_t) k;
                 last      = k;
@@ -5438,6 +5447,8 @@ static void test_joint_inner_step_api(const char * scratch) {
             --left;
         }
 
+        CHECK(n_replay == 2 * T_on, "joint_api: expected two tokens per frame, got %d for %d frames", n_replay, T_on);
+
         // Compare public-API replay token-for-token against ore_decode on the same
         // Voice Lock projection (using a separate session so `s` is untouched).
         ore_session * s_ref = ore_session_open_kernels(m, 1, "generic");
@@ -5450,6 +5461,9 @@ static void test_joint_inner_step_api(const char * scratch) {
             for (int i = 0; i < ORE_MIN(n_replay, s_ref->dec.n_raw) && i < 256; ++i) {
                 CHECK(replay_ids[i] == s_ref->dec.raw[i].id, "joint_api: replay tok[%d] %d != %d", i, replay_ids[i],
                       s_ref->dec.raw[i].id);
+                CHECK(s_ref->dec.raw[i].step == i / 2 && s_ref->dec.raw[i].duration == i % 2,
+                      "joint_api: ore_decode tok[%d] step=%d duration=%d", i, s_ref->dec.raw[i].step,
+                      s_ref->dec.raw[i].duration);
             }
             s_ref->dec.ext_enc_proj = NULL;
             ore_session_close(s_ref);
