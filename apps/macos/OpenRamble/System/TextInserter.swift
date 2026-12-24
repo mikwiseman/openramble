@@ -367,6 +367,8 @@ extension InputSystem {
 }
 
 public struct SystemInput: InputSystem {
+    private let ownKeys = OwnKeys()
+
     public init() {}
 
     public var isSecureInputEnabled: Bool { IsSecureEventInputEnabled() }
@@ -387,7 +389,13 @@ public struct SystemInput: InputSystem {
     }
 
     public func heldModifiers() -> CGEventFlags {
-        CGEventSource.flagsState(.combinedSessionState)
+        ownKeys.withoutThem(
+            CGEventSource.flagsState(.combinedSessionState),
+            at: ProcessInfo.processInfo.systemUptime,
+            sinceAModifierChanged: CGEventSource.secondsSinceLastEventType(
+                .combinedSessionState, eventType: .flagsChanged
+            )
+        )
     }
 
     public func activate(_ target: TargetApplication) async -> Bool {
@@ -434,6 +442,7 @@ public struct SystemInput: InputSystem {
 
         keyDown.flags = flags
         keyUp.flags = flags
+        ownKeys.note(flags, at: ProcessInfo.processInfo.systemUptime)
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
     }
@@ -479,6 +488,30 @@ public struct SystemInput: InputSystem {
     /// Between two events of a typed text, for a client that sends each one on
     /// to another computer.
     static let typingPause = Duration.milliseconds(4)
+}
+
+/// The modifiers of our own last keys.
+///
+/// Our ⌘V leaves Command in the system's record of what is held, until the
+/// person next presses or lets go of a modifier. Two dictations said one after
+/// the other are pasted with nothing in between, so the second one waited for a
+/// Command nobody held, and its words did not land.
+final class OwnKeys: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last: (flags: CGEventFlags, at: TimeInterval)?
+
+    func note(_ flags: CGEventFlags, at now: TimeInterval) {
+        lock.withLock { last = (flags, now) }
+    }
+
+    /// Nothing the person holds is lost here: they held none of these when the
+    /// keys were sent, which is what the wait before each paste is for.
+    func withoutThem(
+        _ held: CGEventFlags, at now: TimeInterval, sinceAModifierChanged since: TimeInterval
+    ) -> CGEventFlags {
+        guard let last = lock.withLock({ last }), since > now - last.at else { return held }
+        return held.subtracting(last.flags)
+    }
 }
 
 /// One key of a text that is typed instead of pasted.

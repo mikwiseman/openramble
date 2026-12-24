@@ -128,6 +128,26 @@ final class TextInserterTests: XCTestCase {
 
     // MARK: - Waiting for modifiers
 
+    /// Our own ⌘V stays in the system's record of what is held until the person
+    /// touches a modifier. The next paste must not wait for it.
+    func testOurOwnCommandIsNotOneThePersonHolds() {
+        let keys = OwnKeys()
+        let command = CGEventFlags.maskCommand
+        XCTAssertEqual(keys.withoutThem(command, at: 100, sinceAModifierChanged: 9), command)
+
+        keys.note(command, at: 100)
+        // The dictation key came up two seconds before the paste.
+        XCTAssertEqual(keys.withoutThem(command, at: 101, sinceAModifierChanged: 3), [])
+        XCTAssertEqual(keys.withoutThem([command, .maskAlphaShift], at: 101, sinceAModifierChanged: 3), .maskAlphaShift)
+        // Pressed after it: that is the person.
+        XCTAssertEqual(keys.withoutThem(command, at: 101, sinceAModifierChanged: 0.4), command)
+        XCTAssertEqual(keys.withoutThem(.maskAlternate, at: 101, sinceAModifierChanged: 0.4), .maskAlternate)
+
+        // Return, sent after the words, holds nothing.
+        keys.note([], at: 102)
+        XCTAssertEqual(keys.withoutThem(command, at: 103, sinceAModifierChanged: 5), command)
+    }
+
     /// Fn must be in the wait mask.
     ///
     /// This is a hotkey available in settings. Without `.maskSecondaryFn`
