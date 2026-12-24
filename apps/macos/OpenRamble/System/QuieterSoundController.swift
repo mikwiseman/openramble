@@ -113,7 +113,12 @@ public final class QuieterSoundController: @unchecked Sendable {
         let output = driver.output(isMusicPaused: isMusicPaused)
         // Never lower a hand adjustment again on the next key-down.
         if let held, let output, output.device == held.device {
-            if !held.isUntouched(at: output.volume) { giveBack() }
+            // A late write can still show the starting level. Keep it for
+            // the next take only if these speakers are still eligible.
+            let moved = output.volume != held.before && !held.isUntouched(at: output.volume)
+            if moved || output.sound.isInCall || output.sound.route != .speakers || !output.sound.isPlaying {
+                giveBack()
+            }
             return
         }
         giveBack()

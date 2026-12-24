@@ -10,6 +10,7 @@ final class QuieterSoundTests: XCTestCase {
         var route = MediaOutputRoute.speakers
         var volumes = ["speakers": 0.8, "headphones": 0.5]
         var isMusicPaused: Bool?
+        var inCall = false
         /// The steps that the device has.
         var step = 0.0
         /// How often it will not do what it is told.
@@ -26,7 +27,7 @@ final class QuieterSoundTests: XCTestCase {
             self.isMusicPaused = isMusicPaused
             return volumes[device].map {
                 SoundOutput(device: device, volume: $0, sound: PlayingSound(
-                    route: route, isPlaying: true, isInCall: false, volume: $0 * 100 - 100, softest: -100
+                    route: route, isPlaying: true, isInCall: inCall, volume: $0 * 100 - 100, softest: -100
                 ))
             }
         }
@@ -201,6 +202,38 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(driver.volumes["speakers"]), 0.65, accuracy: 0.001)
         controller.appQuits()
         XCTAssertEqual(driver.volumes["speakers"], 0.8)
+    }
+
+    func testALateLoweringIsStillHeldForTheSecondTake() throws {
+        let driver = FakeVolume()
+        driver.delayLowering = true
+        let controller = makeController(driver, delay: .seconds(60))
+        controller.dictationStarted(isMusicPaused: false)
+        controller.dictationEnded()
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        _ = driver.volume(of: "speakers")
+        controller.macWoke()
+        controller.settleForTests()
+        XCTAssertEqual(try XCTUnwrap(driver.volumes["speakers"]), 0.65, accuracy: 0.001)
+        controller.appQuits()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+    }
+
+    func testACallBetweenCloseTakesGetsTheVolumeBackAtOnce() throws {
+        let driver = FakeVolume()
+        let controller = makeController(driver, delay: .seconds(60))
+        controller.dictationStarted(isMusicPaused: false)
+        controller.dictationEnded()
+        controller.settleForTests()
+        XCTAssertEqual(try XCTUnwrap(driver.volumes["speakers"]), 0.65, accuracy: 0.001)
+
+        driver.inCall = true
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertFalse(isNoteThere)
+        controller.appQuits()
     }
 
     func testAfterACrashTheNextLaunchGivesTheVolumeBack() {
