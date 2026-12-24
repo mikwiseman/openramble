@@ -23,6 +23,11 @@ listed here so that it gives the same answers.
   its Zapformer and its transducer head in the order of its
   `modeling_gigaam.py`. Its weights are not part of this library.
 
+The third network (`src/ore_scribe.c`) also follows transcribe.cpp: the order of
+operations of its `arch/cohere_v2` and the prompt that comes with it. The Q3_K
+and Q6_K weight formats it reads are ggml's. Its weights are Cohere's (Cohere
+Transcribe 2.0, Apache 2.0) and not part of this library.
+
 All three licences read:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

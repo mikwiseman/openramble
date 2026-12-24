@@ -937,10 +937,34 @@ static void gemv_q80_nvec_sse(const uint8_t * w, int rows, int cols, int n_vec, 
     }
 }
 
+// ---- Q3_K rows as Q8_0 ones ------------------------------------------------------
+
+ORE_SSE
+static void q3k_to_q80_sse(const uint8_t * w, size_t blocks, uint8_t * out) {
+    const __m128i three = _mm_set1_epi8(3), four = _mm_set1_epi8(4);
+    for (; blocks > 0; --blocks, w += ORE_Q3K_BYTES) {
+        const uint16_t d = ore_q3k_scale(w);
+        uint8_t        sc[16];
+        ore_q3k_scales(w, sc);
+        for (int i = 0; i < 8; ++i, out += ORE_Q80_BYTES) {
+            const __m128i one = _mm_set1_epi8((char) (1 << i)), by = _mm_cvtsi32_si128(2 * (i & 3));
+            memcpy(out, &d, 2);
+            for (int h = 0; h < 2; ++h) {
+                const __m128i low = _mm_loadu_si128((const __m128i *) (w + 32 + (i >> 2) * 32 + h * 16));
+                const __m128i top = _mm_loadu_si128((const __m128i *) (w + h * 16));
+                const __m128i a   = _mm_and_si128(_mm_srl_epi16(low, by), three);
+                const __m128i b   = _mm_and_si128(_mm_cmpeq_epi8(_mm_and_si128(top, one), one), four);
+                const __m128i v   = _mm_loadu_si128((const __m128i *) ore_q3k_values[sc[2 * i + h]]);
+                _mm_storeu_si128((__m128i *) (out + 2 + h * 16), _mm_shuffle_epi8(v, _mm_or_si128(a, b)));
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_sse = {
     "sse",          quantize_q8k_sse, quantize_q80_sse, gemm_q4k_sse, gemm_q80_sse,       gemm_f32_sse,
     layer_norm_sse, silu_sse,         glu_sse,          softmax_sse,  dwconv_bn_silu_sse, dwconv_bias_sse,
-    gemv_f32_sse,   gemv_q80_sse,     gemv_q80_nvec_sse,
+    gemv_f32_sse,   gemv_q80_sse,     gemv_q80_nvec_sse, q3k_to_q80_sse,
 };
 
 #endif  // ORE_X86 || ORE_WASM

@@ -30,6 +30,7 @@ set(ORE_SOURCES
     src/ore_longform.c
     src/ore_mel.c
     src/ore_model.c
+    src/ore_scribe.c
     src/ore_speaker.c
     src/ore_stream.c
     src/ore_threads.c
@@ -167,6 +168,19 @@ if(UNIX AND NOT APPLE)
     target_compile_definitions(test_ear PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
 endif()
 add_test(NAME test_ear COMMAND test_ear ${CMAKE_CURRENT_BINARY_DIR}/ear_selftest.gguf)
+
+add_executable(test_scribe tests/test_scribe.c)
+target_link_libraries(test_scribe PRIVATE ore)
+if(NOT ORE_METAL)
+    target_compile_definitions(test_scribe PRIVATE ORE_NO_METAL)
+endif()
+if(NOT MSVC)
+    target_compile_options(test_scribe PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_scribe PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_scribe COMMAND test_scribe ${CMAKE_CURRENT_BINARY_DIR}/scribe_selftest.gguf)
 
 # Comparison tools need an installed transcribe.cpp (cmake --install with
 # TRANSCRIBE_INSTALL=ON); they are not part of the library.

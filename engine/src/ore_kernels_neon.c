@@ -1017,10 +1017,31 @@ static void gemv_q80_nvec_neon(const uint8_t * w, int rows, int cols, int n_vec,
     }
 }
 
+// ---- Q3_K rows as Q8_0 ones ------------------------------------------------------
+
+static void q3k_to_q80_neon(const uint8_t * w, size_t blocks, uint8_t * out) {
+    const uint8x16_t three = vdupq_n_u8(3), four = vdupq_n_u8(4);
+    for (; blocks > 0; --blocks, w += ORE_Q3K_BYTES) {
+        const uint16_t d = ore_q3k_scale(w);
+        uint8_t        sc[16];
+        ore_q3k_scales(w, sc);
+        for (int i = 0; i < 8; ++i, out += ORE_Q80_BYTES) {
+            const int8x16_t  by  = vdupq_n_s8((int8_t) (-2 * (i & 3)));
+            const uint8x16_t one = vdupq_n_u8((uint8_t) (1 << i));
+            memcpy(out, &d, 2);
+            for (int h = 0; h < 2; ++h) {
+                const uint8x16_t a = vandq_u8(vshlq_u8(vld1q_u8(w + 32 + (i >> 2) * 32 + h * 16), by), three);
+                const uint8x16_t b = vandq_u8(vtstq_u8(vld1q_u8(w + h * 16), one), four);
+                vst1q_s8((int8_t *) out + 2 + h * 16, vqtbl1q_s8(vld1q_s8(ore_q3k_values[sc[2 * i + h]]), vorrq_u8(a, b)));
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_neon = {
     "neon",        quantize_q8k_neon, quantize_q80_neon, gemm_q4k_neon, gemm_q80_neon, gemm_f32_neon,
     layer_norm_neon, silu_neon,       glu_neon,          softmax_neon,  dwconv_bn_silu_neon, dwconv_bias_neon,
-    gemv_f32_neon, gemv_q80_neon,     gemv_q80_nvec_neon,
+    gemv_f32_neon, gemv_q80_neon,     gemv_q80_nvec_neon, q3k_to_q80_neon,
 };
 
 #endif  // ORE_ARM64

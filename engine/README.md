@@ -104,6 +104,7 @@ Quantizing `pw1`/`pw2` to `Q8_0` shrinks every model file by **70.8 MB**, cuts R
 - `kbench MODEL` benchmarks individual kernels against generic C.
 - `team-bench VOICE CLIP.wav… [--ear EAR] [--third VOICE]` (macOS, Linux) shows what it costs to have more than one model read the same take: how long a person waits when the models run one by one, side by side or ahead of the key, what they hold in memory and, on Apple silicon, the energy. It prints no words. `scripts/team-on-a-mac.sh` builds and runs it in a folder of its own.
 - [`include/ore_ear.h`](include/ore_ear.h) reads a clip of up to a minute with a second network, a Zapformer transducer from a GGUF of its own (`zapformer-rnnt`). It is a trial for Russian on Apple silicon Macs; a program that never opens one computes what it did before. `test_ear` checks it without its model file.
+- [`include/ore_scribe.h`](include/ore_scribe.h) reads a clip of up to 35 seconds with a third network, Cohere's kind of Conformer with a decoder that writes the words, from the 3-bit GGUF (`cohere_v2`) transcribe.cpp also reads. It is a trial for English beside the recognizer. `test_scribe` checks it without its model file.
 - `selftest` verifies every kernel set, quantizer, mel frontend, thread pool, and decoder invariant without a model file.
 - `scripts/check-symbols.sh [--allow-metal] libore.a` fails if `libore.a` imports any system symbol beyond memory, math, one read-only `mmap`, a clock, and threads.
 

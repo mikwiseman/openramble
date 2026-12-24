@@ -583,7 +583,7 @@ static void job_proj(void * v, int b, int e, int thread) {
 
 // One vector through a large matrix, the rows shared among the threads. Each
 // row is summed by one thread exactly as it would be alone.
-static void quantize_vec_q80(const float * x, int cols, int8_t * xq, float * xd) {
+void ore_quantize_vec_q80(const float * x, int cols, int8_t * xq, float * xd) {
     const int nb = cols / ORE_Q80_BLOCK;
     for (int b = 0; b < nb; ++b) {
         const float * xb   = x + (size_t) b * 32;
@@ -637,7 +637,7 @@ static void gemv_mat(struct ore_session * s, const ore_dec_mat * w, int rows, in
             if (xd != stack_xd) free(xd);
             return;
         }
-        quantize_vec_q80(x, cols, xq, xd);
+        ore_quantize_vec_q80(x, cols, xq, xd);
     }
     gemv_ctx c = { s->k, w, x, xq, xd, y, cols };
     // Avoid thread-pool wakeup overhead for tiny matrices; parallelize large ones.
@@ -731,7 +731,7 @@ static void gemv_mat_pair(struct ore_session * s, const ore_dec_mat * w0, const 
             gemv_mat(s, w1, rows, cols, x1, y1);
             return;
         }
-        quantize_vec_q80(x0, cols, xq0, xd0);
+        ore_quantize_vec_q80(x0, cols, xq0, xd0);
     }
     if (w1->q80) {
         xq1 = cols <= 2048 ? stack_xq1 : (int8_t *) malloc((size_t) cols);
@@ -745,7 +745,7 @@ static void gemv_mat_pair(struct ore_session * s, const ore_dec_mat * w0, const 
             gemv_mat(s, w1, rows, cols, x1, y1);
             return;
         }
-        quantize_vec_q80(x1, cols, xq1, xd1);
+        ore_quantize_vec_q80(x1, cols, xq1, xd1);
     }
     gemv_pair_ctx c = { s->k, w0, w1, x0, x1, xq0, xd0, xq1, xd1, y0, y1, rows, cols };
     ore_parallel_for(s->pool, 2 * rows, 512, job_gemv_pair, &c);
@@ -1114,7 +1114,7 @@ static void gemv_mat_batch(struct ore_session * s, const ore_dec_mat * w, int ro
         if (w->q80) {
             int8_t * xq = use_heap ? hxq + (size_t) vi * (size_t) cols : stack_xq[vi];
             float *  xd = use_heap ? hxd + (size_t) vi * (size_t) (cols / 32) : stack_xd[vi];
-            quantize_vec_q80(xs[vi], cols, xq, xd);
+            ore_quantize_vec_q80(xs[vi], cols, xq, xd);
             c.xq[vi] = xq;
             c.xd[vi] = xd;
         }
@@ -1216,14 +1216,14 @@ static void gemv_mat_pair_batch(struct ore_session * s, const ore_dec_mat * w0, 
         if (w0->q80) {
             int8_t * xq = use_heap0 ? hxq0 + (size_t) vi * (size_t) cols : stack_xq0[vi];
             float *  xd = use_heap0 ? hxd0 + (size_t) vi * (size_t) (cols / 32) : stack_xd0[vi];
-            quantize_vec_q80(xs0[vi], cols, xq, xd);
+            ore_quantize_vec_q80(xs0[vi], cols, xq, xd);
             c.xq0[vi] = xq;
             c.xd0[vi] = xd;
         }
         if (w1->q80) {
             int8_t * xq = use_heap1 ? hxq1 + (size_t) vi * (size_t) cols : stack_xq1[vi];
             float *  xd = use_heap1 ? hxd1 + (size_t) vi * (size_t) (cols / 32) : stack_xd1[vi];
-            quantize_vec_q80(xs1[vi], cols, xq, xd);
+            ore_quantize_vec_q80(xs1[vi], cols, xq, xd);
             c.xq1[vi] = xq;
             c.xd1[vi] = xd;
         }

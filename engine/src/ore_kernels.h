@@ -100,7 +100,31 @@ typedef struct ore_kernels {
     // in registers. Matches `gemv_q80` bit-for-bit on FMA tables.
     void (*gemv_q80_nvec)(const uint8_t * w, int rows, int cols, int n_vec, const int8_t * const * xq,
                           const float * const * xd, float * const * y);
+    // Q3_K weights as Q8_0 ones, exactly: 256 x blocks values, 110 bytes a
+    // block in, 272 out. Rows are unpacked as a product comes to them, so the
+    // two products above multiply them too.
+    void (*q3k_to_q80)(const uint8_t * w, size_t blocks, uint8_t * out);
 } ore_kernels;
+
+// For a Q3_K group's scale (0..63): the eight values its weights can have, by
+// their two low bits and the top one, as integers for a Q8_0 scale of -d.
+// Twice, for instructions that look up 16 bytes.
+extern const int8_t ore_q3k_values[64][16];
+
+// The sixteen 6-bit scales of a Q3_K block: low halves first, then the tops.
+ORE_INLINE void ore_q3k_scales(const uint8_t * blk, uint8_t sc[16]) {
+    const uint8_t * s = blk + 96;
+    for (int j = 0; j < 8; ++j) {
+        sc[j]     = s[j] & 15;
+        sc[j + 8] = s[j] >> 4;
+    }
+    for (int j = 0; j < 4; ++j) {
+        for (int i = 0; i < 4; ++i) sc[4 * i + j] |= (uint8_t) (((s[8 + j] >> (2 * i)) & 3) << 4);
+    }
+}
+
+// The scale of the Q8_0 blocks a Q3_K block becomes.
+ORE_INLINE uint16_t ore_q3k_scale(const uint8_t * blk) { return ore_rd16(blk + 108) ^ 0x8000u; }
 
 // xp[(tb * n + k) * 16 + f] = x[(tb * 16 + f) * xstride + k], zero past `rows`.
 // xp holds ore_frame_blocks(rows) * n * 16 floats. Packs blocks [tb0, tb1).
