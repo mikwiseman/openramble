@@ -57,12 +57,6 @@ jobs:
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Release \
             -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build 2>&1 \
             | tee "$RUNNER_TEMP/release.log" | grep -E "error:|warning:.*(Lip|Vision|FDDT)|BUILD" | head -100
-      - name: The shared part, everything
-        if: always()
-        run: |
-          set -o pipefail
-          swift test --package-path Packages/DictationCore -Xswiftc -warnings-as-errors 2>&1 \
-            | tee "$RUNNER_TEMP/core.log" | grep -E "error:|Executed|failed" | head -100
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -142,7 +142,7 @@ plist_value() {
 # be checked here rather than trusted to the shell that produced it.
 #
 # A build for trying something on one Mac names its own marker, so that every
-# check below still runs on it. scripts/release.sh names none.
+# check below still runs on it. A release names none.
 DIAGNOSTICS_MARKER=$(plist_value "OpenRambleDiagnostics")
 [[ "$DIAGNOSTICS_MARKER" == "$ONE_MAC_MARKER" ]] || {
   echo "This is a diagnostics build (OpenRambleDiagnostics=$DIAGNOSTICS_MARKER); it must not be distributed." >&2
