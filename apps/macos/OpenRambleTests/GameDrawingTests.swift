@@ -655,14 +655,20 @@ final class GameDrawingTests: XCTestCase {
             return resolved
         }
 
+        /// How far apart two colours are, all three parts together.
+        func distance(_ one: (UInt8, UInt8, UInt8), _ other: (UInt8, UInt8, UInt8)) -> Int {
+            let red: Int = abs(Int(one.0) - Int(other.0))
+            let green: Int = abs(Int(one.1) - Int(other.1))
+            let blue: Int = abs(Int(one.2) - Int(other.2))
+            return red + green + blue
+        }
+
         func contrastingPixels(in rgba: [UInt8], against background: (UInt8, UInt8, UInt8)) -> Int {
-            stride(from: 0, to: rgba.count, by: 4).filter { i in
-                rgba[i + 3] > 200 && (
-                    abs(Int(rgba[i]) - Int(background.0))
-                    + abs(Int(rgba[i + 1]) - Int(background.1))
-                    + abs(Int(rgba[i + 2]) - Int(background.2))
-                ) > 120
-            }.count
+            var count = 0
+            for i in stride(from: 0, to: rgba.count, by: 4) where rgba[i + 3] > 200 {
+                if distance((rgba[i], rgba[i + 1], rgba[i + 2]), background) > 120 { count += 1 }
+            }
+            return count
         }
 
         for (scheme, appearanceName, isDark) in [
@@ -759,11 +765,7 @@ final class GameDrawingTests: XCTestCase {
                     rect: CGRect(x: 0, y: y * scaleY, width: 420 * scaleX, height: height * scaleY),
                     width: bitmap.pixelsWide
                 ) { r, g, b, a in
-                    a > 200 && (
-                        abs(Int(r) - Int(hostedBg.0))
-                        + abs(Int(g) - Int(hostedBg.1))
-                        + abs(Int(b) - Int(hostedBg.2))
-                    ) > 120
+                    a > 200 && distance((r, g, b), hostedBg) > 120
                 }
             }
             XCTAssertGreaterThan(bandContrast(y: 0, height: 34), 40, "\(scheme) hosted StoryReeds")
