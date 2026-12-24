@@ -57,6 +57,7 @@ export function stage(host, { wind, loudOf }) {
     wide = host.clientWidth;
     high = host.clientHeight;
     if (!wide || !high) return false;
+    colour(); // a canvas has no colours before it is on the page
     sharpen(far, behind, ratio);
     sharpen(near, before, ratio);
     const old = field;
@@ -123,7 +124,6 @@ export function stage(host, { wind, loudOf }) {
     paintField(before, { ...field, reeds: reeds.filter((reed) => reed.depth === 2) }, { ...paint, sun: null });
   }
 
-  colour();
   const settled = onColours(colour);
   const resized = new ResizeObserver(() => { if (host.clientWidth !== wide || host.clientHeight !== high) lay(); });
   resized.observe(host);

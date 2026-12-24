@@ -152,7 +152,8 @@ export function play(app, { story, language, pace = null }) {
     for (let turn = 0; ; turn += 1) {
       const heard = mean(await hear(0.6));
       const now = tune({ heard, room, voice: loud, volume, under });
-      const isRight = now.isThere && Math.abs(20 * Math.log10(now.volume / volume)) < 2.5;
+      // At full volume nothing can change, which doesn't make it loud enough.
+      const isRight = now.isThere && (now.isEnough || volume < 1) && Math.abs(20 * Math.log10(now.volume / volume)) < 2.5;
       if (now.isThere) tell(now.isEnough || volume < 1 ? "" : say("louder"));
       if (isRight || (now.isThere && !now.isEnough && volume === 1 && waited > PATIENCE) || (turn > 5 && now.isThere && now.isEnough)) break;
       if (!now.isThere && volume === 1 && (await missing(guest)) === "alone") return;
@@ -245,7 +246,8 @@ export function play(app, { story, language, pace = null }) {
           away = heard.length > 20 && areGone({ heard, wanted: mean(wanted), room }) ? away + 1 : 0;
           if (away > 0.6 / FRAME) return end("gone");
         }
-        if (reader.waited > NUDGE && !reader.heard) tell(say(isQuiet ? "nudge" : "nudgeLoud"));
+        // Too little for a verdict also means: nobody will ever say what became of this page.
+        if (reader.waited > NUDGE && reader.heard < 0.4 && !reader.isVoice) tell(say(isQuiet ? "nudge" : "nudgeLoud"));
         else if (reader.isVoice) tell("");
         if (reader.verdict) end(reader.verdict);
       };
