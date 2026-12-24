@@ -1,0 +1,62 @@
+name: The first words of a day
+
+# Not to be merged. Where new dictations stand in a list that stays open, or was
+# closed meanwhile: in 0.67.1, in 0.68.0, and with the repair of pull request 314.
+
+on:
+  push:
+    branches: [claude/project-thread-qifoog]
+    paths: [.github/workflows/new-day.yml, .github/probe/NewDayProbe.swift]
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    name: Look (${{ matrix.version }})
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: "0.68.0", ref: d83803d7279564b39cdbe9953bca1180219fd66e, then: 553232087feaf867109bda8dd827f9ba63db354e }
+          - { version: "0.67.1", ref: v0.67.1, then: "" }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { path: probe, sparse-checkout: .github/probe }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { path: app, ref: "${{ matrix.ref }}" }
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: "app -> target"
+      - name: Build and look
+        env:
+          FFI_PLATFORMS: macos
+          THEN: ${{ matrix.then }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          sw_vers; cd app
+          cp ../probe/.github/probe/NewDayProbe.swift apps/macos/OpenRambleTests/
+          ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
+          build() {
+            (cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
+             xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination "platform=macOS,arch=$(uname -m)" \
+               ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing) > "$RUNNER_TEMP/build.log" 2>&1 \
+               || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
+          }
+          look() {
+            rm -rf /tmp/probe-out; x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
+            perl -e 'alarm shift; exec @ARGV' 300 xcrun xctest -XCTest OpenRambleTests.NewDayProbe "$x" 2>&1 | grep -E "^PROBE|error:|Executed" | sed "s/^/$1: /" | cut -c1-300 || true
+            mkdir -p "$RUNNER_TEMP/out"; mv /tmp/probe-out "$RUNNER_TEMP/out/$1" || true
+          }
+          build; look "$VERSION"
+          if [[ -n "$THEN" ]]; then
+            git fetch -q --depth 1 origin "$THEN"; git checkout -q FETCH_HEAD -- apps/macos/OpenRamble/UI/Window/WindowList.swift; git diff --cached --stat
+            build; look "with-314"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: new-day-${{ matrix.version }}
+          path: ${{ runner.temp }}/out
