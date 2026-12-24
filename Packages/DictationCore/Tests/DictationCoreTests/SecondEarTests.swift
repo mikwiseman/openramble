@@ -169,6 +169,32 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(outcome.text, "мой дамик")
     }
 
+    /// By ear it counts how likely the words are in the sound, and nothing else.
+    /// The spans and the spellings it asks for are among the shared cases.
+    func testByEarTheSoundDecides() {
+        let words = ["we", "met", "the", "plumber", "at", "noon"].enumerated().map {
+            ASRResult.Word(text: $1, start: Double($0), end: Double($0) + 0.5)
+        }
+        func respell(_ other: String, _ score: @escaping AcousticSpanScorer) -> SecondEar.Outcome {
+            SecondEar.respell(
+                "we met the plumber at noon", words: words,
+                pieces: words.map { .init(text: "\u{2581}" + $0.text, certainty: 0.5) },
+                other: other, language: .english, keeping: [], listener: .init(length: 6_500, score: score)
+            )
+        }
+        // 38 frames from "the" to "noon": a quarter of a point for each is 9.5.
+        let near = respell("we met the doctor at noon") { text, _, _ in text == "the plumber at" ? -1 : -1.25 }
+        XCTAssertEqual(near.text, "we met the doctor at noon")
+        let far = respell("we met the doctor at noon") { text, _, _ in text == "the plumber at" ? -1 : -1.5 }
+        XCTAssertEqual(far.text, "we met the plumber at noon")
+        XCTAssertTrue(far.heardOther)
+        let unknown = respell("we met the doctor at noon") { _, _, _ in nil }
+        XCTAssertEqual(unknown.text, "we met the plumber at noon")
+        // Words only one of the two has are still nobody's business.
+        let more = respell("well we met the plumber at noon today") { _, _, _ in 0 }
+        XCTAssertEqual(more.text, "we met the plumber at noon")
+    }
+
     func testAnotherTakeIsNotHeardAtAll() {
         let outcome = hear("мы идем в магозин утром", "вы видели магазин")
         XCTAssertEqual(outcome.text, "мы идем в магозин утром")

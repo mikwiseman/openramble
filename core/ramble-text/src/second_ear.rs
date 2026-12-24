@@ -24,6 +24,25 @@ const WORD_START: char = '\u{2581}';
 /// A text of fewer words doesn't say which language it is in.
 const FEWEST_ENGLISH_WORDS: usize = 4;
 
+/// How much less likely than its own words the first recognizer may find those
+/// of the second, in the sound of the place: natural logarithm, over all frames.
+const fn reach(language: Language) -> f64 {
+    match language {
+        Language::English => 12.0,
+        Language::Russian => 20.0,
+    }
+}
+/// Milliseconds in one frame of the first recognizer.
+const FRAME: i64 = 80;
+/// How long a place at the end of a take is listened to after the last word.
+const AFTER: i64 = 1_600;
+
+/// How many frames the first recognizer makes of a take of so many
+/// milliseconds: one for every eight of its steps of 10 ms, and one for a rest.
+const fn frames_in(milliseconds: i64) -> i64 {
+    (milliseconds / 10 + 7) / 8
+}
+
 /// A language that has a second recognizer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Language {
@@ -53,6 +72,19 @@ pub struct TimedWord {
 pub struct Change {
     pub was: Range<usize>,
     pub now: Range<usize>,
+}
+
+/// The first recognizer as the judge: how well it finds a text in the take it
+/// has just read.
+///
+/// It knows the person's voice, so a stranger's word scores far below what it
+/// wrote itself, and the right word for one it was unsure of doesn't.
+pub struct Listener<'a> {
+    /// A text, from and to in milliseconds: the logarithm of its likelihood for
+    /// each frame, or nothing.
+    pub score: &'a dyn Fn(&str, i64, i64) -> Option<f32>,
+    /// How long the take is, in milliseconds.
+    pub length: i64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -143,6 +175,11 @@ pub fn keeping(
 /// every token of the first recognizer in order, `other` what the second one
 /// wrote, `language` whose second one that was, `kept` what [`keeping`] gave,
 /// and `in_pieces` says whether the second one read the take piece by piece.
+///
+/// With a `listener` the first one decides by ear, and it doesn't matter
+/// whether the words sound alike or the texts have much in common. It needs
+/// the times of the words: without them the rule is the one without it.
+#[allow(clippy::too_many_arguments)]
 pub fn respell(
     text: &str,
     words: &[TimedWord],
@@ -151,6 +188,7 @@ pub fn respell(
     language: Language,
     kept: &BTreeSet<usize>,
     in_pieces: bool,
+    listener: Option<&Listener>,
 ) -> Outcome {
     let unchanged = |heard_other| Outcome {
         text: text.to_string(),
@@ -168,7 +206,8 @@ pub fn respell(
     let steps = steps(&first.letters(), &second.letters());
     let shared: usize = steps.iter().filter(|s| s.same).map(|s| s.old.len()).sum();
     let is_near = language == Language::English && are_near(&first.letters(), &second.letters());
-    if !is_near && shared * 2 < first.words.len().max(1) {
+    let listener = listener.filter(|_| !words.is_empty());
+    if listener.is_none() && !is_near && shared * 2 < first.words.len().max(1) {
         return unchanged(false);
     }
 
@@ -181,7 +220,6 @@ pub fn respell(
             let may_change = !step.same
                 && !step.old.is_empty()
                 && !step.new.is_empty()
-                && (is_near || step.new.len() <= step.old.len() + GROWTH)
                 && !step.old.clone().any(|word| kept.contains(&word))
                 && certainty[step.old.clone()].iter().any(|&c| c < CERTAIN);
             if !may_change {
@@ -191,13 +229,19 @@ pub fn respell(
             if language == Language::Russian && old.iter().any(char::is_ascii_lowercase) {
                 return false;
             }
+            if let Some(listener) = listener {
+                return listener.hears(step, &second, &first, &runs, words, reach(language));
+            }
+            if !is_near && step.new.len() > step.old.len() + GROWTH {
+                return false;
+            }
             // At either end of a take somebody else may have been heard.
             let is_inside = *index > 0 && *index < last;
             is_near && is_inside || sound_alike(&old, &joined(&second.words[step.new.clone()]))
         })
         .map(|(_, step)| step)
         .collect();
-    if in_pieces {
+    if in_pieces || listener.is_some() && language == Language::Russian {
         places = places
             .into_iter()
             .flat_map(|place| without_losses(place, &second.words, &first.words))
@@ -207,6 +251,152 @@ pub fn respell(
         return unchanged(true);
     }
     write(&places, &second, &first, &runs, words)
+}
+
+// The rule by ear
+
+impl Listener<'_> {
+    /// Whether the second one's words for `place` are in the sound too: at most
+    /// `reach` less likely than the first one's, over the same frames and with
+    /// one word on either side. A text it can't score is not heard.
+    fn hears(
+        &self,
+        place: &Step,
+        second: &Written,
+        first: &Written,
+        runs: &[Range<usize>],
+        words: &[TimedWord],
+        reach: f64,
+    ) -> bool {
+        let begin = first.run_of(place.old.start, runs, 0);
+        let end = first.run_of(place.old.end - 1, runs, begin);
+        let in_ms = |seconds: f64| (seconds * 1_000.0).round() as i64;
+        let from = if begin > 0 {
+            in_ms(words[begin - 1].start)
+        } else {
+            0
+        };
+        let to = match words.get(end + 2) {
+            Some(word) => in_ms(word.start),
+            None => in_ms(words[words.len() - 1].end) + AFTER,
+        };
+        let start = from / FRAME;
+        let stop = ((to + FRAME - 1) / FRAME)
+            .min(frames_in(self.length))
+            .max(start + 1);
+
+        let run = |index: usize| &first.text[runs[index].clone()];
+        let left = begin.checked_sub(1).map(run);
+        let right = (end + 1 < runs.len()).then(|| run(end + 1));
+        let score = |middle: &str| {
+            let text: Vec<&str> = left.into_iter().chain([middle]).chain(right).collect();
+            (self.score)(
+                &as_the_model_writes(&text.join(" ")),
+                start * FRAME,
+                stop * FRAME,
+            )
+            .map(|score| f64::from(score) * (stop - start) as f64)
+        };
+        let own = (begin..=end).map(run).collect::<Vec<_>>().join(" ");
+        let Some(ours) = score(&own) else {
+            return false;
+        };
+        ways_to_write(place, second, first, &own, &runs[begin], &runs[end])
+            .iter()
+            .filter_map(|way| score(way))
+            .any(|theirs| ours - theirs <= reach)
+    }
+}
+
+/// The second one's words for a place as the first one could have written them:
+/// with a small and with a large letter at the beginning and as the second one
+/// did, each with the mark of the first one behind it, that of the second, and
+/// none. What a run has around the place ("северо-" of "северо-запад") belongs
+/// to it.
+fn ways_to_write(
+    place: &Step,
+    second: &Written,
+    first: &Written,
+    own: &str,
+    begin: &Range<usize>,
+    end: &Range<usize>,
+) -> Vec<String> {
+    let around = |words: &[PlainWord], run: &Range<usize>| -> Vec<String> {
+        let inside = words.iter().filter(|w| run.contains(&w.range.start));
+        inside.map(|w| w.letters.iter().collect()).collect()
+    };
+    let before = around(&first.words[..place.old.start], begin);
+    let after = around(&first.words[place.old.end..], end);
+    let is_whole = before.is_empty() && after.is_empty();
+    let new = &second.words[place.new.clone()];
+    let theirs = new.iter().map(|w| w.letters.iter().collect());
+    let plain: Vec<String> = before.into_iter().chain(theirs).chain(after).collect();
+    let plain = plain.join(" ");
+
+    let mut large = plain.chars();
+    let mut heads = vec![plain.clone()];
+    heads.extend(
+        large
+            .next()
+            .map(|c| c.to_uppercase().chain(large).collect()),
+    );
+    let mut marks = vec![mark_behind(own)];
+    if is_whole {
+        let inside = &second.text[new[0].range.start..new[new.len() - 1].range.end];
+        let rest = &second.text[new[new.len() - 1].range.end..];
+        let spelled = inside.replace(
+            |c: char| {
+                !is_of_a_word(c) && !c.is_whitespace() && !matches!(c, '\'' | '\u{2019}' | '-')
+            },
+            " ",
+        );
+        heads.push(spelled.split_whitespace().collect::<Vec<_>>().join(" "));
+        let next = rest.chars().next().filter(|c| MARKS.contains(c));
+        marks.push(next.map(String::from).unwrap_or_default());
+    }
+    marks.push(String::new());
+
+    let mut ways: Vec<String> = Vec::new();
+    for head in &heads {
+        for mark in &marks {
+            let way = format!("{head}{mark}");
+            if !ways.contains(&way) {
+                ways.push(way);
+            }
+        }
+    }
+    ways
+}
+
+const MARKS: [char; 6] = ['.', ',', '?', '!', ':', ';'];
+
+/// The marks `text` ends with, when the first of them is one of speech.
+fn mark_behind(text: &str) -> String {
+    let start = text.trim_end_matches(|c: char| !is_of_a_word(c) && !c.is_whitespace());
+    let marks = &text[start.len()..];
+    if marks.starts_with(MARKS) {
+        marks.to_string()
+    } else {
+        String::new()
+    }
+}
+
+fn is_of_a_word(character: char) -> bool {
+    character.is_alphanumeric() || character == '_'
+}
+
+/// The letters the first one's vocabulary has: the engine puts ё, ς and ’ in
+/// afterwards.
+fn as_the_model_writes(text: &str) -> String {
+    text.chars()
+        .map(|character| match character {
+            'ё' => 'е',
+            'Ё' => 'Е',
+            'ς' => 'σ',
+            '\u{2019}' => '\'',
+            other => other,
+        })
+        .collect()
 }
 
 // The rule
@@ -362,12 +552,7 @@ fn write(
     runs: &[Range<usize>],
     words: &[TimedWord],
 ) -> Outcome {
-    let run_of = |word: usize, from: usize| {
-        let start = first.words[word].range.start;
-        (from..runs.len())
-            .find(|&run| runs[run].contains(&start))
-            .unwrap_or(from)
-    };
+    let run_of = |word: usize, from: usize| first.run_of(word, runs, from);
     let mut text = String::with_capacity(first.text.len());
     let mut written = Vec::with_capacity(words.len());
     let mut changes = Vec::new();
@@ -545,6 +730,14 @@ impl<'a> Written<'a> {
 
     fn spelling(&self, word: usize) -> &'a str {
         &self.text[self.words[word].range.clone()]
+    }
+
+    /// Which of `runs` a word begins in, looked for from `from` on.
+    fn run_of(&self, word: usize, runs: &[Range<usize>], from: usize) -> usize {
+        let start = self.words[word].range.start;
+        (from..runs.len())
+            .find(|&run| runs[run].contains(&start))
+            .unwrap_or(from)
     }
 
     /// What stands between a word and the one before it.
@@ -776,6 +969,7 @@ mod tests {
             Language::Russian,
             &kept.iter().copied().collect(),
             in_pieces,
+            None,
         )
     }
 
@@ -930,6 +1124,7 @@ mod tests {
                 Language::Russian,
                 &BTreeSet::new(),
                 false,
+                None,
             )
             .text
         };
@@ -953,6 +1148,7 @@ mod tests {
                 Language::Russian,
                 &BTreeSet::new(),
                 false,
+                None,
             )
             .text
         };
@@ -968,6 +1164,7 @@ mod tests {
             Language::Russian,
             &BTreeSet::new(),
             false,
+            None,
         );
         assert_eq!(both.text, "ёлка ей");
         let bare = respell(
@@ -978,6 +1175,7 @@ mod tests {
             Language::Russian,
             &BTreeSet::new(),
             false,
+            None,
         );
         assert_eq!(bare.text, "мой дамик");
     }
@@ -1214,6 +1412,7 @@ mod tests {
             Language::Russian,
             &BTreeSet::new(),
             false,
+            None,
         );
         assert_eq!(outcome.text, "мой дамик");
         assert!(!outcome.heard_other);
@@ -1353,6 +1552,7 @@ mod tests {
                     Language::Russian,
                     &kept,
                     true,
+                    None,
                 );
                 assert_eq!(outcome.changes.len(), 6);
                 start.elapsed()
