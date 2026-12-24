@@ -471,16 +471,17 @@ final class AppStateLipsVoiceTests: XCTestCase {
             let tone: Double = sin(2.0 * Double.pi * 160.0 * t)
             return Float(0.35 * tone)
         }
-        let pictures: [TimedLipPicture] = (0..<nPictures).map { i in
-            TimedLipPicture(
-                capturedAt: start + .milliseconds(i * 40 + 20),
-                picture: LipPicture(
-                    seen: true,
-                    opening: Float(0.05 + 0.1 * sin(Double(i) * 0.4)),
-                    width: 0.35,
-                    mouthPixels: [UInt8](repeating: UInt8(100 + (i % 40)), count: LipVoiceWeights.mouthPixelCount)
-                )
+        let pictures: [TimedLipPicture] = (0..<nPictures).map { i -> TimedLipPicture in
+            let wave: Double = sin(Double(i) * 0.4)
+            let opening = Float(0.05 + 0.1 * wave)
+            let grey = UInt8(100 + (i % 40))
+            let picture = LipPicture(
+                seen: true,
+                opening: opening,
+                width: 0.35,
+                mouthPixels: [UInt8](repeating: grey, count: LipVoiceWeights.mouthPixelCount)
             )
+            return TimedLipPicture(capturedAt: start + .milliseconds(i * 40 + 20), picture: picture)
         }
         let ownerStep = VoiceConditioningStep(shortSimilarity: 0.85, longSimilarity: 0.85, loudness: 0.0, voiced: 1.0)
         let fddt: [VoiceConditioningStep?] = Array(repeating: ownerStep, count: 25)
