@@ -73,6 +73,8 @@ public final class OreLipPieceJoiner<
 
     // A file read or model open cannot be interrupted. A new take skips
     // that attempt immediately and can try again once the reader is free.
+    // Keep the same reservation during synchronous decoding: begin must
+    // never swap the pictures under a running search.
     private func reserveReader(for owner: LipTurn? = nil) -> Bool {
         lock.withLock {
             guard !readerBusy else { return false }
@@ -149,10 +151,10 @@ public final class OreLipPieceJoiner<
             async let listened = listen(request, isUnwanted: isUnwanted)
             let (seen, heard) = await (looked, listened)
             guard let heard, !seen.isEmpty, !isUnwanted() else { return nil }
-            let reader = self.reader
-            let joined = await awayFromThePool { () -> String? in
+            let joined = await awayFromThePool { [self] () -> String? in
                 let slots = LipJoin.slots(heard.sentences + seen.map(\.text))
-                guard !slots.isEmpty else { return nil }
+                guard !slots.isEmpty, !isUnwanted(), reserveReader(for: turn) else { return nil }
+                defer { releaseReader() }
                 return LipJoin.choose(
                     ear: heard.context,
                     frameCount: heard.context.frameCount,
@@ -224,8 +226,11 @@ public final class OreLipPieceJoiner<
             ) else { return [] }
         }
         guard await reader.finish(take, within: ContinuousClock.now.duration(to: end)) else { return [] }
-        let reader = self.reader
-        return await awayFromThePool { LipJoin.say(decoder: reader, frameCount: reader.frameCount, beam: lipBeam) }
+        return await awayFromThePool { [self] in
+            guard ContinuousClock.now < end, reserveReader(for: turn) else { return [] }
+            defer { releaseReader() }
+            return LipJoin.say(decoder: reader, frameCount: reader.frameCount, beam: lipBeam)
+        }
     }
 
     /// What the ear may have heard, from the run that today's text came from.

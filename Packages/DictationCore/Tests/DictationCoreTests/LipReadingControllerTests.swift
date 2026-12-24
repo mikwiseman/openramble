@@ -611,6 +611,10 @@ final class LipReadingControllerTests: XCTestCase {
 
         let pasted = await inserter.insertedTexts
         XCTAssertEqual(pasted, ["The bat sat"])
+        XCTAssertEqual(joiner.requests.count, 1)
+        if let session = joiner.requests.first?.sessionID {
+            await waitUntil { joiner.cancelledSessions.contains(session) }
+        }
         XCTAssertLessThan(elapsed, .seconds(1), "must return today's text within 1 s even when reader hangs")
     }
 

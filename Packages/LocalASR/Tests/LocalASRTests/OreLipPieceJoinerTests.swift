@@ -57,6 +57,8 @@ final class OreLipPieceJoinerTests: XCTestCase {
 
         private var _begins: [DictationSessionID] = []
         private var _finishCalls = 0
+        private var _decodes = 0
+        var decodes: Int { lock.withLock { _decodes } }
         private var _cancelled: [DictationSessionID] = []
         private var _restCalls = 0
 
@@ -170,17 +172,16 @@ final class OreLipPieceJoinerTests: XCTestCase {
 
         func finish(_ take: DictationSessionID, within deadline: Duration?) async -> Bool {
             if let deadline, deadline <= .zero { return false }
-            let (delay, gate): (Duration?, TestGate?) = lock.withLock {
+            let (delay, gate, finished): (Duration?, TestGate?, Bool) = lock.withLock {
                 _finishCalls += 1
-                return (finishDelay, finishGate)
+                guard take == self.take, !stopped, !fed.isEmpty else { return (nil, nil, false) }
+                encodedFrames = fed.count
+                return (finishDelay, finishGate, true)
             }
+            // Delay delivery of a successful finish, after the pictures were encoded.
             if let gate { await gate.pass() }
             if let delay { try? await Task.sleep(for: delay) }
-            return lock.withLock {
-                guard take == self.take, !stopped, !fed.isEmpty else { return false }
-                encodedFrames = fed.count
-                return true
-            }
+            return finished
         }
 
         var frameCount: Int { lock.withLock { encodedFrames } }
@@ -214,7 +215,10 @@ final class OreLipPieceJoinerTests: XCTestCase {
         var vocabSize: Int { vocab.count }
 
         func reset() {
-            lock.withLock { nodes = [] }
+            lock.withLock {
+                _decodes += 1
+                nodes = []
+            }
         }
 
         func step(parentNode: Int, token: Int) -> (node: Int, logProbs: [Double]) {
@@ -644,7 +648,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let first = DictationSessionID()
         let firstRequest = makeRequest(first)
         let firstTask = Task { try await joiner.joinPiece(firstRequest) }
-        for _ in 0..<500 where reader.finishCalls == 0 {
+        for _ in 0..<500 where reader.finishCalls == 0 || ear.asked.isEmpty {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertEqual(reader.finishCalls, 1)
@@ -658,8 +662,10 @@ final class OreLipPieceJoinerTests: XCTestCase {
         XCTAssertEqual(reader.cancelled, [first])
         XCTAssertTrue(ear.firstAbortTripped)
 
+        XCTAssertEqual(reader.decodes, 1)
         await gate.open()
         let superseded = try await firstTask.value
+        XCTAssertEqual(reader.decodes, 1, "the first take must never decode the second take’s pictures")
         XCTAssertNil(superseded, "today's text stands")
     }
 
@@ -688,6 +694,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let result = try await joiner.joinPiece(makeRequest(DictationSessionID(), deadline: .milliseconds(80)))
         XCTAssertNil(result)
         XCTAssertTrue(ear.latestAbortTripped)
+        XCTAssertEqual(reader.decodes, 0)
     }
 
     func testReaderThatLeavesAnywhereInTheJoinKeepsTodaysText() async throws {
