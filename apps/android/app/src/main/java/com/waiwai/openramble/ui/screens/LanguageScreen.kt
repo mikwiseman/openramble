@@ -56,7 +56,7 @@ fun LanguageScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -70,7 +70,7 @@ fun LanguageScreen(
                 Text(
                     text = stringResource(R.string.language_note),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
                 )
             }
@@ -79,7 +79,7 @@ fun LanguageScreen(
                 if (index == ownCount && ownCount > 0) {
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = palette.divider,
+                        color = palette.hairline,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }

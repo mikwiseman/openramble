@@ -215,7 +215,7 @@ private fun WelcomeStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding()
             .then(if (low) Modifier.verticalScroll(rememberScrollState()) else Modifier),
@@ -234,7 +234,7 @@ private fun WelcomeStep(
             Text(
                 text = stringResource(R.string.first_run_subtitle),
                 style = Bauspiel.Typography.body.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
             )
         }
 
@@ -259,7 +259,7 @@ private fun WelcomeStep(
                 Text(
                     text = stringResource(R.string.first_run_download_note, totalMegabytes),
                     style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -291,7 +291,7 @@ private fun TryItStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding()
             .then(if (low) scroll else Modifier)
@@ -301,7 +301,7 @@ private fun TryItStep(
             Text(
                 text = stringResource(R.string.first_run_step, FirstRunStep.TRY_IT.number, FirstRunStep.count),
                 style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
             )
         }
 
@@ -321,7 +321,7 @@ private fun TryItStep(
             Text(
                 text = stringResource(R.string.first_run_try_gesture),
                 style = Bauspiel.Typography.body.balancedStyle(),
-                color = palette.grey,
+                color = palette.secondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
             )
@@ -358,8 +358,8 @@ private fun TryItStep(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-                            .background(palette.card)
-                            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
+                            .background(palette.well)
+                            .border(1.dp, palette.hairline, RoundedCornerShape(Bauspiel.Radius.pane))
                             .padding(16.dp),
                     ) {
                         Text(
@@ -371,7 +371,7 @@ private fun TryItStep(
                             Text(
                                 text = stringResource(R.string.action_done),
                                 style = Bauspiel.Typography.meta.textStyle(),
-                                color = palette.grey,
+                                color = palette.secondary,
                             )
                         }
                     }
@@ -442,7 +442,7 @@ private fun FirstRunDownloadLine(
                     stringResource(R.string.first_run_downloading_pct, pct)
                 },
                 style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
                 textAlign = TextAlign.Center,
             )
         }
@@ -450,7 +450,7 @@ private fun FirstRunDownloadLine(
             Text(
                 text = stringResource(R.string.first_run_checking_download),
                 style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
                 textAlign = TextAlign.Center,
             )
         }
@@ -475,7 +475,7 @@ private fun FirstRunDownloadLine(
                 Text(
                     text = stringResource(R.string.first_run_model_ready),
                     style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     textAlign = TextAlign.Center,
                 )
             }

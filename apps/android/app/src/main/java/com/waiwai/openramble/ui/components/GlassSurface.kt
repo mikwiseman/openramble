@@ -115,8 +115,8 @@ fun Modifier.floatingGlass(
     if (tier == GlassTier.TONAL_SCRIM) {
         val scrim = when {
             tint != null -> tint
-            a11y.increaseContrast -> palette.soft
-            else -> palette.soft.copy(alpha = 0.94f)
+            a11y.increaseContrast -> palette.raised
+            else -> palette.raised.copy(alpha = 0.94f)
         }
         return this
             .shadow(elevation = 4.dp, shape = shape, clip = false)
@@ -161,7 +161,7 @@ fun Modifier.floatingGlass(
             clip = false,
         )
         .clip(shape)
-        .background(palette.page.copy(alpha = if (thick) 0.72f else 0.56f), shape)
+        .background(palette.sheet.copy(alpha = if (thick) 0.72f else 0.56f), shape)
         .background(fillBrush, shape)
         .border(1.dp, rimBrush, shape)
 }

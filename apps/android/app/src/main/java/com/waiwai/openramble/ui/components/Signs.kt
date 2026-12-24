@@ -121,7 +121,7 @@ fun CopyBlock(
             modifier = Modifier
                 .size(Bauspiel.Size.iconBlock)
                 .clip(CircleShape)
-                .background(palette.soft),
+                .background(palette.well),
         ) {
             AnimatedContent(
                 targetState = copied,
@@ -192,7 +192,7 @@ fun NoticeCapsule(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(palette.page)
+                        .background(palette.sheet)
                         .clickable(role = Role.Button, onClick = onAction)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 )

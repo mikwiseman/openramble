@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
         // The first frame already has the colour the person chose, not the one of the phone.
         val phoneIsDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val startsDark = isDark(container.settings.state.value.appearance, phoneIsDark)
-        window.setBackgroundDrawable(ColorDrawable((if (startsDark) Bauspiel.DarkPalette else Bauspiel.LightPalette).page.toArgb()))
+        window.setBackgroundDrawable(ColorDrawable((if (startsDark) Bauspiel.DarkPalette else Bauspiel.LightPalette).sheet.toArgb()))
 
         setContent {
             val settingsState by container.settings.state.collectAsState()

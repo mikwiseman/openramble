@@ -175,7 +175,7 @@ fun TakeScreen(
             Text(
                 labelResource(R.string.take_deleted),
                 style = Bauspiel.Typography.title.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
             )
         }
         return
@@ -319,7 +319,7 @@ fun TakeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding()
             // The bars at the bottom too: the word fix is typed there.
@@ -358,7 +358,7 @@ fun TakeScreen(
                 Text(
                     text = Wording.takeMeta(context, take) + segSuffix,
                     style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     modifier = Modifier.padding(end = 8.dp),
                 )
             }
@@ -435,7 +435,7 @@ fun TakeScreen(
                     Text(
                         text = stringResource(R.string.shape_note),
                         style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.grey,
+                        color = palette.secondary,
                     )
                 }
                 take.state == TakeState.WRITTEN -> {
@@ -461,7 +461,7 @@ fun TakeScreen(
                         Text(
                             text = stringResource(R.string.take_tap_word_hint),
                             style = Bauspiel.Typography.meta.textStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                         )
                     }
                     if (audioFile != null && take.flags.isNotEmpty()) {
@@ -476,7 +476,7 @@ fun TakeScreen(
                     Text(
                         text = labelResource(R.string.take_nothing_heard),
                         style = Bauspiel.Typography.heading.textStyle(),
-                        color = palette.grey,
+                        color = palette.secondary,
                     )
                 }
                 take.state == TakeState.FAILED -> {
@@ -525,8 +525,8 @@ fun TakeScreen(
                             .widthIn(max = 520.dp)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-                            .background(palette.card)
-                            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
+                            .background(palette.raised)
+                            .border(1.dp, palette.hairline, RoundedCornerShape(Bauspiel.Radius.pane))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Row(
@@ -740,7 +740,7 @@ private fun InPlaceOfWords(onBack: () -> Unit, content: @Composable () -> Unit) 
     contentAlignment = Alignment.Center,
     modifier = Modifier
         .fillMaxSize()
-        .background(BauspielPaletteCurrent.page)
+        .background(BauspielPaletteCurrent.sheet)
         .statusBarsPadding()
         .navigationBarsPadding(),
 ) {
@@ -775,7 +775,7 @@ private fun MomentFlagRow(flags: List<MomentFlag>, onPlay: (MomentFlag) -> Unit)
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .background(palette.soft, CircleShape)
+                        .background(palette.well, CircleShape)
                         .heightIn(min = Bauspiel.Size.iconBlock)
                         .padding(horizontal = 12.dp),
                 ) {
@@ -855,7 +855,7 @@ private fun Playhead(playback: State<PlaybackState>, take: Take, sound: File, on
             .widthIn(max = 520.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-            .background(palette.soft)
+            .background(palette.well)
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         BauspielScrubber(
@@ -871,7 +871,7 @@ private fun Playhead(playback: State<PlaybackState>, take: Take, sound: File, on
         Text(
             text = TimeFormatting.duration(time),
             style = Bauspiel.Typography.meta.textStyle(),
-            color = palette.grey,
+            color = palette.secondary,
             modifier = Modifier.alignByBaseline(),
         )
     }
@@ -943,10 +943,10 @@ private fun BauspielScrubber(
                 modifier = Modifier
                     .padding(start = (width - 8.dp) * flagFrac)
                     .offset(y = 3.dp)
-                    .background(palette.soft, CircleShape)
+                    .background(palette.sheet, CircleShape)
                     .padding(horizontal = 2.dp)
                     .size(width = 4.dp, height = 16.dp)
-                    .background(if (isPassed) palette.ink else palette.grey, CircleShape),
+                    .background(if (isPassed) palette.ink else palette.secondary, CircleShape),
             )
         }
     }
@@ -968,7 +968,7 @@ private fun PlainBar(heard: () -> Float, width: Dp) {
                 .fillMaxWidth()
                 .height(4.dp)
                 .clip(RoundedCornerShape(Bauspiel.Radius.small))
-                .background(palette.soft3)
+                .background(palette.wellHi)
                 .drawBehind {
                     val filled = (size.width * heard()).roundToInt().toFloat()
                     val from = if (layoutDirection == LayoutDirection.Rtl) size.width - filled else 0f

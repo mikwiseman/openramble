@@ -171,7 +171,7 @@ internal fun HistoryList(
             Text(
                 text = labelResource(R.string.home_no_matches),
                 style = Bauspiel.Typography.heading.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
             )
         }
         return
@@ -196,7 +196,7 @@ internal fun HistoryList(
             onDelete = { dictation.deleteTake(take.id) },
             onRetry = { dictation.rewriteTake(take.id) },
         )
-        HorizontalDivider(thickness = 1.dp, color = palette.divider)
+        HorizontalDivider(thickness = 1.dp, color = palette.hairline)
     }
 
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -227,7 +227,7 @@ internal fun HistoryList(
                             Text(
                                 text = wordCount(totalWords),
                                 style = Bauspiel.Typography.note.textStyle(),
-                                color = palette.grey,
+                                color = palette.secondary,
                                 maxLines = 1,
                                 modifier = Modifier
                                     .clickable(role = Role.Button, onClickLabel = stringResource(R.string.stats_title), onClick = onOpenStats)
@@ -251,13 +251,13 @@ internal fun HistoryList(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)
-                            .background(palette.soft, RoundedCornerShape(Bauspiel.Radius.block))
+                            .background(palette.well, RoundedCornerShape(Bauspiel.Radius.block))
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.history_cover_note),
                             style = Bauspiel.Typography.note.textStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                             modifier = Modifier.weight(1f),
                         )
                         DismissMark(stringResource(R.string.action_close), dictation.settings::dismissHistoryCoverNote)
@@ -271,7 +271,7 @@ internal fun HistoryList(
                 Text(
                     text = labelCase(Wording.dayLabel(context, group.label)),
                     style = Bauspiel.Typography.smallLabel.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
                 )
             }
@@ -282,7 +282,7 @@ internal fun HistoryList(
                 Text(
                     text = labelResource(R.string.history_similar),
                     style = Bauspiel.Typography.smallLabel.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     modifier = Modifier.padding(top = 28.dp, bottom = 4.dp),
                 )
             }
@@ -299,7 +299,7 @@ private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .clip(CircleShape)
-            .background(if (selected) palette.ink else palette.soft)
+            .background(if (selected) palette.ink else palette.well)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected }
             .heightIn(min = Bauspiel.Size.iconBlock)
@@ -325,8 +325,8 @@ private fun KeyboardCard(onDismiss: () -> Unit) {
             .fillMaxWidth()
             .padding(top = 12.dp)
             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-            .background(palette.card)
-            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
+            .background(palette.well)
+            .border(1.dp, palette.hairline, RoundedCornerShape(Bauspiel.Radius.pane))
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -341,7 +341,7 @@ private fun KeyboardCard(onDismiss: () -> Unit) {
         Text(
             text = stringResource(R.string.keyboard_card_body),
             style = Bauspiel.Typography.note.balancedStyle(),
-            color = palette.grey,
+            color = palette.secondary,
         )
         SoftButton(
             text = stringResource(R.string.keyboard_card_action),
@@ -451,13 +451,13 @@ private fun TakeRow(
                 Text(
                     text = meta,
                     style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     modifier = onItsLine
                         .paddingFromBaseline(top = if (hasRoom) LINE_ROOM else Dp.Unspecified)
                         .widthIn(min = if (hasLine) lineEdge else Dp.Unspecified),
                 )
                 if (hasLine) TakeLine(take, sound, isNew, Modifier.weight(1f).alignBy { it.measuredHeight })
-                if (take.voiceLockSuppressed) State(labelResource(R.string.history_another_voice), onItsLine, palette.grey)
+                if (take.voiceLockSuppressed) State(labelResource(R.string.history_another_voice), onItsLine, palette.secondary)
                 when (take.state) {
                     TakeState.WRITTEN -> if (justKept) {
                         State(labelResource(R.string.state_kept), onItsLine) { SignView(BauspielSign.DONE, size = 14.dp) }
@@ -468,7 +468,7 @@ private fun TakeRow(
                             ?: labelResource(R.string.state_writing),
                         onItsLine,
                     ) { WritingDots(dotSize = 4.dp) }
-                    TakeState.SILENT -> State(labelResource(R.string.state_nothing_heard), color = palette.grey)
+                    TakeState.SILENT -> State(labelResource(R.string.state_nothing_heard), color = palette.secondary)
                     TakeState.FAILED -> State(labelResource(R.string.state_not_written)) {
                         SignView(BauspielSign.NEEDS_YOU, size = 14.dp)
                     }
@@ -491,13 +491,13 @@ private fun TakeRow(
                                 modifier = Modifier
                                     .fillMaxWidth(firstFraction)
                                     .height(10.dp)
-                                    .background(palette.soft3, CircleShape),
+                                    .background(palette.wellHi, CircleShape),
                             )
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(secondFraction)
                                     .height(10.dp)
-                                    .background(palette.soft3, CircleShape),
+                                    .background(palette.wellHi, CircleShape),
                             )
                         }
                     } else {
@@ -517,7 +517,7 @@ private fun TakeRow(
                         Text(
                             text = draft.take(PREVIEW),
                             style = Bauspiel.Typography.wordsSmall.contentStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth(),
@@ -534,7 +534,7 @@ private fun TakeRow(
                             Text(
                                 text = stringResource(Wording.failure(take.failure)),
                                 style = Bauspiel.Typography.note.textStyle(),
-                                color = palette.grey,
+                                color = palette.secondary,
                             )
                         },
                     ) {
@@ -548,7 +548,7 @@ private fun TakeRow(
                 Text(
                     text = stringResource(R.string.history_until_closed),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }

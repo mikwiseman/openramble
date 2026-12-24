@@ -48,7 +48,7 @@ fun GuideScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.ground)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -90,8 +90,8 @@ private fun GuideCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-            .background(palette.card)
-            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
+            .background(palette.sheet)
+            .border(1.dp, palette.hairline, RoundedCornerShape(Bauspiel.Radius.pane))
             .padding(16.dp),
     ) {
         Text(
@@ -102,7 +102,7 @@ private fun GuideCard(
         Text(
             text = body,
             style = Bauspiel.Typography.note.textStyle(),
-            color = palette.grey,
+            color = palette.secondary,
         )
     }
 }
@@ -129,7 +129,7 @@ fun LicensesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -146,7 +146,7 @@ fun LicensesScreen(
                 AnyText(
                     text = text,
                     style = Bauspiel.Typography.meta.contentStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
                 )
             }

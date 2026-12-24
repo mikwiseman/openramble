@@ -148,8 +148,8 @@ fun YearPicture(painter: YearPainter, onShare: () -> Unit, modifier: Modifier = 
                 shape = pane
                 clip = true
             }
-            .background(palette.card)
-            .border(1.dp, palette.divider, pane)
+            .background(palette.sheet)
+            .border(1.dp, palette.hairline, pane)
             .clickable(role = Role.Image, onClickLabel = stringResource(R.string.action_share), onClick = onShare)
             .semantics { contentDescription = name }
             .drawBehind {

@@ -189,6 +189,26 @@ class DesignSystemTests(unittest.TestCase):
             expected = tokens["colour"][token_name]["dark"].lstrip("#").upper()
             self.assertIn(f"static let {const_name}: UInt32 = 0x{expected}", watch)
 
+    def test_android_uses_new_grey_palette(self):
+        old_kt = re.compile(r"\b(?:palette|BauspielPaletteCurrent|LightPalette|DarkPalette|LightContrastPalette|DarkContrastPalette)\.(page|card|soft|soft2|soft3|divider|grey)\b")
+        new_kt = re.compile(r"\b(?:palette|BauspielPaletteCurrent|LightPalette|DarkPalette|LightContrastPalette|DarkContrastPalette)\.(ground|sheet|raised|well|wellHi|hairline|secondary)\b")
+        used_new = set()
+        android_root = ROOT / "apps/android/app/src/main"
+        for path in sorted((android_root / "java").rglob("*.kt")):
+            if path.name == "BauspielTokens.kt":
+                continue
+            text = path.read_text(encoding="utf-8")
+            hit = old_kt.search(text)
+            self.assertIsNone(hit, f"old grey {hit.group(0) if hit else ''} still used in {path.relative_to(ROOT)}")
+            used_new.update(new_kt.findall(text))
+        for role in ("ground", "sheet", "raised", "well", "wellHi", "hairline", "secondary"):
+            self.assertIn(role, used_new, f"Android app should use {role}")
+        old_xml = re.compile(r"\bpaper_(page|card|soft|soft2|soft3|divider|grey)\b")
+        for path in sorted((android_root / "res").rglob("*.xml")):
+            text = path.read_text(encoding="utf-8")
+            hit = old_xml.search(text)
+            self.assertIsNone(hit, f"old XML colour {hit.group(0) if hit else ''} still used in {path.relative_to(ROOT)}")
+
     def test_focus_ring_uses_tokens_everywhere(self):
         tokens = json.loads(read("design/tokens.json"))
         self.assertEqual(tokens["line"]["focusRing"]["value"], 2)

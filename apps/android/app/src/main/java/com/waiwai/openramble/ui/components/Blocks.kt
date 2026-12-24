@@ -289,15 +289,15 @@ private fun PaperButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val bg = when {
-        !enabled -> if (style == ButtonStyle.Quiet) Color.Transparent else palette.soft
+        !enabled -> if (style == ButtonStyle.Quiet) Color.Transparent else palette.well
         style == ButtonStyle.Ink -> if (pressed) palette.ink3 else palette.ink
         style == ButtonStyle.Danger -> palette.dangerTint
-        pressed -> palette.soft3
-        style == ButtonStyle.Soft -> palette.soft
+        pressed -> palette.wellHi
+        style == ButtonStyle.Soft -> palette.well
         else -> Color.Transparent
     }
     val fg = when {
-        !enabled -> palette.grey
+        !enabled -> palette.secondary
         style == ButtonStyle.Ink -> palette.onInk
         style == ButtonStyle.Danger -> palette.danger
         else -> palette.ink
@@ -369,12 +369,12 @@ fun IconBlock(
                 .pressFace(pressed && enabled)
                 .size(Bauspiel.Size.iconBlock)
                 .clip(CircleShape)
-                .background(if (pressed && enabled) palette.soft3 else palette.soft),
+                .background(if (pressed && enabled) palette.wellHi else palette.well),
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = tint ?: if (enabled) palette.ink else palette.grey,
+                tint = tint ?: if (enabled) palette.ink else palette.secondary,
                 modifier = Modifier.size(Bauspiel.Size.icon),
             )
         }
@@ -442,7 +442,7 @@ fun DismissMark(contentDesc: String, onClick: () -> Unit, modifier: Modifier = M
         Icon(
             painter = painterResource(R.drawable.bs_il_close),
             contentDescription = null,
-            tint = if (pressed) BauspielPaletteCurrent.ink else BauspielPaletteCurrent.grey,
+            tint = if (pressed) BauspielPaletteCurrent.ink else BauspielPaletteCurrent.secondary,
             modifier = Modifier.pressFace(pressed).size(Bauspiel.Size.icon),
         )
     }
@@ -472,7 +472,7 @@ fun CircleActionButton(
                 } else {
                     Modifier
                         .clip(CircleShape)
-                        .background(if (pressed) palette.soft3 else palette.soft)
+                        .background(if (pressed) palette.wellHi else palette.well)
                 },
             )
             .clickable(
@@ -601,7 +601,7 @@ fun FieldBlock(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .defaultMinSize(minHeight = Bauspiel.Size.control)
-                    .background(palette.card, BlockShape)
+                    .background(palette.well, BlockShape)
                     .border(
                         if (focused) Bauspiel.Line.focusRing else 1.dp,
                         if (focused) palette.ink else palette.edge,
@@ -613,7 +613,7 @@ fun FieldBlock(
                     Text(
                         text = placeholder,
                         style = Bauspiel.Typography.body.textStyle(),
-                        color = palette.caption,
+                        color = palette.secondary,
                     )
                 }
                 inner()
@@ -627,7 +627,7 @@ fun FieldBlock(
 fun BauspielSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val palette = BauspielPaletteCurrent
     val trackColor = animateColorAsState(
-        targetValue = if (checked) palette.ink else palette.soft,
+        targetValue = if (checked) palette.ink else palette.wellHi,
         animationSpec = tween(Bauspiel.Motion.Ms.slide),
         label = "switchTrack",
     )
@@ -651,7 +651,7 @@ fun BauspielSwitch(checked: Boolean, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .offset { IntOffset(knobX.value.roundToPx(), 0) }
                 .size(knobSize)
-                .background(if (checked) palette.onInk else palette.grey, CircleShape),
+                .background(if (checked) palette.onInk else palette.secondary, CircleShape),
         )
     }
 }
@@ -668,7 +668,7 @@ fun BauspielSegment(
         modifier = modifier
             .fillMaxWidth()
             .clip(BlockShape)
-            .background(palette.soft)
+            .background(palette.well)
             .padding(Bauspiel.Size.trayInset),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -680,7 +680,7 @@ fun BauspielSegment(
                     .weight(1f)
                     .defaultMinSize(minHeight = Bauspiel.Size.target)
                     .clip(BlockShape)
-                    .background(if (selected) palette.page else Color.Transparent)
+                    .background(if (selected) palette.raised else Color.Transparent)
                     .then(
                         if (selected) {
                             Modifier.border(Bauspiel.Line.segmentEdge, palette.edge, BlockShape)
@@ -694,7 +694,7 @@ fun BauspielSegment(
                 FittingText(
                     text = labelCase(label),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
-                    color = if (selected) palette.ink else palette.grey,
+                    color = if (selected) palette.ink else palette.secondary,
                 )
             }
         }
@@ -715,13 +715,13 @@ fun ProgressBlocks(
             .height(4.dp)
             .progressSemantics(clamped)
             .clip(CircleShape)
-            .background(palette.divider),
+            .background(palette.hairline),
     ) {
         Box(
             modifier = Modifier
                 .height(4.dp)
                 .fillMaxWidth(clamped)
-                .background(if (stalled) palette.grey else palette.ink),
+                .background(if (stalled) palette.secondary else palette.ink),
         )
     }
 }
