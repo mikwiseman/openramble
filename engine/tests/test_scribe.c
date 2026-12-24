@@ -18,7 +18,7 @@
 // The source is compiled into this program with allocations that can be
 // refused; the library's own copy is then never linked.
 static long refuse_at = -1, asked;
-static int refused(void) { return asked++ == refuse_at; }
+static int refused(void) { return refuse_at >= 0 && asked++ == refuse_at; }
 static void * test_alloc(size_t n) { return refused() ? NULL : ore_alloc(n); }
 static void * test_calloc(size_t a, size_t b) { return refused() ? NULL : calloc(a, b); }
 static void * test_realloc(void * p, size_t n) { return refused() ? NULL : realloc(p, n); }
@@ -34,6 +34,11 @@ static int test_reserve(ore_qact * a, int rows, int n, int block) {
 #undef ore_qact_reserve
 #undef calloc
 #undef realloc
+
+#if ORE_SCRIBE_METAL
+#include <pthread.h>
+static int on_graphics;  // readings on the graphics processor that were compared
+#endif
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -185,7 +190,7 @@ static void add_lin(network * w, const char * where, const char * part, int n_in
 }
 
 // type: of the large matrices. other: the same network in other sizes.
-static network * make_network(uint32_t type, int other) {
+static network * make_network(uint32_t type, int other, int layers) {
     network * w  = (network *) calloc(1, sizeof(*w));
     w->ch        = other ? 32 : 16;
     w->width     = other ? 512 : 256;
@@ -193,7 +198,7 @@ static network * make_network(uint32_t type, int other) {
     w->head      = other ? 128 : 64;
     w->wide      = other ? 768 : 512;
     w->taps      = other ? 5 : 9;
-    w->layers    = 2;
+    w->layers    = layers;
     w->w_width   = 256;
     w->w_heads   = other ? 4 : 8;
     w->w_kv      = other ? 2 : 4;
@@ -709,7 +714,10 @@ static int make_it_end(const char * path, network * w) {
     ore_scribe_model * m    = open_network(path, w, "a first look");
     ore_scribe *       s    = ore_scribe_open_kernels(m, 1, NULL);
     float *            clip = make_clip(CLIP);
-    CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a first look fails");
+    if (ore_scribe_run(s, clip, CLIP, "en") != ORE_OK) {
+        fprintf(stderr, "a first look fails\n");
+        exit(1);
+    }
     const int from = m->n_prompt + 1;
     int       ended = 0;
     for (int i = from + s->timings.pieces - 1; i > from && !ended; --i) {
@@ -726,13 +734,15 @@ static int make_it_end(const char * path, network * w) {
     return ended;
 }
 
-static network * make_writing_network(const char * path, uint32_t type, int other) {
-    network * w = make_network(type, other);
-    for (int tries = 0; !make_it_end(path, w) && tries < 20; ++tries) {
+static network * make_writing_network(const char * path, uint32_t type, int other, int layers) {
+    for (int tries = 0; tries <= 20; ++tries) {
+        network * w = make_network(type, other, layers);
+        if (make_it_end(path, w)) return w;
         free_network(w);
-        w = make_network(type, other);
+        rng += (uint32_t) tries + 1;  // make_clip resets the generator each time
     }
-    return w;
+    fprintf(stderr, "could not make a network that writes words\n");
+    exit(1);
 }
 
 // Whatever is expected, the reading is the same to the last bit; what is
@@ -770,7 +780,7 @@ static void check_guesses(const network * w, ore_scribe * s, const float * clip,
 }
 
 static void check_network(const char * path, uint32_t type, int other, const char * what) {
-    network *          w = make_writing_network(path, type, other);
+    network *          w = make_writing_network(path, type, other, 2);
     ore_scribe_model * m = open_network(path, w, what);
     ore_scribe_model_read_ahead(m);
 
@@ -838,21 +848,24 @@ static void check_network(const char * path, uint32_t type, int other, const cha
         }
 #if ORE_SCRIBE_METAL
         ore_scribe * s = ore_scribe_open(m, 2);
-        if (!s || !ore_scribe_uses_gpu(s)) printf("%s: the graphics processor was NOT tried\n", what);
-        if (s && ore_scribe_uses_gpu(s)) {
+        if (ore_scribe_uses_gpu(s)) {
+            ++on_graphics;
             const size_t N = (size_t) T * (size_t) w->w_width;
-            CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK && s->timings.graphics,
-                  "%s: the graphics processor fails", what);
+            if (ore_scribe_run(s, clip, n, "en") != ORE_OK || !s->timings.graphics) {
+                fprintf(stderr, "%s: the graphics processor fails or falls back\n", what);
+                exit(1);
+            }
             const double off = distance(s->sound, want, N);
             CHECK(off < 0.02, "%s, Metal, %d samples: %.5f from the definition", what, n, off);
             float * once = (float *) malloc(N * sizeof(float));
             memcpy(once, s->sound, N * sizeof(float));
-            CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK && memcmp(once, s->sound, N * sizeof(float)) == 0,
+            CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK && s->timings.graphics &&
+                      memcmp(once, s->sound, N * sizeof(float)) == 0,
                   "%s: a second reading on the graphics processor differs", what);
             free(once);
             ore_scribe_set_gpu_enabled(s, 0);
             CHECK(!ore_scribe_uses_gpu(s) && ore_scribe_run(s, clip, n, "en") == ORE_OK &&
-                      memcmp(first, s->sound, N * sizeof(float)) == 0,
+                      !s->timings.graphics && memcmp(first, s->sound, N * sizeof(float)) == 0,
                   "%s: turned off, the graphics processor is still used", what);
         }
         ore_scribe_close(s);
@@ -899,9 +912,10 @@ static void check_unpacking(void) {
 // pause full of other people's voices. Nobody says sixteen pieces a second, so
 // the reading ends there and none of it is kept, whatever was expected.
 static void check_without_an_end(const char * path) {
-    network *          w    = make_network(ORE_T_Q3_K, 0);
+    network *          w    = make_network(ORE_T_Q3_K, 0, 2);
     float *            clip = make_clip(CLIP);
     ore_scribe_model * m    = open_network(path, w, "without an end");
+    m->end = m->n_words;  // unreachable on either processor, whatever the scores
     ore_scribe *       s    = ore_scribe_open(m, 1);
     for (int expects = 0; expects < 2; ++expects) {
         s->n_guess = expects ? SCRIBE_MAX_PIECES : 0;
@@ -909,6 +923,7 @@ static void check_without_an_end(const char * path) {
         CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && !*ore_scribe_text(s), "without an end: a reading fails or keeps its words");
         const int count = s->timings.pieces;
         CHECK(count > 16 && count <= 33 + CLIP / 1000, "without an end: it stops after %d pieces", count);
+        if (!count) break;
     }
     ore_scribe_close(s);
     ore_scribe_model_close(m);
@@ -974,6 +989,9 @@ static void check_arguments(const char * path, const network * w) {
     float * odd = (float *) calloc(16000, sizeof(float));
     CHECK(ore_scribe_run(s, odd, 16000, NULL) == ORE_OK && s->pieces[5] == 2, "silence, in no language");
     CHECK(ore_scribe_run(s, odd, 16000, "fr") == ORE_OK && s->pieces[5] == 11, "silence, in French");
+    CHECK(s->timings.rounds > 0 && ore_scribe_run(s, NULL, 1, "en") == ORE_ERR_INVALID &&
+              !*ore_scribe_text(s) && !s->timings.rounds && !s->timings.graphics && !s->last_scores && !s->sound,
+          "an invalid reading kept the last result");
     for (int i = 0; i < 16000; ++i) odd[i] = i % 3 ? 1e30f : -1e30f;
     CHECK(ore_scribe_run(s, odd, 16000, "en") == ORE_OK, "huge samples");
     for (int i = 0; i < 16000; ++i) odd[i] = NAN;
@@ -991,6 +1009,54 @@ static void check_arguments(const char * path, const network * w) {
     ore_scribe_model_close(m);
 }
 
+#if ORE_SCRIBE_METAL
+typedef struct {
+    ore_scribe *  s;
+    const float * clip;
+    ore_status    status;
+} peer_reading;
+
+static void * read_peer(void * arg) {
+    peer_reading * peer = arg;
+    peer->status = ore_scribe_run(peer->s, peer->clip, CLIP, "en");
+    return NULL;
+}
+
+// A chip that gives no answer in time: the processor reads, another session keeps
+// the chip, and after three such readings in a row this one leaves it alone.
+static void check_no_answer(const char * path, const network * w) {
+    ore_scribe_model * m    = open_network(path, w, "no answer");
+    ore_scribe *       s    = ore_scribe_open(m, 1), * cpu = ore_scribe_open_kernels(m, 1, NULL);
+    float *            clip = make_clip(CLIP);
+    CHECK(ore_scribe_run(cpu, clip, CLIP, "en") == ORE_OK && *ore_scribe_text(cpu), "no answer: the processor fails");
+    if (ore_scribe_uses_gpu(s)) {
+        const double patience = s->patience_ms;
+        const struct { int in_time, failures; } readings[] = { { 0, 1 }, { 1, 0 }, { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 3 } };
+        for (int i = 0; i < 6; ++i) {
+            const int    graphics = readings[i].in_time && readings[i].failures == 0;
+            peer_reading peer     = { ore_scribe_open(m, 1), clip, ORE_ERR_INVALID };
+            pthread_t    thread;
+            if (pthread_create(&thread, NULL, read_peer, &peer) != 0) exit(1);
+            s->patience_ms = readings[i].in_time ? patience : -1e6;
+            CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && s->timings.graphics == graphics &&
+                      s->metal_failures == readings[i].failures && ore_scribe_uses_gpu(s) == graphics,
+                  "no answer, reading %d: graphics %d, %d failures", i, s->timings.graphics, s->metal_failures);
+            CHECK(graphics || (s->frames == cpu->frames && !strcmp(ore_scribe_text(s), ore_scribe_text(cpu)) &&
+                               !memcmp(s->sound, cpu->sound, (size_t) s->frames * (size_t) w->w_width * sizeof(float))),
+                  "no answer, reading %d: not what the processor hears", i);
+            ore_scribe_trim(s);
+            if (pthread_join(thread, NULL) != 0) exit(1);
+            CHECK(peer.status == ORE_OK && peer.s->timings.graphics, "no answer, reading %d: another session lost the chip", i);
+            ore_scribe_close(peer.s);
+        }
+    }
+    ore_scribe_close(s);
+    ore_scribe_close(cpu);
+    ore_scribe_model_close(m);  // some of what was sent may still read its file
+    free(clip);
+}
+#endif
+
 // Stopped at every place it asks, on both processors where there are two.
 static void check_stops(const char * path, const network * w) {
     ore_scribe_model * m    = open_network(path, w, "stops");
@@ -999,7 +1065,7 @@ static void check_stops(const char * path, const network * w) {
     for (int gpu = ore_scribe_uses_gpu(s); gpu >= 0; --gpu) {
         ore_scribe_set_gpu_enabled(s, gpu);
         ore_scribe_set_abort(s, NULL, NULL);
-        CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a reading fails");
+        CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && s->timings.graphics == gpu, "a reading fails or falls back");
         char whole[4096];
         snprintf(whole, sizeof(whole), "%s", ore_scribe_text(s));
         CHECK(gpu || *whole, "a reading writes nothing");
@@ -1013,8 +1079,13 @@ static void check_stops(const char * path, const network * w) {
             ++places;
             CHECK(done == ORE_ERR_ABORTED && !*ore_scribe_text(s), "stopped at %d: status %d or some text", stop_at, done);
         }
-        CHECK(places >= 1 + (gpu ? 1 : w->layers) + pieces, "a reading of %d pieces asks only %d times whether to stop", pieces, places);
+        CHECK(s->timings.graphics == gpu, "stops: wrong processor");
+        CHECK(places >= 1 + (gpu ? (w->layers + 3) / 4 : w->layers) + pieces,
+              "a reading of %d pieces asks only %d times whether to stop", pieces, places);
         CHECK(strcmp(whole, ore_scribe_text(s)) == 0, "other words after readings that were stopped");
+        CHECK(ore_scribe_run(s, NULL, 1, "en") == ORE_ERR_INVALID && !*ore_scribe_text(s) &&
+                  !s->timings.pieces && !s->timings.rounds && !s->timings.graphics,
+              "invalid input kept the previous words or timings");
     }
     ore_scribe_close(s);
     free(clip);
@@ -1148,17 +1219,28 @@ int main(int argc, char ** argv) {
     check_network(path, ORE_T_Q3_K, 0, "3 bits");
     check_network(path, ORE_T_Q3_K, 1, "3 bits, other sizes");
     check_without_an_end(path);
-    network * w = make_writing_network(path, ORE_T_Q3_K, 0);
+    network * w = make_writing_network(path, ORE_T_Q3_K, 0, 2);
     check_arguments(path, w);
     check_stops(path, w);
     check_memory(path, w);
     check_damage(path, w);
+    free_network(w);
+    // A fifth layer starts a second command buffer.
+    w = make_writing_network(path, ORE_T_Q3_K, 0, 5);
+    check_stops(path, w);
+#if ORE_SCRIBE_METAL
+    check_no_answer(path, w);
+#endif
     free_network(w);
     remove(path);
     if (failures) {
         printf("%d checks failed\n", failures);
         return 1;
     }
+#if ORE_SCRIBE_METAL
+    // A Mac without a chip for it still passes, but nobody may take that for a test.
+    printf(on_graphics ? "graphics processor: checked\n" : "graphics processor: NOT TRIED\n");
+#endif
     printf("ok\n");
     return 0;
 }

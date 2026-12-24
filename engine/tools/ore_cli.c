@@ -5,11 +5,11 @@
 //   ore-cli dump MODEL.gguf LIST.txt [THREADS] [--owner-wav PATH] [--speaker-weights PATH]
 //                                                  one WAV path per line (or CLIP.wav<TAB>OWNER.wav);
 //                                                  prints name, text, tokens, confidences
-//   ore-cli scribe MODEL.gguf CLIP.wav|LIST.txt [--cpu]
+//   ore-cli scribe MODEL.gguf CLIP.wav|LIST.txt [--cpu] [--show-backend]
 //                                                  English with a network of ore_scribe.h, one WAV
 //                                                  path per line (or CLIP.wav<TAB>what is expected);
 //                                                  prints name, text, milliseconds, of them for the
-//                                                  words, pieces, rounds
+//                                                  words, pieces, rounds, optionally encoder backend
 //
 // Environment, for testing: ORE_KERNELS names a kernel table ("generic");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
@@ -101,27 +101,30 @@ static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const flo
     return ok;
 }
 
-static int scribe_clip(ore_scribe * s, char * path) {
+static int scribe_clip(ore_scribe * s, char * path, int show_backend) {
     char * expected = strchr(path, '\t');
     if (expected) *expected++ = 0;
     ore_scribe_expect(s, expected);
     long         n    = 0;
     float *      pcm  = wav_read(path, &n);
     const char * name = strrchr(path, '/');
+    const int    gpu  = ore_scribe_uses_gpu(s);  // a timeout may retire it during this reading
     const double t0   = now_ms();
     const int    ok   = pcm && n <= 35 * 16000 && ore_scribe_run(s, pcm, (int) n, "en") == ORE_OK;
     ore_scribe_timings took;
     ore_scribe_last_timings(s, &took);
-    if (ok) printf("%s\t%s\t%.0f\t%.0f\t%d\t%d\n", name ? name + 1 : path, ore_scribe_text(s), now_ms() - t0, took.words_ms, took.pieces, took.rounds);
+    if (ok) printf("%s\t%s\t%.0f\t%.0f\t%d\t%d%s\n", name ? name + 1 : path, ore_scribe_text(s), now_ms() - t0,
+                   took.words_ms, took.pieces, took.rounds,
+                   !show_backend ? "" : took.graphics ? "\tgraphics" : "\tprocessor");
     else fprintf(stderr, "cannot read %s\n", path);
     free(pcm);
-    // The words are the processor's then, and so is the time.
-    const int failed = ok && ore_scribe_uses_gpu(s) && took.encoder_ms > 0 && !took.graphics;
+    // Very short inputs skip the encoder and have no decoding rounds.
+    const int failed = ok && gpu && took.rounds && !took.graphics;
     if (failed) fprintf(stderr, "the graphics processor failed in %s\n", path);
     return ok && !failed;
 }
 
-static int scribe(const char * model, char * path, int cpu) {
+static int scribe(const char * model, char * path, int cpu, int show_backend) {
     const char *       err = NULL;
     ore_scribe_model * m   = ore_scribe_model_open(model, &err);
     ore_scribe *       s   = ore_scribe_open(m, 0);
@@ -133,14 +136,14 @@ static int scribe(const char * model, char * path, int cpu) {
     const size_t len = strlen(path);
     int          ok  = 1;
     if (len > 4 && strcmp(path + len - 4, ".wav") == 0) {
-        ok = scribe_clip(s, path);
+        ok = scribe_clip(s, path, show_backend);
     } else {
         FILE * f = fopen(path, "r");
         char   line[4096];
         ok = f != NULL;
         while (f && fgets(line, sizeof line, f)) {
             line[strcspn(line, "\r\n")] = 0;
-            if (line[0]) ok &= scribe_clip(s, line);
+            if (line[0]) ok &= scribe_clip(s, line, show_backend);
         }
         if (f) fclose(f);
     }
@@ -159,7 +162,13 @@ static int set_languages(ore_session * s, char * list) {
 
 int main(int argc, char ** argv) {
     if (argc >= 4 && strcmp(argv[1], "scribe") == 0) {
-        return scribe(argv[2], argv[3], argc > 4 && strcmp(argv[4], "--cpu") == 0);
+        int cpu = 0, show_backend = 0;
+        for (int i = 4; i < argc; ++i) {
+            if (!strcmp(argv[i], "--cpu")) cpu = 1;
+            else if (!strcmp(argv[i], "--show-backend")) show_backend = 1;
+            else return 2;
+        }
+        return scribe(argv[2], argv[3], cpu, show_backend);
     }
     const char * owner_wav        = getenv("ORE_OWNER_WAV");
     const char * speaker_weights  = getenv("ORE_SPEAKER_WEIGHTS");

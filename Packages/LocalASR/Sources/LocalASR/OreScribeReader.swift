@@ -7,8 +7,10 @@ import ORE
 final class OreScribeReader: CohereReader {
     private let model: OpaquePointer
     private let scribe: OpaquePointer
+    private let requireMetal: Bool
 
-    init?(_ file: URL) {
+    /// Only the speed comparison must reject a successful CPU fallback.
+    init?(_ file: URL, requireMetal: Bool = false) {
         guard let model = ore_scribe_model_open(file.path, nil) else { return nil }
         guard let scribe = ore_scribe_open(model, 0) else {
             ore_scribe_model_close(model)
@@ -16,6 +18,7 @@ final class OreScribeReader: CohereReader {
         }
         self.model = model
         self.scribe = scribe
+        self.requireMetal = requireMetal
     }
 
     deinit {
@@ -34,18 +37,17 @@ final class OreScribeReader: CohereReader {
             ore_scribe_set_abort(scribe, nil, nil)
             withExtendedLifetime(stop) {}
         }
-        return switch ore_scribe_run(scribe, samples, Int32(clamping: samples.count), "en") {
-        case ORE_OK: wentOnAndOn ? .nothing : .text(ore_scribe_text(scribe).map { String(cString: $0) } ?? "")
-        case ORE_ERR_MEMORY: .broken
-        default: .nothing
+        switch ore_scribe_run(scribe, samples, Int32(clamping: samples.count), "en") {
+        case ORE_OK:
+            var timings = ore_scribe_timings()
+            ore_scribe_last_timings(scribe, &timings)
+            if requireMetal && timings.graphics == 0 { return .nothing }
+            let text = ore_scribe_text(scribe).map { String(cString: $0) } ?? ""
+            // If it wrote without an end, the engine kept none of it.
+            return timings.pieces > 0 && text.isEmpty ? .nothing : .text(text)
+        case ORE_ERR_MEMORY: return .broken
+        default: return .nothing
         }
-    }
-
-    /// It wrote and wrote without an end, and then the engine keeps none of it.
-    private var wentOnAndOn: Bool {
-        var timings = ore_scribe_timings()
-        ore_scribe_last_timings(scribe, &timings)
-        return timings.pieces > 0 && ore_scribe_text(scribe).map { $0.pointee == 0 } ?? true
     }
 
     /// The file is brought back from the disk where the system dropped it, and

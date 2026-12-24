@@ -64,7 +64,8 @@ typedef struct {
     int             asked, done, quit;
     double          finished;  // now_ms() when the last reading was over
     uint64_t        words;     // a number made from the words of the last reading
-    int             failed;
+    int             expect_gpu;
+    const char *    failure;
 } reader;
 
 static uint64_t number_of(const char * text) {
@@ -78,8 +79,15 @@ static void read_now(reader * r, const float * pcm, int n) {
                           : r->scribe ? ore_scribe_run(r->scribe, pcm, n, "en")
                                       : ore_run(r->session, pcm, n);
     r->finished         = now_ms();
-    r->failed |= st != ORE_OK;
-    r->words = number_of(r->ear ? ore_ear_text(r->ear) : r->scribe ? ore_scribe_text(r->scribe) : ore_text(r->session));
+    const char * text = r->ear ? ore_ear_text(r->ear) : r->scribe ? ore_scribe_text(r->scribe) : ore_text(r->session);
+    if (st != ORE_OK) r->failure = "reading failed";
+    else if (!text || !text[strspn(text, " \t\r\n\v\f")]) r->failure = "no words to compare";
+    else if (r->expect_gpu) {
+        ore_scribe_timings took;
+        ore_scribe_last_timings(r->scribe, &took);
+        if (!took.graphics) r->failure = "fell back to processor";
+    }
+    r->words = number_of(text);
 }
 
 static void * reader_main(void * arg) {
@@ -116,6 +124,10 @@ static void wait_for(reader * r) {
     pthread_mutex_lock(&r->lock);
     while (r->asked != r->done) pthread_cond_wait(&r->changed, &r->lock);
     pthread_mutex_unlock(&r->lock);
+    if (r->failure) {
+        fprintf(stderr, "%s: %s\n", r->name, r->failure);
+        exit(1);
+    }
 }
 
 // A helper is of the kind its file is.
@@ -134,6 +146,7 @@ static int open_reader(reader * r, const char * name, const char * path, int is_
         ore_scribe_model_read_ahead(r->scribe_model);
         r->scribe = ore_scribe_open(r->scribe_model, 0);
         if (cpu) ore_scribe_set_gpu_enabled(r->scribe, 0);
+        r->expect_gpu = ore_scribe_uses_gpu(r->scribe);
     } else {
         r->model = ore_model_open(path, &err);
         if (r->model) {
@@ -440,6 +453,7 @@ int main(int argc, char ** argv) {
         ask(&r[count - 1], whole.pcm, (int) whole.n);
         wait_for(&r[count - 1]);
         printf("open\t%s\t%.0f ms\t%s\n", names[i], opened, place_of(&r[count - 1]));
+        if (i) printf("kind\t%s\t%s\n", names[i], r[count - 1].scribe ? "scribe" : r[count - 1].ear ? "ear" : "voice");
         print_memory(names[i], r, count);
     }
 
@@ -502,9 +516,7 @@ int main(int argc, char ** argv) {
         }
         fflush(stdout);
     }
-    int failed = 0;
-    for (int i = 0; i < count; ++i) failed |= r[i].failed;
-    printf("words\t%d readings differ from the model alone%s\n", wrong, failed ? "; a reading failed" : "");
+    printf("words\t%d readings differ from the model alone\n", wrong);
     print_memory("after everything", r, count);
 
 #if defined(__APPLE__) && defined(__aarch64__)
@@ -526,5 +538,5 @@ int main(int argc, char ** argv) {
     close_reader(&r[0]);
     free(whole.pcm);
     for (int i = 0; i < n_clips; ++i) free(clips[i].pcm);
-    return wrong || failed;
+    return wrong != 0;
 }

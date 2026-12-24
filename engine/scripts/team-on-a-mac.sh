@@ -32,16 +32,16 @@ helpers=(--ear "$2")
 
 engine="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
-flags=(-O3 -ffp-contract=off -I"$engine/include" -I"$engine/src")
+flags=(-std=gnu11 -O3 -ffp-contract=off -I"$engine/include" -I"$engine/src")
 for file in "$engine"/src/*.c; do
-  clang -std=gnu11 "${flags[@]}" -c "$file" -o "$work/$(basename "$file" .c).o"
+  clang "${flags[@]}" -c "$file" -o "$work/$(basename "$file" .c).o"
 done
 for file in "$engine"/src/*.m; do
   clang -fobjc-arc "${flags[@]}" -c "$file" -o "$work/$(basename "$file" .m).o"
 done
 ar rcs "$work/libore.a" "$work"/*.o
 program() {
-  clang -std=gnu11 "${flags[@]}" "$engine/$1" "$work/libore.a" \
+  clang "${flags[@]}" "$engine/$1" "$work/libore.a" \
     -framework Metal -framework Foundation -framework CoreFoundation -o "$work/$2"
 }
 program tools/team_bench.c team-bench
@@ -62,30 +62,60 @@ state
 "$work/team-bench" "$1" "${clips[@]}" "${helpers[@]}" | tee "$work/bench.txt"
 state
 
-# The words stay in this shell's memory: the recordings may be a person's own.
-printf '%s\n' "${clips[@]:0:12}" > "$work/clips.txt"
-if on_graphics="$("$work/ore-cli" scribe "$2" "$work/clips.txt" 2>"$work/why")"; then
-  grep -q "^open.ear.*graphics$" "$work/bench.txt" || {
-    echo "the graphics chip was not used: nothing to compare" >&2
-    exit 1
-  }
-  if tests="$("$work/test-scribe" "$work/made-up.gguf")"; then
-    echo "tests of the writing network: $(printf '%s\n' "$tests" | tail -5)"
-  else
-    printf 'tests of the writing network failed:\n%s\n' "$(printf '%s\n' "$tests" | tail -20)" >&2
-    exit 1
-  fi
-  on_processor="$("$work/ore-cli" scribe "$2" "$work/clips.txt" --cpu)"
-  awk -F'\t' '
-    NR == FNR { text[$1] = $2; graphics += $3; next }
-    { count++; same += $2 != "" && text[$1] == $2; processor += $3 }
-    END { printf "graphics chip and processor: the same words in %d of %d clips, %.0f and %.0f ms a clip\n",
-                 same, count, graphics / count, processor / count }
-  ' <(printf '%s\n' "$on_graphics") <(printf '%s\n' "$on_processor")
-elif ! grep -q '^cannot open' "$work/why"; then
-  count() { grep -c "$1" "$work/why" || true; }
-  echo "not compared: $(count '^cannot read') clips could not be read (35 seconds at most)," \
-    "the graphics chip failed in $(count '^the graphics')" >&2
-  exit 1
-fi
+# Only a positively identified non-Scribe helper can skip the comparison.
+kind="$(awk -F'\t' '$1 == "kind" && $2 == "ear" { if (NF != 3 || seen++) exit 1; print $3 }' "$work/bench.txt")"
+case "$kind" in
+  ear|voice) echo "no writing network to compare ($kind)" ;;
+  scribe)
+    grep -Eq $'^open\tear\t[0-9]+ ms\tgraphics$' "$work/bench.txt" || {
+      echo "the graphics chip was not used: nothing to compare" >&2
+      exit 1
+    }
+    tests="$("$work/test-scribe" "$work/made-up.gguf")" || {
+      printf 'tests of the writing network failed:\n%s\n' "$tests" >&2
+      exit 1
+    }
+    [ "$tests" = $'graphics processor: checked\nok' ] || {
+      printf 'the tests did not try the graphics chip:\n%s\n' "$tests" >&2
+      exit 1
+    }
+    printf 'tests of the writing network: %s\n' "$tests"
+
+    # Keep transcripts off disk. Check both streams against the requested
+    # names, including their order, so two identical omissions cannot pass.
+    printf '%s\n' "${clips[@]:0:12}" > "$work/clips.txt"
+    read_clips() {
+      "$work/ore-cli" scribe "$1" "$work/clips.txt" "${@:2}" --show-backend 2>"$work/why" || {
+        local code=$?
+        echo "not compared: CLI exit $code, $(grep -c '^cannot read' "$work/why" || true) clips could not be read" \
+          "(35 seconds at most), the graphics chip failed in $(grep -c '^the graphics' "$work/why" || true)" >&2
+        return "$code"
+      }
+    }
+    on_graphics="$(read_clips "$2")"
+    on_processor="$(read_clips "$2" --cpu)"
+    LC_ALL=C awk -F'\t' '
+      FILENAME == ARGV[1] { sub(/^.*\//, ""); name[++n] = $0; next }
+      {
+        gpu = FILENAME == ARGV[2]
+        row = ++rows[gpu]
+        if (NF != 7 || $1 != name[row] || $2 !~ /[^[:space:]]/ ||
+            $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ || $5 !~ /^[1-9][0-9]*$/ ||
+            $6 !~ /^[1-9][0-9]*$/ || $7 != (gpu ? "graphics" : "processor")) bad = 1
+        if (gpu) text[row] = "x" $2
+        else same += (text[row] == ("x" $2))
+        ms[gpu] += $3
+      }
+      END {
+        if (bad || !n || rows[1] != n || rows[0] != n) {
+          print "not compared: missing or invalid readings, no words or wrong processor" > "/dev/stderr"
+          exit 1
+        }
+        printf "graphics chip and processor: the same words in %d of %d clips, %.0f and %.0f ms a clip\n",
+               same, n, ms[1] / n, ms[0] / n
+      }
+    ' "$work/clips.txt" <(printf '%s\n' "$on_graphics") <(printf '%s\n' "$on_processor")
+    ;;
+  *) echo "cannot identify helper" >&2; exit 1 ;;
+esac
 echo "done; $work can be deleted"

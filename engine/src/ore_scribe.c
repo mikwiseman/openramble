@@ -6,6 +6,11 @@
 // reached unless a program opens an ore_scribe_model. The order of the steps
 // follows transcribe.cpp (MIT), whose reading of the same file is what this
 // one was checked against.
+#ifdef __clang__
+// The app's package leaves it to the compiler to join a product and a sum, the
+// tests' build forbids it. Here nobody may, so that both give the same words.
+#pragma STDC FP_CONTRACT OFF
+#endif
 #include "ore_scribe_internal.h"
 
 #include <stdio.h>
@@ -398,9 +403,10 @@ static void read_pieces(reader * r, ore_scribe_model * m) {
     if (!r->bad && !make_places(m)) r->oom = 1;
     // The first look makes the file's list of languages. Afterwards readings only
     // read it, so several sessions may use one model at once.
-    const char * first;
+    const char * languages = "stt.cohere_v2.prompt.languages", * first;
     size_t       len;
-    ore_gguf_str_array_item(r->g, "stt.cohere_v2.prompt.languages", 0, &first, &len);
+    if (!r->bad && !r->oom && ore_gguf_str_array(r->g, languages, &n) && n &&
+        !ore_gguf_str_array_item(r->g, languages, 0, &first, &len)) r->oom = 1;
 }
 
 static void read_model(reader * r, ore_scribe_model * m) {
@@ -446,6 +452,9 @@ ore_scribe_model * ore_scribe_model_open(const char * path, const char ** error)
         if (error) *error = "out of memory";
         return NULL;
     }
+#if ORE_SCRIBE_METAL
+    m->refs = 1;
+#endif
     m->g = ore_gguf_open_packed(path, error);
     if (!m->g) {
         ore_scribe_model_close(m);
@@ -464,6 +473,9 @@ ore_scribe_model * ore_scribe_model_open(const char * path, const char ** error)
 
 void ore_scribe_model_close(ore_scribe_model * m) {
     if (!m) return;
+#if ORE_SCRIBE_METAL
+    if (__atomic_sub_fetch(&m->refs, 1, __ATOMIC_ACQ_REL)) return;
+#endif
     for (int i = 0; i < SCRIBE_MAX_LAYERS; ++i) {
         ore_free(m->layers[i].taps);
         ore_free(m->layers[i].conv_scale);
@@ -1422,6 +1434,7 @@ ore_scribe * ore_scribe_open_kernels(const ore_scribe_model * m, int threads, co
     }
     s->threads     = ore_pool_threads(s->pool);
     s->gpu_enabled = 1;
+    s->patience_ms = 3000.0;
     return s;
 }
 
@@ -1487,26 +1500,36 @@ int ore_scribe_uses_gpu(const ore_scribe * s) { return s && s->metal && s->gpu_e
 
 static int run_encoder(ore_scribe * s, const float * flat, int T) {
 #if ORE_SCRIBE_METAL
-    if (ore_scribe_uses_gpu(s)) {
-        const int rc = ore_scribe_metal_encode(s, flat, T, &s->sound);
-        s->timings.graphics = rc > 0;
-        if (rc >= 0) return rc;
-        // Its queue may refuse all that follows, so the next reading has a new one.
-        ore_scribe_metal_close(s->metal);
+    // After an error its queue may refuse all that follows, so the next reading has
+    // a new one. A chip that has failed three times in a row is left alone.
+    enum { ENOUGH = 3 };
+    if (!s->metal && s->gpu_enabled && s->metal_failures > 0 && s->metal_failures < ENOUGH) {
         s->metal = ore_scribe_metal_open(s->m);
+    }
+    if (ore_scribe_uses_gpu(s)) {
+        const int rc        = ore_scribe_metal_encode(s, flat, T, &s->sound);
+        s->timings.graphics = rc > 0;
+        if (rc > 0) s->metal_failures = 0;
+        if (rc >= 0) return rc;
+        ++s->metal_failures;
+        ore_scribe_metal_close(s->metal);
+        s->metal = NULL;
+        if (ore_scribe_stopped(s)) return 0;
     }
 #endif
     return encode(s, flat, T, &s->sound);
 }
 
 static ore_status read_clip(ore_scribe * s, const float * samples, int n_samples, const char * language) {
-    if (!s || n_samples < 0 || n_samples > SCRIBE_MAX_SAMPLES || (!samples && n_samples > 0)) return ORE_ERR_INVALID;
-    s->oom      = 0;
-    s->text_len = 0;
-    s->sound    = NULL;
-    s->frames   = 0;
+    if (!s) return ORE_ERR_INVALID;
+    s->oom         = 0;
+    s->text_len    = 0;
+    s->sound       = NULL;
+    s->last_scores = NULL;
+    s->frames      = 0;
     if (s->text) s->text[0] = 0;
     memset(&s->timings, 0, sizeof(s->timings));
+    if (n_samples < 0 || n_samples > SCRIBE_MAX_SAMPLES || (!samples && n_samples > 0)) return ORE_ERR_INVALID;
     const int spoken = language_piece(s->m, language);
     if (spoken < 0) return ORE_ERR_INVALID;
     if (ore_scribe_stopped(s)) return ORE_ERR_ABORTED;

@@ -60,6 +60,9 @@ typedef struct {
 } scribe_writer;
 
 struct ore_scribe_model {
+#if ORE_SCRIBE_METAL
+    ore_atomic_i32 refs;  // whoever opened it, and every buffer of Metal over its file
+#endif
     ore_gguf *    g;
     ore_mel       mel;
     // The front end: three convolutions with steps of two, the later two
@@ -124,6 +127,8 @@ struct ore_scribe {
     void *                   abort_user;
     ore_scribe_metal *       metal;
     int                      gpu_enabled;
+    double                   patience_ms;     // how long the graphics processor may take, and more for long clips
+    int                      metal_failures;  // in a row
     const float *            sound;                      // what the encoder heard, [frames][w_width]
     int                      frames;
     int                      pieces[SCRIBE_MAX_PIECES];  // of the last reading
@@ -149,7 +154,9 @@ void               ore_scribe_metal_close(ore_scribe_metal * z);
 void               ore_scribe_metal_trim(ore_scribe_metal * z);
 // flat: [T][channels * bands] from the front end. 1 on success, *sound then
 // points to [T][w_width] floats that stay until the next reading; 0 when
-// stopped; -1 when the graphics processor failed and the processor should do it.
+// stopped; -1 when the graphics processor failed or gave no answer and the
+// processor should do it. After that `s->metal` has to be closed: what was sent may
+// still be on its way.
 int ore_scribe_metal_encode(ore_scribe * s, const float * flat, int T, const float ** sound);
 #endif
 

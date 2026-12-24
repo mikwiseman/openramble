@@ -241,6 +241,18 @@ final class CohereSecondEarTests: XCTestCase {
 
     // MARK: The real one
 
+    private struct Reading: Decodable {
+        let file, text: String
+
+        func compare(_ heard: String, words: inout Int, others: inout Int) {
+            let expected = text.split(whereSeparator: \.isWhitespace)
+            let actual = heard.split(whereSeparator: \.isWhitespace)
+            if !expected.isEmpty { XCTAssertFalse(actual.isEmpty, file) }
+            words += expected.count
+            others += actual.difference(from: expected).count
+        }
+    }
+
     /// Ramble's own engine with the real file, which must hear about the same
     /// words as in the readings: its arithmetic is another, so one in fifty may
     /// differ. Told the words, it hears the same.
@@ -251,7 +263,6 @@ final class CohereSecondEarTests: XCTestCase {
               let clips = environment["OPENRAMBLE_TEST_ENGLISH_CLIPS"] else {
             throw XCTSkip("set OPENRAMBLE_TEST_ENGLISH_EAR, _READINGS and _CLIPS")
         }
-        struct Reading: Decodable { let file, text: String }
         let ear = CohereSecondEar(file: URL(fileURLWithPath: file), published: CohereSecondEar.published) { OreScribeReader($0) }
         let isWhole = await prepare(ear)
         XCTAssertTrue(isWhole)
@@ -262,9 +273,7 @@ final class CohereSecondEarTests: XCTestCase {
             let samples = try AudioFileReader().samples(from: url)
             let heard = await ear.read(samples), told = await ear.read(samples, knowing: reading.text)
             XCTAssertEqual(heard, told, reading.file)
-            let expected = reading.text.split(separator: " ")
-            words += expected.count
-            others += try XCTUnwrap(heard).split(separator: " ").difference(from: expected).count
+            reading.compare(try XCTUnwrap(heard, reading.file), words: &words, others: &others)
         }
         XCTAssertGreaterThan(words, 0)
         XCTAssertLessThanOrEqual(others * 25, words)
@@ -283,7 +292,6 @@ final class CohereSecondEarTests: XCTestCase {
               let clips = environment["OPENRAMBLE_TEST_ENGLISH_CLIPS"] else {
             throw XCTSkip("build it and set OPENRAMBLE_TEST_ENGLISH_EAR, _READINGS and _CLIPS")
         }
-        struct Reading: Decodable { let file, text: String }
         let lines = try String(contentsOfFile: readings, encoding: .utf8).split(separator: "\n")
         let some = try stride(from: 0, to: lines.count, by: max(1, lines.count / 12))
             .map { try JSONDecoder().decode(Reading.self, from: Data(lines[$0].utf8)) }
@@ -303,9 +311,7 @@ final class CohereSecondEarTests: XCTestCase {
             let heard = await ear.read(samples)
             let text = try XCTUnwrap(heard, "\(reading.file) gives nothing")
             texts.append(text)
-            let expected = reading.text.split(separator: " ")
-            words += expected.count
-            others += text.split(separator: " ").difference(from: expected).count
+            reading.compare(text, words: &words, others: &others)
         }
         // The same chip gives the same letters. From another machine one word
         // in fifty may be another, which counts twice here.
@@ -356,6 +362,7 @@ final class CohereSecondEarTests: XCTestCase {
             found[url.lastPathComponent] = found[url.lastPathComponent] ?? url
         }
         let loaded: [(samples: [Float], first: String)] = try chosen.map { entry in
+            _ = try XCTUnwrap(entry.first.first { !$0.isWhitespace }, "no Voice words for \(entry.file)")
             let name = URL(fileURLWithPath: entry.file).lastPathComponent
             let url = try XCTUnwrap(found[entry.file] ?? found[name])
             return (try AudioFileReader().samples(from: url), entry.first)
@@ -363,15 +370,16 @@ final class CohereSecondEarTests: XCTestCase {
 
         let modelURL = URL(fileURLWithPath: file)
         let other = CohereSecondEar(file: modelURL, published: CohereSecondEar.published) { CohereEarReader($0) }
-        let ours = CohereSecondEar(file: modelURL, published: CohereSecondEar.published) { OreScribeReader($0) }
+        let ours = CohereSecondEar(file: modelURL, published: CohereSecondEar.published) {
+            OreScribeReader($0, requireMetal: true)
+        }
         defer {
             other.rest()
             ours.rest()
         }
         let otherWhole = await prepare(other)
         let oursWhole = await prepare(ours)
-        XCTAssertTrue(otherWhole)
-        XCTAssertTrue(oursWhole)
+        guard otherWhole && oursWhole else { return XCTFail("both readers need the published model") }
 
         let orders = [
             Array(0..<count),
@@ -381,11 +389,11 @@ final class CohereSecondEarTests: XCTestCase {
         func milliseconds(_ duration: Duration) -> Double {
             Double(duration.components.seconds) * 1000 + Double(duration.components.attoseconds) * 1e-15
         }
-        func measure(_ read: () async -> String?) async -> Double {
+        func measure(_ read: @Sendable () async -> String?) async throws -> Double {
             let started = ContinuousClock.now
             let heard = await read()
             let waited = started.duration(to: .now)
-            XCTAssertFalse((heard ?? "").isEmpty, "a clip gave no words, so its time says nothing")
+            _ = try XCTUnwrap(heard?.first { !$0.isWhitespace }, "missing words or Metal fallback, timing stopped")
             return milliseconds(waited)
         }
 
@@ -395,20 +403,21 @@ final class CohereSecondEarTests: XCTestCase {
             for (step, index) in order.enumerated() {
                 let clip = loaded[index]
                 if (round + step).isMultiple(of: 2) {
-                    let otherMs = await measure { await other.read(clip.samples) }
+                    let otherMs = try await measure { await other.read(clip.samples) }
                     otherTimes.append(otherMs)
-                    let ourMs = await measure { await ours.read(clip.samples, knowing: clip.first) }
+                    let ourMs = try await measure { await ours.read(clip.samples, knowing: clip.first) }
                     ourTimes.append(ourMs)
                 } else {
-                    let ourMs = await measure { await ours.read(clip.samples, knowing: clip.first) }
+                    let ourMs = try await measure { await ours.read(clip.samples, knowing: clip.first) }
                     ourTimes.append(ourMs)
-                    let otherMs = await measure { await other.read(clip.samples) }
+                    let otherMs = try await measure { await other.read(clip.samples) }
                     otherTimes.append(otherMs)
                 }
             }
         }
-        XCTAssertEqual(otherTimes.count, count * orders.count)
-        XCTAssertEqual(ourTimes.count, count * orders.count)
+        guard otherTimes.count == count * orders.count, ourTimes.count == count * orders.count else {
+            return XCTFail("incomplete speed comparison")
+        }
 
         func summary(_ times: [Double]) -> (middle: Double, slowestTenth: Double) {
             let sorted = times.sorted()

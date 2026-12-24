@@ -154,14 +154,25 @@ ore_scribe_metal * ore_scribe_metal_open(const ore_scribe_model * m) {
         z->queue = [z->device newCommandQueue];
         const size_t page = (size_t) getpagesize(), bytes = (ore_gguf_file_bytes(m->g) + page - 1) / page * page;
         if (!z->queue || bytes > (size_t) [z->device maxBufferLength]) return NULL;
+        // A command that never came back keeps this buffer, and the bytes under it
+        // belong to the model. So the file stays mapped until Metal lets go of it,
+        // also when reader and model are closed before.
+        __block ore_scribe_model * owner = NULL;
         z->weights = [z->device newBufferWithBytesNoCopy:(void *) z->base
                                                   length:bytes
                                                  options:MTLResourceStorageModeShared
-                                             deallocator:nil];
+                                             deallocator:^(void * ptr, NSUInteger length) {
+                                                 (void) ptr;
+                                                 (void) length;
+                                                 ore_scribe_model_close(owner);
+                                             }];
+        if (!z->weights) return NULL;
+        owner = (ore_scribe_model *) m;
+        __atomic_add_fetch(&owner->refs, 1, __ATOMIC_RELAXED);
         const size_t own = own_floats(m), d = (size_t) m->width, taps = (size_t) m->n_taps;
         z->own = [z->device newBufferWithLength:own * (size_t) m->n_layers * sizeof(float)
                                         options:MTLResourceStorageModeShared];
-        if (!z->weights || !z->own || !compile_all(z)) return NULL;
+        if (!z->own || !compile_all(z)) return NULL;
         for (int i = 0; i < m->n_layers; ++i) {
             float * p = (float *) [z->own contents] + (size_t) i * own;
             memcpy(p, m->layers[i].taps, taps * d * sizeof(float));
@@ -305,6 +316,23 @@ static void put_layer(OreScribeMetal * z, const step_params * p, int number) {
     put_forward(z, p, &l->ff2);
 }
 
+// Whether a part that was sent is through. A chip that never answers must not
+// hold the reader for ever, so there is an end to it, and it comes half a second
+// after somebody has stopped the reading. Asked and looked at every 20 ms:
+// dispatch_time stands still while the Mac sleeps.
+static int is_through(ore_scribe * s, dispatch_semaphore_t done, double * end, int * stopped) {
+    for (;;) {
+        if (!*stopped && ore_scribe_stopped(s)) {
+            *stopped = 1;
+            *end     = ORE_MIN(*end, ore_now_ms() + 500.0);
+        }
+        const double left = *end - ore_now_ms();
+        if (left <= 0.0) return 0;
+        const int64_t ns = (int64_t) (ORE_MIN(left, 20.0) * NSEC_PER_MSEC);
+        if (!dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, ns))) return 1;
+    }
+}
+
 int ore_scribe_metal_encode(ore_scribe * s, const float * flat, int T, const float ** sound) {
     @autoreleasepool {
         OreScribeMetal *         z = (__bridge OreScribeMetal *) s->metal;
@@ -318,45 +346,53 @@ int ore_scribe_metal_encode(ore_scribe * s, const float * flat, int T, const flo
         const step_params p = { (uint32_t) T, (uint32_t) m->width, (uint32_t) m->heads, (uint32_t) m->head,
                                 (uint32_t) m->n_taps, m->eps };
 
-        enum { AT_ONCE = 4 };  // layers sent together
-        id<MTLCommandBuffer> sent[SCRIBE_MAX_LAYERS / AT_ONCE] = { nil };
+        enum { AT_ONCE = 4, MAX_PARTS = (SCRIBE_MAX_LAYERS + AT_ONCE - 1) / AT_ONCE };
+        id<MTLCommandBuffer> sent[MAX_PARTS] = { nil };
+        dispatch_semaphore_t done[MAX_PARTS] = { nil };
         const int            parts = (m->n_layers + AT_ONCE - 1) / AT_ONCE;
-        for (int i = 0; i < parts; ++i) {
-            id<MTLCommandBuffer> cmd = [z->queue commandBuffer];
-            sent[i]                  = cmd;
-            z->enc                   = [cmd computeCommandEncoder];
-            if (!z->enc) {
-                for (int k = 0; k < i; ++k) [sent[k] waitUntilCompleted];
-                return -1;
-            }
-            if (i == 0) product(z, &m->front_out, ROOM_FLAT, true, T, ROOM_X, front_out(m));
-            for (int k = i * AT_ONCE; k < ORE_MIN(m->n_layers, (i + 1) * AT_ONCE); ++k) put_layer(z, &p, k);
-            if (i == parts - 1) {
-                put_norm(z, &p, m->end_norm);
-                product(z, &m->to_words, ROOM_N, false, T, ROOM_SOUND, OUT_FLOAT);
-            }
-            [z->enc endEncoding];
-            z->enc = nil;
-            [cmd commit];
-            // Someone who may stop the reading is asked after every part. The part
+        // Far more than the slowest chip needs, 0.1 s for each second of speech and
+        // time to bring the file back from the disk.
+        double end       = ore_now_ms() + s->patience_ms + 8.0 * T;
+        int    submitted = 0, failed = 0, stopped = 0;
+        for (int k = 0; k < parts; ++k) {
+            // Someone who may stop the reading is asked at every part. The part
             // after it is on its way by then, so the graphics processor never waits.
-            if (s->abort_fn && i > 0) {
-                [sent[i - 1] waitUntilCompleted];
-                if (ore_scribe_stopped(s)) {
-                    [cmd waitUntilCompleted];
-                    return 0;
+            const int limit = s->abort_fn ? ORE_MIN(k + 2, parts) : parts;
+            for (; !failed && !stopped && submitted < limit; ++submitted) {
+                const int                  i   = submitted;
+                const id<MTLCommandBuffer> cmd = [z->queue commandBuffer];
+                z->enc                         = [cmd computeCommandEncoder];
+                if (!z->enc) {
+                    failed = 1;
+                    break;
                 }
+                if (i == 0) product(z, &m->front_out, ROOM_FLAT, true, T, ROOM_X, front_out(m));
+                for (int l = i * AT_ONCE; l < ORE_MIN(m->n_layers, (i + 1) * AT_ONCE); ++l) put_layer(z, &p, l);
+                if (i == parts - 1) {
+                    put_norm(z, &p, m->end_norm);
+                    product(z, &m->to_words, ROOM_N, false, T, ROOM_SOUND, OUT_FLOAT);
+                }
+                [z->enc endEncoding];
+                z->enc = nil;
+                // The block holds only the semaphore: it may run long after this
+                // reading has given up, and its session may be gone by then.
+                const dispatch_semaphore_t signal = dispatch_semaphore_create(0);
+                sent[i]                           = cmd;
+                done[i]                           = signal;
+                [cmd addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
+                    (void) buffer;
+                    dispatch_semaphore_signal(signal);
+                }];
+                [cmd commit];
             }
+            // Also after one that failed, all that was sent is waited for: it still
+            // writes into the rooms.
+            if (k == submitted) break;
+            if (!is_through(s, done[k], &end, &stopped)) return -1;
+            failed |= sent[k].status != MTLCommandBufferStatusCompleted;
         }
-        // Also after one that failed: the others still read the file and write
-        // into the rooms, and the caller goes on with both.
-        int whole = 1;
-        for (int i = 0; i < parts; ++i) {
-            [sent[i] waitUntilCompleted];
-            whole &= sent[i].status == MTLCommandBufferStatusCompleted;
-        }
-        if (!whole) return -1;
-        if (ore_scribe_stopped(s)) return 0;
+        if (failed) return -1;
+        if (stopped) return 0;
         *sound = (const float *) [z->room[ROOM_SOUND] contents];
         return 1;
     }

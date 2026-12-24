@@ -57,7 +57,9 @@ void ore_scribe_set_abort(ore_scribe * scribe, int (*callback)(void * user), voi
 
 // Apple silicon Macs compute the encoder on the graphics processor, with the
 // weights read straight from the mapped file, everything else on the processor.
-// Off for comparisons.
+// Off for comparisons. When it fails or never answers, the processor takes over
+// that reading, and after three in a row all that follow; which one it was says
+// ore_scribe_timings.graphics.
 void ore_scribe_set_gpu_enabled(ore_scribe * scribe, int enabled);
 int  ore_scribe_uses_gpu(const ore_scribe * scribe);
 
