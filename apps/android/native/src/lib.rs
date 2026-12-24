@@ -214,10 +214,34 @@ unsafe fn owned_cstr(ptr: *const c_char) -> String {
     CStr::from_ptr(ptr).to_string_lossy().into_owned()
 }
 
+// One session reads both dictation and other people's recordings. Rebuilding
+// the engine's alphabet visits every token, so do it only on a change.
+#[derive(Default)]
+struct DeviceLanguages {
+    codes: Vec<CString>,
+    applied: Option<bool>,
+}
+
+impl DeviceLanguages {
+    fn sync(&mut self, codes: Vec<CString>) {
+        self.codes = codes;
+        self.applied = None;
+    }
+
+    fn change_for(&mut self, from_microphone: bool) -> Option<&[CString]> {
+        if self.applied == Some(from_microphone) {
+            return None;
+        }
+        self.applied = Some(from_microphone);
+        Some(if from_microphone { &self.codes } else { &[] })
+    }
+}
+
 struct SessionInner {
     model: *mut RawModel,
     session: *mut RawSession,
     bpe_lm: *mut RawBpeLm,
+    languages: DeviceLanguages,
 }
 
 unsafe impl Send for SessionInner {}
@@ -574,6 +598,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOpen
             model,
             session,
             bpe_lm: std::ptr::null_mut(),
+            languages: DeviceLanguages::default(),
         }),
         abort_flag,
     });
@@ -672,13 +697,10 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetL
     if handle == 0 {
         return;
     }
-    let cstrings = c_strings(&mut env, &codes);
-    let ptrs: Vec<*const c_char> = cstrings.iter().map(|s| s.as_ptr()).collect();
+    let codes = c_strings(&mut env, &codes);
     let engine = unsafe { &*(handle as *const EngineHandle) };
-    if let Ok(guard) = engine.inner.lock() {
-        unsafe {
-            ore_session_set_languages(guard.session, ptrs.as_ptr(), ptrs.len() as c_int);
-        }
+    if let Ok(mut guard) = engine.inner.lock() {
+        guard.languages.sync(codes);
     }
 }
 
@@ -826,6 +848,7 @@ fn recognize_with_optional_cond(
     owner: Option<&[f32]>,
     fddt: Option<&[f32]>,
     marks: bool,
+    from_microphone: bool,
 ) -> Result<RecognizeResponse, &'static str> {
     struct SpeakerCondReset(*mut RawSession);
     impl Drop for SpeakerCondReset {
@@ -839,7 +862,15 @@ fn recognize_with_optional_cond(
         }
     }
 
-    let guard = engine.inner.lock().map_err(|_| "engine mutex poisoned")?;
+    let mut guard = engine.inner.lock().map_err(|_| "engine mutex poisoned")?;
+    if let Some(codes) = guard.languages.change_for(from_microphone) {
+        let ptrs: Vec<_> = codes.iter().map(|s| s.as_ptr()).collect();
+        if unsafe { ore_session_set_languages(guard.session, ptrs.as_ptr(), ptrs.len() as c_int) }
+            != ORE_OK
+        {
+            guard.languages.applied = None;
+        }
+    }
     let _reset = SpeakerCondReset(guard.session);
     unsafe {
         let _ = ore_session_set_speaker_cond(guard.session, std::ptr::null(), std::ptr::null(), 0);
@@ -958,6 +989,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
     handle: jlong,
     samples_array: JFloatArray,
     marks: jboolean,
+    from_microphone: jboolean,
 ) -> jstring {
     if handle == 0 {
         let resp = RecognizeResponse {
@@ -991,8 +1023,14 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
     }
 
     let engine = unsafe { &*(handle as *const EngineHandle) };
-    let resp = match recognize_with_optional_cond(engine, &samples, None, None, marks != JNI_FALSE)
-    {
+    let resp = match recognize_with_optional_cond(
+        engine,
+        &samples,
+        None,
+        None,
+        marks != JNI_FALSE,
+        from_microphone != JNI_FALSE,
+    ) {
         Ok(r) => r,
         Err(msg) => {
             throw_runtime(&mut env, msg);
@@ -1071,6 +1109,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
         (owner.len() == ORE_SPEAKER_DIM).then_some(owner.as_slice()),
         (!fddt.is_empty()).then_some(fddt.as_slice()),
         true,
+        true, // Voice Lock follows the microphone only.
     ) {
         Ok(r) => r,
         Err(msg) => {
@@ -1788,6 +1827,22 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeFind
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn files_clear_device_languages_until_the_next_dictation() {
+        let tags = vec![CString::new("en-US").unwrap(), CString::new("ru").unwrap()];
+        let mut languages = DeviceLanguages::default();
+        languages.sync(tags.clone());
+        assert_eq!(languages.change_for(true), Some(tags.as_slice()));
+        assert_eq!(languages.change_for(false), Some([].as_slice()));
+        assert_eq!(languages.change_for(false), None);
+        // A vocabulary sync may arrive between two pieces of the same file.
+        let updated = vec![CString::new("cs").unwrap()];
+        languages.sync(updated.clone());
+        assert_eq!(languages.change_for(false), Some([].as_slice()));
+        assert_eq!(languages.change_for(true), Some(updated.as_slice()));
+        assert_eq!(languages.change_for(true), None);
+    }
 
     #[test]
     fn pipeline_cleans_fillers_and_applies_dictionary_and_snippets() {

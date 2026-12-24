@@ -106,7 +106,7 @@ object NativeBridge {
     external fun nativeSetActiveThreads(handle: Long, threads: Int)
     external fun nativeTrim(handle: Long)
     external fun nativeHasSpeakerCond(handle: Long): Boolean
-    external fun nativeRecognize(handle: Long, samples: FloatArray, marks: Boolean): String
+    external fun nativeRecognize(handle: Long, samples: FloatArray, marks: Boolean, fromMicrophone: Boolean): String
     external fun nativeRecognizeWithSpeakerCond(
         handle: Long,
         samples: FloatArray,
@@ -505,6 +505,7 @@ open class SpeechEngine {
     /**
      * Without [marks], English that comes out bare gets no commas, full stops and capitals. That is for words
      * that are still being said: another look at every one of them would move the commas about.
+     * Only speech [fromMicrophone] uses the person's keyboard languages. A file can hold anybody's voice.
      */
     open suspend fun recognize(
         samples: FloatArray,
@@ -512,6 +513,7 @@ open class SpeechEngine {
         fddt: FloatArray? = null,
         owner: Any? = null,
         marks: Boolean = true,
+        fromMicrophone: Boolean = true,
     ): RecognizeResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
@@ -522,7 +524,7 @@ open class SpeechEngine {
                 return@withLock RecognizeResult(status = "aborted")
             }
             val raw = try {
-                if (hasSpeakerCond && ownerEmbedding != null &&
+                if (fromMicrophone && hasSpeakerCond && ownerEmbedding != null &&
                     ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION
                 ) {
                     NativeBridge.nativeRecognizeWithSpeakerCond(
@@ -532,7 +534,7 @@ open class SpeechEngine {
                         fddt ?: FloatArray(0),
                     )
                 } else {
-                    NativeBridge.nativeRecognize(h, samples, marks)
+                    NativeBridge.nativeRecognize(h, samples, marks, fromMicrophone)
                 }
             } finally {
                 running.end()
