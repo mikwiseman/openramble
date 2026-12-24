@@ -142,6 +142,8 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     var onPost: (@Sendable () -> Void)?
     /// Runs on each modifier poll, between the clipboard write and ⌘V.
     var onHeldModifiers: (@Sendable () -> Void)?
+    /// Bringing an application forward puts it in front, as the system does.
+    var activatePutsInFront = false
 
     let log: CallLog
 
@@ -184,6 +186,7 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
 
     func activate(_ target: TargetApplication) async -> Bool {
         log.record("activate")
+        if activatePutsInFront { setFrontmost(target) }
         return withLock { activateResult }
     }
 
