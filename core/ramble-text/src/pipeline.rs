@@ -39,6 +39,7 @@ use crate::context_gate::{
     self, AcousticSpanScorer, AcousticVerificationConfig, AcousticVerifier, DictationContext,
     TimedWordSpan,
 };
+use crate::cyrillic::is_russian_letter;
 use crate::dictionary::{self, DictionaryReplacement};
 use crate::false_stops;
 use crate::heard_names;
@@ -79,6 +80,7 @@ impl TrailingCommand {
                 "\u{044D}\u{043D}\u{0442}\u{0435}\u{0440}",
                 "send it",
                 "press enter",
+                LATIN_ENTER,
             ],
             TrailingCommand::NewLine => &[
                 "\u{043D}\u{043E}\u{0432}\u{0430}\u{044F} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0430}",
@@ -88,6 +90,10 @@ impl TrailingCommand {
         }
     }
 }
+
+/// The Russian "энтер" as the recognizer often writes it. Alone it is a command
+/// only after Russian words. It stands behind "press enter", which ends in it.
+const LATIN_ENTER: &str = "enter";
 
 /// What the parser made of the dictation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,6 +140,9 @@ pub fn parse_trailing_command(text: &str) -> ParsedCommand {
 
             let without_command = strip_suffix(phrase, &trimmed);
             let without_command = without_command.trim_matches(|c: char| " ,;:".contains(c));
+            if *phrase == LATIN_ENTER && !without_command.chars().any(is_russian_letter) {
+                continue;
+            }
 
             // A command spoken on its own is just a word.
             //
@@ -678,6 +687,32 @@ mod tests {
         // Mid-thought it stays words: Return submits irreversibly.
         assert_eq!(allowing.process("and then we send it").command, None);
         assert_eq!(allowing.process("Review the doc, send it.").command, None);
+    }
+
+    /// The recognizer writes a spoken "энтер" in Latin letters more often than
+    /// not. After Russian words it presses Return all the same.
+    #[test]
+    fn enter_in_latin_letters_is_a_command_after_russian_words() {
+        let terminal = TextPipeline {
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        for said in ["Проверь тесты. Энтер.", "Проверь тесты. Enter."]
+        {
+            let output = terminal.process(said);
+            assert_eq!(output.command, Some(TrailingCommand::PressReturn), "{said}");
+            assert_eq!(output.text, "Проверь тесты.", "{said}");
+        }
+        for words in [
+            "Проверь тесты и нажми Enter.",
+            "The key is this one. Enter.",
+            "Enter.",
+        ] {
+            let output = terminal.process(words);
+            assert_eq!(output.command, None, "{words}");
+            assert_eq!(output.text, words);
+        }
+        assert_eq!(plain().process("Проверь тесты. Enter.").command, None);
     }
 
     /// In a terminal a hesitation or stutter right before "Send it." is gone

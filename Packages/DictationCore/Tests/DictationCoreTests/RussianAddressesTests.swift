@@ -25,6 +25,9 @@ final class RussianAddressesTests: XCTestCase {
         XCTAssertEqual(write("Открой https двоеточие слэш слэш гугл точка ком"), "Открой https://google.com")
         XCTAssertEqual(write("Сервер на локалхост двоеточие 3000 слэш апи"), "Сервер на localhost:3000/api")
         XCTAssertEqual(write("Сервер на локахост: 3000."), "Сервер на localhost:3000.")
+        XCTAssertEqual(
+            write("Сервер на Local Host двоеточие 3000 slash апи slash users"), "Сервер на localhost:3000/api/users")
+        XCTAssertEqual(write("Это наш local host и всё"), "Это наш local host и всё")
         XCTAssertEqual(write("Адрес 192.168.1.20 двоеточие 8080"), "Адрес 192.168.1.20:8080")
         XCTAssertEqual(write("Зайди на президент точка рф"), "Зайди на президент.рф")
     }
