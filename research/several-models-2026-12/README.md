@@ -112,7 +112,8 @@ own small changes and say nothing about which is better.
 
 - The encoder also runs on the Mac's graphics chip, in half precision, and the part that writes on the
   processor. No Mac has run it yet. On Linux an imitation of that chip runs the same shaders and the same
-  code around them: all tests pass, and the real network writes the same words as on the processor.
+  code around them: all tests pass, and in the two clips that were tried the real network writes the same words
+  as on the processor.
 - On four slow cloud cores 7 seconds of speech take about 2 s, which is why it needs the graphics chip.
 - The part that writes doesn't start from nothing. It is told what Voice 5.1 heard, takes up to 16 pieces of
   words of that at once and keeps those it would have written itself. Where it disagrees it writes its own
