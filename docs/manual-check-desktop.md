@@ -24,6 +24,9 @@ for the check.
    editor, a browser field, and a code editor. Then repeat while the target
    application is slow to accept a paste (a large document, a busy editor) and
    confirm nothing is lost.
+   Look at another window before the words come, also with the first one in the
+   taskbar: they land in the first, and yours is in front again. With the
+   first one closed, the words wait.
 5. Copy something of your own, dictate, and confirm your clipboard is back
    afterwards. Then copy something *during* the second after a dictation and
    confirm yours wins — the restore must never overwrite what a person did
