@@ -237,6 +237,10 @@ pub fn respell(
             if language == Language::Russian && old.iter().any(char::is_ascii_lowercase) {
                 return false;
             }
+            let new = joined(&second.words[step.new.clone()]);
+            if language == Language::English && old.iter().chain(&new).any(char::is_ascii_digit) {
+                return false;
+            }
             if let Some(listener) = listener {
                 return listener.hears(step, &second, &first, &runs, words, reach(language));
             }
@@ -245,7 +249,7 @@ pub fn respell(
             }
             // At either end of a take somebody else may have been heard.
             let is_inside = *index > 0 && *index < last;
-            is_near && is_inside || sound_alike(&old, &joined(&second.words[step.new.clone()]))
+            is_near && is_inside || sound_alike(&old, &new)
         })
         .map(|(_, step)| step)
         .collect();

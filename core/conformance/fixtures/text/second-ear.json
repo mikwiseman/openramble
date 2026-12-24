@@ -9885,12 +9885,7 @@
   {
     "asks" : false,
     "changes" : [
-      [
-        2,
-        3,
-        2,
-        3
-      ]
+
     ],
     "heardOther" : true,
     "kept" : [
@@ -9898,16 +9893,7 @@
     ],
     "language" : "english",
     "questions" : [
-      {
-        "from" : 960,
-        "text" : "costs fife dollars",
-        "to" : 4000
-      },
-      {
-        "from" : 960,
-        "text" : "costs 5 dollars",
-        "to" : 4000
-      }
+
     ],
     "take" : {
       "ear" : {
@@ -9974,7 +9960,7 @@
         ]
       ]
     },
-    "text" : "it costs 5 dollars now",
+    "text" : "it costs fife dollars now",
     "words" : [
       [
         "it",
@@ -9987,7 +9973,7 @@
         1.5
       ],
       [
-        "5",
+        "fife",
         2,
         2.5
       ],
@@ -11856,6 +11842,837 @@
         "утром",
         4,
         4.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a percent sign isn't lost",
+      "other" : "The rate went up to 62% in the last year.",
+      "pieces" : [
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁rate",
+          0.5
+        ],
+        [
+          "▁went",
+          0.5
+        ],
+        [
+          "▁up",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁sixty-two",
+          0.5
+        ],
+        [
+          "▁percent",
+          0.5
+        ],
+        [
+          "▁in",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁last",
+          0.5
+        ],
+        [
+          "▁year",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "the rate went up to sixty-two percent in the last year",
+      "words" : [
+        [
+          "the",
+          0,
+          0.5
+        ],
+        [
+          "rate",
+          1,
+          1.5
+        ],
+        [
+          "went",
+          2,
+          2.5
+        ],
+        [
+          "up",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "sixty-two",
+          5,
+          5.5
+        ],
+        [
+          "percent",
+          6,
+          6.5
+        ],
+        [
+          "in",
+          7,
+          7.5
+        ],
+        [
+          "the",
+          8,
+          8.5
+        ],
+        [
+          "last",
+          9,
+          9.5
+        ],
+        [
+          "year",
+          10,
+          10.5
+        ]
+      ]
+    },
+    "text" : "the rate went up to sixty-two percent in the last year",
+    "words" : [
+      [
+        "the",
+        0,
+        0.5
+      ],
+      [
+        "rate",
+        1,
+        1.5
+      ],
+      [
+        "went",
+        2,
+        2.5
+      ],
+      [
+        "up",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "sixty-two",
+        5,
+        5.5
+      ],
+      [
+        "percent",
+        6,
+        6.5
+      ],
+      [
+        "in",
+        7,
+        7.5
+      ],
+      [
+        "the",
+        8,
+        8.5
+      ],
+      [
+        "last",
+        9,
+        9.5
+      ],
+      [
+        "year",
+        10,
+        10.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a part number stays",
+      "other" : "Please send part NW-44729 to the office today.",
+      "pieces" : [
+        [
+          "▁please",
+          0.5
+        ],
+        [
+          "▁send",
+          0.5
+        ],
+        [
+          "▁part",
+          0.5
+        ],
+        [
+          "▁NW-4-4729",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁office",
+          0.5
+        ],
+        [
+          "▁today",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "please send part NW-4-4729 to the office today",
+      "words" : [
+        [
+          "please",
+          0,
+          0.5
+        ],
+        [
+          "send",
+          1,
+          1.5
+        ],
+        [
+          "part",
+          2,
+          2.5
+        ],
+        [
+          "NW-4-4729",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "the",
+          5,
+          5.5
+        ],
+        [
+          "office",
+          6,
+          6.5
+        ],
+        [
+          "today",
+          7,
+          7.5
+        ]
+      ]
+    },
+    "text" : "please send part NW-4-4729 to the office today",
+    "words" : [
+      [
+        "please",
+        0,
+        0.5
+      ],
+      [
+        "send",
+        1,
+        1.5
+      ],
+      [
+        "part",
+        2,
+        2.5
+      ],
+      [
+        "NW-4-4729",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "the",
+        5,
+        5.5
+      ],
+      [
+        "office",
+        6,
+        6.5
+      ],
+      [
+        "today",
+        7,
+        7.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a price stays",
+      "other" : "It costs 1500 dollars a month for all of us here.",
+      "pieces" : [
+        [
+          "▁it",
+          0.5
+        ],
+        [
+          "▁costs",
+          0.5
+        ],
+        [
+          "▁$1,500",
+          0.5
+        ],
+        [
+          "▁a",
+          0.5
+        ],
+        [
+          "▁month",
+          0.5
+        ],
+        [
+          "▁for",
+          0.5
+        ],
+        [
+          "▁all",
+          0.5
+        ],
+        [
+          "▁of",
+          0.5
+        ],
+        [
+          "▁us",
+          0.5
+        ],
+        [
+          "▁here",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "it costs $1,500 a month for all of us here",
+      "words" : [
+        [
+          "it",
+          0,
+          0.5
+        ],
+        [
+          "costs",
+          1,
+          1.5
+        ],
+        [
+          "$1,500",
+          2,
+          2.5
+        ],
+        [
+          "a",
+          3,
+          3.5
+        ],
+        [
+          "month",
+          4,
+          4.5
+        ],
+        [
+          "for",
+          5,
+          5.5
+        ],
+        [
+          "all",
+          6,
+          6.5
+        ],
+        [
+          "of",
+          7,
+          7.5
+        ],
+        [
+          "us",
+          8,
+          8.5
+        ],
+        [
+          "here",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "it costs $1,500 a month for all of us here",
+    "words" : [
+      [
+        "it",
+        0,
+        0.5
+      ],
+      [
+        "costs",
+        1,
+        1.5
+      ],
+      [
+        "$1,500",
+        2,
+        2.5
+      ],
+      [
+        "a",
+        3,
+        3.5
+      ],
+      [
+        "month",
+        4,
+        4.5
+      ],
+      [
+        "for",
+        5,
+        5.5
+      ],
+      [
+        "all",
+        6,
+        6.5
+      ],
+      [
+        "of",
+        7,
+        7.5
+      ],
+      [
+        "us",
+        8,
+        8.5
+      ],
+      [
+        "here",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        1,
+        2,
+        1,
+        2
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a time stays, and the word beside it is respelled",
+      "other" : "We meet at 630 p.m. in the big hall there.",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁meat",
+          0.5
+        ],
+        [
+          "▁at",
+          0.5
+        ],
+        [
+          "▁6:30",
+          0.5
+        ],
+        [
+          "▁p.m.",
+          0.5
+        ],
+        [
+          "▁in",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁big",
+          0.5
+        ],
+        [
+          "▁hall",
+          0.5
+        ],
+        [
+          "▁there",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we meat at 6:30 p.m. in the big hall there",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "meat",
+          1,
+          1.5
+        ],
+        [
+          "at",
+          2,
+          2.5
+        ],
+        [
+          "6:30",
+          3,
+          3.5
+        ],
+        [
+          "p.m.",
+          4,
+          4.5
+        ],
+        [
+          "in",
+          5,
+          5.5
+        ],
+        [
+          "the",
+          6,
+          6.5
+        ],
+        [
+          "big",
+          7,
+          7.5
+        ],
+        [
+          "hall",
+          8,
+          8.5
+        ],
+        [
+          "there",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "we meet at 6:30 p.m. in the big hall there",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "meet",
+        1,
+        1.5
+      ],
+      [
+        "at",
+        2,
+        2.5
+      ],
+      [
+        "6:30",
+        3,
+        3.5
+      ],
+      [
+        "p.m.",
+        4,
+        4.5
+      ],
+      [
+        "in",
+        5,
+        5.5
+      ],
+      [
+        "the",
+        6,
+        6.5
+      ],
+      [
+        "big",
+        7,
+        7.5
+      ],
+      [
+        "hall",
+        8,
+        8.5
+      ],
+      [
+        "there",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        2,
+        3,
+        2,
+        3
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a number in words may be respelled in words",
+      "other" : "We need fifty chairs for the evening in the hall.",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁need",
+          0.5
+        ],
+        [
+          "▁fifteen",
+          0.5
+        ],
+        [
+          "▁chairs",
+          0.5
+        ],
+        [
+          "▁for",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁evening",
+          0.5
+        ],
+        [
+          "▁in",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁hall",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we need fifteen chairs for the evening in the hall",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "need",
+          1,
+          1.5
+        ],
+        [
+          "fifteen",
+          2,
+          2.5
+        ],
+        [
+          "chairs",
+          3,
+          3.5
+        ],
+        [
+          "for",
+          4,
+          4.5
+        ],
+        [
+          "the",
+          5,
+          5.5
+        ],
+        [
+          "evening",
+          6,
+          6.5
+        ],
+        [
+          "in",
+          7,
+          7.5
+        ],
+        [
+          "the",
+          8,
+          8.5
+        ],
+        [
+          "hall",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "we need fifty chairs for the evening in the hall",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "need",
+        1,
+        1.5
+      ],
+      [
+        "fifty",
+        2,
+        2.5
+      ],
+      [
+        "chairs",
+        3,
+        3.5
+      ],
+      [
+        "for",
+        4,
+        4.5
+      ],
+      [
+        "the",
+        5,
+        5.5
+      ],
+      [
+        "evening",
+        6,
+        6.5
+      ],
+      [
+        "in",
+        7,
+        7.5
+      ],
+      [
+        "the",
+        8,
+        8.5
+      ],
+      [
+        "hall",
+        9,
+        9.5
       ]
     ]
   }

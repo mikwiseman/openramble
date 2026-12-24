@@ -25,7 +25,10 @@ import Foundation
 /// - Russian: what the first one wrote in Latin letters stays. The ear for
 ///   Russian knows no other language.
 /// - English: where the two texts as a whole are nearly the same, both heard
-///   the same person, and a word inside the take need not sound alike.
+///   the same person, and a word inside the take need not sound alike. A place
+///   with a digit in either text stays: the texts are compared without their
+///   marks, so "sixty-two percent" would become "62", and "NW-4-4729" one
+///   number.
 ///
 /// - Of a take it read in pieces, the first one's words also stay where the
 ///   second left some out (`withoutLosses`).
@@ -246,6 +249,10 @@ public enum SecondEar {
                   step.old.contains(where: { certainty[$0] < certain }) else { return false }
             let old = first.words[step.old].flatMap(\.letters)
             if language == .russian, old.contains(where: { ("a"..."z").contains($0) }) { return false }
+            if language == .english,
+               (old + second.words[step.new].flatMap(\.letters)).contains(where: { ("0"..."9").contains($0) }) {
+                return false
+            }
             if let listener {
                 return hears(
                     step, by: listener, of: second, in: first, runs: runs, words: words, reach: reach(language)

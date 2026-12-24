@@ -169,6 +169,26 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(outcome.text, "мой дамик")
     }
 
+    /// The texts are compared without their marks, so a number from the second
+    /// one would lose its percent sign or its hyphen.
+    func testEnglishNumbersStayTheFirstOnes() {
+        func outcome(_ text: String, _ other: String) -> String {
+            let pieces = text.split(separator: " ").map { SecondEar.Piece(text: "\u{2581}" + $0, certainty: 0.5) }
+            return SecondEar.respell(text, words: [], pieces: pieces, other: other, language: .english, keeping: []).text
+        }
+        for (text, other) in [
+            ("The rate went up to sixty-two percent in the last year.", "The rate went up to 62% in the last year."),
+            ("Please send part NW-4-4729 to the office today.", "Please send part NW-44729 to the office today."),
+            ("It costs $1,500 a month for all of us here.", "It costs 1500 dollars a month for all of us here."),
+        ] {
+            XCTAssertEqual(outcome(text, other), text)
+        }
+        XCTAssertEqual(
+            outcome("We meat at 6:30 p.m. in the big hall there.", "We meet at 630 p.m. in the big hall there."),
+            "We meet at 6:30 p.m. in the big hall there."
+        )
+    }
+
     /// By ear it counts how likely the words are in the sound, and nothing else.
     /// The spans and the spellings it asks for are among the shared cases.
     func testByEarTheSoundDecides() {
