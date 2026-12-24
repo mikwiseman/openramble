@@ -338,9 +338,14 @@ impl VoiceLockAudioStats {
     /// breaths in it, so four lines are a whole voice. That knows a person as
     /// well as twice as much sound does: 13.0 wrong words of 100 in a cafe with
     /// a stranger beside them, with either (40 people of LibriSpeech).
+    ///
+    /// It never counts for more than twice the voice in it. Whoever pauses for
+    /// long would otherwise be done with 3 seconds of voice, and with a voice
+    /// known from so little, sentences of a long dictation go missing.
     pub fn read_aloud(self, seconds: f64) -> Self {
+        let most = 2.0 * self.voiced_seconds;
         Self {
-            voiced_seconds: self.voiced_seconds.max(seconds),
+            voiced_seconds: self.voiced_seconds.max(seconds.min(most)),
             ..self
         }
     }
@@ -1684,6 +1689,25 @@ mod tests {
             let next = gate.enroll_checked(voice.as_ref(), &embedding, &stats, None, "");
             voice = Some(next.unwrap());
             assert_eq!(voice.as_ref().unwrap().is_ready(), line == 4);
+        }
+    }
+
+    /// Whoever pauses for long inside every piece reads on, until half the
+    /// lesson is voice.
+    #[test]
+    fn long_pauses_are_not_a_whole_voice() {
+        let gate = VoiceLockGate::new();
+        let embedding = vec![1.0_f32; EMBEDDING_DIMENSION];
+        let mut sound = voiced_speech_signal(1.5, 0.20, 160.0);
+        sound.extend(vec![0.0; 16_000 * 9]);
+        let heard = VoiceLockGate::analyze_audio(&sound, 16_000);
+        assert!((1.5..2.0).contains(&heard.voiced_seconds));
+        let mut voice = None;
+        for piece in 1..=4 {
+            let stats = heard.read_aloud(10.5);
+            let next = gate.enroll_checked(voice.as_ref(), &embedding, &stats, None, "");
+            voice = Some(next.unwrap());
+            assert_eq!(voice.as_ref().unwrap().is_ready(), piece == 4);
         }
     }
 
