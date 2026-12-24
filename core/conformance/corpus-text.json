@@ -15878,11 +15878,11 @@
     "input": "S s small."
   },
   {
-    "name": "broken off stays: Ну в п п правилах это есть.",
+    "name": "broken off stays: Но в п п правилах это есть.",
     "dictionary": [],
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
-    "input": "Ну в п п правилах это есть."
+    "input": "Но в п п правилах это есть."
   },
   {
     "name": "broken off stays: Купи 5 л л лимонада.",
@@ -16506,5 +16506,40 @@
     "phoneticMatching": true,
     "context": {"leavesYoOut": true},
     "input": "мы еще ждем с Семеном"
+  },
+  {
+    "name": "a bare ну opening a sentence goes",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "ну вот я нашёл старые фотографии"
+  },
+  {
+    "name": "a bare ну inside a sentence goes",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "там ну соседи опять шумят"
+  },
+  {
+    "name": "a ну that asks, wonders or insists stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "ну что, поехали? это было ну очень вкусно. а ну иди сюда. ну и ну, сколько снега"
+  },
+  {
+    "name": "Russian words that only fill go between commas",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Он приедет к нам, там, завтра вечером. Такое у них теперь правило, да, для новых людей. Вот, я нашёл ключи. Он, вот, сегодня приехал. Собственно, я об этом и говорю. Это, так сказать, первый вариант. Он, знаете, давно не звонил. Вот эти вот старые книги. Здесь вот есть калькулятор."
+  },
+  {
+    "name": "the same words stay where they mean something",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Встретимся вечером, там, за рекой. Он сидит там, где всегда. Да, приходи завтра. Я бы пошёл с вами, но, да, конечно, занят. Мы завтра идём в кино, да, Маша? Это вот тот дом. Вы знаете, где он живёт? Это вот так работает. И вот мы приехали. Это вот этот дом."
   }
 ]

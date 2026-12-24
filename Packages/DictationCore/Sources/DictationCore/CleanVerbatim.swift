@@ -64,9 +64,14 @@ import Foundation
 ///    sentence-opening "Well,", "Oh," (not "Oh, no"), "So" before the speaker
 ///    or the listener ("So, I need you to", bare only opening the take; "So it
 ///    is likely" draws a conclusion), and "Okay," before a clause ("Okay, the
-///    migration ran", not "Okay, thanks"); and "ну", "типа", "как бы", "в
-///    общем", "короче" only where commas set them apart ("Это, типа,
-///    медленно", never "два типа", "сделай короче", "Ну, конечно").
+///    migration ran", not "Okay, thanks"); "типа", "как бы", "в общем",
+///    "короче", "вот", "там", "знаете", "собственно" and "так сказать" only
+///    where commas set them apart ("Это, типа, медленно", never "два типа",
+///    "сделай короче" or the place in "Там, за рекой"); a "да" between commas
+///    that answers nobody ("Такое правило, да, для новых"); a bare "вот" that
+///    points a second time ("вот эти вот ноты"); and "ну" between commas and
+///    bare ("Ну вот я нашёл"), but not in "Ну, конечно", "Ну что, поехали?",
+///    "ну очень вкусно".
 /// 3. **Stutters.** A short function word said twice in a row, from a list of
 ///    words whose doubles are never grammatical ("the the", "я я", "I, I",
 ///    "it's it's"), and a restart of up to four words, with a comma between the copies
@@ -409,8 +414,9 @@ enum CleanVerbatim {
     /// says it cannot be meant.
     static let hedges: [[String]] = [
         ["you", "know"], ["i", "mean"], ["kind", "of"], ["sort", "of"], ["okay", "so"], ["ok", "so"],
-        ["как", "бы"], ["в", "общем"],
+        ["как", "бы"], ["в", "общем"], ["так", "сказать"], ["скажем", "так"],
         ["like"], ["kinda"], ["sorta"], ["so"], ["okay"], ["ok"], ["well"], ["oh"], ["ну"], ["типа"], ["короче"],
+        ["вот"], ["да"], ["там"], ["знаете"], ["собственно"],
     ]
 
     /// The same, for a word that is asked about: nearly none opens a hedge.
@@ -420,7 +426,40 @@ enum CleanVerbatim {
     /// "So, I need you to", "Короче, сервер упал".
     static let openingHedges: Set<String> = [
         "like", "you know", "i mean", "so", "well", "oh", "okay so", "ok so",
-        "ну", "типа", "короче", "как бы", "в общем",
+        "ну", "типа", "короче", "как бы", "в общем", "вот", "собственно",
+    ]
+
+    /// A bare "ну" means something before these ("Ну что, поехали?", "ну очень
+    /// вкусно", "ну же, иди"), before these after "и" ("ну и что") and after
+    /// these ("а ну иди сюда", "да ну его").
+    static let nuMeantBefore: Set<String> = [
+        "что", "чо", "чё", "че", "чего", "как", "кто", "где", "когда", "почему", "зачем", "да", "нет", "не", "очень",
+        "просто", "прям", "прямо", "же", "ка", "его", "ее", "их", "тебя", "вас", "нафиг", "пожалуйста",
+    ]
+    static let nuAndMeantBefore: Set<String> = ["ну", "что", "как", "ладно", "пусть", "дела", "точка", "все", "всё"]
+    static let nuMeantAfter: Set<String> = ["а", "да", "ой", "ай"]
+
+    /// A bare "вот" after one of these points a second time and goes: "вот эти
+    /// вот ноты", "здесь вот есть калькулятор". Not before what it introduces
+    /// itself: "это вот так", "это вот этот дом".
+    static let votOnlyFillsAfter: Set<String> = [
+        "здесь", "тут", "там", "это", "этот", "эта", "эту", "эти", "этих", "этой", "этого", "этим", "этом", "такой",
+        "такая", "такие", "таких", "такую", "такого", "такое", "я", "мы",
+    ]
+    static let votMeantBefore: Set<String> = [
+        "так", "такой", "такая", "такие", "таких", "такую", "такого", "такое", "это", "этот", "эта", "эту", "эти",
+        "этих", "этой", "этого", "этим", "этом", "тот", "та", "то", "те", "что", "как", "и", "уже", "только",
+    ]
+
+    /// Before these a "там" between commas is a place: "Там, за рекой".
+    static let thereBefore: Set<String> = [
+        "в", "во", "на", "за", "у", "под", "над", "где", "куда", "около", "возле", "внизу", "наверху",
+    ]
+
+    /// Beside these a "да" between commas is an answer: "Да, да, иду", "я бы,
+    /// но, да, конечно".
+    static let daAnswersBeside: Set<String> = [
+        "да", "нет", "ага", "ну", "что", "и", "но", "а", "конечно", "не", "согласен", "согласна",
     ]
 
     /// Hedges that go when commas set them apart inside a sentence: "it was,
@@ -428,7 +467,7 @@ enum CleanVerbatim {
     /// in "I'm kind of nervous", it softens what is said and is meant.
     static let commaHedges: Set<String> = [
         "like", "you know", "i mean", "kind of", "sort of", "kinda", "sorta", "ну", "типа", "короче", "как бы",
-        "в общем",
+        "в общем", "вот", "знаете", "собственно", "так сказать", "скажем так",
     ]
 
     /// Forms of "to be": a bare "like" between one and an intensifier is a
@@ -1680,8 +1719,28 @@ extension CleanVerbatim {
                 return opens && CleanVerbatim.okayFollowers.contains(after ?? "") && rest >= 3 && (commaAfter || runsOn)
             case "oh", "ну":
                 // "Oh, and", "Мы, ну, поедем"; never "Oh, no", "Ну, конечно".
+                // Bare, as it mostly comes: "Ну вот я нашёл", "там ну соседи шумят".
+                if hedge == "ну", runsOn, rest >= 2, let after {
+                    return !CleanVerbatim.nuMeantAfter.contains(word(at: start - 1) ?? "")
+                        && !CleanVerbatim.nuMeantBefore.contains(after)
+                        && !(after == "и" && CleanVerbatim.nuAndMeantBefore.contains(word(at: end + 2) ?? ""))
+                }
                 guard commaAfter, !CleanVerbatim.interjectionPhrases.contains(after ?? "") else { return false }
                 return (opens && rest >= 1) || (hedge == "ну" && afterComma)
+            case "вот" where runsOn && start > 0 && items[start - 1].punctuation.isEmpty:
+                return rest >= 1
+                    && CleanVerbatim.votOnlyFillsAfter.contains(items[start - 1].word)
+                    && !CleanVerbatim.votMeantBefore.contains(after ?? "")
+            case "там":
+                return afterComma && commaAfter && !CleanVerbatim.thereBefore.contains(after ?? "")
+            case "да":
+                // "Такое убеждение, да, у них" asks nobody. "Да, приходи" and "Я
+                // бы, но, да, конечно" answer, "Идём, да, Маша?" asks.
+                return afterComma && commaAfter
+                    && !CleanVerbatim.daAnswersBeside.contains(items[start - 1].word)
+                    && !CleanVerbatim.daAnswersBeside.contains(after ?? "")
+                    && rest >= 2 && start >= 3
+                    && !((start - 2)...start).contains(where: opensSentence(at:))
             case "okay", "ok":
                 return opens && commaAfter && rest >= 3 && CleanVerbatim.okayFollowers.contains(after ?? "")
             case "i mean":
