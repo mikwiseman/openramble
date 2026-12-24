@@ -22,8 +22,8 @@ extension OreSecondEar: SecondEarReading {}
 ///
 /// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES` lets it
 /// hear dictations of more than 30 seconds too, piece by piece. It isn't in
-/// Settings: counted on 88 long takes, 17.1 words of 100 were wrong instead of
-/// 20.2, but more words were left out than the limit allows.
+/// Settings: on 88 long takes put together from short ones, 16.9 words of 100
+/// were wrong instead of 20.2, and real long dictations aren't counted yet.
 extension AppState {
     static let secondEarHearsLongTakesKey = "secondEarHearsLongTakes"
 

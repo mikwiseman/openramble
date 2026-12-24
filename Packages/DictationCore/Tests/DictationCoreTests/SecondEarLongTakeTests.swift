@@ -162,6 +162,22 @@ final class SecondEarLongTakeTests: XCTestCase {
         XCTAssertEqual(asked.seconds, [25, 24, 4])
     }
 
+    /// In pieces it leaves small words out. A take read whole loses them.
+    func testAWordItLeavesOutStaysInALongTake() async {
+        let texts = (first: "мы идем и в магозин утром", second: "мы идем магазин утром")
+        let capture = Capture(seconds: 49, quietAfter: nil)
+        let controller = makeController(
+            capture, first: [25: texts.first, 24: "а потом домой"], second: [25: texts.second, 24: "а потом домой"]
+        )
+        let text = await dictate(controller) { await capture.cut(after: 25) }
+        XCTAssertEqual(text, "Мы идём и в магазин утром а потом домой")
+
+        let short = Capture(seconds: 20, quietAfter: nil)
+        let whole = makeController(short, first: [20: texts.first], second: [20: texts.second])
+        let other = await dictate(whole) {}
+        XCTAssertEqual(other, "Мы идём магазин утром")
+    }
+
     func testWithoutBeingToldItHearsNoLongTake() async {
         let capture = Capture(seconds: 53, quietAfter: nil)
         let controller = makeController(capture, hearsLongTakes: false, first: first, second: second)

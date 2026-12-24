@@ -282,6 +282,8 @@ struct SecondEarTake {
     words: Vec<(String, f64, f64)>,
     pieces: Vec<(String, f64)>,
     other: String,
+    #[serde(default, rename = "inPieces")]
+    in_pieces: bool,
     taught: Vec<TaughtEntry>,
 }
 
@@ -342,7 +344,14 @@ fn the_second_ear_matches_the_mac() {
                 certainty: *certainty,
             })
             .collect();
-        let outcome = second_ear::respell(&take.text, &words, &pieces, &take.other, &kept);
+        let outcome = second_ear::respell(
+            &take.text,
+            &words,
+            &pieces,
+            &take.other,
+            &kept,
+            take.in_pieces,
+        );
 
         assert_eq!(second_ear::asks(&take.text), fixture.asks, "{name}: asks");
         assert_eq!(

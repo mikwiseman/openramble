@@ -39,9 +39,16 @@ to 0.3 seconds on an M4 Pro by the speeds below, however long the take is. It kn
 or rules, so every helper can have its own.
 
 The Russian trial uses it with `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES`. It is
-off, because the count says no: on 88 joined takes of 20 people wrong words fell from 20.21 to 17.08 of 100,
-but 0.31 more words were left out, at worst 0.65 where 0.30 is allowed. Up to 30 seconds nothing changes
-either way: one reading of the whole take, after the key.
+off until it is counted on real dictations of that length.
+
+On 88 joined takes of 20 people the first form failed: wrong words fell from 20.21 to 17.08 of 100, but 0.31
+more were left out, at worst 0.65 where 0.30 is allowed. In pieces the helper drops small words. Where Voice
+5.1 has "и в магозин" it has "магазин", and that is one place. So in pieces each of its words now stands only
+for the word it sounds most like, and the others stay (`SecondEar.withoutLosses`). With that step, written
+down before its count: 16.89 wrong, 0.06 fewer left out, at worst 0.03 more. With people talking behind (81
+takes) 13.04 became 10.69. It was made for this fault and counted on the same takes, so fresh ones decide.
+
+Up to 30 seconds nothing changes: one reading of the whole take, after the key, and the rule without the step.
 
 `how_takes_end.py FOLDER` says what each way is worth on a person's own recordings: how often the key goes
 up in a pause that was read, the wait, and the sound read. It prints no words and no names.
