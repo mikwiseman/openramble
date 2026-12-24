@@ -193,6 +193,8 @@ final class ScreenMovieWriter: @unchecked Sendable {
             throw writerError ?? ScreenRecordingError.writerFailed(L10n.tr("The recording has no frames"))
         }
         await write(until: { self.waitingPicture == nil })
+        // A finished track takes nothing more, and asking it to is a crash.
+        waitingPicture = nil
         videoInput.markAsFinished()
         await write(until: { self.waitingSound.isEmpty })
         audioInput.markAsFinished()
