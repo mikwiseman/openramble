@@ -70,6 +70,31 @@ minutes (63), 3 to 7 for three of 9 to 18 seconds. Reading the film took 1.4
 seconds for the minute and 82 for the 33. So the words are copied at once and
 say where the pictures will be.
 
+### Held dictations, which decide it
+
+643 of one person's dictations of three and a half days, 3.0 hours, English and
+Russian, among them all of eight seconds and longer (460). They were read on
+that person's Mac, and only counts left it. The history doesn't say which were
+held and which hands-free, so all count as held.
+
+| Rule | Takes cut | 95% | Of those over 15 s | 9 of 10 ends within |
+|---|---|---|---|---|
+| today: two seconds under 0.02 | 4.8% | 3.3 to 6.5 | 9.4% | 2 s, or never |
+| the speech head hears nobody for 3 s | 2.8% | 1.7 to 4.2 | 6.0% | 3 s |
+| the same for 4 s | 2.2% | 1.2 to 3.4 | 4.7% | 4 s |
+| the same for 5 s | 1.1% | 0.5 to 2.0 | 2.6% | 5 s |
+| Smart Turn and the words: 2 or 4 s | 2.5% | 1.4 to 3.9 | 5.1% | 4 s |
+| the same: 4 or 8 s | 0.9% | 0.3 to 1.7 | 2.6% | 8 s |
+
+**No rule passes the bar.** The 150 short takes that weren't read can't change
+it: even if none of them is cut, four seconds cut 1.8%. Whoever thinks aloud
+stops for longer than somebody in a call: 14 takes hold a silence of four
+seconds, five one of eight. And it is the long rambles that would be cut, 8 of
+the 83 over half a minute. Nor do the words tell: Smart Turn calls 32% of the
+pauses of two seconds finished, and 18% of the real ends unfinished.
+
+So a hands-free take goes on until the person ends it. Not built.
+
 ### In a café
 
 120 takes of 60 readers (LibriSpeech), 6 to 14 seconds long. Two other people

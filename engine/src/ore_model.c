@@ -2,6 +2,8 @@
 // computes: a Parakeet TDT FastConformer with full attention. Anything else
 // is refused by name rather than run wrong.
 #include "ore_internal.h"
+#include "ore_asks_v51.h"
+#include "ore_not_meant_v51.h"
 
 #include <stdio.h>
 
@@ -684,6 +686,10 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
             m->spk_head_b = (const float *) hb.data;
             m->side_head_mask |= (1u << 1);  // ORE_HEAD_SPEAKER
         }
+    }
+    if (key_is(g, "general.name", "OpenRamble Voice v5.1") && m->joint_hidden == 640) {
+        m->not_meant = &k_not_meant_v51;
+        m->asks      = &k_asks_v51;
     }
     e = "the tokenizer is missing or damaged";
     if (!load_vocab(m) || m->vocab.n_tokens < pred_vocab - 1) goto fail;

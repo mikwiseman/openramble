@@ -8,6 +8,7 @@ final class TextInserterTests: XCTestCase {
     private var system: FakeInputSystem!
     private var pasteboard: FakePasteboard!
     private var inserter: TextInserter!
+    private var visit: WritingVisit!
 
     private let target = TargetApplication(
         bundleIdentifier: "com.apple.TextEdit",
@@ -19,13 +20,15 @@ final class TextInserterTests: XCTestCase {
         log = CallLog()
         system = FakeInputSystem(log: log)
         pasteboard = FakePasteboard(log: log)
+        visit = WritingVisit()
         inserter = TextInserter(
             system: system,
             pasteboard: pasteboard,
             readQuiet: .zero,
             readFloor: .zero,
             readLimit: .seconds(1),
-            operationLane: TextInsertionLane()
+            operationLane: TextInsertionLane(),
+            visit: visit
         )
         system.setFrontmost(target)
     }
@@ -124,6 +127,26 @@ final class TextInserterTests: XCTestCase {
     }
 
     // MARK: - Waiting for modifiers
+
+    /// Our own ⌘V stays in the system's record of what is held until the person
+    /// touches a modifier. The next paste must not wait for it.
+    func testOurOwnCommandIsNotOneThePersonHolds() {
+        let keys = OwnKeys()
+        let command = CGEventFlags.maskCommand
+        XCTAssertEqual(keys.withoutThem(command, at: 100, sinceAModifierChanged: 9), command)
+
+        keys.note(command, at: 100)
+        // The dictation key came up two seconds before the paste.
+        XCTAssertEqual(keys.withoutThem(command, at: 101, sinceAModifierChanged: 3), [])
+        XCTAssertEqual(keys.withoutThem([command, .maskAlphaShift], at: 101, sinceAModifierChanged: 3), .maskAlphaShift)
+        // Pressed after it: that is the person.
+        XCTAssertEqual(keys.withoutThem(command, at: 101, sinceAModifierChanged: 0.4), command)
+        XCTAssertEqual(keys.withoutThem(.maskAlternate, at: 101, sinceAModifierChanged: 0.4), .maskAlternate)
+
+        // Return, sent after the words, holds nothing.
+        keys.note([], at: 102)
+        XCTAssertEqual(keys.withoutThem(command, at: 103, sinceAModifierChanged: 5), command)
+    }
 
     /// Fn must be in the wait mask.
     ///
@@ -395,6 +418,315 @@ final class TextInserterTests: XCTestCase {
         try await inserter.insert("First", into: original)
         try await inserter.pressReturn(into: original)
         XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V), CGKeyCode(kVK_Return)])
+    }
+
+    // MARK: - The person has looked away
+
+    private let browser = TargetApplication(
+        bundleIdentifier: "com.apple.Safari", processIdentifier: 77, localizedName: "Safari"
+    )
+
+    /// Started in one app, read in another while speaking: the words and Return
+    /// go to the first, and only then does the person get the second back.
+    func testWordsLandWhereTheyWereStartedAndThePersonGetsTheirWindowBack() async throws {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        XCTAssertEqual(marks.lookedAt, browser)
+        XCTAssertEqual(system.frontmostApplication(), target)
+        try await inserter.pressReturn(into: target)
+        await inserter.goBack(to: browser, from: target)
+
+        XCTAssertEqual(system.frontmostApplication(), browser)
+        XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V), CGKeyCode(kVK_Return)])
+    }
+
+    /// They click into another app at the moment the words are ready. The app
+    /// has the keyboard at once, and the system names the old one a little
+    /// longer: ⌘V then landed where they had just clicked.
+    func testAClickAMomentBeforeThePasteDoesNotGetTheWords() async throws {
+        system.activatePutsInFront = true
+        system.click(browser)
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+
+        XCTAssertEqual(system.receiversOfPosts, [target])
+        XCTAssertEqual(marks.lookedAt, browser, "and they get the window they clicked back")
+    }
+
+    /// The report is heard on our main thread. While that is busy the system
+    /// names the old app for longer than usual, so its next turn is waited for.
+    func testAClickIsWaitedForWhileOurMainThreadIsBusy() async throws {
+        system.activatePutsInFront = true
+        DispatchQueue.main.async { Thread.sleep(forTimeInterval: 0.6) }
+        system.clickHeardOnTheMainThread(browser)
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+
+        XCTAssertEqual(system.receiversOfPosts, [target])
+        XCTAssertEqual(marks.lookedAt, browser)
+    }
+
+    /// The same click while the paste is on its way: the words are kept, with
+    /// the person's clipboard back, and nothing is sent.
+    func testAClickWhileThePasteIsPreparedKeepsTheWords() async {
+        let browser = browser
+        pasteboard.onBegin = { [system] in system?.click(browser) }
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target),
+            expected: TextInsertionError.targetChanged
+        )
+
+        XCTAssertEqual(system.receiversOfPosts, [])
+        XCTAssertEqual(log.entries, ["activate", "pasteboard", "restore"])
+    }
+
+    /// The field is asked after every other wait, and an app takes its time to
+    /// answer. A click in that time counts as well.
+    func testAClickWhileTheFieldIsAskedKeepsTheWords() async {
+        let browser = browser, system = system!
+        var place = target
+        place.hasOriginalFocus = {
+            if system.heldModifiersCallCount == 1 { system.click(browser) }
+            return true
+        }
+        let target = place
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target),
+            expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(system.receiversOfPosts, [])
+    }
+
+    /// Somebody who clicks on in the same window gets the words there.
+    func testAClickInTheSameAppOnlyDelaysTheWords() async throws {
+        system.click(target)
+        let started = ContinuousClock.now
+
+        try await inserter.insert("hello", into: target)
+
+        XCTAssertEqual(system.receiversOfPosts, [target])
+        XCTAssertGreaterThanOrEqual(started.duration(to: .now), .milliseconds(240))
+    }
+
+    /// Return sends a message, so it never goes to the app they just clicked.
+    func testAClickBeforeReturnKeepsItOutOfTheOtherApp() async throws {
+        try await inserter.insert("hello", into: target)
+        system.click(browser)
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.pressReturn(into: target),
+            expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(system.receiversOfPosts, [target])
+    }
+
+    /// ⌘Tab: Command is held while the paste waits, and the other application
+    /// is in front as soon as it comes up.
+    func testCommandTabWhileThePasteWaitsKeepsTheWords() async {
+        let browser = browser, system = system!
+        system.setHeldPlan([.maskCommand, .maskCommand, []])
+        system.onHeldModifiers = {
+            guard system.heldModifiersCallCount == 3 else { return }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { system.setFrontmost(browser) }
+        }
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target),
+            expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(system.receiversOfPosts, [])
+    }
+
+    func testNothingMovesForAPersonWhoStayed() async throws {
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        XCTAssertNil(marks.lookedAt)
+        XCTAssertEqual(log.entries, ["activate", "pasteboard", "post", "restore"])
+    }
+
+    /// They went to a third window while the words landed: they stay there.
+    func testAPersonWhoMovedOnIsNotPulledBack() async throws {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 78, localizedName: "Notes")
+        system.setFrontmost(notes)
+
+        await inserter.goBack(to: try XCTUnwrap(marks.lookedAt), from: target)
+        XCTAssertEqual(system.frontmostApplication(), notes)
+    }
+
+    // MARK: - The key is pressed while Ramble writes in another window
+
+    /// The words of the first dictation go to the app it was begun in. Pressed
+    /// at that moment, the key begins one for the app the person is in.
+    func testAPressWhileTheWordsLandElsewhereIsForTheWindowThePersonIsIn() async throws {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+        let place = PlaceOfAPress(system: system, visit: visit)
+        system.onPost = { place.press() }
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        place.press()
+        try await inserter.pressReturn(into: target)
+        place.press()
+        await inserter.goBack(to: try XCTUnwrap(marks.lookedAt), from: target)
+        place.press()
+
+        XCTAssertEqual(place.found, [browser, browser, browser, browser, browser])
+    }
+
+    /// Two windows of one app: which app is in front says nothing here, only
+    /// the place the person was in.
+    func testAPressWhileTheWordsLandInAnotherWindowOfTheSameAppIsForTheirs() async throws {
+        let keyboard = Keyboard(at: 1)
+        var first = target
+        first.hasOriginalFocus = { keyboard.at == 1 }
+        first.raiseWindow = { keyboard.at = 1 }
+        var second = target
+        second.hasOriginalFocus = { keyboard.at == 2 }
+        second.raiseWindow = { keyboard.at = 2 }
+        keyboard.at = 2
+        system.setFrontmost(second)
+        let place = PlaceOfAPress(system: system, visit: visit)
+        system.onPost = {
+            XCTAssertEqual(keyboard.at, 1)
+            place.press()
+        }
+
+        try await inserter.insert("hello", into: first)
+
+        XCTAssertEqual(keyboard.at, 2, "they have their window back")
+        let isTheirs = await place.found.first?.hasOriginalFocus?()
+        XCTAssertEqual(isTheirs, true)
+    }
+
+    /// macOS says a moment late which application came to the front. Whoever
+    /// presses the key in that moment means the new one.
+    func testAPressRightAfterAChangeOfApplicationIsForTheNewOne() throws {
+        let clock = SteppedClock()
+        let front = ActiveApplicationSnapshot(visit: visit, now: { clock.now })
+        front.cameToTheFront(target)
+        let early = try XCTUnwrap(front.current())
+        XCTAssertEqual(early, target)
+        XCTAssertNil(early.reportedLate?())
+
+        clock.advance(by: .milliseconds(60))
+        front.cameToTheFront(browser)
+        XCTAssertEqual(early.reportedLate?(), browser)
+        let next = try XCTUnwrap(front.current())
+        XCTAssertEqual(next, browser)
+
+        clock.advance(by: ActiveApplicationSnapshot.reportedLate)
+        front.cameToTheFront(target)
+        XCTAssertNil(next.reportedLate?(), "they spoke there first and then went on")
+        XCTAssertEqual(early.reportedLate?(), browser)
+    }
+
+    /// The first words are written right after the press: neither the window
+    /// Ramble brings forward for them nor the way back moves the second ones.
+    func testAWindowRambleBringsForwardCorrectsNoPress() throws {
+        let clock = SteppedClock()
+        let front = ActiveApplicationSnapshot(visit: visit, now: { clock.now })
+        front.cameToTheFront(browser)
+        let press = try XCTUnwrap(front.current())
+        visit.stepBegan()
+        visit.begin(in: target, from: browser)
+        front.cameToTheFront(target)
+        XCTAssertNil(press.reportedLate?())
+        front.cameToTheFront(browser)
+        XCTAssertNil(press.reportedLate?())
+        visit.stepEnded()
+    }
+
+    /// Nobody was elsewhere: the app in front is the answer.
+    func testAPressWhileThePersonStaysIsForTheAppInFront() async throws {
+        let place = PlaceOfAPress(system: system, visit: visit)
+        system.onPost = { place.press() }
+        try await inserter.insert("hello", into: target)
+        XCTAssertEqual(place.found, [target])
+        XCTAssertNil(visit.placeOfThePerson(whileInFront: target))
+    }
+
+    /// The visit is over with the first other app that comes forward: whoever
+    /// goes to the first window by themselves then dictates there.
+    func testAVisitEndsWhenAnotherAppComesForward() {
+        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 78, localizedName: "Notes")
+        for next in [browser, notes] {
+            visit.stepBegan()
+            visit.begin(in: target, from: browser)
+            // The person's own way to the browser, reported late.
+            visit.cameToTheFront(browser)
+            visit.cameToTheFront(target)
+            XCTAssertEqual(visit.placeOfThePerson(whileInFront: target), browser)
+            XCTAssertNil(visit.placeOfThePerson(whileInFront: notes), "a third app is where the person is")
+            visit.cameToTheFront(next)
+            XCTAssertNil(visit.placeOfThePerson(whileInFront: target))
+            visit.stepEnded()
+        }
+    }
+
+    /// A dictation that is given up brings nobody back: the person stays in the
+    /// window in front, and a moment later their words belong there.
+    func testAVisitThatWasGivenUpIsForgotten() {
+        let clock = SteppedClock()
+        let visit = WritingVisit(now: { clock.now })
+        visit.stepBegan()
+        visit.begin(in: target, from: browser)
+        clock.advance(by: .seconds(4))
+        XCTAssertEqual(visit.placeOfThePerson(whileInFront: target), browser, "it is still writing")
+        visit.stepEnded()
+        XCTAssertEqual(visit.placeOfThePerson(whileInFront: target), browser, "the way back begins now")
+        clock.advance(by: WritingVisit.grace)
+        XCTAssertNil(visit.placeOfThePerson(whileInFront: target))
+    }
+
+    /// The system kept the other app in front: not a letter goes there.
+    func testWordsWaitWhenTheAppDoesNotComeForward() async {
+        system.setFrontmost(browser)
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(pasteboard.writtenTexts.isEmpty)
+        XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
+    /// Another window of the same app: the one they began in comes forward, and
+    /// its field with it.
+    func testTheWindowOfTheSameAppComesForward() async throws {
+        let keyboard = Keyboard(at: 1)
+        let take = target.guardingFocus(raise: { window in keyboard.at = window - 100 }) {
+            FocusReading.place(field: keyboard.at, window: keyboard.at + 100)
+        }
+        let began = await take.hasOriginalFocus?()
+        XCTAssertEqual(began, true)
+        keyboard.at = 2
+
+        let marks = try await inserter.insertReportingMarks("hello", into: take)
+        XCTAssertEqual(keyboard.at, 1)
+        XCTAssertEqual(marks.lookedAt, target)
+        XCTAssertEqual(system.postedKeys.count, 1)
+    }
+
+    /// Another tab of the same window, or one that was closed: the window has
+    /// come forward without its field, and the words wait.
+    func testWordsWaitWhenTheWindowShowsAnotherTabAndThePersonGetsTheirsBack() async {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+        let keyboard = Keyboard(at: 1)
+        let take = target.guardingFocus(raise: { _ in }) { FocusReading.place(field: keyboard.at, window: 9) }
+        _ = await take.hasOriginalFocus?()
+        keyboard.at = 2
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: take), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(pasteboard.writtenTexts.isEmpty)
+        XCTAssertTrue(system.postedKeys.isEmpty)
+        XCTAssertEqual(system.frontmostApplication(), browser)
     }
 
     /// "Send it." presses Return where the paste went: both keys take the same
@@ -1484,6 +1816,54 @@ final class LandedPasteRestoreFailureTests: XCTestCase {
 }
 
 /// Hands out prepared answers in order, then repeats the last one.
+/// Which field has the keyboard.
+private final class Keyboard: @unchecked Sendable {
+    private let lock = NSLock()
+    private var field: Int
+
+    init(at field: Int) { self.field = field }
+
+    var at: Int {
+        get { lock.withLock { field } }
+        set { lock.withLock { field = newValue } }
+    }
+}
+
+/// What a press of the key at this moment takes as its place: the app, as the
+/// app keeps it ahead of the key, and the visit.
+private final class PlaceOfAPress: @unchecked Sendable {
+    private let lock = NSLock()
+    private let system: FakeInputSystem
+    private let visit: WritingVisit
+    private var places: [TargetApplication] = []
+
+    init(system: FakeInputSystem, visit: WritingVisit) {
+        self.system = system
+        self.visit = visit
+    }
+
+    var found: [TargetApplication] { lock.withLock { places } }
+
+    func press() {
+        guard let app = system.frontmostApplication() else { return }
+        let front = TargetApplication(
+            bundleIdentifier: app.bundleIdentifier,
+            processIdentifier: app.processIdentifier,
+            localizedName: app.localizedName
+        )
+        lock.withLock { places.append(visit.placeOfThePerson(whileInFront: front) ?? front) }
+    }
+}
+
+/// A clock that moves only when it is told to.
+private final class SteppedClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var time = ContinuousClock.now
+
+    var now: ContinuousClock.Instant { lock.withLock { time } }
+    func advance(by duration: Duration) { lock.withLock { time += duration } }
+}
+
 private final class Answers: @unchecked Sendable {
     private let lock = NSLock()
     private var left: [FocusReading<Int>]

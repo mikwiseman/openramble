@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use std::time::SystemTime;
 
 /// What the store knows about the install right now.
@@ -85,12 +85,17 @@ pub fn digest_of(path: &Path) -> std::io::Result<String> {
         .collect())
 }
 
+/// The size and the time of every file of an install.
+type Files = Vec<(u64, SystemTime)>;
+
 pub struct ModelStore {
     pub manifest: Manifest,
     pub layout: InstallLayout,
     /// The files as they were when every byte of them was right. The app asks
     /// for the state at every dictation, and hashing takes seconds.
-    verified: Mutex<Option<Vec<(u64, SystemTime)>>>,
+    verified: Mutex<Option<Files>>,
+    /// The files as they were when a byte of them was wrong, and what was wrong.
+    damaged: Mutex<Option<(Files, String)>>,
 }
 
 impl ModelStore {
@@ -100,7 +105,47 @@ impl ModelStore {
             manifest,
             layout,
             verified: Mutex::default(),
+            damaged: Mutex::default(),
         }
+    }
+
+    /// Look at every byte of the install, once for the files as they are.
+    ///
+    /// `state` knows a damaged file only by its size. A disk that lost a part
+    /// of it leaves the size, and then the engine hears nothing, without an
+    /// error. So whoever got no words where somebody spoke asks here. From
+    /// `false` on, `state` says it too, until the files are others.
+    pub fn is_whole(&self) -> bool {
+        let Some(files) = self.files_as_they_are() else {
+            return false;
+        };
+        if Self::lock(&self.verified).as_ref() == Some(&files) {
+            return true;
+        }
+        if self.damage(&files).is_some() {
+            return false;
+        }
+        match self.verify(&self.layout.installed_directory()) {
+            Ok(_) => {
+                *Self::lock(&self.verified) = Some(files);
+                true
+            }
+            Err(error) => {
+                *Self::lock(&self.damaged) = Some((files, error.to_string()));
+                false
+            }
+        }
+    }
+
+    /// What was found wrong with these very files.
+    fn damage(&self, files: &[(u64, SystemTime)]) -> Option<String> {
+        let damaged = Self::lock(&self.damaged);
+        let (seen, reason) = damaged.as_ref()?;
+        (seen == files).then(|| reason.clone())
+    }
+
+    fn lock<T>(kept: &Mutex<T>) -> MutexGuard<'_, T> {
+        kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     /// What is on disk, decided cheaply.
@@ -167,12 +212,16 @@ impl ModelStore {
                 Ok(_) => {}
             }
         }
-        ModelState::Ready
+        let files = self.files_as_they_are();
+        match files.and_then(|files| self.damage(&files)) {
+            Some(reason) => ModelState::NeedsRepair(reason),
+            None => ModelState::Ready,
+        }
     }
 
     /// The size and the time of every installed file. Nothing when one of them
     /// is missing.
-    fn files_as_they_are(&self) -> Option<Vec<(u64, SystemTime)>> {
+    fn files_as_they_are(&self) -> Option<Files> {
         let engine = self.layout.engine_directory();
         let files = self.manifest.files.iter().map(|file| {
             let destination = self.layout.destination(file, &engine).ok()?;
@@ -434,6 +483,32 @@ mod tests {
 
         fs::write(store.layout.engine_directory().join("model.gguf"), b"cut").unwrap();
         assert!(matches!(store.state(), ModelState::NeedsRepair(_)));
+    }
+
+    /// A disk that lost a part of the file leaves its size and its time.
+    #[test]
+    fn damage_that_keeps_the_size_is_found_when_somebody_doubts() {
+        let root = tempfile::tempdir().unwrap();
+        let store = ModelStore::new(manifest_for(FILES), root.path());
+        assert!(!store.is_whole(), "nothing is installed");
+        store.promote(&stage(&store, "a", FILES)).unwrap();
+        let model = store.layout.engine_directory().join("model.gguf");
+        let right = fs::read(&model).unwrap();
+        let written = fs::metadata(&model).unwrap().modified().unwrap();
+        fs::write(&model, vec![0; right.len()]).unwrap();
+        let file = fs::File::options().write(true).open(&model).unwrap();
+        file.set_modified(written).unwrap();
+        drop(file);
+        assert_eq!(store.state(), ModelState::Ready, "the size tells nothing");
+
+        assert!(!store.is_whole());
+        assert!(matches!(store.state(), ModelState::NeedsRepair(_)));
+
+        // Downloaded again: other files, and all is well.
+        store.promote(&stage(&store, "b", FILES)).unwrap();
+        assert_eq!(store.state(), ModelState::Ready);
+        assert!(store.is_whole());
+        assert_eq!(store.state(), ModelState::Ready);
     }
 
     #[test]

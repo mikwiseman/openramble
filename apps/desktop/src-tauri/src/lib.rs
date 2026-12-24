@@ -6,6 +6,7 @@
 
 pub mod adapters;
 pub mod appearance;
+pub mod cafe;
 pub mod commands;
 pub mod devices;
 pub mod dictation;
@@ -41,6 +42,16 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager};
 use turns::{Line, Turns};
 
+/// The window that has the keyboard when the dictation key goes down.
+///
+/// A key waits behind a microphone that is slow to open or to close. After a
+/// second the window in front may be another one than the person pressed it in,
+/// and a press must not authorize a paste into that.
+fn target_of_press(at: Instant) -> Option<adapters::inject::Target> {
+    let is_now = at.elapsed() < std::time::Duration::from_secs(1);
+    is_now.then(adapters::inject::target).flatten()
+}
+
 /// Listen for the dictation key and run a take for each gesture.
 ///
 /// The platform listener owns a thread. Everything it decides comes from
@@ -52,7 +63,6 @@ fn spawn_hotkey_listener(
 ) {
     std::thread::spawn(move || {
         let origin = Instant::now();
-        let mut finished_at = origin;
         let mut bound = hotkey_store.current();
         let mut tracker = HotkeyTracker::new(bound);
         let window = app.clone();
@@ -86,9 +96,7 @@ fn spawn_hotkey_listener(
 
             match action {
                 Action::Press | Action::DoubleTap => {
-                    // A press queued during recognition cannot authorize a paste
-                    // into the *current* window, including a retry of newly waiting words.
-                    let target = (at >= finished_at).then(adapters::inject::target).flatten();
+                    let target = target_of_press(at);
                     let hands_free = action == Action::DoubleTap;
                     runner.key_down(hands_free, target, at);
                     if hands_free && runner.needs_model() {
@@ -98,20 +106,13 @@ fn spawn_hotkey_listener(
                 // `after` is what is left of the moment in which a second
                 // press makes a tap hands-free. After a hold it is zero.
                 Action::Release { after } => {
-                    let began = Instant::now();
                     runner.key_up(after);
-                    finished_at = runner.finished_since(began);
                     // A tap says nothing, so it is not answered either.
                     if after.is_zero() && runner.needs_model() {
                         say_no_model(&window);
                     }
                 }
-                Action::StopHandsFree => {
-                    let target = (at >= finished_at).then(adapters::inject::target).flatten();
-                    let began = Instant::now();
-                    runner.stop_hands_free(target);
-                    finished_at = runner.finished_since(began);
-                }
+                Action::StopHandsFree => runner.stop_hands_free(target_of_press(at)),
                 // The hold turned out to be a shortcut.
                 Action::AbortShortcut => runner.shortcut(),
                 Action::None => {}
@@ -270,6 +271,8 @@ pub fn run() {
             commands::reset_voice_lock,
             commands::start_voice_lock_teaching,
             commands::stop_voice_lock_teaching,
+            commands::lesson_in_a_cafe,
+            commands::forget_lesson,
             commands::meeting_status,
             commands::start_meeting,
             commands::stop_meeting,
@@ -305,6 +308,7 @@ pub fn run() {
             commands::take_block_later,
             commands::set_tone_profile,
             commands::set_media_auto_pause,
+            commands::set_window_size,
             commands::search_everything,
             commands::numbers,
             commands::devices,
@@ -364,6 +368,9 @@ pub fn run() {
                 if is_open {
                     for_block.state::<adapters::player::Player>().pause();
                 }
+                if block.leaves_the_model_in_doubt() {
+                    doubt_the_model(for_block.clone());
+                }
                 let is_active = is_open || phase == take::Phase::Writing;
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
@@ -381,6 +388,8 @@ pub fn run() {
                 }
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
+            runner.write_beside();
+            runner.look_after_a_press(adapters::inject::target_of_another_app);
             app.manage(Arc::clone(&runner));
             let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {
@@ -614,6 +623,20 @@ pub(crate) fn present_settings(app: &tauri::AppHandle) {
         return;
     }
     MAIN_IS_OPEN.store(true, Ordering::Relaxed);
+}
+
+/// Somebody spoke and no word came. Every byte of the model is read once,
+/// aside. When all are right nobody hears of it. When one is wrong the window
+/// says so and offers the download, after which everything without words gets
+/// one more try.
+fn doubt_the_model(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        let dictation = Arc::clone(&app.state::<Arc<Dictation>>());
+        if dictation.model_is_ready() && !dictation.active_model_is_whole() {
+            let _ = app.emit("model-finished", ());
+            tray::refresh(&app);
+        }
+    });
 }
 
 /// One more dictation is in History. A page that is told reads all of it, so a

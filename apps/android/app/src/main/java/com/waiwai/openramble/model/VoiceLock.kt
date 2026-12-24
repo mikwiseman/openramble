@@ -61,7 +61,20 @@ data class VoiceLockAudioStats(
     val voicingRatio: Double,
     val spectralFlatness: Double,
     val voicedSeconds: Double,
-)
+) {
+    /**
+     * A good piece of a lesson counts from its beginning to its end, with the breaths in it, so
+     * four lines are a whole voice. That knows a person as well as twice as much sound does: 13.0
+     * wrong words of 100 in a cafe with a stranger beside them, with either (40 people of
+     * LibriSpeech).
+     *
+     * It never counts for more than twice the voice in it. Whoever pauses for long would otherwise
+     * be done with 3 seconds of voice, and with a voice known from so little, sentences of a long
+     * dictation go missing.
+     */
+    fun readAloud(seconds: Double) =
+        copy(voicedSeconds = maxOf(voicedSeconds, minOf(seconds, 2 * voicedSeconds)))
+}
 
 /**
  * Pure cross-platform policy deciding whether Voice Lock runs natively inside
@@ -285,6 +298,41 @@ enum class VoiceLockEnrollmentRejection {
     TOO_QUIET,
     TOO_NOISY,
     ANOTHER_VOICE,
+}
+
+/**
+ * How much sound of a lesson is judged at once. A piece with too little voice
+ * in it, because the person took a breath between two lines, is not thrown
+ * away: it is judged again together with the next second.
+ */
+class VoiceLockLessonPiece {
+    /** Judged once this much sound is there. */
+    var seconds = LINE
+        private set
+
+    /** Too little voice. Whether its sound stays for the next judgement. */
+    fun isKeptWithTooLittleVoice(): Boolean {
+        if (seconds + MORE > LONGEST) {
+            beginAnew()
+            return false
+        }
+        seconds += MORE
+        return true
+    }
+
+    /** It was judged, or cleared. */
+    fun beginAnew() {
+        seconds = LINE
+    }
+
+    companion object {
+        /** One line to read. */
+        const val LINE = 3.5
+        private const val MORE = 1.0
+
+        /** Whoever says so little in so much time has stopped reading. */
+        private const val LONGEST = 10.5
+    }
 }
 
 /** Result of evaluating a single sample for active Voice Lock teaching. */
@@ -1034,9 +1082,10 @@ class VoiceLockController(
         gate.diagnoseEnrollmentCandidate(stats)?.let { return VoiceLockEnrollResult.Rejected(it) }
         val embedding = embedder.embed(samples16k)
             ?: return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
+        val read = stats.readAloud(samples16k.size.toDouble() / VoiceLockGate.SAMPLE_RATE)
         return synchronized(lock) {
             if (!isWanted()) return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
-            val result = add(lesson.taught, embedding, stats, activeDeviceUID)
+            val result = add(lesson.taught, embedding, read, activeDeviceUID)
             if (result is VoiceLockEnrollResult.Accepted) {
                 if ((result.profile.isReady || !lesson.replaces) && !keep(result.profile)) {
                     return VoiceLockEnrollResult.NotSaved

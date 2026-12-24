@@ -1,0 +1,37 @@
+Written 2026-12-23 20:57 UTC, before any take was read.
+Counts: wrong words of 100 = (replaced + left out + added) over the reference words, the whole take of 2 s silence + sentence + 2 s silence.
+  Silent words = words whose middle lies more than 0.25 s outside the sentence. English and Russian and all three kinds of sound pooled, both languages also shown apart.
+The loudness that decides: normal (+5 dB speech over music at the microphone).
+1. Is there a problem: (b) - (a) at normal loudness is at least 1.0 of 100, or at least 1 silent word a minute. Otherwise REMOVE.
+2. "The Lock already does it": (c) - (a, Lock on) at most 1.0 of 100 at normal loudness and at most 1 silent word a minute -> REMOVE.
+3. Worth building: (d) removes at least half of what (b) has over (a), or of what (c) has over (a, Lock on), at normal loudness;
+   and with nothing playing or with headphones (d) differs from (a) by no more than 0.1 of 100.
+4. A stronger canceller of my own (long filter, both channels, drift found by itself) is read by the same rule 3. It can only turn a REMOVE of the repository's
+   canceller into UNCLEAR with a next test, never into KEEP: this is a simulated room, not a recording.
+5. Intervals: 95 %, takes drawn again by speaker, compared as pairs.
+
+Added 2026-12-23 21:41 UTC, after two takes had been read to check the scripts, before any total:
+6. The first loudspeaker is kind: what no filter can undo lies about 35 dB under its sound. A second one is unkind: its own sound chip turns three bands
+   up and down by as much as 10 dB, it clips more, a person moves in front of it, and only about 11 dB can be undone. The truth lies between the two.
+   The long canceller counts as promising only if it passes rule 3 with both.
+
+Added 2026-12-23 21:43 UTC, before any of them was read: real recordings (real.py), 60 devices drawn by chance. There is no written text of them.
+7. Counted: words written while only the loudspeaker speaks; and, while the person speaks too, how many words of the loudspeaker's own text land in the
+   words, and how many other words are left (they must not get fewer by more than 2 of 100). A canceller holds in the real world if it removes at least
+   half of the first and half of the second.
+
+Added 2026-12-23 22:20 UTC, after 21 of the 60 devices had been read (loudspeaker alone: 140 words a minute today, 135 and 138 after the two
+cancellers): the same drawing of devices goes on to 160, and one more treatment is read on them, the long canceller with what is left turned down
+(over=5, set on 12 other devices by loudness only). Same rule 7. The metric of silent words now counts added words only (score.py says why).
+
+What came of it, 2026-12-23 23:06 UTC (simulated.csv, real.csv)
+1. There is a problem: 3.6 wrong of 100 with nothing playing, 34.2 with sound at normal loudness.
+2. The Lock alone is not enough: 12.6 against 3.7. It keeps speech out (68 to 9), not music (songs 23 to 19, instrumental 11 to 10).
+3. The app's canceller fails: it removes 39 % of the extra mistakes with the Lock off and 15 % with it on; 29 % and 1 % with the unkind loudspeaker.
+   It does no harm: with nothing playing (200 takes) and in headphones (600) it touched nothing.
+4, 6. The long canceller passes in the simulation: 85 % and 91 %, unkind 74 % and 70 %.
+7. No canceller holds on 160 real devices: of the words written while only the loudspeaker speaks the app's removes 4 %, the long one 6 %, turned down 39 %;
+   of the loudspeaker's words while both speak 27 %, 45 % and 77 % (Lock off).
+So: REMOVE. Subtracting the sound is not worth building for dictation. Not tried: Apple's own voice processing.
+Seen afterwards, not part of the rule (after.py): with the Lock on the text of the 160 devices holds 52 of the loudspeaker's words while both speak, 38 of them
+by chance (413 and 46 with the Lock off); and 10 dB less loudness takes 11.9 wrong of 100 to 6.0 with the Lock on.

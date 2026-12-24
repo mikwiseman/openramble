@@ -25,7 +25,7 @@ body:
     id: version
     attributes:
       label: Version of Ramble
-      placeholder: "0.68.0"
+      placeholder: "0.69.0"
     validations:
       required: true
   - type: input

@@ -406,7 +406,7 @@ CURATED_SEED: list[tuple[str, str, bool, bool, list[str], list[str], list[str]]]
     ("iTerm2", "dev", True, False, ["i term 2", "iterm 2"], ["айтерм"], ["terminal", "macos", "shell"]),
     ("Tmux", "dev", True, False, ["t mux"], ["тмукс"], ["terminal", "pane", "session", "ssh"]),
     ("Neovim", "dev", True, False, ["neo vim"], ["неовим"], ["editor", "vim", "lua", "lsp"]),
-    ("VSCode", "dev", True, False, ["vs code", "v s code"], ["вскод", "вс код"], ["editor", "ide", "extension", "cursor"]),
+    ("VS Code", "dev", True, False, ["vscode", "v s code"], ["вскод", "вс код"], ["editor", "ide", "extension", "cursor"]),
     ("JetBrains", "dev", True, False, ["jet brains"], ["джетбрейнс"], ["intellij", "pycharm", "webstorm", "ide"]),
     ("PyCharm", "dev", True, False, ["py charm"], ["пайчарм"], ["python", "jetbrains", "ide"]),
     ("WebStorm", "dev", True, False, ["web storm"], ["вебшторм"], ["typescript", "jetbrains", "ide"]),

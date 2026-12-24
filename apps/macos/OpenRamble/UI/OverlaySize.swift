@@ -1,0 +1,75 @@
+import CoreGraphics
+import Foundation
+
+/// How large the listening window is while somebody speaks.
+///
+/// Only a dictation that goes as it should is made smaller. A notice, words
+/// that wait and how they ended have something to say, so they look the same
+/// in every size: the window grows for them and is small again afterwards.
+public enum DictationOverlaySize: String, CaseIterable, Identifiable, Sendable {
+    /// The reeds, what happens, and the time.
+    case normal
+    /// The reeds, and with the hands free the key that goes on or finishes.
+    case small
+    /// The reeds alone, not much larger than a word.
+    case tiny
+
+    public var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .normal: L10n.mac("Normal")
+        case .small: L10n.mac("Small")
+        case .tiny: L10n.mac("Tiny")
+        }
+    }
+
+    /// "Listening" and the time stand beside the reeds.
+    var saysWhatHappens: Bool { self == .normal }
+
+    /// The cap of the key that is the way out, or the way on.
+    var showsKeys: Bool { self != .tiny }
+
+    var height: CGFloat {
+        switch self {
+        case .normal: Bauspiel.Size.capsuleHeight
+        case .small: Bauspiel.Size.capsuleSmallHeight
+        case .tiny: Bauspiel.Size.capsuleTinyHeight
+        }
+    }
+
+    /// Of the capsule. The two without words are as wide as what they hold.
+    var leastWidth: CGFloat { self == .normal ? Bauspiel.Size.capsuleMinWidth : reeds.width }
+
+    var reeds: Reeds {
+        switch self {
+        case .normal: Reeds(size: ReedsView.small)
+        case .small: Reeds(size: CGSize(width: 56, height: 22), sides: 14, written: 0.5)
+        case .tiny: Reeds(size: CGSize(width: 32, height: 13), sides: 6, zoom: 0.6, written: 0.5)
+        }
+    }
+
+    /// The field of reeds in this size.
+    struct Reeds: Equatable {
+        let size: CGSize
+        /// The room beside the field, where a loud voice bends the reeds to.
+        /// Without words the field has the capsule to itself.
+        var sides: CGFloat = 0
+        /// The tiny field is the same one, seen from further away: with reeds
+        /// as wide as elsewhere it would have room for six.
+        var zoom = 1.0
+        /// How dark the lines of writing are. No word stands beside them here to
+        /// say that Ramble writes.
+        var written = 0.1
+
+        var width: CGFloat { size.width + sides * 2 }
+    }
+}
+
+@MainActor
+protocol OverlaySizeConfiguring: AnyObject {
+    var size: DictationOverlaySize { get set }
+    /// Shows the window for a moment where it will stand, as large as it will
+    /// be: who changes its size or its place sees what was chosen.
+    func showSample()
+}

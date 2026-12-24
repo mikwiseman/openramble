@@ -349,6 +349,15 @@ public protocol AudioCapturing: Sendable {
     /// this is not possible, so there will be no signal for `false`.
     func waitForFirstFrame() async -> Bool
 
+    /// Wait until the microphone really hears the room (`MicrophoneWake`).
+    ///
+    /// A microphone that has just started may give near silence for a fifth of
+    /// a second. Only what the person sees waits for this: the recording, its
+    /// stop and its cancellation never do.
+    ///
+    /// `true` - it hears. `false` - the recording ended first.
+    func waitUntilAwake() async -> Bool
+
     /// Stop recording and append the file to disk.
     ///
     /// Returns the address of the finished file and the duration of the recorded file.
@@ -444,6 +453,9 @@ extension AudioCapturing {
     /// did not require touching each implementation at once.
     public func waitForFirstFrame() async -> Bool { true }
 
+    /// A capture that does not measure its microphone takes it at its word.
+    public func waitUntilAwake() async -> Bool { true }
+
     /// `nil`, not zero: an edge that cannot measure heating has no
     /// the right to look instant.
     public func startupLatency() async -> Duration? { nil }
@@ -530,6 +542,10 @@ public protocol TextInserting: Sendable {
     /// it where the paste went, and only while that application is in front.
     func pressReturn(into target: TargetApplication?) async throws
 
+    /// The words are in their window, and Return with them if it was asked
+    /// for. A person who was looking at another window gets it back.
+    func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async
+
     /// The application that was active at the time the hotkey was pressed.
     ///
     /// Filmed at the beginning of the session, and not at the end: while recognition is in progress, focus
@@ -552,6 +568,10 @@ public protocol TextInserting: Sendable {
     /// paste nobody read by then throws `pasteNotRead`, so it is said out loud.
     func endTheReadWait()
 
+    /// Somebody who has just clicked may be in another window than the system
+    /// says. Wait until it has caught up: nothing at all without a click.
+    func waitOutAClick() async
+
     /// How much longer than a paste this insertion may take. A paste is one
     /// press whatever its length; where a text has to be typed, every letter
     /// takes its time, and a long one must not be cut off as stuck.
@@ -564,6 +584,10 @@ extension TextInserting {
     public func pressReturn(into target: TargetApplication?) async throws {
         try await pressReturn()
     }
+
+    public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {}
+
+    public func waitOutAClick() async {}
 
     /// Inserters that do not wait for a read have nothing to end.
     public func endTheReadWait() {}
@@ -588,6 +612,14 @@ public struct TargetApplication: Sendable, Equatable {
     /// Optional live check for destinations with a more precise identity.
     /// This callback is per take. It does not change application equality.
     public var hasOriginalFocus: (@Sendable () async -> Bool)?
+    /// Brings the window of that place forward, in an application that is in
+    /// front with another one. `hasOriginalFocus` says whether the keyboard
+    /// came back with it.
+    public var raiseWindow: (@Sendable () async -> Void)?
+    /// The place the person really was in at the press, if the system said so
+    /// only after it. The press reads what the system has told so far, and
+    /// that is a moment behind somebody who has just changed applications.
+    public var reportedLate: (@Sendable () -> TargetApplication?)?
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.processIdentifier == rhs.processIdentifier &&

@@ -398,6 +398,66 @@ test("the block puts the words where they were meant to go, and says so", { skip
   assert.ok((await page.textContent("#word")).trim());
 });
 
+test("a smaller block is the reeds alone, and grows for whatever has to be read", { skip }, async () => {
+  const shown = (page) => page.$$eval("#caps > :not([hidden])", (parts) => parts.filter((part) => part.checkVisibility({ visibilityProperty: true })).map((part) => part.id));
+  const large = async (page, part = "#caps") => page.$eval(part, (node) => [node.offsetWidth, node.offsetHeight]);
+  const normal = await openBlock("block=recording");
+  const label = await normal.getAttribute("#caps", "aria-label");
+  assert.deepEqual(await shown(normal), ["reeds", "word"]);
+
+  for (const [size, box, whenFree] of [["small", [84, 32], ["reeds", "ends"]], ["tiny", [44, 18], ["reeds"]]]) {
+    const page = await openBlock(`block=recording&size=${size}`);
+    assert.deepEqual([await shown(page), await large(page)], [["reeds"], box]);
+    assert.equal(await page.getAttribute("#caps", "aria-label"), label, "who listens to the screen hears the same");
+    await emit(page, "take-block", { kind: "take", mark: "handsFree", elapsedMs: 0, key: "rightControl", size });
+    assert.deepEqual(await shown(page), whenFree);
+    await emit(page, "take-block", { kind: "take", mark: "working", elapsedMs: 0, size });
+    assert.deepEqual([await shown(page), await large(page)], [["reeds"], box]);
+    await emit(page, "take-block", { kind: "ending", ending: "voiceLocked", size });
+    assert.deepEqual(await shown(page), ["need", "word"]);
+    assert.ok((await large(page))[1] >= 44, "a notice is as large as ever");
+    await emit(page, "take-block", { kind: "take", mark: "recording", elapsedMs: 0, size });
+    assert.deepEqual(await large(page), box);
+  }
+});
+
+test("a sample shows the size that was chosen, and no open microphone", { skip }, async () => {
+  // The sun and the red of the reeds say that the microphone is open.
+  const isRed = (page) => page.$eval("#reeds", (canvas) => {
+    const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }).getContext("2d", { willReadFrequently: true });
+    copy.drawImage(canvas, 0, 0);
+    const { data } = copy.getImageData(0, 0, canvas.width, canvas.height);
+    for (let at = 0; at < data.length; at += 4) if (data[at + 3] > 60 && data[at] > data[at + 1] + 60) return true;
+    return false;
+  });
+  for (const size of ["normal", "small", "tiny"]) {
+    const page = await openBlock(`block=sample&size=${size}`, { reducedMotion: "reduce" });
+    await page.waitForTimeout(100);
+    assert.equal(await page.isVisible("#word"), size === "normal");
+    assert.equal(await isRed(page), false, size);
+    await emit(page, "take-block", { kind: "take", mark: "recording", elapsedMs: 0, size });
+    await page.waitForTimeout(100);
+    assert.equal(await isRed(page), true, size);
+  }
+});
+
+test("without a word beside them the lines of writing can be seen", { skip }, async () => {
+  const darkest = (page) => page.$eval("#reeds", (canvas) => {
+    const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }).getContext("2d", { willReadFrequently: true });
+    copy.drawImage(canvas, 0, 0);
+    const { data } = copy.getImageData(0, 0, canvas.width, canvas.height);
+    let most = 0;
+    for (let at = 3; at < data.length; at += 4) most = Math.max(most, data[at] / 255);
+    return Math.round(most * 10) / 10;
+  });
+  for (const [size, ink] of [["normal", 0.1], ["small", 0.5], ["tiny", 0.5]]) {
+    const page = await openBlock(`block=recording&size=${size}`, { reducedMotion: "reduce" });
+    await emit(page, "take-block", { kind: "take", mark: "working", elapsedMs: 0, size });
+    await page.waitForTimeout(100);
+    assert.equal(await darkest(page), ink, size);
+  }
+});
+
 test("nothing of a dictation runs on in the block once it is over", { skip }, async () => {
   const page = await openBlock("block=recording", { before: counts });
   await page.waitForFunction(() => document.querySelector("#clock").textContent.startsWith("0:0"));

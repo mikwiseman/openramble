@@ -189,6 +189,51 @@ private enum CaptureStartOutcome: Sendable {
     case failed(String)
 }
 
+/// A take that is said while the one before it is still being written.
+///
+/// Only its microphone runs, or ran. One take at a time is recognized and
+/// pasted, and this one becomes that take when the one before it is over
+/// (`runNextTake`).
+private struct NextTake {
+    enum Microphone {
+        /// The take before still has it.
+        case taken
+        case opening
+        case open(URL, since: Date)
+    }
+
+    /// Why its microphone fell silent before the key came up.
+    enum Loss {
+        case preserve(String)
+        case interrupt(String)
+    }
+
+    let session: DictationSessionID
+    let disposition: RecordingDisposition
+    /// The key-down, and what was in front then.
+    let beganAt: ContinuousClock.Instant
+    let target: TargetApplication?
+    let turn = TakeTurn()
+    var isHandsFree: Bool
+    var microphone = Microphone.taken
+    var stream: StreamedSegmentRecognizer?
+    var live: LiveWords?
+    /// When its key came up, on both clocks.
+    var stopped: (at: ContinuousClock.Instant, date: Date)?
+    /// What the microphone heard, from the moment the key came up.
+    var recording: Task<CapturedRecording, any Error>?
+    var loss: Loss?
+
+    /// Somebody may still be speaking into it.
+    var isOpen: Bool { stopped == nil && loss == nil }
+
+    /// How long it was said, once it is.
+    var length: TimeInterval {
+        guard case let .open(_, since) = microphone, let stopped else { return 0 }
+        return stopped.date.timeIntervalSince(since)
+    }
+}
+
 /// Preparation exceeded the foreground stop-to-result budget. This is not an
 /// inference stall: a separately owned model load may still be healthy and
 /// must not be killed just as it is about to become ready.
@@ -220,6 +265,9 @@ public final class DictationController {
     public private(set) var pendingRecovery: RecoveredDictation?
 
     public var onStateChange: (@MainActor (DictationState) -> Void)?
+    /// The microphone of the running take really hears now, a moment after
+    /// `.listening`. For whoever shows a red dot beside the panel's.
+    public var onMicrophoneAwake: (@MainActor () -> Void)?
     public var onNotice: (@MainActor (DictationNotice) -> Void)?
     /// Successful insertion is the only proof that the first sample
     /// actually passed and was not manually typed into the TextEditor.
@@ -323,6 +371,24 @@ public final class DictationController {
     /// not keep the take adds that here instead of posting a second notice
     /// that would hide the first, or be hidden by it.
     public var amendTakeNotice: (@MainActor (DictationNotice?) -> DictationNotice?)?
+
+    /// Called when the recognizer goes over to a take that was said while the one
+    /// before it was written: before its first piece, and once for each. Every
+    /// other take has the recognizer from its beginning.
+    public var onTakeReachesRecognizer: (@MainActor () -> Void)?
+
+    /// Whether the running take was begun while the one before it was written.
+    public private(set) var followedAnotherTake = false
+
+    /// Where the running take's words go: what was in front when its key went
+    /// down. A take that waited is not asked again.
+    public var takeTarget: TargetApplication? { targetApplication }
+
+    /// Whether a take waits until the running one is written.
+    public var isTakeWaiting: Bool { !nextTakes.isEmpty }
+
+    /// Whether the last of them is still being said.
+    public var isNextTakeOpen: Bool { nextTakes.last?.isOpen == true }
 
     /// Whether recording occurs without holding down a key.
     public private(set) var isHandsFreeActive = false {
@@ -452,16 +518,19 @@ public final class DictationController {
     /// final cleaning. A lost flag leaves recording enabled.
     private var deferredStopRequested = false
 
-    /// A press of the dictation key while the paste was finishing, and
-    /// whether its stop came too: the key is up again, or, hands-free,
-    /// pressed a second time. The text was already in place, so the person
-    /// went on: the press starts its take the moment the paste is done.
-    ///
-    /// Kept only by a paste that lands; every other ending clears it in
-    /// final cleaning and speaks for itself.
-    private var pressDuringInsertion: (
-        handsFree: Bool, isEnabled: Bool, isModelReady: Bool, stopped: Bool, target: TargetApplication?
-    )?
+    /// Takes said while the running one is written, the oldest first. Only the
+    /// last of them can still be open.
+    private var nextTakes: [NextTake] = []
+    /// The take that has the microphone. There is one, and it closes in no time,
+    /// but the next take cannot open it before.
+    private var microphoneOwner: DictationSessionID?
+    /// The words of the running take, until the key of the next one is up.
+    private var untilTheKeyIsUp: CheckedContinuation<Void, Never>?
+    /// What the running take recorded, where its key came up before its turn.
+    private var recordingAhead: Task<CapturedRecording, any Error>?
+    private var recordingEndedAt: Date?
+    /// How long the running take was said, for the panel.
+    private var recordedLength: TimeInterval = 0
 
     private var cancellationRequested = false
     private var isHandsFree = false
@@ -494,7 +563,9 @@ public final class DictationController {
     /// end and extinguished ANOTHER'S live session: the state showed “free”, and
     /// the microphone remained on, and there was nothing to get out of it.
     private var currentSession: DictationSessionID?
-    private var overlayRevision: UInt64 = 0
+    /// The take the panel belongs to: the one said last. Its number goes with
+    /// every command, and the panel ignores those of earlier takes.
+    private var panel: (session: DictationSessionID, revision: UInt64, state: DictationState?)?
 
     /// Whether this session has already asked for the person's attention.
     private var hasSoundedThisSession = false
@@ -576,9 +647,11 @@ public final class DictationController {
             // the person is trying again. End the wait, and a paste nobody read
             // is said out loud now instead of this press vanishing unheard.
             inserter.endTheReadWait()
-            // Or it has landed and only holds the clipboard for the restore
-            // floor: then this press starts its take as soon as that is over.
-            pressDuringInsertion = (handsFree, isEnabled, isModelReady, false, snapshot())
+        }
+        if state == .inserting || (state == .transcribing && finalizationTask != nil && !cancellationRequested) {
+            // The person goes on before the last take is done.
+            guard isEnabled, isModelReady, !isNextTakeOpen else { return }
+            beginNextTake(handsFree: handsFree, target: snapshot())
             return
         }
         // The first check is synchronous, before any waiting. Between her and
@@ -593,7 +666,7 @@ public final class DictationController {
         let disposition = RecordingDisposition()
         currentSession = session
         currentDisposition = disposition
-        overlayRevision = 0
+        microphoneOwner = session
         // Do not touch the previous Copy/Retry: the new entry can be canceled or
         // fail with an error. Saved text is deleted only by an explicit action
         // or after a successful Retry.
@@ -604,7 +677,9 @@ public final class DictationController {
         // Production supplies a lock-only destination cache. Capture ownership
         // is launched before callbacks and HUD work so none can clip the first
         // word. Adoption still happens on this actor with the session token.
-        launchCapture(session: session, disposition: disposition)
+        (streamedSegments, liveWords) = launchCapture(session: session, disposition: disposition)
+        onLivePreviewChange?(nil)
+        onLiveWordsChange?(nil)
         let beganAt = ContinuousClock.now
         self.beganAt = beganAt
         armMicrophoneStartWatchdog(
@@ -626,15 +701,24 @@ public final class DictationController {
         presentOverlay(.preparing, elapsed: 0, session: session)
     }
 
+    /// `turn` is when the take may use the recognizer, where that is not now.
     private func launchCapture(
         session: DictationSessionID,
-        disposition: RecordingDisposition
-    ) {
+        disposition: RecordingDisposition,
+        turn: TakeTurn? = nil
+    ) -> (StreamedSegmentRecognizer?, LiveWords?) {
         let capture = capture
         // One stream per take. Built here rather than lazily so the sink is in
         // place before the first frame: a segment cut before anybody was
         // listening would be audio nobody ever recognizes.
-        let source = transcribeSamples == nil ? nil : liveWordsSource?()
+        var source = transcribeSamples == nil ? nil : liveWordsSource?()
+        if let turn, let look = source?.look {
+            source?.look = { samples in
+                try await turn.wait()
+                return try await look(samples)
+            }
+        }
+        let looks = source?.looks
         let live = source.map { source in
             LiveWords(source: source) { [weak self] text in
                 guard let self, self.isCurrent(session), self.state == .listening else { return }
@@ -645,7 +729,11 @@ public final class DictationController {
             { @Sendable result, samples, baseOffset in live.heard(result, in: samples, baseOffset: baseOffset) }
         }
         let streamed = transcribeSamples.map { transcribe in
-            StreamedSegmentRecognizer(transcribe: transcribe, onPartialText: { [weak self] partial in
+            let inTurn: @Sendable ([Float]) async throws -> ASRResult = { samples in
+                try await turn?.wait()
+                return try await transcribe(samples)
+            }
+            return StreamedSegmentRecognizer(transcribe: turn == nil ? transcribe : inTurn, onPartialText: { [weak self] partial in
                 Task { @MainActor [weak self] in
                     guard let self, self.isCurrent(session),
                           self.state == .listening || self.state == .transcribing,
@@ -655,10 +743,6 @@ public final class DictationController {
                 }
             }, onHeard: onHeard)
         }
-        liveWords = live
-        streamedSegments = streamed
-        onLivePreviewChange?(nil)
-        onLiveWordsChange?(nil)
         Task.detached(priority: .userInitiated) { [weak self] in
             // The sink hops nothing and holds nothing: `submit` is safe from
             // the capture's own queue and returns at once.
@@ -670,7 +754,7 @@ public final class DictationController {
                 }
             }
             await capture.setLiveSegmentSink(sink)
-            await capture.setLiveLooks(source?.looks)
+            await capture.setLiveLooks(looks)
             let outcome: CaptureStartOutcome
             do {
                 outcome = .started(
@@ -695,6 +779,7 @@ public final class DictationController {
                 disposition: disposition
             )
         }
+        return (streamed, live)
     }
 
     private func captureDidStart(
@@ -702,6 +787,10 @@ public final class DictationController {
         session: DictationSessionID,
         disposition: RecordingDisposition
     ) async {
+        if let index = nextTakes.firstIndex(where: { $0.session == session }) {
+            microphoneAnswered(outcome, nextTakeAt: index)
+            return
+        }
         guard case let .started(startedURL) = outcome else {
             if case let .failed(message) = outcome {
                 await fail(session: session, with: .capture(message))
@@ -734,27 +823,44 @@ public final class DictationController {
             return
         }
 
-        activeRecordingURL = startedURL
-        recordingStartedAt = now()
+        microphoneOpened(session: session, url: startedURL, at: now())
+    }
+
+    private func microphoneOpened(session: DictationSessionID, url: URL, at date: Date) {
+        activeRecordingURL = url
+        recordingStartedAt = date
         cancelMicrophoneStartWatchdog()
         state = .listening
         // `onStateChange` is an external reentrancy point: it may synchronously
         // stop or cancel. Never publish an obsolete Listening command or eat a
         // deferred stop belonging to that transition.
         guard isCurrent(session), state == .listening, !cancellationRequested else { return }
-        presentOverlay(.listening, elapsed: 0, session: session)
+        // Nobody speaks into a take that was over before its turn came.
+        if recordingEndedAt == nil { showListeningOnceAwake(session: session) }
 
         // The release that came while the engine was rising is processed here -
         // exactly once.
         //
-        // Waiting for the first recorded frame used to follow, as the gate for
-        // the start sound. The sound is gone (`Sounding`), and with it the
-        // wait: the panel's "listening" promise above is deliberately not
-        // frame-gated, because a silent device may never deliver a frame and
-        // the person must still be able to stop the session.
+        // The state above is deliberately not gated on sound, because a silent
+        // device may never deliver a frame and the person must still be able to
+        // stop the session. Only the panel's "listening" waits.
         if deferredStopRequested {
             deferredStopRequested = false
             finish()
+        }
+    }
+
+    /// The panel's red dot asks the person to speak, so it waits until the
+    /// microphone hears them. It stands beside the take: a stop or a cancel
+    /// that comes first goes its way, and then there is nothing left to show.
+    private func showListeningOnceAwake(session: DictationSessionID) {
+        let capture = capture
+        Task { [weak self] in
+            guard await capture.waitUntilAwake(), let self,
+                  self.isCurrent(session), self.state == .listening, !self.cancellationRequested
+            else { return }
+            self.presentOverlay(.listening, elapsed: self.elapsedSeconds(), session: session)
+            self.onMicrophoneAwake?()
         }
     }
 
@@ -762,12 +868,9 @@ public final class DictationController {
 
     /// The hotkey is released (or pressed a second time in hands-free mode).
     public func stop() {
-        if state == .inserting, pressDuringInsertion?.handsFree == false {
-            // The release of a press that waits for the paste: it is replayed
-            // with it, so a tap stays a tap and no key that is up keeps the
-            // microphone on. A hands-free press's release means nothing here
-            // either.
-            pressDuringInsertion?.stopped = true
+        if let index = nextTakes.indices.last {
+            // The takes before it are over, so the key is about this one.
+            if !nextTakes[index].isHandsFree { stopNextTake(at: index) }
             return
         }
         switch DictationStopPolicy.decideStop(state: state, isHandsFree: isHandsFree) {
@@ -785,11 +888,8 @@ public final class DictationController {
 
     /// Stop in the mode without holding - by pressing the key a second time.
     public func stopHandsFree() {
-        if state == .inserting, pressDuringInsertion?.handsFree == true {
-            // The second press of a hands-free press that waits for the
-            // paste. Replayed with it, as a hold's release is: lost here, it
-            // would leave that take listening for nobody.
-            pressDuringInsertion?.stopped = true
+        if let index = nextTakes.indices.last {
+            if nextTakes[index].isHandsFree { stopNextTake(at: index) }
             return
         }
         guard isHandsFree else { return }
@@ -820,6 +920,11 @@ public final class DictationController {
     /// late callback of one take can never stop the next.
     @discardableResult
     public func stopAtCaptureMemoryLimit(session: DictationSessionID) -> Bool {
+        if let index = nextTakes.firstIndex(where: { $0.session == session }) {
+            guard nextTakes[index].isOpen else { return false }
+            stopNextTake(at: index)
+            return true
+        }
         guard isCurrent(session) else { return false }
         switch state {
         case .listening:
@@ -845,6 +950,13 @@ public final class DictationController {
     /// Delayed release is reset: it belonged to the previous gesture, and in
     /// in the new mode the key is supposed to be released.
     public func promoteToHandsFree() {
+        if let index = nextTakes.indices.last {
+            guard nextTakes[index].isOpen else { return }
+            nextTakes[index].isHandsFree = true
+            isHandsFreeActive = true
+            letTheWordsLand()
+            return
+        }
         guard state == .preparing || state == .listening else { return }
         // Commit every internal mode transition before publishing the external
         // hands-free callback. That callback is reentrant and may immediately
@@ -884,7 +996,11 @@ public final class DictationController {
         finalizationTask = task
         state = .transcribing
         guard isCurrent(session), state == .transcribing, !cancellationRequested else { return }
-        presentOverlay(.transcribing, elapsed: elapsedSeconds(), session: session)
+        // The next press is the next take, not another stop of this one.
+        isHandsFreeActive = false
+        guard isCurrent(session), state == .transcribing, !cancellationRequested else { return }
+        recordedLength = elapsedSeconds()
+        presentOverlay(.transcribing, elapsed: recordedLength, session: session)
     }
 
     /// A release (or the second press of a hands-free take) arrived before the
@@ -1016,9 +1132,12 @@ public final class DictationController {
             } else {
                 budget = captureFreezeDeadline
             }
-            return try await withTranscriptionDeadline(budget) { [capture] in
-                try await capture.freezeRecording(session: session, expectedURL: expectedURL)
+            let recording = try await withTranscriptionDeadline(budget) { [capture, recordingAhead] in
+                if let recordingAhead { return try await recordingAhead.value }
+                return try await capture.freezeRecording(session: session, expectedURL: expectedURL)
             }
+            giveBackMicrophone(session)
+            return recording
         } catch is TranscriptionTimeout {
             throw RecordingFinalizationTimeout(stage: .freeze)
         }
@@ -1956,6 +2075,7 @@ public final class DictationController {
         // session resume inside the next one.
         let microphoneStartup = recording.startupLatency
         let microphone = recording.microphone
+        if let place = targetApplication?.reportedLate?() { targetApplication = place }
         let insertionTarget = targetApplication
         // Recognition owns everything after preparation; without a preparation
         // hook it owns everything after the freeze. `stopRequestedAt` is set on
@@ -2211,6 +2331,15 @@ public final class DictationController {
             }
         }
 
+        // While that wait lasts, a press begins the next take as in recognition,
+        // and these words then wait for its key to come up.
+        await inserter.waitOutAClick()
+        await handOverToTheNextTake()
+        guard shouldContinue(session) else {
+            await discard(recording.url, session: session)
+            await finishWithoutInsertion(session: session)
+            return
+        }
         let outcome = await insert(
             finalOutput,
             provenance: run.provenance,
@@ -2228,19 +2357,11 @@ public final class DictationController {
         _ = onTakeFinished?(finalOutput.text, recording.url, insertionTarget, wordsLeftOut, takeMicrophone?())
         await discard(recording.url, session: session)
         guard case let .ended(notice) = outcome else { return }
-        // A press while a landed paste finished: the text is in place, so the
-        // person went on, and the press starts its take now. Any other ending
-        // speaks for itself, and final cleaning forgets the press.
-        let press = notice == nil ? pressDuringInsertion : nil
-        await end(session, saying: notice)
-        if let press {
-            begin(handsFree: press.handsFree, isEnabled: press.isEnabled, isModelReady: press.isModelReady) {
-                press.target
-            }
-            if press.stopped {
-                if press.handsFree { stopHandsFree() } else { stop() }
-            }
+        // A press that only ended the wait for a paste nobody read is no take.
+        if notice != nil, let last = nextTakes.last, case .taken = last.microphone {
+            forgetNextTake(at: nextTakes.count - 1)
         }
+        await end(session, saying: notice)
     }
 
     /// The end of a take that produced text, once its owner has kept it: one
@@ -2349,12 +2470,25 @@ public final class DictationController {
                     try await inserter.pressReturn(into: target)
                 }
             } catch {
+                await goBack(marks, from: target)
                 guard shouldContinue(session) else { return .abandoned }
                 return .ended(returnFailureNotice())
             }
-            guard shouldContinue(session) else { return .abandoned }
         }
+        await goBack(marks, from: target)
+        guard shouldContinue(session) else { return .abandoned }
         return .ended(nil)
+    }
+
+    /// The words went to the window they were started in, and the person was
+    /// looking at another one: give it back. A system call that hangs must not
+    /// hold the next dictation.
+    private func goBack(_ marks: InsertionMarks, from target: TargetApplication?) async {
+        guard let lookedAt = marks.lookedAt else { return }
+        let inserter = inserter
+        try? await withTranscriptionDeadline(returnDeadline) {
+            await inserter.goBack(to: lookedAt, from: target)
+        }
     }
 
     /// The system edge did not return, so we cannot truthfully claim either
@@ -2436,10 +2570,11 @@ public final class DictationController {
 
     /// Cancel dictation.
     public func cancel() {
-        // A press that waits for the paste is no take yet, so cancelling it
-        // only forgets it. The hotkey monitor swallows the release of a hold
-        // it cancels, and a replayed press would listen with the key up.
-        pressDuringInsertion = nil
+        // What was said last is taken back first. The take before it goes on.
+        if let index = nextTakes.indices.last {
+            cancelNextTake(at: index)
+            return
+        }
         guard DictationStopPolicy.canCancel(state: state) else { return }
         streamedSegments?.cancel()
         endLiveWords()
@@ -2478,6 +2613,7 @@ public final class DictationController {
     /// Token-scoped live failure delivery. Validation happens at the final
     /// MainActor mutation point, after every observer/queue hop.
     public func interrupt(session: DictationSessionID, reason message: String) {
+        if loseNextTake(session, to: .interrupt(message)) { return }
         guard isCurrent(session) else { return }
         guard state == .preparing || state == .listening else { return }
         guard finalizationTask == nil else { return }
@@ -2510,6 +2646,7 @@ public final class DictationController {
     /// The microphone of one take disappeared. Token-scoped like `interrupt`:
     /// the report hops threads, and a late one must not end the next take.
     public func preserveActiveRecording(session: DictationSessionID, reason message: String) {
+        if loseNextTake(session, to: .preserve(message)) { return }
         guard isCurrent(session) else { return }
         preserveActiveRecording(reason: message)
     }
@@ -2693,7 +2830,6 @@ public final class DictationController {
         currentDisposition = nil
         finalizationTask = nil
         deferredStopRequested = false
-        pressDuringInsertion = nil
         cancellationRequested = false
         isHandsFree = false
         isHandsFreeActive = false
@@ -2705,14 +2841,243 @@ public final class DictationController {
         // would be about time, including someone else's waiting.
         stopRequestedAt = nil
         stopSLORequestedAt = nil
+        recordingAhead = nil
+        recordingEndedAt = nil
+        followedAnotherTake = false
         // The next session starts able to sound again.
         hasSoundedThisSession = false
         state = .idle
+        giveBackMicrophone(session)
+        runNextTake()
     }
 
     private func elapsedSeconds() -> TimeInterval {
         guard let recordingStartedAt else { return 0 }
-        return now().timeIntervalSince(recordingStartedAt)
+        return (recordingEndedAt ?? now()).timeIntervalSince(recordingStartedAt)
+    }
+
+    // MARK: - The next take
+
+    /// The key went down while the last take is still written. The microphone
+    /// opens now, and everything else waits until that take is over.
+    private func beginNextTake(handsFree: Bool, target: TargetApplication?) {
+        let take = NextTake(
+            session: DictationSessionID(),
+            disposition: RecordingDisposition(),
+            beganAt: .now,
+            target: target,
+            isHandsFree: handsFree
+        )
+        nextTakes.append(take)
+        if handsFree { isHandsFreeActive = true }
+        guard state == .inserting else {
+            openNextMicrophone()
+            tellPanel(.preparing, elapsed: 0, session: take.session)
+            return
+        }
+        // The press may have been about the paste: then its wait ends now, and
+        // no microphone opens for it. Otherwise the words are in place.
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.endOfAReadWait)
+            guard let self, self.nextTakes.contains(where: { $0.session == take.session }) else { return }
+            self.openNextMicrophone()
+            self.tellPanel(.preparing, elapsed: 0, session: take.session)
+        }
+    }
+
+    /// How soon a paste that waits for its read is over once it is told to be.
+    private static let endOfAReadWait = Duration.milliseconds(20)
+
+    private func giveBackMicrophone(_ session: DictationSessionID) {
+        guard microphoneOwner == session else { return }
+        microphoneOwner = nil
+        openNextMicrophone()
+    }
+
+    private func openNextMicrophone() {
+        guard microphoneOwner == nil, let index = nextTakes.firstIndex(where: {
+            if case .taken = $0.microphone { true } else { false }
+        }) else { return }
+        let take = nextTakes[index]
+        microphoneOwner = take.session
+        nextTakes[index].microphone = .opening
+        let heard = launchCapture(session: take.session, disposition: take.disposition, turn: take.turn)
+        (nextTakes[index].stream, nextTakes[index].live) = heard
+    }
+
+    private func microphoneAnswered(_ outcome: CaptureStartOutcome, nextTakeAt index: Int) {
+        let session = nextTakes[index].session
+        switch outcome {
+        case let .started(url):
+            nextTakes[index].microphone = .open(url, since: now())
+            if nextTakes[index].stopped != nil {
+                closeMicrophone(ofNextTakeAt: index)
+            } else {
+                showNextTakeOnceAwake(session)
+            }
+        case let .failed(message):
+            // They are speaking into nothing, and hear of it now.
+            forgetNextTake(at: index)
+            let error = DictationError.capture(message)
+            let notice = DictationNotice(kind: .failure, message: error.userMessage, reason: error.failureReason)
+            onNotice?(notice)
+            if notice.wordsDidNotLand { soundDispatcher.submit(session: session) }
+            presentNotice(notice, session: session)
+        }
+    }
+
+    /// The red dot of a take that waits for its turn keeps the same promise.
+    /// When its turn comes first, the running take shows it.
+    private func showNextTakeOnceAwake(_ session: DictationSessionID) {
+        let capture = capture
+        Task { [weak self] in
+            guard await capture.waitUntilAwake(), let self,
+                  let take = self.nextTakes.first(where: { $0.session == session }), take.isOpen,
+                  case let .open(_, since) = take.microphone
+            else { return }
+            self.tellPanel(.listening, elapsed: self.now().timeIntervalSince(since), session: session)
+        }
+    }
+
+    /// The key of the next take is up. The microphone closes now, not when its
+    /// turn comes.
+    private func stopNextTake(at index: Int) {
+        guard nextTakes[index].isOpen else { return }
+        nextTakes[index].stopped = (monotonicNow(), now())
+        nextTakes[index].live?.stop()
+        isHandsFreeActive = false
+        closeMicrophone(ofNextTakeAt: index)
+        tellPanel(.transcribing, elapsed: nextTakes[index].length, session: nextTakes[index].session)
+        letTheWordsLand()
+    }
+
+    private func closeMicrophone(ofNextTakeAt index: Int) {
+        guard case let .open(url, _) = nextTakes[index].microphone else { return }
+        let session = nextTakes[index].session
+        let recording = Task.detached(priority: .userInitiated) { [capture] in
+            try await capture.freezeRecording(session: session, expectedURL: url)
+        }
+        nextTakes[index].recording = recording
+        Task { [weak self] in
+            guard case .success = await recording.result else { return }
+            self?.giveBackMicrophone(session)
+        }
+    }
+
+    /// Its microphone is gone. What it heard stays where it is until its turn
+    /// comes, and then the take ends like any other that lost its microphone.
+    private func loseNextTake(_ session: DictationSessionID, to loss: NextTake.Loss) -> Bool {
+        guard let index = nextTakes.firstIndex(where: { $0.session == session }) else { return false }
+        if nextTakes[index].isOpen {
+            nextTakes[index].loss = loss
+            letTheWordsLand()
+        }
+        return true
+    }
+
+    /// The press was part of a shortcut: drop the take that it began. `false`
+    /// when it began none that waits. Takes that were said stay.
+    @discardableResult
+    public func dropNextTake() -> Bool {
+        guard let index = nextTakes.indices.last, nextTakes[index].isOpen else { return false }
+        cancelNextTake(at: index)
+        return true
+    }
+
+    private func cancelNextTake(at index: Int) {
+        let take = nextTakes[index]
+        take.disposition.requestDelete()
+        forgetNextTake(at: index)
+        let url: URL? = if case let .open(url, _) = take.microphone { url } else { nil }
+        Task.detached(priority: .userInitiated) { [capture] in
+            await capture.abortRecording(session: take.session, expectedURL: url)
+            if let recording = try? await take.recording?.value {
+                RecordingFileDisposer.shared.submit(recording.url)
+            }
+        }
+        // The one before it may still be written, and then the panel says so.
+        if state == .transcribing, let current = currentSession {
+            let last = nextTakes.last
+            tellPanel(.transcribing, elapsed: last?.length ?? recordedLength, session: last?.session ?? current)
+        } else {
+            tellPanel(nil, elapsed: 0, session: take.session)
+        }
+    }
+
+    private func forgetNextTake(at index: Int) {
+        let take = nextTakes.remove(at: index)
+        take.turn.neverComes()
+        take.stream?.cancel()
+        take.live?.stop()
+        isHandsFreeActive = false
+        giveBackMicrophone(take.session)
+        letTheWordsLand()
+    }
+
+    /// The running take has its words. The recognizer is free for the next one,
+    /// also while that one is still said. The words are not pasted while its key
+    /// is down: a held key would make another shortcut of the paste. They wait
+    /// for the release, and then land first.
+    private func handOverToTheNextTake() async {
+        if let next = nextTakes.first { reachRecognizer(next) }
+        while let last = nextTakes.last, last.isOpen, !last.isHandsFree, !cancellationRequested {
+            await withCheckedContinuation { untilTheKeyIsUp = $0 }
+        }
+    }
+
+    private func letTheWordsLand() {
+        untilTheKeyIsUp?.resume()
+        untilTheKeyIsUp = nil
+    }
+
+    private func reachRecognizer(_ take: NextTake) {
+        guard !take.turn.hasCome else { return }
+        onTakeReachesRecognizer?()
+        take.turn.come()
+    }
+
+    /// The take before is over, however it ended. The next one is now a take
+    /// like any other, somewhere between its key-down and its words.
+    private func runNextTake() {
+        guard state == .idle, currentSession == nil, !nextTakes.isEmpty else { return }
+        openNextMicrophone()
+        let take = nextTakes.removeFirst()
+        reachRecognizer(take)
+        currentSession = take.session
+        currentDisposition = take.disposition
+        followedAnotherTake = true
+        isHandsFree = take.isHandsFree
+        streamedSegments = take.stream
+        liveWords = take.live
+        beganAt = take.beganAt
+        targetApplication = take.target
+        recordingAhead = take.recording
+        if let stopped = take.stopped {
+            deferredStopRequested = true
+            recordingEndedAt = stopped.date
+            stopRequestedAt = stopped.at
+            // The time a stop may take begins with its turn.
+            stopSLORequestedAt = .now
+        }
+        state = .preparing
+        guard isCurrent(take.session), state == .preparing, !cancellationRequested else { return }
+        isHandsFreeActive = take.isHandsFree && take.stopped == nil
+        guard isCurrent(take.session), state == .preparing, !cancellationRequested else { return }
+
+        if case let .open(url, since) = take.microphone {
+            microphoneOpened(session: take.session, url: url, at: since)
+        } else {
+            armMicrophoneStartWatchdog(
+                session: take.session,
+                until: take.beganAt.advanced(by: microphoneStartDeadline)
+            )
+            if take.stopped != nil { stopArrivedBeforeTheMicrophoneOpened(session: take.session) }
+        }
+        switch take.loss {
+        case let .preserve(message): preserveActiveRecording(session: take.session, reason: message)
+        case let .interrupt(message): interrupt(session: take.session, reason: message)
+        case nil: break
+        }
     }
 
     private func remainingBudget(
@@ -2766,25 +3131,41 @@ public final class DictationController {
         elapsed: TimeInterval,
         session: DictationSessionID
     ) {
-        guard let revision = nextOverlayRevision(session: session) else { return }
-        overlayDispatcher.submit(.present(state, elapsed, session, revision))
+        guard isCurrent(session) else { return }
+        tellPanel(state, elapsed: elapsed, session: session)
     }
 
     private func dismissOverlay(session: DictationSessionID) {
-        guard let revision = nextOverlayRevision(session: session) else { return }
-        overlayDispatcher.submit(.dismiss(session, revision))
+        guard isCurrent(session) else { return }
+        tellPanel(nil, elapsed: 0, session: session)
     }
 
+    /// Show how far a take is, or with nil that it is over. The panel belongs to
+    /// the take that was said last, so an earlier one changes nothing on it.
+    private func tellPanel(_ state: DictationState?, elapsed: TimeInterval, session: DictationSessionID) {
+        guard !nextTakes.contains(where: { $0.session > session }) else { return }
+        guard panel == nil || panel?.state != state || session > panel!.session else { return }
+        let (owner, revision) = nextPanelCommand(session)
+        panel?.state = state
+        overlayDispatcher.submit(
+            state.map { .present($0, elapsed, owner, revision) } ?? .dismiss(owner, revision)
+        )
+    }
+
+    /// What became of a take is said, also when a later one has the panel.
     private func presentNotice(_ notice: DictationNotice, session: DictationSessionID) {
-        guard let revision = nextOverlayRevision(session: session) else { return }
-        overlayDispatcher.submit(.notice(notice, session, revision))
+        let (owner, revision) = nextPanelCommand(session)
+        overlayDispatcher.submit(.notice(notice, owner, revision))
     }
 
-    private func nextOverlayRevision(session: DictationSessionID) -> UInt64? {
-        guard isCurrent(session) else { return nil }
-        precondition(overlayRevision < UInt64.max, "overlay revision exhausted")
-        overlayRevision += 1
-        return overlayRevision
+    private func nextPanelCommand(_ session: DictationSessionID) -> (DictationSessionID, UInt64) {
+        if let panel, panel.session >= session {
+            precondition(panel.revision < UInt64.max, "overlay revision exhausted")
+            self.panel?.revision += 1
+        } else {
+            panel = (session, 1, nil)
+        }
+        return (panel!.session, panel!.revision)
     }
 
     /// Remove a record from disk.

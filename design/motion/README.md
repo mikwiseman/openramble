@@ -8,11 +8,11 @@ The recording animation, the same on every platform. Your voice is wind over a f
 | You speak | The reeds bend, from the first to the last. The louder, the deeper. A reed that leans turns its face to the light, so a gust is a bright wave. |
 | Nobody speaks | The reeds breathe. Noise that never stops, such as a fan, does not bend them. |
 | Pause | The sun goes down and the field turns pale. |
-| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. |
+| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. The lines are quiet, a tenth of the ink, beside a word that says what happens. In the small and the tiny window no word does, so there they have half of it. |
 
 ## Rules
 
-- The sun is the recording light. It is up only while a microphone is open, so it is the one thing here that is red. In the small capsule there is no room for a sun, so the reeds themselves are red.
+- The sun is the recording light. It is up only while a microphone is open, so it is the one thing here that is red. In the small capsule there is no room for a sun, so the reeds themselves are red. In the tiny one the same field is seen from further away (`zoom`): reeds as wide as elsewhere would be six.
 - One field for one recording. It starts from bare ground and ends as writing. Nothing loops, and on a page that does not record nothing moves by itself.
 - A paused field, and lines of writing, come to rest: once the wind has left the reeds, no more pictures are drawn. While the microphone hears nothing the reeds only breathe, and about 20 pictures a second are enough.
 - A window or a phone that changes its size keeps the moment: each reed goes on with the lean of the one that stood in its place.

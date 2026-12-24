@@ -34,7 +34,12 @@ actor ScriptedInserter: TextInserting {
     private var insertError: TextInsertionError?
     private var returnError: TextInsertionError?
     private var insertDelay: Duration = .zero
+    /// The window the person was looking at, when it was another one.
+    private var lookedAt: TargetApplication?
+    /// What was done in the target, in order.
+    private(set) var deeds: [String] = []
 
+    func setLookedAt(_ place: TargetApplication?) { lookedAt = place }
     func setInsertError(_ error: TextInsertionError?) { insertError = error }
     func setReturnError(_ error: TextInsertionError?) { returnError = error }
     func setInsertDelay(_ delay: Duration) { insertDelay = delay }
@@ -43,11 +48,22 @@ actor ScriptedInserter: TextInserting {
         if insertDelay > .zero { try? await Task.sleep(for: insertDelay) }
         if let insertError { throw insertError }
         insertedTexts.append(text)
+        deeds.append("paste")
+    }
+
+    func insertReportingMarks(_ text: String, into target: TargetApplication?) async throws -> InsertionMarks {
+        try await insert(text, into: target)
+        return InsertionMarks(lookedAt: lookedAt)
     }
 
     func pressReturn() async throws {
         if let returnError { throw returnError }
         returnPresses += 1
+        deeds.append("return")
+    }
+
+    func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {
+        deeds.append("back to \(lookedAt.localizedName ?? "")")
     }
 
     nonisolated func frontmostApplication() -> TargetApplication? { nil }
@@ -250,6 +266,28 @@ final class DictationControllerFailurePathTests: XCTestCase {
         )
         XCTAssertNil(controller.pendingRecovery, "\u{0421}\u{043F}\u{0430}\u{0441}\u{0430}\u{0442}\u{044C} \u{043D}\u{0435}\u{0447}\u{0435}\u{0433}\u{043E} — \u{0442}\u{0435}\u{043A}\u{0441}\u{0442} \u{043D}\u{0430} \u{043C}\u{0435}\u{0441}\u{0442}\u{0435}")
         XCTAssertEqual(controller.state, .idle)
+    }
+
+    /// Return belongs to the window with the words, so the person gets theirs
+    /// back after it, also when it could not be pressed.
+    func testThePersonGetsTheirWindowBackAfterReturn() async throws {
+        let safari = TargetApplication(bundleIdentifier: "com.apple.Safari", processIdentifier: 7, localizedName: "Safari")
+        await inserter.setLookedAt(safari)
+        let controller = makeController(recognized: "done. send it", allowPressReturnCommand: true)
+
+        await runFullDictation(controller)
+        await inserter.setReturnError(.targetChanged)
+        await runFullDictation(controller)
+
+        let deeds = await inserter.deeds
+        XCTAssertEqual(deeds, ["paste", "return", "back to Safari", "paste", "back to Safari"])
+        XCTAssertEqual(controller.state, .idle)
+    }
+
+    func testAPersonWhoStayedIsNotMoved() async throws {
+        await runFullDictation(makeController(recognized: "done"))
+        let deeds = await inserter.deeds
+        XCTAssertEqual(deeds, ["paste"])
     }
 
     func testSuccessfulReturnLeavesNoNotice() async throws {

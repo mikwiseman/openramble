@@ -8,7 +8,7 @@
 
 typedef struct {
     int     sample_rate, n_fft, win_length, hop_length, n_mels;
-    float   pre_emphasis;
+    float   pre_emphasis, f_min, f_max;
     int     n_freq;      // n_fft / 2 + 1
     double * window;     // [n_fft], the window centred in the FFT frame
     float *  fb;         // [n_mels][n_freq]
@@ -19,6 +19,9 @@ typedef struct {
 // Returns 0 when the settings are unsupported or memory runs out.
 int  ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int hop_length, int n_mels, float f_min,
                   float f_max, float pre_emphasis);
+// The same features with the filters moved up by `warp`, as if a shorter throat
+// had spoken. 1 changes nothing.
+int  ore_mel_init_warped(ore_mel * m, const ore_mel * like, double warp);
 void ore_mel_free(ore_mel * m);
 
 // Frames for n samples: n / hop + 1.

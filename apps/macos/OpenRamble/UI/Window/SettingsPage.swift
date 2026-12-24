@@ -218,6 +218,7 @@ private struct SettingsRow: View {
         case .voice: VoiceRow(state: state, window: window)
         case .liveWords: LiveWordsRow(state: state)
         case .wordsPlace: WordsPlaceRow(state: state)
+        case .windowSize: WindowSizeRow(state: state)
         case .handsFreeEnd: turn(\.stopsOnSilence, L10n.mac("Only with your hands free"))
         case .pauseMusic: turn(\.autoPauseMedia, L10n.mac("Sound in a browser keeps playing"))
         case .startingApp: turn(\.targetAppLockEnabled, L10n.mac("Even if you look at another window"))

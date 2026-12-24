@@ -8,6 +8,7 @@
 //!
 //! | # | Stage | What it does |
 //! |---|---|---|
+//! | 0 | pauses | a full stop written for a pause inside a sentence goes; letters said one by one become an abbreviation; a paragraph mark becomes a blank line in prose, a space elsewhere |
 //! | 1 | command parser | splits off the trailing command — before any replacement, or the dictionary would touch it |
 //! | 2 | dictionary: exact pass | literal entries, with case endings |
 //! | 3 | span detection | the first computation of protected pieces |
@@ -39,6 +40,7 @@ use crate::context_gate::{
     TimedWordSpan,
 };
 use crate::dictionary::{self, DictionaryReplacement};
+use crate::false_stops;
 use crate::heard_names;
 use crate::lists;
 use crate::name_spelling;
@@ -48,6 +50,7 @@ use crate::pronoun;
 use crate::punctuation;
 use crate::snippets::{self, VoiceSnippet};
 use crate::span::{self, ProtectedSpan};
+use crate::spelled;
 use crate::tone::{self, ToneProfile};
 use crate::typography;
 use crate::written;
@@ -329,6 +332,7 @@ impl TextPipeline {
             let mut verifier = AcousticVerifier::new(timed_words, scorer, acoustic_config);
             let heard = heard_names::apply_with_verifier(
                 &self.replacements,
+                &self.context.own_names,
                 &phonetic,
                 &span::detect(&phonetic),
                 &mut verifier,
@@ -471,10 +475,17 @@ impl TextPipeline {
         scorer: Option<&dyn AcousticSpanScorer>,
         acoustic_config: AcousticVerificationConfig,
     ) -> Run {
-        // Stage 0: a paragraph mark (U+2029, set where a long pause followed a
-        // sentence) is a blank line where prose is going and a plain space
-        // everywhere else.
-        let marked = recognized.replace(
+        // Stage 0: a full stop written for a pause inside a sentence goes, and
+        // letters said one by one become an abbreviation, which the dictionary
+        // can then read. A paragraph mark (U+2029, set where a long pause
+        // followed a sentence) is a blank line where prose is going and a plain
+        // space everywhere else.
+        let joined = if self.tone_profile == Some(ToneProfile::Literal) {
+            recognized.to_string()
+        } else {
+            spelled::join(&false_stops::join(recognized))
+        };
+        let marked = joined.replace(
             PARAGRAPH_MARK,
             if self.tone_profile != Some(ToneProfile::Literal)
                 && self.mode == clean::PromptMode::Prose

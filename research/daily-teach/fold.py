@@ -17,7 +17,9 @@ import subprocess
 import sys
 from array import array
 
-F32, Q8 = 0, 8
+F32, Q8, Q4 = 0, 8, 12       # Q4 is ggml's Q4_K, the weights of the phones' file
+# How the first matrix is packed: values a group, bytes a group, and where in it stand the half floats that scale the whole group.
+PACKED = {Q8: (32, 34, (0,)), Q4: (256, 144, (0, 2))}
 KINDS = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 6: "f", 7: "?", 10: "Q", 11: "q", 12: "d"}
 
 
@@ -91,15 +93,20 @@ def fold(model, to, strength, paths):
             s, shift = n[2 * i * d:(2 * i + 1) * d], n[(2 * i + 1) * d:(2 * i + 2) * d]
             if i:
                 change(name + ".weight", F32, 4 * d, lambda b: array("f", (w * (1 + a) for w, a in zip(floats(b), s))).tobytes())
-            else:       # 8-bit weights: a row of 32-value groups for each value, and each group has a scale of its own (a half float)
-                groups = t[name + ".weight"][0][0] // 32
+            else:       # packed weights: a row of groups for each value, and each group has scales of its own (half floats)
+                kind = t[name + ".weight"][1]
+                if kind not in PACKED:
+                    raise SystemExit(f"{name}.weight has another form than expected")
+                values, size, scales = PACKED[kind]
+                groups = t[name + ".weight"][0][0] // values
 
                 def rows(b):
                     b = bytearray(b)
                     for g in range(groups * d):
-                        struct.pack_into("<e", b, 34 * g, struct.unpack_from("<e", b, 34 * g)[0] * (1 + s[g // groups]))
+                        for at in scales:
+                            struct.pack_into("<e", b, size * g + at, struct.unpack_from("<e", b, size * g + at)[0] * (1 + s[g // groups]))
                     return b
-                change(name + ".weight", Q8, 34 * groups * d, rows)
+                change(name + ".weight", kind, size * groups * d, rows)
             change(name + ".bias", F32, 4 * d, lambda b: array("f", (w * (1 + a) + c for w, a, c in zip(floats(b), s, shift))).tobytes())
 
 

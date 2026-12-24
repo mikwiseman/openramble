@@ -1,12 +1,18 @@
 import DictationCore
 import SwiftUI
 
-/// Teaches Ramble one voice: a line to read, and at the foot the voice as wind.
+/// Teaches Ramble one voice: from the dictations this Mac keeps, where they
+/// agree on one, and otherwise with a line to read, and at the foot the voice as
+/// wind.
 /// The microphone is open only between Start and Stop, and closes when the page
 /// is left in any way.
 struct VoicePage: View {
     var state: AppState
     let window: WindowModel
+    /// Back to where it was opened.
+    let leave: () -> Void
+    /// It was read already, and only the café is still to come.
+    var isOver = false
 
     @State private var stage = VoiceStage.ready
     /// Words of the line that have been read.
@@ -17,7 +23,12 @@ struct VoicePage: View {
     /// The voice that is known is replaced, once the new one is whole.
     @State private var isFresh = false
     @State private var isKnown = false
+    @State private var player = CafePlayer()
     @Environment(\.windowShape) private var shape
+
+    /// What stands there once the voice is known, when there is something to
+    /// show for it.
+    private var visit: CafeVisit? { stage == .taught ? state.cafeVisit : nil }
 
     var body: some View {
         GeometryReader { place in
@@ -30,40 +41,72 @@ struct VoicePage: View {
         .background { VoiceWatch(state: state, hear: hear) }
         .onAppear(perform: arrive)
         // Whatever takes the person away, the microphone closes.
-        .onDisappear { state.resetVoiceLockTeachingUI() }
+        .onDisappear {
+            player.stop()
+            state.resetVoiceLockTeachingUI()
+        }
+        // Without an answer the page stays as it is.
+        .task(id: stage == .taught && state.canVisitCafe) {
+            if stage == .taught { await state.visitCafe() }
+        }
+        .onChange(of: visit) { _, visit in
+            guard let visit else { return player.stop() }
+            SystemAccessibilityAnnouncer().announce("\(CafeVisit.lead) \(visit.withVoice)", urgent: false)
+        }
+        .onChange(of: state.dictationState) { _, now in if now != .idle { player.stop() } }
         .onChange(of: state.microphoneGranted) { _, isGranted in
             // Allowed in System Settings: Start is there again.
             if isGranted, stage == .stopped(.denied) { state.resetVoiceLockTeachingUI() }
         }
         .onChange(of: stage) { _, now in
             guard let said = now.announcement else { return }
-            SystemAccessibilityAnnouncer().announce(said, urgent: true)
+            SystemAccessibilityAnnouncer().announce([said, origin].compactMap(\.self).joined(separator: " "), urgent: true)
         }
     }
 
     /// The field gives way in a low window, so the line and its buttons always
     /// have room.
-    private func foot(in sheet: CGFloat) -> CGFloat { min(380, max(140, sheet - 364)) }
+    private func foot(in sheet: CGFloat) -> CGFloat {
+        visit == nil ? min(380, max(140, sheet - 364)) : min(380, max(72, sheet - 530))
+    }
 
     @ViewBuilder
     private var page: some View {
-        Text(stage.lead)
+        Text(visit == nil ? stage.lead : CafeVisit.lead)
             .written(WindowType.lead, stage.advice == nil ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
-        LineToRead(line: lineToRead(stage.line), words: stage.isListening ? readWords : nil)
-            .padding(.top, 20)
+        if let visit {
+            InTheCafe(visit: visit).padding(.top, 20)
+        } else {
+            LineToRead(line: lineToRead(stage.line), words: stage.isListening ? readWords : nil)
+                .padding(.top, 20)
+        }
         if stage == .needsModel {
-            VoiceModelBlock(state: state, leave: window.leave).padding(.top, 24)
+            VoiceModelBlock(state: state, leave: leave).padding(.top, 24)
         } else {
             buttons.padding(.top, 24)
         }
-        if stage == .ready {
-            Text(L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings."))
+        if let note {
+            Text(note)
                 .written(WindowType.small, Bauspiel.Palette.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
         }
+    }
+
+    private var note: String? {
+        if visit != nil {
+            return L10n.mac("Made on this Mac from what you just read. It is gone when you leave this page.")
+        }
+        guard stage == .ready else { return origin }
+        return L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings.")
+    }
+
+    /// Nobody read anything aloud, so the page says where the voice is from.
+    private var origin: String? {
+        guard stage == .taught, state.isVoiceFromDictations else { return nil }
+        return L10n.mac("Learned from your latest dictations on this Mac.")
     }
 
     private var buttons: some View {
@@ -74,7 +117,14 @@ struct VoicePage: View {
                 notNow
                 Heard(seconds: enrolled)
             case .taught:
-                Button(L10n.mac("Read it again"), action: again).buttonStyle(.pill)
+                Button(
+                    origin == nil ? L10n.mac("Read it again") : L10n.mac("Read it aloud instead"), action: again
+                )
+                .buttonStyle(.pill(visit == nil ? .soft : .quiet))
+                if let visit {
+                    Button(player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) { player.toggle(visit.sound) }
+                        .buttonStyle(.pill)
+                }
                 Button(L10n.tr("Done"), action: finish)
                     .buttonStyle(.pill(.ink))
                     .keyboardShortcut(window.key(.defaultAction))
@@ -92,7 +142,7 @@ struct VoicePage: View {
     }
 
     private var notNow: some View {
-        Button(L10n.tr("Not now"), action: window.leave)
+        Button(L10n.tr("Not now"), action: leave)
             .buttonStyle(.pill(.quiet))
             .keyboardShortcut(window.key(.cancelAction))
     }
@@ -104,7 +154,8 @@ struct VoicePage: View {
         isFresh = state.knowsVoice && isReady
         // Known already, and only the model has to come: there is nothing to
         // read then.
-        isKnown = state.knowsVoice && !isReady
+        isKnown = isOver || (state.knowsVoice && !isReady)
+        state.learnVoiceFromDictations()
     }
 
     private func hear(_ teaching: AppState.VoiceLockTeachingState, isModelReady: Bool) {
@@ -119,6 +170,8 @@ struct VoicePage: View {
         if now != stage {
             // The model has come for a voice that is known.
             if now == .taught, isKnown { _ = state.writeOnlyMe(true) }
+            // It has come, and the dictations are already here.
+            if now == .ready, stage == .needsModel { state.learnVoiceFromDictations() }
             stage = now
         }
         let read = pace.value.words(of: ReadLine.count(lineToRead(now.line)))
@@ -136,7 +189,7 @@ struct VoicePage: View {
     private func finish() {
         // Taught, so from now on only this voice is written.
         _ = state.writeOnlyMe(true)
-        window.leave()
+        leave()
     }
 
     private func lineToRead(_ index: Int) -> String {
@@ -188,6 +241,34 @@ private struct LineToRead: View {
         let read: Text = Text(verbatim: parts.read).foregroundStyle(Bauspiel.Palette.ink)
         let rest: Text = Text(verbatim: parts.rest).foregroundStyle(Bauspiel.Palette.caption)
         return read + rest
+    }
+}
+
+/// What Ramble writes in the café, and under it what it would have written
+/// without the voice.
+private struct InTheCafe: View {
+    let visit: CafeVisit
+    @Environment(\.windowShape) private var shape
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: visit.withVoice)
+                .written(shape.isNarrow ? WindowType.lead : WindowType.words)
+            if let other = visit.other {
+                Text(other.title)
+                    .written(WindowType.small, Bauspiel.Palette.caption)
+                    .padding(.top, 20)
+                if !other.text.isEmpty {
+                    Text(verbatim: other.text)
+                        .written(WindowType.text, Bauspiel.Palette.secondary)
+                        .padding(.top, 4)
+                }
+            }
+        }
+        .textSelection(.enabled)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 760, alignment: .leading)
+        .accessibilityElement(children: .contain)
     }
 }
 

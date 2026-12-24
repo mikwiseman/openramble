@@ -14,8 +14,8 @@
 //! platform offers.
 
 use arboard::Clipboard;
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 // X11 loses the selection when the last clipboard handle is dropped. Keep a
 // handle for the lifetime of the app, including after a paste or a restore.
@@ -83,6 +83,38 @@ impl Target {
         self.app_id.as_deref()
     }
 
+    /// The same window, whatever in it has the keyboard.
+    fn is_same_window(&self, other: &Self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            self.active == other.active
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            self == other
+        }
+    }
+
+    /// Whether it is a window of this very program.
+    fn is_ours(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            let process = |screen: &X11Clipboard| {
+                let whose = screen.atom(b"_NET_WM_PID")?;
+                screen.number(self.active, whose)
+            };
+            on_screen(process) == Some(std::process::id())
+        }
+        #[cfg(windows)]
+        {
+            self.window.process() == std::process::id()
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
+        {
+            false
+        }
+    }
+
     /// Construct a target with an explicit foreground app identifier for tests.
     #[cfg(test)]
     pub(crate) fn for_app_id(app_id: impl Into<String>) -> Self {
@@ -98,10 +130,86 @@ impl Target {
     }
 }
 
+/// The window the person is in, which is where words they begin to say belong.
+///
+/// It is the one in front, except in the moment in which Ramble has another one
+/// come forward to write in it. A press in that moment is meant for the window
+/// the person was looking at, and gets it back.
 pub fn target() -> Option<Target> {
+    match visit().as_ref() {
+        Some(visit) => visit.place_of_the_person(front()),
+        None => front(),
+    }
+}
+
+/// The same, and none where it is one of Ramble's own windows: the person did
+/// not go there when it opened.
+pub fn target_of_another_app() -> Option<Target> {
+    target().filter(|target| !target.is_ours())
+}
+
+/// Ramble has another window come forward, writes in it and goes back.
+struct Visit {
+    window: Target,
+    /// Where the person was looking.
+    from: Option<Target>,
+}
+
+impl Visit {
+    /// Whoever has gone to a third window meanwhile is there. No window at all
+    /// means that one is still on its way.
+    fn place_of_the_person(&self, front: Option<Target>) -> Option<Target> {
+        front
+            .filter(|front| !front.is_same_window(&self.window))
+            .or_else(|| self.from.clone())
+    }
+}
+
+/// The visit of this moment.
+fn visit() -> MutexGuard<'static, Option<Visit>> {
+    static VISIT: Mutex<Option<Visit>> = Mutex::new(None);
+    VISIT.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+/// Ends the visit when the words are written, however that went.
+struct Visiting;
+
+impl Visiting {
+    fn begin(window: &Target, from: &Option<Target>) -> Self {
+        *visit() = Some(Visit {
+            window: window.clone(),
+            from: from.clone(),
+        });
+        Self
+    }
+}
+
+impl Drop for Visiting {
+    fn drop(&mut self) {
+        *visit() = None;
+    }
+}
+
+/// Ask the screen something.
+///
+/// Not through the clipboard: the words of the last dictation may be on their
+/// way into a window that is slow to answer, and the microphone of the next one
+/// waits for this.
+#[cfg(target_os = "linux")]
+fn on_screen<T>(ask: impl FnOnce(&X11Clipboard) -> Option<T>) -> Option<T> {
+    static SCREEN: Mutex<Option<X11Clipboard>> = Mutex::new(None);
+    let mut screen = SCREEN.lock().unwrap_or_else(|error| error.into_inner());
+    if screen.is_none() {
+        *screen = X11Clipboard::connect();
+    }
+    ask(screen.as_ref()?)
+}
+
+/// The window in front, whoever put it there.
+fn front() -> Option<Target> {
     #[cfg(target_os = "linux")]
     {
-        with_clipboard(|state| Ok(state.target())).ok().flatten()
+        on_screen(X11Clipboard::focused_window)
     }
     #[cfg(windows)]
     {
@@ -122,7 +230,7 @@ impl ClipboardState {
         }
         #[cfg(not(target_os = "linux"))]
         {
-            target()
+            front()
         }
     }
 
@@ -132,6 +240,19 @@ impl ClipboardState {
         } else {
             Err(InjectError::NoTarget)
         }
+    }
+
+    /// Ask for a window to be put in front, with the keyboard. The answer
+    /// comes in the system's own time, or never.
+    fn ask_for(&self, window: &Target) {
+        #[cfg(target_os = "linux")]
+        if let Some(selection) = &self.selection {
+            selection.ask_for(window);
+        }
+        #[cfg(windows)]
+        window.window.ask_for_the_front();
+        #[cfg(not(any(windows, target_os = "linux")))]
+        let _ = window;
     }
 
     fn owner(&self) -> Option<u32> {
@@ -223,6 +344,57 @@ impl X11Clipboard {
         })
     }
 
+    /// As a taskbar asks the window manager (source 2): a window comes out of
+    /// the taskbar too. From another desktop it comes only after the desktop,
+    /// which some window managers leave to whoever asks (openbox, tried).
+    fn ask_for(&self, window: &Target) {
+        use x11rb::connection::Connection;
+        use x11rb::protocol::xproto::{ClientMessageEvent, ConnectionExt, EventMask};
+
+        let ask = |window, what, data: [u32; 5]| {
+            let event = ClientMessageEvent::new(32, window, what, data);
+            let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+            let _ = self.connection.send_event(false, self.root, to, event);
+        };
+        let here = self.atom(b"_NET_CURRENT_DESKTOP");
+        let its = self.atom(b"_NET_WM_DESKTOP");
+        if let (Some(here), Some(its)) = (here, its) {
+            let desktop = self.number(window.active, its);
+            // A window may be on every desktop.
+            if let Some(desktop) = desktop.filter(|desktop| *desktop != u32::MAX) {
+                if self.number(self.root, here) != Some(desktop) {
+                    ask(self.root, here, [desktop, x11rb::CURRENT_TIME, 0, 0, 0]);
+                }
+            }
+        }
+        let from_a_taskbar = [2, x11rb::CURRENT_TIME, 0, 0, 0];
+        ask(window.active, self.active_window, from_a_taskbar);
+        let _ = self.connection.flush();
+    }
+
+    fn atom(&self, name: &[u8]) -> Option<x11rb::protocol::xproto::Atom> {
+        use x11rb::protocol::xproto::ConnectionExt;
+
+        let atom = self.connection.intern_atom(true, name).ok()?.reply().ok()?;
+        Some(atom.atom).filter(|atom| *atom != x11rb::NONE)
+    }
+
+    /// A property that is one number.
+    fn number(
+        &self,
+        window: x11rb::protocol::xproto::Window,
+        property: x11rb::protocol::xproto::Atom,
+    ) -> Option<u32> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+
+        let property = self
+            .connection
+            .get_property(false, window, property, AtomEnum::ANY, 0, 1);
+        let value = property.ok()?.reply().ok()?;
+        let number = value.value32()?.next();
+        number
+    }
+
     fn window_wm_class(&self, window: x11rb::protocol::xproto::Window) -> Option<Vec<u8>> {
         use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
 
@@ -283,6 +455,14 @@ fn with_clipboard<T>(
 /// slowly. Restoring too early hands them the person's old clipboard instead of
 /// the dictation, which looks like the dictation silently failed.
 pub const RESTORE_DELAY: Duration = Duration::from_millis(900);
+
+/// How long a window may take to come to the front.
+const FRONT_LIMIT: Duration = Duration::from_millis(600);
+
+/// How long the window with the words keeps the keyboard before the person is
+/// taken back to the one they were looking at. Until it has read the paste, as
+/// on the Mac, where the slowest real one took 149 ms.
+const READ_TIME: Duration = Duration::from_millis(250);
 
 /// What the person had on the clipboard before a dictation borrowed it.
 pub enum Borrowed {
@@ -502,6 +682,51 @@ impl std::fmt::Display for InjectError {
 
 impl std::error::Error for InjectError {}
 
+/// Write into the window where the dictation began.
+///
+/// A person who has looked away since gets their window back as soon as the
+/// words are in place. Where the first one does not come forward, nothing is
+/// pasted and the words wait.
+pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
+    if text.is_empty() {
+        return Ok(());
+    }
+
+    let target = target.ok_or(InjectError::NoTarget)?;
+    let looked_at = front();
+    if looked_at.as_ref() == Some(&target) {
+        return paste(text, &target);
+    }
+    let _visiting = Visiting::begin(&target, &looked_at);
+    bring_forward(&target);
+    let pasted = paste(text, &target);
+    if pasted.is_ok() {
+        std::thread::sleep(READ_TIME);
+        #[cfg(windows)]
+        target.window.wait_for_input();
+    }
+    // Whoever has gone to a third window meanwhile stays there. A window that
+    // came forward without taking the keyboard does not keep the person.
+    let elsewhere = front().is_some_and(|front| !front.is_same_window(&target));
+    if let (Some(place), false) = (looked_at, elsewhere) {
+        bring_forward(&place);
+    }
+    pasted
+}
+
+/// Put a window in front and wait until it has the keyboard, or for as long as
+/// that may take. The check before the paste says which it was.
+fn bring_forward(window: &Target) {
+    let asked = with_clipboard(|state| {
+        state.ask_for(window);
+        Ok(())
+    });
+    let end = Instant::now() + FRONT_LIMIT;
+    while asked.is_ok() && front().as_ref() != Some(window) && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// Paste only while the original destination still has focus.
 ///
 /// Borrow the clipboard, send the paste shortcut, give the receiving application
@@ -509,18 +734,13 @@ impl std::error::Error for InjectError {}
 ///
 /// Capture can start immediately. Only an overlapping paste waits for the
 /// previous recipient's read window, without holding the clipboard lock.
-pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
-    if text.is_empty() {
-        return Ok(());
-    }
-
-    let target = target.ok_or(InjectError::NoTarget)?;
+fn paste(text: &str, target: &Target) -> Result<(), InjectError> {
     static LAST_PASTE: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
     let mut previous = LAST_PASTE.lock().unwrap_or_else(|e| e.into_inner());
     // Take over the restore first. Otherwise a slow reader of the previous
     // shortcut can receive this take, even in a different window.
     let paste_number = with_clipboard(|state| {
-        state.require_target(&target)?;
+        state.require_target(target)?;
         state.paste_number = state.paste_number.wrapping_add(1);
         Ok(state.paste_number)
     })?;
@@ -528,7 +748,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
         let _ = worker.join();
     }
     let prepared = with_clipboard(|state| {
-        state.require_target(&target)?;
+        state.require_target(target)?;
         #[cfg(target_os = "linux")]
         let paste_with_shift = state
             .selection
@@ -556,7 +776,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
             },
         });
         // Reading another application's clipboard can block.
-        state.require_target(&target)?;
+        state.require_target(target)?;
         write_dictated_text(&mut state.clipboard, text)?;
         #[cfg(target_os = "linux")]
         {
@@ -585,7 +805,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
             if !paste.owns(current.as_deref(), state.owner()) {
                 return Err(InjectError::NoTarget);
             }
-            state.require_target(&target)
+            state.require_target(target)
         })
     };
     let sent = prepared.and_then(|shift| send_paste(shift, ready));
@@ -789,6 +1009,46 @@ fn paste_chord(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_window_that_has_not_taken_the_keyboard_is_still_that_window() {
+        let window = Target::for_app_id("chat");
+        let mut busy = window.clone();
+        busy.focus = 7;
+        assert!(busy != window && busy.is_same_window(&window));
+        busy.active = 7;
+        assert!(!busy.is_same_window(&window));
+    }
+
+    /// The first words are being written in the chat while the person, who is in
+    /// the letter already, presses the key again.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_press_during_a_visit_is_meant_for_the_window_the_person_is_in() {
+        let place = |active| Target {
+            focus: active,
+            active,
+            app_id: None,
+        };
+        let [chat, letter, notes] = [1, 2, 3].map(place);
+        let visit = Visit {
+            window: chat.clone(),
+            from: Some(letter.clone()),
+        };
+        let mut busy = chat.clone();
+        busy.focus = 9;
+        for (front, person, why) in [
+            (Some(&chat), &letter, "Ramble brought the chat forward"),
+            (Some(&busy), &letter, "and it takes the keyboard late"),
+            (None, &letter, "one goes and the next is not there yet"),
+            (Some(&letter), &letter, "it has the letter back"),
+            (Some(&notes), &notes, "the person has gone on to a third"),
+        ] {
+            let found = visit.place_of_the_person(front.cloned());
+            assert!(found.as_ref() == Some(person), "{why}");
+        }
+    }
 
     #[cfg(not(windows))]
     #[test]

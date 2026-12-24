@@ -124,6 +124,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             position()
         }
     }
+    var size: DictationOverlaySize {
+        get { model.size }
+        set { model.size = newValue }
+    }
 
     public init(
         announcer: any AccessibilityAnnouncing = SystemAccessibilityAnnouncer(),
@@ -399,6 +403,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
 
 extension DictationOverlay: OverlayPlacementConfiguring {}
 
+extension DictationOverlay: OverlaySizeConfiguring {
+    func showSample() { model.showSample() }
+}
+
 extension DictationOverlay: WaitingWordsPresenting {
     func setWaiting(_ waiting: WaitingWords?, key: DictationHotkey) {
         model.key = key
@@ -475,6 +483,10 @@ final class OverlayModel: ObservableObject {
     }
     /// How a waiting take just ended.
     @Published private(set) var outcome: TakeOutcome?
+    /// How large the window is while somebody speaks.
+    @Published var size = SettingsDefaults.overlaySize
+    /// The window shows itself, with nobody speaking.
+    @Published private(set) var isSample = false
     /// The dictation key, as the block draws and names it.
     @Published var key: DictationHotkey = SettingsDefaults.hotkey
     /// Whether the real key is down: the drawn one goes down with it.
@@ -490,7 +502,8 @@ final class OverlayModel: ObservableObject {
     }
 
     var content: OverlayContent {
-        OverlayContent.make(
+        if isSample { return .sample(in: size) }
+        return OverlayContent.make(
             state: state,
             notice: notice,
             elapsed: elapsed,
@@ -501,7 +514,8 @@ final class OverlayModel: ObservableObject {
             outcome: outcome,
             livePreview: livePreview,
             key: key,
-            isPaused: isRamblePaused
+            isPaused: isRamblePaused,
+            size: size
         )
     }
 
@@ -523,6 +537,7 @@ final class OverlayModel: ObservableObject {
     private var startedAt: Date?
     private var autoHide: Task<Void, Never>?
     private var outcomeHide: Task<Void, Never>?
+    private var sampleHide: Task<Void, Never>?
     /// A fixed time for every outcome, so a test need not wait out the real ones.
     private let outcomeDuration: Duration?
     /// A session may finish while a notice owns the panel. Preserve the notice
@@ -556,11 +571,35 @@ final class OverlayModel: ObservableObject {
         timer?.invalidate()
         autoHide?.cancel()
         outcomeHide?.cancel()
+        sampleHide?.cancel()
         reveal?.cancel()
     }
 
-    /// Nothing but waiting words or their outcome keeps the block up at rest.
-    private var restsVisible: Bool { waiting != nil || outcome != nil }
+    /// Nothing but waiting words, their outcome or a sample keeps the block up
+    /// at rest.
+    private var restsVisible: Bool { waiting != nil || outcome != nil || isSample }
+
+    /// Show the window for a moment as it will be. Only when it has nothing
+    /// else to say: a dictation that runs shows its new size itself.
+    func showSample(for duration: Duration = .seconds(2)) {
+        guard isAtRest, notice == nil, waiting == nil, outcome == nil else { return }
+        if !isSample { reeds.clear() }
+        isSample = true
+        setVisible(true)
+        sampleHide?.cancel()
+        sampleHide = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard let self, !Task.isCancelled else { return }
+            self.endSample()
+            if self.isAtRest, self.notice == nil { self.setVisible(self.restsVisible) }
+        }
+    }
+
+    private func endSample() {
+        sampleHide?.cancel()
+        sampleHide = nil
+        if isSample { isSample = false }
+    }
 
     /// The words that wait, or `nil` once they no longer do.
     func setWaiting(_ waiting: WaitingWords?) {
@@ -571,6 +610,7 @@ final class OverlayModel: ObservableObject {
             return
         }
         // The block is the answer now; whatever it said a moment ago is not.
+        endSample()
         livePreview = nil
         clearOutcome()
         cancelAutoHide()
@@ -583,6 +623,7 @@ final class OverlayModel: ObservableObject {
     /// Say how a waiting take ended, then leave.
     func showOutcome(_ outcome: TakeOutcome) {
         clearOutcome()
+        endSample()
         waiting = nil
         self.outcome = outcome
         setVisible(true)
@@ -644,6 +685,7 @@ final class OverlayModel: ObservableObject {
 
     /// Show dictation status.
     func show(_ state: DictationState, elapsed: TimeInterval) {
+        endSample()
         // Opening a closed microphone starts a take, even while the last
         // take's notice is still up and its hiding never ran: the new take
         // gets its tone, and the same notice ending it is news again.
@@ -693,6 +735,7 @@ final class OverlayModel: ObservableObject {
         // with their action.
         if notice.recoverableText != nil, notice.wordsDidNotLand { return }
         cancelAutoHide()
+        endSample()
         // Keep the recording clock alive behind a transient notice. The notice
         // does not display elapsed time, but returning to the HUD must not lose
         // the seconds during which it was visible.
@@ -869,8 +912,8 @@ struct OverlayView: View {
             // host view. In bottom placement, collapsing the height would put
             // the first expanded frame below the visible screen.
             Color.clear.frame(
-                width: model.content.panelWidth ?? Bauspiel.Size.capsuleMinWidth,
-                height: Bauspiel.Size.capsuleHeight
+                width: model.content.panelWidth ?? model.size.leastWidth,
+                height: model.size.height
             )
         }
     }
@@ -894,7 +937,7 @@ struct OverlayView: View {
                 inner.frame(width: width, alignment: .leading)
             } else {
                 inner
-                    .frame(minWidth: Bauspiel.Size.capsuleMinWidth, maxWidth: Bauspiel.Size.capsuleMaxWidth)
+                    .frame(minWidth: content.size.leastWidth, maxWidth: Bauspiel.Size.capsuleMaxWidth)
                     .fixedSize()
             }
         }
@@ -908,14 +951,52 @@ struct OverlayView: View {
     /// One field for the whole take: it grows as the key goes down, bends to the
     /// voice, and lies down as a line of writing when the microphone closes.
     private func reeds(_ content: OverlayContent) -> some View {
-        ReedsView(
+        let field = content.size.reeds
+        return ReedsView(
             motion: model.reeds, phase: content.reeds,
-            ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink
+            ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink,
+            sides: field.sides, zoom: field.zoom, written: field.written
         ) { [model] in model.loudness }
-            .frame(width: ReedsView.small.width, height: ReedsView.small.height)
+            .frame(width: field.width, height: field.size.height)
     }
 
+    @ViewBuilder
     private func take(_ content: OverlayContent) -> some View {
+        if content.size.saysWhatHappens {
+            takeInWords(content)
+        } else {
+            takeInReeds(content)
+        }
+    }
+
+    /// Small and tiny: the reeds have the window to themselves. Words while
+    /// they are spoken, for who wants to see them, stand beside the reeds.
+    private func takeInReeds(_ content: OverlayContent) -> some View {
+        let preview = content.livePreview ?? ""
+        return HStack(alignment: preview.isEmpty ? .center : .top, spacing: 0) {
+            Group {
+                reeds(content)
+                if content.showsKeyCap {
+                    KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown).padding(.trailing, 8)
+                }
+                if let resumeKey = content.resumeKey {
+                    KeyCap(title: resumeKey).padding(.trailing, 8)
+                }
+            }
+            // As high as a line of the words, so that it stands on the first.
+            .frame(minHeight: preview.isEmpty ? content.size.height : Bauspiel.Size.keyCap)
+            .accessibilityHidden(true)
+            if !preview.isEmpty {
+                NewestWords(words: preview, margin: 12)
+            }
+        }
+        .padding(.vertical, preview.isEmpty ? 0 : 8)
+        // Beside words also the tiny field keeps the margin of the small one:
+        // the edge that is close to it alone is a panel's edge now.
+        .padding(.leading, preview.isEmpty ? 0 : DictationOverlaySize.small.reeds.sides - content.size.reeds.sides)
+    }
+
+    private func takeInWords(_ content: OverlayContent) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 // A loud voice bends the reeds towards the words beside them.
@@ -1226,7 +1307,7 @@ struct LastLines: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard subviews.count == 3 else { return .zero }
-        let text = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width.map { $0 - 2 * margin }, height: nil))
+        let text = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width.map { max(0, $0 - 2 * margin) }, height: nil))
         let most = subviews[1].sizeThatFits(.unspecified).height
         return CGSize(width: proposal.width ?? text.width + 2 * margin, height: min(text.height, most))
     }

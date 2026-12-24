@@ -14,11 +14,17 @@ import SwiftUI
 /// again. It says nothing to a screen reader: the words beside it do.
 struct ReedsView: View {
     /// The field in the capsule and beside a name.
-    static let small = CGSize(width: 72, height: 28)
+    nonisolated static let small = CGSize(width: 72, height: 28)
 
     let motion: ReedMotion
     let phase: ReedField.Phase
     var ink = Bauspiel.Palette.ink
+    /// Points left free at either side, where a bent reed reaches.
+    var sides = 0.0
+    /// Below 1 the same field is seen from further away.
+    var zoom = 1.0
+    /// How dark the lines of writing are.
+    var written = 0.1
     /// How loud the microphone is now, 0 to 1.
     let level: @MainActor () -> Double
 
@@ -26,11 +32,14 @@ struct ReedsView: View {
 
     var body: some View {
         GeometryReader { place in
-            FieldSurface(ink: ink, sky: motion.sky, sun: motion.hasSun ? Bauspiel.Palette.live : nil) {
+            FieldSurface(
+                ink: ink, sky: motion.sky, sides: sides, zoom: zoom, sun: motion.hasSun ? Bauspiel.Palette.live : nil
+            ) {
                 motion.turn(to: phase)
                 return motion.pace(still: still).picturesPerSecond
             } picture: { width, height, time in
                 if phase == .listening { motion.level = level() }
+                motion.written = written
                 motion.move(width: width, height: height, at: time, still: still)
                 return motion.field
             }
@@ -162,6 +171,8 @@ struct FieldSurface: FieldRepresentable {
     var sky = 0.0
     /// Points left free at either side, where a bent reed reaches.
     var sides = 0.0
+    /// How large a point of the drawing is, in points of the page.
+    var zoom = 1.0
     /// The sun is the recording light, so only a page that records has one, and
     /// the picture of a year, on its best day.
     var sun: Color?
@@ -176,6 +187,7 @@ struct FieldSurface: FieldRepresentable {
     private func show(on surface: FieldLayer, in environment: EnvironmentValues) {
         surface.sky = sky
         surface.sides = sides
+        surface.zoom = zoom
         surface.fadesIn = fadesIn
         surface.rate = rate
         surface.picture = picture
@@ -201,6 +213,7 @@ final class FieldLayer: FieldPlatformView {
     fileprivate var paint: ReedField.Paint?
     fileprivate var sky = 0.0
     fileprivate var sides = 0.0
+    fileprivate var zoom = 1.0
     fileprivate var fadesIn = false
     /// Writing begins where the reader's lines do, and so does the wind.
     fileprivate var isMirrored = false
@@ -299,13 +312,13 @@ final class FieldLayer: FieldPlatformView {
     private func sketch() -> Easel.Sketch? {
         let height = bounds.height / (1 + sky)
         guard var paint, let size = pixels,
-              let drawing = picture(bounds.width - sides * 2, height, CACurrentMediaTime())
+              let drawing = picture((bounds.width - sides * 2) / zoom, height / zoom, CACurrentMediaTime())
         else { return nil }
         paint.isAlone = true
         asked += 1
         return Easel.Sketch(
-            number: asked, drawing: drawing, paint: paint, size: size, scale: scale,
-            field: CGPoint(x: isMirrored ? bounds.width - sides : sides, y: bounds.height - height),
+            number: asked, drawing: drawing, paint: paint, size: size, scale: scale * zoom,
+            field: CGPoint(x: (isMirrored ? bounds.width - sides : sides) / zoom, y: (bounds.height - height) / zoom),
             isMirrored: isMirrored
         )
     }
@@ -350,7 +363,10 @@ final class FieldLayer: FieldPlatformView {
         guard let canvas = NSGraphicsContext.current?.cgContext else { return }
         var sketch = sketch()
         sketch?.paint.isAlone = false
+        canvas.saveGState()
+        canvas.scaleBy(x: zoom, y: zoom)
         sketch?.draw(in: canvas)
+        canvas.restoreGState()
     }
 
     override func viewDidMoveToWindow() {
@@ -381,7 +397,8 @@ private final class Easel: @unchecked Sendable {
     /// In pixels.
     struct Size: Equatable { let width, height: Int }
 
-    /// One picture to paint, with the place of the field on it in points.
+    /// One picture to paint, with the place of the field on it in points of the
+    /// drawing. `scale` is how many pixels one of them is.
     struct Sketch: @unchecked Sendable {
         let number: Int
         let drawing: any ReedDrawing

@@ -111,11 +111,12 @@ fun VoiceLockTeachingScreen(
         }
     }
 
+    // In the order of the Mac.
     val readAloudLines = listOf(
-        R.string.teach_line_1,
-        R.string.teach_line_2,
         R.string.teach_line_3,
         R.string.teach_line_4,
+        R.string.teach_line_1,
+        R.string.teach_line_2,
     )
 
     val isListening = teaching.phase == VoiceLockTeachingPhase.LISTENING

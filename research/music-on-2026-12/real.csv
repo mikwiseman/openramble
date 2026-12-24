@@ -1,0 +1,9 @@
+voice lock,what is done,words written while only the loudspeaker speaks,the same per minute,share removed,loudspeaker words in the text while both speak,share removed,other words,share lost
+off,today,4082,131.0,0% (0.0 to 0.0),413,0% (0.0 to 0.0),3704,0% (0.0 to 0.0)
+off,app's canceller,3912,125.5,4% (1.8 to 6.9),303,27% (14.2 to 39.0),3804,-3% (-5.2 to -0.7)
+off,"longer canceller, made for this test",3853,123.6,6% (2.5 to 9.2),227,45% (32.4 to 56.7),3846,-4% (-7.0 to -1.1)
+off,"longer canceller, rest turned down",2483,79.7,39% (32.5 to 45.5),93,77% (66.9 to 85.6),3760,-2% (-4.8 to 1.3)
+on,today,754,24.2,0% (0.0 to 0.0),52,0% (0.0 to 0.0),3505,0% (0.0 to 0.0)
+on,app's canceller,610,19.6,19% (-5.9 to 39.8),48,8% (-8.1 to 26.9),3574,-2% (-5.3 to 0.6)
+on,"longer canceller, made for this test",639,20.5,15% (-11.6 to 36.1),41,21% (-10.7 to 44.6),3568,-2% (-4.6 to 0.3)
+on,"longer canceller, rest turned down",491,15.8,35% (6.8 to 56.1),41,21% (-4.9 to 42.5),3628,-4% (-6.8 to -1.0)

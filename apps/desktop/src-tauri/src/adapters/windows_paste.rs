@@ -11,10 +11,11 @@ use winapi::um::processthreadsapi::OpenProcess;
 use winapi::um::winbase::QueryFullProcessImageNameW;
 use winapi::um::winnt::PROCESS_QUERY_LIMITED_INFORMATION;
 use winapi::um::winuser::{
-    GetAsyncKeyState, GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId, MapVirtualKeyW,
-    SendInput, SendMessageTimeoutW, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
-    KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, SMTO_ABORTIFHUNG, SMTO_BLOCK, VK_CONTROL, VK_LCONTROL,
-    VK_LMENU, VK_LSHIFT, VK_LWIN, VK_RMENU, VK_RSHIFT, VK_RWIN, WM_NULL,
+    GetAsyncKeyState, GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId, IsIconic,
+    MapVirtualKeyW, SendInput, SendMessageTimeoutW, SetForegroundWindow, ShowWindowAsync, INPUT,
+    INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC,
+    SMTO_ABORTIFHUNG, SMTO_BLOCK, SW_RESTORE, VK_CONTROL, VK_LCONTROL, VK_LMENU, VK_LSHIFT,
+    VK_LWIN, VK_RMENU, VK_RSHIFT, VK_RWIN, WM_NULL,
 };
 
 const WINDOW_TIMEOUT_MS: u32 = 2_000;
@@ -56,13 +57,14 @@ impl PasteTarget {
     /// plausibly receive a paste.
     ///
     /// A missing foreground window, the desktop (`Progman`/`WorkerW`), or the
-    /// taskbar (`Shell_TrayWnd`) has no text cursor; returning `None` lets the
+    /// taskbar (`Shell_TrayWnd`) has no text cursor, and neither has a window
+    /// still on its way out of the taskbar; returning `None` lets the
     /// caller keep the words in the Waiting Words block instead of silently
     /// dropping them.
     pub(super) fn foreground() -> Option<(Self, Option<String>)> {
-        // SAFETY: This read only returns an opaque handle or NULL.
+        // SAFETY: These reads only return an opaque handle or NULL, and take one.
         let window = unsafe { GetForegroundWindow() };
-        if window.is_null() {
+        if window.is_null() || unsafe { IsIconic(window) } != 0 {
             return None;
         }
         let class_name = window_class_name(window);
@@ -72,6 +74,29 @@ impl PasteTarget {
         let exe_path = window_process_path(window);
         let app_id = windows_app_id_from_path_or_class(exe_path.as_deref(), &class_name);
         Some((Self(window as usize), app_id))
+    }
+
+    /// Ask Windows to put this window in front, out of the taskbar if need be.
+    ///
+    /// Windows lets a program do that only when the last key or click was the
+    /// program's own, and a dictation has neither. The key that does nothing
+    /// is one. Tried on Windows Server 2025: without it no window came in 48
+    /// tries, with it all 50 did, within 3 ms.
+    pub(super) fn ask_for_the_front(&self) {
+        let window = self.0 as HWND;
+        // SAFETY: Windows resolves the opaque handle, also that of a window
+        // that is gone. The restore does not wait for the window to answer.
+        if unsafe { IsIconic(window) } != 0 {
+            unsafe { ShowWindowAsync(window, SW_RESTORE) };
+        }
+        type_keys(&[(NO_KEY, true), (NO_KEY, false)]);
+        // SAFETY: As above.
+        unsafe { SetForegroundWindow(window) };
+    }
+
+    /// The program the window belongs to, or 0 for one that is gone.
+    pub(super) fn process(&self) -> u32 {
+        process_of(self.0 as HWND)
     }
 
     pub(super) fn wait_for_input(&self) {
@@ -114,12 +139,17 @@ fn window_class_name(window: HWND) -> String {
     String::from_utf16_lossy(&buffer[..len])
 }
 
-fn window_process_path(window: HWND) -> Option<String> {
+fn process_of(window: HWND) -> DWORD {
     let mut pid: DWORD = 0;
-    // SAFETY: `window` is a live foreground HWND and `pid` is a valid stack pointer.
+    // SAFETY: Windows resolves the opaque handle and `pid` is a valid stack pointer.
     unsafe {
         GetWindowThreadProcessId(window, &mut pid);
     }
+    pid
+}
+
+fn window_process_path(window: HWND) -> Option<String> {
+    let pid = process_of(window);
     if pid == 0 {
         return None;
     }

@@ -66,6 +66,16 @@ internal class ServiceState {
 class RecordingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        running = this
+    }
+
+    override fun onDestroy() {
+        running = null
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
@@ -103,7 +113,7 @@ class RecordingService : Service() {
         nm.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(strings: Context): Notification {
+    private fun buildNotification(strings: Context, paused: Boolean = false): Notification {
         val openIntent = PendingIntent.getActivity(
             this,
             1,
@@ -130,7 +140,7 @@ class RecordingService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_openramble)
-            .setContentTitle(strings.getString(R.string.notification_recording_title))
+            .setContentTitle(strings.getString(if (paused) R.string.state_paused else R.string.notification_recording_title))
             .setContentText(contentText)
             .setOngoing(true)
             .setSilent(true)
@@ -162,6 +172,14 @@ class RecordingService : Service() {
             if (state.stop()) runCatching { context.stopService(Intent(context, RecordingService::class.java)) }
         }
 
+        /** Says in the notification that the recording waits, or that it goes on. The service itself stays. */
+        fun show(paused: Boolean) {
+            val service = running ?: return
+            val notification = service.buildNotification(AppLanguage.localized(service), paused)
+            runCatching { service.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification) }
+        }
+
+        private var running: RecordingService? = null
         private val state = ServiceState()
     }
 }

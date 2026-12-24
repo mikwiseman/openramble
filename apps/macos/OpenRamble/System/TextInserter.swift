@@ -341,6 +341,10 @@ public protocol InputSystem: Sendable {
     var isSecureInputEnabled: Bool { get }
     var isAccessibilityTrusted: Bool { get }
     func frontmostApplication() -> TargetApplication?
+    /// How long ago the person last clicked, in seconds.
+    func secondsSinceAClick() -> TimeInterval
+    /// The same with the field that has the keyboard there, already read.
+    func placeInFront() async -> TargetApplication?
     /// Which modifiers are clamped right now.
     func heldModifiers() -> CGEventFlags
     /// Return focus to the application. `false` - the application no longer exists.
@@ -360,7 +364,15 @@ public protocol InputSystem: Sendable {
     func type(_ key: TypedKey) async throws
 }
 
+extension InputSystem {
+    public func secondsSinceAClick() -> TimeInterval { .infinity }
+
+    public func placeInFront() async -> TargetApplication? { frontmostApplication() }
+}
+
 public struct SystemInput: InputSystem {
+    private let ownKeys = OwnKeys()
+
     public init() {}
 
     public var isSecureInputEnabled: Bool { IsSecureEventInputEnabled() }
@@ -375,8 +387,27 @@ public struct SystemInput: InputSystem {
         )
     }
 
+    /// The button coming up counts too: that is when the Dock opens an
+    /// application.
+    public func secondsSinceAClick() -> TimeInterval {
+        [CGEventType.leftMouseDown, .leftMouseUp, .rightMouseDown]
+            .map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }
+            .min() ?? .infinity
+    }
+
+    public func placeInFront() async -> TargetApplication? {
+        guard let app = frontmostApplication() else { return nil }
+        return await app.guardingFocusNow()
+    }
+
     public func heldModifiers() -> CGEventFlags {
-        CGEventSource.flagsState(.combinedSessionState)
+        ownKeys.withoutThem(
+            CGEventSource.flagsState(.combinedSessionState),
+            at: ProcessInfo.processInfo.systemUptime,
+            sinceAModifierChanged: CGEventSource.secondsSinceLastEventType(
+                .combinedSessionState, eventType: .flagsChanged
+            )
+        )
     }
 
     public func activate(_ target: TargetApplication) async -> Bool {
@@ -391,10 +422,21 @@ public struct SystemInput: InputSystem {
         // sent ahead of time will go to the wrong place.
         do {
             try await Task.sleep(for: .milliseconds(120))
+            guard !isInFront(app) else { return true }
+            // Since macOS 14 an app may only ask, and the system may let the
+            // one in front stay. Accessibility does not ask.
+            let element = AXUIElementCreateApplication(target.processIdentifier)
+            AXUIElementSetMessagingTimeout(element, 0.2)
+            AXUIElementSetAttributeValue(element, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+            for _ in 0..<40 where !isInFront(app) { try await Task.sleep(for: .milliseconds(10)) }
         } catch {
             return false
         }
         return true
+    }
+
+    private func isInFront(_ app: NSRunningApplication) -> Bool {
+        frontmostApplication()?.processIdentifier == app.processIdentifier
     }
 
     public func pasteKeyCode() async -> CGKeyCode {
@@ -412,6 +454,7 @@ public struct SystemInput: InputSystem {
 
         keyDown.flags = flags
         keyUp.flags = flags
+        ownKeys.note(flags, at: ProcessInfo.processInfo.systemUptime)
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
     }
@@ -457,6 +500,30 @@ public struct SystemInput: InputSystem {
     /// Between two events of a typed text, for a client that sends each one on
     /// to another computer.
     static let typingPause = Duration.milliseconds(4)
+}
+
+/// The modifiers of our own last keys.
+///
+/// Our ⌘V leaves Command in the system's record of what is held, until the
+/// person next touches a key or the mouse. Two dictations said one after the
+/// other are pasted with nothing in between, so the second one waited for a
+/// Command nobody held, and its words did not land.
+final class OwnKeys: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last: (flags: CGEventFlags, at: TimeInterval)?
+
+    func note(_ flags: CGEventFlags, at now: TimeInterval) {
+        lock.withLock { last = (flags, now) }
+    }
+
+    /// Nothing the person holds is lost here: they held none of these when the
+    /// keys were sent, which is what the wait before each paste is for.
+    func withoutThem(
+        _ held: CGEventFlags, at now: TimeInterval, sinceAModifierChanged since: TimeInterval
+    ) -> CGEventFlags {
+        guard let own = lock.withLock({ last }), since > now - own.at else { return held }
+        return held.subtracting(own.flags)
+    }
 }
 
 /// One key of a text that is typed instead of pasted.
@@ -647,6 +714,88 @@ final class TextInsertionLane: @unchecked Sendable {
     }
 }
 
+/// Ramble has another window come forward, writes in it and goes back.
+///
+/// A press of the key in that moment is meant for the window the person was
+/// looking at, and gets it back. Without this it took the window in front, and
+/// the second dictation landed after the first one.
+///
+/// Read on the way of the key: a lock, and no question to the system. So two
+/// windows of one application are not told apart here, and somebody who opens
+/// a third one of it in that moment counts as still being in theirs.
+public final class WritingVisit: @unchecked Sendable {
+    /// How long after its last step a visit still counts. The way back may be
+    /// reported late, and one that was given up has no way back at all.
+    static let grace = Duration.milliseconds(500)
+
+    private struct Stay {
+        let window: TargetApplication
+        let from: TargetApplication
+        var hasArrived = false
+    }
+
+    private let lock = NSLock()
+    private let now: @Sendable () -> ContinuousClock.Instant
+    private var stay: Stay?
+    private var steps = 0
+    private var lastStepAt: ContinuousClock.Instant
+
+    public convenience init() { self.init(now: { .now }) }
+
+    init(now: @escaping @Sendable () -> ContinuousClock.Instant) {
+        self.now = now
+        lastStepAt = now()
+    }
+
+    /// The place to write for, if `front` is only there because of Ramble.
+    func placeOfThePerson(whileInFront front: TargetApplication) -> TargetApplication? {
+        lock.withLock {
+            guard let stay, front.isSameApplication(as: stay.window),
+                  steps > 0 || now() < lastStepAt + Self.grace else { return nil }
+            return stay.from
+        }
+    }
+
+    /// Before anything is asked to come forward.
+    func begin(in window: TargetApplication, from: TargetApplication) {
+        lock.withLock { stay = Stay(window: window, from: from) }
+    }
+
+    /// Whoever comes to the front after the window written in ends the visit:
+    /// the way back, or a person who has gone on.
+    func cameToTheFront(_ application: TargetApplication) {
+        lock.withLock {
+            guard let stay else { return }
+            if application.isSameApplication(as: stay.window) {
+                self.stay?.hasArrived = true
+            } else if stay.hasArrived {
+                self.stay = nil
+            }
+        }
+    }
+
+    /// The words, the Return and the way back are steps of one visit.
+    func stepBegan() { lock.withLock { steps += 1 } }
+
+    func stepEnded() {
+        lock.withLock {
+            steps -= 1
+            lastStepAt = now()
+        }
+    }
+
+    /// New words begin where the person is.
+    func forget() { lock.withLock { stay = nil } }
+}
+
+extension TargetApplication {
+    /// A process identifier can be reused after the original app exits.
+    func isSameApplication(as other: TargetApplication) -> Bool {
+        processIdentifier == other.processIdentifier
+            && (other.bundleIdentifier == nil || bundleIdentifier == other.bundleIdentifier)
+    }
+}
+
 /// Insert recognized text into the active application.
 ///
 /// Works via the clipboard and synthetic pressing ⌘V: this is the only one
@@ -667,6 +816,17 @@ public struct TextInserter: TextInserting {
     /// How long to wait for release and in what steps.
     static let releasePollLimit = 50
     static let releasePollInterval = Duration.milliseconds(10)
+
+    /// A window has the keyboard at the click that brings it forward, and the
+    /// system tells who is in front a moment later. A ⌘V sent in between lands
+    /// in the window that was clicked. The same moment as for a press of the
+    /// key, `ActiveApplicationSnapshot.reportedLate`.
+    static let clickIsReported: TimeInterval = 0.25
+    /// After a click so long ago the report may still wait for our main thread,
+    /// which hears it only when it has a turn.
+    static let clickIsHeard: TimeInterval = 2
+    /// Whoever goes on clicking this long gets the words kept, not written.
+    static let clickingLimit = Duration.seconds(1)
 
     /// The person's clipboard comes back this long after the target's read.
     /// On 29 of 31 real takes the paste's own reads (Chromium asks for several
@@ -689,14 +849,14 @@ public struct TextInserter: TextInserting {
     static let readPollInterval = Duration.milliseconds(5)
     /// How long our main thread may take, after the limit, to serve a read
     /// that waits for it. The limit, this turn, the quiet moment and the
-    /// restore stay inside both five-second budgets: the clipboard snapshot's,
-    /// and the caller's insertion deadline, which also spends up to 0.6 s
-    /// before ⌘V activating the target and waiting for the modifiers.
+    /// restore stay inside both budgets: the clipboard snapshot's five seconds,
+    /// and the caller's insertion deadline, which also spends up to 1.6 s
+    /// before ⌘V bringing the target forward and waiting for the modifiers.
     static let mainThreadTurnLimit = Duration.seconds(1)
     /// How long a caller may wait for an insertion: the read limit and the
-    /// main thread's turn after it, plus room to activate the target and
+    /// main thread's turn after it, plus room to bring the target forward and
     /// release the modifiers before ⌘V.
-    public static let insertionDeadline = readLimit + .seconds(2)
+    public static let insertionDeadline = readLimit + .seconds(3)
 
     private let system: any InputSystem
     private let pasteboard: any DictationPasteboard
@@ -705,17 +865,20 @@ public struct TextInserter: TextInserting {
     private let readLimit: Duration
     private let restoreReporter: ClipboardRestoreReporter?
     private let operationLane: TextInsertionLane
+    private let visit: WritingVisit
 
     public init(
         system: any InputSystem = SystemInput(),
         pasteboard: any DictationPasteboard = HostOnlyPasteboard(),
-        restoreReporter: ClipboardRestoreReporter? = nil
+        restoreReporter: ClipboardRestoreReporter? = nil,
+        visit: WritingVisit = WritingVisit()
     ) {
         self.init(
             system: system,
             pasteboard: pasteboard,
             restoreReporter: restoreReporter,
-            operationLane: .shared
+            operationLane: .shared,
+            visit: visit
         )
     }
 
@@ -726,7 +889,8 @@ public struct TextInserter: TextInserting {
         readFloor: Duration = Self.readFloor,
         readLimit: Duration = Self.readLimit,
         restoreReporter: ClipboardRestoreReporter? = nil,
-        operationLane: TextInsertionLane
+        operationLane: TextInsertionLane,
+        visit: WritingVisit = WritingVisit()
     ) {
         self.system = system
         self.pasteboard = pasteboard
@@ -735,6 +899,7 @@ public struct TextInserter: TextInserting {
         self.readLimit = readLimit
         self.restoreReporter = restoreReporter
         self.operationLane = operationLane
+        self.visit = visit
     }
 
     public func frontmostApplication() -> TargetApplication? {
@@ -746,7 +911,8 @@ public struct TextInserter: TextInserting {
     /// There is exactly one body. The two bodies would separate, and the speed display would show
     /// the path that the product does not take.
     public func insert(_ text: String, into target: TargetApplication?) async throws {
-        _ = try await insertReportingMarks(text, into: target)
+        let marks = try await insertReportingMarks(text, into: target)
+        if let lookedAt = marks.lookedAt { await goBack(to: lookedAt, from: target) }
     }
 
     public func insertReportingMarks(
@@ -760,6 +926,9 @@ public struct TextInserter: TextInserting {
             throw TextInsertionError.insertionInProgress
         }
         defer { operationLane.release() }
+        visit.forget()
+        visit.stepBegan()
+        defer { visit.stepEnded() }
 
         // Protected typing (secure input) is no reason to hold back. It keeps
         // other apps from watching the keyboard; it does not stop a posted
@@ -776,9 +945,21 @@ public struct TextInserter: TextInserting {
         // Return focus BEFORE writing to the buffer. If the application is no longer available, continue
         // you can’t go, and the buffer has not yet been touched at this moment: otherwise the person
         // would lose what was copied where the pasting did not take place anyway.
-        try await activate(target)
+        var lookedAt: TargetApplication?
+        do {
+            try await bringForward(target, leaving: &lookedAt)
+            var marks = try await write(text, into: target)
+            marks.lookedAt = lookedAt
+            return marks
+        } catch {
+            if let lookedAt { await goBack(to: lookedAt, from: target) }
+            throw error
+        }
+    }
+
+    /// Paste, or type, into a target that is in front.
+    private func write(_ text: String, into target: TargetApplication) async throws -> InsertionMarks {
         try Task.checkCancellation()
-        try await validateTarget(target)
         try validateAccessibility()
         if RemoteDesktop.isShown(by: target) { return try await type(text, into: target) }
         // Read once the target is in front: the layout follows the document.
@@ -792,11 +973,14 @@ public struct TextInserter: TextInserting {
             // pasteboard call was blocked, restore rather than dispatching a
             // late paste into a session that has already returned to idle.
             try Task.checkCancellation()
-            try await waitForModifiersRelease()
-            try Task.checkCancellation()
-            // The last check is performed after changing the clipboard and directly
-            // before an irreversible event Cmd+V.
-            try await validateTarget(target)
+            repeat {
+                try await waitUntilClicksAreReported()
+                try await waitForModifiersRelease()
+                try Task.checkCancellation()
+                // The last check is performed after changing the clipboard and directly
+                // before an irreversible event Cmd+V.
+                try await validateTarget(target)
+            } while system.secondsSinceAClick() < Self.clickIsReported
             try validateAccessibility()
             try Task.checkCancellation()
             try system.post(keyCode: pasteKey, flags: .maskCommand)
@@ -866,6 +1050,7 @@ public struct TextInserter: TextInserting {
     /// into shortcuts, so typing waits for that too.
     private func type(_ text: String, into target: TargetApplication) async throws -> InsertionMarks {
         let keys = await system.typedKeys(for: text)
+        try await waitUntilClicksAreReported()
         try await waitForModifiersRelease()
         try await validateTarget(target)
         for key in keys {
@@ -873,6 +1058,7 @@ public struct TextInserter: TextInserting {
             if !system.heldModifiers().intersection(Self.modifiersOfShortcuts).isEmpty {
                 try await waitForModifiersRelease()
             }
+            if system.secondsSinceAClick() < Self.clickIsReported { try await waitUntilClicksAreReported() }
             guard isInFront(target) else { throw TextInsertionError.targetChanged }
             try await system.type(key)
         }
@@ -892,23 +1078,58 @@ public struct TextInserter: TextInserting {
             throw TextInsertionError.insertionInProgress
         }
         defer { operationLane.release() }
+        visit.stepBegan()
+        defer { visit.stepEnded() }
         try validateAccessibility()
         // Return goes where the paste went, and only while the dictation's
         // application is still in front: it is irreversible.
-        if let target { try await validateTarget(target) }
+        if let target {
+            try await waitUntilClicksAreReported()
+            try await validateTarget(target)
+        }
         try Task.checkCancellation()
         try system.post(keyCode: CGKeyCode(kVK_Return), flags: [])
     }
 
-    /// Return focus to the application where the dictation began.
+    /// Bring the place where the dictation began to the front. `lookedAt` is the
+    /// place the person was looking at, if it was another one.
     ///
     /// The application could be closed while recognition was in progress. Insert "somewhere"
     /// in this case it is impossible: there is now an arbitrary window ahead - up to someone else's
     /// password fields, and what was dictated would go there.
-    private func activate(_ target: TargetApplication) async throws {
+    private func bringForward(
+        _ target: TargetApplication, leaving lookedAt: inout TargetApplication?
+    ) async throws {
+        try await waitUntilClicksAreReported()
+        if !isInFront(target) { lookedAt = await setOut(for: target) }
         guard await system.activate(target) else {
             throw TextInsertionError.targetUnavailable
         }
+        do {
+            try await validateTarget(target)
+        } catch {
+            // The right application, with another window in front.
+            guard let raiseWindow = target.raiseWindow, isInFront(target) else { throw error }
+            if lookedAt == nil { lookedAt = await setOut(for: target) }
+            await raiseWindow()
+            try await validateTarget(target)
+        }
+    }
+
+    /// Where the person is, remembered before anything moves.
+    private func setOut(for target: TargetApplication) async -> TargetApplication? {
+        guard let place = await system.placeInFront() else { return nil }
+        visit.begin(in: target, from: place)
+        return place
+    }
+
+    /// Only from the target: a person who has gone somewhere else meanwhile
+    /// stays there.
+    public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {
+        visit.stepBegan()
+        defer { visit.stepEnded() }
+        guard let target, isInFront(target), await system.activate(lookedAt) else { return }
+        if let matches = lookedAt.hasOriginalFocus, !(await matches()) { await lookedAt.raiseWindow?() }
     }
 
     private func validateTarget(_ target: TargetApplication) async throws {
@@ -920,10 +1141,7 @@ public struct TextInserter: TextInserting {
     }
 
     private func isInFront(_ target: TargetApplication) -> Bool {
-        // A process identifier can be reused after the original app exits.
-        guard let active = system.frontmostApplication() else { return false }
-        return active.processIdentifier == target.processIdentifier
-            && (target.bundleIdentifier == nil || active.bundleIdentifier == target.bundleIdentifier)
+        system.frontmostApplication()?.isSameApplication(as: target) ?? false
     }
 
     private func validateAccessibility() throws {
@@ -980,12 +1198,47 @@ public struct TextInserter: TextInserting {
         }
     }
 
+    /// Command that comes up may be the end of ⌘Tab: the other application is
+    /// in front then, and the system says so a moment later, as after a click.
     private func waitForModifiersRelease() async throws {
+        var commandWasHeld = false
         for _ in 0..<Self.releasePollLimit {
-            if system.heldModifiers().intersection(Self.watchedModifiers).isEmpty { return }
+            let held = system.heldModifiers().intersection(Self.watchedModifiers)
+            if held.isEmpty {
+                guard commandWasHeld else { return }
+                commandWasHeld = false
+                try await Task.sleep(for: .seconds(Self.clickIsReported))
+                continue
+            }
+            if held.contains(.maskCommand) { commandWasHeld = true }
             try await Task.sleep(for: Self.releasePollInterval)
         }
         throw TextInsertionError.modifiersStillHeld
+    }
+
+    public func waitOutAClick() async {
+        try? await waitUntilClicksAreReported()
+    }
+
+    /// Ask who is in front only once the last click is surely told.
+    private func waitUntilClicksAreReported() async throws {
+        let limit = ContinuousClock.now + Self.clickingLimit
+        while true {
+            let since = system.secondsSinceAClick()
+            if since >= Self.clickIsHeard { return }
+            if since >= Self.clickIsReported { break }
+            guard ContinuousClock.now < limit else { throw TextInsertionError.targetChanged }
+            try await Task.sleep(for: .seconds(Self.clickIsReported - max(since, 0)))
+        }
+        let turn = MainThreadTurn()
+        var came = turn.cameAt
+        while came == nil {
+            guard ContinuousClock.now < limit else { throw TextInsertionError.targetChanged }
+            try await Task.sleep(for: Self.readPollInterval)
+            came = turn.cameAt
+        }
+        // It was busy, and what it missed comes together with our turn.
+        if let came, came - turn.askedAt > Self.readPollInterval { try await Task.sleep(for: Self.readQuiet) }
     }
 }
 
