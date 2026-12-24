@@ -51,8 +51,13 @@
 //!    "kind of" and "sort of" only set apart by commas, since bare they soften
 //!    what is said; a sentence-opening "Well,", "Oh," (not "Oh, no"), "So"
 //!    before the speaker or the listener (bare only opening the take), and
-//!    "Okay," before a clause (not "Okay, thanks"); and "ну", "типа", "как
-//!    бы", "в общем", "короче" only where commas set them apart.
+//!    "Okay," before a clause (not "Okay, thanks"); "типа", "как бы", "в
+//!    общем", "короче", "вот", "там", "знаете", "собственно" and "так сказать"
+//!    only where commas set them apart ("Там, за рекой" is a place); a "да"
+//!    between commas that answers nobody ("Такое правило, да, для новых"); a
+//!    bare "вот" that points a second time ("вот эти вот ноты"); and "ну"
+//!    between commas and bare ("Ну вот я нашёл"), but not in "Ну что,
+//!    поехали?", "ну очень вкусно".
 //! 3. **Stutters.** A short function word said twice in a row, from a list of
 //!    words whose doubles are never grammatical ("the the", "я я", "I, I",
 //!    "it's it's"), in English also "and and then" and "what what I mean" but
@@ -787,6 +792,8 @@ const HEDGES: &[&[&str]] = &[
     &["ok", "so"],
     &["как", "бы"],
     &["в", "общем"],
+    &["так", "сказать"],
+    &["скажем", "так"],
     &["like"],
     &["kinda"],
     &["sorta"],
@@ -798,6 +805,11 @@ const HEDGES: &[&[&str]] = &[
     &["ну"],
     &["типа"],
     &["короче"],
+    &["вот"],
+    &["да"],
+    &["там"],
+    &["знаете"],
+    &["собственно"],
 ];
 
 /// Hedges that go when they open a sentence and a comma closes them: "So, I
@@ -816,6 +828,144 @@ const OPENING_HEDGES: &[&str] = &[
     "короче",
     "как бы",
     "в общем",
+    "вот",
+    "собственно",
+];
+
+/// A bare "ну" means something before these ("Ну что, поехали?", "ну очень
+/// вкусно", "ну же, иди"), before these after "и" ("ну и что") and after these
+/// ("а ну иди сюда", "да ну его").
+const NU_MEANT_BEFORE: &[&str] = &[
+    "что",
+    "чо",
+    "чё",
+    "че",
+    "чего",
+    "как",
+    "кто",
+    "где",
+    "когда",
+    "почему",
+    "зачем",
+    "да",
+    "нет",
+    "не",
+    "очень",
+    "просто",
+    "прям",
+    "прямо",
+    "же",
+    "ка",
+    "его",
+    "ее",
+    "их",
+    "тебя",
+    "вас",
+    "нафиг",
+    "пожалуйста",
+];
+const NU_I_MEANT_BEFORE: &[&str] = &[
+    "ну",
+    "что",
+    "как",
+    "ладно",
+    "пусть",
+    "дела",
+    "точка",
+    "все",
+    "всё",
+];
+const NU_MEANT_AFTER: &[&str] = &["а", "да", "ой", "ай"];
+
+/// A bare "вот" after one of these points a second time and goes: "вот эти вот
+/// ноты", "здесь вот есть калькулятор". Not before what it introduces itself:
+/// "это вот так", "это вот этот дом".
+const VOT_ONLY_FILLS_AFTER: &[&str] = &[
+    "здесь",
+    "тут",
+    "там",
+    "это",
+    "этот",
+    "эта",
+    "эту",
+    "эти",
+    "этих",
+    "этой",
+    "этого",
+    "этим",
+    "этом",
+    "такой",
+    "такая",
+    "такие",
+    "таких",
+    "такую",
+    "такого",
+    "такое",
+    "я",
+    "мы",
+];
+const VOT_MEANT_BEFORE: &[&str] = &[
+    "так",
+    "такой",
+    "такая",
+    "такие",
+    "таких",
+    "такую",
+    "такого",
+    "такое",
+    "это",
+    "этот",
+    "эта",
+    "эту",
+    "эти",
+    "этих",
+    "этой",
+    "этого",
+    "этим",
+    "этом",
+    "тот",
+    "та",
+    "то",
+    "те",
+    "что",
+    "как",
+    "и",
+    "уже",
+    "только",
+];
+
+/// Before these a "там" between commas is a place: "Там, за рекой".
+const THERE_BEFORE: &[&str] = &[
+    "в",
+    "во",
+    "на",
+    "за",
+    "у",
+    "под",
+    "над",
+    "где",
+    "куда",
+    "около",
+    "возле",
+    "внизу",
+    "наверху",
+];
+
+/// Beside these a "да" between commas is an answer: "Да, да, иду", "я бы, но,
+/// да, конечно".
+const DA_ANSWERS_BESIDE: &[&str] = &[
+    "да",
+    "нет",
+    "ага",
+    "ну",
+    "что",
+    "и",
+    "но",
+    "а",
+    "конечно",
+    "не",
+    "согласен",
+    "согласна",
 ];
 
 /// Hedges that go when commas set them apart inside a sentence: "it was, like,
@@ -834,6 +984,11 @@ const COMMA_HEDGES: &[&str] = &[
     "короче",
     "как бы",
     "в общем",
+    "вот",
+    "знаете",
+    "собственно",
+    "так сказать",
+    "скажем так",
 ];
 
 /// Forms of "to be": a bare "like" between one and an intensifier is a hedge
@@ -2977,10 +3132,34 @@ impl<'a> Tokens<'a> {
             }
             // "Oh, and", "Мы, ну, поедем"; never "Oh, no", "Ну, конечно".
             "oh" | "ну" => {
+                // Bare, as it mostly comes: "Ну вот я нашёл", "там ну соседи шумят".
+                if hedge == "ну" && runs_on && rest >= 2 {
+                    let second = self.word_at(Some(end + 2)).unwrap_or_default();
+                    return !(NU_MEANT_AFTER.contains(&previous)
+                        || NU_MEANT_BEFORE.contains(&after)
+                        || (after == "и" && NU_I_MEANT_BEFORE.contains(&second.as_str())));
+                }
                 if !comma_after || INTERJECTION_PHRASES.contains(&after) {
                     return false;
                 }
                 (opens && rest >= 1) || (hedge == "ну" && after_comma)
+            }
+            "вот" if runs_on && bare_previous => {
+                rest >= 1
+                    && VOT_ONLY_FILLS_AFTER.contains(&previous)
+                    && !VOT_MEANT_BEFORE.contains(&after)
+            }
+            "там" => after_comma && comma_after && !THERE_BEFORE.contains(&after),
+            // "Такое убеждение, да, у них" asks nobody. "Да, приходи" and "Я
+            // бы, но, да, конечно" answer, "Идём, да, Маша?" asks.
+            "да" => {
+                after_comma
+                    && comma_after
+                    && !DA_ANSWERS_BESIDE.contains(&previous)
+                    && !DA_ANSWERS_BESIDE.contains(&after)
+                    && rest >= 2
+                    && start >= 3
+                    && !(start - 2..=start).any(|index| self.opens_sentence(index))
             }
             "okay" | "ok" => opens && comma_after && rest >= 3 && okay_follows(after),
             // Before a correction it is meant: "Tuesday, I mean Wednesday",
@@ -4572,6 +4751,27 @@ mod tests {
                 "Мы тут, в общем, собираемся на дачу. Мы, ну, поедем в субботу.",
                 "Мы тут собираемся на дачу. Мы поедем в субботу.",
             ),
+            (
+                "Ну вот я нашёл старые фотографии.",
+                "Вот я нашёл старые фотографии.",
+            ),
+            ("Там ну соседи опять шумят.", "Там соседи опять шумят."),
+            ("Ну и давайте начнём.", "И давайте начнём."),
+            (
+                "Он приедет к нам, там, завтра вечером.",
+                "Он приедет к нам завтра вечером.",
+            ),
+            (
+                "Такое у них теперь правило, да, для новых людей.",
+                "Такое у них теперь правило для новых людей.",
+            ),
+            ("Вот, я нашёл ключи.", "Я нашёл ключи."),
+            ("Он, вот, сегодня приехал.", "Он сегодня приехал."),
+            ("Собственно, я об этом и говорю.", "Я об этом и говорю."),
+            ("Это, так сказать, первый вариант.", "Это первый вариант."),
+            ("Он, знаете, давно не звонил.", "Он давно не звонил."),
+            ("Вот эти вот старые книги.", "Вот эти старые книги."),
+            ("Здесь вот есть калькулятор.", "Здесь есть калькулятор."),
         ] {
             assert_eq!(plain(input), expected, "input: {input:?}");
             assert_eq!(plain(expected), expected, "idempotent: {input:?}");
@@ -4581,6 +4781,25 @@ mod tests {
     #[test]
     fn hedges_that_might_be_meant_stay() {
         for text in [
+            "Ну что, поехали?",
+            "Ну как тебе фильм?",
+            "А ну иди сюда.",
+            "Да ну его.",
+            "Это было ну очень вкусно.",
+            "Ну и что ты сделал?",
+            "Ну и ну, сколько снега.",
+            "Ну да, это он.",
+            "Ну вот.",
+            "Встретимся вечером, там, за рекой.",
+            "Он сидит там, где всегда.",
+            "Да, приходи завтра.",
+            "Я бы пошёл с вами, но, да, конечно, занят.",
+            "Мы завтра идём в кино, да, Маша?",
+            "Это вот тот дом.",
+            "Вы знаете, где он живёт?",
+            "Это вот так работает.",
+            "И вот мы приехали.",
+            "Это вот этот дом.",
             "I like the new design. It looks like rain. He was like, no way.",
             "The build takes like 10 minutes and it took, like, 10 minutes today.",
             "I'm running like fifteen minutes late. It took like a week, or like half of it.",
@@ -4882,7 +5101,7 @@ mod tests {
             "Mm.",
             "W w wir gehen und das ist gut.",
             "S s small.",
-            "Ну в п п правилах это есть.",
+            "Но в п п правилах это есть.",
             "Купи 5 л л лимонада.",
             "Це п п потім зробимо.",
             "Това п п после.",
