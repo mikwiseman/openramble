@@ -98,6 +98,19 @@ class DesignSystemTests(unittest.TestCase):
                 self.assertAlmostEqual(mac[name][1], css[other][1], places=2, msg="size")
                 self.assertAlmostEqual(mac[name][2], css[other][2], delta=0.1, msg="height of a line")
 
+    def test_pill_padding_matches_between_mac_and_desktop(self):
+        swift = read("apps/macos/OpenRamble/UI/Window/WindowControls.swift")
+        css = read(CONTROLS_CSS)
+        mac_match = re.search(r"style\.height > WindowSize\.pill \? (\d+) : (\d+)", swift)
+        self.assertIsNotNone(mac_match, "could not find PillButtonStyle horizontal padding in WindowControls.swift")
+        mac_large, mac_regular = int(mac_match.group(1)), int(mac_match.group(2))
+        css_regular_match = re.search(r"\.pill\s*\{[^}]*padding:\s*\d+px\s+(\d+)px;", css, re.S)
+        css_large_match = re.search(r"\.pill\.is-large\s*\{[^}]*padding-inline:\s*(\d+)px;", css, re.S)
+        self.assertIsNotNone(css_regular_match, "could not find .pill horizontal padding")
+        self.assertIsNotNone(css_large_match, "could not find .pill.is-large padding-inline")
+        self.assertEqual(mac_regular, int(css_regular_match.group(1)), "regular pill horizontal padding")
+        self.assertEqual(mac_large, int(css_large_match.group(1)), "large pill horizontal padding")
+
 
 if __name__ == "__main__":
     unittest.main()
