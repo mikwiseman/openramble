@@ -28215,5 +28215,154 @@
 
     ],
     "text" : "It is six dot. Two dots, not three."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. Enter.",
+    "name" : "command-enter in latin letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Проверь тесты. Enter.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. Enter.",
+    "name" : "command-enter in latin letters, where return is off",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты. Enter."
+  },
+  {
+    "afterDictionary" : "Проверь тесты и нажми Enter.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты и нажми Enter.",
+    "name" : "command-enter in latin letters, inside a sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты и нажми Enter."
+  },
+  {
+    "afterDictionary" : "The key is this one. Enter.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "The key is this one. Enter.",
+    "name" : "command-enter in latin letters, english before it",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The key is this one. Enter."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. Press enter.",
+    "name" : "command-press-enter after russian words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet купить молоко. Булет позвонить маме.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet купить молоко. Булет позвонить маме.",
+    "mode" : "prose",
+    "name" : "bullets as the recognizer writes them",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко.\n- Позвонить маме."
+  },
+  {
+    "afterDictionary" : "Вот книга. Bullet Journal мне нравится.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот книга. Bullet Journal мне нравится.",
+    "mode" : "prose",
+    "name" : "bullet before an english word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот книга. Bullet Journal мне нравится."
+  },
+  {
+    "afterDictionary" : "Открой гитхаб точка ком slash рамбл.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой гитхаб точка ком slash рамбл.",
+    "name" : "a path with slash in latin letters",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 24,
+        "kind" : "path",
+        "start" : 7,
+        "text" : "github.com/ramble"
+      }
+    ],
+    "text" : "Открой github.com/ramble."
+  },
+  {
+    "afterDictionary" : "Открой Local Host, двоеточие 3000 slash API slash users.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой Local Host, двоеточие 3000 slash API slash users.",
+    "name" : "localhost in two latin words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой localhost:3000/API/users."
+  },
+  {
+    "afterDictionary" : "Это наш local host и всё.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это наш local host и всё.",
+    "name" : "local host with nothing after it stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это наш local host и всё."
   }
 ]

@@ -8,11 +8,15 @@ public enum TrailingCommand: String, Sendable, Equatable, CaseIterable {
     case pressReturn
     case newLine
 
+    /// The Russian "энтер" as the recognizer often writes it. Alone it is a command
+    /// only after Russian words. It stands behind "press enter", which ends in it.
+    static let latinEnter = "enter"
+
     /// Pronunciation options in Russian and English.
     var phrases: [String] {
         switch self {
         case .pressReturn:
-            return ["\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{044C}", "\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C}", "\u{044D}\u{043D}\u{0442}\u{0435}\u{0440}", "send it", "press enter"]
+            return ["\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{044C}", "\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C}", "\u{044D}\u{043D}\u{0442}\u{0435}\u{0440}", "send it", "press enter", TrailingCommand.latinEnter]
         case .newLine:
             return ["\u{043D}\u{043E}\u{0432}\u{0430}\u{044F} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0430}", "\u{0441} \u{043D}\u{043E}\u{0432}\u{043E}\u{0439} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0438}", "new line"]
         }
@@ -53,6 +57,8 @@ public enum TrailingCommandParser {
 
                 let withoutCommand = stripSuffix(phrase, from: trimmed)
                     .trimmingCharacters(in: CharacterSet(charactersIn: " ,;:"))
+                if phrase == TrailingCommand.latinEnter,
+                   !withoutCommand.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter) { continue }
 
                 // A command spoken alone is just a word.
                 //

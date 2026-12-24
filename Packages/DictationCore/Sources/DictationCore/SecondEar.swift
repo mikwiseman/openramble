@@ -25,11 +25,12 @@ import Foundation
 /// - Russian: what the first one wrote in Latin letters stays. The ear for
 ///   Russian knows no other language.
 /// - English: where the two texts as a whole are nearly the same, both heard
-///   the same person, and a word inside the take need not sound alike. A place
-///   with a number or a sign in either text stays: the texts are compared
-///   without their marks, so "sixty-two percent" would become "62",
-///   "NW-4-4729" one number, and "AT&T" "ATT".
-///
+///   the same person, and a word inside the take need not sound alike.
+/// - A place with a number or a sign in either text stays: the texts are
+///   compared without their marks, so "sixty-two percent" would become "62",
+///   "NW-4-4729" one number, "AT&T" "ATT" and "15,50" "1550".
+/// - A word that says no stays: without its "не" or its "not" a sentence says
+///   the opposite, and so short a word is easily missed (`losesANo`).
 /// - Of a take it read in pieces, the first one's words also stay where the
 ///   second left some out (`withoutLosses`).
 ///
@@ -56,6 +57,13 @@ public enum SecondEar {
     private static let growth = 2
     /// From this share of the letters on, fewer words are the same words.
     private static let whole = 0.9
+    /// Words that turn a sentence around. "Don't" ends in one as well: see
+    /// `Written.saysNo`.
+    private static let noes: Set<String> = [
+        "не", "ни", "нет", "без", "not", "no", "never", "cannot", "without",
+    ]
+    /// What they are inside a Russian word: "неправ", "никто", "бесполезно".
+    private static let beginningsOfNo = ["не", "ни", "без", "бес"].map { Array($0.unicodeScalars) }
 
     /// How much less likely than its own words the first recognizer may find
     /// those of the second, in the sound of the place: natural logarithm, over
@@ -251,8 +259,7 @@ public enum SecondEar {
                   step.old.contains(where: { certainty[$0] < certain }) else { return false }
             let old = first.words[step.old].flatMap(\.letters)
             if language == .russian, old.contains(where: { ("a"..."z").contains($0) }) { return false }
-            if language == .english,
-               first.hasNumberOrSign(step.old) || second.hasNumberOrSign(step.new) { return false }
+            if first.hasNumberOrSign(step.old) || second.hasNumberOrSign(step.new) { return false }
             if let listener {
                 return hears(
                     step, by: listener, of: second, in: first, runs: runs, words: words, reach: reach(language)
@@ -266,6 +273,7 @@ public enum SecondEar {
         if inPieces || listener != nil && language == .russian {
             places = places.flatMap { withoutLosses($0, of: second.words, in: first.words) }
         }
+        places.removeAll { losesANo($0, of: second, in: first) }
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
         return write(places, of: second, into: first, runs: runs, words: words)
     }
@@ -439,6 +447,15 @@ public enum SecondEar {
             j -= 1
         }
         return parts.reversed()
+    }
+
+    /// Whether a word that says no would be gone from a place: the second one
+    /// has fewer of them there than the first one.
+    private static func losesANo(_ place: Step, of second: Written, in first: Written) -> Bool {
+        let said = place.old.count(where: first.saysNo)
+        return said > 0 && said > place.new.count { word in
+            second.saysNo(word) || beginningsOfNo.contains { second.words[word].letters.starts(with: $0) }
+        }
     }
 
     /// Whether two texts are nearly the same: at most three words in ten have
@@ -651,6 +668,15 @@ public enum SecondEar {
             let behind = scalars[end...].prefix { !$0.properties.isWhitespace }
             return before.contains(where: signs.contains) || scalars[begin..<end].contains(where: signs.contains)
                 || behind.contains(where: signs.contains)
+        }
+
+        /// "Don't" is two words here, and its "t" is the one that says no.
+        func saysNo(_ word: Int) -> Bool {
+            let letters = words[word].letters
+            if letters == ["t"], word > 0, words[word - 1].letters.last == "n" {
+                return ["'", "\u{2019}"].contains(gap(before: word))
+            }
+            return noes.contains(String(String.UnicodeScalarView(letters)))
         }
 
         func startsSentence(_ word: Int) -> Bool {

@@ -327,12 +327,14 @@ enum HomeNeed: Equatable {
         /// button in Settings. A download that runs is always shown.
         init?(
             _ states: [SecondEar.Language: ModelState], offered: [SecondEar.Language],
-            putAway: Set<SecondEar.Language>
+            putAway: Set<SecondEar.Language>, checksWordsTwice: Bool = SettingsDefaults.checksWordsTwice
         ) {
             let languages = SecondEar.Language.allCases
             let wanted = offered.filter { !putAway.contains($0) }
             if let language = languages.first(where: { states[$0]?.isOnItsWay == true }) {
                 self = .onItsWay(language)
+            } else if !checksWordsTwice {
+                return nil
             } else if let language = languages.first(where: { states[$0]?.isFailure == true && !putAway.contains($0) }) {
                 self = .failed(language)
             } else if !wanted.isEmpty {

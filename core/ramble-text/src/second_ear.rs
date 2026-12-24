@@ -20,6 +20,13 @@ const SIGNS: &str = "%$€£₽¥°№#@&+=_/\\*~^<>|";
 const GROWTH: usize = 2;
 /// From this share of the letters on, fewer words are the same words.
 const WHOLE: f64 = 0.9;
+/// Words that turn a sentence around. "Don't" ends in one as well: see
+/// [`Written::says_no`].
+const NOES: [&str; 9] = [
+    "не", "ни", "нет", "без", "not", "no", "never", "cannot", "without",
+];
+/// What they are inside a Russian word: "неправ", "никто", "бесполезно".
+const BEGINNINGS_OF_NO: [&str; 4] = ["не", "ни", "без", "бес"];
 /// How a recognizer marks the beginning of a word in its vocabulary.
 const WORD_START: char = '\u{2581}';
 
@@ -240,9 +247,7 @@ pub fn respell(
                 return false;
             }
             let new = joined(&second.words[step.new.clone()]);
-            if language == Language::English
-                && (first.has_number_or_sign(&step.old) || second.has_number_or_sign(&step.new))
-            {
+            if first.has_number_or_sign(&step.old) || second.has_number_or_sign(&step.new) {
                 return false;
             }
             if let Some(listener) = listener {
@@ -263,6 +268,7 @@ pub fn respell(
             .flat_map(|place| without_losses(place, &second.words, &first.words))
             .collect();
     }
+    places.retain(|place| !loses_a_no(place, &second, &first));
     if places.is_empty() {
         return unchanged(true);
     }
@@ -485,6 +491,22 @@ fn without_losses(place: Step, second: &[PlainWord], first: &[PlainWord]) -> Vec
     }
     parts.reverse();
     parts
+}
+
+/// Whether a word that says no would be gone from a place: the second one has
+/// fewer of them there than the first one. Without its "не" or its "not" a
+/// sentence says the opposite, and so short a word is easily missed.
+fn loses_a_no(place: &Step, second: &Written, first: &Written) -> bool {
+    let said = place
+        .old
+        .clone()
+        .filter(|&word| first.says_no(word))
+        .count();
+    let kept = place.new.clone().filter(|&word| {
+        let letters: String = second.words[word].letters.iter().collect();
+        second.says_no(word) || BEGINNINGS_OF_NO.iter().any(|no| letters.starts_with(no))
+    });
+    said > 0 && said > kept.count()
 }
 
 /// Whether two texts are nearly the same: at most three words in ten have to
@@ -781,6 +803,15 @@ impl<'a> Written<'a> {
             || [before, inside, behind]
                 .iter()
                 .any(|part| part.contains(|c| SIGNS.contains(c)))
+    }
+
+    /// "Don't" is two words here, and its "t" is the one that says no.
+    fn says_no(&self, word: usize) -> bool {
+        let letters: String = self.words[word].letters.iter().collect();
+        if letters == "t" && word > 0 && self.words[word - 1].letters.last() == Some(&'n') {
+            return matches!(self.gap_before(word), "'" | "\u{2019}");
+        }
+        NOES.contains(&letters.as_str())
     }
 
     fn starts_sentence(&self, word: usize) -> bool {
@@ -1211,6 +1242,76 @@ mod tests {
             None,
         );
         assert_eq!(bare.text, "мой дамик");
+    }
+
+    /// Without its "не" or its "not" a sentence says the opposite.
+    #[test]
+    fn a_word_that_says_no_stays() {
+        use Language::{English, Russian};
+        for (language, said, other, expected) in [
+            // Nearly as many letters, so no word seemed to be missing.
+            (
+                Russian,
+                "прошу не оплачивать этот счет",
+                "прошу оплачивайте этот счет",
+                "прошу не оплачивать этот счет",
+            ),
+            // As many words, but none of them says no.
+            (
+                Russian,
+                "это не лучшие процедуры для нас",
+                "это наилучшие из процедур для нас",
+                "это не лучшие процедуры для нас",
+            ),
+            (
+                English,
+                "we don't know them at all here",
+                "we do know them at all here",
+                "we don't know them at all here",
+            ),
+            // It says no as well, in other words.
+            (
+                Russian,
+                "это не которые из нас",
+                "это некоторые из нас",
+                "это некоторые из нас",
+            ),
+            (
+                English,
+                "we can not come to the harbor today",
+                "we cannot come to the harbor today",
+                "we cannot come to the harbor today",
+            ),
+            // The number stays as in English.
+            (
+                Russian,
+                "с вас 15,50 в магозине утром",
+                "с вас 1550 в магазине утром",
+                "с вас 15,50 в магазине утром",
+            ),
+        ] {
+            let words: Vec<TimedWord> = said
+                .split(' ')
+                .enumerate()
+                .map(|(index, word)| TimedWord {
+                    text: word.to_string(),
+                    start: index as f64,
+                    end: index as f64 + 0.5,
+                })
+                .collect();
+            let pieces: Vec<Piece> = words
+                .iter()
+                .map(|word| piece(&format!("\u{2581}{}", word.text), 0.5))
+                .collect();
+            let listener = Listener {
+                score: &|_, _, _| Some(-1.0),
+                length: 9_000,
+            };
+            let kept = BTreeSet::new();
+            let ear = Some(&listener);
+            let outcome = respell(said, &words, &pieces, other, language, &kept, false, ear);
+            assert_eq!(outcome.text, expected);
+        }
     }
 
     #[test]

@@ -188,7 +188,7 @@ private struct SettingsGroupRows: View {
                     .frame(maxWidth: 600, alignment: .leading)
                     .padding(.bottom, 8)
             }
-            ForEach(SettingsPlan.rows(of: group)) { setting in
+            ForEach(SettingsPlan.rows(of: group, showsSecondEars: state.secondEars.isAnyShown)) { setting in
                 SettingsRow(setting: setting, state: state, window: window)
                     .background {
                         RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
@@ -224,6 +224,7 @@ private struct SettingsRow: View {
         case .windowSize: WindowSizeRow(state: state)
         case .handsFreeEnd: turn(\.stopsOnSilence, L10n.mac("Only with your hands free"))
         case .quieterSound: turn(\.quieterSound, L10n.mac("Not in headphones, and never in a call"))
+        case .checksWordsTwice: turn(\.checksWordsTwice, L10n.mac("Your text comes a moment later"))
         case .pauseMusic: turn(\.autoPauseMedia, L10n.mac("Sound in a browser keeps playing"))
         case .startingApp: turn(\.targetAppLockEnabled, L10n.mac("Even if you look at another window"))
         case .spaceAfter: turn(\.appendsTrailingSpace)

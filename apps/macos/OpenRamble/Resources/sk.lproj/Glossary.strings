@@ -232,6 +232,8 @@
 "Pause music while I talk" = "Pozastaviť hudbu, kým hovorím";
 "Turn sound down while I talk" = "Stíšiť zvuk, kým hovorím";
 "Not in headphones, and never in a call" = "Nie v slúchadlách a nikdy počas hovoru";
+"Better text in noise" = "Lepšie rozpoznávať reč v hluku";
+"Your text comes a moment later" = "Text sa zobrazí o chvíľku neskôr";
 "Write in the app I started in" = "Písať do aplikácie, v ktorej začnem";
 "Space after each dictation" = "Medzera za každým diktátom";
 "Sound when words did not land" = "Zvuk, keď sa slová nevložia";

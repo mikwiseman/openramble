@@ -232,6 +232,8 @@
 "Pause music while I talk" = "Začasno ustavi glasbo, ko govorim";
 "Turn sound down while I talk" = "Zmanjšaj glasnost, ko govorim";
 "Not in headphones, and never in a call" = "Ne v slušalkah in nikoli med klicem";
+"Better text in noise" = "Bolje prepoznaj govor v hrupu";
+"Your text comes a moment later" = "Besedilo se prikaže trenutek pozneje";
 "Write in the app I started in" = "Piši v aplikacijo, v kateri začnem";
 "Space after each dictation" = "Presledek za vsakim narekom";
 "Sound when words did not land" = "Zvok, ko se besede ne prilepijo";
