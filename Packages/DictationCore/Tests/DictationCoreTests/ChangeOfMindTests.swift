@@ -211,6 +211,20 @@ final class ChangeOfMindTests: XCTestCase {
         ])
     }
 
+    func testASumAndWhatItComesToBothStay() {
+        check([
+            ("0,08 умножу на 20. Нет, 1,6.", "0,08 умножу на 20. Нет, 1,6."),
+            ("48 плюс 12, нет, 60.", "48 плюс 12, нет, 60."),
+            ("6 на 8, ой, 48.", "6 на 8, ой, 48."),
+            ("It is 5 times 3, sorry, 15.", "It is 5 times 3, sorry, 15."),
+            ("100 divided by 4, sorry, 25.", "100 divided by 4, sorry, 25."),
+            ("Перенеси звонок с 3 на 5, нет, 6.", "Перенеси звонок с 3 на 6."),
+            ("Перенеси дела на 5, нет, 6.", "Перенеси дела на 6."),
+            ("Умножь на 6, нет, на 7.", "Умножь на 7."),
+            ("Скидка минус 5, ой, 10 процентов.", "Скидка минус 10 процентов."),
+        ])
+    }
+
     func testLayoutAndQuotesSurvive() {
         check([
             ("Plan:\nTuesday, no, Wednesday.\nDone.", "Plan:\nWednesday.\nDone."),

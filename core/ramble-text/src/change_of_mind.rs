@@ -18,6 +18,7 @@
 //!   "$200, no, 300", "5 p.m., no, 6", "5:30, no, 45";
 //! - one of the two is a part of something longer: "from 3 to 5, no, from 4 to
 //!   6", "at the end of March, no, in April";
+//! - the second may be what a sum comes to: "20 times 3, no, 60";
 //! - the words between them have another use: "on Friday, that is, tomorrow",
 //!   "press 1, wait, 5 seconds";
 //! - the second value opens a sentence of its own: "he likes Monday, no,
@@ -707,6 +708,29 @@ const BEFORE_ONE: &[&str] = &[
     "примерно",
 ];
 
+/// What stands between two numbers of a sum.
+const SIGNS: &[&str] = &["plus", "minus", "times", "плюс", "минус"];
+/// "Умножаем", "поделить", "divided".
+const SUM_STEMS: &[&str] = &[
+    "умнож",
+    "домнож",
+    "перемнож",
+    "дели",
+    "делю",
+    "делен",
+    "делён",
+    "подели",
+    "поделю",
+    "поделен",
+    "поделён",
+    "раздели",
+    "разделю",
+    "разделен",
+    "разделён",
+    "multipl",
+    "divid",
+];
+
 struct Token {
     separator: String,
     text: String,
@@ -1041,6 +1065,10 @@ fn is_safe(
     {
         return false;
     }
+    // The second may be what a sum comes to: "0,08 умножу на 20. Нет, 1,6".
+    if old.kind == Kind::Number && from == start && ends_a_sum(start, tokens) {
+        return false;
+    }
     // With no comma it may compare: "GPT 5 точнее 4".
     if tokens[end].trail.is_empty() && old.kind == Kind::Number && from == start {
         return false;
@@ -1113,6 +1141,28 @@ fn is_safe(
         }
     }
     true
+}
+
+/// Whether a sum leads up to the number at `start`: "48 plus 12", "6 на 8",
+/// "умножу на 8". "С 3 на 5" moves something, and "минус 5" alone is a number
+/// with its sign.
+fn ends_a_sum(start: usize, tokens: &[Token]) -> bool {
+    let before = |back: usize| {
+        start
+            .checked_sub(back)
+            .map(|index| &tokens[index])
+            .filter(|token| token.trail.is_empty())
+            .map_or("", |token| token.word.as_str())
+    };
+    let is_number = |word: &str| signed_digits(word).is_some() || is_number_word(word);
+    if SIGNS.contains(&before(1)) {
+        return (2..=3).any(|back| is_number(before(back)));
+    }
+    if !matches!(before(1), "на" | "by") {
+        return false;
+    }
+    (is_number(before(2)) && !matches!(before(3), "с" | "со" | "от" | "from"))
+        || (2..=4).any(|back| SUM_STEMS.iter().any(|stem| before(back).starts_with(stem)))
 }
 
 fn value(index: usize, tokens: &[Token]) -> Option<Value> {
@@ -1614,6 +1664,33 @@ mod tests {
             (
                 "Пригласи двадцать пять, нет, тридцать человек.",
                 "Пригласи тридцать человек.",
+            ),
+        ] {
+            assert_eq!(apply(said), meant);
+        }
+    }
+
+    #[test]
+    fn a_sum_and_what_it_comes_to_both_stay() {
+        for said in [
+            "0,08 умножу на 20. Нет, 1,6.",
+            "48 плюс 12, нет, 60.",
+            "6 на 8, ой, 48.",
+            "It is 5 times 3, sorry, 15.",
+            "100 divided by 4, sorry, 25.",
+        ] {
+            assert_eq!(apply(said), said);
+        }
+        for (said, meant) in [
+            (
+                "Перенеси звонок с 3 на 5, нет, 6.",
+                "Перенеси звонок с 3 на 6.",
+            ),
+            ("Перенеси дела на 5, нет, 6.", "Перенеси дела на 6."),
+            ("Умножь на 6, нет, на 7.", "Умножь на 7."),
+            (
+                "Скидка минус 5, ой, 10 процентов.",
+                "Скидка минус 10 процентов.",
             ),
         ] {
             assert_eq!(apply(said), meant);
