@@ -174,4 +174,31 @@ mod tests {
             }
         }
     }
+
+    /// English words the recognizer misspells, the same cases as the Swift
+    /// `testTheDictionaryReadsWhatWasJoined`.
+    #[test]
+    fn english_developer_words_come_back_and_ordinary_words_stay() {
+        let pipeline = TextPipeline::with_replacements(developer());
+        for (heard, written) in [
+            (
+                "Then cube c. t. l. logs the pod.",
+                "Then kubectl logs the pod.",
+            ),
+            (
+                "We host everything on a WS in Frankfurt.",
+                "We host everything on AWS in Frankfurt.",
+            ),
+            (
+                "Write a reg X that matches phone numbers.",
+                "Write a regex that matches phone numbers.",
+            ),
+            (
+                "My sequel to the book is out, read me a page.",
+                "My sequel to the book is out, read me a page.",
+            ),
+        ] {
+            assert_eq!(pipeline.process(heard).text, written);
+        }
+    }
 }

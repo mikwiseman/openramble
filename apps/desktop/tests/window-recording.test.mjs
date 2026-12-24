@@ -300,19 +300,25 @@ test("marked moments have a tab of their own, and play", { skip }, async () => {
 });
 
 test("an hour of words opens without a long pause", { skip }, async () => {
-  const page = await open("model=ready&hour=3");
-  await page.waitForSelector('.row[data-id="hour"]');
-  await page.evaluate(() => {
-    window.slow = [];
-    new PerformanceObserver((list) => window.slow.push(...list.getEntries().map(({ duration }) => duration))).observe({ entryTypes: ["longtask"] });
-  });
-  await openRow(page, "hour");
-  await page.waitForSelector(".turn");
-  await page.waitForTimeout(500);
-  assert.equal(await count(page, ".turn"), 1350);
-  // The browser counts from 50 ms on. A machine that is busy with other tests is slower.
-  const slow = await page.evaluate(() => window.slow);
-  assert.ok(slow.every((one) => one < 150), `took ${slow}`);
+  // Opened up to three times: a machine that is busy with other tests holds up
+  // one opening, a page with too much to do is slow in every one.
+  const pauses = [];
+  while (pauses.length < 3) {
+    const page = await open("model=ready&hour=3");
+    await page.waitForSelector('.row[data-id="hour"]');
+    await page.evaluate(() => {
+      window.slow = [];
+      new PerformanceObserver((list) => window.slow.push(...list.getEntries().map(({ duration }) => duration))).observe({ entryTypes: ["longtask"] });
+    });
+    await openRow(page, "hour");
+    await page.waitForSelector(".turn");
+    await page.waitForTimeout(500);
+    assert.equal(await count(page, ".turn"), 1350);
+    // The browser counts from 50 ms on.
+    pauses.push(Math.max(0, ...(await page.evaluate(() => window.slow))));
+    if (pauses.at(-1) < 150) return;
+  }
+  assert.fail(`took ${pauses.join(", ")} ms`);
 });
 
 test("a recording stays where it is read when the list changes", { skip }, async () => {

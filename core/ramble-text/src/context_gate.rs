@@ -10,6 +10,7 @@ use crate::dictionary::DictionaryReplacement;
 use crate::letters::{is_word_character, lowercase};
 use crate::phonetic;
 use crate::span::ProtectedSpan;
+use crate::word_set;
 
 /// Coarse category of the focused application for context-gated term disambiguation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -37,6 +38,9 @@ pub struct DictationContext {
     pub leaves_yo_out: bool,
     /// The person writes "Вы" in the middle of a sentence.
     pub writes_you_large: bool,
+    /// The person's own names, found by [`crate::own_names`]. They only bring a
+    /// name in Russian letters to its Latin spelling.
+    pub own_names: Vec<String>,
 }
 
 impl DictationContext {
@@ -742,6 +746,14 @@ fn resolve_ascii(
             return None;
         }
         let is_case_only = raw_lower == lowercase(&cand.written);
+        // Package names are small in code. In prose the capitals the recognizer
+        // wrote stay: "HTTPS", "Prisma".
+        if raw_lower == cand.written
+            && context.app_category == ContextAppCategory::General
+            && !overlay.by_exact_en.contains_key(&raw_lower)
+        {
+            return None;
+        }
         let is_squeezed_same = raw_compacted == english_phonetic::compacted(&cand.written);
 
         let mut threshold = if is_case_only {
@@ -871,6 +883,12 @@ fn resolve_ascii(
         if part.len() < MINIMUM_PART && !digit_tail {
             return None;
         }
+    }
+
+    // A word that English knows is what was said: "open" is no OpenAI, "course"
+    // no CORS. Who means the name teaches Ramble how it is heard.
+    if size == 1 && word_set::is_ordinary_english(&raw_lower) {
+        return None;
     }
 
     let pk = english_phonetic::key(raw);
@@ -1382,6 +1400,33 @@ mod tests {
         assert_eq!(
             custom_field.process("Open Zed Graf now.").text,
             "Open ZedGraph now."
+        );
+    }
+
+    #[test]
+    fn an_ordinary_english_word_is_not_the_name_it_sounds_like() {
+        let names = ["OpenAI", "Klaus", "CORS", "Mondi"];
+        let pipeline = TextPipeline {
+            replacements: names
+                .map(|name| DictionaryReplacement::new(name, name, name))
+                .to_vec(),
+            context: DictationContext {
+                field_terms: names.map(String::from).to_vec(),
+                use_built_in_pack: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        for ordinary in [
+            "Please open the door.",
+            "Take the course with the class.",
+            "I don't mind.",
+        ] {
+            assert_eq!(pipeline.process(ordinary).text, ordinary);
+        }
+        assert_eq!(
+            pipeline.process("Ask mondee about it.").text,
+            "Ask Mondi about it."
         );
     }
 

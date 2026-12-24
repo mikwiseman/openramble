@@ -56,6 +56,91 @@ final class ListHeightsTests: XCTestCase {
         }
     }
 
+    /// Before macOS 27 the table holds what is in sight where it is, also at its
+    /// very top: the first words of a day came in above the edge, and "Today"
+    /// with them.
+    func testAListAtItsTopShowsWhatComesIn() async throws {
+        let before = said(30, daysAgo: 1)
+        for (what, comes) in [
+            ("the first of a day", { $0.history = self.said(1, daysAgo: 0) + before }),
+            ("Pin", { $0.history = self.pinning(29, of: before) }),
+            ("a recording", { $0.startNewRecording() }),
+        ] as [(String, (AppState) -> Void)] {
+            let state = harness.makeState()
+            state.history = before
+            let window = shown(state)
+            defer { window.close() }
+            try await Task.sleep(for: .milliseconds(900))
+            let table = try XCTUnwrap(self.table(in: window.contentView))
+            let sight = try XCTUnwrap(table.enclosingScrollView?.contentView), top = sight.bounds.minY, rows = table.numberOfRows
+            comes(state)
+            for _ in 0..<40 where table.numberOfRows == rows { try await Task.sleep(for: .milliseconds(50)) }
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertGreaterThan(table.numberOfRows, rows, what)
+            XCTAssertEqual(sight.bounds.minY, top, accuracy: 1, what)
+            XCTAssertEqual(table.rows(in: table.visibleRect).location, 0, what)
+        }
+    }
+
+    /// The same on a Mac whose own table stays at its top, also when what is open
+    /// leaves the sight by that.
+    func testATableThatHoldsItsPlaceGoesBackToItsTop() async throws {
+        let before = said(30, daysAgo: 1)
+        for open in [nil, 0, 3] as [Int?] {
+            let state = harness.makeState(), model = WindowModel()
+            state.history = before
+            if let open { model.open(before[open].id) }
+            let window = shown(state, model)
+            defer { window.close() }
+            try await Task.sleep(for: .milliseconds(900))
+            let table = try XCTUnwrap(self.table(in: window.contentView) as? NSOutlineView)
+            HoldsItsPlace.begin(table)
+            defer { HoldsItsPlace.end() }
+            state.history = said(1, daysAgo: 0) + before
+            try await Task.sleep(for: .milliseconds(700))
+            if #available(macOS 27, *) { XCTAssertTrue(HoldsItsPlace.hasMoved) }
+            XCTAssertEqual(table.rows(in: table.visibleRect).location, 0, "\(open.map(String.init) ?? "nothing") is open")
+        }
+    }
+
+    /// The few rows that were found stand at the top. When all the others come
+    /// back, what is open is far down among them.
+    func testASearchThatEndsShowsWhatIsOpen() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        state.history = said(3, daysAgo: 0) + said(40, daysAgo: 1)
+        let window = shown(state, model)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let table = try XCTUnwrap(self.table(in: window.contentView))
+        model.search.query = "Words 30"
+        for _ in 0..<60 where table.numberOfRows > 40 { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertLessThan(table.numberOfRows, 40)
+        model.open(state.history[33].id)
+        try await Task.sleep(for: .milliseconds(300))
+        model.search.query = ""
+        for _ in 0..<60 where table.numberOfRows < 45 { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(table.selectedRow, 35)
+        XCTAssertTrue(NSLocationInRange(35, table.rows(in: table.visibleRect)))
+    }
+
+    /// Whoever looks at older words is not taken away from them.
+    func testAListThatWasScrolledStaysWhereItIs() async throws {
+        let state = harness.makeState(), before = said(30, daysAgo: 1)
+        state.history = before
+        let window = shown(state)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let table = try XCTUnwrap(self.table(in: window.contentView)), list = try XCTUnwrap(table.enclosingScrollView)
+        list.contentView.scroll(to: NSPoint(x: 0, y: 600))
+        list.reflectScrolledClipView(list.contentView)
+        try await Task.sleep(for: .milliseconds(200))
+        state.history = said(1, daysAgo: 0) + before
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(table.numberOfRows, 33)
+        XCTAssertGreaterThan(list.contentView.bounds.minY, 550)
+    }
+
     /// A heading is as high as its words need, and all but the first keep 13
     /// points from the part above. The table would make no row lower than 32, or
     /// 40 for a person who has large icons in sidebars.
@@ -191,7 +276,47 @@ private enum AskedAgain {
     }
 }
 
+/// Holds what is in sight where it is when rows come in above, as the table of
+/// macOS 15 and 26 does by itself.
+@MainActor
+private enum HoldsItsPlace {
+    private static var held: (table: NSOutlineView, item: Any?, above: CGFloat)?
+    static var hasMoved = false
+
+    static func begin(_ table: NSOutlineView) {
+        let first = table.rows(in: table.visibleRect).location
+        held = (table, table.item(atRow: first), table.rect(ofRow: first).minY - (table.superview?.bounds.minY ?? 0))
+        hasMoved = false
+        exchange()
+    }
+
+    static func end() {
+        exchange()
+        held = nil
+    }
+
+    static func rowsCame(in table: NSTableView) {
+        guard let held, held.table === table, let list = table.enclosingScrollView else { return }
+        let row = held.table.row(forItem: held.item), sight = list.contentView
+        guard row >= 0, abs(table.rect(ofRow: row).minY - held.above - sight.bounds.minY) > 1 else { return }
+        sight.scroll(to: NSPoint(x: sight.bounds.minX, y: table.rect(ofRow: row).minY - held.above))
+        list.reflectScrolledClipView(sight)
+        hasMoved = true
+    }
+
+    private static func exchange() {
+        guard let own = class_getInstanceMethod(NSOutlineView.self, #selector(NSTableView.endUpdates)),
+              let held = class_getInstanceMethod(NSOutlineView.self, #selector(NSTableView.endsUpdatesAndHoldsItsPlace)) else { return }
+        method_exchangeImplementations(own, held)
+    }
+}
+
 extension NSTableView {
+    @objc fileprivate func endsUpdatesAndHoldsItsPlace() {
+        endsUpdatesAndHoldsItsPlace()
+        HoldsItsPlace.rowsCame(in: self)
+    }
+
     @objc fileprivate func tellsThatItIsAsked(withIndexesChanged rows: IndexSet) {
         if rows == IndexSet(integersIn: 0..<numberOfRows) { AskedAgain.asked.append(numberOfRows) }
         tellsThatItIsAsked(withIndexesChanged: rows)

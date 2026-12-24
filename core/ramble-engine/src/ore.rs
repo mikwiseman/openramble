@@ -65,6 +65,9 @@ extern "C" {
     fn ore_session_set_blank_bias(session: *mut RawSession, bias: f32);
     fn ore_session_set_token_reward(session: *mut RawSession, reward: f32);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_crossing_out(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_listening_again(session: *mut RawSession, extra_ms: c_int);
+    fn ore_session_set_awaited(session: *mut RawSession, awaited: c_int);
     fn ore_bpe_lm_open(path: *const c_char, error: *mut *const c_char) -> *mut RawBpeLm;
     fn ore_bpe_lm_open_bytes(
         bytes: *const u8,
@@ -260,9 +263,12 @@ extern "C" fn look(watched: *mut c_void) -> c_int {
     let watched = unsafe { &*watched.cast_const().cast::<Watched<'_>>() };
     let is_set = |flag: Option<&AtomicBool>| flag.is_some_and(|flag| flag.load(Ordering::Relaxed));
     if is_set(watched.watch.awaited) {
-        // SAFETY: the session is open, and the engine reads the number before
-        // each of its steps.
-        unsafe { ore_session_set_active_threads(watched.session, ALL_THREADS) };
+        // SAFETY: the session is open, and the engine reads both before each
+        // of its steps.
+        unsafe {
+            ore_session_set_active_threads(watched.session, ALL_THREADS);
+            ore_session_set_awaited(watched.session, 1);
+        }
     }
     if is_set(watched.watch.stop) {
         watched.is_over.store(true, Ordering::Relaxed);
@@ -432,6 +438,8 @@ impl Recognizer {
         // `watched` during the call only: it is taken back before that goes.
         let status = unsafe {
             ore_session_set_active_threads(self.session, threads);
+            // `look` says so once somebody waits.
+            ore_session_set_awaited(self.session, c_int::from(watch.awaited.is_none()));
             ore_session_set_abort(
                 self.session,
                 Some(look),
@@ -440,6 +448,7 @@ impl Recognizer {
             let status = ore_run(self.session, samples.as_ptr(), n_samples);
             ore_session_set_abort(self.session, None, std::ptr::null_mut());
             ore_session_set_active_threads(self.session, ALL_THREADS);
+            ore_session_set_awaited(self.session, 1);
             status
         };
         match status {
@@ -559,6 +568,14 @@ impl Recognizer {
     pub(crate) fn set_marks(&mut self, enabled: bool) {
         // SAFETY: `self.session` is open and exclusively borrowed.
         unsafe { ore_session_set_marks(self.session, c_int::from(enabled)) };
+    }
+
+    pub(crate) fn set_for_dictation(&mut self, crossing_out: bool, listening_again_ms: i32) {
+        // SAFETY: `self.session` is open and exclusively borrowed.
+        unsafe {
+            ore_session_set_crossing_out(self.session, c_int::from(crossing_out));
+            ore_session_set_listening_again(self.session, listening_again_ms);
+        }
     }
 
     pub(crate) fn set_bpe_lm(

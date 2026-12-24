@@ -49,8 +49,7 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
 
     func current() -> TargetApplication? {
         guard let app = lock.withLock({ target }) else { return nil }
-        let pid = app.processIdentifier
-        return app.guardingFocus { FocusReading.read(in: pid) }
+        return app.guardingFocus()
     }
 
     private func store(_ application: NSRunningApplication, onlyIfEmpty: Bool) {
@@ -120,12 +119,26 @@ extension FocusReading where Element == FocusedElement {
     }
 }
 
+extension FocusedElement {
+    /// Out of the Dock and in front of the other windows of its application.
+    ///
+    /// A field is never asked to take the keyboard: one in a tab that is not
+    /// shown says yes, and the words go where nobody sees them.
+    fileprivate func bringForward() {
+        AXUIElementSetMessagingTimeout(element, 0.2)
+        AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+        AXUIElementPerformAction(element, kAXRaiseAction as CFString)
+        AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
+    }
+}
+
 extension TargetApplication {
     /// Capture off the hotkey path, asking again while a busy application says
     /// nothing. The place must still match before each key.
     func guardingFocus<Element: Equatable & Sendable>(
         attempts: Int = 4,
         pause: Duration = .milliseconds(80),
+        raise: (@Sendable (_ window: Element) -> Void)? = nil,
         _ read: @escaping @Sendable () -> FocusReading<Element>
     ) -> Self {
         @Sendable func ask() async -> FocusReading<Element> {
@@ -144,7 +157,35 @@ extension TargetApplication {
             let now = await Task.detached(priority: .userInitiated) { await ask() }.value
             return original.stillHolds(now)
         }
+        if let raise {
+            app.raiseWindow = {
+                let original = await first.value
+                guard case .place(_, let window?) = original else { return }
+                await Task.detached(priority: .userInitiated) {
+                    raise(window)
+                    // An application answers for the change a moment later, and
+                    // a window needs a while to come out of the Dock. Its field
+                    // comes with it, or the words wait.
+                    for _ in 0..<60 where !original.stillHolds(read()) {
+                        try? await Task.sleep(for: .milliseconds(10))
+                    }
+                }.value
+            }
+        }
         return app
+    }
+
+    /// The same for the field that has the keyboard in this application now.
+    fileprivate func guardingFocus(attempts: Int = 4) -> Self {
+        let pid = processIdentifier
+        return guardingFocus(attempts: attempts, raise: { $0.bringForward() }) { FocusReading.read(in: pid) }
+    }
+
+    /// The same, and it has been read: what happens next may move the keyboard.
+    func guardingFocusNow() async -> Self {
+        let place = guardingFocus(attempts: 1)
+        _ = await place.hasOriginalFocus?()
+        return place
     }
 }
 

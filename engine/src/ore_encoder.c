@@ -589,7 +589,7 @@ static int pre_encode(struct ore_session * s, const float * pcm, int n_samples, 
     const int T_mel = ore_mel_frames(&m->mel, n_samples);
     if (T_mel < 3) return 0;
     float * mel = need(s, &s->mel, (size_t) m->n_mels * T_mel);
-    if (!mel || !ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool)) return 0;
+    if (!mel || !ore_mel_compute_pool(s->other_mel ? s->other_mel : &m->mel, pcm, n_samples, mel, s->pool)) return 0;
     if (!all_frames) dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
     s->t_mel += ore_now_ms() - t0;
 
@@ -745,7 +745,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             const int    T_mel = ore_mel_frames(&m->mel, n_samples);
             if (T_mel < 3) return 0;
             float * mel = need(s, &s->mel, (size_t) m->n_mels * (size_t) T_mel);
-            if (!mel || !ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool)) return 0;
+            if (!mel || !ore_mel_compute_pool(s->other_mel ? s->other_mel : &m->mel, pcm, n_samples, mel, s->pool)) return 0;
             dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
             s->t_mel += ore_now_ms() - t_m0;
             const double t_e0 = ore_now_ms();

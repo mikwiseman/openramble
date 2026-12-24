@@ -536,6 +536,7 @@ public final class AppState {
         didSet {
             guard oldValue != dictationState else { return }
             if dictationState != .listening {
+                microphoneHears = false
                 gpuKeepAwakeTask?.cancel()
                 gpuKeepAwakeTask = nil
             }
@@ -572,6 +573,15 @@ public final class AppState {
                 editWatcher.cancel()
             }
         }
+    }
+
+    /// The microphone of the running take hears the room. A moment after
+    /// `.listening`, together with the panel's red dot.
+    private var microphoneHears = false
+    /// What the menu bar's picture shows: red asks the person to speak, so it
+    /// waits for the microphone as the panel does.
+    var menuBarState: DictationState {
+        dictationState == .listening && !microphoneHears ? .preparing : dictationState
     }
 
     private func startGPUKeepAwake() {
@@ -718,7 +728,17 @@ public final class AppState {
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
     /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
-    public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+    /// A test can put one here.
+    public internal(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+
+    /// The sound of the lesson that was just read, while its page or the first
+    /// run is open. It is in memory only.
+    private var lessonSound: [Float]?
+    /// What Ramble writes of it in a café. A test can put one here.
+    var cafeVisit: CafeVisit?
+    /// Learned just now from the dictations on this Mac, with nothing read
+    /// aloud: the page says so. It ends with the page.
+    private(set) var isVoiceFromDictations = false
 
     /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
     public enum VoiceLockTeachingFeedback: Sendable, Equatable {
@@ -823,6 +843,13 @@ public final class AppState {
             }
         }
     }
+
+    /// Words that could not land while the next take was said, kept until that
+    /// one is over.
+    private var unseenWaitingWords: WaitingWords?
+
+    /// Whether a take waits for the one before it to be written.
+    private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
 
     private var waitingPresenter: (any WaitingWordsPresenting)? {
         overlay as? any WaitingWordsPresenting
@@ -1118,8 +1145,27 @@ public final class AppState {
             }
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
             takeOutOfSpotlight(whatLeft: oldValue)
+            findOwnNames()
         }
     }
+
+    /// Names the person says, spelled as Ramble already wrote them. Worked out
+    /// from `history` alone and never saved.
+    @ObservationIgnored private(set) var ownNames: [String] = []
+    @ObservationIgnored private var ownNamesSearch: Task<Void, Never>?
+
+    private func findOwnNames() {
+        let takes = history.map(\.text)
+        ownNamesSearch?.cancel()
+        ownNamesSearch = Task { [weak self] in
+            let found = await Task.detached(priority: .utility) { OwnNames.found(in: takes) }.value
+            guard !Task.isCancelled else { return }
+            self?.ownNames = found
+        }
+    }
+
+    /// Waits until the names of the last change to `history` are known (tests).
+    func ownNamesFound() async { await ownNamesSearch?.value }
 
     /// How many takes the history keeps. Changing it trims what is already
     /// stored, so lowering the number is a deletion the person can rely on.
@@ -1386,12 +1432,9 @@ public final class AppState {
             guard oldValue != targetAppLockEnabled else { return }
             defaults.set(targetAppLockEnabled, forKey: RoadmapKeys.targetAppLockEnabled)
             if !targetAppLockEnabled { lockedOriginTarget = nil }
-            syncTargetRoutingBox()
         }
     }
-    public var lockedOriginTarget: TargetApplication? {
-        didSet { syncTargetRoutingBox() }
-    }
+    public var lockedOriginTarget: TargetApplication?
 
     /// Notes written by hand next to a recording, by an earlier version. They
     /// are shown and never written again.
@@ -1453,14 +1496,6 @@ public final class AppState {
     @ObservationIgnored var momentFlagsFileURL: URL?
     @ObservationIgnored var lastLivePreviewText: String?
     @ObservationIgnored nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
-    private let targetRoutingBox = TargetRoutingBox()
-
-    private func syncTargetRoutingBox() {
-        targetRoutingBox.update(
-            targetAppLockEnabled: targetAppLockEnabled,
-            lockedOrigin: lockedOriginTarget
-        )
-    }
 
     /// A field in Settings is waiting for new keys. The app's own shortcuts rest
     /// meanwhile: the system would keep their keys from the field and do what
@@ -1517,6 +1552,18 @@ public final class AppState {
             guard oldValue != overlayPlacement else { return }
             defaults.set(overlayPlacement.rawValue, forKey: Keys.overlayPlacement)
             (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
+            (overlay as? any OverlaySizeConfiguring)?.showSample()
+        }
+    }
+
+    /// How large the listening window is while the person speaks.
+    public var overlaySize: DictationOverlaySize {
+        didSet {
+            guard oldValue != overlaySize else { return }
+            defaults.set(overlaySize.rawValue, forKey: Keys.overlaySize)
+            let window = overlay as? any OverlaySizeConfiguring
+            window?.size = overlaySize
+            window?.showSample()
         }
     }
 
@@ -1620,6 +1667,7 @@ public final class AppState {
         static let detailedLogging = "detailedLogging"
         static let stopsOnSilence = "stopsOnSilence"
         static let overlayPlacement = "overlayPlacement"
+        static let overlaySize = "overlaySize"
         static let showsLivePreview = "showsLivePreview"
         static let coverHistoryText = "coverHistoryText"
         static let historyRetention = "historyRetention"
@@ -1700,6 +1748,10 @@ public final class AppState {
     public let updater = SparkleUpdater()
 
     @ObservationIgnored private var store: ModelStore?
+    /// A dictation without words has the model read. The model of a test is an
+    /// empty file of the right size.
+    @ObservationIgnored var doubtsItsModel = true
+    @ObservationIgnored private var didReadEveryByte = false
     /// Identical Voice v3 weights shipped under the pre-HF GGUF header metadata.
     /// Honored as current so Macs that already hold it do not re-download 486 MB.
     @ObservationIgnored private var equivalentCurrentStore: ModelStore?
@@ -1735,6 +1787,8 @@ public final class AppState {
     /// it may be unplugged before the words are ready.
     @ObservationIgnored private var voiceLockTakeDeviceKey: String?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
+    /// Turns sound into a voice in place of the speaker model. Only tests set it.
+    @ObservationIgnored var voiceOfSound: (@Sendable ([Float]) async -> [Float]?)?
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
     /// The engine refused Hebrew files that passed verification. Kept until
@@ -2050,6 +2104,9 @@ public final class AppState {
         overlayPlacement = DictationOverlayPlacement(
             rawValue: environment.defaults.string(forKey: Keys.overlayPlacement) ?? ""
         ) ?? SettingsDefaults.overlayPlacement
+        overlaySize = DictationOverlaySize(
+            rawValue: environment.defaults.string(forKey: Keys.overlaySize) ?? ""
+        ) ?? SettingsDefaults.overlaySize
         showsLivePreview = environment.defaults.object(forKey: Keys.showsLivePreview) as? Bool
             ?? SettingsDefaults.showsLivePreview
         coverHistoryText = environment.defaults.object(forKey: Keys.coverHistoryText) as? Bool
@@ -2073,7 +2130,7 @@ public final class AppState {
         snippetsProblem = loadedSnippets.problem
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
-        syncTargetRoutingBox()
+        (overlay as? any OverlaySizeConfiguring)?.size = overlaySize
 
         EngineNotes.isDetailed = detailedLogging
         diagnostics.record(.appLaunched)
@@ -2422,17 +2479,13 @@ public final class AppState {
             } else {
                 transcribeFile = baseTranscribeFile
             }
-            let baseTargetSnapshot = targetApplicationSnapshot
-            let routingBox = targetRoutingBox
             let controller = DictationController(
                 capture: capture,
                 transcribe: transcribeFile,
                 transcribeSamples: transcribeSamples,
                 readSamples: { try await AudioFileReader().samplesOnDiskQueue(from: $0) },
                 inserter: inserter,
-                targetApplicationSnapshot: {
-                    routingBox.resolve(frontmost: baseTargetSnapshot())
-                },
+                targetApplicationSnapshot: targetApplicationSnapshot,
                 overlay: overlay,
                 sounds: sounds,
                 recordingRecovery: recordingRecovery,
@@ -2460,11 +2513,16 @@ public final class AppState {
                 let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
+            controller.onTakeReachesRecognizer = { quietTake.begin() }
+            controller.onMicrophoneAwake = { [weak self] in self?.microphoneHears = true }
             controller.onStateChange = { [weak self] state in
+                // A take said while the one before it was written: the
+                // recognizer may have heard its first pieces already.
+                let followed = self?.controller?.followedAnotherTake == true
                 if state == .preparing {
-                    quietTake.begin()
+                    if !followed { quietTake.begin() }
                     self?.beginVoiceLockCapture()
-                    self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
+                    self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
                 if state == .listening { self?.noteVoiceLockMicrophone() }
@@ -2474,13 +2532,16 @@ public final class AppState {
                 // for the next one to say.
                 if state == .preparing {
                     // The waiting words are in History already; a new take
-                    // is the news now.
+                    // is the news now. Unless nobody has seen them yet, because
+                    // this take was being said when they could not land.
+                    self?.unseenWaitingWords = followed ? self?.waitingWords ?? self?.unseenWaitingWords : nil
                     self?.waitingWords = nil
                     self?.takeNotKept = false
                     self?.lockCouldNotCompareTake = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
                 }
                 if state == .idle {
+                    self?.showUnseenWaitingWords()
                     self?.isEditingSelection = false
                     self?.stopRecoveryCheckpointTimer()
                     self?.isRamblePaused = false
@@ -2520,7 +2581,7 @@ public final class AppState {
                 if state == .listening {
                     self?.beginRambleSessionTracking()
                     self?.captureFieldContextIfEnabled()
-                    self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.targetApplicationSnapshot())
+                    self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
                 }
                 // The moment the person stopped speaking, before any of the
@@ -2668,7 +2729,7 @@ public final class AppState {
                     if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
                         try? AppPaths.excludeFromBackup(sound)
                     }
-                    self.diagnostics.record(.dictationUnrecognized)
+                    self.countUnrecognized()
                     guard leftOutByLock else { return true }
                     let notice = DictationNotice(
                         kind: .info,
@@ -2724,7 +2785,7 @@ public final class AppState {
                 }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
-                if text.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
+                if text.isEmpty { self.countUnrecognized() }
                 return true
             }
             controller.historyEndsWithApp = { [weak self] in self?.historyRetention == .never }
@@ -2790,6 +2851,7 @@ public final class AppState {
             await startEngineReadinessMonitoring()
             await startRecordingRecoveryMaintenance()
             await importAbandonedRecordings()
+            startPackingSounds()
             // No explicit warm-up here: reading the disk publishes the model
             // state, and readiness itself starts preparation. Launch is not a
             // special case, and having it be one is how the rule came to hold
@@ -3081,9 +3143,8 @@ public final class AppState {
     /// stored in less than half the space, sample for sample the same. A new
     /// one waits: it is the one that is heard, continued or deleted again.
     ///
-    /// Nobody calls this yet. 0.68 reads packed sounds everywhere, the next
-    /// version starts to pack: then whoever goes back a version still has all
-    /// of their dictations.
+    /// 0.68 reads packed sounds and never makes one, so whoever goes back a
+    /// version still has all of their dictations.
     private func startPackingSounds() {
         guard soundPackingTask == nil else { return }
         soundPackingTask = Task { [weak self] in
@@ -3099,7 +3160,10 @@ public final class AppState {
     func packSounds(now: Date = Date()) async {
         guard let historyStore, historyRetention != .never else { return }
         let known = history
-        await Task.detached(priority: .utility) { historyStore.forgetPackingLeftovers(known) }.value
+        let leftovers = await Task.detached(priority: .utility) { historyStore.packingLeftovers(in: known) }.value
+        while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
+        guard let settled = try? historyStore.settle(leftovers) else { return }
+        if settled != history { history = settled }
         var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))
             .filter { !soundsLeftAlone.contains($0) }[...]
         while !waiting.isEmpty, !Task.isCancelled {
@@ -3729,6 +3793,16 @@ public final class AppState {
         }
     }
 
+    /// Nobody speaks any more: show what could not land meanwhile. Words of the
+    /// take after it that wait too are the news, and these are in History.
+    private func showUnseenWaitingWords() {
+        guard let unseen = unseenWaitingWords, waitingWords == nil, !isTakeWaiting else { return }
+        unseenWaitingWords = nil
+        recoveredText = unseen.words
+        waitingWords = unseen
+        if unseen.isCopied { scheduleCopiedDismissal(after: copiedDismissDelay) }
+    }
+
     private func scheduleCopiedDismissal(after delay: Duration) {
         copiedDismissal?.cancel()
         guard waitingWords?.isCopied == true, !isWaitingHovered else {
@@ -4034,18 +4108,25 @@ public final class AppState {
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
-            // What was said before bed has already been written down. Let's recognize it and not throw it away.
-            noticeAfterSession = DictationNotice(
-                kind: .info,
-                message: L10n.tr("The Mac went to sleep, so recording had to stop.")
-            )
-            stopCurrentRecording()
+            stopRecordingForSleep()
         case .preparing:
             // We haven’t had time to write anything down yet - there’s nothing to lose.
             controller?.cancel()
-        case .idle, .transcribing, .inserting:
+        case .transcribing, .inserting:
+            // The next take may be open already, with nobody left to end it.
+            if controller?.isNextTakeOpen == true { stopRecordingForSleep() }
+        case .idle:
             break
         }
+    }
+
+    /// What was said before bed has already been written down. Let's recognize it and not throw it away.
+    private func stopRecordingForSleep() {
+        noticeAfterSession = DictationNotice(
+            kind: .info,
+            message: L10n.tr("The Mac went to sleep, so recording had to stop.")
+        )
+        stopCurrentRecording()
     }
 
     /// The computer woke up.
@@ -4428,10 +4509,16 @@ public final class AppState {
         }
     }
 
+    /// A take is being said while the one before it is written, and its key will
+    /// not be heard any more. It ends as if the key came up.
+    private func endNextTakeWithoutItsKey() {
+        if controller?.isNextTakeOpen == true { stopCurrentRecording() }
+    }
+
     /// Visible button in the menu bar: the user is not required to remember the gesture.
     public func finishCurrentDictation() {
         guard !isRecoveryOperationActive,
-              dictationState == .preparing || dictationState == .listening
+              dictationState == .preparing || dictationState == .listening || controller?.isNextTakeOpen == true
         else { return }
         stopCurrentRecording()
     }
@@ -4447,9 +4534,11 @@ public final class AppState {
     /// the text is already in place, and there is nothing to report about it.
     public func cancelCurrentDictation() {
         guard !isRecoveryOperationActive,
-              DictationStopPolicy.canCancel(state: dictationState)
+              DictationStopPolicy.canCancel(state: dictationState) || isTakeWaiting
         else { return }
-        recordCanceledRambleDraftIfNeeded()
+        // The take that is taken back is the one said last, and what is kept of
+        // the running one stays while it goes on.
+        if !isTakeWaiting { recordCanceledRambleDraftIfNeeded() }
         controller?.cancel()
         notify(
             DictationNotice(
@@ -4565,7 +4654,8 @@ public final class AppState {
                     isModelReady: self.modelState.isReady
                 )
             case .transcribing, .inserting:
-                break
+                // The first click may have begun the next take already.
+                self.controller?.promoteToHandsFree()
             }
         }
         hotkeyMonitor.onSingleTapWhileHandsFree = { [weak self] in
@@ -4578,11 +4668,13 @@ public final class AppState {
             guard let self else { return }
             self.pressDuringRecovery = nil
             self.endWaitingKeyHold()
-            // What is being written now is the take before this press, which
-            // could not start one of its own. "Send" pressed right after a
-            // dictation must not delete it.
-            guard self.controller?.state != .transcribing else { return }
-            self.controller?.cancel()
+            // What is being written now is the take before this press. "Send"
+            // pressed right after a dictation must not delete it, only the
+            // take that the press itself began.
+            switch self.controller?.state {
+            case .transcribing, .inserting: self.controller?.dropNextTake()
+            default: self.controller?.cancel()
+            }
         }
         hotkeyMonitor.onEscape = { [weak self] in
             // Escape cancels only the dictation in progress. The rest of the time it's
@@ -6639,6 +6731,7 @@ public final class AppState {
                 )
             }
         } else if previousAccessibility, !accessibility {
+            endNextTakeWithoutItsKey()
             if dictationState == .preparing || dictationState == .listening {
                 controller?.preserveActiveRecording(
                     reason: L10n.tr("Accessibility access was revoked. Dictation stopped; open System Settings.")
@@ -6653,6 +6746,7 @@ public final class AppState {
                 )
             }
         } else if previousMicrophone, !microphone {
+            endNextTakeWithoutItsKey()
             if dictationState == .preparing || dictationState == .listening {
                 controller?.preserveActiveRecording(
                     reason: L10n.tr("Microphone access was revoked. Dictation stopped; open System Settings.")
@@ -6834,6 +6928,30 @@ public final class AppState {
         // The first look at a new version reads all of it. While the switch is
         // off nothing waits for that but its own row in Settings.
         if !usesPersonalModel { await refreshPersonalModel() }
+    }
+
+    /// Somebody spoke and no word came. It can be the take, and it can be a
+    /// damaged model, which hears nothing and reports no error. So every byte
+    /// of the model in use is read, once until it is replaced or Ramble
+    /// starts again. When all are right nobody hears of it. When one is wrong
+    /// the window and the menu offer the download.
+    private func countUnrecognized() {
+        diagnostics.record(.dictationUnrecognized)
+        guard doubtsItsModel, !didReadEveryByte, !isInstalling, let folder = activeModel?.current else { return }
+        // The person's own version is not here: it is read at every start.
+        let stores = [
+            (primaryEngineDirectory, store), (equivalentCurrentEngineDirectory, equivalentCurrentStore),
+            (previousEngineDirectory, previousStore), (hebrewEngineDirectory, hebrewStore),
+        ]
+        guard let serving = stores.first(where: { $0.0 == folder })?.1 else { return }
+        didReadEveryByte = true
+        Task { [weak self] in
+            guard !(await serving.readEveryByte().isReady), let self else { return }
+            // What replaces it has the same folder, and would never be loaded.
+            await self.transcriber?.unload()
+            self.didReadEveryByte = false
+            await self.refreshModelState()
+        }
     }
 
     /// A look at the disk finds no model after a failed download, which is no
@@ -7486,6 +7604,7 @@ public final class AppState {
     /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
         stopVoiceLockTeaching()
+        forgetLesson()
         voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
@@ -7505,12 +7624,128 @@ public final class AppState {
         }
     }
 
+    /// The lesson can be heard once more in a café, with a stranger beside the
+    /// person, to see what it was good for. That needs the speech model, and a
+    /// language that this one understands.
+    var canVisitCafe: Bool {
+        lessonSound != nil && knowsVoice && modelState.isReady && diarizationModelState.isReady
+            && L10n.shared.language != .hebrew
+    }
+
+    /// Write the lesson as it would have sounded in the café, with the voice
+    /// and without it. Nothing comes of it where Ramble writes nothing there.
+    func visitCafe() async {
+        guard canVisitCafe, cafeVisit == nil, let lesson = lessonSound, let visit = await cafe(around: lesson),
+              // The page was left meanwhile, or the voice is read once more.
+              !visit.withVoice.isEmpty, lessonSound == lesson
+        else { return }
+        cafeVisit = visit
+    }
+
+    /// Both texts of one lesson. `nil` where there is no voice to follow.
+    func cafe(around lesson: [Float]) async -> CafeVisit? {
+        let language = L10n.shared.language
+        let mix = await Task.detached(priority: .userInitiated) {
+            VoiceInACafe.mix(lesson: lesson, cafe: CafeSound.recording(for: language))
+        }.value
+        if !isEngineReady { await warmUpEngine() }
+        guard let mix, let transcriber, isEngineReady, transcriber.hasSpeakerConditioning,
+              let voice = await prepareSpeakerConditioningForCurrentTake(samples: mix)
+        else { return nil }
+        let pipeline = makePipeline(for: ApplicationCategory.unknown)
+        func write(_ voice: SpeakerConditioning?) async -> String? {
+            let heard = try? await transcriber.transcribeTimed(
+                samples: mix, speakerConditioning: voice, marks: true, shouldYield: { false }
+            )
+            return heard.map { pipeline.run($0.text).output.text }
+        }
+        guard let own = await write(voice), let all = await write(nil) else { return nil }
+        return CafeVisit(withVoice: own, without: all, sound: mix)
+    }
+
+    /// The page of the lesson is left, or the voice is taught anew or deleted.
+    func forgetLesson() {
+        lessonSound = nil
+        cafeVisit = nil
+    }
+
     public func resetVoiceLockTeachingUI() {
         voiceLockTeachingTask?.cancel()
         voiceLockTeachingTask = nil
         voiceLockTeachingSource?.stop()
         voiceLockTeachingSource = nil
         voiceLockTeachingState = .idle
+        isVoiceFromDictations = false
+    }
+
+    /// Learns the voice from the dictations this Mac already keeps, so that
+    /// nobody has to read aloud. Runs only once the person has asked for Voice
+    /// Lock, and changes nothing where the dictations do not agree on one voice:
+    /// then the line is there to be read. Pressing Start ends it.
+    func learnVoiceFromDictations() {
+        guard voiceLockTeachingState == .idle, voiceLockTeachingTask == nil,
+              !knowsVoice, voiceLockStore?.isUnreadable != true,
+              diarizationModelState.isReady, let modelDirectory = diarizationModelDirectory else { return }
+        let sounds = soundsOfTheOwner()
+        guard sounds.count >= OwnerVoice.fewestAlike else { return }
+        let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
+        let gate = voiceLockGate
+        let voiceOf: @Sendable ([Float]) async -> [Float]? = voiceOfSound ?? { [speakerDiarizer] samples in
+            await speakerDiarizer.voiceEmbedding(samples: samples, modelDirectory: modelDirectory)
+        }
+        voiceLockTeachingTask = Task(priority: .userInitiated) { @MainActor [weak self] in
+            // Not a task of its own, so that ending this one ends the reading.
+            let takes = await Self.takes(of: sounds, gate: gate, voiceOf: voiceOf)
+            // Start was pressed, or the page is closed.
+            guard !Task.isCancelled, let self else { return }
+            self.voiceLockTeachingTask = nil
+            guard !self.knowsVoice,
+                  let voice = OwnerVoice.profile(from: takes, gate: gate, deviceUID: deviceUID),
+                  self.saveVoice(voice) else { return }
+            self.voiceLockEnabled = true
+            self.isVoiceFromDictations = true
+            self.voiceLockTeachingState = .completed
+        }
+    }
+
+    /// The dictations as voices. Stops between two of them, and in the middle
+    /// of one, as soon as nobody waits for it any more.
+    private nonisolated static func takes(
+        of sounds: [URL], gate: VoiceLockGate, voiceOf: @Sendable ([Float]) async -> [Float]?
+    ) async -> [OwnerVoiceTake] {
+        var takes: [OwnerVoiceTake] = []
+        for sound in sounds {
+            guard !Task.isCancelled else { return [] }
+            guard let start = await Self.start(of: sound) else { continue }
+            let stats = VoiceLockGate.analyzeAudio(samples: start)
+            guard gate.isCleanEnrollmentCandidate(stats: stats), let voice = await voiceOf(start) else { continue }
+            takes.append(OwnerVoiceTake(embedding: voice, stats: stats))
+        }
+        return takes
+    }
+
+    /// The newest dictations with sound. One that Voice Lock cut words out of
+    /// had somebody else in it.
+    func soundsOfTheOwner() -> [URL] {
+        guard let historyStore else { return [] }
+        return Array(
+            history.lazy
+                .filter { !$0.text.isEmpty && $0.voiceLockDeviceKey == nil }
+                .compactMap { historyStore.audioURL(for: $0) }
+                .prefix(OwnerVoice.takesLookedAt)
+        )
+    }
+
+    private nonisolated static func start(of sound: URL) async -> [Float]? {
+        guard let stream = try? await AudioFileStream(url: sound) else { return nil }
+        let enough = Int(OwnerVoice.secondsOfTake * 16_000)
+        var samples: [Float] = []
+        while samples.count < enough {
+            guard !Task.isCancelled, let more = try? await stream.read() else { return nil }
+            if more.isEmpty { break }
+            samples += more
+        }
+        return Array(samples.prefix(enough))
     }
 
     /// Actively teaches Voice Lock on the active microphone without requiring
@@ -7520,6 +7755,8 @@ public final class AppState {
     /// complete: closing the page in the middle loses nothing.
     public func startVoiceLockTeaching(fresh: Bool = false) {
         stopVoiceLockTeaching()
+        forgetLesson()
+        isVoiceFromDictations = false
         voiceLockTeachingTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let auth = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -7580,7 +7817,9 @@ public final class AppState {
             }
 
             var lastVoicedAt = Date()
-            let chunkSampleCount = Int(3.5 * 16_000)
+            var piece = VoiceLockLessonPiece()
+            // What counted, for the café.
+            var read: [Float] = []
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
@@ -7593,6 +7832,7 @@ public final class AppState {
                 } else if Date().timeIntervalSince(lastVoicedAt) >= 6.0 {
                     feedback = .silence
                     ring.clear()
+                    piece.beginAnew()
                 }
 
                 self.voiceLockTeachingState = .listening(
@@ -7603,7 +7843,7 @@ public final class AppState {
                     feedback: feedback
                 )
 
-                guard let chunk = ring.takeIfAtLeast(chunkSampleCount),
+                guard let chunk = ring.takeIfAtLeast(Int(piece.seconds * 16_000)),
                       self.diarizationModelState.isReady,
                       let modelDir = self.diarizationModelDirectory else {
                     continue
@@ -7618,13 +7858,20 @@ public final class AppState {
 
                 if let rejection = gate.diagnoseEnrollmentCandidate(stats: stats) {
                     switch rejection {
-                    case .tooShort: break
+                    case .tooShort:
+                        // A breath between two lines: what was said before it
+                        // still counts.
+                        if piece.isKeptWithTooLittleVoice() { ring.putBack(chunk) }
+                        continue
                     case .tooQuiet: feedback = .tooQuiet
                     case .tooNoisy: feedback = .tooNoisy
                     case .anotherVoice: feedback = .anotherVoice
                     }
+                    piece.beginAnew()
                     continue
                 }
+
+                piece.beginAnew()
 
                 guard let embedding = await diarizer.voiceEmbedding(samples: chunk, modelDirectory: modelDir) else {
                     continue
@@ -7634,7 +7881,7 @@ public final class AppState {
                 switch gate.enrollChecked(
                     profile: taught,
                     embedding: embedding,
-                    stats: stats,
+                    stats: stats.readAloud(seconds: Double(chunk.count) / 16_000),
                     activeDeviceUID: deviceUID
                 ) {
                 case let .success(updated):
@@ -7651,10 +7898,12 @@ public final class AppState {
                     }
                     taught = updated
                     enrolled = updated.enrolledSeconds
+                    read += chunk
                     feedback = nil
                     promptIndex = (promptIndex + 1) % 4
                     if ready {
                         self.voiceLockEnabled = true
+                        self.lessonSound = read
                         self.voiceLockTeachingState = .completed
                         return
                     }
@@ -8422,7 +8671,8 @@ public final class AppState {
                     useBuiltInPack: true,
                     leavesYoOut: writingHabits.leavesYoOut,
                     // A meeting holds other people's words to each other.
-                    writesYouLarge: spokenCorrections && writingHabits.writesYouLarge
+                    writesYouLarge: spokenCorrections && writingHabits.writesYouLarge,
+                    ownNames: ownNames
                 ),
                 toneProfile: toneProfile
             ),
@@ -8719,37 +8969,12 @@ private final class VoiceLockTeachingRing: @unchecked Sendable {
         }
     }
 
+    /// Sound that was taken and is still needed, before what came meanwhile.
+    func putBack(_ samples: [Float]) {
+        lock.withLock { pending.insert(contentsOf: samples, at: 0) }
+    }
+
     func clear() {
         lock.withLock { pending.removeAll(keepingCapacity: true) }
-    }
-}
-
-/// Lock-only routing snapshot shared between `AppState` and `DictationController`'s
-/// synchronous `targetApplicationSnapshot` closure (zero MainActor hops on key-down).
-private final class TargetRoutingBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var targetAppLockEnabled = false
-    private var lockedOrigin: TargetApplication?
-
-    func update(
-        targetAppLockEnabled: Bool,
-        lockedOrigin: TargetApplication?
-    ) {
-        lock.lock()
-        self.targetAppLockEnabled = targetAppLockEnabled
-        self.lockedOrigin = lockedOrigin
-        lock.unlock()
-    }
-
-    func resolve(frontmost: TargetApplication?) -> TargetApplication? {
-        lock.lock()
-        let lockOn = targetAppLockEnabled
-        let origin = lockedOrigin
-        lock.unlock()
-
-        if lockOn, let origin {
-            return origin
-        }
-        return frontmost
     }
 }

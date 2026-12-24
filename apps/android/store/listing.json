@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "• Words come sooner. Ramble begins to write while you pause, so they are there or nearly there when you stop.\n• Softly said last words are kept.\n• The page no longer stands still while the microphone opens.\n• Repaired: the app could close when you paused and continued a recording several times very fast.\n• A shorter time for \"Keep dictations\" asks before it deletes any.\n• A brand you taught is written your way inside a Russian sentence too."
+  "releaseNotesEnUs": "• Numbers, prices, dates and email addresses the way you type them.\n• \"Um\", doubled words and starts you gave up go.\n• Not sure what it heard? Ramble listens again by itself.\n• A call pauses a dictation and no longer ends it.\n• Whole sentences go missing far less often in long talk.\n• A long pause starts a new paragraph.\n• Names keep one spelling, and search finds them also where they were written as heard.\n• Teaching Ramble your voice takes 15 seconds."
 }

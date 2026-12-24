@@ -671,6 +671,37 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(state.dictationState, .preparing)
     }
 
+    /// The menu bar's red and the panel's red dot are one promise: speak, the
+    /// microphone hears you.
+    func testTheMenuBarTurnsRedOnceTheMicrophoneHears() async throws {
+        try installModelMarker()
+        let state = makeState()
+        await state.refreshModelState()
+        await capture.holdWake()
+
+        monitor.onPress?()
+        for _ in 0..<500 where state.dictationState != .listening {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTAssertEqual(state.dictationState, .listening)
+        XCTAssertEqual(state.menuBarState, .preparing)
+
+        await capture.releaseWake()
+        for _ in 0..<500 where state.menuBarState != .listening {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTAssertEqual(state.menuBarState, .listening)
+
+        monitor.onRelease?()
+        for _ in 0..<500 where state.dictationState != .idle {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTAssertEqual(state.menuBarState, .idle)
+    }
+
     /// Deleting a model in the middle of a dictation.
     ///
     /// The model is currently in operation. To take it out from under you means to lose it already

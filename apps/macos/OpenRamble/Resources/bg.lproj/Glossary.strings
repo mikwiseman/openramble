@@ -80,6 +80,8 @@
 "Hear you" = "Да ви чува";
 "Type for you" = "Да пише вместо вас";
 "Know the words" = "Да знае думите";
+"Know your voice" = "Да познава гласа ви";
+"Optional. In a loud room Ramble then hears only you." = "По желание. Тогава в шумна стая Ramble чува само вас.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Когато свършите, натиснете %@. Escape отменя диктовката.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble чува";
 "My voice" = "Моят глас";
 "Where the words show" = "Къде да се виждат думите";
+"Size of the listening window" = "Размер на прозореца при диктовка";
+"Normal" = "Нормален";
+"Small" = "Малък";
+"Tiny" = "Мъничък";
+"Like this" = "Ето така";
+"It still grows when something needs you" = "Пак се уголемява, когато нещо иска внимание";
 "Finish when I stop talking" = "Завършвай, когато спра да говоря";
 "Pause music while I talk" = "Спирай музиката, докато говоря";
 "Write in the app I started in" = "Пиши в приложението, в което започвам";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Прочети отново";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble познава гласа ви. В кафене, където до вас говори непознат, записва това:";
+"Without your voice it would write this:" = "Без вашия глас би записал това:";
+"Without your voice it would write nothing." = "Без вашия глас не би записал нищо.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Направено на този Mac от това, което току-що прочетохте. Изчезва, когато напуснете тази страница.";
+"Try it in a café" = "Изпробвайте в кафене";
 
 /* SettingsRecordings */
 "None yet" = "Още няма";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble познава гласа ви. В шумна стая вече чува само вас.";
+"Learned from your latest dictations on this Mac." = "Научен от последните ви диктовки на този Mac.";
+"Read it aloud instead" = "Прочети на глас вместо това";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Прочетете това на глас, както говорите обикновено. Отнема около 15 секунди, само веднъж.";
 
 /* HomeRules */

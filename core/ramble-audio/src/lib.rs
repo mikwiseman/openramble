@@ -8,6 +8,7 @@
 //! adapter captured them, which is what makes all of this testable without a
 //! microphone attached.
 
+pub mod cafe;
 pub mod level;
 pub mod pauses;
 pub mod pipeline;

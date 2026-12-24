@@ -80,6 +80,8 @@
 "Hear you" = "Jismagħk";
 "Type for you" = "Jikteb għalik";
 "Know the words" = "Jagħraf il-kliem";
+"Know your voice" = "Jaf leħnek";
+"Optional. In a loud room Ramble then hears only you." = "Mhux obbligatorju. F’kamra storbjuża Ramble imbagħad jisma’ lilek biss.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Agħfas %@ meta tispiċċa. Escape jikkanċella d-dettatura.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble jisma’";
 "My voice" = "Leħni";
 "Where the words show" = "Fejn jidher il-kliem";
+"Size of the listening window" = "Daqs tat-tieqa tad-dettatura";
+"Normal" = "Normali";
+"Small" = "Żgħir";
+"Tiny" = "Ċkejken ħafna";
+"Like this" = "Hekk";
+"It still grows when something needs you" = "Xorta jikber meta xi ħaġa teħtieġ l-attenzjoni";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
 "Pause music while I talk" = "Ippawża l-mużika waqt li nitkellem";
 "Write in the app I started in" = "Ikteb fl-app li bdejt fiha";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Erġa’ aqrah";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble jaf leħnek. F’kafetterija, b’barrani jitkellem ħdejk, jikteb dan:";
+"Without your voice it would write this:" = "Mingħajr leħnek kien jikteb dan:";
+"Without your voice it would write nothing." = "Mingħajr leħnek ma kien jikteb xejn.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Magħmul fuq dan il-Mac minn dak li għadek kif qrajt. Jisparixxi meta titlaq minn din il-paġna.";
+"Try it in a café" = "Ipprova f’kafetterija";
 
 /* SettingsRecordings */
 "None yet" = "S’issa xejn";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble jaf leħnek. F’kamra storbjuża issa jisma’ lilek biss.";
+"Learned from your latest dictations on this Mac." = "Mitgħallem mill-aħħar dettaturi tiegħek fuq dan il-Mac.";
+"Read it aloud instead" = "Aqrah b’leħen għoli minflok";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Aqra dan b’leħen għoli, kif titkellem is-soltu. Jieħu madwar 15-il sekonda, darba biss.";
 
 /* HomeRules */

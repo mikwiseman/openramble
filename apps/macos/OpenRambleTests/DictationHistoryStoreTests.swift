@@ -455,7 +455,7 @@ final class DictationHistoryStoreTests: XCTestCase {
         let list = try store.adopt(packed: store.pack([name]))
         try old.write(to: directory.appending(path: name))
         try Data("half".utf8).write(to: directory.appending(path: "other" + SoundPacking.draftSuffix))
-        store.forgetPackingLeftovers(list)
+        XCTAssertEqual(try store.settle(store.packingLeftovers(in: list)), list)
         XCTAssertEqual(files, [SoundPacking.name(for: name)])
 
         try old.write(to: directory.appending(path: name))
@@ -463,6 +463,67 @@ final class DictationHistoryStoreTests: XCTestCase {
         let mended = store.loadAtLaunch().entries
         XCTAssertEqual(mended.count, 1)
         XCTAssertEqual(try XCTUnwrap(mended.first?.durationSeconds), 0.5, accuracy: 0.001)
+    }
+
+    /// The list names a packed sound that is missing or damaged, and the old
+    /// file is still here: it is the dictation, whatever the list says.
+    func testAnOldSoundIsUsedAgainWhenThePackedOneIsNotWhole() throws {
+        let damages: [(Data) -> Data?] = [
+            { _ in nil }, { _ in Data() }, { _ in Data("no sound".utf8) }, { _ in Data(repeating: 9, count: 5_000) },
+            { $0.prefix($0.count / 2) },
+        ]
+        for (number, damage) in damages.enumerated() {
+            let entry = try XCTUnwrap(store.record(text: "said", audio: voice("\(number).wav"), limit: 0).first)
+            let name = try XCTUnwrap(entry.audioFileName)
+            let old = try Data(contentsOf: XCTUnwrap(store.audioURL(for: entry)))
+            let list = try store.adopt(packed: store.pack([name]))
+            let packed = try XCTUnwrap(store.audioURL(for: list[0]))
+            let left = damage(try Data(contentsOf: packed))
+            try old.write(to: directory.appending(path: name))
+            try FileManager.default.removeItem(at: packed)
+            if let left { try left.write(to: packed) }
+
+            if left == nil { XCTAssertEqual(store.audioURL(for: list[0])?.lastPathComponent, name, "at once") }
+            let settled = try store.settle(store.packingLeftovers(in: list))
+            XCTAssertEqual(settled.map(\.audioFileName), [name])
+            XCTAssertEqual(settled.map(\.text), ["said"])
+            XCTAssertEqual(DictationHistoryStore(directory: directory).load(), settled)
+            XCTAssertEqual(files, [name])
+            XCTAssertEqual(try Data(contentsOf: XCTUnwrap(store.audioURL(for: settled[0]))), old)
+
+            XCTAssertEqual(try store.adopt(packed: store.pack([name])).map(\.audioFileName), [SoundPacking.name(for: name)])
+            _ = try store.delete(store.load(), canComeBack: false)
+            XCTAssertEqual(files, [])
+        }
+    }
+
+    /// The old file is the damaged one: the list goes on naming the packed
+    /// sound, and nothing is deleted.
+    func testAPackedSoundStaysWhenTheOldOneIsDamaged() throws {
+        let entry = try XCTUnwrap(store.record(text: "said", audio: voice("a.wav"), limit: 0).first)
+        let name = try XCTUnwrap(entry.audioFileName), packed = SoundPacking.name(for: name)
+        let old = try Data(contentsOf: XCTUnwrap(store.audioURL(for: entry)))
+        let list = try store.adopt(packed: store.pack([name]))
+        let whole = try Data(contentsOf: directory.appending(path: packed))
+        for damaged in [Data(), Data("no sound".utf8), old.prefix(old.count / 2)] {
+            try damaged.write(to: directory.appending(path: name))
+            XCTAssertEqual(try store.settle(store.packingLeftovers(in: list)), list)
+            XCTAssertEqual(files, [packed, name])
+            XCTAssertEqual(try Data(contentsOf: directory.appending(path: packed)), whole)
+        }
+    }
+
+    /// The list is damaged as well: what was recorded is believed, and a
+    /// dictation that is deleted leaves neither of its files.
+    func testADamagedListTakesTheOldSoundBeforeADamagedPackedOne() throws {
+        let entry = try XCTUnwrap(store.record(text: "said", audio: voice("a.wav"), limit: 0).first)
+        let name = try XCTUnwrap(entry.audioFileName)
+        try Data("no sound".utf8).write(to: directory.appending(path: SoundPacking.name(for: name)))
+        try Data("not a list".utf8).write(to: directory.appending(path: "history.json"))
+        let mended = store.loadAtLaunch().entries
+        XCTAssertEqual(mended.map(\.audioFileName), [name])
+        _ = try store.delete(mended, canComeBack: false)
+        XCTAssertEqual(files, [])
     }
 
     func testOnlySoundsNobodyAddedToSinceAreWaiting() throws {
@@ -561,6 +622,18 @@ final class DictationHistoryStoreTests: XCTestCase {
             FileManager.default.fileExists(atPath: directory.appending(path: "recording-2.wav").path),
             "no copy that nothing names"
         )
+    }
+
+    /// The power went away before all of the sound was on the disk: the list
+    /// shows the length of what is there.
+    func testACutOffSoundIsAsLongAsWhatItHolds() throws {
+        let sound = try makeSound("recording-cut.wav", spoken: Date())
+        var data = try Data(contentsOf: sound)
+        data.replaceSubrange(40..<44, with: withUnsafeBytes(of: UInt32(640_000).littleEndian) { Array($0) })
+        try data.write(to: sound)
+        XCTAssertEqual(try store.takeUp(sound, limit: 0).first?.durationSeconds, 1)
+        try data.prefix(44).write(to: sound)
+        XCTAssertNil(DictationHistoryStore.wavDurationSeconds(at: sound), "a head and nothing behind it")
     }
 
     /// One second of sound in a folder beside the store's own.

@@ -19,7 +19,7 @@ The first start downloads the speech model once: 894 MB on a computer, 489 MB on
 
 ## Noisy rooms
 
-Read a few lines aloud, once, for about 15 seconds. Ramble makes a voice profile of 1 KB from them and keeps it on your device. This is **Voice Lock**. The speech model listens with that profile, so it can write you down and leave out the person at the next table.
+Turn on **Voice Lock** and Ramble learns your voice, once. On the Mac it takes the dictations that are already there. Where there are fewer than ten in one voice, and on every other device, you read a few lines aloud for about 15 seconds. The voice profile is 1 KB and stays on your device. The speech model listens with that profile, so it can write you down and leave out the person at the next table.
 
 We mixed a second person into 500 English and 500 Russian recordings, as loud as the speaker or louder. This is how many words came out wrong (word error rate, lower is better):
 

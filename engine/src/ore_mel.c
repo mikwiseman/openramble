@@ -32,8 +32,16 @@ void ore_mel_free(ore_mel * m) {
     memset(m, 0, sizeof(*m));
 }
 
-int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int hop_length, int n_mels, float f_min,
-                 float f_max, float pre_emphasis) {
+// Up to 85% of the band a frequency is multiplied; above, the rest of the band
+// is stretched so that its end stays where it is.
+static double warped(double hz, double f_max, double warp) {
+    const double bend = 0.85 * f_max;
+    if (hz * warp <= bend) return hz * warp;
+    return bend + (f_max - bend) * (hz - bend / warp) / (f_max - bend / warp);
+}
+
+static int mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int hop_length, int n_mels, float f_min,
+                    float f_max, float pre_emphasis, double warp) {
     memset(m, 0, sizeof(*m));
     if (n_fft < 2 || (n_fft & (n_fft - 1)) != 0 || win_length < 2 || win_length > n_fft || hop_length < 1 ||
         n_mels < 1 || sample_rate < 1) {
@@ -45,6 +53,8 @@ int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int ho
     m->hop_length   = hop_length;
     m->n_mels       = n_mels;
     m->pre_emphasis = pre_emphasis;
+    m->f_min        = f_min;
+    m->f_max        = f_max;
     m->n_freq       = n_fft / 2 + 1;
     const int nf    = m->n_freq;
     m->window       = (double *) calloc((size_t) n_fft, sizeof(double));
@@ -65,6 +75,7 @@ int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int ho
     // Slaney filterbank with area normalization.
     const double mel_min = hz_to_mel(f_min), mel_max = hz_to_mel(f_max);
     for (int i = 0; i < n_mels + 2; ++i) hz[i] = mel_to_hz(mel_min + (mel_max - mel_min) * i / (double) (n_mels + 1));
+    for (int i = 0; warp != 1.0 && i < n_mels + 2; ++i) hz[i] = warped(hz[i], f_max, warp);
     for (int i = 0; i < n_mels; ++i) {
         const double enorm = 2.0 / (hz[i + 2] - hz[i]);
         int          lo = nf, hi = 0;
@@ -88,6 +99,16 @@ int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int ho
     }
     free(hz);
     return 1;
+}
+
+int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int hop_length, int n_mels, float f_min,
+                 float f_max, float pre_emphasis) {
+    return mel_init(m, sample_rate, n_fft, win_length, hop_length, n_mels, f_min, f_max, pre_emphasis, 1.0);
+}
+
+int ore_mel_init_warped(ore_mel * m, const ore_mel * like, double warp) {
+    return mel_init(m, like->sample_rate, like->n_fft, like->win_length, like->hop_length, like->n_mels, like->f_min,
+                    like->f_max, like->pre_emphasis, warp);
 }
 
 int ore_mel_frames(const ore_mel * m, int n_samples) { return n_samples / m->hop_length + 1; }
