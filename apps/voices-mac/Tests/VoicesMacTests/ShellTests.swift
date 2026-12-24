@@ -29,18 +29,16 @@ final class ShellTests: XCTestCase {
     func testFromTheSignatureToTheOtherMac() async throws {
         let ear = PretendEar()
         var person = open(ear)
-        try await person.signs()
-        try await person.press("Read")
-        let spoken = try await person.reads { ear.said }
-        try await person.press("Finish")
-        try await person.sees("Send")
+        let spoken = try await person.talks { ear.said }
         XCTAssertEqual(ear.opened, 1)
         XCTAssertFalse(ear.isOpen, "the microphone is off when nobody records")
 
         // The app is closed and opened again: what was said is still there.
         person.closes()
         person = open(ear)
+        try await person.press("My voice")
         try await person.press("Send")
+        try await person.signs()
         try await person.sees("any way you like")
         // The menu is closed the first time.
         person.answer = nil
@@ -66,7 +64,7 @@ final class ShellTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(take["model"] as? String).isEmpty)
 
         // The second microphone counts its samples: not one is missing, each stands in its own place, and
-        // all of the sentence is there, from when it could be read to when the button was pressed.
+        // all of the talk is there, from when the page listened to when the button was pressed.
         let sound = try Data(contentsOf: folder.appending(path: letter.replacingOccurrences(of: ".json", with: ".wav"))).dropFirst(44)
         let counted = stride(from: sound.startIndex + 3, to: sound.endIndex, by: 9).map { Int(sound[$0]) | Int(sound[$0 + 1]) << 8 | Int(sound[$0 + 2]) << 16 }
         let (first, last) = try (XCTUnwrap(counted.first), XCTUnwrap(counted.last))
@@ -78,27 +76,30 @@ final class ShellTests: XCTestCase {
     func testAMicrophoneThatIsRefusedOrGoesAway() async throws {
         let ear = PretendEar()
         let person = open(ear)
-        try await person.signs()
         ear.trouble = .notAllowed
-        try await person.press("Read")
+        try await person.press("Just talk")
+        try await person.press("Talk")
         try await person.sees("Your Mac blocks the microphone.")
         ear.trouble = .notFound
         try await person.press("Try again")
+        try await person.press("Talk")
         try await person.sees("No microphone was found.")
         ear.trouble = nil
         try await person.press("Try again")
-        try await person.sees("Next")
+        try await person.press("Talk")
+        try await person.finds("Done")
         ear.lose()
         try await person.sees("Paused")
         XCTAssertFalse(ear.isOpen)
         try await person.press("Continue")
-        try await person.sees("Next")
+        try await person.press("Talk")
+        try await person.finds("Done")
         person.closes()
     }
 
     func testTheWindowReachesNothingButItsOwnFiles() async throws {
         let person = open(PretendEar())
-        try await person.sees("Begin")
+        try await person.finds("Play")
         let facts = try await person.js("return [isSecureContext, typeof crypto.randomUUID, typeof indexedDB.open, typeof navigator.locks?.request].join()") as? String
         XCTAssertEqual(facts, "true,function,function,function")
         for address in ["https://example.com/", "http://127.0.0.1:9/", "file:///etc/hosts"] {
@@ -128,7 +129,7 @@ final class ShellTests: XCTestCase {
         wave.append(Data(count: bytes))
         try wave.write(to: work.appending(path: "pages/sounds/made-up.wav"))
         let person = open(PretendEar())
-        try await person.sees("Begin")
+        try await person.finds("Play")
         let place = try await person.js("""
             const audio = new Audio("./sounds/made-up.wav");
             const until = (name) => new Promise((done, broken) => { audio.addEventListener(name, done, { once: true }); audio.addEventListener("error", () => broken(new Error(audio.error?.message)), { once: true }); });
@@ -242,12 +243,15 @@ private final class Person {
         try await until("'\(words)'", "return document.body.innerText.includes(words)", ["words": words])
     }
 
-    func press(_ words: String) async throws {
+    /// Waits for a button, and presses it.
+    func press(_ words: String) async throws { try await finds(words, presses: true) }
+
+    func finds(_ words: String, presses: Bool = false) async throws {
         try await until("button '\(words)'", """
             const button = [...document.querySelectorAll("button")].find((one) => one.textContent.trim() === words && !one.disabled && one.getClientRects().length);
-            button?.click();
+            if (presses) button?.click();
             return Boolean(button);
-            """, ["words": words])
+            """, ["words": words, "presses": presses])
     }
 
     func gives(_ files: Int) async throws {
@@ -256,7 +260,6 @@ private final class Person {
     }
 
     func signs() async throws {
-        try await press("Begin")
         // Made-up pointers can't be caught, and there is nothing between two of them.
         _ = try await js("SVGElement.prototype.setPointerCapture = () => {}")
         for paper in 1 ... 2 {
@@ -273,18 +276,18 @@ private final class Person {
                 return true;
                 """)
         }
-        try await sees("All signed. Now your voice.")
     }
 
-    /// Reads one sentence, for as long as it takes to say it. Gives what the ear counted meanwhile.
-    func reads(_ count: () -> Int) async throws -> ClosedRange<Int> {
-        try await until("a sentence", "return Boolean(document.querySelector('.words')?.textContent && document.querySelector('#foot .is-ink:enabled'))")
+    /// Talks for a while. Gives what the ear counted meanwhile.
+    func talks(_ count: () -> Int) async throws -> ClosedRange<Int> {
+        try await press("Just talk")
+        try await press("Talk")
+        try await finds("Done")
         let began = count()
-        let text = try await js("return document.querySelector('.words').textContent") as? String ?? ""
-        try await Task.sleep(for: .milliseconds(400 + text.count * 55))
+        try await Task.sleep(for: .seconds(3))
         let ended = count()
-        try await press("Next")
-        try await until("the next sentence", "return document.querySelector('.words')?.textContent !== text", ["text": text])
+        try await press("Done")
+        try await sees("That was good to hear.")
         return began ... ended
     }
 }

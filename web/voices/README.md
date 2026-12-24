@@ -199,8 +199,7 @@ The paper gives 30 days for deleting everything, the backup disk included.
 
 ## Somebody whom nobody invited
 
-A game that teaches a person's own Ramble can offer at its end to share what was
-read. That is `offer.js`: one page, one tick, one button, and "Keep it to myself"
+After a story the game offers to share what was just read. That is `offer.js`: one page, one tick, one button, and "Keep it to myself"
 beside it. Its words are in `texts/offer.json`. The game calls it with its takes
 and says what happens afterwards:
 
@@ -236,8 +235,7 @@ teaches, because anybody can send a file.
 
 Mail carries it: 20 MB is what every large service takes, and a file grows by a
 third on its way, so `LETTER` is 14 MB, more than two minutes of reading. "Take it
-back" has to be where the game is, before the offer is shown to anybody. It isn't
-there yet.
+back" is on "My voice", as large as everything else there.
 
 ## Later
 

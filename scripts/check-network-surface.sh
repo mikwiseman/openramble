@@ -692,11 +692,11 @@ if [[ -d web/ramble ]]; then
 fi
 
 # --- The recording app (web/voices) -----------------------------------------
-# It is not Ramble and no part of it: people who were invited open it to give
-# their voice for teaching. It makes a file of what they record, and they send it
-# by themselves. So the page loads its own files and nothing else, the policy in
-# index.html lets the browser ask nobody, and the tool on the Mac that takes the
-# files in has no network at all.
+# It is not Ramble and no part of it: a game that is played with the voice. What
+# somebody gives for teaching becomes a file, and they send it by themselves. So
+# the page loads its own files and nothing else, the policy in index.html lets the
+# browser ask nobody, and the tool on the Mac that takes the files in has no
+# network at all.
 if [[ -d web/voices ]]; then
   echo "Checking the recording app..."
   voices_violation() {
@@ -749,7 +749,7 @@ if [[ -d apps/voices-mac ]]; then
     | grep -vE ':[0-9]+: *//' \
     | grep -vE '^apps/voices-mac/Sources/VoicesMac/(Pages|Shell)\.swift:[0-9]+:(import WebKit$|[^"]*WKWebView)' \
     | grep -vF 'Shell.swift:'"$(grep -nF 'view.load(URLRequest(url: Pages.address))' apps/voices-mac/Sources/VoicesMac/Shell.swift | cut -d: -f1)"':' \
-    | grep -vF 'static let address = URL(string: "voices://localhost/index.html")!' \
+    | grep -vF 'static let address = URL(string: "voices://localhost/index.html#invited")!' \
     | grep -vF 'let body = try? Data(contentsOf: file, options: .mappedIfSafe)' \
     || true)
   for required in \

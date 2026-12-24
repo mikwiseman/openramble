@@ -3,7 +3,7 @@
   "ru": {
     "blank": { "who": "[имя и адрес того, кто отвечает за Ramble]", "contact": "[адрес для писем]", "country": "[страна]" },
     "title": "Поделиться этой записью?",
-    "lead": "Ваш Ramble учится на ней в любом случае. Если поделиться, Ramble научится лучше понимать в шуме и других людей.",
+    "lead": "Она остаётся на этом устройстве, пока вы ею не поделитесь. Если поделиться, Ramble научится лучше понимать в шуме и других людей.",
     "parts": [
       ["Что вы отправите", "Как вы читаете вслух. Фраз из игры: {count}. С ними идут время, вид устройства и то, какая музыка играла. Имени там нет. То, что вы диктуете, туда никогда не попадает."],
       ["Зачем", "На записях Ramble учится понимать слова и отличать один голос от другого. Для этого компьютер измеряет, чем голос особенный: это называют отпечатком голоса. По нему не выясняют, кто вы. Ваш голос не копируют, а запись не публикуют и не продают."],
@@ -35,7 +35,7 @@
   "en": {
     "blank": { "who": "[name and address of the person responsible for Ramble]", "contact": "[address for letters]", "country": "[country]" },
     "title": "Share this recording?",
-    "lead": "Your own Ramble learns from it either way. If you share it, Ramble also gets better at understanding other people where it's noisy.",
+    "lead": "It stays on this device unless you share it. If you do, Ramble gets better at understanding other people where it's noisy.",
     "parts": [
       ["What you send", "You, reading aloud. Sentences from the game: {count}. With them go the time, the kind of device, and which music was playing. Your name isn't in it. What you dictate is never part of it."],
       ["What for", "Ramble learns from it to understand words, and to tell one voice from another. For that a computer measures what is special about a voice, which is called a voiceprint. It isn't used to find out who you are. Your voice isn't copied, and the recording isn't published or sold."],

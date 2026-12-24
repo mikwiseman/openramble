@@ -7,7 +7,8 @@ import WebKit
 final class Pages: NSObject, WKURLSchemeHandler {
     static let scheme = "voices"
     /// To WebKit a page of localhost is as safe as one with https, and may keep things.
-    static let address = URL(string: "voices://localhost/index.html")!
+    /// Whoever has this app was invited: the page asks them to sign before they send.
+    static let address = URL(string: "voices://localhost/index.html#invited")!
 
     private let folder: URL
     /// What is heard now.

@@ -15,7 +15,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="${1:?where to}"
 APP="$OUT/Voices for Ramble.app"
 
-[[ -f "$ROOT/web/voices/sounds/song-1.mp3" ]] || "$ROOT/scripts/voices-sounds.sh"
+[[ -f "$ROOT/web/voices/sounds/goose.mp3" ]] || "$ROOT/scripts/voices-sounds.sh"
 swift build --package-path "$HERE" -c release --arch arm64 --arch x86_64 --product Voices
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
