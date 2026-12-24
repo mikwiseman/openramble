@@ -264,6 +264,8 @@
   "settings.pauseMusic": "Pauzēt mūziku, kamēr runāju",
   "settings.privacy": "Privātums",
   "settings.privacyNote": "Runa tiek atpazīta šajā datorā. Ramble izmanto internetu tikai runas modeļa lejupielādei.",
+  "settings.quieterSound": "Samazināt skaņu, kamēr runāju",
+  "settings.quieterSoundNote": "Ne austiņās un nekad zvana laikā",
   "settings.quit": "Iziet",
   "settings.showMe": "Parādīt",
   "settings.teachAgain": "Mācīt vēlreiz…",

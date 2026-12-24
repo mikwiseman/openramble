@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Zene szüneteltetése, amíg beszélek",
   "settings.privacy": "Adatvédelem",
   "settings.privacyNote": "A Ramble ezen a számítógépen ismeri fel a beszédet. Csak a beszédmodell letöltéséhez használja az internetet.",
+  "settings.quieterSound": "Hang halkítása, amíg beszélek",
+  "settings.quieterSoundNote": "Fejhallgatóban nem, és hívás közben soha",
   "settings.quit": "Kilépés",
   "settings.showMe": "Megnézem",
   "settings.teachAgain": "Újratanítás…",

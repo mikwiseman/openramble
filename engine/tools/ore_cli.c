@@ -95,6 +95,14 @@ static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const flo
     return ok;
 }
 
+// "en,ru": the languages of the person's keyboards.
+static int set_languages(ore_session * s, char * list) {
+    const char * codes[16];
+    int          n = 0;
+    for (char * code = strtok(list, ","); code && n < 16; code = strtok(NULL, ",")) codes[n++] = code;
+    return ore_session_set_languages(s, codes, n) == ORE_OK;
+}
+
 int main(int argc, char ** argv) {
     const char * owner_wav        = getenv("ORE_OWNER_WAV");
     const char * speaker_weights  = getenv("ORE_SPEAKER_WEIGHTS");
@@ -105,6 +113,7 @@ int main(int argc, char ** argv) {
     const char * lm_weight_arg    = getenv("ORE_LM_WEIGHT");
     const char * lm_bonus_arg     = getenv("ORE_LM_BONUS");
     const char * spelling_path    = getenv("ORE_SPELLING");
+    char *       languages        = NULL;
     int          marks            = 1;
     if (owner_wav && !*owner_wav) owner_wav = NULL;
     if (speaker_weights && !*speaker_weights) speaker_weights = NULL;
@@ -140,6 +149,8 @@ int main(int argc, char ** argv) {
             lm_bonus_arg = argv[++i];
         } else if (strcmp(argv[i], "--spelling") == 0 && i + 1 < argc) {
             spelling_path = argv[++i];
+        } else if (strcmp(argv[i], "--languages") == 0 && i + 1 < argc) {
+            languages = argv[++i];
         } else if (strcmp(argv[i], "--no-marks") == 0) {
             marks = 0;
         } else {
@@ -152,7 +163,7 @@ int main(int argc, char ** argv) {
         fprintf(stderr,
                 "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...] "
                 "[--beam N] [--blank-bias F] [--token-reward F] [--lm PATH] [--lm-weight F] [--lm-bonus F] "
-                "[--spelling PATH] [--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
+                "[--spelling PATH] [--languages en,ru] [--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
         free(pos);
         return 2;
     }
@@ -193,6 +204,7 @@ int main(int argc, char ** argv) {
     const char * dd = getenv("ORE_DUMP_DIR");
     if (dd && *dd) ore_session_set_dump(s, dump_tensor, (void *) dd);
     if (!marks) ore_session_set_marks(s, 0);
+    if (languages) set_languages(s, languages);
     if (beam_arg && *beam_arg) ore_session_set_beam_width(s, atoi(beam_arg));
     if (blank_bias_arg && *blank_bias_arg) ore_session_set_blank_bias(s, (float) atof(blank_bias_arg));
     if (token_reward_arg && *token_reward_arg) ore_session_set_token_reward(s, (float) atof(token_reward_arg));

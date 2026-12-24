@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Így is megnő, ha valami figyelmet kér";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
+"Turn sound down while I talk" = "Hang halkítása, amíg beszélek";
+"Not in headphones, and never in a call" = "Fejhallgatóban nem, és hívás közben soha";
 "Write in the app I started in" = "Írás abba az alkalmazásba, ahol elkezdtem";
 "Space after each dictation" = "Szóköz minden diktálás után";
 "Sound when words did not land" = "Hangjelzés, ha a szavak nem értek célba";

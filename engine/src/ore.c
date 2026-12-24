@@ -682,6 +682,7 @@ void ore_session_close(ore_session * s) {
     s->owner_fddt_T = 0;
     s->has_owner    = 0;
     free(s->dec.raw);
+    free(s->letters);
     ore_boost_free(s->dec.boost);
     ore_heads_free_session(s);
     result_free((ore_result *) s->res);
@@ -768,6 +769,11 @@ void ore_session_set_token_reward(ore_session * s, float reward) {
     if (reward < -2.0f) reward = -2.0f;
     if (reward > 2.0f) reward = 2.0f;
     s->token_reward = reward;
+}
+
+ore_status ore_session_set_languages(ore_session * s, const char * const * codes, int n) {
+    if (!s || n < 0 || (n > 0 && !codes)) return ORE_ERR_INVALID;
+    return ore_letters_set(s, codes, n) ? ORE_OK : ORE_ERR_MEMORY;
 }
 
 void ore_session_set_marks(ore_session * s, int enabled) {

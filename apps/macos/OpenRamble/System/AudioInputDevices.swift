@@ -149,6 +149,15 @@ public enum AudioInputDevices {
     /// than a walk of every device: on a Mac with six devices the walk took
     /// 0.5 ms and up to 3 ms, this takes 0.02 ms.
     public static func deviceID(forUID uid: String) -> AudioDeviceID? {
+        connectedID(forUID: uid).flatMap { hasInput($0) ? $0 : nil }
+    }
+
+    /// The same for something that plays.
+    static func outputID(forUID uid: String) -> AudioDeviceID? {
+        connectedID(forUID: uid).flatMap { hasOutput($0) ? $0 : nil }
+    }
+
+    private static func connectedID(forUID uid: String) -> AudioDeviceID? {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -163,7 +172,7 @@ public enum AudioInputDevices {
                 UInt32(MemoryLayout<CFString>.size), pointer, &size, &id
             )
         }
-        guard status == noErr, id != kAudioObjectUnknown, hasInput(id) else { return nil }
+        guard status == noErr, id != kAudioObjectUnknown else { return nil }
         return id
     }
 

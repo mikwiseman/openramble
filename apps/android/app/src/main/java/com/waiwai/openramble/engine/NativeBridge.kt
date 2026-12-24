@@ -102,6 +102,7 @@ object NativeBridge {
     external fun nativeAbort(handle: Long)
     external fun nativeClearAbort(handle: Long)
     external fun nativeSetVocabulary(handle: Long, terms: Array<String>)
+    external fun nativeSetLanguages(handle: Long, codes: Array<String>)
     external fun nativeSetActiveThreads(handle: Long, threads: Int)
     external fun nativeTrim(handle: Long)
     external fun nativeHasSpeakerCond(handle: Long): Boolean
@@ -430,6 +431,19 @@ open class SpeechEngine {
             val h = handle
             if (h != 0L) {
                 NativeBridge.nativeSetVocabulary(h, terms.toTypedArray())
+            }
+        }
+    }
+
+    /**
+     * The languages the person writes in, such as "en-US" and "ru". One to four words that came out in
+     * somebody else's letters are read again in theirs. More words are what they were.
+     */
+    suspend fun setLanguages(tags: List<String>) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val h = handle
+            if (h != 0L) {
+                NativeBridge.nativeSetLanguages(h, tags.toTypedArray())
             }
         }
     }

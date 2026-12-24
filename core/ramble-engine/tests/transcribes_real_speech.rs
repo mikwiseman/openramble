@@ -216,6 +216,20 @@ fn vocabulary_boost_and_span_scoring_work_through_ffi() {
         "vocabulary must not distort ordinary speech: {:?}",
         recognized.text
     );
+    let languages = ["en-US".to_owned(), "ru".to_owned()];
+    engine
+        .set_languages(&languages)
+        .expect("setting languages must succeed");
+    let known = engine
+        .recognize(&samples)
+        .expect("recognition with languages must succeed");
+    assert_eq!(
+        known.text, recognized.text,
+        "the person's languages leave a take of many words alone"
+    );
+    engine
+        .set_languages(&[])
+        .expect("clearing the languages must succeed");
     if let Some(first) = recognized.words.first() {
         let matched = engine
             .score_span(&first.text, first.start_ms, first.end_ms)

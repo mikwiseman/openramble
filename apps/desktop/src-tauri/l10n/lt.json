@@ -266,6 +266,8 @@
   "settings.pauseMusic": "Pristabdyti muziką, kol kalbu",
   "settings.privacy": "Privatumas",
   "settings.privacyNote": "Kalba atpažįstama šiame kompiuteryje. Ramble prisijungia prie interneto tik kalbos modeliui atsisiųsti.",
+  "settings.quieterSound": "Pritildyti garsą, kol kalbu",
+  "settings.quieterSoundNote": "Ne ausinėse ir niekada per skambutį",
   "settings.quit": "Išeiti",
   "settings.showMe": "Parodyti",
   "settings.teachAgain": "Mokyti dar kartą…",

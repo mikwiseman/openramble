@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Vis tiek padidėja, kai kam nors reikia dėmesio";
 "Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
 "Pause music while I talk" = "Pristabdyti muziką, kol kalbu";
+"Turn sound down while I talk" = "Pritildyti garsą, kol kalbu";
+"Not in headphones, and never in a call" = "Ne ausinėse ir niekada per skambutį";
 "Write in the app I started in" = "Rašyti į programą, kurioje pradėjau";
 "Space after each dictation" = "Tarpas po kiekvieno diktavimo";
 "Sound when words did not land" = "Garso signalas, kai žodžiai neįterpti";
