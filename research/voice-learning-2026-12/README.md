@@ -242,7 +242,10 @@ machine cost $1.96.
 
 ## More of the teacher's right words
 
-**Verdict of 24 December 2026: ten passes over the lessons in place of three are chosen, and not confirmed.** For the five people it was chosen on it has 10.1% fewer wrong words than 5.1 (*today* 6.7%), a lead
+**Verdict of 24 December 2026, 03:01: not confirmed. Ten passes are no better than three, and neither way is good enough for everyone.** Read by the engine inside the app, today's
+way has 1.9% fewer wrong words for the six people nobody had chosen on, ten passes 1.8%. See "Read by the app's engine" below. What follows was written before that.
+
+**First verdict: ten passes over the lessons in place of three are chosen, and not confirmed.** For the five people it was chosen on it has 10.1% fewer wrong words than 5.1 (*today* 6.7%), a lead
 that chance can still explain. No taught version was read for the six people to confirm on, and the numbers of the *passes-10* trainings were not kept: whoever confirms it teaches it again.
 
 Written on 23 December 2026 at 23:00 Moscow, before anything of this part was trained or read. The question: 5.1 is wrong and the teacher right in 156 to 196 places of 6,900 words, and the versions
@@ -336,6 +339,35 @@ What condition 3 compares with, read at 01:10: the version that is installed on 
 On the clips that change the language it has 281 wrong words, 5.1 349.
 
 A version of *another* person of the same language (*cross*) has 3.4% fewer wrong words than 5.1, one's own 6.7%. About half of the gain is not about one's own voice.
+
+**Read by the app's engine**, 24 December 2026. The machine's decoder and the app's engine don't write the same text from the same numbers. The model has no letter ё and writes its sign for "unknown";
+the engine makes the ё of it, the machine left it out, so "всё" became "вс", a wrong word. The engine also takes out single letters that nobody said. The teachers write "все", so a lesson seemed to repair words
+that were never broken in the app. Plain 5.1 has 934 wrong words for the five in the engine, not 997. So at 02:20, before any count of the six was seen, the rule became: for the app only its own engine and
+the 8-bit file count, with the limits as they stand above. Read once, the average of three trainings, wrong words:
+
+| | words | 5.1 | today | ten passes | the small teacher | GigaAM v2 |
+|---|---|---|---|---|---|---|
+| E3 | 3,807 | 132 | 127 | 130 | 111 | |
+| E4 | 2,781 | 180 | 163 | 161 | 151 | |
+| E5 | 2,225 | 212 | 186 | 189 | 190 | |
+| R3, captions | 2,883 | 271 | 268 | 263 | 252 | 278 |
+| R4, captions | 2,053 | 320 | 353 | 361 | 363 | 371 |
+| M2, typed text | 2,176 | 138 | 132 | 127 | 105 | 73 |
+| **six** | 15,925 | 1,253 | 1,229 (-1.9%) | 1,231 (-1.8%, 95%: -9.1 to +6.0) | 1,172 (-6.5%) | |
+| English | | 524 | 476 (-9.2%) | 480 (-8.4%) | 452 (-13.7%) | |
+| Russian | | 729 | 753 (+3.3%) | 751 (+3.0%) | 720 (-1.2%) | 722 (-1.0%) |
+
+Conditions 1 and 2 fail for both ways, so 3 and 4 decide nothing any more. For the five, today's way with one training: 934 to 901 (-3.5%). All other numbers of this chapter, also those that chose *passes-10*,
+are the machine's and make lessons look better than they are.
+
+Three things beside the rule, looked at afterwards:
+
+- **A pupil isn't better than its teacher.** Over the six the small teacher itself is only 6.5% better than 5.1. In English a lesson takes over two thirds of the teacher's lead, in Russian there is hardly any lead by these texts.
+- **R4 is most likely a fault of the captions.** GigaAM, which taught nobody here, also finds R4's taught versions better (157 wrong beside its text, then 133 and 131). By people's text without R4: -6.1% and -6.8%.
+- **The app's own test finds those whom it helps** (`LessonVerdict`, 13 minutes, the small teacher as the judge, 100 draws of the clips). It keeps a version for E1, E4, E5 and R4, and mostly today's model for the
+  other seven. The three kept English versions have 9.4% fewer wrong words by people's text (564 to 511; 5.8 to 12.3% each). It was written before these texts were read.
+
+Lessons also taught Ramble to write "все" for "всё": 25 words with ё before, 8 after (R1, R2, M1). `LessonWords.lesson` in the app keeps Ramble's own ё since then.
 
 **What the gain is made of**, counted at 00:20 on the first two rounds, which changes no rule. Wrong words come apart into another word, a word left out and a word too many (against what people wrote):
 

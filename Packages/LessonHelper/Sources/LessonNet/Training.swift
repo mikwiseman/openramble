@@ -5,8 +5,8 @@ import VoiceLessons
 /// How a lesson is taught. Chosen on 23 December 2026 among 24 ways, see
 /// research/voice-learning-2026-12/README.md, "More of the teacher's right words".
 public struct Recipe: Sendable {
-    /// How often every lesson is heard.
-    public var passes = 10
+    /// How often every lesson is heard. Ten times was no better for people it wasn't chosen on.
+    public var passes = 3
     /// One training each; their average is what was learned.
     public var seeds: [UInt64] = [1, 2, 3]
     var rate = 0.001
