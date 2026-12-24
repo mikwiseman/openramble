@@ -87,6 +87,10 @@ final class SoundPackingTests: XCTestCase {
         }
         try SoundPacking.pack(try sound(tone.map { $0 ^ 1 }), to: packed)
         XCTAssertEqual(SoundPacking.leftover(plain, beside: packed), .needed, "whole, but another sound")
+
+        try SoundPacking.pack(try sound(Array(tone.prefix(5_000))), to: packed)
+        let saysLess = try sound(tone) { $0.replaceSubrange(40..<44, with: [0x10, 0x27, 0, 0]) }
+        XCTAssertEqual(SoundPacking.leftover(saysLess, beside: packed), .unclear, "it holds more than the 5,000 it says")
     }
 
     func testOnlyWhatTheListDoesNotNameCanGo() {

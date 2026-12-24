@@ -73,14 +73,14 @@ public enum SoundPacking {
         case spare
         /// The packed one is missing or damaged. The plain one is the sound.
         case needed
-        /// The plain one cannot be read, or holds less. Both stay.
+        /// The plain one is damaged, or holds less. Both stay.
         case unclear
     }
 
     /// Blocking, like `pack`: it reads both files to the end.
     public static func leftover(_ sound: URL, beside packed: URL) -> Leftover {
+        guard let plain = try? open(sound), (try? isWhole(plain)) == true else { return .unclear }
         if (try? isSame(sound, packed)) == true { return .spare }
-        guard let plain = try? open(sound), plain.length > 0 else { return .unclear }
         let other = (try? open(packed))?.length ?? 0
         return plain.length >= other ? .needed : .unclear
     }
@@ -154,15 +154,20 @@ public enum SoundPacking {
         Int(buffer.frameLength) * Int(buffer.format.channelCount) * 2
     }
 
+    /// Plain 16-bit sound, as long as its file: it neither says less than it
+    /// holds nor more.
+    private static func isWhole(_ sound: AVAudioFile) throws -> Bool {
+        let kind = sound.fileFormat.streamDescription.pointee
+        let bytes = try sound.url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        return kind.mFormatID == kAudioFormatLinearPCM && kind.mBitsPerChannel == 16 && sound.length > 0
+            && Int(sound.length) * Int(sound.processingFormat.channelCount) * 2 == bytes - headerBytes
+    }
+
     /// The file is closed, and with it whole, when this returns.
     private static func write(_ sound: URL, to draft: URL) throws {
         let input = try open(sound)
         let format = input.processingFormat
-        let kind = input.fileFormat.streamDescription.pointee
-        let bytes = try sound.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard kind.mFormatID == kAudioFormatLinearPCM, kind.mBitsPerChannel == 16, input.length > 0,
-              Int(input.length) * Int(format.channelCount) * 2 == bytes - headerBytes,
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk)
+        guard try isWhole(input), let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk)
         else { throw Failure.notWhole }
         guard input.length >= block else { throw Failure.tooShort }
 
