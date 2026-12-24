@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble zná váš hlas. I v hlučné místnosti teď slyší jen vás.";
+"Learned from your latest dictations on this Mac." = "Naučeno z vašich posledních diktování na tomto Macu.";
+"Read it aloud instead" = "Raději přečíst nahlas";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Přečtěte to nahlas, tak jak běžně mluvíte. Stačí to jednou a zabere to asi 15 sekund.";
 
 /* HomeRules */

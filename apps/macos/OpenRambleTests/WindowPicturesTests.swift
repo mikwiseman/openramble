@@ -175,6 +175,21 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// Nothing was read aloud: the page opens, finds one voice in the
+    /// dictations, and says where it is from.
+    func testAVoiceFromTheDictations() async throws {
+        let world = try await makeWorld(.ordinary)
+        world.state.voiceOfSound = { _ in [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension) }
+        for look in looks {
+            world.state.resetVoiceLockProfile()
+            let stage = try await show(world, look)
+            stage.change { $0.go(to: .teachVoice) }
+            try await wait("the voice of the dictations") { world.state.isVoiceFromDictations }
+            try await see("voice-from-dictations", on: stage)
+            XCTAssertTrue(world.state.isVoiceLockActive)
+        }
+    }
+
     /// The picture of a year with something said on most of its days.
     func testTheYear() async throws {
         let world = try await makeWorld(.wholeYear)

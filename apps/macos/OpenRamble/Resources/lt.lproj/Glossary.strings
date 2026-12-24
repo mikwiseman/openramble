@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble pažįsta jūsų balsą. Triukšmingoje patalpoje dabar girdės tik jus.";
+"Learned from your latest dictations on this Mac." = "Išmokta iš naujausių jūsų diktavimų šiame Mac.";
+"Read it aloud instead" = "Verčiau perskaityti garsiai";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Perskaitykite tai garsiai, taip, kaip paprastai kalbate. Užtruks apie 15 sekundžių, tik vieną kartą.";
 
 /* HomeRules */

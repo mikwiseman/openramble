@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "A Ramble ismeri a hangját. Mostantól zajos szobában is csak Önre figyel.";
+"Learned from your latest dictations on this Mac." = "A legutóbbi diktálásaiból tanulta meg ezen a Macen.";
+"Read it aloud instead" = "Inkább felolvasás";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Olvassa fel ezt hangosan, ahogy beszélni szokott. Körülbelül 15 másodperc, és elég egyszer.";
 
 /* HomeRules */

@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble kent je stem. In een rumoerige ruimte hoort het nu alleen jou.";
+"Learned from your latest dictations on this Mac." = "Geleerd van je laatste dictaten op deze Mac.";
+"Read it aloud instead" = "Liever hardop voorlezen";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lees dit hardop voor, zoals je altijd praat. Het duurt ongeveer 15 seconden en hoeft maar één keer.";
 
 /* HomeRules */

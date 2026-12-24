@@ -15,10 +15,11 @@ public struct OwnerVoiceTake: Sendable, Equatable {
 /// Finds the voice of whoever dictates on this computer in the dictations it
 /// already keeps, so that nobody has to read aloud for Voice Lock.
 ///
-/// Somebody else may have dictated too. So a voice counts only when at least
+/// Somebody else may have dictated too. So a voice counts only when more than
 /// half of the looked at takes, and never fewer than ten, sound like one take
 /// among them, and the takes in the middle of that group teach it: at least
-/// three, until together they are as long as the reading aloud would be.
+/// three, until together they are as long as the reading aloud would be. Where
+/// two people dictate as often as each other, nobody is chosen.
 /// Measured on 16 people with every fourth take from somebody else:
 /// `research/know-you-2026-12/README.md`.
 public enum OwnerVoice {
@@ -52,7 +53,7 @@ public enum OwnerVoice {
         }
         let groups = alike.map { row in row.indices.filter { row[$0] >= gate.minEnrollmentConsistency } }
         guard let group = groups.max(by: { $0.count < $1.count }),
-              group.count >= max(fewestAlike, (voices.count + 1) / 2) else { return nil }
+              group.count >= fewestAlike, group.count * 2 > voices.count else { return nil }
 
         // The most typical first, and of two alike the newer one.
         let nearness: [Float] = alike.map { row in

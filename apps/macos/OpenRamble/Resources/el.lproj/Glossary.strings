@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Το Ramble ξέρει τη φωνή σας. Σε θορυβώδη χώρο ακούει πλέον μόνο εσάς.";
+"Learned from your latest dictations on this Mac." = "Την έμαθε από τις τελευταίες υπαγορεύσεις σας σε αυτό το Mac.";
+"Read it aloud instead" = "Ανάγνωση δυνατά, αντί γι’ αυτό";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Διαβάστε το δυνατά, όπως μιλάτε συνήθως. Παίρνει περίπου 15 δευτερόλεπτα, μία φορά μόνο.";
 
 /* HomeRules */

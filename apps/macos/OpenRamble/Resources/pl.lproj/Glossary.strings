@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble zna Twój głos. Nawet w głośnym pokoju słyszy teraz tylko Ciebie.";
+"Learned from your latest dictations on this Mac." = "Poznany z twoich ostatnich dyktowań na tym Macu.";
+"Read it aloud instead" = "Przeczytaj na głos zamiast tego";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Przeczytaj to na głos, tak jak mówisz na co dzień. Wystarczy raz, zajmie to około 15 sekund.";
 
 /* HomeRules */

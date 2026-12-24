@@ -60,7 +60,7 @@ struct VoicePage: View {
         }
         .onChange(of: stage) { _, now in
             guard let said = now.announcement else { return }
-            SystemAccessibilityAnnouncer().announce(said, urgent: true)
+            SystemAccessibilityAnnouncer().announce([said, origin].compactMap(\.self).joined(separator: " "), urgent: true)
         }
     }
 
@@ -87,20 +87,26 @@ struct VoicePage: View {
         } else {
             buttons.padding(.top, 24)
         }
-        if let privacy {
-            Text(privacy)
+        if let note {
+            Text(note)
                 .written(WindowType.small, Bauspiel.Palette.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
         }
     }
 
-    private var privacy: String? {
+    private var note: String? {
         if visit != nil {
             return L10n.mac("Made on this Mac from what you just read. It is gone when you leave this page.")
         }
-        guard stage == .ready else { return nil }
+        guard stage == .ready else { return origin }
         return L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings.")
+    }
+
+    /// Nobody read anything aloud, so the page says where the voice is from.
+    private var origin: String? {
+        guard stage == .taught, state.isVoiceFromDictations else { return nil }
+        return L10n.mac("Learned from your latest dictations on this Mac.")
     }
 
     private var buttons: some View {
@@ -111,7 +117,10 @@ struct VoicePage: View {
                 notNow
                 Heard(seconds: enrolled)
             case .taught:
-                Button(L10n.mac("Read it again"), action: again).buttonStyle(.pill(visit == nil ? .soft : .quiet))
+                Button(
+                    origin == nil ? L10n.mac("Read it again") : L10n.mac("Read it aloud instead"), action: again
+                )
+                .buttonStyle(.pill(visit == nil ? .soft : .quiet))
                 if let visit {
                     Button(player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) { player.toggle(visit.sound) }
                         .buttonStyle(.pill)

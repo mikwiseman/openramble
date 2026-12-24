@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble pazīst jūsu balsi. Skaļā telpā tagad tiks dzirdēta tikai tā.";
+"Learned from your latest dictations on this Mac." = "Apgūta no jūsu jaunākajiem diktātiem šajā Mac.";
+"Read it aloud instead" = "Labāk nolasīt skaļi";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Nolasiet to skaļi, tāpat kā parasti runājat. Tas aizņem apmēram 15 sekundes, un pietiek ar vienu reizi.";
 
 /* HomeRules */

@@ -1,6 +1,5 @@
 import DictationCore
 import XCTest
-@testable import OpenRamble
 
 /// Voice Lock learns the voice from the dictations this Mac keeps.
 @MainActor
@@ -24,8 +23,13 @@ final class OwnerVoiceInAppTests: XCTestCase {
         try await wait { state.voiceLockTeachingState == .completed }
         XCTAssertTrue(state.knowsVoice)
         XCTAssertTrue(state.isVoiceLockActive)
+        XCTAssertTrue(state.isVoiceFromDictations, "the page says where the voice is from")
         XCTAssertFalse(state.writeOnlyMe(true), "nothing is left to read aloud")
         XCTAssertNotNil(harness.makeState().voiceLockProfile, "and it is on the disk")
+
+        state.resetVoiceLockTeachingUI()
+        XCTAssertFalse(state.isVoiceFromDictations, "said once, and only on that page")
+        XCTAssertTrue(state.knowsVoice)
     }
 
     func testAFewDictationsLeaveTheLineToBeRead() async throws {
@@ -63,6 +67,31 @@ final class OwnerVoiceInAppTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertFalse(state.knowsVoice)
         XCTAssertFalse(state.voiceLockEnabled)
+    }
+
+    /// Whether the page closes or Start is pressed in the middle of the first
+    /// dictation: the others are not opened any more.
+    func testLeavingInTheMiddleOfADictationOpensNoOther() async throws {
+        let asked = Counter(), ended = Counter()
+        let state = try await launch(dictations: 14)
+        state.voiceOfSound = { _ in
+            _ = await asked.next()
+            for _ in 0..<1_000 where !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+            _ = await ended.next()
+            return [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
+        }
+        for (times, leave) in [state.resetVoiceLockTeachingUI, state.stopVoiceLockTeaching].enumerated() {
+            state.learnVoiceFromDictations()
+            try await wait { await asked.count == times + 1 }
+            leave()
+            try await wait { await ended.count == times + 1 }
+            try await Task.sleep(for: .milliseconds(200))
+            let opened = await asked.count
+            XCTAssertEqual(opened, times + 1)
+            XCTAssertFalse(state.knowsVoice)
+            XCTAssertFalse(state.voiceLockEnabled)
+            XCTAssertFalse(state.isVoiceFromDictations)
+        }
     }
 
     /// A dictation that Voice Lock cut words out of had somebody else in it,

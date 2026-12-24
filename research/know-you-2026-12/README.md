@@ -143,6 +143,9 @@ learned as the owner. Whether Ramble may learn a voice without being asked is Mi
 **Added after the first reading, before the second.** Strangers who speak alone and close to the microphone say little about the two ways of teaching here, because the Lock writes most of them however it was taught. So the same
 two ways also read each person's 10 pieces with a stranger's piece laid over it, as loud as the owner. Same line: at most 5% more wrong words with three takes than with twelve seconds.
 
+**Changed on 24 December, before the app had it.** The code asked for at least half of the takes looked at. With two people who dictate as often as each other both have half, and the one who spoke last won. Now it is more than half,
+and a tie teaches nothing. Counted again with the app's code on the same 16 people: the right voice for 16 of 16, as before.
+
 ### Result, 23 December 2026: three ordinary takes are as good
 
 | | Three takes | Twelve seconds | Lock off |

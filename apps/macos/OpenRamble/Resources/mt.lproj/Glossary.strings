@@ -308,6 +308,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble jaf leħnek. F’kamra storbjuża issa jisma’ lilek biss.";
+"Learned from your latest dictations on this Mac." = "Mitgħallem mill-aħħar dettaturi tiegħek fuq dan il-Mac.";
+"Read it aloud instead" = "Aqrah b’leħen għoli minflok";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Aqra dan b’leħen għoli, kif titkellem is-soltu. Jieħu madwar 15-il sekonda, darba biss.";
 
 /* HomeRules */
