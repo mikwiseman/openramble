@@ -114,7 +114,7 @@ Made-up windows in real applications on GitHub's machines, 24 December 2026: mac
 | TextEdit, Terminal, Preview | 4 to 38 | 3 to 21 | no answer in time | 20, 8, 10 |
 
 The first look at an application takes longer, 25 to 270 ms. The limit was 300 ms, but it is looked at between two answers and one answer may take 100 ms, so the very long page took up to 344 ms on the Intel Mac and
-the first look at Finder 403 ms on macOS 15. The limit is 200 ms now; what a person sees of the long page was read long before. An application that is busy gives no names, and nothing waits for it.
+the first look at Finder 403 ms on macOS 15. The limit is 200 ms now: the long page ends after 201 to 210 ms there, with the same 56 names. An application that is busy gives no names, and nothing waits for it.
 
 **Private windows: Safari's were read, and are not any more.** The sign this work trusted, "IsSecure" in the identifier of the window, says false on private windows too. The word "Private" in the toolbar is no
 sign either: it moves away when the sidebar is open. What holds is the title. A private window is called like its page and two words more ("…, Private Browsing", "…, частный доступ"), any other window exactly like its
