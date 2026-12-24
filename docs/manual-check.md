@@ -64,8 +64,9 @@ for the check.
    the recording is in Ramble, and its page says "Nothing recognized", plays,
    offers "Transcribe again" and Delete, and no Copy.
 8. Switch focus during transcription and verify insertion returns to the field
-   where dictation began. Cover rich text, a multiline field, an empty field, a
-   secure field, and a destination that rejects paste.
+   where dictation began, and that the window you went to is in front again.
+   Cover rich text, a multiline field, an empty field, a secure field, a second
+   window of the same app, and a destination that rejects paste.
    With two displays, repeat while the keyboard focus and pointer are on different
    screens; verify insertion still targets the original field and the HUD stays
    visible without stealing focus.

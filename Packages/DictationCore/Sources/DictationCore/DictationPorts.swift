@@ -530,6 +530,10 @@ public protocol TextInserting: Sendable {
     /// it where the paste went, and only while that application is in front.
     func pressReturn(into target: TargetApplication?) async throws
 
+    /// The words are in their window, and Return with them if it was asked
+    /// for. A person who was looking at another window gets it back.
+    func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async
+
     /// The application that was active at the time the hotkey was pressed.
     ///
     /// Filmed at the beginning of the session, and not at the end: while recognition is in progress, focus
@@ -565,6 +569,8 @@ extension TextInserting {
         try await pressReturn()
     }
 
+    public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {}
+
     /// Inserters that do not wait for a read have nothing to end.
     public func endTheReadWait() {}
 
@@ -588,6 +594,10 @@ public struct TargetApplication: Sendable, Equatable {
     /// Optional live check for destinations with a more precise identity.
     /// This callback is per take. It does not change application equality.
     public var hasOriginalFocus: (@Sendable () async -> Bool)?
+    /// Brings the window of that place forward, in an application that is in
+    /// front with another one. `hasOriginalFocus` says whether the keyboard
+    /// came back with it.
+    public var raiseWindow: (@Sendable () async -> Void)?
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.processIdentifier == rhs.processIdentifier &&

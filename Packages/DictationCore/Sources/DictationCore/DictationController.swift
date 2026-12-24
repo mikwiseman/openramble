@@ -2451,12 +2451,25 @@ public final class DictationController {
                     try await inserter.pressReturn(into: target)
                 }
             } catch {
+                await goBack(marks, from: target)
                 guard shouldContinue(session) else { return .abandoned }
                 return .ended(returnFailureNotice())
             }
-            guard shouldContinue(session) else { return .abandoned }
         }
+        await goBack(marks, from: target)
+        guard shouldContinue(session) else { return .abandoned }
         return .ended(nil)
+    }
+
+    /// The words went to the window they were started in, and the person was
+    /// looking at another one: give it back. A system call that hangs must not
+    /// hold the next dictation.
+    private func goBack(_ marks: InsertionMarks, from target: TargetApplication?) async {
+        guard let lookedAt = marks.lookedAt else { return }
+        let inserter = inserter
+        try? await withTranscriptionDeadline(returnDeadline) {
+            await inserter.goBack(to: lookedAt, from: target)
+        }
     }
 
     /// The system edge did not return, so we cannot truthfully claim either
