@@ -1,6 +1,26 @@
 import AppKit
 import DictationCore
+import os
 import XCTest
+
+private struct TestSpeakers: SoundVolumeDriving {
+    private let level = OSAllocatedUnfairLock(initialState: 0.8)
+    private let starts = OSAllocatedUnfairLock(initialState: 0)
+    var current: Double { level.withLock { $0 } }
+    var checks: Int { starts.withLock { $0 } }
+
+    func output(isMusicPaused: Bool) -> SoundOutput? {
+        starts.withLock { $0 += 1 }
+        let volume = current
+        return SoundOutput(device: "speakers", volume: volume, sound: PlayingSound(
+            route: .speakers, isPlaying: true, isInCall: false, volume: volume * 100 - 100, softest: -100
+        ))
+    }
+
+    func volume(of device: String) -> Double? { current }
+    func volume(at decibels: Double, of device: String) -> Double? { decibels / 100 + 1 }
+    func setVolume(_ volume: Double, of device: String) { level.withLock { $0 = volume } }
+}
 
 /// The person presses the key again while their last words are still being
 /// written. What the key, Escape and the block do then.
@@ -48,6 +68,46 @@ final class AppStateNextTakeTests: XCTestCase {
     private func pressAgain() async throws {
         harness.monitor.onPress?()
         try await until("the second microphone") { await harness.capture.startCount == 2 }
+    }
+
+    func testQueuedWakeKeepsSoundDownAndBothDotsRedUntilSleep() async throws {
+        let speakers = TestSpeakers()
+        harness.soundVolumeDriver = speakers
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        state.autoPauseMedia = false
+        state.quieterSound = true
+        await state.refreshModelState()
+
+        harness.monitor.onPress?()
+        try await until("the first red dot") { await harness.overlay.presentedStates.last == .listening }
+        try await until("quieter sound") { speakers.current < 0.8 }
+        harness.monitor.onRelease?()
+        try await until("the first microphone to close") { await harness.capture.stopCount == 1 }
+        await harness.capture.holdWake()
+        try await pressAgain()
+        try await until("the second microphone to wait for sound") { await harness.capture.isWaitingForWake }
+        XCTAssertNotEqual(state.menuBarState, .listening)
+        XCTAssertEqual(speakers.checks, 1)
+
+        await harness.capture.releaseWake()
+        try await until("the second red dot") {
+            await harness.overlay.presentedStates.filter { $0 == .listening }.count == 2
+        }
+        XCTAssertEqual(state.menuBarState, .listening)
+        // The first take would restore the volume after 350 ms.
+        try await Task.sleep(for: .milliseconds(450))
+        XCTAssertEqual(state.dictationState, .transcribing)
+        XCTAssertEqual(state.menuBarState, .listening)
+        XCTAssertEqual(speakers.current, 0.65, accuracy: 0.001)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
+        try await until("the second microphone to close") { await harness.capture.stopCount == 2 }
+        XCTAssertNotEqual(state.menuBarState, .listening)
+        try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        try await until("the original volume") { speakers.current == 0.8 }
+        XCTAssertEqual(speakers.checks, 2, "handover of a stopped take must leave the sound alone")
+        XCTAssertEqual(state.menuBarState, .idle)
     }
 
     func testBothTakesLandInTheirOwnWindows() async throws {

@@ -53,14 +53,64 @@ struct PressRule: Equatable, Sendable {
     }
 }
 
-/// The space a person would have typed before a take's words.
-enum Spacing {
-    /// `before` is what the field says stands before the cursor.
+/// Keep only the two spacing decisions for a take, never the field's words.
+/// Before and after are in document order, including for Hebrew.
+struct Spacing {
+    private let leading: Bool
+    private let trailing: Bool
+
+    init(before: String?, after: Character?) {
+        let left = before?.last
+        let rightWord = after.map(Self.word) == true
+        // Between two word characters assume an edit within one word.
+        // Also leave joins in links, paths and identifiers alone.
+        let connectors = "/\\@#_-=+&%~"
+        // A dot before a sentence stop and one inside a host name can
+        // look alike. Use the already available token for this ambiguity.
+        let inAddress = (after == "." || after == "?" || after == ":")
+            && before?.reversed().prefix(while: { !$0.isWhitespace }).contains { "/\\@".contains($0) } == true
+        let withinToken = inAddress || (rightWord && (left.map(Self.word) == true || left == "." || left == ":" || left == "?"))
+            || left.map { connectors.contains($0) } == true
+            || after.map { connectors.contains($0) } == true
+        guard before != nil, !withinToken,
+              left.map(Self.unspaced) != true, after.map(Self.unspaced) != true else {
+            leading = false
+            trailing = false
+            return
+        }
+
+        // Nordic and reversed guillemets can open on the same side as
+        // another language's closing mark.
+        let opener = left.map { "([{<«‹„‚“‘\"'¿¡״׳".contains($0) } == true
+            || (rightWord && left.map { "»›”’".contains($0) } == true)
+            || (left == "»" && after == "«") || (left == "›" && after == "‹")
+            || (left == "”" && after == "”") || (left == "’" && after == "’")
+            || left?.unicodeScalars.first?.properties.generalCategory == .openPunctuation
+        leading = left?.isWhitespace == false && !opener
+        trailing = rightWord
+    }
+
+    func joined(_ words: String) -> String {
+        guard let first = words.first, let last = words.last else { return words }
+        let prefix = leading && !first.isWhitespace && !",.;:!?…%)]}»›”’".contains(first)
+            && words.first(where: Self.word).map(Self.unspaced) != true
+        let suffix = trailing && (Self.word(last) || ".,;:!?…)]}»›”’\"'“«".contains(last))
+            && words.last(where: Self.word).map(Self.unspaced) == false
+        return (prefix ? " " : "") + words + (suffix ? " " : "")
+    }
+
     static func joined(after before: String?, words: String) -> String {
-        guard !words.isEmpty, let last = before?.last, !last.isWhitespace,
-              words.first?.isWhitespace == false
-        else { return words }
-        return " " + words
+        Spacing(before: before, after: nil).joined(words)
+    }
+
+    private static func word(_ c: Character) -> Bool { c.isLetter || c.isNumber }
+
+    private static func unspaced(_ c: Character) -> Bool {
+        switch c.unicodeScalars.first!.value {
+        case 0x0E00...0x0E7F, 0x3000...0x30FF, 0x31F0...0x31FF, 0x3400...0x9FFF,
+             0xF900...0xFAFF, 0xFF61...0xFF9F, 0x20000...0x323AF: true
+        default: false
+        }
     }
 }
 

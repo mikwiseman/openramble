@@ -254,6 +254,26 @@ final class WindowPicturesTests: XCTestCase {
         try await world.endRecording()
     }
 
+    func testBetterTextInNoiseInSettings() async throws {
+        let world = try await makeWorld(.ordinary)
+        try world.harness.offerRussian(world.state.secondEars)
+        await world.state.secondEars.refresh()
+        let titles: [(AppLanguage, String)] = [
+            (.english, "Better text in noise"), (.russian, "Лучше слышать в шуме"), (.hebrew, "זיהוי דיבור מדויק יותר ברעש"),
+        ]
+        for (language, title) in titles {
+            L10n.shared.language = language
+            let size = language.isRightToLeft ? Look.narrow : Look.wide
+            let setting = try XCTUnwrap(Setting.matching(title, shownEars: world.state.secondEars.shown).first)
+            XCTAssertEqual(setting.title, title)
+            XCTAssertEqual(setting.group, .dictation)
+            for dark in [false, true] {
+                let stage = try await show(world, Look(size: size, isDark: dark))
+                try await see("settings-noise-\(language.rawValue)", on: stage) { $0.open(.setting(setting)) }
+            }
+        }
+    }
+
     /// Long words, another alphabet, and the other direction.
     func testOtherLanguages() async throws {
         let world = try await makeWorld(.ordinary)

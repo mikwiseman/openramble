@@ -79,7 +79,7 @@ struct NeedWatch: View {
         if facts.betterModel == .failed, failedModel == state.availableUpgradeName { facts.betterModel = nil }
         facts.secondEars = HomeNeed.SecondEarNeed(
             state.secondEars.states, offered: state.secondEars.offered,
-            putAway: PutAway.languages(secondEarsPutAway)
+            putAway: PutAway.languages(secondEarsPutAway), checksWordsTwice: state.checksWordsTwice
         )
         return facts
     }

@@ -19,6 +19,7 @@ extension AppState {
     /// Tells the second recognizers whom they are for, and the first one that
     /// it has to say how sure it is.
     func connectSecondEars() {
+        secondEars.isEnabled = checksWordsTwice
         secondEars.person = { [weak self] in
             guard let self else { return ([], []) }
             let keyboards = keyboardLanguages().enabled
@@ -26,7 +27,7 @@ extension AppState {
         }
         secondEars.onChange = { [weak self] in
             guard let self else { return }
-            await transcriber?.setReportsCertainty(secondEars.isAnyReady)
+            await transcriber?.setReportsCertainty(checksWordsTwice && secondEars.isAnyReady)
         }
     }
 

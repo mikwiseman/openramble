@@ -510,7 +510,7 @@ class DictationController(
             for (id in store.takes.value.map { it.id }) {
                 if (store.take(id)?.let { !it.unseen && hasSoundToWrite(it) } != true) continue
                 store.update(id) { it.copy(state = TakeState.WRITING, failure = null, unseen = true) }
-                transcribeTake(id, autoCopy = false, fromMicrophone = true, waits = true)
+                transcribeTake(id, autoCopy = false, waits = true)
             }
         }
     }
@@ -917,7 +917,6 @@ class DictationController(
                 id,
                 autoCopy = field == null && settings.state.value.autoCopy,
                 streamed = streamed,
-                fromMicrophone = true,
                 deviceUid = heard.deviceUid,
                 continuationTargetTakeId = targetContinueId,
                 targetPackage = field?.app,
@@ -1014,7 +1013,6 @@ class DictationController(
                 held.id,
                 autoCopy = settings.state.value.autoCopy,
                 streamed = null,
-                fromMicrophone = true,
                 deviceUid = held.deviceUid,
             )
         }
@@ -1092,7 +1090,7 @@ class DictationController(
     fun rewriteTake(id: String) {
         val before = store.take(id)?.takeIf { it.state != TakeState.WRITING } ?: return
         store.update(id) { it.copy(state = TakeState.WRITING, failure = null) }
-        scope.launch { transcribeTake(id, autoCopy = false, fromMicrophone = before.isRecorded, before = before) }
+        scope.launch { transcribeTake(id, autoCopy = false, before = before) }
     }
 
     /** Writing [id] gave no words. Those it had [before] stay, and [notice] says that there are no new ones. */
@@ -1153,7 +1151,9 @@ class DictationController(
         var anyChunk = false
         sound.pieces(from, follow = if (follows) { stretch -> speakerConditioning(stretch, deviceUid) } else null) { piece ->
             NativeBridge.raise(piece.samples, gain)
-            val res = engine.recognize(piece.samples, piece.voice, piece.voiceOverTime)
+            val res = engine.recognize(
+                piece.samples, piece.voice, piece.voiceOverTime, fromMicrophone = fromMicrophone,
+            )
             if (res.status != "ok") {
                 throw RecognitionStopped(failureOf(res.status))
             }
@@ -1236,7 +1236,6 @@ class DictationController(
         id: String,
         autoCopy: Boolean,
         streamed: StreamedResult? = null,
-        fromMicrophone: Boolean = false,
         deviceUid: String? = null,
         continuationTargetTakeId: String? = null,
         targetPackage: String? = null,
@@ -1258,6 +1257,7 @@ class DictationController(
             return ""
         }
         val take = store.takeOrRemoved(id) ?: return null
+        val fromMicrophone = take.isRecorded
         val file = store.audioFileFor(take)
         if (file == null || !file.exists()) return failed(TakeFailure.RECORDING_MISSING)
 

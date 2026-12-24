@@ -232,6 +232,8 @@
 "Pause music while I talk" = "Metti in pausa la musica mentre parlo";
 "Turn sound down while I talk" = "Abbassa il volume mentre parlo";
 "Not in headphones, and never in a call" = "Non in cuffia, e mai durante una chiamata";
+"Better text in noise" = "Riconosci meglio le parole quando c’è rumore";
+"Your text comes a moment later" = "Il testo appare un attimo dopo";
 "Write in the app I started in" = "Scrivi nell'app in cui ho iniziato";
 "Space after each dictation" = "Spazio dopo ogni dettatura";
 "Sound when words did not land" = "Suono se le parole non arrivano";

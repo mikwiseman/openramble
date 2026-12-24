@@ -2,6 +2,45 @@ import XCTest
 @testable import DictationCore
 
 final class VoiceSnippetsAndCommandsTests: XCTestCase {
+    func testOnlySpokenTriggersExpand() {
+        let pipeline = TextPipeline(snippets: [
+            VoiceSnippet(trigger: "my signoff", expansion: "working from home today"),
+            VoiceSnippet(trigger: "home", expansion: "ADDRESS"),
+        ], mode: .prose)
+        XCTAssertEqual(pipeline.process("Please add my signoff.").text, "Please add working from home today.")
+    }
+
+    func testOriginalRangesAndVerbatimExpansions() {
+        let cases: [(String, [(String, String)], String)] = [
+            ("Добавь мою подпись.", [("мою подпись", "работаю дома сегодня"), ("дома", "АДРЕС")], "Добавь работаю дома сегодня."),
+            ("Use my signoff and HOME.", [("home", "ADDRESS"), ("my signoff", "from Home")], "Use from Home and ADDRESS."),
+            ("Say alpha beta and gamma delta.", [("alpha beta", "one two"), ("gamma delta", "two one"), ("one", "1"), ("two", "2")], "Say one two and two one."),
+            ("Use echo and echo.", [("echo", "echo echo")], "Use echo echo and echo echo."),
+            ("Try alpha and beta.", [("alpha", "beta"), ("beta", "alpha")], "Try beta and alpha."),
+            ("Use long signoff today.", [("long signoff", "from home"), ("home today", "BAD")], "Use from home today."),
+            ("Use red sky tonight.", [("red sky", "short"), ("sky tonight", "long")], "Use red long."),
+            ("Use red sky tonight.", [("red sky", "short"), ("red sky tonight", "long")], "Use long."),
+            ("Say sun red sky.", [("sun red", "late"), ("red sky", "early")], "Say sun early."),
+            ("Try HOME today.", [("Home", "first"), ("HOME", "second")], "Try first today."),
+            ("Try home today.", [("home", "first"), ("home", "second")], "Try first today."),
+            ("Say blue go go go.", [("go go", "pair"), ("blue go", "start")], "Say start pair."),
+            ("Use `home` and home.", [("home", "ADDRESS")], "Use `home` and ADDRESS."),
+            ("Visit https://example.org/home and home.", [("home", "ADDRESS")], "Visit https://example.org/home and ADDRESS."),
+            ("Try my signoff. Then home.", [("my signoff", "home!"), ("home", "address.")], "Try home! Then address."),
+            ("MY SIGNOFF?", [("my signoff", "home"), ("home", "ADDRESS")], "home"),
+            ("Use long signoff.", [("long signoff", "$1 home\\xyz\n"), ("home", "ADDRESS")], "Use $1 home\\xyz\n"),
+            ("Try homeowner and home.", [("home", "ADDRESS")], "Try homeowner and ADDRESS."),
+            ("Use sign here today.", [("sign here", "sign here"), ("here", "BAD")], "Use sign here today."),
+            ("🙂 До моей подписи и дома.", [("моей подписи", "дома"), ("дома", "АДРЕС")], "🙂 До дома и АДРЕС."),
+            ("Send MY\t  SIGNOFF and home.", [(" my signoff ", "home"), ("home", "ADDRESS")], "Send home and ADDRESS."),
+        ]
+        for (text, pairs, expected) in cases {
+            let rules = pairs.map { VoiceSnippet(trigger: $0.0, expansion: $0.1) }
+            let spans = ProtectedSpanDetector.detect(in: text)
+            XCTAssertEqual(VoiceSnippets.apply(rules, to: text, protecting: spans), expected, text)
+        }
+    }
+
     func testStandaloneSnippetDropsTrailingSentencePeriod() {
         let snippets = [
             VoiceSnippet(trigger: "my calendar", expansion: "https://cal.com/mik"),

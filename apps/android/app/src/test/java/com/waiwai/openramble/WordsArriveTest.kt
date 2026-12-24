@@ -77,6 +77,7 @@ class WordsArriveTest {
         var waitsFor: CompletableDeferred<Unit>? = null
         var runs = 0
         var loudest = 0f
+        val microphoneRuns = mutableListOf<Boolean>()
         override val isReady = true
         override suspend fun recognize(
             samples: FloatArray,
@@ -84,7 +85,9 @@ class WordsArriveTest {
             fddt: FloatArray?,
             owner: Any?,
             marks: Boolean,
+            fromMicrophone: Boolean,
         ): RecognizeResult {
+            microphoneRuns += fromMicrophone
             runs++
             loudest = samples.max()
             waitsFor?.await()
@@ -260,6 +263,20 @@ class WordsArriveTest {
     }
 
     // ---- Written once more ----------------------------------------------------
+
+    @Test
+    fun onlyDictationsUseThePhonesLanguagesWhenWrittenAgain() {
+        val app = app(KeepDictations.FOREVER)
+        for (kind in listOf("dictation", "import", "voice_note", "dictation")) {
+            val id = cutOff()
+            onMain {
+                app.store.add(Take(id = id, audioFileName = "$id.wav", sourceKind = kind, state = TakeState.SILENT))
+                app.rewriteTake(id)
+            }
+            until("written") { app.store.take(id)?.hasWords == true && app.isDone() }
+        }
+        assertEquals(listOf(true, false, false, true), engine.microphoneRuns)
+    }
 
     @Test
     fun writingAgainHearsAQuietVoiceAndKeepsTheWordsWhenThereAreNoneNow() {

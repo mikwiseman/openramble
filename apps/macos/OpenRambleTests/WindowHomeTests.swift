@@ -307,6 +307,17 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertNil(Need([.russian: .ready(directory: URL(fileURLWithPath: "/"))], offered: [], putAway: []))
     }
 
+    func testOffKeepsDownloadProgressButOffersNeitherDownloadNorRetry() {
+        typealias Need = HomeNeed.SecondEarNeed
+        XCTAssertNil(Need([.russian: .notInstalled], offered: [.russian], putAway: [], checksWordsTwice: false))
+        XCTAssertNil(Need([.english: .failed(.cancelled)], offered: [], putAway: [], checksWordsTwice: false))
+        for state in [ModelState.downloading(receivedBytes: 1, totalBytes: 2), .verifying(checked: 1, total: 2)] {
+            XCTAssertEqual(
+                Need([.english: state], offered: [.russian], putAway: [], checksWordsTwice: false), .onItsWay(.english)
+            )
+        }
+    }
+
     /// "Not now" is about the dictations that were there, not about how many.
     func testKeptAudioThatWasPutAwayComesBackOnlyWithANewerOne() {
         let then = Date(timeIntervalSince1970: 1_000_000_000)

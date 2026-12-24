@@ -23,7 +23,7 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::second_ear::{self, Language, Listener, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
-use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
+use ramble_text::{ContextAppCategory, DictationContext, ToneProfile, VoiceSnippet};
 use serde::Deserialize;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -35,6 +35,12 @@ struct Entry {
     written: String,
     inflects: bool,
     allows_phonetic_matching: bool,
+}
+
+#[derive(Deserialize)]
+struct Snippet {
+    trigger: String,
+    expansion: String,
 }
 
 #[derive(Deserialize)]
@@ -70,6 +76,8 @@ struct FixtureContext {
 struct Fixture {
     name: String,
     dictionary: Vec<Entry>,
+    #[serde(default)]
+    snippets: Vec<Snippet>,
     allow_press_return_command: bool,
     phonetic_matching: bool,
     /// Absent means on, as in the shipping dictation path.
@@ -171,7 +179,15 @@ fn the_rust_pipeline_matches_what_macos_produced() {
 
         let pipeline = TextPipeline {
             replacements,
-            snippets: Vec::new(),
+            snippets: fixture
+                .snippets
+                .iter()
+                .map(|s| VoiceSnippet {
+                    id: String::new(),
+                    trigger: s.trigger.clone(),
+                    expansion: s.expansion.clone(),
+                })
+                .collect(),
             allow_press_return_command: fixture.allow_press_return_command,
             phonetic_matching: fixture.phonetic_matching,
             spoken_corrections: fixture.spoken_corrections.unwrap_or(true),

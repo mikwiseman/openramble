@@ -232,6 +232,8 @@
 "Pause music while I talk" = "Ставить музыку на паузу, пока я говорю";
 "Turn sound down while I talk" = "Делать звук тише, пока я говорю";
 "Not in headphones, and never in a call" = "Не в наушниках и никогда во время звонка";
+"Better text in noise" = "Лучше слышать в шуме";
+"Your text comes a moment later" = "Текст появится чуть позже";
 "Write in the app I started in" = "Писать в то приложение, где началась диктовка";
 "Space after each dictation" = "Пробел после каждой диктовки";
 "Sound when words did not land" = "Звук, если слова не дошли";
