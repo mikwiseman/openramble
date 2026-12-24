@@ -8,6 +8,17 @@ import XCTest
 
 /// Drawings of Reed aloud: guests, cue face, layered field, twelve small reeds,
 /// and the 1080 x 1350 card to keep. None of these open a window or microphone.
+/// How loud a guest is right now, which a test changes after the stage has
+/// been told where to ask.
+@MainActor
+private final class Loudness {
+    var now: Double
+
+    init(_ now: Double) {
+        self.now = now
+    }
+}
+
 @MainActor
 final class GameDrawingTests: XCTestCase {
     private let black = CGColor(srgbRed: 0.1, green: 0.1, blue: 0.12, alpha: 1)
@@ -394,10 +405,10 @@ final class GameDrawingTests: XCTestCase {
 
     func testSilentLevelReturnsGuestToQuietPose() throws {
         let stage = GameStage()
-        var level = 0.9
+        let level = Loudness(0.9)
         stage.configure(
             guests: [.goose], playing: [.goose], peeks: [:], isLive: true,
-            wind: { 0 }, loud: { _ in level }, sheet: white
+            wind: { 0 }, loud: { _ in level.now }, sheet: white
         )
         var time = 1.0
         for _ in 0..<50 {
@@ -407,7 +418,7 @@ final class GameDrawingTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(stage.guests[.goose]).loud, 0.8)
 
         // When output reports silence (0), the guest settles back to its quiet drawing.
-        level = 0
+        level.now = 0
         var settled = try XCTUnwrap(stage.snapshot(width: 600, height: 220, at: time + 1.0 / 60.0, still: false))
         for _ in 0..<60 {
             time += 1.0 / 60.0
@@ -442,16 +453,16 @@ final class GameDrawingTests: XCTestCase {
 
         // Alternating a playing guest's loudness under Reduce Motion must keep
         // its rendered pose completely fixed.
-        var gooseLoud = 0.0
+        let gooseLoud = Loudness(0)
         stage.configure(
             guests: [.radio, .goose], playing: [.radio, .goose], peeks: [:], isLive: true,
-            wind: { 0.6 }, loud: { _ in gooseLoud }, sheet: white
+            wind: { 0.6 }, loud: { _ in gooseLoud.now }, sheet: white
         )
         let quietSnap = try XCTUnwrap(stage.snapshot(width: 600, height: 220, at: 2, still: true))
         let quietPixels = try render(width: 600, height: 220, fill: white) { context in
             quietSnap.draw(in: context, paint: ReedField.Paint(ink: black, sun: red, sunHigh: red))
         }
-        gooseLoud = 1.0
+        gooseLoud.now = 1
         let loudSnap = try XCTUnwrap(stage.snapshot(width: 600, height: 220, at: 3, still: true))
         let loudPixels = try render(width: 600, height: 220, fill: white) { context in
             loudSnap.draw(in: context, paint: ReedField.Paint(ink: black, sun: red, sunHigh: red))
