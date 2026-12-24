@@ -47,7 +47,7 @@ class PaperTests(unittest.TestCase):
                 check("edge", surface, 3)
             for surface in ("soft2", "soft3"):
                 check("secondary", surface)
-            for base in ("ground", "sheet"):
+            for base in ("ground", "sheet", "raised"):
                 for overlay in ("well", "wellHi"):
                     composited = blend(rgba(overlay), rgba(base))
                     check("ink", composited)

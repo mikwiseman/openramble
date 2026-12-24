@@ -132,7 +132,6 @@
   .ic { background: CanvasText; }
   .sg { background: CanvasText; }
   .pill { border: 1px solid ButtonText; }
-  .pill.is-quiet { border: 0; }
   .pill:disabled { border-color: GrayText; color: GrayText; }
   .pick select { border: 1px solid ButtonText; }
   /* The colours of the system are not for the three sides nobody may see. */

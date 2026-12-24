@@ -80,15 +80,20 @@ class DesignSystemTests(unittest.TestCase):
         for sub in ("apps", "web", "design"):
             for path in (ROOT / sub).rglob("*"):
                 if path.is_file() and path.suffix in {".swift", ".kt", ".css", ".html", ".js", ".mjs", ".xml"}:
-                    if path.name not in {"Tokens.swift", "BauspielTokens.kt", "tokens.css", "paper.xml"}:
-                        sources.append(path.read_text(encoding="utf-8", errors="ignore"))
+                    if path.name in {"Tokens.swift", "BauspielTokens.kt", "tokens.css", "paper.xml"}:
+                        continue
+                    rel = str(path.relative_to(ROOT))
+                    if any(part in rel for part in ("Tests/", "/tests/", "/test/", "/androidTest/")) or rel.startswith("design/system/"):
+                        continue
+                    sources.append(path.read_text(encoding="utf-8", errors="ignore"))
         blob = "\n".join(sources)
         for name in tokens["colour"]:
             if name.startswith("$"):
                 continue
             kb = kebab(name)
-            pattern = rf"(?:Palette|palette)\.{re.escape(name)}\b|--{re.escape(kb)}\b|paper_{re.escape(kb)}\b"
-            self.assertRegex(blob, pattern, f"colour {name} (--{kb}) is painted nowhere in apps, web or design")
+            xml_name = kb.replace("-", "_")
+            pattern = rf"(?:Palette|palette|UIPalette|NSPalette|WatchPalette)\.{re.escape(name)}\b|--{re.escape(kb)}\b|paper_{re.escape(xml_name)}\b"
+            self.assertRegex(blob, pattern, f"colour {name} (--{kb}) is painted nowhere in shipping code")
 
     def test_the_window_writes_in_the_same_sizes_everywhere(self):
         tokens = json.loads(read("design/tokens.json"))
@@ -199,6 +204,12 @@ class DesignSystemTests(unittest.TestCase):
         playhead = re.search(r"private fun Playhead\(.*?\n}\n", take, re.S).group(0)
         self.assertIn(".background(palette.raised)", playhead)
         self.assertNotIn("palette.well", playhead)
+
+    def test_material_on_android_lets_nothing_through(self):
+        theme = read("apps/android/app/src/main/java/com/waiwai/openramble/ui/theme/BauspielTheme.kt")
+        self.assertNotRegex(theme, r"= palette\.well(?:Hi)?,", "a dialog on well shows what is under it")
+        for name in ("well", "wellHi"):
+            self.assertIn(f"val {name}Surface = palette.{name}.compositeOver(palette.sheet)", theme)
 
     def test_android_uses_new_grey_palette(self):
         old_kt = re.compile(r"\b(?:palette|BauspielPaletteCurrent|LightPalette|DarkPalette|LightContrastPalette|DarkContrastPalette)\.(page|card|soft|soft2|soft3|divider|grey)\b")

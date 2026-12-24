@@ -389,6 +389,35 @@ test("words that wait are covered until they are asked for, and gone when the bl
   assert.ok(!(await whole()));
 });
 
+test("in the system's own colours every button of the block has an edge", { skip }, async () => {
+  const page = await openBlock("block=waiting", { forcedColors: "active" });
+  const edges = await page.$$eval("#panel button", (all) => all.filter((one) => one.checkVisibility()).map((one) => [one.id, getComputedStyle(one).borderTopWidth]));
+  assert.ok(edges.length >= 3, JSON.stringify(edges));
+  for (const [name, edge] of edges) assert.equal(edge, "1px", name);
+});
+
+test("the ring round a quiet button stays inside the block", { skip }, async () => {
+  for (const code of ["en", "he"]) {
+    const page = await openBlock("block=waiting");
+    await page.click("#show-waiting");
+    if (code !== "en") {
+      await invoke(page, "set_language", { code });
+      await page.waitForFunction(() => document.documentElement.dir === "rtl");
+    }
+    const room = await page.evaluate(() => {
+      document.querySelector("#act").hidden = true;
+      document.querySelector("#show-all-row").hidden = false;
+      document.querySelector("#show-all").textContent = "All";
+      const panel = document.querySelector("#panel").getBoundingClientRect();
+      return ["#later", "#show-all"].map((name) => {
+        const box = document.querySelector(name).getBoundingClientRect();
+        return document.documentElement.dir === "rtl" ? panel.right - box.right : box.left - panel.left;
+      });
+    });
+    for (const space of room) assert.ok(space >= 5, `${code}: ${space} px for a ring of 5`);
+  }
+});
+
 test("the block puts the words where they were meant to go, and says so", { skip }, async () => {
   const page = await openBlock("block=waiting");
   await page.click("#act");

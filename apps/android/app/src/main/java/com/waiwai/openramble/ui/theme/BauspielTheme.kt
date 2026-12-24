@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -136,15 +137,19 @@ fun BauspielTheme(
         else -> Bauspiel.LightPalette
     }
 
+    // Material puts dialogs and menus on these: `well` alone is see-through.
+    val wellSurface = palette.well.compositeOver(palette.sheet)
+    val wellHiSurface = palette.wellHi.compositeOver(palette.sheet)
+
     val colorScheme = if (darkTheme) {
         darkColorScheme(
             primary = palette.ink,
             onPrimary = palette.onInk,
-            primaryContainer = palette.wellHi,
+            primaryContainer = wellHiSurface,
             onPrimaryContainer = palette.ink,
             secondary = palette.secondary,
             onSecondary = palette.sheet,
-            secondaryContainer = palette.well,
+            secondaryContainer = wellSurface,
             onSecondaryContainer = palette.ink,
             tertiary = palette.live,
             onTertiary = palette.sheet,
@@ -152,13 +157,13 @@ fun BauspielTheme(
             onBackground = palette.ink,
             surface = palette.sheet,
             onSurface = palette.ink,
-            surfaceVariant = palette.well,
+            surfaceVariant = wellSurface,
             onSurfaceVariant = palette.secondary,
             surfaceContainerLowest = palette.ground,
             surfaceContainerLow = palette.sheet,
             surfaceContainer = palette.raised,
-            surfaceContainerHigh = palette.well,
-            surfaceContainerHighest = palette.wellHi,
+            surfaceContainerHigh = wellSurface,
+            surfaceContainerHighest = wellHiSurface,
             outline = palette.edge,
             outlineVariant = palette.hairline,
             error = palette.danger,
@@ -170,11 +175,11 @@ fun BauspielTheme(
         lightColorScheme(
             primary = palette.ink,
             onPrimary = palette.onInk,
-            primaryContainer = palette.wellHi,
+            primaryContainer = wellHiSurface,
             onPrimaryContainer = palette.ink,
             secondary = palette.secondary,
             onSecondary = palette.sheet,
-            secondaryContainer = palette.well,
+            secondaryContainer = wellSurface,
             onSecondaryContainer = palette.ink,
             tertiary = palette.live,
             onTertiary = palette.sheet,
@@ -182,13 +187,13 @@ fun BauspielTheme(
             onBackground = palette.ink,
             surface = palette.sheet,
             onSurface = palette.ink,
-            surfaceVariant = palette.well,
+            surfaceVariant = wellSurface,
             onSurfaceVariant = palette.secondary,
             surfaceContainerLowest = palette.ground,
             surfaceContainerLow = palette.sheet,
             surfaceContainer = palette.raised,
-            surfaceContainerHigh = palette.well,
-            surfaceContainerHighest = palette.wellHi,
+            surfaceContainerHigh = wellSurface,
+            surfaceContainerHighest = wellHiSurface,
             outline = palette.edge,
             outlineVariant = palette.hairline,
             error = palette.danger,

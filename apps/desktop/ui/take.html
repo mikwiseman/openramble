@@ -132,12 +132,12 @@
       .words-box.is-expanded .words { max-height: 14em; overflow: auto; }
       .words-box.is-expanded::after { display: none; }
       .show-all-row { display: flex; justify-content: flex-start; }
-      .show-all-row .pill.is-quiet { margin-inline-start: -16px; }
+      .show-all-row .pill.is-quiet { padding-inline: 8px; margin-inline-start: -8px; }
       /* what else you must know, in ink: it is not a footnote */
       .note { margin: 0; font: var(--t-note); color: var(--ink); }
       /* the action, then the way out beside it, where the panel's lines begin */
       .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-button-gap); }
-      #act[hidden] + .pill.is-quiet { margin-inline-start: -16px; }
+      #act[hidden] + .pill.is-quiet { padding-inline: 8px; margin-inline-start: -8px; }
 
       /* the dictation key, drawn on the action. On ink its rim would vanish,
          so it has none, and when the real key goes down its face goes dark */
