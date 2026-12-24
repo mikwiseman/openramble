@@ -1,0 +1,138 @@
+import AppKit
+import WebKit
+
+/// The window: the pages of web/voices, the ear that they listen with, and the
+/// Mac's share menu for the file that they make.
+@MainActor
+public final class Shell: NSObject {
+    /// Gives a file away: the file, the words for saving it, and "share", "save" or nil for how it went.
+    public typealias Give = @MainActor (URL, String, NSView) async -> String?
+
+    public let view: WKWebView
+    private let pages: Pages
+    private let ear: any Ear
+    private let give: Give
+    private let files: URL
+    /// Files that the page has handed over, by their names.
+    private var arrived: [String: URL] = [:]
+    private var expected: [String: CheckedContinuation<URL?, Never>] = [:]
+    private var names: [ObjectIdentifier: URL] = [:]
+
+    public init(pages folder: URL, ear: any Ear, give: @escaping Give, store: WKWebsiteDataStore = .default()) {
+        pages = Pages(folder: folder)
+        (self.ear, self.give) = (ear, give)
+        files = FileManager.default.temporaryDirectory.appending(path: "voices-files")
+        try? FileManager.default.removeItem(at: files)
+        let setting = WKWebViewConfiguration()
+        setting.websiteDataStore = store
+        setting.setURLSchemeHandler(pages, forURLScheme: Pages.scheme)
+        // The music goes on after a pause without another press.
+        setting.mediaTypesRequiringUserActionForPlayback = []
+        view = WKWebView(frame: .zero, configuration: setting)
+        super.init()
+        setting.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "voices")
+        view.navigationDelegate = self
+        view.load(URLRequest(url: Pages.address))
+    }
+
+    /// Ends listening, as when the microphone goes away: the page keeps what it has.
+    public func hush() {
+        ear.close()
+        pages.stream?.end()
+        pages.stream = nil
+    }
+
+    private func listen() async throws -> [String: Any] {
+        hush()
+        let stream = Stream()
+        pages.stream = stream
+        let shape = try await ear.open(
+            hear: { sound in DispatchQueue.main.async { MainActor.assumeIsolated { stream.give(sound) } } },
+            lost: { [weak self] in if self?.pages.stream === stream { self?.hush() } }
+        )
+        return ["rate": shape.rate, "channels": shape.channels, "lift": shape.lift, "model": Self.model]
+    }
+
+    private func share(_ name: String, saveWords: String) async -> String? {
+        // A file is given away once: under the same name another one can come later.
+        var file = arrived.removeValue(forKey: name)
+        if file == nil { file = await withCheckedContinuation { expected[name] = $0 } }
+        guard let file else { return nil }
+        return await give(file, saveWords, view)
+    }
+
+    private func arrive(_ file: URL, isWhole: Bool) {
+        if let waiting = expected.removeValue(forKey: file.lastPathComponent) {
+            waiting.resume(returning: isWhole ? file : nil)
+        } else if isWhole {
+            arrived[file.lastPathComponent] = file
+        }
+    }
+
+    /// Such as "Mac16,8": which Mac has which microphones.
+    private static let model: String = {
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var bytes = [UInt8](repeating: 0, count: size)
+        sysctlbyname("hw.model", &bytes, &size, nil, 0)
+        return String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+    }()
+}
+
+extension Shell: WKScriptMessageHandlerWithReply {
+    public func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard message.frameInfo.isMainFrame, let asked = message.body as? [String: Any], let what = asked["ask"] as? String else { return (nil, "TypeError") }
+        switch what {
+        case "listen":
+            do {
+                return try await (listen(), nil)
+            } catch {
+                hush()
+                return (nil, (error as? EarTrouble ?? .broken).rawValue)
+            }
+        case "stop":
+            hush()
+            return (NSNull(), nil)
+        case "share":
+            guard let name = asked["name"] as? String else { return (nil, "TypeError") }
+            return (await share(name, saveWords: asked["save"] as? String ?? "") ?? NSNull(), nil)
+        default:
+            return (nil, "TypeError")
+        }
+    }
+}
+
+extension Shell: WKNavigationDelegate, WKDownloadDelegate {
+    /// Nothing but the app's own pages opens here, and a file that a page made is taken from it.
+    public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        if action.shouldPerformDownload { return action.request.url?.scheme == "blob" ? .download : .cancel }
+        return action.request.url?.scheme == Pages.scheme ? .allow : .cancel
+    }
+
+    public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    public func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        // Each in a folder of its own: the name stays as it is, also the second time.
+        let folder = files.appending(path: UUID().uuidString)
+        guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else { return nil }
+        let file = folder.appending(path: suggestedFilename)
+        names[ObjectIdentifier(download)] = file
+        return file
+    }
+
+    public func downloadDidFinish(_ download: WKDownload) {
+        if let file = names.removeValue(forKey: ObjectIdentifier(download)) { arrive(file, isWhole: true) }
+    }
+
+    public func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
+        if let file = names.removeValue(forKey: ObjectIdentifier(download)) { arrive(file, isWhole: false) }
+    }
+
+    /// The page's own process died: what was said is on the disk, and the page finds it there.
+    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        hush()
+        webView.reload()
+    }
+}

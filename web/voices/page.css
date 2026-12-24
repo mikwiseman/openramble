@@ -1,0 +1,81 @@
+/* The page itself. Colours, type and controls are the desktop app's. */
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { height: 100%; background: var(--page); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body {
+  --side: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+  margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; font: var(--w-lead);
+}
+header { display: flex; align-items: center; justify-content: space-between; min-height: 76px; padding: calc(12px + env(safe-area-inset-top)) var(--side) 12px; }
+.name { display: flex; align-items: center; gap: 8px; font: 500 1.125rem/1.2 var(--face); }
+.name circle { fill: var(--brand-dot); }
+header, main, footer { position: relative; }
+
+main { width: min(100%, 720px); margin-inline: auto; padding: 24px var(--side) 32px; display: grid; gap: 20px; align-content: center; }
+main > * { margin: 0; }
+h1 { font: var(--w-sentence); font-size: clamp(1.75rem, 7vw, 2.375rem); line-height: 1.24; letter-spacing: -.02em; text-wrap: balance; }
+h2 { margin: 0; font: var(--w-title); font-size: 1.375rem; text-wrap: balance; }
+.say { color: var(--secondary); text-wrap: pretty; max-width: 40rem; }
+.how { color: var(--secondary); font: var(--w-text); }
+/* What is read aloud is the largest thing on the page. */
+.words { font: var(--w-words); font-size: clamp(1.5rem, 6.4vw, 2rem); line-height: 1.42; text-wrap: pretty; overflow-wrap: break-word; }
+.asks-list { list-style: none; padding: 0; display: grid; gap: 6px; color: var(--secondary); }
+/* What went wrong stands where the eye is. */
+.hint { min-height: 1.5em; font: var(--w-lead); font-weight: 500; }
+
+footer { display: grid; justify-items: center; gap: 12px; padding: 12px var(--side) calc(28px + env(safe-area-inset-bottom)); text-align: center; }
+.acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.acts .pill { min-height: 48px; min-width: 124px; padding-inline: 26px; border-radius: 24px; font-size: 1rem; }
+/* On the reeds a pill needs its own ground. */
+.acts .pill:not(.is-ink) { background: var(--page); box-shadow: inset 0 0 0 1px var(--divider); }
+.small { margin: 0; padding: 2px 10px; border-radius: 12px; background: var(--page); color: var(--caption); font: var(--w-small); font-variant-numeric: tabular-nums; text-wrap: balance; }
+.small:empty { visibility: hidden; }
+.small .change { font: inherit; }
+#corner { display: flex; align-items: center; gap: 16px; }
+#corner .pill { margin-inline-end: -16px; min-height: 44px; }
+
+/* The reeds stand at the foot of the page, and the words above them. */
+canvas { position: fixed; inset-inline: 0; bottom: 0; width: 100%; height: var(--reeds); pointer-events: none; color: CanvasText; }
+body { --reeds: min(44dvh, 420px); }
+#meadow, #field { transition: opacity .3s; }
+#given { inset-inline: 0; width: min(100%, 760px); margin-inline: auto; height: min(26dvh, 220px); bottom: calc(148px + env(safe-area-inset-bottom)); }
+body:not(.grows) :is(#meadow, #field), body.hears #meadow, body:not(.hears) #field, body:not(.counts) #given { opacity: 0; }
+body.counts main { align-content: start; padding-top: 8dvh; }
+/* Three pills stand in two rows on a phone, so the field begins above them. */
+@media (max-width: 480px) { body:has(.acts :nth-child(3)) #given { bottom: calc(210px + env(safe-area-inset-bottom)); } }
+body.grows main { padding-bottom: calc(var(--reeds) * .5); }
+
+/* A document is read as on paper. */
+.paper { display: grid; gap: 14px; }
+.paper section { display: grid; gap: 2px; }
+.paper h3 { margin: 0; font: var(--w-text); font-weight: 500; }
+.paper p { margin: 0; color: var(--secondary); text-wrap: pretty; overflow-wrap: break-word; }
+.paper .is-blank { background: var(--well); color: var(--ink); border-radius: 4px; padding-inline: 3px; }
+body.reads main { align-content: start; padding-top: 8px; gap: 24px; }
+.signs { display: grid; gap: 14px; padding-top: 4px; }
+.well { height: 48px; font-size: 1rem; }
+.sign-here { position: relative; }
+.sign-here svg { display: block; width: 100%; aspect-ratio: 3; max-height: 200px; border-radius: 12px; background: var(--well); touch-action: none; cursor: crosshair; }
+.sign-here path, .signature path { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.sign-here span { position: absolute; inset: auto 0 12px; text-align: center; color: var(--secondary); font: var(--w-small); pointer-events: none; }
+.sign-here .pill { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; }
+.signature { display: block; width: 210px; aspect-ratio: 3; }
+.signs .pill.is-ink { min-height: 48px; justify-self: start; padding-inline: 28px; border-radius: 24px; font-size: 1rem; }
+hr { width: 100%; height: 1px; border: 0; background: var(--hairline); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row .pill { min-height: 44px; }
+
+.tab, .change { min-height: 44px; }
+.change { min-height: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  main > *, footer > * { animation: arrive .26s var(--out) both; }
+  @keyframes arrive { from { opacity: 0; translate: 0 4px; } }
+}
+@media (max-height: 560px) {
+  body { --reeds: 34dvh; }
+  header { min-height: 56px; padding-block: 4px; }
+  main { padding-block: 8px; gap: 12px; }
+  #given { display: none; }
+}

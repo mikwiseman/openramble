@@ -37,6 +37,8 @@ jobs:
       desktop: ${{ steps.detect.outputs.desktop }}
       cli: ${{ steps.detect.outputs.cli }}
       web: ${{ steps.detect.outputs.web }}
+      voices: ${{ steps.detect.outputs.voices }}
+      voices_mac: ${{ steps.detect.outputs.voices_mac }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         if: github.event_name == 'pull_request'
@@ -50,14 +52,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true
+            apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true; voices=true; voices_mac=true
           else
             changed=$(git diff --name-only "$BASE_SHA...HEAD")
             printf 'Changed files:\n%s\n' "$changed"
             has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 
             if has '^(\.github/workflows/ci\.yml|scripts/check\.sh|scripts/release\.sh)$'; then
-              apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true
+              apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true; voices=true; voices_mac=true
             else
               apple=$(has '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)' && echo true || echo false)
               android=$(has '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))' && echo true || echo false)
@@ -67,7 +69,9 @@ jobs:
               rust=$(has '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)' && echo true || echo false)
               desktop=$(has '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)' && echo true || echo false)
               # Of the desktop app's page the browser version has the look, the reeds and the words, and nothing of ui/window.
-              web=$(has '^(web/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui/[^/]+$|ui/fonts/|src-tauri/l10n/[^/]+$)|scripts/(build|test)-web\.sh)' && echo true || echo false)
+              web=$(has '^(web/ramble/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui/[^/]+$|ui/fonts/|src-tauri/l10n/[^/]+$)|scripts/(build|test)-web\.sh)' && echo true || echo false)
+              voices=$(has '^(web/voices/|web/ramble/(mark\.svg|tests/inaugural\.wav)$|apps/desktop/ui/|scripts/test-voices\.sh)' && echo true || echo false)
+              voices_mac=$(has '^(apps/voices-mac/|web/voices/|web/ramble/mark\.svg$|apps/desktop/ui/)' && echo true || echo false)
               cli=$(has '^(apps/cli/|core/|engine/|Cargo\.|rust-toolchain\.toml|scripts/tests/test-server-install\.sh)' && echo true || echo false)
             fi
           fi
@@ -82,6 +86,8 @@ jobs:
             echo "desktop=$desktop"
             echo "cli=$cli"
             echo "web=$web"
+            echo "voices=$voices"
+            echo "voices_mac=$voices_mac"
           } >> "$GITHUB_OUTPUT"
 
   test:
@@ -545,6 +551,56 @@ jobs:
         with:
           name: ramble-web
           path: web/ramble/dist
+
+  voices:
+    name: Recording app
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.voices == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # The runner's own Chrome, with a made-up room in place of a microphone.
+      - name: Walk through it
+        run: |
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) ./scripts/test-voices.sh
+
+  voices-mac:
+    name: Recording app for the Mac
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.voices_mac == 'true'
+    # An Intel machine is free within minutes, and nothing here needs another.
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # The same pages in the app's own window, with a made-up microphone: this
+      # machine has none.
+      - name: Walk through it
+        run: |
+          swift build --package-path apps/voices-mac --build-tests -Xswiftc -warnings-as-errors
+          swift test --skip-build --package-path apps/voices-mac
+
+      # Without the music, which comes from other places.
+      - name: Build the app and open it
+        run: |
+          for name in song-1 song-2 cafe talk-ru talk-en; do touch "web/voices/sounds/$name.mp3"; done
+          ./apps/voices-mac/build.sh "$RUNNER_TEMP"
+          codesign --verify --strict "$RUNNER_TEMP/Voices for Ramble.app"
+          open "$RUNNER_TEMP/Voices for Ramble.app"
+          sleep 20
+          pgrep -x Voices
+          screencapture -x "$RUNNER_TEMP/voices-mac.png"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: voices-mac
+          path: ${{ runner.temp }}/voices-mac.png
+          retention-days: 7
 
   mac-core-bridge:
     name: Mac core and bridge
