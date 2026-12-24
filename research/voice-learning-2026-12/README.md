@@ -422,6 +422,17 @@ Ten passes against the installed version: 3.5% fewer (95%: 8.2 fewer to 2.2 more
 No take came out empty and none ran away. The two versions' lessons also differ in 1.4% of their words. This person had the most to win: 5.1 has 15.3 wrong of 100 English words here, and 3.5 to 9.5 for the five
 open English speakers.
 
+**Does a lesson bring more to those whom Ramble hears badly?** Written on 24 December at 05:05 Moscow, before anything of it was read. The five open English speakers have 3.5 to 9.5 wrong words of 100 with 5.1 and
+gain 2 to 12%, more the worse 5.1 hears them; the one person with own dictations has 15.3 and gains 24%. Six people, looked at afterwards, prove nothing, so new ones: the Edinburgh International Accents of English
+Corpus (EdAcc, CC BY-SA 4.0, for this test only; nothing of it goes into the app), free talk of two people at a time, written down by people. Everybody of its 122 speakers with at least 26 minutes of clips that hold no
+other voice, no foreign word and no signal tone: twelve. The last 9 minutes of each only test, everything before is the lesson, at most 21 minutes. Clips are joined to pieces of at least 12 seconds.
+
+- *How* it is taught: by the app's own helper, with its own teacher (TheWhisper), as it would be in the app, three passes. Read by the app's engine from the 8-bit file against people's text.
+- *Who* is taught: 5.1 reads the lesson part of all twelve, and only that ranks them. The five it hears worst are the group the question is about, the three it hears best stand beside them.
+- Alive if the five have at least 12% fewer wrong words together, at least four of them fewer, nobody 2% more, and the gain of the five is larger than that of the three. Below 8% it is dropped, between it is unclear.
+- Alive isn't proven: lesson and test come from one conversation and one microphone, which flatters a lesson. It would only be worth people with several recordings then. The other way round it counts: what doesn't help here
+  won't help anywhere.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.
