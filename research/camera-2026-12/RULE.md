@@ -50,8 +50,8 @@ The first form is read: strangers' words 71% fewer where 75% were asked, so its 
 Read once, on new AMI meetings with other people. **The same limits as above**: 75% fewer strangers' words, the owner at most 0.3 of 100 worse (bad end 1.0), for all of the owner's takes together and for those in which nobody else talks. Beside it: the voice alone, line 0.30 for the take and for each word.
 
 ## Whispering, fixed 24 December, 12:55 Moscow, before the longer recording exists
-The first four whispered English sentences of Mik on the MacBook: Ramble alone 27 of 59 words wrong, lips alone 4, both together 2. Too few to decide. A longer recording decides: about 20 whispered English sentences in quiet, new texts, the form for the lips as fixed above (0.7 and 2.1, nothing changed).
-**Whispering with lips works** when Ramble with the lips has at least **half as many** wrong words as Ramble alone, the 95% interval (sentences drawn) below zero, and at least 10 of 100 fewer. One person only, so it says "works for Mik"; other people come after it.
+The first four whispered English sentences of one person on a MacBook: Ramble alone 27 of 59 words wrong, lips alone 4, both together 2. Too few to decide. A longer recording decides: about 20 whispered English sentences in quiet, new texts, the form for the lips as fixed above (0.7 and 2.1, nothing changed).
+**Whispering with lips works** when Ramble with the lips has at least **half as many** wrong words as Ramble alone, the 95% interval (sentences drawn) below zero, and at least 10 of 100 fewer. One person only, so it says "works for this person"; other people come after it.
 Beside it, deciding nothing: lips alone, and somebody else's lips.
 **When the ear hears nothing:** if Ramble writes less than a third as many words as the lips' best sentence, the lips' own sentence is taken. Chosen after seeing the four silent sentences (joined 57 of 59 wrong, lips alone 40), so it counts only on new silent sentences, and only when nothing is written while the mouth is closed, smiling or chewing.
 
