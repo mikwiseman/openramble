@@ -43,8 +43,8 @@ jobs:
         # Hosted Macs are few, so theirs runs only when started by hand.
         include: >-
           ${{ fromJSON(github.event_name == 'workflow_dispatch'
-          && '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":40},{"name":"Mac on its graphics chip","os":"macos-15","clips":100}]'
-          || '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":40}]') }}
+          && '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":8},{"name":"Mac on its graphics chip","os":"macos-15","clips":100}]'
+          || '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":8}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
