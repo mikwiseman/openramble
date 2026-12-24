@@ -22,9 +22,11 @@ use ramble_core::segmenter::{
     DEFAULT_NEURAL_VAD_FLOOR, DEFAULT_SPEECH_PEAK,
 };
 use ramble_text::dictionary::DictionaryReplacement;
-use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
+use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::tone::ToneProfile;
-use ramble_text::{starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet};
+use ramble_text::{
+    paragraphs, starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet,
+};
 use serde::{Deserialize, Serialize};
 
 // ---- ore.h C FFI ------------------------------------------------------------
@@ -341,53 +343,6 @@ struct PipelineResponse {
     trailing_command: Option<String>,
 }
 
-// ---- ParagraphBreaks port (matches DictationCore/ParagraphBreaks.swift) -----
-
-const MINIMUM_PARAGRAPH_PAUSE_MS: f64 = 1000.0;
-
-fn spoken_length_ms(word: &str) -> f64 {
-    let letters = word.chars().filter(|c| c.is_alphabetic()).count() as f64;
-    250.0 + 70.0 * letters
-}
-
-fn ends_sentence(token: &str) -> bool {
-    matches!(token.chars().last(), Some('.' | '!' | '?' | '…'))
-}
-
-pub fn mark_paragraph_breaks(text: &str, words: &[TimedWordDto]) -> String {
-    let tokens: Vec<&str> = text.split_whitespace().collect();
-    if tokens.len() <= 1 || tokens.len() != words.len() {
-        return text.to_string();
-    }
-    if !tokens
-        .iter()
-        .zip(words.iter())
-        .all(|(t, w)| *t == w.text.trim())
-    {
-        return text.to_string();
-    }
-
-    let mut result = String::with_capacity(text.len() + 16);
-    result.push_str(tokens[0]);
-    let mut changed = false;
-    for i in 1..tokens.len() {
-        let prev = &words[i - 1];
-        let pause_ms = (words[i].t0_ms - prev.t0_ms) as f64 - spoken_length_ms(&prev.text);
-        if ends_sentence(tokens[i - 1]) && pause_ms >= MINIMUM_PARAGRAPH_PAUSE_MS {
-            result.push(PARAGRAPH_MARK);
-            changed = true;
-        } else {
-            result.push(' ');
-        }
-        result.push_str(tokens[i]);
-    }
-    if changed {
-        result
-    } else {
-        text.to_string()
-    }
-}
-
 pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String> {
     run_pipeline_with_acoustic(raw_text, config_json, None)
 }
@@ -456,7 +411,6 @@ pub fn run_pipeline_with_acoustic(
         return serde_json::to_string(&response).map_err(|e| e.to_string());
     }
 
-    let marked = mark_paragraph_breaks(raw_text, &cfg.words);
     let timed_words: Vec<TimedWordSpan> = cfg
         .words
         .iter()
@@ -466,6 +420,7 @@ pub fn run_pipeline_with_acoustic(
             end_ms: w.t1_ms,
         })
         .collect();
+    let marked = paragraphs::mark(raw_text, &timed_words);
     let pipeline = TextPipeline {
         replacements,
         snippets,
@@ -1892,8 +1847,6 @@ mod tests {
                 t1_ms: 2900,
             },
         ];
-        let marked = mark_paragraph_breaks("First. Second.", &words);
-        assert!(marked.contains(PARAGRAPH_MARK));
         let out = run_pipeline(
             "First. Second.",
             &serde_json::json!({

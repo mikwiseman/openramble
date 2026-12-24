@@ -29,6 +29,7 @@ use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
 use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
 use ramble_model::{Manifest, ModelState, ModelStore};
+use ramble_text::paragraphs;
 use ramble_text::pipeline::TextPipeline;
 use ramble_text::TimedWordSpan;
 use std::collections::HashSet;
@@ -1483,9 +1484,10 @@ impl Dictation {
                 end_ms: i64::from(w.end_ms),
             })
             .collect();
-        let (text, _, suppressed) =
+        let (text, timed_words, suppressed) =
             self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
-        let words = self.pipeline_for_current_prefs(None).process(&text).text;
+        let marked = paragraphs::mark(&text, &timed_words);
+        let words = self.pipeline_for_current_prefs(None).process(&marked).text;
         Ok((text, words, suppressed))
     }
 
@@ -1615,13 +1617,16 @@ impl Dictation {
             self.filter_speaker(raw_text, timed_words, route, samples, device_uid);
         let app_id = target.as_ref().and_then(Target::app_id);
         let pipeline = self.pipeline_for_current_prefs(app_id);
+        // A long pause after a sentence marks a paragraph; the pipeline decides
+        // whether the app the words are going to wants one.
+        let marked = paragraphs::mark(&effective_text, &effective_words);
         let output = if !allow_acoustic_rescore || effective_words.is_empty() {
-            pipeline.process(&effective_text)
+            pipeline.process(&marked)
         } else {
             let scorer = |candidate: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
                 self.score_span(candidate, start_ms, end_ms)
             };
-            pipeline.process_with_acoustic(&effective_text, &effective_words, Some(&scorer))
+            pipeline.process_with_acoustic(&marked, &effective_words, Some(&scorer))
         };
 
         let effects = self.go_on_writing(Event::Transcribed {
@@ -4476,6 +4481,40 @@ pub(crate) mod tests {
         );
         assert_eq!(dictation.history().load()[0].text, "um, raw AS spoken.");
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Two thoughts with a long pause between them are two paragraphs in a
+    /// letter and one line in a terminal, where a line break can run a command.
+    #[test]
+    fn a_long_pause_after_a_sentence_starts_a_paragraph_where_prose_goes() {
+        let root = fresh_root("paragraph");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let spoken = [("Ship", 0), ("it.", 300), ("Then", 3000), ("rest.", 3300)];
+        for (app, expected) in [
+            ("thunderbird", "Ship it.\n\nThen rest."),
+            ("Alacritty", "Ship it. Then rest"),
+            ("an unknown app", "Ship it. Then rest."),
+        ] {
+            dictation.process_and_deliver_recognized(
+                "Ship it. Then rest.".into(),
+                spoken
+                    .map(|(text, start_ms)| TimedWordSpan {
+                        text: text.into(),
+                        start_ms,
+                        end_ms: start_ms + 300,
+                    })
+                    .to_vec(),
+                false,
+                VoiceRoute::Conditioned,
+                &[0.1; 16_000],
+                None,
+                false,
+                Some(Target::for_app_id(app)),
+                &mut None,
+            );
+            assert_eq!(dictation.history().load()[0].text, expected, "{app}");
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 

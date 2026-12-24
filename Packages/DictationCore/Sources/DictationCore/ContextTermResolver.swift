@@ -595,6 +595,11 @@ enum ContextTermResolver {
         if let cand = exactCandidate {
             guard raw != cand.written else { return nil }
             let isCaseOnly = (rawLower == cand.written.lowercased())
+            // Package names are small in code. In prose the capitals the
+            // recognizer wrote stay: "HTTPS", "Prisma".
+            if rawLower == cand.written, context.appCategory == .general, overlay.byExactEn[rawLower] == nil {
+                return nil
+            }
             let isSqueezedSame = (rawCompacted == EnglishPhonetic.compacted(cand.written))
 
             var threshold: Int
