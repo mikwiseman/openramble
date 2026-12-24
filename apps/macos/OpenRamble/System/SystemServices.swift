@@ -117,21 +117,18 @@ extension FocusReading where Element == FocusedElement {
         let window = answered ? ask(kAXFocusedWindowAttribute) : nil
         return answered || field != nil ? .place(field: field, window: window) : .noAnswer
     }
+}
 
-    /// Ask for the window first and then for the field: a field takes the
-    /// keyboard only in the window that has it.
-    fileprivate func takeTheKeyboard() {
-        guard case .place(let field, let window) = self else { return }
-        if let window = window?.element {
-            AXUIElementSetMessagingTimeout(window, 0.2)
-            AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
-            AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-            AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
-        }
-        if let field = field?.element {
-            AXUIElementSetMessagingTimeout(field, 0.2)
-            AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        }
+extension FocusedElement {
+    /// Out of the Dock and in front of the other windows of its application.
+    ///
+    /// A field is never asked to take the keyboard: one in a tab that is not
+    /// shown says yes, and the words go where nobody sees them.
+    fileprivate func bringForward() {
+        AXUIElementSetMessagingTimeout(element, 0.2)
+        AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+        AXUIElementPerformAction(element, kAXRaiseAction as CFString)
+        AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
     }
 }
 
@@ -141,7 +138,7 @@ extension TargetApplication {
     func guardingFocus<Element: Equatable & Sendable>(
         attempts: Int = 4,
         pause: Duration = .milliseconds(80),
-        return giveBack: (@Sendable (FocusReading<Element>) -> Void)? = nil,
+        raise: (@Sendable (_ window: Element) -> Void)? = nil,
         _ read: @escaping @Sendable () -> FocusReading<Element>
     ) -> Self {
         @Sendable func ask() async -> FocusReading<Element> {
@@ -160,13 +157,15 @@ extension TargetApplication {
             let now = await Task.detached(priority: .userInitiated) { await ask() }.value
             return original.stillHolds(now)
         }
-        if let giveBack {
-            app.takeFocusBack = {
+        if let raise {
+            app.raiseWindow = {
                 let original = await first.value
+                guard case .place(_, let window?) = original else { return }
                 await Task.detached(priority: .userInitiated) {
-                    giveBack(original)
+                    raise(window)
                     // An application answers for the change a moment later, and
-                    // a window needs a while to come out of the Dock.
+                    // a window needs a while to come out of the Dock. Its field
+                    // comes with it, or the words wait.
                     for _ in 0..<60 where !original.stillHolds(read()) {
                         try? await Task.sleep(for: .milliseconds(10))
                     }
@@ -179,7 +178,7 @@ extension TargetApplication {
     /// The same for the field that has the keyboard in this application now.
     fileprivate func guardingFocus(attempts: Int = 4) -> Self {
         let pid = processIdentifier
-        return guardingFocus(attempts: attempts, return: { $0.takeTheKeyboard() }) { FocusReading.read(in: pid) }
+        return guardingFocus(attempts: attempts, raise: { $0.bringForward() }) { FocusReading.read(in: pid) }
     }
 
     /// The same, and it has been read: what happens next may move the keyboard.
