@@ -309,7 +309,10 @@ private final class DownloadObserver: NSObject, URLSessionDownloadDelegate, @unc
             finishTerminal(ModelDownloadError.httpStatus(http.statusCode))
             return
         }
-        if let expected = downloadTask.response?.expectedContentLength,
+        // A continued download is answered with 206, and its length names only
+        // the part that was missing. The size of the file itself decides below.
+        if (downloadTask.response as? HTTPURLResponse)?.statusCode != 206,
+           let expected = downloadTask.response?.expectedContentLength,
            expected >= 0,
            expected != expectedBytes {
             finishTerminal(ModelDownloadError.unexpectedSize(expected: expectedBytes, actual: expected))
