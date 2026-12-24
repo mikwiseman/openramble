@@ -247,7 +247,7 @@ final class LipReadingAppTests: XCTestCase {
             lock.withLock { self.handler = handler }
         }
 
-        func beginTake(session: DictationSessionID) async {
+        func beginTake(session: DictationSessionID, gridStart: Double) async {
             lock.withLock { _beginTakeCalls += 1 }
         }
 
@@ -454,10 +454,13 @@ final class LipReadingAppTests: XCTestCase {
         return state
     }
 
-    private func dictate(_ state: AppState, clock: ManualClock, duration: Double = 2.0) async throws -> String? {
+    private func dictate(
+        _ state: AppState, clock: ManualClock, duration: Double = 2.0, hearing: [Float]? = nil
+    ) async throws -> String? {
         let before = await harness.inserter.insertedTexts.count
         harness.monitor.onPress?()
         try await waitUntil { state.dictationState == .listening }
+        if let hearing { await harness.capture.hear(hearing) }
         clock.advance(by: duration)
         harness.monitor.onRelease?()
         try await waitUntil { state.dictationState == .idle }
@@ -584,26 +587,30 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(joiner.calls, 0)
     }
 
-    func testAppStateQuietTakeNeverCallsIsReadyOrJoins() async throws {
+    func testAppStateQuietTakeNeverCallsIsReadyOrTouchesJoiner() async throws {
         let clock = ManualClock()
         let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0))
         let joiner = FakeJoiner { _ in LipPieceJoinResult(joinedText: "should never run") }
+        let quiet = makeSpeech(seconds: 2.0, loudRoom: false)
         let state = try await configureReadyApp(
             text: "the bat sat",
-            samples: makeSpeech(seconds: 2.0, loudRoom: false),
+            samples: quiet,
             camera: camera,
             joiner: joiner,
             clock: clock
         )
 
-        let pasted = try await dictate(state, clock: clock)
+        let pasted = try await dictate(state, clock: clock, hearing: quiet)
         XCTAssertEqual(pasted, "The bat sat")
-        XCTAssertEqual(joiner.isReadyCalls, 0, "quiet take must never call isReady")
-        XCTAssertEqual(joiner.calls, 0, "quiet take must never call joinPiece")
+        XCTAssertEqual(joiner.isReadyCalls, 0, "quiet take must never call isReady or load reader")
+        XCTAssertEqual(joiner.beginTakeCalls, 0)
+        XCTAssertEqual(joiner.feedCutCalls, 0)
+        XCTAssertEqual(joiner.calls, 0)
+        XCTAssertEqual(joiner.cancelledSessions, [])
     }
 
     func testAppStateFeedsPicturesWhileKeyIsHeldAndWiresRealJoinerForLocalTranscriber() async throws {
-        // 1. With the hidden switch ON, cuts reach the joiner while the key is still held.
+        // 1. In a loud room, cuts reach the joiner while the key is still held.
         let clock = ManualClock()
         let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0))
         let joiner = FakeJoiner { req in
@@ -618,6 +625,8 @@ final class LipReadingAppTests: XCTestCase {
 
         harness.monitor.onPress?()
         try await waitUntil { state.dictationState == .listening }
+        XCTAssertEqual(joiner.beginTakeCalls, 0, "nobody knows yet whether the room is loud")
+        await harness.capture.hear(makeLoudSpeech(seconds: 2.0))
         try await waitUntil { joiner.beginTakeCalls == 1 && joiner.feedCutCalls >= 1 }
         XCTAssertEqual(joiner.calls, 0, "joinPiece runs only after key release")
 
@@ -644,13 +653,26 @@ final class LipReadingAppTests: XCTestCase {
         let realState = realHarness.makeState()
 
         let source = try XCTUnwrap(realState.lipReadingSource())
-        XCTAssertTrue(source.feedCutsWhileRecording)
         XCTAssertFalse(source.joiner is UnavailableLipPieceJoiner)
         XCTAssertTrue(source.joiner is any LipPieceJoinerResting)
         // Ear model is not prepared yet -> isReady returns false cleanly without loading lip weights.
         let readyBeforePrepare = await source.joiner.isReady
         XCTAssertFalse(readyBeforePrepare)
         realState.stopLipCameraForTermination()
+    }
+
+    func testSourceSeesVoiceLockThatIsTurnedOnAfterTheKeyDown() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock()
+        )
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        let source = try XCTUnwrap(state.lipReadingSource())
+        XCTAssertFalse(source.isVoiceLockOn())
+        state.voiceLockEnabled = true
+        XCTAssertTrue(source.isVoiceLockOn())
     }
 
     func testAppStateSecondTakeNeverWaitsBehindWedgedFirstTake() async throws {
@@ -675,7 +697,6 @@ final class LipReadingAppTests: XCTestCase {
         harness.monitor.onRelease?()
         try await waitUntil { joiner.calls == 1 }
         let take1Session = joiner.requests[0].sessionID
-        XCTAssertEqual(joiner.requests[0].takeNumber, 1)
 
         // Press again immediately for Take 2 while Take 1 is blocked.
         joiner.setHandler { req in
@@ -690,7 +711,8 @@ final class LipReadingAppTests: XCTestCase {
         try await waitUntil { state.dictationState == .idle && (await harness.inserter.insertedTexts.count == 2) }
         let inserted = await harness.inserter.insertedTexts
         XCTAssertEqual(inserted, ["The bat sat", "The hat sat"])
-        XCTAssertEqual(joiner.requests.map(\.takeNumber), [1, 2])
+        XCTAssertEqual(joiner.requests.count, 2)
+        XCTAssertLessThan(take1Session, joiner.requests[1].sessionID)
         try await waitUntil { joiner.cancelledSessions.contains(take1Session) }
 
         await take1Gate.open()

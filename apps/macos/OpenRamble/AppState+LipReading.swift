@@ -136,9 +136,8 @@ extension AppState {
             keyboardLanguage: currentKeyboard,
             isEnglishDetector: lipReadingLanguageDetector,
             nowSeconds: lipReadingClock,
-            useVoiceLock: isVoiceLockActive,
-            coordinator: coordinator,
-            feedCutsWhileRecording: true
+            isVoiceLockOn: { [weak self] in self?.isVoiceLockActive ?? false },
+            coordinator: coordinator
         )
     }
 
@@ -192,13 +191,7 @@ extension AppState {
         if let makeLipJoiner {
             created = makeLipJoiner(modelPath)
         } else if let localTranscriber = transcriber as? LocalTranscriber {
-            created = makeOreLipPieceJoiner(
-                modelPath: modelPath,
-                transcriber: localTranscriber,
-                speakerConditioning: { [weak self] samples in
-                    await self?.prepareSpeakerConditioningForCurrentTake(samples: samples)
-                }
-            )
+            created = makeOreLipPieceJoiner(modelPath: modelPath, transcriber: localTranscriber)
         } else {
             created = UnavailableLipPieceJoiner()
         }

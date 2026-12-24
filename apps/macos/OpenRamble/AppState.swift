@@ -2518,7 +2518,8 @@ public final class AppState {
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
-                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                        usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        engineRun: result.engineRun
                     )
                 }
                 hasSpeechAfter = { cutSample, samples in
@@ -8107,7 +8108,7 @@ public final class AppState {
         }
     }
 
-    func prepareSpeakerConditioningForCurrentTake(
+    private func prepareSpeakerConditioningForCurrentTake(
         samples: [Float]
     ) async -> SpeakerConditioning? {
         guard !samples.isEmpty,

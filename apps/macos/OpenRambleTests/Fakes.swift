@@ -344,6 +344,14 @@ actor FakeCapture: AudioCapturing {
 
     func takeBufferedSamples() async -> [Float]? { bufferedSamples }
 
+    /// Whoever listens along while the take runs.
+    private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
+
+    func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) { liveSink = sink }
+
+    /// The person has said this so far.
+    func hear(_ samples: [Float]) { liveSink?(.look(samples: samples, baseOffset: 0)) }
+
     func holdStarts() { isHoldingStarts = true }
 
     func releaseStarts() {
@@ -843,7 +851,8 @@ final class AppHarness {
                             text: transcription.text,
                             words: transcription.words,
                             audioDuration: 2,
-                            processingDuration: 0.05
+                            processingDuration: 0.05,
+                            engineRun: 1
                         )
                     }
                 },
