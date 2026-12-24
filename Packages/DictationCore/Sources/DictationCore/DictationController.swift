@@ -1591,7 +1591,10 @@ public final class DictationController {
         if let speculativeTail {
             tail = speculativeTail.result
         } else if !skipSilentTail, tailStart < samples.count {
-            tail = try await transcribe(Array(samples[tailStart...]))
+            let cut = RecognitionCut.piece(before: tailStart > 0, after: false)
+            tail = try await RecognitionCut.$current.withValue(cut) {
+                try await transcribe(Array(samples[tailStart...]))
+            }
         } else {
             tail = nil
         }

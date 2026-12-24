@@ -147,7 +147,10 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                     return
                 }
                 do {
-                    let result = try await transcribe(samples)
+                    let cut = RecognitionCut.piece(before: totalCommitted > 0, after: true)
+                    let result = try await RecognitionCut.$current.withValue(cut) {
+                        try await transcribe(samples)
+                    }
                     let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     self.append(
                         text,
@@ -184,7 +187,10 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                 await previousCommitted?.value
                 guard let self, !Task.isCancelled, !self.isAbandoned else { return nil }
                 do {
-                    let result = try await transcribe(samples)
+                    let cut = RecognitionCut.piece(before: baseOffset > 0, after: true)
+                    let result = try await RecognitionCut.$current.withValue(cut) {
+                        try await transcribe(samples)
+                    }
                     guard !Task.isCancelled, !self.isAbandoned else { return nil }
                     self.onHeard?(result, samples, baseOffset)
                     await self.listenToPauses(result, samples: samples, baseOffset: baseOffset, isKept: false)

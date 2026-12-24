@@ -120,9 +120,14 @@ public struct FileTranscriber: Sendable {
             async let following = chunks.next()
             let chunkCond = speakerConditioning?.sliced(startSample: chunk.startFrame, endSample: chunk.endFrame)
             let samples = quiet?.raised(chunk.samples) ?? chunk.samples
-            let result = try await decode(
-                samples, generation: generation, isDictation: isDictation, speakerConditioning: chunkCond
+            let cut = RecognitionCut.piece(
+                before: chunk.startFrame > 0, after: Double(chunk.endFrame) < chunks.duration * 16_000 - 0.5
             )
+            let result = try await RecognitionCut.$current.withValue(cut) {
+                try await decode(
+                    samples, generation: generation, isDictation: isDictation, speakerConditioning: chunkCond
+                )
+            }
             decodedChunks += 1
             allConditioned = allConditioned && result.usedSpeakerConditioning
             let beforeCount = joiner.words.count
