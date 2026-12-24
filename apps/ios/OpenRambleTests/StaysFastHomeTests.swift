@@ -31,7 +31,19 @@ final class StaysFastHomeTests: XCTestCase {
         stage = Stage()
         Drawn.startOver()
         stage.show(rig.dress(HomeView(searching: searching)))
-        Stage.run(0.5)
+        // A slow machine still sets the page after half a second. What it draws
+        // then would be counted for the change that a test makes next.
+        rest(atLeast: 0.5)
+    }
+
+    /// Waits until the page has drawn nothing for a moment.
+    private func rest(atLeast least: TimeInterval = 0) {
+        let began = Date.now
+        var last = Drawn.counts, since = began
+        Stage.run(until: {
+            if Drawn.counts != last { (last, since) = (Drawn.counts, .now) }
+            return Date.now.timeIntervalSince(since) > 0.4 && Date.now.timeIntervalSince(began) > least
+        })
     }
 
     /// Does something to the page and counts what it draws because of it, until
@@ -42,11 +54,7 @@ final class StaysFastHomeTests: XCTestCase {
         change()
         stage.draw()
         if let part { Stage.run(until: { drawn(part) > 0 }) }
-        var last = Drawn.counts, since = Date.now
-        Stage.run(until: {
-            if Drawn.counts != last { (last, since) = (Drawn.counts, .now) }
-            return Date.now.timeIntervalSince(since) > 0.4
-        })
+        rest()
     }
 
     private func drawn(_ part: String) -> Int { Drawn.counts[part, default: 0] }
@@ -86,7 +94,7 @@ final class StaysFastHomeTests: XCTestCase {
         last.duration += 61
         after { rig.store.update(last) }
         XCTAssertGreaterThan(drawn("row"), 0, "the change is on the page")
-        XCTAssertLessThanOrEqual(drawn("row"), 3)
+        XCTAssertLessThanOrEqual(drawn("row"), 3, "drawn: \(Drawn.counts)")
     }
 
     func testAChangeFarBelowDrawsNoRow() throws {
@@ -94,7 +102,7 @@ final class StaysFastHomeTests: XCTestCase {
         var first = rig.store.takes[0]
         first.duration += 61
         after { rig.store.update(first) }
-        XCTAssertEqual(drawn("row"), 0)
+        XCTAssertEqual(drawn("row"), 0, "drawn: \(Drawn.counts)")
         XCTAssertEqual(drawn("days"), 1, "the list has changed, so the days are worked out, once")
     }
 
@@ -107,7 +115,7 @@ final class StaysFastHomeTests: XCTestCase {
         let left = takes.filter { $0.id != takes[58].id }
         after { rig.dictation.delete(takes[58].id) }
         XCTAssertEqual(try lines(), before - 1 - (days - TakeList.days(left).count))
-        XCTAssertLessThanOrEqual(drawn("row"), 4, "those that came up from below")
+        XCTAssertLessThanOrEqual(drawn("row"), 4, "those that came up from below, drawn: \(Drawn.counts)")
     }
 
     // MARK: - Days
@@ -344,7 +352,7 @@ final class StaysFastHomeTests: XCTestCase {
         var other = try XCTUnwrap(rig.store.takes.first { !$0.text.contains("river") })
         other.duration += 61
         after { rig.store.update(other) }
-        XCTAssertEqual(drawn("found"), 0)
+        XCTAssertEqual(drawn("found"), 0, "drawn: \(Drawn.counts)")
         var shown = try XCTUnwrap(rig.store.takes.last { $0.text.contains("river") })
         shown.duration += 61
         after(shows: "found") { rig.store.update(shown) }
