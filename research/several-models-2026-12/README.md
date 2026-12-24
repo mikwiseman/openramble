@@ -38,9 +38,10 @@ each one once, as soon as Voice 5.1 has written it. When the key goes up only th
 to 0.3 seconds on an M4 Pro by the speeds below, however long the take is. It knows nothing of languages
 or rules, so every helper can have its own.
 
-The Russian trial uses it with `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES`. It is
-off, because the text put together from pieces needs a count of its own. Up to 30 seconds nothing changes
-either way: one reading of the whole take, after the key.
+The Russian trial uses it wherever its own switch is on. `defaults write is.waiwai.dictation
+secondEarHearsLongTakes -bool NO` leaves the longer dictations to Voice 5.1 alone, because the text put
+together from pieces still needs a count of its own. Up to 30 seconds nothing changes either way: one reading
+of the whole take, after the key.
 
 `how_takes_end.py FOLDER` says what each way is worth on a person's own recordings: how often the key goes
 up in a pause that was read, the wait, and the sound read. It prints no words and no names.

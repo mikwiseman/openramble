@@ -23,11 +23,11 @@ android {
         minSdk = 29
         // With target 37 the manifest declares ACCESS_LOCAL_NETWORK. The app asks for it then, see LocalNetwork.kt.
         targetSdk = 36
-        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 24
-        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.11.0"
+        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 27
+        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.13.0"
 
-        // What runs on a phone: SpeedTest.kt says how to start it, and scripts/test-android-start.sh asks for
-        // PlacedWidget. A test build can name only one.
+        // What runs on a phone: SpeedTest.kt says how to start it, scripts/test-android-start.sh asks for
+        // PlacedWidget and scripts/test-android-microphone.sh for RealMicrophone. A test build can name only one.
         testInstrumentationRunner = "com.waiwai.openramble.${project.findProperty("openramblePhoneTest") ?: "SpeedTest"}"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")

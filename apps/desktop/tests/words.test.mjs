@@ -99,7 +99,7 @@ test("a counted string has every form that whole numbers ask for", () => {
 test("nothing is left in English", () => {
   // Words that really are the same in one language or another, and names.
   const shared = new Set(
-    "Auto Backspace Code Email General Guide Home Literal MB Microphone No Original Pause Post Privacy Prose Ramble Return Snippets Spec Start Stop System Version min".split(" "),
+    "Auto Backspace Code Email General Guide Home Literal MB Microphone No Normal Original Pause Post Privacy Prose Ramble Return Snippets Spec Start Stop System Version min".split(" "),
   );
   // Hebrew is not a language Ramble hears, so what its reader is asked to say stays English.
   const said = (code, id) => code === "he" && ["try.sentencePhrase", "terms.heardExample"].includes(id);

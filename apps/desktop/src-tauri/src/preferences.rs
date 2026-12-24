@@ -69,6 +69,20 @@ impl ToneProfileChoice {
     }
 }
 
+/// How large the take block is while somebody speaks. `DictationOverlaySize` on
+/// the Mac. A block that has something to say is as large as that needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WindowSize {
+    /// The reeds, what happens, and the time.
+    #[default]
+    Normal,
+    /// The reeds, and with the hands free the key that finishes.
+    Small,
+    /// The reeds alone.
+    Tiny,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preferences {
@@ -93,6 +107,8 @@ pub struct Preferences {
     /// is kept too: one that is unplugged cannot be asked for it.
     #[serde(default)]
     pub microphone: Option<Choice>,
+    #[serde(default)]
+    pub window_size: WindowSize,
 }
 
 impl Default for Preferences {
@@ -106,6 +122,7 @@ impl Default for Preferences {
             moment_flag_hotkey: None,
             media_auto_pause: false,
             microphone: None,
+            window_size: WindowSize::Normal,
         }
     }
 }
@@ -187,6 +204,7 @@ mod tests {
         assert!(prefs.moment_flag_hotkey.is_none());
         assert!(!prefs.media_auto_pause);
         assert!(prefs.microphone.is_none());
+        assert_eq!(prefs.window_size, WindowSize::Normal);
     }
 
     #[test]
@@ -206,6 +224,7 @@ mod tests {
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
         assert!(!parsed.media_auto_pause);
         assert!(parsed.microphone.is_none());
+        assert_eq!(parsed.window_size, WindowSize::Normal);
     }
 
     #[test]
@@ -233,6 +252,7 @@ mod tests {
                 p.moment_flag_hotkey = Some("Ctrl+Shift+M".into());
                 p.media_auto_pause = true;
                 p.microphone = Some(yeti.clone());
+                p.window_size = WindowSize::Tiny;
             })
             .unwrap();
         let reloaded = PreferencesStore::open(&dir);
@@ -247,6 +267,7 @@ mod tests {
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert!(got.media_auto_pause);
         assert_eq!(got.microphone, Some(yeti));
+        assert_eq!(got.window_size, WindowSize::Tiny);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

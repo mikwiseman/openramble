@@ -1,0 +1,34 @@
+{
+  "$comment": "What the previews show instead of a person's own words. Nobody said any of it.",
+  "history": [
+    [2, "Please water the tomatoes tonight."],
+    [26, "The bakery on the corner opens at seven, so I can bring fresh bread to the breakfast on Sunday."],
+    [74, "I walked along the river this morning and thought about the talk. The first part is too long. We could begin with the picture of the bridge, tell the short story about the engineer, and only then show the numbers. People remember the story, and the numbers will make sense afterwards. I will try a new version tomorrow and send it to you before lunch."],
+    [131, "Could you move our call to Thursday at eleven? I need one more day for the drawings."],
+    [1500, "Завтра в десять встречаемся у входа. Возьми, пожалуйста, ключи от лодки."],
+    [1620, "The new lamp is lovely. Where did you find it?"],
+    [1790, "Je passe te prendre à huit heures devant la gare."],
+    [2960, "Write to the printer: we need two hundred postcards, matte paper, rounded corners, by the end of next week."],
+    [3100, "The garden needs a shorter hose and a better plan."],
+    [4400, "Let’s keep the title short. One word, large, and nothing else on the page."],
+    [5900, "Happy birthday! I hope the day is as warm as the soup you made for us in October."],
+    [8800, "The workshop has room for twelve people. Bring your own pencils, everything else is on the table."]
+  ],
+  "recording": {
+    "title": "The spring market",
+    "minutesAgo": 1400,
+    "seconds": 184,
+    "lines": [
+      [0, 1, 4, "Good morning, everybody. Can you hear me well?"],
+      [1, 5, 9, "Yes, very well. Let me close the door, then we can begin."],
+      [0, 10, 18, "I looked at the plan for the spring market again. We have forty stalls this year, eight more than last time."],
+      [1, 19, 24, "Eight more is good news, but we need a second row of lights then."],
+      [0, 25, 34, "I asked the workshop. They can build the lights by the end of March, and they would paint them for us too."],
+      [1, 35, 42, "What about the music? Last year the stage was too close to the food, and people could not talk."],
+      [0, 43, 48, "We move it to the old oak. There is enough room, and the ground is flat."]
+    ]
+  },
+  "terms": [["saint exupery", "Saint-Exupéry"], ["open ramble", "OpenRamble"], ["my address", "12 Orchard Lane, Millbrook"], ["figma", "Figma"], ["post graph", "PostgreSQL"], ["lake constance", "Lake Constance"]],
+  "said": ["The first screen is almost empty.", "One sentence says how it works, and its words are the settings.", "Everything I have said is on the left, the newest first."],
+  "microphone": "Studio Microphone"
+}

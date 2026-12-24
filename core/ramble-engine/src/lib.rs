@@ -22,7 +22,7 @@
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 #[allow(unsafe_code)]
@@ -321,6 +321,8 @@ pub struct Engine {
     /// True only when the last `recognize` call ran as a single segment so the
     /// session's cached encoder frames match clip-global word timestamps.
     last_single_run: AtomicBool,
+    /// How many recognitions were begun.
+    runs: AtomicU64,
 }
 
 impl Engine {
@@ -361,6 +363,7 @@ impl Engine {
             report,
             has_speaker_cond,
             last_single_run: AtomicBool::new(false),
+            runs: AtomicU64::new(0),
         })
     }
 
@@ -469,6 +472,19 @@ impl Engine {
         recognizer.set_marks(enabled);
     }
 
+    /// For words that go into someone's text: leaves out what an editor would
+    /// cross out because it only came out while the next thought loaded, and
+    /// hears a take again that the model was not sure of. A device too slow to
+    /// do that within [`LISTENING_AGAIN_MS`] leaves the second part out. Off by
+    /// default, so the server and the benchmarks write what was said.
+    pub fn set_for_dictation(&self, enabled: bool) {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.set_for_dictation(enabled, if enabled { LISTENING_AGAIN_MS } else { 0 });
+    }
+
     /// Attaches (or detaches when `lm` is `None` or `weight <= 0`) a CompactBPELM
     /// for mass-preserving non-blank LM re-ranking in beam mode (`beam_width >= 2`).
     pub fn set_bpe_lm(&self, lm: Option<&BpeLm>, weight: f32, token_bonus: f32) {
@@ -495,6 +511,12 @@ impl Engine {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         recognizer.score_span(text, i64::from(start_ms), i64::from(end_ms))
+    }
+
+    /// The number of the last recognition. As long as it stays the same,
+    /// [`Self::score_span`] answers about the sound of that one.
+    pub fn runs(&self) -> u64 {
+        self.runs.load(Ordering::Acquire)
     }
 
     /// Recognize 16 kHz mono audio.
@@ -547,6 +569,7 @@ impl Engine {
         guard.0.clear_speaker_cond();
 
         self.last_single_run.store(false, Ordering::Release);
+        self.runs.fetch_add(1, Ordering::Release);
         let mut whole = Recognized::default();
         let mut texts = Vec::new();
         let segments = runs(samples);
@@ -682,6 +705,10 @@ fn speech_detected_after(
 /// behaviour of transcribe.cpp 0.4.1, so longer audio is cut here, the bound
 /// the Mac's file chunker keeps too.
 pub const MAX_RUN_SAMPLES: usize = MAX_RUN_SECONDS * ramble_audio::ENGINE_SAMPLE_RATE as usize;
+
+/// How much longer a dictation may take when the model was not sure of it and
+/// hears it again. The same on the Mac, the iPhone and Android.
+pub const LISTENING_AGAIN_MS: i32 = 300;
 const MAX_RUN_SECONDS: usize = 30;
 
 /// Where to cut audio into runs of at most [`MAX_RUN_SAMPLES`]: at the
@@ -1478,10 +1505,12 @@ mod tests {
             stop: Some(&stop),
             awaited: None,
         };
+        let last = engine.runs();
         assert!(matches!(
             engine.recognize_watching(watch, &tone(), None),
             Err(EngineError::Cancelled)
         ));
+        assert_ne!(engine.runs(), last, "the sound of the one before is gone");
         // What an earlier recognition looked at says nothing about the next one.
         assert_eq!(engine.recognize(&tone()).unwrap(), whole);
         stop.store(false, Ordering::Relaxed);

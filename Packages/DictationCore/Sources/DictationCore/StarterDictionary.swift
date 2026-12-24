@@ -40,7 +40,7 @@ public enum StarterDictionary {
                     allowsPhoneticMatching: false
                 )
             }
-            + postprocessingOnly.map {
+            + (postprocessingOnly + englishSpellings).map {
                 // These are exact, measured decoder spellings. They repair text
                 // safely after recognition but are intentionally kept out of the
                 // acoustic hint: several are fragments of ordinary Russian words.
@@ -191,6 +191,52 @@ public enum StarterDictionary {
         ("mordge", "merge"),
         ("x-code", "Xcode"),
         ("\u{0434}\u{0435}\u{043F}\u{043B}\u{0435}\u{0439}", "deploy"),
+    ]
+
+    /// What Voice 5.1 writes for English developer words it does not know, from
+    /// 100 sentences read by four computer voices. Exact, text only, and only
+    /// spellings that mean nothing else: "my sequel", "read me", "tail wind",
+    /// "a sync", "century" and "cores" are ordinary words and stay out. So do
+    /// spellings that differ in capitals alone, because these replacements also
+    /// work in a terminal, where "postgres" and "eslint" are right.
+    private static let englishSpellings: [(String, String)] = [
+        ("cube control", "kubectl"),
+        ("cubecontrol", "kubectl"),
+        ("kube control", "kubectl"),
+        ("cube ctl", "kubectl"),
+        ("cubectl", "kubectl"),
+        ("kube ctl", "kubectl"),
+        ("cube cuddle", "kubectl"),
+        ("kube cuddle", "kubectl"),
+        ("a ws", "AWS"),
+        ("reg x", "regex"),
+        ("reg ex", "regex"),
+        ("o auth", "OAuth"),
+        ("o orth", "OAuth"),
+        ("cicd", "CI/CD"),
+        ("ci cd", "CI/CD"),
+        ("post gresql", "PostgreSQL"),
+        ("post gres ql", "PostgreSQL"),
+        ("postgres ql", "PostgreSQL"),
+        ("sequel light", "SQLite"),
+        ("sql light", "SQLite"),
+        ("type script", "TypeScript"),
+        ("java script", "JavaScript"),
+        ("pie torch", "PyTorch"),
+        ("vercell", "Vercel"),
+        ("versel", "Vercel"),
+        ("superbase", "Supabase"),
+        ("web hook", "webhook"),
+        ("web hooks", "webhooks"),
+        ("on local host", "on localhost"),
+        ("use state hook", "useState hook"),
+        ("ffm peg", "ffmpeg"),
+        ("tea mucks", "tmux"),
+        ("t mucks", "tmux"),
+        ("ec two", "EC2"),
+        ("mac os", "macOS"),
+        ("poll request", "pull request"),
+        ("poll requests", "pull requests"),
     ]
 
     /// Product names as Russian speakers say them, written the way the

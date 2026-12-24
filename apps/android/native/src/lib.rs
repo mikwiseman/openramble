@@ -15,13 +15,18 @@ use jni::sys::{
     jboolean, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;
-use ramble_audio::pauses::{pieces_of, Envelope};
+use ramble_audio::pauses::{pieces_of, stands_out_after, Envelope};
 use ramble_audio::quiet;
-use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
+use ramble_core::segmenter::{
+    post_cut_peak, tail_start_after_segments, SegmenterEvent, SpeechSegmenter,
+    DEFAULT_NEURAL_VAD_FLOOR, DEFAULT_SPEECH_PEAK,
+};
 use ramble_text::dictionary::DictionaryReplacement;
-use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
+use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::tone::ToneProfile;
-use ramble_text::{starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet};
+use ramble_text::{
+    paragraphs, starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet,
+};
 use serde::{Deserialize, Serialize};
 
 // ---- ore.h C FFI ------------------------------------------------------------
@@ -64,6 +69,9 @@ const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
 const ORE_SPEAKER_DIM: usize = 256;
+/// How much longer a dictation may take when the model was not sure of it and
+/// hears it again. The same as in ramble-engine.
+const LISTENING_AGAIN_MS: c_int = 300;
 const ORE_SPEAKER_DEFAULT_CMVN: c_int = 200;
 const ORE_SPEAKER_DEFAULT_WIN: c_int = 16;
 const ORE_SPEAKER_STEP_SAMPLES: usize = 1280;
@@ -106,7 +114,19 @@ extern "C" {
     fn ore_session_set_active_threads(session: *mut RawSession, threads: c_int);
     fn ore_session_trim(session: *mut RawSession);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_crossing_out(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_listening_again(session: *mut RawSession, extra_ms: c_int);
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
+    fn ore_model_vad_threshold(model: *const RawModel) -> f32;
+    fn ore_model_vad_frame_samples(model: *const RawModel) -> c_int;
+    fn ore_session_vad_probs(
+        session: *mut RawSession,
+        samples: *const f32,
+        n_samples: c_int,
+        out_probs: *mut f32,
+        max_frames: c_int,
+        out_n_frames: *mut c_int,
+    ) -> c_int;
     fn ore_text(session: *const RawSession) -> *const c_char;
     fn ore_word_count(session: *const RawSession) -> c_int;
     fn ore_word_at(session: *const RawSession, index: c_int, out: *mut RawWord) -> c_int;
@@ -310,6 +330,9 @@ struct PipelineConfigInput {
     allow_press_return: bool,
     #[serde(default)]
     tone_profile: Option<String>,
+    /// What `nativeOwnNames` found.
+    #[serde(default)]
+    own_names: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -318,53 +341,6 @@ struct PipelineResponse {
     text: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     trailing_command: Option<String>,
-}
-
-// ---- ParagraphBreaks port (matches DictationCore/ParagraphBreaks.swift) -----
-
-const MINIMUM_PARAGRAPH_PAUSE_MS: f64 = 1000.0;
-
-fn spoken_length_ms(word: &str) -> f64 {
-    let letters = word.chars().filter(|c| c.is_alphabetic()).count() as f64;
-    250.0 + 70.0 * letters
-}
-
-fn ends_sentence(token: &str) -> bool {
-    matches!(token.chars().last(), Some('.' | '!' | '?' | '…'))
-}
-
-pub fn mark_paragraph_breaks(text: &str, words: &[TimedWordDto]) -> String {
-    let tokens: Vec<&str> = text.split_whitespace().collect();
-    if tokens.len() <= 1 || tokens.len() != words.len() {
-        return text.to_string();
-    }
-    if !tokens
-        .iter()
-        .zip(words.iter())
-        .all(|(t, w)| *t == w.text.trim())
-    {
-        return text.to_string();
-    }
-
-    let mut result = String::with_capacity(text.len() + 16);
-    result.push_str(tokens[0]);
-    let mut changed = false;
-    for i in 1..tokens.len() {
-        let prev = &words[i - 1];
-        let pause_ms = (words[i].t0_ms - prev.t0_ms) as f64 - spoken_length_ms(&prev.text);
-        if ends_sentence(tokens[i - 1]) && pause_ms >= MINIMUM_PARAGRAPH_PAUSE_MS {
-            result.push(PARAGRAPH_MARK);
-            changed = true;
-        } else {
-            result.push(' ');
-        }
-        result.push_str(tokens[i]);
-    }
-    if changed {
-        result
-    } else {
-        text.to_string()
-    }
 }
 
 pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String> {
@@ -435,7 +411,6 @@ pub fn run_pipeline_with_acoustic(
         return serde_json::to_string(&response).map_err(|e| e.to_string());
     }
 
-    let marked = mark_paragraph_breaks(raw_text, &cfg.words);
     let timed_words: Vec<TimedWordSpan> = cfg
         .words
         .iter()
@@ -445,6 +420,7 @@ pub fn run_pipeline_with_acoustic(
             end_ms: w.t1_ms,
         })
         .collect();
+    let marked = paragraphs::mark(raw_text, &timed_words);
     let pipeline = TextPipeline {
         replacements,
         snippets,
@@ -458,6 +434,7 @@ pub fn run_pipeline_with_acoustic(
         },
         context: ramble_text::DictationContext {
             use_built_in_pack: cfg.include_starter,
+            own_names: cfg.own_names,
             ..Default::default()
         },
         tone_profile,
@@ -828,6 +805,8 @@ fn recognize_with_optional_cond(
         let _ = ore_session_set_speaker_cond(guard.session, std::ptr::null(), std::ptr::null(), 0);
         // One session does both, so every run says it: words that are still being said go without.
         ore_session_set_marks(guard.session, c_int::from(marks));
+        ore_session_set_crossing_out(guard.session, c_int::from(marks));
+        ore_session_set_listening_again(guard.session, if marks { LISTENING_AGAIN_MS } else { 0 });
     }
 
     let mut applied_cond = false;
@@ -1094,6 +1073,35 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProc
     }
 }
 
+/// The names in earlier dictations, newest first. Both are JSON lists.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOwnNames(
+    mut env: JNIEnv,
+    _class: JClass,
+    takes_json: JString,
+) -> jstring {
+    let takes: String = match env.get_string(&takes_json) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid takes: {e}"));
+            return std::ptr::null_mut();
+        }
+    };
+    match own_names(&takes) {
+        Ok(json) => to_jstring(&mut env, &json),
+        Err(e) => {
+            throw_runtime(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+fn own_names(takes_json: &str) -> Result<String, String> {
+    let takes: Vec<String> =
+        serde_json::from_str(takes_json).map_err(|e| format!("invalid takes json: {e}"))?;
+    serde_json::to_string(&ramble_text::own_names::found(&takes)).map_err(|e| e.to_string())
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProcessTextWithEngine(
     mut env: JNIEnv,
@@ -1147,6 +1155,73 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProc
     }
 }
 
+/// Whether the model's speech head hears anybody from `cut` on. `None` when it
+/// cannot say: the model has no such head, or the look went wrong.
+fn hears_speech_after(engine: &EngineHandle, samples: &[f32], cut: usize) -> Option<bool> {
+    let guard = engine.inner.lock().ok()?;
+    let step = usize::try_from(unsafe { ore_model_vad_frame_samples(guard.model) }).ok()?;
+    if step == 0 {
+        return None;
+    }
+    let mut speech = vec![0.0f32; samples.len() / step + 4];
+    let mut count: c_int = 0;
+    let status = unsafe {
+        ore_session_vad_probs(
+            guard.session,
+            samples.as_ptr(),
+            c_int::try_from(samples.len()).ok()?,
+            speech.as_mut_ptr(),
+            speech.len() as c_int,
+            &mut count,
+        )
+    };
+    let count = usize::try_from(count).ok()?;
+    if status != ORE_OK || count > speech.len() {
+        return None;
+    }
+    let threshold = unsafe { ore_model_vad_threshold(guard.model) };
+    let after = speech[..count].get(cut / step..).unwrap_or_default();
+    Some(after.iter().any(|p| *p >= threshold))
+}
+
+/// Whether nobody speaks in `samples` from `cut` on, by the rule of the Mac and
+/// the desktop app: what is as loud as speech is speech, what is quieter than a
+/// whisper is a room, and in between nothing may stand out from the room and
+/// the speech head has to say that it hears nobody.
+fn is_quiet_after(
+    samples: &[f32],
+    cut: usize,
+    hears_speech: impl FnOnce() -> Option<bool>,
+) -> bool {
+    let peak = post_cut_peak(samples, cut);
+    if peak < DEFAULT_NEURAL_VAD_FLOOR {
+        return true;
+    }
+    peak < DEFAULT_SPEECH_PEAK && !stands_out_after(samples, cut) && hears_speech() == Some(false)
+}
+
+/// What comes before `cut` in `samples` is what the speech head knows a voice
+/// by. A `handle` of 0 leaves only the loudness to go by.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeIsQuietAfter(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples: JFloatArray,
+    cut: jint,
+) -> jboolean {
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
+    let mut heard = vec![0.0f32; total];
+    if cut < 0 || env.get_float_array_region(&samples, 0, &mut heard).is_err() {
+        return JNI_FALSE;
+    }
+    let engine = unsafe { (handle as *const EngineHandle).as_ref() };
+    let cut = cut as usize;
+    jboolean::from(is_quiet_after(&heard, cut, || {
+        hears_speech_after(engine?, &heard, cut)
+    }))
+}
+
 // ---- Pause-only SpeechSegmenter JNI bridge (shared with ramble-core) --------
 
 #[no_mangle]
@@ -1164,6 +1239,18 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     Box::into_raw(seg) as jlong
 }
 
+/// A decision in one number: which one in the upper half, and in the lower half
+/// how many of the waiting samples it is about.
+fn packed(event: SegmenterEvent) -> jlong {
+    let (kind, samples) = match event {
+        SegmenterEvent::None => (0, 0),
+        SegmenterEvent::Commit { cut_offset } => (1, cut_offset),
+        SegmenterEvent::StartSpeculative { end_offset } => (2, end_offset),
+        SegmenterEvent::CancelSpeculative => (3, 0),
+    };
+    kind << 32 | samples as jlong
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegmenterObserve(
     _env: JNIEnv,
@@ -1171,16 +1258,13 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     handle: jlong,
     peak: jfloat,
     count: jint,
-) -> jint {
+) -> jlong {
     if handle == 0 || count < 0 {
-        return -1;
+        return packed(SegmenterEvent::None);
     }
     let seg = unsafe { &*(handle as *const Mutex<SpeechSegmenter>) };
     let mut guard = seg.lock().unwrap_or_else(|e| e.into_inner());
-    match guard.observe(peak, count as usize) {
-        Some(cut) => cut as jint,
-        None => -1,
-    }
+    packed(guard.observe_event(peak, count as usize))
 }
 
 #[no_mangle]
@@ -1681,6 +1765,75 @@ mod tests {
     }
 
     #[test]
+    fn every_decision_of_the_segmenter_arrives() {
+        let mut segmenter = SpeechSegmenter::new(16_000);
+        let mut hear = |peak: f32, times: usize| -> Vec<(i64, i64)> {
+            (0..times)
+                .map(|_| packed(segmenter.observe_event(peak, 1_600)))
+                .filter(|event| *event != 0)
+                .map(|event| (event >> 32, event & 0xffff_ffff))
+                .collect()
+        };
+        assert_eq!(hear(0.3, 30), []);
+        assert_eq!(hear(0.0, 6), [(2, 54_400)], "3 s and 0.4 s of the pause");
+        assert_eq!(hear(0.3, 120), [(3, 0)]);
+        assert_eq!(
+            hear(0.0, 7),
+            [(2, 256_000), (1, 255_200)],
+            "15.6 s are enough for a phrase"
+        );
+    }
+
+    /// Two seconds of speech and one second of a room with a fan, 0.4 s of it
+    /// before the cut, and in the rest a tone of `ms` at `level`.
+    fn ending(level: f32, ms: usize) -> (Vec<f32>, usize) {
+        let mut noise = 1u32;
+        let samples = (0..48_000usize).map(|at| {
+            noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let fan = (noise >> 16) as f32 / 65_536.0 * 0.006 - 0.003;
+            let tone = (at as f32 * 0.2).sin();
+            match at {
+                0..32_000 => fan + 0.3 * tone,
+                _ if (40_000..40_000 + ms * 16).contains(&at) => fan + level * tone,
+                _ => fan,
+            }
+        });
+        (samples.collect(), 38_400)
+    }
+
+    #[test]
+    fn what_stands_out_from_the_room_is_no_quiet_room() {
+        let is_quiet = |level: f32, ms: usize, head: Option<bool>| {
+            let (samples, cut) = ending(level, ms);
+            is_quiet_after(&samples, cut, || head)
+        };
+        assert!(is_quiet(0.0, 0, Some(false)), "a room with a fan");
+        assert!(is_quiet(0.012, 40, Some(false)), "a tap on the phone");
+        assert!(
+            !is_quiet(0.012, 250, Some(false)),
+            "a soft word that the speech head misses"
+        );
+        assert!(!is_quiet(0.0, 0, Some(true)), "the speech head hears one");
+        assert!(!is_quiet(0.0, 0, None), "nobody can say that it is a room");
+    }
+
+    #[test]
+    fn a_soft_last_word_is_no_quiet_room() {
+        let is_quiet = |level: f32, cut: usize| {
+            let samples = [vec![0.3; 32_000], vec![level; 16_000]].concat();
+            is_quiet_after(&samples, cut, || None)
+        };
+        assert!(is_quiet(0.001, 32_000));
+        assert!(!is_quiet(0.001, 31_000));
+        assert!(!is_quiet(0.05, 32_000));
+        assert!(
+            !is_quiet(0.01, 32_000),
+            "nobody can say that it is not a whisper"
+        );
+        assert!(is_quiet(0.3, 48_000), "nothing is left");
+    }
+
+    #[test]
     fn paragraph_breaks_split_after_long_pause() {
         let words = vec![
             TimedWordDto {
@@ -1694,8 +1847,6 @@ mod tests {
                 t1_ms: 2900,
             },
         ];
-        let marked = mark_paragraph_breaks("First. Second.", &words);
-        assert!(marked.contains(PARAGRAPH_MARK));
         let out = run_pipeline(
             "First. Second.",
             &serde_json::json!({

@@ -15,14 +15,13 @@ extension OreSecondEar: SecondEarReading {}
 /// The trial of a second recognizer for Russian.
 ///
 /// On a Mac without its file there is no switch and nothing of this runs. With
-/// the switch off a dictation is what it always was. With it on, only a short
-/// dictation in Russian is read again, after the recognizer has written it:
-/// live words, longer dictations, files, recordings and "Transcribe again" in
-/// History stay as they are.
+/// the switch off a dictation is what it always was. With it on, a dictation in
+/// Russian is read again, after the recognizer has written it: whole up to 30
+/// seconds, and a longer one piece by piece, while the person still speaks. Live
+/// words, files, recordings and "Transcribe again" in History stay as they are.
 ///
-/// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES` lets it
-/// hear dictations of more than 30 seconds too, piece by piece. It isn't in
-/// Settings, because that has to be counted first.
+/// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool NO` leaves
+/// the longer ones to the recognizer alone.
 extension AppState {
     static let secondEarHearsLongTakesKey = "secondEarHearsLongTakes"
 
@@ -68,7 +67,8 @@ extension AppState {
             taught: replacements + snippets.map {
                 DictionaryReplacement(spoken: $0.trigger, written: $0.trigger, inflects: false)
             },
-            hearsLongTakes: defaults.bool(forKey: Self.secondEarHearsLongTakesKey),
+            leavesYoOut: writingHabits.leavesYoOut,
+            hearsLongTakes: defaults.object(forKey: Self.secondEarHearsLongTakesKey) as? Bool ?? true,
             read: { await secondEar.read($0) }
         )
     }

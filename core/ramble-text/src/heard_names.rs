@@ -16,15 +16,19 @@
 
 use crate::context_gate::AcousticVerifier;
 use crate::dictionary::DictionaryReplacement;
+use crate::letters::lowercase;
 use crate::name_spelling::{ranges_overlap, word_ranges, Range};
+use crate::own_names::Count;
 use crate::span::ProtectedSpan;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 /// Below five letters too many short words sound alike.
 const MINIMUM_LETTERS: usize = 5;
 
 /// A brand is known by its spelling, so a shorter name can be told: "озон".
+/// The same with a number after it: "теле два". Shorter still, "ВК" could be VC
+/// as well, so the list of brands has to know the name: "вк vk".
 const MINIMUM_BRAND_LETTERS: usize = 4;
 
 /// The most a match may cost, in hundredths, for each letter of the name.
@@ -35,15 +39,18 @@ const MAXIMUM_WINDOW: usize = 2;
 
 pub fn apply(
     replacements: &[DictionaryReplacement],
+    own_names: &[String],
     text: &str,
     spans: &[ProtectedSpan],
 ) -> String {
     let mut verifier = AcousticVerifier::new(&[], None, Default::default());
-    apply_with_verifier(replacements, text, spans, &mut verifier)
+    apply_with_verifier(replacements, own_names, text, spans, &mut verifier)
 }
 
+/// `own_names`: what [`crate::own_names`] found. A taught name comes first.
 pub(crate) fn apply_with_verifier(
     replacements: &[DictionaryReplacement],
+    own_names: &[String],
     text: &str,
     spans: &[ProtectedSpan],
     verifier: &mut AcousticVerifier<'_>,
@@ -54,7 +61,7 @@ pub(crate) fn apply_with_verifier(
     let names = names(replacements);
     // The list of ordinary words is Russian, so another language that uses
     // these letters would look like nothing but unknown words.
-    if names.is_empty() || crate::cyrillic::is_not_russian(text) {
+    if names.is_empty() && own_names.is_empty() || crate::cyrillic::is_not_russian(text) {
         return text.to_string();
     }
 
@@ -72,16 +79,16 @@ pub(crate) fn apply_with_verifier(
             if protected.iter().any(|&range| ranges_overlap(range, word)) {
                 return None;
             }
-            russian_letters(&characters[word.0..word.1]).filter(|letters| {
-                letters.len() >= 3
-                    && (!RussianWords::common().contains(letters)
-                        || RussianBrands::known().contains(letters))
-            })
+            russian_letters(&characters[word.0..word.1]).filter(|letters| is_odd(letters))
         })
         .collect();
-    if odd.iter().all(Option::is_none) {
+    let open = |word: Range| !protected.iter().any(|&range| ranges_overlap(range, word));
+    let has_numbers = names.iter().any(|name| name.number.is_some());
+    let has_hyphens = characters.contains(&'-');
+    if odd.iter().all(Option::is_none) && !has_numbers && !has_hyphens {
         return text.to_string();
     }
+    let own = found_names(own_names, replacements);
 
     let mut result = String::with_capacity(text.len());
     let mut cursor = 0;
@@ -89,14 +96,33 @@ pub(crate) fn apply_with_verifier(
     while start < words.len() {
         let mut matched = false;
         for size in (1..=MAXIMUM_WINDOW.min(words.len() - start)).rev() {
-            let Some(written) = lookup(start, size, &words, &odd, &characters, &names) else {
-                continue;
+            let last = start + size - 1;
+            let mut whole = (words[start].0, words[last].1);
+            let numbered = || {
+                (has_numbers && open(words[start]) && open(words[last]))
+                    .then(|| lookup_numbered(&characters, words[start], words[last], &names))?
             };
-            let whole = (words[start].0, words[start + size - 1].1);
+            let part = || {
+                (has_hyphens && size == 1 && open(words[start]))
+                    .then(|| lookup_part(&characters, words[start], &names, &own))?
+            };
+            let found = lookup(start, size, &words, &odd, &characters, &names)
+                .or_else(|| lookup(start, size, &words, &odd, &characters, &own))
+                .or_else(numbered);
+            let written = match found {
+                Some(written) => written,
+                None => match part() {
+                    Some((range, written)) => {
+                        whole = range;
+                        written
+                    }
+                    None => continue,
+                },
+            };
             let raw: String = characters[whole.0..whole.1].iter().collect();
             let heard: Vec<String> = words[start..start + size]
                 .iter()
-                .map(|&(lo, hi)| characters[lo..hi].iter().collect::<String>().to_lowercase())
+                .map(|&(lo, hi)| lowercase(&characters[lo..hi].iter().collect::<String>()))
                 .collect();
             if verifier.accepts(&raw, written, &heard, start) {
                 result.extend(&characters[cursor..whole.0]);
@@ -118,6 +144,69 @@ pub(crate) fn apply_with_verifier(
 struct Name<'a> {
     written: &'a str,
     sound: SpokenLatin,
+    /// The number the name ends in: "2" of "Tele2".
+    number: Option<&'a str>,
+    /// Without a capital it is a word, so only a brand can be meant: "ivi".
+    has_capital: bool,
+}
+
+impl<'a> Name<'a> {
+    fn new(written: &'a str) -> Self {
+        let letters = written
+            .bytes()
+            .filter(u8::is_ascii_alphabetic)
+            .map(|letter| letter.to_ascii_lowercase())
+            .collect();
+        let digits = written.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        Self {
+            written,
+            sound: SpokenLatin::new(letters),
+            number: Some(&written[digits..]).filter(|number| !number.is_empty()),
+            has_capital: written.chars().any(|c| c.is_ascii_uppercase()),
+        }
+    }
+
+    fn limit(&self) -> usize {
+        LIMIT_PER_LETTER * self.sound.count()
+    }
+
+    fn is_heard_in(&self, word: &[char]) -> bool {
+        self.sound.cost(word, self.limit()).is_some()
+    }
+}
+
+/// The Russian words that may be a name in Russian letters, and in how many
+/// takes each stood. A brand is none of them: it is Latin however it is heard.
+#[derive(Default)]
+pub(crate) struct Hearing {
+    odd: HashMap<Vec<char>, Count>,
+}
+
+impl Hearing {
+    pub(crate) fn note(&mut self, word: &str, take: usize) {
+        let characters: Vec<char> = word.chars().collect();
+        let Some(letters) = russian_letters(&characters) else {
+            return;
+        };
+        if let Some(count) = self.odd.get_mut(&letters) {
+            count.note(take);
+        } else if letters.len() >= MINIMUM_LETTERS
+            && !RussianWords::common().contains(&letters)
+            && !RussianBrands::known().contains(&letters)
+        {
+            self.odd.entry(letters).or_default().note(take);
+        }
+    }
+
+    /// In how many takes `name` stood in Russian letters.
+    pub(crate) fn takes_with(&self, name: &str) -> usize {
+        let name = Name::new(name);
+        self.odd
+            .iter()
+            .filter(|(heard, _)| name.is_heard_in(heard))
+            .map(|(_, count)| count.takes)
+            .sum()
+    }
 }
 
 /// Latin names without a Russian spelling anywhere in the dictionary.
@@ -132,10 +221,11 @@ fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
     let mut found = Vec::new();
     for entry in replacements {
         let written = entry.written.as_str();
-        let is_name = written.chars().any(|c| c.is_ascii_uppercase())
-            && written
-                .chars()
-                .all(|c| c.is_ascii_alphabetic() || c == ' ' || c == '-');
+        // Letters, and a number only at the end.
+        let is_name = written
+            .trim_end_matches(|c: char| c.is_ascii_digit())
+            .chars()
+            .all(|c| c.is_ascii_alphabetic() || c == ' ' || c == '-');
         if !entry.allows_phonetic_matching
             || !is_name
             || spelled.contains(&written.to_lowercase())
@@ -143,19 +233,39 @@ fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
         {
             continue;
         }
-        let letters: Vec<u8> = written
-            .to_ascii_lowercase()
-            .bytes()
-            .filter(u8::is_ascii_lowercase)
-            .collect();
-        if letters.len() >= MINIMUM_BRAND_LETTERS {
-            found.push(Name {
-                written,
-                sound: SpokenLatin::new(letters),
-            });
+        let name = Name::new(written);
+        if name.sound.count() >= MINIMUM_BRAND_LETTERS
+            || RussianBrands::known().contains(&name.sound.letters())
+        {
+            found.push(name);
         }
     }
     found
+}
+
+/// The person's own names that the dictionary says nothing about.
+fn found_names<'a>(
+    own_names: &'a [String],
+    replacements: &[DictionaryReplacement],
+) -> Vec<Name<'a>> {
+    if own_names.is_empty() {
+        return Vec::new();
+    }
+    let taught: HashSet<String> = replacements
+        .iter()
+        .flat_map(|entry| [entry.spoken.to_lowercase(), entry.written.to_lowercase()])
+        .collect();
+    // Whoever taught "Битрайз" wants it in Russian letters.
+    let russian: Vec<Vec<char>> = replacements
+        .iter()
+        .filter_map(|entry| russian_letters(&entry.written.chars().collect::<Vec<char>>()))
+        .collect();
+    own_names
+        .iter()
+        .filter(|name| !taught.contains(&name.to_lowercase()))
+        .map(|name| Name::new(name))
+        .filter(|name| russian.iter().all(|word| !name.is_heard_in(word)))
+        .collect()
 }
 
 /// A word in small Russian letters with "ё" as "е", or nothing for any other.
@@ -199,15 +309,121 @@ fn lookup<'a>(
     if heard.len() < MINIMUM_LETTERS && !is_brand {
         return None;
     }
+    nearest(&heard, names, |name| {
+        name.number.is_none()
+            && (is_brand || name.has_capital && name.sound.count() >= MINIMUM_LETTERS)
+    })
+}
 
-    let mut best: Option<(usize, &Name<'a>)> = None;
-    let mut tied = false;
-    for name in names {
-        if name.sound.count() < MINIMUM_LETTERS && !is_brand {
+/// A name with a number: "теле2", "теле 2", "теле два". `first` and `last` are
+/// one word or two beside each other.
+fn lookup_numbered<'a>(
+    characters: &[char],
+    first: Range,
+    last: Range,
+    names: &[Name<'a>],
+) -> Option<&'a str> {
+    let word = &characters[first.0..first.1];
+    let (letters, number): (&[char], String) = if first == last {
+        let digits = word.iter().rev().take_while(|c| c.is_ascii_digit()).count();
+        let (letters, digits) = word.split_at(word.len() - digits);
+        (letters, digits.iter().collect())
+    } else {
+        let gap = &characters[first.1..last.0];
+        if gap.is_empty() || gap.iter().any(|&c| c != ' ') {
+            return None;
+        }
+        (word, characters[last.0..last.1].iter().collect())
+    };
+    let number = lowercase(&number);
+    let number = NUMBERS
+        .iter()
+        .position(|&spoken| spoken == number)
+        .map_or(number, |value| value.to_string());
+    if number.is_empty() || !names.iter().any(|name| name.number == Some(&number)) {
+        return None;
+    }
+    let heard = russian_letters(letters).filter(|letters| is_odd(letters))?;
+    nearest(&heard, names, |name| {
+        name.number == Some(&number)
+            && name.has_capital
+            && name.sound.count() >= MINIMUM_BRAND_LETTERS
+    })
+}
+
+/// "ноль", "один"... at the place of their value.
+const NUMBERS: [&str; 21] = [
+    "ноль",
+    "один",
+    "два",
+    "три",
+    "четыре",
+    "пять",
+    "шесть",
+    "семь",
+    "восемь",
+    "девять",
+    "десять",
+    "одиннадцать",
+    "двенадцать",
+    "тринадцать",
+    "четырнадцать",
+    "пятнадцать",
+    "шестнадцать",
+    "семнадцать",
+    "восемнадцать",
+    "девятнадцать",
+    "двадцать",
+];
+
+/// The part of a word with a hyphen that is a name: "Телеграм-звонок".
+fn lookup_part<'a>(
+    characters: &[char],
+    word: Range,
+    names: &[Name<'a>],
+    own: &[Name<'a>],
+) -> Option<(Range, &'a str)> {
+    let mut start = word.0;
+    for part in characters[word.0..word.1].split(|&c| c == '-') {
+        let range = (start, start + part.len());
+        start = range.1 + 1;
+        if range == word {
+            return None;
+        }
+        let Some(heard) = russian_letters(part).filter(|letters| is_odd(letters)) else {
+            continue;
+        };
+        let is_brand = RussianBrands::known().contains(&heard);
+        if heard.len() < MINIMUM_LETTERS && !is_brand {
             continue;
         }
-        let limit = LIMIT_PER_LETTER * name.sound.count();
-        let Some(cost) = name.sound.cost(&heard, limit) else {
+        let fits = |name: &Name| {
+            name.number.is_none()
+                && (is_brand || name.has_capital && name.sound.count() >= MINIMUM_LETTERS)
+        };
+        if let Some(written) = nearest(&heard, names, fits).or_else(|| nearest(&heard, own, fits)) {
+            return Some((range, written));
+        }
+    }
+    None
+}
+
+/// Whether Russian doesn't have this word, or it is a brand.
+fn is_odd(letters: &[char]) -> bool {
+    RussianBrands::known().contains(letters)
+        || letters.len() >= 3 && !RussianWords::common().contains(letters)
+}
+
+/// The name that sounds most like `heard`.
+fn nearest<'a>(
+    heard: &[char],
+    names: &[Name<'a>],
+    fits: impl Fn(&Name) -> bool,
+) -> Option<&'a str> {
+    let mut best: Option<(usize, &Name<'a>)> = None;
+    let mut tied = false;
+    for name in names.iter().filter(|name| fits(name)) {
+        let Some(cost) = name.sound.cost(heard, name.limit()) else {
             continue;
         };
         // The nearer name wins, judged for each letter; two equally near are a
@@ -235,11 +451,14 @@ const ENDINGS: [&str; 19] = [
     "у", "ю", "я",
 ];
 
+/// The cases of a word in "-а".
+const ENDINGS_OF_A: [&str; 7] = ["ой", "ей", "ы", "и", "е", "у", "ю"];
+
 /// The price of a case ending: "в призме" is Prisma, but the bare form is better.
 const ENDING_COST: usize = 15;
 
 /// Spelling → how Russian speakers read it. Digraphs come before letters.
-const READINGS: [(&str, &[&str]); 70] = [
+const READINGS: [(&str, &[&str]); 71] = [
     ("tion", &["шн", "шен"]),
     ("sion", &["жн", "шн"]),
     ("ture", &["чер"]),
@@ -282,6 +501,7 @@ const READINGS: [(&str, &[&str]); 70] = [
     ("ia", &["ия", "иа"]),
     ("io", &["ио"]),
     ("ya", &["я"]),
+    ("yo", &["йо", "е"]),
     ("yu", &["ю"]),
     ("zz", &["ц", "з"]),
     ("a", &["а", "е", "ей"]),
@@ -339,6 +559,11 @@ impl SpokenLatin {
         self.latin.len()
     }
 
+    /// As `RussianBrands` lists a short name: "vk".
+    fn letters(&self) -> Vec<char> {
+        self.latin.iter().map(|&letter| letter.into()).collect()
+    }
+
     /// The cheapest reading of the name as `heard`, with or without a case
     /// ending, or nothing when it costs more than `limit`.
     fn cost(&self, heard: &[char], limit: usize) -> Option<usize> {
@@ -354,6 +579,14 @@ impl SpokenLatin {
                 let cost = bare + ENDING_COST;
                 best = Some(best.map_or(cost, |known| known.min(cost)));
             }
+        }
+        // A name in "-a" changes its last letter: "йота", "йоту", "йотой".
+        if self.latin.last() == Some(&b'a') && limit >= ENDING_COST {
+            let whole = in_first_case(heard, 3)
+                .filter_map(|bare| self.distance(&bare, limit - ENDING_COST))
+                .min()
+                .map(|bare| bare + ENDING_COST);
+            best = [best, whole].into_iter().flatten().min();
         }
         best
     }
@@ -471,8 +704,23 @@ fn readings(latin: &[u8], at: usize) -> Vec<Reading> {
 
 /// The word without this ending, when four letters or more are left.
 fn without_ending<'a>(word: &'a [char], ending: &str) -> Option<&'a [char]> {
+    stem(word, ending, 4)
+}
+
+/// "йоту" and "йотой" as "йота", when so many letters are left before the "а".
+fn in_first_case(word: &[char], shortest: usize) -> impl Iterator<Item = Vec<char>> + '_ {
+    ENDINGS_OF_A
+        .iter()
+        .filter_map(move |ending| stem(word, ending, shortest))
+        .map(|stem| [stem, &['а']].concat())
+}
+
+fn stem<'a>(word: &'a [char], ending: &str, shortest: usize) -> Option<&'a [char]> {
     let length = ending.chars().count();
-    let left = word.len().checked_sub(length).filter(|&left| left >= 4)?;
+    let left = word
+        .len()
+        .checked_sub(length)
+        .filter(|&left| left >= shortest)?;
     word[left..]
         .iter()
         .copied()
@@ -532,6 +780,21 @@ fn difference(one: char, other: char) -> usize {
     }
 }
 
+/// Whether a word is an ordinary one of English or Russian, so that it most
+/// likely is what was said and not a name written the way it was heard.
+/// `word`: in small letters, without accents.
+pub fn is_ordinary(word: &str) -> bool {
+    let letters: Vec<char> = word.chars().collect();
+    match letters[..] {
+        _ if letters.len() < 3 => true,
+        _ if word.is_ascii() => RussianWords::english().has(&letters),
+        _ if letters.iter().all(|letter| ('а'..='я').contains(letter)) => {
+            RussianWords::common().contains(&letters)
+        }
+        _ => false,
+    }
+}
+
 /// Which Russian words are ordinary, as a set too small to hold them.
 ///
 /// A Bloom filter over the stems of every word that open Russian speech corpora
@@ -548,17 +811,30 @@ impl RussianWords {
     fn common() -> &'static Self {
         static WORDS: OnceLock<RussianWords> = OnceLock::new();
         WORDS.get_or_init(|| {
-            const FILE: &[u8] = include_bytes!(
+            Self::read(include_bytes!(
                 "../../../Packages/DictationCore/Sources/DictationCore/Resources/ru-words.bloom"
-            );
-            assert!(FILE.starts_with(b"RUW1"), "ru-words.bloom is damaged");
-            let size = u32::from_le_bytes([FILE[5], FILE[6], FILE[7], FILE[8]]);
-            Self {
-                bits: &FILE[9..],
-                size: u64::from(size),
-                probes: u64::from(FILE[4]),
-            }
+            ))
         })
+    }
+
+    /// The same for the most common English words, without their stems.
+    fn english() -> &'static Self {
+        static WORDS: OnceLock<RussianWords> = OnceLock::new();
+        WORDS.get_or_init(|| {
+            Self::read(include_bytes!(
+                "../../../Packages/DictationCore/Sources/DictationCore/Resources/en-search-words.bloom"
+            ))
+        })
+    }
+
+    fn read(file: &'static [u8]) -> Self {
+        assert!(file.starts_with(b"RUW1"), "a list of words is damaged");
+        let size = u32::from_le_bytes([file[5], file[6], file[7], file[8]]);
+        Self {
+            bits: &file[9..],
+            size: u64::from(size),
+            probes: u64::from(file[4]),
+        }
     }
 
     /// `letters`: a word in small Russian letters, "ё" already "е".
@@ -623,6 +899,9 @@ impl RussianBrands {
                 .iter()
                 .filter_map(|ending| without_ending(letters, ending))
                 .any(|stem| stem.len() >= Self::SHORTEST_STEM && has(stem))
+            // "теслу" is "тесла". "убери" is not "убера", which is a case itself.
+            || in_first_case(letters, Self::SHORTEST_STEM - 1)
+                .any(|word| has(&word) && !has(&word[..word.len() - 1]))
     }
 }
 
@@ -635,7 +914,7 @@ mod tests {
             .iter()
             .map(|name| DictionaryReplacement::new("", *name, *name))
             .collect();
-        apply(&dictionary, text, &crate::span::detect(text))
+        apply(&dictionary, &[], text, &crate::span::detect(text))
     }
 
     #[test]
@@ -718,6 +997,54 @@ mod tests {
         assert_eq!(
             spell(&["Raycast"], "Открой в рейкасте."),
             "Открой в Raycast."
+        );
+    }
+
+    #[test]
+    fn a_number_at_the_end_is_heard_as_a_digit_or_a_word() {
+        let names = ["Tele2", "Windows 11", "iPhone"];
+        for (text, expected) in [
+            ("У меня теле два, не ловит.", "У меня Tele2, не ловит."),
+            ("Теле 2 и Теле2.", "Tele2 и Tele2."),
+            ("Стоит виндоус одиннадцать.", "Стоит Windows 11."),
+            ("Теле, два раза.", "Теле, два раза."),
+            ("Теле три не бывает.", "Теле три не бывает."),
+        ] {
+            assert_eq!(spell(&names, text), expected);
+        }
+    }
+
+    #[test]
+    fn a_short_brand_is_written_the_way_it_was_taught() {
+        let text = "Напиши в ВК или включи иви, а не ивы.";
+        assert_eq!(
+            spell(&["VK", "ivi"], text),
+            "Напиши в VK или включи ivi, а не ивы."
+        );
+        assert_eq!(spell(&["Raycast"], text), text);
+        // Read letter by letter these sound the same, and nobody means them.
+        assert_eq!(spell(&["VC", "WC", "Ivy"], text), text);
+    }
+
+    #[test]
+    fn a_name_in_a_is_heard_in_every_case() {
+        assert_eq!(
+            spell(
+                &["Yota", "Toyota", "Tesla"],
+                "Отключи йоту, в тойоте и под теслой."
+            ),
+            "Отключи Yota, в Toyota и под Tesla."
+        );
+    }
+
+    #[test]
+    fn a_name_is_heard_beside_a_hyphen() {
+        assert_eq!(
+            spell(
+                &["Telegram", "Yandex"],
+                "Телеграм-звонок, Яндекс-поиск, по-русски."
+            ),
+            "Telegram-звонок, Yandex-поиск, по-русски."
         );
     }
 

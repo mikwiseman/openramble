@@ -114,6 +114,7 @@ extension TextProcessing {
 ///
 /// | # | Stage | What does |
 /// |---|---|---|
+/// | 0 | pauses | a full stop written for a pause inside a sentence goes; letters said one by one become an abbreviation; a paragraph mark becomes a blank line in prose, a space elsewhere |
 /// | 1 | command parser | separates the final command - before all replacements, otherwise the dictionary will touch it |
 /// | 2 | dictionary: exact pass | literal dictionary entries, with cases |
 /// | 3 | span detection | first calculation of protected pieces |
@@ -230,6 +231,7 @@ public struct TextPipeline: Sendable, TextProcessing {
         let heard = phoneticMatching
             ? HeardNames.apply(
                 replacements,
+                ownNames: context.ownNames,
                 to: phonetic,
                 protecting: ProtectedSpanDetector.detect(in: phonetic),
                 verifier: verifier
@@ -299,7 +301,11 @@ public struct TextPipeline: Sendable, TextProcessing {
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
-        let yo = YoRestoration.restore(polished, taught: YoRestoration.taughtWords(from: replacements))
+        // Who writes "еще" and "Вы" themselves gets them from Ramble too.
+        let restored = context.leavesYoOut
+            ? polished
+            : YoRestoration.restore(polished, taught: YoRestoration.taughtWords(from: replacements))
+        let yo = context.writesYouLarge ? WritingHabits.withLargeYou(restored) : restored
         // Stage 8.3: deterministic tone & casing profile (zero-LLM), before
         // voice snippets so snippet expansions always land verbatim.
         let toned: String
@@ -358,9 +364,12 @@ public struct TextPipeline: Sendable, TextProcessing {
         scoreSpan: AcousticSpanScorer?,
         acousticConfig: AcousticVerificationConfig
     ) -> Run {
-        // Stage 0: a paragraph mark (`ParagraphBreaks`) is a blank line where
-        // prose is going and a plain space everywhere else.
-        let recognized = recognized.replacingOccurrences(
+        // Stage 0: a full stop written for a pause inside a sentence goes, and
+        // letters said one by one become an abbreviation, which the dictionary
+        // can then read. A paragraph mark (`ParagraphBreaks`) is a blank line
+        // where prose is going and a plain space everywhere else.
+        let joined = toneProfile == .literal ? recognized : SpelledLetters.join(FalseStops.join(recognized))
+        let recognized = joined.replacingOccurrences(
             of: String(ParagraphBreaks.marker),
             with: (toneProfile != .literal && mode == .prose) ? "\n\n" : " "
         )

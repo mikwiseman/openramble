@@ -11,6 +11,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         private let samples: [Float]
         private var sink: (@Sendable (LiveSegmentEvent) -> Void)?
         private var consumed = 0
+        private(set) var takes = 0
         private let file = URL(fileURLWithPath: "/tmp/second-ear-early.wav")
 
         init(seconds: Double, quietAfter: Double?) {
@@ -35,7 +36,11 @@ final class SecondEarLongTakeTests: XCTestCase {
             consumed += count
         }
 
-        func startRecording() async throws -> URL { file }
+        func startRecording() async throws -> URL {
+            takes += 1
+            consumed = 0
+            return file
+        }
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
             (file, Double(samples.count) / 16_000)
         }
@@ -235,6 +240,36 @@ final class SecondEarLongTakeTests: XCTestCase {
         await stuck.open()
         XCTAssertEqual(text, spelled)
         XCTAssertLessThan(waited, .seconds(3))
+    }
+
+    /// The next take begins while the second ear is at the ending of the last
+    /// one. Each keeps what was heard in it.
+    func testATakeBegunMeanwhileLeavesTheReadingsOfTheLastOne() async {
+        let ending = Gate()
+        let capture = Capture(seconds: 53, quietAfter: nil)
+        let asked = asked
+        let controller = makeController(capture, first: first, second: second) {
+            if asked.seconds == [25, 24, 4] { await ending.pass() }
+        }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await until { controller.state == .listening }
+        await capture.cut(after: 25)
+        await capture.cut(after: 24)
+        await until { asked.seconds == [25, 24] }
+        controller.stop()
+        await until { asked.seconds == [25, 24, 4] }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await until { await capture.takes == 2 }
+        await capture.cut(after: 25)
+        await capture.cut(after: 24)
+        await ending.open()
+        await until { asked.seconds == [25, 24, 4, 25, 24] }
+        controller.stop()
+        let inserter = inserter
+        await until { await inserter.insertedTexts.count == 2 }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, [spelled, spelled])
+        XCTAssertEqual(asked.seconds, [25, 24, 4, 25, 24, 4])
     }
 
     func testEscapeStopsWhatIsBeingRead() async {

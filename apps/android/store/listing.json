@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "• Repaired: the app closed at every start when its widget was on the home screen.\n• Every dictation in History has a small drawing of your voice. Open one and touch the drawing to hear that place.\n• Your year is a picture: a reed for each day, a line for each month. Share it from your numbers.\n• Russian you speak fast gets its commas and full stops back.\n• Fewer single letters nobody said, when you hesitate in English.\n• The app answers to a hardware keyboard."
+  "releaseNotesEnUs": "• Numbers, prices, dates and email addresses the way you type them.\n• \"Um\", doubled words and starts you gave up go.\n• Not sure what it heard? Ramble listens again by itself.\n• A call pauses a dictation and no longer ends it.\n• Whole sentences go missing far less often in long talk.\n• A long pause starts a new paragraph.\n• Names keep one spelling, and search finds them also where they were written as heard.\n• Teaching Ramble your voice takes 15 seconds."
 }

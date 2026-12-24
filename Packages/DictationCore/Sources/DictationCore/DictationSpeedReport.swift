@@ -202,14 +202,18 @@ public struct InsertionMarks: Sendable, Equatable {
     public let clipboardRestoredAt: ContinuousClock.Instant?
     /// When an application first read the pasted text off the clipboard.
     public let firstReadAt: ContinuousClock.Instant?
+    /// The place the person was looking at, if the text went to another one.
+    public var lookedAt: TargetApplication?
 
     public init(
         pasteDispatchedAt: ContinuousClock.Instant? = nil,
         clipboardRestoredAt: ContinuousClock.Instant? = nil,
-        firstReadAt: ContinuousClock.Instant? = nil
+        firstReadAt: ContinuousClock.Instant? = nil,
+        lookedAt: TargetApplication? = nil
     ) {
         self.pasteDispatchedAt = pasteDispatchedAt
         self.clipboardRestoredAt = clipboardRestoredAt
         self.firstReadAt = firstReadAt
+        self.lookedAt = lookedAt
     }
 }

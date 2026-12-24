@@ -1,0 +1,34 @@
+<!-- @dsCard group="The voice" height=300 width=720 subtitle="All that is seen of Ramble while somebody dictates" -->
+<style>/* take.html: style */</style>
+<style>
+  /* Only here: the capsule stands over somebody's letter, with the states under it. */
+  html, body { overflow: visible; background: var(--sheet); }
+  .letter { height: 236px; display: grid; place-items: end center; background: var(--ground); }
+  .letter #stage { position: static; }
+  .letter .caps .reeds { position: static; }
+  .states { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 14px 28px; }
+</style>
+<div class="letter"><!-- take.html: body --></div>
+<div class="states" id="states"></div>
+<script>Ramble.asked = "model=ready&block=recording"; Ramble.words();</script>
+<script src="./take.js"></script>
+<script>
+  const said = "Let’s meet on Wednesday at ten, and bring the printed contract.";
+  const blocks = {
+    listening: ["Listening", { kind: "take", mark: "recording", elapsedMs: 7250 }],
+    handsFree: ["Hands free", { kind: "take", mark: "handsFree", elapsedMs: 7250, key: "rightControl" }],
+    writing: ["Writing", { kind: "take", mark: "working", elapsedMs: 7250 }],
+    pasted: ["Written", { kind: "ending", ending: "pasted" }],
+    waiting: ["Did not land", { kind: "waiting", words: said, copied: false, job: "paste", keptNowhereElse: false, key: "rightControl", keyDown: false }],
+  };
+  const sizes = [["normal", "Normal"], ["small", "Small"], ["tiny", "Tiny"]].map(([id, label]) => ({ id, label }));
+  function draw(block, size) {
+    const options = Object.entries(blocks).map(([id, [label]]) => ({ id, label }));
+    const show = (block, size) => (Ramble.emit("take-block", { ...blocks[block][1], size }), draw(block, size));
+    states.replaceChildren(
+      Ramble.TextTabs({ name: "What it says", options, choice: block, choose: (id) => show(id, size) }),
+      Ramble.TextTabs({ name: "Its size", options: sizes, choice: size, choose: (id) => show(block, id) }),
+    );
+  }
+  draw("listening", "normal");
+</script>

@@ -16,7 +16,9 @@ import threading
 from pathlib import Path
 
 APP = "is.waiwai.dictation.dev"
-PARTS = ["cold", "cold", "scroll", "search", "take", "record", "settings", "keyboard"]
+# SPEED_PARTS="take,stuck" walks through that page only, and says what held the main thread.
+ASKED = os.environ.get("SPEED_PARTS", "").split()
+PARTS = ASKED or ["cold", "cold", "scroll", "search", "take", "record", "settings", "keyboard"]
 SHOWN = ["frames", "median_ms", "p90_ms", "app_median_ms", "app_p90_ms", "app_p99_ms", "longest_main_ms",
          "first_list_ms", "first_words_ms", "keys_ms"]
 OUT = Path("android-speed")
@@ -53,7 +55,7 @@ def main() -> None:
                 walk("fill")
                 # What Android compiles after an install is compiled for both.
                 adb("shell", "cmd", "package", "compile", "-m", "speed", "-f", APP)
-                for part in PARTS + (["place"] if version == "now" and turn == 0 else []):
+                for part in PARTS + (["place"] if version == "now" and turn == 0 and not ASKED else []):
                     for line in walk(part):
                         print(f"{turn} {version:6} {line}", flush=True)
                         lines.write(f"{turn} {version} {line}\n")
@@ -65,7 +67,7 @@ def main() -> None:
                             continue
                         for key, value in re.findall(r"(\w+)=([\d.]+)", line):
                             heard.setdefault((name, key, version), []).append(float(value))
-                if turn == 0:
+                if turn == 0 and "record" in PARTS:
                     # Once more, and not for the clock: taking a picture takes time itself.
                     timers = [threading.Timer(after, picture, [f"record-{version}-{after}.png"]) for after in (8, 11, 14)]
                     for timer in timers:

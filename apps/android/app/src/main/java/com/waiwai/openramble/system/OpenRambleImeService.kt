@@ -525,7 +525,8 @@ class OpenRambleImeService : InputMethodService() {
         stateJob = serviceScope.launch {
             // The snippets can come a moment after the keys.
             launch {
-                combine(c.dictation.ui, c.wordBook.snippets) { ui, _ -> ui }.collect {
+                val isOpen = c.dictation.sound.map { it.isOpen }.distinctUntilChanged()
+                combine(c.dictation.ui, c.wordBook.snippets, isOpen) { ui, _, _ -> ui }.collect {
                     rebuildChips()
                     show(it)
                 }
@@ -545,7 +546,9 @@ class OpenRambleImeService : InputMethodService() {
         discardButton?.visibility = if (rec) View.VISIBLE else View.INVISIBLE
         reedsView?.show(
             when (mic) {
-                ImeMic.LISTENING -> ReedField.Phase.LISTENING
+                // They stand up when the microphone hears, a moment after the key was pressed.
+                ImeMic.LISTENING ->
+                    if (container()?.dictation?.sound?.value?.isOpen == true) ReedField.Phase.LISTENING else ReedField.Phase.RESTING
                 ImeMic.WRITING -> ReedField.Phase.WRITING
                 else -> ReedField.Phase.RESTING
             },
@@ -598,7 +601,7 @@ class OpenRambleImeService : InputMethodService() {
 
         // The person's own words run the way they are written; the
         // keyboard's own words run the way its language does.
-        val showsDraft = rec && ui.liveDraft.isNotBlank()
+        val showsDraft = rec && !ui.paused && ui.liveDraft.isNotBlank()
         timerView?.visibility = if (rec) View.VISIBLE else View.GONE
         // The newest words are the ones to read, so a long line loses its beginning.
         statusView?.isSingleLine = showsDraft
@@ -614,7 +617,8 @@ class OpenRambleImeService : InputMethodService() {
             ImeMic.APP_PAUSED -> text(R.string.ime_paused_in_app)
             ImeMic.APP_RECORDING -> text(R.string.first_run_reason_busy)
             ImeMic.LISTENING ->
-                if (showsDraft) ui.liveDraft.takeLast(LINE) else label(R.string.state_listening)
+                if (showsDraft) ui.liveDraft.takeLast(LINE)
+                else label(if (ui.paused) R.string.state_paused else R.string.state_listening)
             ImeMic.WRITING -> label(R.string.state_writing_now)
             // Why the last dictation put no words here, when there is a reason to tell.
             ImeMic.READY -> when (val notice = ui.notice) {

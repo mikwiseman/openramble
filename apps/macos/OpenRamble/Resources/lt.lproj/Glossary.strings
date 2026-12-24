@@ -80,6 +80,8 @@
 "Hear you" = "Girdėti jus";
 "Type for you" = "Rašyti už jus";
 "Know the words" = "Suprasti žodžius";
+"Know your voice" = "Pažinti jūsų balsą";
+"Optional. In a loud room Ramble then hears only you." = "Neprivaloma. Triukšmingoje patalpoje Ramble tada girdės tik jus.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Baigę paspauskite klavišą %@. Escape atšaukia diktavimą.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble girdi";
 "My voice" = "Mano balsas";
 "Where the words show" = "Kur rodomi žodžiai";
+"Size of the listening window" = "Diktavimo lango dydis";
+"Normal" = "Įprastas";
+"Small" = "Mažas";
+"Tiny" = "Mažytis";
+"Like this" = "Štai taip";
+"It still grows when something needs you" = "Vis tiek padidėja, kai kam nors reikia dėmesio";
 "Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
 "Pause music while I talk" = "Pristabdyti muziką, kol kalbu";
 "Write in the app I started in" = "Rašyti į programą, kurioje pradėjau";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Perskaityti dar kartą";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pažįsta jūsų balsą. Kavinėje, kai šalia kalba nepažįstamasis, užrašo tai:";
+"Without your voice it would write this:" = "Be jūsų balso užrašytų tai:";
+"Without your voice it would write nothing." = "Be jūsų balso neužrašytų nieko.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Padaryta šiame Mac iš to, ką ką tik perskaitėte. Dingsta išėjus iš šio puslapio.";
+"Try it in a café" = "Išbandyti kavinėje";
 
 /* SettingsRecordings */
 "None yet" = "Dar nėra";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble pažįsta jūsų balsą. Triukšmingoje patalpoje dabar girdės tik jus.";
+"Learned from your latest dictations on this Mac." = "Išmokta iš naujausių jūsų diktavimų šiame Mac.";
+"Read it aloud instead" = "Verčiau perskaityti garsiai";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Perskaitykite tai garsiai, taip, kaip paprastai kalbate. Užtruks apie 15 sekundžių, tik vieną kartą.";
 
 /* HomeRules */

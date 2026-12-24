@@ -11,8 +11,11 @@ import Foundation
 ///   at gmail dot com" becomes "anna_lee@gmail.com". An address needs a
 ///   domain this stage can read, one that ends in a common top-level domain,
 ///   and a name before "at" that is one: a dot, an underscore or a digit in it
-///   ("john.smith at example.com"), or a plain word after "to", "is", "email",
-///   "cc" or the like in a sentence about mail ("Email maria at outlook.com").
+///   ("john.smith at example.com"), any plain word at a domain only mail has
+///   ("maria at outlook.com"), or one after "to", "is", "email", "cc" or the
+///   like in a sentence about mail ("Email maria at example.com"). It is
+///   written in small letters, and a pause inside the name goes: "john. Smith
+///   at example.com" is "john.smith@example.com".
 ///   "I bought it at amazon.com" and "Sign up at example.com" stay words.
 /// - "github.com slash openramble slash releases" becomes
 ///   "github.com/openramble/releases", "localhost colon 3000 slash api"
@@ -20,21 +23,26 @@ import Foundation
 ///   8000" becomes "http://192.168.1.20:8000", and "https colon slash slash
 ///   example.com" becomes "https://example.com".
 ///
-/// An address, a link or a handle said in Russian ("анна собака джимейл
-/// точка ком") is written by `RussianAddresses`, which runs first here, and a
-/// Russian number said in words is written in digits by `RussianNumbers`,
-/// which runs last.
+/// `SpokenMarks` runs first and joins what a pause broke ("gmail. Dot com").
+/// An address, a link or a handle said in Russian ("анна собака джимейл точка
+/// ком") is written by `RussianAddresses`, which runs next, and the numbers
+/// said in words are written in digits last, by `RussianNumbers` and
+/// `EnglishNumbers`.
 ///
 /// A rule rewrites only the words of the form it matches, and never touches
-/// text in backticks, a path or a command-line flag. File names need no rule:
-/// the recognizer writes "billing.ts" itself.
+/// text in backticks, a path or a command-line flag.
 enum WrittenForms {
     static func write(_ said: String) -> String {
-        let text = RussianAddresses.write(said)
+        let text = RussianAddresses.write(SpokenMarks.join(said))
         var pieces = Pieces(text)
         let addressed = pieces.writeAddresses()
         let linked = pieces.writeLinks()
-        return RussianNumbers.write(addressed || linked ? pieces.rendered : text)
+        let numbered = RussianNumbers.write(addressed || linked ? pieces.rendered : text)
+        let written = EnglishNumbers.write(numbered)
+        // "Localhost colon three thousand" has its port only now.
+        guard written != numbered, written.contains(" colon ") else { return written }
+        var again = Pieces(written)
+        return again.writeLinks() ? again.rendered : written
     }
 
     /// Top-level domains common enough to be dictated. Ones that are also
@@ -67,8 +75,44 @@ enum WrittenForms {
         "later", "once", "again", "least", "most",
     ]
 
+    /// Domains that are only for mail: whoever stands before "at" is the name
+    /// in an address, also where the sentence has no word about mail.
+    static let mailDomains: Set<String> = [
+        "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "yahoo.com", "icloud.com", "proton.me",
+        "protonmail.com", "mail.ru", "yandex.ru",
+    ]
+
+    /// What a person has at a mail domain, besides a name.
+    static let mailThings: Set<String> = [
+        "account", "accounts", "email", "e-mail", "emails", "mail", "address", "addresses", "inbox", "mailbox", "login",
+        "registered", "username", "working", "works", "looking", "look", "available", "people",
+    ]
+
     /// Spoken joiners inside an address: "anna underscore lee", "gmail dot com".
-    static let joiners: [String: String] = ["underscore": "_", "dot": "."]
+    static let joiners: [String: String] = ["underscore": "_", "dot": ".", "dash": "-", "hyphen": "-", "plus": "+"]
+
+    /// Words that go on with the sentence after a dash that is meant.
+    static let afterADash: Set<String> = [
+        "a", "an", "and", "are", "but", "for", "he", "i", "if", "in", "is", "it", "it's", "not", "on", "or", "she",
+        "so", "that", "the", "then", "there", "they", "this", "to", "we", "what", "which", "with", "you",
+    ]
+
+    /// What stands before the name of a site.
+    static let siteBefore: Set<String> = ["at", "visit", "open", "to", "on", "from", "www"]
+
+    /// Where "my dash garden dash shop.com" begins, whose last part is at
+    /// `end`, if one of `before` leads to it: a dash also goes on with a
+    /// sentence.
+    static func startOfDashed(_ items: [Piece], end: Int, before: Set<String>) -> Int? {
+        func isBare(_ index: Int) -> Bool { !items[index].locked && items[index].tail.isEmpty }
+        var start = end
+        while start >= 2, ["dash", "hyphen"].contains(items[start - 1].word), isBare(start - 1), isBare(start - 2),
+              isSegment(items[start - 2].core), !afterADash.contains(items[start - 2].word) {
+            start -= 2
+        }
+        guard start < end, start >= 1, isBare(start - 1), before.contains(items[start - 1].word) else { return nil }
+        return start
+    }
 
     static let trailingPunctuation: Set<Character> = [",", ".", ";", ":", "!", "?", "…"]
     static let sentenceEnding: Set<Character> = [".", "!", "?", "…"]
@@ -109,20 +153,30 @@ enum WrittenForms {
     /// inside backticks, a path or a flag, which no rule touches.
     struct Piece {
         var separator: String
-        var text: String
+        /// The rules ask for the parts below many times over, so they are cut
+        /// once for each text.
+        var text: String { didSet { cut() } }
         var locked: Bool
 
         /// The word without its closing punctuation.
-        var core: String {
-            String(text.reversed().drop(while: { WrittenForms.trailingPunctuation.contains($0) }).reversed())
-        }
-
+        private(set) var core = ""
         /// The closing punctuation alone.
-        var tail: String {
-            String(text.reversed().prefix(while: { WrittenForms.trailingPunctuation.contains($0) }).reversed())
+        private(set) var tail = ""
+        /// The core in small letters.
+        private(set) var word = ""
+
+        init(separator: String, text: String, locked: Bool) {
+            (self.separator, self.text, self.locked) = (separator, text, locked)
+            cut()
         }
 
-        var word: String { core.lowercased() }
+        private mutating func cut() {
+            let last = text.lastIndex { !WrittenForms.trailingPunctuation.contains($0) }
+            let end = last.map(text.index(after:)) ?? text.startIndex
+            core = String(text[..<end])
+            tail = String(text[end...])
+            word = core.lowercased()
+        }
     }
 
     struct Pieces {
@@ -200,13 +254,41 @@ enum WrittenForms {
             var name = last
             while start >= 2, isBare(start - 1), isBare(start - 2),
                   let joiner = WrittenForms.joiners[items[start - 1].word],
-                  WrittenForms.isMailbox(items[start - 2].core), WrittenForms.joiners[items[start - 2].word] == nil {
+                  WrittenForms.isMailbox(items[start - 2].core), WrittenForms.joiners[items[start - 2].word] == nil,
+                  // "John plus Anna at gmail.com" are two people.
+                  joiner != "+" || items[start - 2].core.contains(where: { "._-".contains($0) }) {
                 name = items[start - 2].core + joiner + name
                 start -= 2
             }
-            guard name.contains(where: { $0 == "." || $0 == "_" || $0.isNumber }) || isNamedInMail(at: start)
+            // "My email is john. Smith at example.com": a pause inside the name.
+            if start == index - 1, start >= 2, !items[start - 1].locked, items[start - 1].tail == ".",
+               items[start].text.first?.isUppercase == true, WrittenForms.isMailbox(items[start - 1].core),
+               isNamedInMail(at: start - 1) {
+                name = items[start - 1].core + "." + name
+                start -= 1
+            }
+            // "My address is j smith at example.com": a letter for the first name.
+            if start == index - 1, start >= 2, isBare(start - 1), case let letter = items[start - 1].word,
+               letter.utf8.count == 1, letter.first?.isLetter == true, letter != "a", letter != "i",
+               isNamedInMail(at: start - 1) {
+                name = letter + name
+                start -= 1
+            }
+            let isDashed = name.contains("-") && !WrittenForms.afterADash.contains(items[start].word)
+            let plain = name.lowercased()
+            let isMail = WrittenForms.mailDomains.contains(domain.lowercased())
+                && !WrittenForms.notNames.contains(plain) && !WrittenForms.mailThings.contains(plain)
+            guard isMail || isDashed || name.contains(where: { "._+".contains($0) || $0.isNumber })
+                || isNamedInMail(at: start)
+                || (!WrittenForms.notNames.contains(plain) && isKnown(domain.lowercased(), before: start))
             else { return nil }
-            return (start, end, name + "@" + domain)
+            return (start, end, plain + "@" + domain.lowercased())
+        }
+
+        /// "Write to info at acme.com and put press at acme.com in copy": an
+        /// address at this domain is already written.
+        private func isKnown(_ domain: String, before start: Int) -> Bool {
+            items[..<start].contains { $0.word.hasSuffix("@" + domain) }
         }
 
         /// A plain word as an address's name: after "to", "is", "cc" or a
@@ -272,6 +354,8 @@ enum WrittenForms {
                 guard let found = domain(from: index), found.end > index else { return nil }
                 (hostEnd, host) = (found.end, found.text)
             }
+            // The dictionary writes "GitHub"; the host of a link is small.
+            host = host.lowercased()
             var start = index
             var link = host
             // "https colon slash slash example.com"
@@ -296,21 +380,37 @@ enum WrittenForms {
                     link += "/@" + items[end + 3].core
                     end += 3
                 } else if WrittenForms.isSegment(items[end + 2].core) {
-                    link += "/" + items[end + 2].core
-                    end += 2
-                    // "payment underscore intents"
-                    while isBare(end), isBare(end + 1), items[end + 1].word == "underscore",
-                          items.indices.contains(end + 2), !items[end + 2].locked,
-                          WrittenForms.isSegment(items[end + 2].core) {
-                        link += "_" + items[end + 2].core
+                    // "docs.python.org slash three", "slash four five one two"
+                    guard let segment = SpokenMarks.numberInAName(items, from: end + 2) else { break }
+                    link += "/" + segment.text
+                    end = segment.end
+                    // "payment underscore intents", "maria dash lopez"
+                    while isBare(end), isBare(end + 1), items.indices.contains(end + 2), !items[end + 2].locked,
+                          WrittenForms.isSegment(items[end + 2].core), let mark = markInAPath(at: end + 1) {
+                        link += mark + items[end + 2].core
                         end += 2
                     }
                 } else {
                     break
                 }
             }
+            // "at my dash school.edu slash register"
+            if start == index,
+               let first = WrittenForms.startOfDashed(items, end: index, before: WrittenForms.siteBefore) {
+                start = first
+                link = stride(from: first, to: index, by: 2).map { items[$0].word + "-" }.joined() + link
+            }
             guard end > hostEnd || start < index else { return nil }
             return (start, end, link)
+        }
+
+        /// The mark said at `index` between two words of a path.
+        private func markInAPath(at index: Int) -> String? {
+            switch items[index].word {
+            case "underscore": "_"
+            case "dash", "hyphen": WrittenForms.afterADash.contains(items[index + 1].word) ? nil : "-"
+            default: nil
+            }
         }
     }
 }

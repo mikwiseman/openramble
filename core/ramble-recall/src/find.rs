@@ -1,5 +1,8 @@
 use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasherDefault, Hasher};
+use std::ops::Range;
 
+use crate::sound::{Name, Words};
 use crate::text::{fold, words};
 use crate::{passage, stop_words, Document, Found};
 
@@ -14,6 +17,13 @@ const CLOSENESS: f64 = 0.5;
 const COVERAGE: f64 = 0.3;
 const SATURATION: f64 = 1.5;
 const LENGTH_WEIGHT: f64 = 0.75;
+/// Spelled this much like the query comes before what only sounds like it.
+const SPELLED_ALIKE: f64 = 0.85;
+/// How many texts that only sound like the query are worth reading.
+const MISHEARD: usize = 3;
+/// Of two words that sound equally close the rarer one is more likely a name
+/// that was misheard: what being said in twice as many texts takes off.
+const COMMON: f64 = 0.01;
 
 /// Searches `documents` for `query`.
 pub fn find(documents: &[Document], query: &str) -> Found {
@@ -35,7 +45,28 @@ pub fn find(documents: &[Document], query: &str) -> Found {
         .collect();
     exact.sort_by(|one, two| newer_first(&documents[*one], &documents[*two]));
     let known: HashSet<usize> = exact.iter().copied().collect();
-    let (related, weights) = related(documents, &folded, &terms, &known);
+    let library = Library::read(&folded);
+    let terms_said: Vec<String> = terms.iter().map(|term| word(term)).collect();
+    let mut asked: Vec<Asked> = Vec::new();
+    for term in terms_said.iter().filter(|term| !term.is_empty()) {
+        if asked.iter().all(|known| known.term != *term) {
+            asked.push(Asked::new(term.clone()));
+        }
+    }
+    let (spelled, weights) = related(documents, &library, &mut asked, &known);
+    let is_there = asked.iter().all(|one| library.has(&one.term));
+    let names = names(&terms_said, &asked, is_there);
+    let holding = library.holding();
+    let small = library.small(&holding);
+    let misheard = misheard(
+        documents, &library, &holding, &small, &asked, &names, &known,
+    );
+    let related = together(spelled, misheard);
+    let clues = Clues {
+        weights,
+        names,
+        small,
+    };
     Found {
         exact: exact
             .into_iter()
@@ -43,7 +74,7 @@ pub fn find(documents: &[Document], query: &str) -> Found {
             .collect(),
         related: related
             .into_iter()
-            .map(|at| passage::related(&documents[at], &weights))
+            .map(|at| passage::related(&documents[at], &clues))
             .collect(),
     }
 }
@@ -86,43 +117,130 @@ fn newer_first(one: &Document, two: &Document) -> std::cmp::Ordering {
         .then_with(|| one.id.cmp(&two.id))
 }
 
-/// The closest texts that are not in `exact`, and how much each word of the
-/// library says about the query.
-fn related(
-    documents: &[Document],
-    folded: &[String],
-    terms: &[String],
-    exact: &HashSet<usize>,
-) -> (Vec<usize>, HashMap<String, f64>) {
-    let mut asked_words: Vec<Asked> = Vec::new();
-    for term in terms.iter().map(|term| word(term)) {
-        if !term.is_empty() && asked_words.iter().all(|known| known.term != term) {
-            asked_words.push(Asked::new(term));
+/// Counting the words of a library is most of a search, and nobody chooses
+/// them to make it slow: a few multiplications instead of the usual hash.
+#[derive(Default)]
+struct Quick(u64);
+
+impl Hasher for Quick {
+    fn write(&mut self, bytes: &[u8]) {
+        for part in bytes.chunks(8) {
+            let mut eight = [0; 8];
+            eight[..part.len()].copy_from_slice(part);
+            let mixed = self.0.rotate_left(5) ^ u64::from_le_bytes(eight);
+            self.0 = mixed.wrapping_mul(0x517C_C1B7_2722_0A95);
         }
     }
 
+    fn finish(&self) -> u64 {
+        self.0 ^ (self.0 >> 32)
+    }
+}
+
+/// Every word of the library once, and each text as the numbers of its words.
+struct Library<'a> {
+    words: Vec<&'a str>,
+    said: Vec<u32>,
+    /// Where in `said` each text ends.
+    ends: Vec<usize>,
+}
+
+impl<'a> Library<'a> {
+    fn read(folded: &'a [String]) -> Self {
+        let mut numbers: HashMap<&str, u32, BuildHasherDefault<Quick>> = HashMap::default();
+        let mut library = Self {
+            words: Vec::new(),
+            said: Vec::new(),
+            ends: Vec::with_capacity(folded.len()),
+        };
+        for text in folded {
+            for word in words(text) {
+                let number = *numbers.entry(word).or_insert_with(|| {
+                    library.words.push(word);
+                    library.words.len() as u32 - 1
+                });
+                library.said.push(number);
+            }
+            library.ends.push(library.said.len());
+        }
+        library
+    }
+
+    /// Whether this word is said here, if with another ending: most of the two
+    /// words is the same beginning.
+    fn has(&self, term: &str) -> bool {
+        self.words.iter().any(|word| {
+            let same = term.chars().zip(word.chars());
+            let same = same.take_while(|(one, other)| one == other).count();
+            let longest = term.chars().count().max(word.chars().count());
+            same * 10 >= longest * 8
+        })
+    }
+
+    fn texts(&self) -> impl Iterator<Item = &[u32]> {
+        let mut from = 0;
+        self.ends.iter().map(move |end| {
+            let text = &self.said[from..*end];
+            from = *end;
+            text
+        })
+    }
+
+    /// How many texts hold each word.
+    fn holding(&self) -> Vec<u32> {
+        let mut holding = vec![0; self.words.len()];
+        let mut last = vec![usize::MAX; self.words.len()];
+        for (at, text) in self.texts().enumerate() {
+            for word in text.iter().map(|word| *word as usize) {
+                if last[word] != at {
+                    last[word] = at;
+                    holding[word] += 1;
+                }
+            }
+        }
+        holding
+    }
+
+    /// The words that sentences are built with, those of them that are said
+    /// here again and again.
+    fn small(&self, holding: &[u32]) -> HashSet<String> {
+        let often = 1 + self.ends.len() as u32 / 200;
+        let words = self.words.iter().zip(holding);
+        words
+            .filter(|(word, texts)| **texts > often && stop_words::is_one(word))
+            .map(|(word, _)| word.to_string())
+            .collect()
+    }
+}
+
+/// The closest texts that are not in `exact`, each with the share of the query
+/// it holds, and how much each word of the library says about the query.
+fn related(
+    documents: &[Document],
+    library: &Library,
+    asked_words: &mut [Asked],
+    exact: &HashSet<usize>,
+) -> (Vec<(usize, f64)>, HashMap<String, f64>) {
     // Every word of the library is compared once, however often it was said,
     // and only of those close to a word of the query it is counted where.
-    let mut known: HashMap<&str, Option<usize>> = HashMap::new();
     let mut close: Vec<Close> = Vec::new();
+    let mut numbers: Vec<Option<usize>> = Vec::with_capacity(library.words.len());
+    for word in &library.words {
+        let to: Vec<f64> = asked_words.iter().map(|one| one.closeness(word)).collect();
+        numbers.push(to.iter().any(|one| *one > 0.0).then(|| {
+            close.push(Close { word, to, times: 0 });
+            close.len() - 1
+        }));
+    }
     let mut lengths = vec![0usize; documents.len()];
-    for (at, text) in folded.iter().enumerate() {
+    for (at, text) in library.texts().enumerate() {
         let mut here: Vec<usize> = Vec::new();
-        for word in words(text) {
-            lengths[at] += 1;
-            let number = *known.entry(word).or_insert_with(|| {
-                let to: Vec<f64> = asked_words.iter().map(|one| one.closeness(word)).collect();
-                to.iter().any(|one| *one > 0.0).then(|| {
-                    close.push(Close { word, to, times: 0 });
-                    close.len() - 1
-                })
-            });
-            if let Some(number) = number {
-                if close[number].times == 0 {
-                    here.push(number);
-                }
-                close[number].times += 1;
+        lengths[at] = text.len();
+        for number in text.iter().filter_map(|word| numbers[*word as usize]) {
+            if close[number].times == 0 {
+                here.push(number);
             }
+            close[number].times += 1;
         }
         for (term, asked) in asked_words.iter_mut().enumerate() {
             let said = here
@@ -145,7 +263,7 @@ fn related(
     let mut scores: HashMap<usize, f64> = HashMap::new();
     let mut covered: HashMap<usize, f64> = HashMap::new();
     let mut asked = 0.0;
-    for (term, one) in asked_words.into_iter().enumerate() {
+    for (term, one) in asked_words.iter().enumerate() {
         // A word that is nowhere in the library tells no text from another.
         if one.found.is_empty() {
             continue;
@@ -157,7 +275,7 @@ fn related(
             let weight = weights.entry(word.to_string()).or_default();
             *weight = weight.max(rarity * to[term]);
         }
-        for (at, closeness, times) in one.found {
+        for &(at, closeness, times) in &one.found {
             if exact.contains(&at) {
                 continue;
             }
@@ -173,6 +291,75 @@ fn related(
         .into_iter()
         .filter(|(at, _)| covered[at] >= COVERAGE * asked)
         .collect();
+    closest_first(documents, &mut found);
+    found.truncate(RELATED);
+    let found = found.into_iter().map(|(at, _)| (at, covered[&at] / asked));
+    (found.collect(), weights)
+}
+
+/// What to listen for: every word of the query, and every two neighbours read
+/// as one, for a name that was typed or written as two words.
+fn names(terms: &[String], asked: &[Asked], is_there: bool) -> Vec<Name> {
+    let place = |term: &String| asked.iter().position(|one| one.term == *term);
+    let alone = (0..asked.len()).map(|term| vec![term]);
+    let pairs = terms.windows(2).map(|two| two.iter().filter_map(place));
+    alone
+        .chain(pairs.map(Iterator::collect))
+        .filter_map(|terms| {
+            let words: Vec<&str> = terms.iter().map(|at| asked[*at].term.as_str()).collect();
+            Name::new(terms, &words, is_there)
+        })
+        .take(64)
+        .collect()
+}
+
+/// The texts in which a part of the query sounds and the rest of it is said,
+/// each with how close it is, the closest first.
+fn misheard(
+    documents: &[Document],
+    library: &Library,
+    holding: &[u32],
+    small: &HashSet<String>,
+    asked: &[Asked],
+    names: &[Name],
+    exact: &HashSet<usize>,
+) -> Vec<usize> {
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let words = Words::read(library.words.clone(), names, |word| small.contains(word));
+    let mut found: Vec<(usize, f64)> = Vec::new();
+    let mut closest = vec![0.0; asked.len()];
+    for (at, text) in library.texts().enumerate() {
+        closest.fill(0.0);
+        for from in 0..text.len() {
+            words.heard(&text[from..], |name, closeness, long| {
+                let said = text[from..from + long].iter();
+                let texts = said.map(|word| holding[*word as usize]).min();
+                let closeness = closeness - COMMON * f64::from(texts.unwrap_or(1).ilog2());
+                for term in &name.terms {
+                    closest[*term] = closeness.max(closest[*term]);
+                }
+            });
+        }
+        if exact.contains(&at) || closest.iter().all(|one| *one == 0.0) {
+            continue;
+        }
+        for (one, closest) in asked.iter().zip(&mut closest) {
+            if let Ok(place) = one.found.binary_search_by_key(&at, |(at, ..)| *at) {
+                *closest = one.found[place].1.max(*closest);
+            }
+        }
+        if closest.iter().all(|one| *one > 0.0) {
+            found.push((at, closest.iter().sum::<f64>() / asked.len() as f64));
+        }
+    }
+    closest_first(documents, &mut found);
+    found.truncate(MISHEARD);
+    found.into_iter().map(|(at, _)| at).collect()
+}
+
+fn closest_first(documents: &[Document], found: &mut [(usize, f64)]) {
     // Scores that differ by a rounding are the same score.
     let rounded = |score: f64| (score * 1e9).round();
     found.sort_by(|(one, score), (two, other)| {
@@ -180,8 +367,62 @@ fn related(
             .total_cmp(&rounded(*score))
             .then_with(|| newer_first(&documents[*one], &documents[*two]))
     });
-    found.truncate(RELATED);
-    (found.into_iter().map(|(at, _)| at).collect(), weights)
+}
+
+/// What is spelled like the query comes first, then what sounds like it, then
+/// what only shares some of its letters.
+fn together(spelled: Vec<(usize, f64)>, misheard: Vec<usize>) -> Vec<usize> {
+    let alike = |alike: bool| {
+        let spelled = spelled.iter();
+        let spelled = spelled.filter(move |(_, share)| (*share >= SPELLED_ALIKE) == alike);
+        spelled.map(|(at, _)| *at)
+    };
+    let mut all: Vec<usize> = Vec::new();
+    for at in alike(true).chain(misheard).chain(alike(false)) {
+        if !all.contains(&at) {
+            all.push(at);
+        }
+    }
+    all.truncate(RELATED);
+    all
+}
+
+/// What in a text says something about the query.
+pub(crate) struct Clues {
+    /// How much each word of the library says, by its spelling.
+    weights: HashMap<String, f64>,
+    names: Vec<Name>,
+    small: HashSet<String>,
+}
+
+impl Clues {
+    /// How much each of these words says. A word that sounds like a name says
+    /// more than any that shares its letters.
+    pub(crate) fn weigh(&self, words: &[(String, Range<usize>)]) -> Vec<f64> {
+        let texts: Vec<&str> = words.iter().map(|(word, _)| word.as_str()).collect();
+        let weight = |word: &&str| self.weights.get(*word).copied().unwrap_or(0.0);
+        let mut weights: Vec<f64> = texts.iter().map(weight).collect();
+        let sounds = Words::read(texts, &self.names, |word| self.small.contains(word));
+        let numbers: Vec<u32> = (0..words.len() as u32).collect();
+        let mut heard: Vec<(Vec<usize>, f64, Range<usize>)> = Vec::new();
+        for from in 0..words.len() {
+            sounds.heard(&numbers[from..], |name, closeness, long| {
+                heard.push((name.terms.clone(), closeness, from..from + long));
+            });
+        }
+        for (name, closeness, place) in &heard {
+            // Beside "кубернетис" also "на кубернетис" sounds like the name.
+            let has_closer = heard.iter().any(|(other, closer, at)| {
+                other == name && closer > closeness && at.start < place.end && place.start < at.end
+            });
+            if !has_closer {
+                for weight in &mut weights[place.clone()] {
+                    *weight = weight.max(100.0 * closeness);
+                }
+            }
+        }
+        weights
+    }
 }
 
 /// A word of the library that is close to one of the query.
@@ -478,6 +719,45 @@ mod tests {
     }
 
     // The place that is shown.
+
+    // What only sounds like it. More cases are in core/conformance.
+
+    #[test]
+    fn a_misheard_name_is_found_by_its_own_spelling() {
+        let library = [
+            said("vault", 1, "We keep the secrets in open bowel now."),
+            said("cluster", 2, "Перенеси кластер на кубернетис до пятницы."),
+            said("other", 3, "Buy lemons and bread."),
+        ];
+        let vault = find(&library, "OpenBao");
+        assert!(vault.exact.is_empty());
+        assert_eq!(ids(&vault.related), ["vault"]);
+        assert_eq!(marked(&vault.related[0]), ["open", "bowel"]);
+        let cluster = find(&library, "Kubernetes");
+        assert_eq!(ids(&cluster.related), ["cluster"]);
+        assert_eq!(marked(&cluster.related[0]), ["кубернетис"]);
+    }
+
+    #[test]
+    fn at_most_three_only_sound_like_it() {
+        let library: Vec<Document> = (0..9)
+            .map(|at| {
+                let text = format!("Перенеси кластер {at} на кубернетис.");
+                said(&at.to_string(), at, &text)
+            })
+            .collect();
+        assert_eq!(ids(&find(&library, "Kubernetes").related), ["8", "7", "6"]);
+    }
+
+    #[test]
+    fn what_is_spelled_alike_comes_before_what_sounds_alike() {
+        let library = [
+            said("spelled", 1, "The Kubernets cluster is up."),
+            said("heard", 2, "Перенеси кластер на кубернетис."),
+        ];
+        let found = find(&library, "Kubernetes");
+        assert_eq!(ids(&found.related), ["spelled", "heard"]);
+    }
 
     #[test]
     fn a_long_text_is_shown_around_the_first_match() {

@@ -219,6 +219,26 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         short.setEnabled(false)
     }
 
+    /// Once a name stood in two dictations, the next one spells it the same way.
+    /// A deleted history is a forgotten name.
+    func testANameKeepsTheSpellingItHadInTheHistory() async {
+        let state = harness.makeState()
+        func written() -> String { state.makePipeline(for: nil).run("сборка упала в битрайз").output.text }
+        func entry(_ text: String) -> HistoryEntry { HistoryEntry(date: Date(), text: text, audioFileName: nil) }
+
+        state.history = [entry("Открой Bitrise сейчас.")]
+        await state.ownNamesFound()
+        XCTAssertTrue(written().contains("битрайз"), written())
+
+        state.history.insert(entry("Упал Bitrise ночью."), at: 0)
+        await state.ownNamesFound()
+        XCTAssertTrue(written().contains("в Bitrise"), written())
+
+        state.history = []
+        await state.ownNamesFound()
+        XCTAssertTrue(written().contains("битрайз"), written())
+    }
+
     // MARK: - 4. #6 Zero-Config Git Repo Context (@file + Spoken Shell Idioms)
 
     /// Three switches left Settings after 0.65. Whoever had turned one off
@@ -232,13 +252,16 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
         XCTAssertNotNil(state.activeRepoContext)
         XCTAssertTrue(state.audioRoutingPolicy.protectBluetoothA2DP)
-        XCTAssertTrue(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+        func written(_ said: String) -> String { state.makePipeline(for: terminal).run(said).output.text }
+        XCTAssertTrue(written("git push force").contains("push --force"), written("git push force"))
 
         for key in ["useRepoContext", "protectBluetoothA2DP", "formatSpokenShellIdioms"] { harness.defaults.set(false, forKey: key) }
         await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
         XCTAssertNil(state.activeRepoContext)
         XCTAssertFalse(state.audioRoutingPolicy.protectBluetoothA2DP)
-        XCTAssertFalse(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+        XCTAssertTrue(written("git push force").contains("push force"), written("git push force"))
+        // An option said with "dash dash" is written as one since 0.69, whatever the switch says.
+        XCTAssertTrue(written("git push dash dash force").contains("push --force"), written("git push dash dash force"))
     }
 
     func testRepoContextScannerDynamicVocabAtFileAndShellIdioms() async throws {

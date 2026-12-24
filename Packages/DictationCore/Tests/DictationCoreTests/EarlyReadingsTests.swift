@@ -16,12 +16,10 @@ final class EarlyReadingsTests: XCTestCase {
 
         func read(_ samples: [Float]) async -> Int? {
             lock.withLock { counts.append(samples.count) }
-            await gate.pass()
-            guard !Task.isCancelled else {
+            await withTaskCancellationHandler { await gate.pass() } onCancel: {
                 lock.withLock { stops.append(samples.count) }
-                return nil
             }
-            return samples.count
+            return Task.isCancelled ? nil : samples.count
         }
     }
 
@@ -177,6 +175,7 @@ final class EarlyReadingsTests: XCTestCase {
         await until { ear.begun == [10] }
         let waiting = Task { await readings.reading(of: 0..<10) }
         waiting.cancel()
+        await until { ear.stopped == [10] }
         await ear.gate.open()
         let heard = await waiting.value
         XCTAssertNil(heard)

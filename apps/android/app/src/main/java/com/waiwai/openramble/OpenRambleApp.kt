@@ -93,6 +93,7 @@ class AppContainer(app: Application) {
             settings = settings,
             engine = engine,
             statsStore = statsStore,
+            microphoneThread = Dispatchers.IO.limitedParallelism(1),
         )
         modelSetup = ModelSetup(
             manifest = manifest,
@@ -106,6 +107,10 @@ class AppContainer(app: Application) {
         startup = scope.launch { modelSetup.refresh() }
         dictation.opening = startup
         dictation.writeWhatWasCutOff()
+        scope.launch {
+            startup.join()
+            dictation.followOwnNames()
+        }
         // The widget asks this container what to say, so it is drawn once there is one. Without a name of its own
         // the first drawing would run right here, before the app has the container.
         scope.launch(Dispatchers.Main) {

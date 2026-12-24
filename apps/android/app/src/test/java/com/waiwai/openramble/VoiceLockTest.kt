@@ -10,6 +10,7 @@ import com.waiwai.openramble.model.VoiceLockEnrollmentRejection
 import com.waiwai.openramble.model.VoiceLockFilterMode
 import com.waiwai.openramble.model.VoiceLockGate
 import com.waiwai.openramble.model.VoiceLockKeepReason
+import com.waiwai.openramble.model.VoiceLockLessonPiece
 import com.waiwai.openramble.model.VoiceLockMath
 import com.waiwai.openramble.model.VoiceLockProfile
 import com.waiwai.openramble.model.VoiceLockProfileStore
@@ -850,5 +851,29 @@ class VoiceLockTest {
             assertEquals("policy case ${tc.name} native", tc.useNativeCond, got.useNativeConditioning)
             assertEquals("policy case ${tc.name} post", tc.usePostFilter, got.usePostFilter)
         }
+    }
+
+    /** Two halves of a line with a breath between them: the first is not enough, and it counts together with the second. */
+    @Test
+    fun aBreathBetweenTwoLinesThrowsNoVoiceAway() {
+        val sound = voicedSpeechSignal(1.0) + FloatArray((2.2 * 16_000).toInt()) + voicedSpeechSignal(4.0)
+        val piece = VoiceLockLessonPiece()
+        fun judge() = VoiceLockGate().diagnoseEnrollmentCandidate(
+            VoiceLockGate.analyzeAudio(sound.copyOf((piece.seconds * 16_000).toInt())),
+        )
+        assertEquals(VoiceLockEnrollmentRejection.TOO_SHORT, judge())
+        assertTrue(piece.isKeptWithTooLittleVoice())
+        assertEquals(4.5, piece.seconds, 0.0)
+        assertNull(judge())
+    }
+
+    /** A click now and then never becomes a voice, and is not kept for ever. */
+    @Test
+    fun whoeverStoppedReadingBeginsAnew() {
+        val piece = VoiceLockLessonPiece()
+        var kept = 0
+        while (piece.isKeptWithTooLittleVoice()) kept += 1
+        assertEquals(7, kept)
+        assertEquals(VoiceLockLessonPiece.LINE, piece.seconds, 0.0)
     }
 }

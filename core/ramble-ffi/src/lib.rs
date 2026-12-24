@@ -507,6 +507,14 @@ pub struct FfiDictationContext {
     pub app_category: FfiContextAppCategory,
     pub recent_terms: Vec<String>,
     pub use_built_in_pack: bool,
+    /// The person writes "еще" and not "ещё".
+    #[uniffi(default = false)]
+    pub leaves_yo_out: bool,
+    /// The person writes "Вы" in the middle of a sentence.
+    #[uniffi(default = false)]
+    pub writes_you_large: bool,
+    #[uniffi(default = [])]
+    pub own_names: Vec<String>,
 }
 
 impl From<FfiDictationContext> for DictationContext {
@@ -516,6 +524,9 @@ impl From<FfiDictationContext> for DictationContext {
             app_category: value.app_category.into(),
             recent_terms: value.recent_terms,
             use_built_in_pack: value.use_built_in_pack,
+            leaves_yo_out: value.leaves_yo_out,
+            writes_you_large: value.writes_you_large,
+            own_names: value.own_names,
         }
     }
 }
@@ -565,6 +576,9 @@ pub fn process_text_with_snippets(
             app_category: FfiContextAppCategory::General,
             recent_terms: Vec::new(),
             use_built_in_pack: false,
+            leaves_yo_out: false,
+            writes_you_large: false,
+            own_names: Vec::new(),
         },
     )
 }
@@ -834,6 +848,9 @@ mod tests {
             app_category: FfiContextAppCategory::CodeEditor,
             recent_terms: Vec::new(),
             use_built_in_pack: true,
+            leaves_yo_out: false,
+            writes_you_large: false,
+            own_names: Vec::new(),
         };
         let words = vec![
             FfiTimedWordSpan {

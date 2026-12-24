@@ -55,6 +55,12 @@ struct FixtureContext {
     recent_terms: Option<Vec<String>>,
     #[serde(default)]
     use_built_in_pack: Option<bool>,
+    #[serde(default)]
+    leaves_yo_out: Option<bool>,
+    #[serde(default)]
+    writes_you_large: Option<bool>,
+    #[serde(default)]
+    earlier_takes: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -74,6 +80,9 @@ struct Fixture {
     context: Option<FixtureContext>,
     #[serde(default)]
     tone_profile: Option<String>,
+    /// What the Mac found in the earlier dictations.
+    #[serde(default)]
+    own_names: Option<Vec<String>>,
     input: String,
     text: String,
     command: Option<String>,
@@ -128,6 +137,18 @@ fn the_rust_pipeline_matches_what_macos_produced() {
             })
             .collect();
 
+        let own_names = fixture
+            .context
+            .as_ref()
+            .and_then(|context| context.earlier_takes.as_deref())
+            .map(ramble_text::own_names::found);
+        if own_names != fixture.own_names {
+            failures.push(format!(
+                "{}: own names\n  macOS: {:?}\n  rust:  {:?}",
+                fixture.name, fixture.own_names, own_names
+            ));
+        }
+
         let context = match &fixture.context {
             Some(ctx) => DictationContext {
                 field_terms: ctx.field_terms.clone().unwrap_or_default(),
@@ -139,6 +160,9 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 },
                 recent_terms: ctx.recent_terms.clone().unwrap_or_default(),
                 use_built_in_pack: ctx.use_built_in_pack.unwrap_or(false),
+                leaves_yo_out: ctx.leaves_yo_out.unwrap_or(false),
+                writes_you_large: ctx.writes_you_large.unwrap_or(false),
+                own_names: own_names.unwrap_or_default(),
             },
             None => DictationContext::default(),
         };

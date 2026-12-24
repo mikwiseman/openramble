@@ -13,8 +13,8 @@
 
 use crate::clean::PromptMode;
 use crate::context_gate::ContextAppCategory;
-use crate::ru_numbers;
 use crate::written::{Piece, Pieces};
+use crate::{letters, ru_numbers};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Placement {
@@ -115,7 +115,7 @@ const ABOUT_BEFORE: &[&str] = &[
     "удалить", "стоит", "стоять", "есть", "нет", "без", "с", "со", "после", "перед", "между", "это",
     "вот", "где", "ли", "и", "моя", "твоя", "такая", "такой", "этот", "тот", "один", "какой", "каждый",
     "знак", "слово", "буква", "символ", "запятой", "точкой", "через", "в", "во", "на", "до", "от", "по",
-    "под", "над", "из", "у", "о", "об", "про", "для", "к", "ко",
+    "под", "над", "из", "у", "о", "об", "про", "для", "к", "ко", "не", "или", "ни",
 ];
 
 /// Words after a mark that make it a thing talked about, or not a mark.
@@ -164,7 +164,7 @@ pub fn apply(text: &str, mode: PromptMode, app_category: ContextAppCategory) -> 
     ) {
         return text.to_string();
     }
-    let lower = text.to_lowercase();
+    let lower = letters::lowercase(text);
     if !TRIGGERS.iter().any(|trigger| lower.contains(trigger))
         || crate::cyrillic::is_not_russian(text)
     {
@@ -522,6 +522,7 @@ mod tests {
             "он сказал открыть кавычки привет закрыть кавышки",
             "закрыть скобку",
             "Запятая",
+            "Здесь нужна точка, а не запятая.",
             "Напиши `запятая` в коде",
         ] {
             assert_eq!(prose(text), text);

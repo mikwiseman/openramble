@@ -1,0 +1,8 @@
+<!-- @dsCard group="The voice" height=170 width=720 subtitle="A reed for every moment, bent as far as it was loud" -->
+<div class="window is-part" id="here"></div>
+<script>
+  const { VoiceLine, make } = Ramble;
+  const row = (says, line) => here.append(make("div", { className: "is-row" }, make("span", { className: "is-said" }, says), line));
+  row("Played to here", VoiceLine({ seconds: 31, height: 84, played: 0.42 }));
+  row("In a row of the list", VoiceLine({ seconds: 11, height: 17, room: 102 }));
+</script>

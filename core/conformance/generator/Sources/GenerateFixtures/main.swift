@@ -33,6 +33,10 @@ struct Case: Codable {
         var appCategory: String?
         var recentTerms: [String]?
         var useBuiltInPack: Bool?
+        var leavesYoOut: Bool?
+        var writesYouLarge: Bool?
+        /// Earlier dictations, newest first, for the names found in them.
+        var earlierTakes: [String]?
     }
 }
 
@@ -45,6 +49,8 @@ struct Fixture: Codable {
     let mode: String?
     let context: Case.Context?
     let toneProfile: String?
+    /// What `OwnNames` found in the earlier dictations.
+    let ownNames: [String]?
     let input: String
     let text: String
     let command: String?
@@ -77,13 +83,17 @@ let fixtures: [Fixture] = cases.map { testCase in
             allowsPhoneticMatching: entry.allowsPhoneticMatching
         )
     }
+    let ownNames = testCase.context?.earlierTakes.map(OwnNames.found)
     let dictationContext: DictationContext
     if let ctx = testCase.context {
         dictationContext = DictationContext(
             fieldTerms: ctx.fieldTerms ?? [],
             appCategory: ctx.appCategory.flatMap(ContextAppCategory.init(rawValue:)) ?? .general,
             recentTerms: ctx.recentTerms ?? [],
-            useBuiltInPack: ctx.useBuiltInPack ?? false
+            useBuiltInPack: ctx.useBuiltInPack ?? false,
+            leavesYoOut: ctx.leavesYoOut ?? false,
+            writesYouLarge: ctx.writesYouLarge ?? false,
+            ownNames: ownNames ?? []
         )
     } else {
         dictationContext = .empty
@@ -107,6 +117,7 @@ let fixtures: [Fixture] = cases.map { testCase in
         mode: testCase.mode,
         context: testCase.context,
         toneProfile: testCase.toneProfile,
+        ownNames: ownNames,
         input: testCase.input,
         text: run.output.text,
         command: run.output.command?.rawValue,

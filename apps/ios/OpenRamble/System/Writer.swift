@@ -45,6 +45,8 @@ struct Polish: Sendable, Equatable {
     let snippets: [VoiceSnippet]
     /// Deterministic zero-LLM tone/casing profile (`.prose` in the app; switchable on the keyboard).
     let toneProfile: ToneProfile
+    /// Names the person says, found in the dictations by `OwnNames`.
+    var ownNames: [String] = []
     /// The built-in spellings with the person's own after them, which win.
     private let corrections: [DictionaryReplacement]
 
@@ -71,7 +73,7 @@ struct Polish: Sendable, Equatable {
             replacements: corrections,
             snippets: snippets,
             mode: toneProfile.promptMode,
-            context: DictationContext(useBuiltInPack: true),
+            context: DictationContext(useBuiltInPack: true, ownNames: ownNames),
             toneProfile: toneProfile
         )
             .run(ParagraphBreaks.mark(heard, words: words))
@@ -214,6 +216,13 @@ actor Writer {
             marks: marks,
             shouldYield: shouldYield
         )
+    }
+
+    /// Whether anything is said in `samples` from the sample `after` on, as the
+    /// model's own speech detector hears it. `nil` when it has none.
+    func hasSpeech(after: Int, in samples: [Float]) async throws -> Bool? {
+        guard isReady else { return nil }
+        return try await transcriber.hasSpeechAfter(cutSample: after, in: samples)
     }
 
     /// A whole recording: a file the person opened, a take whose writing was

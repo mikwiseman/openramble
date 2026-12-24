@@ -256,6 +256,27 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(rig.dictation.drafts.isEmpty, "the draft is gone once the words are final")
     }
 
+    /// The person falls silent, and stops the take: its words were written at
+    /// that breath, and nobody waits for the same sound again.
+    func testTheWordsAreThereWhenTheTakeStops() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.hasReader = true
+        rig.recorder.heard = [speech(seconds: 3), quiet(seconds: 1)]
+        await rig.engine.say("so this is the whole take")
+        await rig.dictation.start()
+        for _ in 0..<200 where rig.dictation.live?.text.isEmpty != false {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        await rig.engine.say("heard a second time")
+
+        await rig.dictation.finish()
+
+        XCTAssertEqual(rig.store.takes.last?.text, "So this is the whole take")
+        let runs = await rig.engine.runs
+        XCTAssertEqual(runs, 1)
+    }
+
     func testALockedPhoneIsNotShownWords() async throws {
         let rig = await Rig()
         defer { rig.clean() }
@@ -309,6 +330,24 @@ final class DictationTests: XCTestCase {
         }
         let vocabulary = await rig.engine.vocabulary
         XCTAssertEqual(vocabulary, ["Sentry"], "the engine leans toward the taught spelling; text-only entries stay out")
+    }
+
+    /// Once a name stood in two dictations, the next one spells it the same
+    /// way, also after the person changed their dictionary.
+    func testANameKeepsTheSpellingItHadInTheTakes() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        for (said, written) in [
+            ("Открой Bitrise сейчас.", "Bitrise"), ("Упал Bitrise ночью.", "Bitrise"), ("Сборка упала в битрайз.", "в Bitrise"),
+        ] {
+            await rig.engine.say(said)
+            await rig.dictation.start()
+            await rig.dictation.finish()
+            let text = try XCTUnwrap(rig.store.takes.last?.text)
+            XCTAssertTrue(text.contains(written), text)
+            await rig.dictation.ownNamesFound()
+            rig.dictation.learn([DictionaryReplacement(spoken: "century", written: "Sentry")])
+        }
     }
 
     func testWritingATakeAgainUsesWhatWasLearnedSinceAndLeavesTheClipboardAlone() async throws {

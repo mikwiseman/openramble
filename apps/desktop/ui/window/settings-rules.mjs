@@ -40,6 +40,7 @@ export const KEYS = ["rightControl", "rightAlt", "rightShift", "leftControl"];
 /** What stands under the key: how else it works, or why it does not. */
 export const keyNotice = (notices) => ["notice.noKey", "notice.keyStopped", "notice.toggleOnly"].find((notice) => notices.includes(notice)) ?? "dictating.handsFree";
 export const STYLES = ["auto", "prose", "casual", "code", "literal"];
+export const SIZES = ["normal", "small", "tiny"];
 
 /** Not in the middle of a dictation, which began with one of the two. */
 export const canChangeWhoIsHeard = (phase) => !["starting", "listening", "writing"].includes(phase);

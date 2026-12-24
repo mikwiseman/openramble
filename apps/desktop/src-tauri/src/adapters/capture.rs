@@ -8,9 +8,10 @@
 
 use super::microphone::{self, Closed, Heard, Hearing};
 use crate::on_disk::{Sink, TakeFiles};
+use crate::stream::{Piece, PieceSink};
 use cpal::traits::DeviceTrait;
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
-use ramble_core::segmenter::{peak_magnitude, SpeechSegmenter};
+use ramble_core::segmenter::{peak_magnitude, SegmenterEvent, SpeechSegmenter};
 use std::sync::{Arc, Mutex};
 
 /// How long one dictation may run before capture stops on its own.
@@ -26,14 +27,14 @@ pub const MAXIMUM_TAKE_SECONDS: usize = 600;
 
 /// Says where a running take may be cut into pieces.
 pub trait Cuts: Send {
-    /// How much of what waits may go to the engine now, after `count` more
-    /// samples of which the loudest is `peak`.
-    fn observe(&mut self, peak: f32, count: usize) -> Option<usize>;
+    /// What to do with what waits, after `count` more samples of which the
+    /// loudest is `peak`.
+    fn observe(&mut self, peak: f32, count: usize) -> SegmenterEvent;
 }
 
 impl Cuts for SpeechSegmenter {
-    fn observe(&mut self, peak: f32, count: usize) -> Option<usize> {
-        SpeechSegmenter::observe(self, peak, count)
+    fn observe(&mut self, peak: f32, count: usize) -> SegmenterEvent {
+        self.observe_event(peak, count)
     }
 }
 
@@ -43,15 +44,17 @@ impl Cuts for SpeechSegmenter {
 /// accepting samples and remembers that it did, so the session can tell the
 /// person their recording was cut short instead of silently handing back the
 /// first ten minutes as though that were everything.
-type SegmentCallback = Box<dyn FnMut(Vec<f32>) + Send>;
-
 pub struct TakeBuffer {
     samples: Vec<f32>,
+    /// Ten milliseconds.
+    step: usize,
     limit: usize,
     truncated: bool,
     segmenter: Option<Box<dyn Cuts>>,
     segmented_offset: usize,
-    on_segment: Option<SegmentCallback>,
+    /// How much of the samples the segmenter knows.
+    observed: usize,
+    on_piece: Option<PieceSink>,
     /// The same sound on its way to the disk, in case the app does not live to
     /// hand this buffer over.
     on_disk: Option<Sink>,
@@ -61,7 +64,7 @@ pub struct TakeBuffer {
 type Pieces<C, F> = (fn(u32) -> C, F);
 
 /// Named only where a take is not cut.
-type Whole = Pieces<SpeechSegmenter, fn(u32, Option<String>) -> SegmentCallback>;
+type Whole = Pieces<SpeechSegmenter, fn(u32, Option<String>) -> PieceSink>;
 
 impl TakeBuffer {
     pub fn new(sample_rate: u32) -> Self {
@@ -73,11 +76,13 @@ impl TakeBuffer {
         let _ = samples.try_reserve_exact(limit);
         TakeBuffer {
             samples,
+            step: (sample_rate as usize / 100).max(1),
             limit,
             truncated: false,
             segmenter: None,
             segmented_offset: 0,
-            on_segment: None,
+            observed: 0,
+            on_piece: None,
             on_disk: None,
         }
     }
@@ -85,11 +90,11 @@ impl TakeBuffer {
     pub fn with_segmenter(
         sample_rate: u32,
         segmenter: impl Cuts + 'static,
-        on_segment: SegmentCallback,
+        on_piece: PieceSink,
     ) -> Self {
         TakeBuffer {
             segmenter: Some(Box::new(segmenter)),
-            on_segment: Some(on_segment),
+            on_piece: Some(on_piece),
             ..Self::new(sample_rate)
         }
     }
@@ -122,16 +127,24 @@ impl TakeBuffer {
             let _ = disk.send(accepted.to_vec());
         }
 
-        if !accepted.is_empty() {
-            if let Some(segmenter) = self.segmenter.as_mut() {
-                if let Some(cut) = segmenter.observe(peak_magnitude(accepted), accepted.len()) {
-                    let end = (self.segmented_offset + cut).min(self.samples.len());
-                    if end > self.segmented_offset {
-                        let segment = self.samples[self.segmented_offset..end].to_vec();
-                        self.segmented_offset = end;
-                        if let Some(callback) = self.on_segment.as_mut() {
-                            callback(segment);
-                        }
+        if let (Some(segmenter), Some(tell)) = (&mut self.segmenter, &mut self.on_piece) {
+            // Always ten milliseconds, however much a microphone gives at a
+            // time: a pause that becomes a cut then ends where it was heard
+            // already.
+            for heard in self.samples[self.observed..].chunks_exact(self.step) {
+                self.observed += heard.len();
+                let pending = &self.samples[self.segmented_offset..self.observed];
+                let up_to = |offset: usize| pending[..offset.min(pending.len())].to_vec();
+                match segmenter.observe(peak_magnitude(heard), heard.len()) {
+                    SegmenterEvent::None => {}
+                    SegmenterEvent::StartSpeculative { end_offset } => {
+                        tell(Piece::MaybeLast(up_to(end_offset)));
+                    }
+                    SegmenterEvent::CancelSpeculative => tell(Piece::SpokenOn),
+                    SegmenterEvent::Commit { cut_offset } => {
+                        let segment = up_to(cut_offset);
+                        self.segmented_offset += segment.len();
+                        tell(Piece::Finished(segment));
                     }
                 }
             }
@@ -144,7 +157,7 @@ impl TakeBuffer {
 
     /// Take and clear accumulated samples while keeping capture running.
     pub fn drain_samples(&mut self) -> Vec<f32> {
-        self.segmented_offset = 0;
+        (self.segmented_offset, self.observed) = (0, 0);
         std::mem::take(&mut self.samples)
     }
 
@@ -166,9 +179,9 @@ impl TakeBuffer {
     pub fn take(&mut self) -> (Vec<f32>, bool) {
         let truncated = self.truncated;
         self.truncated = false;
-        self.segmented_offset = 0;
+        (self.segmented_offset, self.observed) = (0, 0);
         self.segmenter = None;
-        self.on_segment = None;
+        self.on_piece = None;
         self.on_disk = None;
         let mut samples = std::mem::take(&mut self.samples);
         // Muted devices can supply frames of digital silence instead of stopping.
@@ -348,7 +361,7 @@ impl Capture {
     ) -> Result<Self, CaptureError>
     where
         C: Cuts + 'static,
-        F: FnOnce(u32, Option<String>) -> SegmentCallback,
+        F: FnOnce(u32, Option<String>) -> PieceSink,
     {
         Self::start_inner(Some((make_cuts, make_sink)), Some(files))
     }
@@ -359,7 +372,7 @@ impl Capture {
     ) -> Result<Self, CaptureError>
     where
         C: Cuts + 'static,
-        F: FnOnce(u32, Option<String>) -> SegmentCallback,
+        F: FnOnce(u32, Option<String>) -> PieceSink,
     {
         let open = microphone::open(|heard| {
             let buffer = TakeBuffer::new(heard.config.sample_rate());
@@ -512,6 +525,34 @@ mod tests {
         buffer.push(&[0.1; 3]);
         let written: Vec<f32> = disk.iter().flatten().collect();
         assert_eq!(written, samples);
+    }
+
+    /// PipeWire gives 1,024 samples at a time, which end nowhere near a round
+    /// number of milliseconds.
+    #[test]
+    fn a_cut_ends_where_the_pause_was_heard_already() {
+        for (rate, given) in [(48_000, 1_024), (48_000, 480), (44_100, 4_096), (44_100, 7)] {
+            let ends = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let told = std::sync::Arc::clone(&ends);
+            let mut buffer = TakeBuffer::with_segmenter(
+                rate,
+                SpeechSegmenter::new(rate),
+                Box::new(move |piece| {
+                    told.lock().unwrap().push(match piece {
+                        Piece::MaybeLast(sound) => ("early", sound.len()),
+                        Piece::Finished(sound) => ("cut", sound.len()),
+                        Piece::SpokenOn => ("spoken on", 0),
+                    });
+                }),
+            );
+            let mut sound = vec![0.5; 16 * rate as usize + 321];
+            sound.extend(vec![0.0; rate as usize]);
+            sound.chunks(given).for_each(|part| buffer.push(part));
+            let ends = ends.lock().unwrap();
+            assert_eq!(ends.len(), 2, "{rate} Hz, {given} at a time: {ends:?}");
+            assert_eq!((ends[0].0, ends[1].0), ("early", "cut"));
+            assert_eq!(ends[0].1, ends[1].1, "{rate} Hz, {given} at a time");
+        }
     }
 
     /// The microphone hears before it is known where its sound goes. The disk

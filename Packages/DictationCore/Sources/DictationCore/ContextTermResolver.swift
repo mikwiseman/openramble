@@ -19,6 +19,13 @@ public struct DictationContext: Sendable, Equatable {
     public let recentTerms: [String]
     /// Whether the built-in AI & developer term pack (`DevTermPack`) participates in resolution.
     public let useBuiltInPack: Bool
+    /// The person writes "еще" and not "ещё" (`WritingHabits`).
+    public let leavesYoOut: Bool
+    /// The person writes "Вы" in the middle of a sentence (`WritingHabits`).
+    public let writesYouLarge: Bool
+    /// The person's own names, found by `OwnNames`. They only bring a name in
+    /// Russian letters to its Latin spelling.
+    public let ownNames: [String]
 
     public static let empty = DictationContext()
 
@@ -26,12 +33,18 @@ public struct DictationContext: Sendable, Equatable {
         fieldTerms: [String] = [],
         appCategory: ContextAppCategory = .general,
         recentTerms: [String] = [],
-        useBuiltInPack: Bool = false
+        useBuiltInPack: Bool = false,
+        leavesYoOut: Bool = false,
+        writesYouLarge: Bool = false,
+        ownNames: [String] = []
     ) {
         self.fieldTerms = fieldTerms
         self.appCategory = appCategory
         self.recentTerms = recentTerms
         self.useBuiltInPack = useBuiltInPack
+        self.leavesYoOut = leavesYoOut
+        self.writesYouLarge = writesYouLarge
+        self.ownNames = ownNames
     }
 
     var isActive: Bool {
@@ -582,6 +595,11 @@ enum ContextTermResolver {
         if let cand = exactCandidate {
             guard raw != cand.written else { return nil }
             let isCaseOnly = (rawLower == cand.written.lowercased())
+            // Package names are small in code. In prose the capitals the
+            // recognizer wrote stay: "HTTPS", "Prisma".
+            if rawLower == cand.written, context.appCategory == .general, overlay.byExactEn[rawLower] == nil {
+                return nil
+            }
             let isSqueezedSame = (rawCompacted == EnglishPhonetic.compacted(cand.written))
 
             var threshold: Int
@@ -695,6 +713,10 @@ enum ContextTermResolver {
             let digitTail = (size == 2 && offset == 1 && part.allSatisfy(isDigit))
             if part.count < minimumPart && !digitTail { return nil }
         }
+
+        // A word that English knows is what was said: "open" is no OpenAI, "course"
+        // no CORS. Who means the name teaches Ramble how it is heard.
+        if size == 1, EnglishWords.common.contains(rawLower) { return nil }
 
         let pk = EnglishPhonetic.key(of: raw)
         guard pk.count >= 3 else { return nil }

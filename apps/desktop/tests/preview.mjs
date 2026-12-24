@@ -1,6 +1,6 @@
 // The app's pages in a browser, without the app.
 //
-//   node apps/desktop/tests/preview.mjs [port]      (8377 unless given)
+//   node apps/desktop/tests/preview.mjs [port]      (8377 unless given, 0 for any that is free)
 //
 // Serves ui/ on localhost, under the same content policy the app sends, with a
 // stand-in for the app's own side: the real language tables, and made-up
@@ -75,7 +75,8 @@
 //                                    nothingToInsert, nothingRecognized,
 //                                    nothingRecognizedHeld, onlySilence,
 //                                    truncated, noMicrophone, microphonePermission,
-//                                    waiting, waitingCopied, waitingUnkept
+//                                    waiting, waitingCopied, waitingUnkept, sample
+//             &size=tiny             how large it is: normal (default), small, tiny
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
 // in `__preview.emit("take-phase", "listening")`. `__preview.asked` counts the
@@ -93,7 +94,7 @@ import { fileURLToPath } from "node:url";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const ui = join(here, "../ui");
 const tauri = join(here, "../src-tauri");
-const port = Number(process.argv[2]) || 8377;
+const port = Number(process.argv[2] ?? 8377);
 
 // The languages, in the order and under the names the app lists them.
 const languages = [...readFileSync(join(tauri, "src/l10n.rs"), "utf8").matchAll(/language!\("([a-z]+)", "([^"]+)"\)/g)].map(
@@ -156,7 +157,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     detail:
       model === "ready"
         ? null
-        : { id: model === "previous" ? "voice.previousReady" : model === "damaged" ? "voice.damaged" : "voice.missing", with: { reason: "model.onnx is 0 bytes" } },
+        : { id: model === "previous" ? "voice.previousReady" : model === "damaged" ? "voice.damaged" : "voice.missing" },
     problem: model === "damaged",
     downloadBytes: sizes[model] ?? 0,
   });
@@ -196,7 +197,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   }
   /** How long it took to say a dictation. */
   const lasts = ({ text }) => Math.max(2, text.length / 14);
-  const secondsOf = (id) => lasts(history.find((row) => row.id === id));
+  const secondsOf = (id) => (id === "cafe" ? 13 : lasts(history.find((row) => row.id === id)));
   /** What a computer says that cannot do it. */
   const refused = (id, detail) => {
     if (asked.has("broken")) throw { id, with: { detail } };
@@ -209,6 +210,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     keepDictations: asked.has("never") ? "never" : "forever",
     toneProfile: "auto",
     mediaAutoPause: false,
+    windowSize: "normal",
   };
 
   // The dictation key: its code in the app, and what a key event calls it.
@@ -228,7 +230,8 @@ function standIn(languages, tables, manifestTotalBytes) {
   const blocks = {
     starting: { kind: "take", mark: "starting", elapsedMs: 0 },
     recording: { kind: "take", mark: "recording", elapsedMs: 7250 },
-    handsFree: { kind: "take", mark: "handsFree", elapsedMs: 7250 },
+    handsFree: { kind: "take", mark: "handsFree", elapsedMs: 7250, key },
+    sample: { kind: "sample" },
     closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
     working: { kind: "take", mark: "working", elapsedMs: 7250 },
     waiting: waiting(),
@@ -249,7 +252,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   setInterval(() => emit("take-level", voice()), 66);
   const block = () => {
     const name = asked.get("block") || "recording";
-    return blocks[name] ?? { kind: "ending", ending: name };
+    return { ...(blocks[name] ?? { kind: "ending", ending: name }), size: asked.get("size") || "normal" };
   };
 
   let atLogin = false;
@@ -406,6 +409,22 @@ function standIn(languages, tables, manifestTotalBytes) {
       }, 60);
       return voiceLock;
     },
+    // What Ramble writes in the café, a moment after the lesson.
+    lesson_in_a_cafe: () =>
+      asked.get("cafe") === "none"
+        ? null
+        : new Promise((write) =>
+            setTimeout(
+              () =>
+                write({
+                  withVoice: "This is my voice on an ordinary day, at an ordinary pace. When someone else speaks, leave their words where they are.",
+                  without: asked.get("cafe") === "nothing" ? "" : "There was nothing so very remarkable. This is my voice on an ordinary day, at an ordinary pace. When someone else speaks, leave their words where they are, when she thought it over afterwards.",
+                  seconds: 13,
+                }),
+              500,
+            ),
+          ),
+    forget_lesson: () => {},
     stop_voice_lock_teaching: () => {
       clearInterval(teachTimer);
       teachTimer = null;
@@ -716,10 +735,14 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     take_block: block,
     take_block_fits: (size) => void (window.__preview.fits = size),
-    take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),
-    take_block_later: () => emit("take-block", { kind: "hidden" }),
+    take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted", size: "normal" }),
+    take_block_later: () => emit("take-block", { kind: "hidden", size: "normal" }),
     set_tone_profile: ({ profile }) => {
       prefs = { ...prefs, toneProfile: profile };
+      return { ...prefs };
+    },
+    set_window_size: ({ size }) => {
+      prefs = { ...prefs, windowSize: size };
       return { ...prefs };
     },
     set_media_auto_pause: ({ enabled }) => {
@@ -874,4 +897,4 @@ createServer((request, response) => {
   }
   response.writeHead(200, headers);
   response.end(body);
-}).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}/index.html`));
+}).listen(port, "127.0.0.1", function () { console.log(`http://localhost:${this.address().port}/index.html`); });
