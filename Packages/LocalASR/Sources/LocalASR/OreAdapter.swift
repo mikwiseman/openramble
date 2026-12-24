@@ -30,7 +30,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
     /// background transitions and dynamic CPU thread capping) with the active
     /// C session's lifetime.
-    private final class SessionControl: @unchecked Sendable {
+    fileprivate final class SessionControl: @unchecked Sendable {
         private let lock = NSLock()
         private var session: OpaquePointer?
         private weak var activeEngine: Engine?
@@ -125,7 +125,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
 
     /// Owns the two C pointers and frees them in order: the session before
     /// the model it reads.
-    private final class Engine: @unchecked Sendable {
+    fileprivate final class Engine: @unchecked Sendable {
         let model: OpaquePointer
         let session: OpaquePointer
         let control: SessionControl
@@ -139,8 +139,13 @@ public actor OreAdapter: DirectedASREngineAdapting {
         var appliedVocabulary: [String] = []
         var appliedLanguages: [String] = []
         /// True only when the last run on `queue` decoded a single clip so
-        /// `ore_score_span` targets that clip's cached encoder frames.
+        /// `ore_score_span` and lip-joining cache reuse target that exact clip.
         var lastSingleClip = false
+        var lastSingleClipSampleCount = 0
+        var lastSingleClipFingerprint: UInt64 = 0
+        /// Lazily built once per loaded model for audiovisual lattice joining
+        /// (`LipJoin.AcousticIndex`). Read and written only on `queue`.
+        var jointMetadata: JointMetadata?
         /// Optional mmap-backed CompactBPELM (`.orlm` v1) attached to `session`.
         /// Mutated only on `queue` and freed after detaching in `deinit`.
         var bpeLM: OpaquePointer?
@@ -155,6 +160,13 @@ public actor OreAdapter: DirectedASREngineAdapting {
             self.spelling = OreAdapter.usualSpelling()
             if let spelling { ore_session_set_spelling(session, spelling.baseAddress, spelling.count) }
             control.attach(self)
+        }
+
+        func resolvedJointMetadata() -> JointMetadata? {
+            if let jointMetadata { return jointMetadata }
+            guard let built = JointMetadata(model: model) else { return nil }
+            jointMetadata = built
+            return built
         }
 
         deinit {
@@ -296,6 +308,9 @@ public actor OreAdapter: DirectedASREngineAdapting {
         guard let engine else { return }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             engine.queue.async {
+                engine.lastSingleClip = false
+                engine.lastSingleClipSampleCount = 0
+                engine.lastSingleClipFingerprint = 0
                 ore_session_trim(engine.session)
                 withExtendedLifetime(engine) {}
                 continuation.resume()
@@ -514,6 +529,417 @@ public actor OreAdapter: DirectedASREngineAdapting {
         return score
     }
 
+    // MARK: - Transducer inner steps for audiovisual lattice joining
+
+    /// Immutable per-model transducer geometry and cached `LipJoin.AcousticIndex`
+    /// built once per loaded model via `ore_model_joint_info` and `ore_model_piece_info`.
+    fileprivate final class JointMetadata: Sendable {
+        let stateCount: Int
+        let jointHidden: Int
+        let jointOut: Int
+        let tokenCount: Int
+        let blankToken: Int
+        let durations: [Int]
+        let pieces: [LipJoin.Piece]
+        let pieceIndex: LipJoin.AcousticIndex
+
+        private struct IndexSource: LipJoin.AcousticScoring {
+            let pieces: [LipJoin.Piece]
+            let blankToken: Int
+            let durations: [Int]
+            var tokenCount: Int { pieces.count }
+            func piece(_ id: Int) -> LipJoin.Piece { pieces[id] }
+            func step(state: Int?, lastToken: Int?) -> (state: Int, prediction: Int) { (0, 0) }
+            func joint(frameIndex: Int, predictions: [Int]) -> [[Double]] { [] }
+            func text(for tokenIDs: [Int]) -> String { "" }
+        }
+
+        init?(model: OpaquePointer) {
+            var info = ore_joint_info()
+            guard ore_model_joint_info(model, &info) == ORE_OK else { return nil }
+            let layers = Int(info.pred_layers)
+            let hidden = Int(info.pred_hidden)
+            let jh = Int(info.joint_hidden)
+            let jn = Int(info.joint_n)
+            let nt = Int(info.n_tokens)
+            let blank = Int(info.blank_id)
+            let nd = Int(info.n_durations)
+            guard layers > 0, hidden > 0, jh > 0, nt > 0, nd > 0, nd <= 16,
+                  jn == nt + nd, blank >= 0, blank < nt else {
+                return nil
+            }
+            let durs: [Int] = withUnsafePointer(to: info.durations) { ptr in
+                ptr.withMemoryRebound(to: Int32.self, capacity: 16) { buf in
+                    (0..<nd).map { Int(buf[$0]) }
+                }
+            }
+            var loadedPieces: [LipJoin.Piece] = []
+            loadedPieces.reserveCapacity(nt)
+            for id in 0..<nt {
+                var startsWord: Int32 = 0
+                var isSpecial: Int32 = 0
+                let len = Int(ore_model_piece_info(model, Int32(id), nil, 0, &startsWord, &isSpecial))
+                guard len >= 0 else { return nil }
+                var buf = [CChar](repeating: 0, count: len + 1)
+                let written = buf.withUnsafeMutableBufferPointer { ptr in
+                    ore_model_piece_info(model, Int32(id), ptr.baseAddress, ptr.count, &startsWord, &isSpecial)
+                }
+                guard Int(written) == len else { return nil }
+                let raw = buf.withUnsafeBufferPointer { ptr -> String in
+                    guard let base = ptr.baseAddress else { return "" }
+                    return String(cString: base)
+                }
+                if isSpecial != 0 {
+                    loadedPieces.append(LipJoin.Piece(
+                        text: raw.contains("<") ? raw : "<special>",
+                        startsWord: false
+                    ))
+                } else if startsWord != 0 {
+                    let trimmed = raw.hasPrefix(" ") ? String(raw.dropFirst()) : raw
+                    loadedPieces.append(LipJoin.Piece(text: trimmed, startsWord: true))
+                } else {
+                    loadedPieces.append(LipJoin.Piece(text: raw, startsWord: false))
+                }
+            }
+            self.stateCount = 2 * layers * hidden
+            self.jointHidden = jh
+            self.jointOut = jn
+            self.tokenCount = nt
+            self.blankToken = blank
+            self.durations = durs
+            self.pieces = loadedPieces
+            self.pieceIndex = LipJoin.AcousticIndex(
+                ear: IndexSource(pieces: loadedPieces, blankToken: blank, durations: durs)
+            )
+        }
+    }
+
+    /// Read-only handle over one single-segment encoder projection copied from
+    /// `ore_session_joint_enc`, exposing `ore_session_pred_step`,
+    /// `ore_session_joint_eval`, and `ore_model_decode_tokens` as `LipEarJointContext`.
+    ///
+    /// Owns an immutable `[frameCount * jointHidden]` copy of the encoder
+    /// projection so a later `ore_run` or `ore_session_trim` never invalidates
+    /// memory under an active join, while keeping each predictor/joint step
+    /// serialized on `engine.queue` and abortable on timeout or newer take.
+    public final class LipJointContext: LipEarJointContext, @unchecked Sendable {
+        public typealias State = [Float]
+        public typealias Prediction = [Float]
+
+        private let engine: Engine
+        private let metadata: JointMetadata
+        private let encProj: [Float]
+        public let frameCount: Int
+        public let usedVoiceLock: Bool
+        private let shouldAbort: @Sendable () -> Bool
+
+        fileprivate init(
+            engine: Engine,
+            metadata: JointMetadata,
+            encProj: [Float],
+            frameCount: Int,
+            usedVoiceLock: Bool,
+            shouldAbort: @escaping @Sendable () -> Bool
+        ) {
+            self.engine = engine
+            self.metadata = metadata
+            self.encProj = encProj
+            self.frameCount = frameCount
+            self.usedVoiceLock = usedVoiceLock
+            self.shouldAbort = shouldAbort
+        }
+
+        public var tokenCount: Int { metadata.tokenCount }
+        public var blankToken: Int { metadata.blankToken }
+        public var durations: [Int] { metadata.durations }
+        public var pieceIndex: LipJoin.AcousticIndex { metadata.pieceIndex }
+
+        public func piece(_ id: Int) -> LipJoin.Piece {
+            guard id >= 0, id < metadata.pieces.count else {
+                return LipJoin.Piece(text: "<invalid>", startsWord: false)
+            }
+            return metadata.pieces[id]
+        }
+
+        public func step(state: [Float]?, lastToken: Int?) -> (state: [Float], prediction: [Float]) {
+            guard !shouldAbort() else { return ([], []) }
+            let hcDim = metadata.stateCount
+            let jh = metadata.jointHidden
+            if let state, state.count != hcDim {
+                return ([], [])
+            }
+            let tok = Int32(lastToken ?? -1)
+            let result: ([Float], [Float])? = engine.queue.sync {
+                guard !shouldAbort() else { return nil }
+                defer { withExtendedLifetime(engine) {} }
+                var nextState = [Float](repeating: 0, count: hcDim)
+                var predOut = [Float](repeating: 0, count: jh)
+                let status: ore_status = nextState.withUnsafeMutableBufferPointer { nextBuf in
+                    predOut.withUnsafeMutableBufferPointer { predBuf in
+                        if let state {
+                            return state.withUnsafeBufferPointer { prevBuf in
+                                ore_session_pred_step(
+                                    engine.session,
+                                    prevBuf.baseAddress,
+                                    tok,
+                                    nextBuf.baseAddress,
+                                    predBuf.baseAddress
+                                )
+                            }
+                        }
+                        return ore_session_pred_step(
+                            engine.session,
+                            nil,
+                            tok,
+                            nextBuf.baseAddress,
+                            predBuf.baseAddress
+                        )
+                    }
+                }
+                guard status == ORE_OK else { return nil }
+                return (nextState, predOut)
+            }
+            return result ?? ([], [])
+        }
+
+        public func joint(frameIndex: Int, predictions: [[Float]]) -> [[Double]] {
+            guard !shouldAbort(),
+                  frameIndex >= 0,
+                  frameIndex < frameCount,
+                  !predictions.isEmpty else {
+                return []
+            }
+            let jh = metadata.jointHidden
+            let jn = metadata.jointOut
+            let nPred = predictions.count
+            var flatPred: [Float] = []
+            flatPred.reserveCapacity(nPred * jh)
+            for pred in predictions {
+                guard pred.count == jh else { return [] }
+                flatPred.append(contentsOf: pred)
+            }
+            let predPayload = flatPred
+            let frameOffset = frameIndex * jh
+            let flatLogits: [Float]? = engine.queue.sync {
+                guard !shouldAbort() else { return nil }
+                defer { withExtendedLifetime(engine) {} }
+                var outLogits = [Float](repeating: 0, count: nPred * jn)
+                let status: ore_status = encProj.withUnsafeBufferPointer { encBuf in
+                    guard let encBase = encBuf.baseAddress else { return ORE_ERR_INVALID }
+                    return predPayload.withUnsafeBufferPointer { predBuf in
+                        outLogits.withUnsafeMutableBufferPointer { outBuf in
+                            ore_session_joint_eval(
+                                engine.session,
+                                encBase + frameOffset,
+                                predBuf.baseAddress,
+                                Int32(nPred),
+                                outBuf.baseAddress
+                            )
+                        }
+                    }
+                }
+                guard status == ORE_OK else { return nil }
+                return outLogits
+            }
+            guard let flatLogits else { return [] }
+            var rows: [[Double]] = []
+            rows.reserveCapacity(nPred)
+            for p in 0..<nPred {
+                let start = p * jn
+                var row: [Double] = []
+                row.reserveCapacity(jn)
+                for i in 0..<jn {
+                    row.append(Double(flatLogits[start + i]))
+                }
+                rows.append(row)
+            }
+            return rows
+        }
+
+        public func text(for tokenIDs: [Int]) -> String {
+            guard !tokenIDs.isEmpty else { return "" }
+            let ids32 = tokenIDs.map { Int32(clamping: $0) }
+            defer { withExtendedLifetime(engine) {} }
+            let len = Int(ids32.withUnsafeBufferPointer { ptr in
+                ore_model_decode_tokens(engine.model, ptr.baseAddress, Int32(ptr.count), nil, 0)
+            })
+            guard len > 0 else { return "" }
+            var buf = [CChar](repeating: 0, count: len + 1)
+            let written = ids32.withUnsafeBufferPointer { idPtr in
+                buf.withUnsafeMutableBufferPointer { outPtr in
+                    ore_model_decode_tokens(
+                        engine.model,
+                        idPtr.baseAddress,
+                        Int32(idPtr.count),
+                        outPtr.baseAddress,
+                        outPtr.count
+                    )
+                }
+            }
+            guard Int(written) == len else { return "" }
+            return buf.withUnsafeBufferPointer { ptr in
+                guard let base = ptr.baseAddress else { return "" }
+                return String(cString: base)
+            }
+        }
+    }
+
+    /// Prepares a `LipJointContext` for one `<= 12 s` audio piece.
+    ///
+    /// Reuses the cached `ore_session_joint_enc` from the just-completed
+    /// single-clip `ore_run` when the samples and Voice Lock state match
+    /// exactly (`cacheOnly == true` checks only that fast path without
+    /// running `ore_run`). Otherwise runs a fresh single-segment `ore_run`
+    /// with `speakerConditioning` when `requireVoiceLock == true`, failing
+    /// closed (`nil`) if Voice Lock is requested and cannot be verified via
+    /// `ore_session_joint_has_speaker_cond`.
+    public func prepareLipJointContext(
+        samples: [Float],
+        speakerConditioning: SpeakerConditioning?,
+        requireVoiceLock: Bool,
+        cacheOnly: Bool = false,
+        shouldAbort: @escaping @Sendable () -> Bool = { false }
+    ) async -> LipJointContext? {
+        guard !Task.isCancelled,
+              !shouldAbort(),
+              let engine,
+              !samples.isEmpty,
+              samples.count <= Int(Int32.max) else {
+            return nil
+        }
+        if requireVoiceLock && !engine.hasSpeakerConditioning {
+            return nil
+        }
+        let cancellation = Cancellation(shouldYield: shouldAbort)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                engine.queue.async {
+                    let context = Self.prepareLipJointOnQueue(
+                        samples: samples,
+                        on: engine,
+                        speakerConditioning: speakerConditioning,
+                        requireVoiceLock: requireVoiceLock,
+                        cacheOnly: cacheOnly,
+                        cancellation: cancellation
+                    )
+                    withExtendedLifetime(engine) {}
+                    continuation.resume(returning: context)
+                }
+            }
+        } onCancel: {
+            cancellation.cancel()
+        }
+    }
+
+    private static func prepareLipJointOnQueue(
+        samples: [Float],
+        on engine: Engine,
+        speakerConditioning: SpeakerConditioning?,
+        requireVoiceLock: Bool,
+        cacheOnly: Bool,
+        cancellation: Cancellation
+    ) -> LipJointContext? {
+        guard !cancellation.shouldAbort else { return nil }
+        guard let metadata = engine.resolvedJointMetadata() else { return nil }
+        let session = engine.session
+        let fingerprint = clipFingerprint(samples)
+
+        // Fast path: reuse the projection already computed by the take's `ore_run`
+        // when the exact clip and Voice Lock state match.
+        let cachedFrames = Int(ore_session_joint_frames(session))
+        let cachedHasCond = ore_session_joint_has_speaker_cond(session) != 0
+        if engine.lastSingleClip,
+           engine.lastSingleClipSampleCount == samples.count,
+           engine.lastSingleClipFingerprint == fingerprint,
+           cachedFrames > 0,
+           cachedHasCond == requireVoiceLock,
+           let projPtr = ore_session_joint_enc(session) {
+            let copy = Array(UnsafeBufferPointer(start: projPtr, count: cachedFrames * metadata.jointHidden))
+            return LipJointContext(
+                engine: engine,
+                metadata: metadata,
+                encProj: copy,
+                frameCount: cachedFrames,
+                usedVoiceLock: cachedHasCond,
+                shouldAbort: { cancellation.shouldAbort }
+            )
+        }
+        if cacheOnly { return nil }
+
+        // Sub-piece or uncached clip: fail closed if Voice Lock is required without conditioning.
+        if requireVoiceLock && speakerConditioning == nil {
+            return nil
+        }
+        guard !cancellation.shouldAbort else { return nil }
+
+        engine.lastSingleClip = false
+        engine.lastSingleClipSampleCount = 0
+        engine.lastSingleClipFingerprint = 0
+        ore_session_set_marks(session, 0)
+        ore_session_set_crossing_out(session, 0)
+        ore_session_set_listening_again(session, 0)
+        _ = ore_session_set_speaker_cond(session, nil, nil, 0)
+        defer {
+            _ = ore_session_set_speaker_cond(session, nil, nil, 0)
+        }
+
+        if requireVoiceLock {
+            guard engine.hasSpeakerConditioning, let cond = speakerConditioning else { return nil }
+            let setRc: Int32 = cond.ownerEmbedding.withUnsafeBufferPointer { emb in
+                guard let embBase = emb.baseAddress else { return Int32(ORE_ERR_INVALID.rawValue) }
+                if cond.steps > 0, !cond.fddt.isEmpty {
+                    return cond.fddt.withUnsafeBufferPointer { fddtBuf in
+                        ore_session_set_speaker_cond(session, embBase, fddtBuf.baseAddress, Int32(cond.steps))
+                    }
+                }
+                return ore_session_set_speaker_cond(session, embBase, nil, 0)
+            }
+            guard setRc == Int32(ORE_OK.rawValue) else { return nil }
+        }
+
+        ore_session_set_abort(session, { context in
+            guard let context else { return 0 }
+            return Unmanaged<Cancellation>.fromOpaque(context).takeUnretainedValue().shouldAbort ? 1 : 0
+        }, Unmanaged.passUnretained(cancellation).toOpaque())
+        defer {
+            ore_session_set_abort(session, nil, nil)
+            withExtendedLifetime(cancellation) {}
+        }
+
+        let status = ore_run(session, samples, Int32(samples.count))
+        guard status == ORE_OK, !cancellation.shouldAbort else { return nil }
+
+        let frames = Int(ore_session_joint_frames(session))
+        let hasCond = ore_session_joint_has_speaker_cond(session) != 0
+        guard frames > 0,
+              hasCond == requireVoiceLock,
+              let projPtr = ore_session_joint_enc(session) else {
+            return nil
+        }
+        let copy = Array(UnsafeBufferPointer(start: projPtr, count: frames * metadata.jointHidden))
+        return LipJointContext(
+            engine: engine,
+            metadata: metadata,
+            encProj: copy,
+            frameCount: frames,
+            usedVoiceLock: hasCond,
+            shouldAbort: { cancellation.shouldAbort }
+        )
+    }
+
+    private static func clipFingerprint(_ samples: [Float]) -> UInt64 {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        hash ^= UInt64(samples.count)
+        hash &*= 1_099_511_628_211
+        samples.withUnsafeBufferPointer { buf in
+            for sample in buf {
+                hash ^= UInt64(sample.bitPattern)
+                hash &*= 1_099_511_628_211
+            }
+        }
+        return hash
+    }
+
     // MARK: - Recognition
 
     public func transcribe(samples: [Float]) async throws -> ASRResult {
@@ -630,6 +1056,8 @@ public actor OreAdapter: DirectedASREngineAdapting {
         guard !cancellation.shouldAbort else { return clips.map { _ in .failure(.cancelled) } }
         let session = engine.session
         engine.lastSingleClip = false
+        engine.lastSingleClipSampleCount = 0
+        engine.lastSingleClipFingerprint = 0
         ore_session_set_marks(session, marks ? 1 : 0)
         // Words that are still being said change with every look, so nothing is
         // crossed out of them and nothing is heard twice.
@@ -719,7 +1147,15 @@ public actor OreAdapter: DirectedASREngineAdapting {
             }
             var timings = ore_timings()
             ore_last_timings(session, &timings)
-            engine.lastSingleClip = clips.count == 1
+            if clips.count == 1 {
+                engine.lastSingleClip = true
+                engine.lastSingleClipSampleCount = clip.count
+                engine.lastSingleClipFingerprint = clipFingerprint(clip)
+            } else {
+                engine.lastSingleClip = false
+                engine.lastSingleClipSampleCount = 0
+                engine.lastSingleClipFingerprint = 0
+            }
             return .success(ASRResult(
                 text: String(cString: ore_text(session)).trimmingCharacters(in: .whitespacesAndNewlines),
                 words: timestamps ? words(of: session, duration: duration, certainty: certainty) : [],

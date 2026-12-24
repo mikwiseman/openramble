@@ -778,6 +778,14 @@ final class AppHarness {
     let keyboardNotifications = NotificationCenter()
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
+    /// Optional hidden lip-reading test overrides (off by default so existing tests
+    /// run with zero camera/reader work).
+    var lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled
+    var makeLipCameraOverride: (@Sendable () -> any LipCameraCapturing)?
+    var makeLipJoinerOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
+    var lipReadingClockOverride: (@Sendable () -> Double)?
+    var lipReadingDeadlineOverride: Duration = LipReadingPolicy.defaultDeadline
+    var lipReadingLanguageDetectorOverride: (@Sendable (String) -> Bool)?
 
     func makeState() -> AppState {
         let state = makeStateWithScreenFacingPanels()
@@ -904,7 +912,13 @@ final class AppHarness {
                     self?.keyboardLanguages ?? KeyboardLanguages(current: "en", enabled: ["en"])
                 },
                 keyboardNotifications: keyboardNotifications,
-                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:)
+                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:),
+                lipReadingBuildEnabled: lipReadingBuildEnabled,
+                makeLipCamera: makeLipCameraOverride,
+                makeLipJoiner: makeLipJoinerOverride,
+                lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
+                lipReadingDeadline: lipReadingDeadlineOverride,
+                lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
             )
         )
     }

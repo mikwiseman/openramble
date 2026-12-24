@@ -1,8 +1,8 @@
 // ore_metal_shaders.h - Metal Shading Language kernels for ore's FastConformer.
 //
-// The matrix products also serve the second network (ore_ear_metal.m), which
-// puts `#define ORE_EAR 1` before this text and its own kernels after it. What
-// stands between `#ifdef ORE_EAR` and `#endif` is compiled for that one only.
+// The matrix products also serve the second network (ore_ear_metal.m) and the
+// lip reader's visual front end (ore_lips_metal.m), which put `#define ORE_EAR 1`
+// or `#define ORE_LIPS 1` before this text and their own kernels after it.
 #ifndef ORE_METAL_SHADERS_H
 #define ORE_METAL_SHADERS_H
 
@@ -27,6 +27,16 @@ static const char * const k_ore_metal_source =
 "template <typename V> inline V ear_act(V x) {\n"
 "    const V u = 0.683202862739563f * x - 0.31602001190185547f;\n"
 "    return u / (1.0f + exp(-u)) - 0.012898006476461887f * x + 0.133248575988922f;\n"
+"}\n"
+"#endif\n"
+"#ifdef ORE_LIPS\n"
+"// 9: write half(lips_gelu(v + bias[n]))\n"
+"template <typename V> inline V lips_gelu(V x) {\n"
+"    const V z = abs(x) * 0.70710678f;\n"
+"    const V t = 1.0f / (1.0f + 0.3275911f * z);\n"
+"    const V e = exp(max(-z * z, V(-87.0f)));\n"
+"    const V s = 1.0f - e * t * (0.254829592f + t * (-0.284496736f + t * (1.421413741f + t * (-1.453152027f + t * 1.061405429f))));\n"
+"    return x * 0.5f * (1.0f + select(s, -s, x < V(0.0f)));\n"
 "}\n"
 "#endif\n"
 "\n"
@@ -63,6 +73,12 @@ static const char * const k_ore_metal_source =
 "            if (kEpilogue == 8u) {\n"
 "                if (p.extra != 0u) v += *(device const float4 *)(bias + gn);\n"
 "                *(device half4 *)(Y_h + (ulong)gm * p.out_stride + gn) = half4(ear_act(v));\n"
+"            }\n"
+"#endif\n"
+"#ifdef ORE_LIPS\n"
+"            if (kEpilogue == 9u) {\n"
+"                if (p.extra != 0u) v += *(device const float4 *)(bias + gn);\n"
+"                *(device half4 *)(Y_h + (ulong)gm * p.out_stride + gn) = half4(lips_gelu(v));\n"
 "            }\n"
 "#endif\n"
 "            if (kEpilogue == 0u) {\n"
@@ -105,6 +121,12 @@ static const char * const k_ore_metal_source =
 "                if (kEpilogue == 8u) {\n"
 "                    if (p.extra != 0u) v += bias[c];\n"
 "                    Y_h[(ulong)gm * p.out_stride + c] = half(ear_act(v));\n"
+"                }\n"
+"#endif\n"
+"#ifdef ORE_LIPS\n"
+"                if (kEpilogue == 9u) {\n"
+"                    if (p.extra != 0u) v += bias[c];\n"
+"                    Y_h[(ulong)gm * p.out_stride + c] = half(lips_gelu(v));\n"
 "                }\n"
 "#endif\n"
 "                if (kEpilogue == 0u) Y_h[(ulong)gm * p.out_stride + c] = half(v);\n"
@@ -338,7 +360,7 @@ static const char * const k_ore_metal_source =
 "DEFINE_GEMM(gemm_f16, half,  load_B_f16_128, p.K)\n"
 "DEFINE_GEMM(gemm_f32, float, load_B_f32_128, p.K)\n"
 "\n"
-"#ifndef ORE_EAR\n"
+"#if !defined(ORE_EAR) && !defined(ORE_LIPS)\n"
 "DEFINE_QKV(gemm_qkv_q4k, uchar, load_B_q4k_128, (p.K >> 8u))\n"
 "DEFINE_QKV(gemm_qkv_q80, uchar, load_B_q80_128, (p.K >> 5u))\n"
 "DEFINE_QKV(gemm_qkv_f16, half,  load_B_f16_128, p.K)\n"

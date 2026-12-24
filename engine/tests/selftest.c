@@ -5252,6 +5252,387 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
     }
 }
 
+// Verifies the official transducer inner-step API in ore.h (joint projection
+// from a Voice Lock conditioned ore_run, single predictor step, batched joint
+// evaluation, piece info, token decoding) without modifying ore_run results.
+static void test_joint_inner_step_api(const char * scratch) {
+    extern ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
+    enum { D = 16, R = 4, NS = 16000 };
+    float * clip = (float *) malloc((size_t) NS * sizeof(float));
+    CHECK(clip != NULL, "joint_api: clip alloc failed");
+    if (!clip) return;
+    // Broadband non-tonal signal so ore_run encodes and decodes every frame.
+    for (int i = 0; i < NS; ++i) {
+        const float env = 0.5f + 0.5f * sinf(2.0f * 3.14159265f * 3.0f * (float) i / 16000.0f);
+        clip[i]         = 0.12f * env * rnd_f();
+    }
+
+    float w1[R * 256], b1[R], w2[2 * D * R], b2[2 * D], fw[2 * D * 4], fb[2 * D];
+    for (int i = 0; i < R * 256; ++i) w1[i] = 0.05f * sinf((float) (i + 1) * 0.13f);
+    for (int i = 0; i < R; ++i) b1[i] = 0.1f * (float) (i - 1);
+    for (int i = 0; i < 2 * D * R; ++i) w2[i] = 0.15f * cosf((float) (i + 1) * 0.21f);
+    for (int i = 0; i < 2 * D; ++i) b2[i] = 0.05f * (float) ((i % 5) - 2);
+    for (int i = 0; i < 2 * D * 4; ++i) fw[i] = 0.2f * sinf((float) (i + 1) * 0.37f);
+    for (int i = 0; i < 2 * D; ++i) fb[i] = -0.04f + 0.01f * (float) (i % 7);
+
+    const char * err = NULL;
+    CHECK(write_synthetic_ts_gguf(scratch, 0, 0, 1, w1, b1, w2, b2, fw, fb, 0), "joint_api: write ts gguf");
+    ore_model * m = ore_model_open(scratch, &err);
+    CHECK(m != NULL, "joint_api: open failed (%s)", err ? err : "");
+    if (!m) {
+        free(clip);
+        return;
+    }
+
+    // 1. Metadata and invalid-argument checks.
+    ore_joint_info info;
+    CHECK(ore_model_joint_info(NULL, &info) == ORE_ERR_INVALID, "joint_api: NULL model");
+    CHECK(ore_model_joint_info(m, NULL) == ORE_ERR_INVALID, "joint_api: NULL info");
+    CHECK(ore_model_joint_info(m, &info) == ORE_OK, "joint_api: model_joint_info failed");
+    CHECK(info.pred_hidden == m->pred_hidden && info.pred_layers == m->pred_layers &&
+              info.joint_hidden == m->joint_hidden && info.joint_n == m->joint_n &&
+              info.n_tokens == m->n_token_cls && info.blank_id == m->blank_id &&
+              info.n_durations == m->n_dur && info.n_durations > 0,
+          "joint_api: joint_info fields mismatch");
+
+    char pbuf[64];
+    int  sw = -1, sp = -1;
+    CHECK(ore_model_piece_info(NULL, 0, pbuf, sizeof(pbuf), &sw, &sp) == -1, "joint_api: piece_info NULL");
+    CHECK(ore_model_piece_info(m, -1, pbuf, sizeof(pbuf), &sw, &sp) == -1, "joint_api: piece_info -1");
+    CHECK(ore_model_piece_info(m, info.n_tokens, pbuf, sizeof(pbuf), &sw, &sp) == -1, "joint_api: piece_info OOB");
+    CHECK(ore_model_piece_info(m, info.blank_id, pbuf, sizeof(pbuf), &sw, &sp) >= 0 && sp == 1,
+          "joint_api: blank piece should be special");
+
+    ore_session * s = ore_session_open_kernels(m, 1, "generic");
+    CHECK(s != NULL, "joint_api: session open failed");
+    if (s) {
+        ore_session_set_marks(s, 0);
+        CHECK(ore_session_joint_frames(NULL) == 0 && ore_session_joint_enc(NULL) == NULL &&
+                  ore_session_joint_has_speaker_cond(NULL) == 0,
+              "joint_api: NULL session accessors");
+        CHECK(ore_session_joint_frames(s) == 0 && ore_session_joint_enc(s) == NULL &&
+                  ore_session_joint_has_speaker_cond(s) == 0,
+              "joint_api: before run must have 0 frames");
+
+        // 2. Run with Voice Lock OFF, capture unconditioned projection.
+        CHECK(ore_run(s, clip, NS) == ORE_OK, "joint_api: unconditioned ore_run failed");
+        const int     T_off    = ore_session_joint_frames(s);
+        const float * proj_off = ore_session_joint_enc(s);
+        CHECK(T_off > 0 && proj_off != NULL && ore_session_joint_has_speaker_cond(s) == 0,
+              "joint_api: unconditioned projection missing (T=%d)", T_off);
+        float * saved_off = (float *) malloc((size_t) T_off * (size_t) info.joint_hidden * sizeof(float));
+        if (saved_off && proj_off) {
+            memcpy(saved_off, proj_off, (size_t) T_off * (size_t) info.joint_hidden * sizeof(float));
+        }
+
+        // 3. Run with Voice Lock ON: projection must reflect Voice Lock conditioning.
+        float emb[256];
+        for (int i = 0; i < 256; ++i) emb[i] = sinf((float) (i + 1) * 0.17f);
+        float fddt[32 * 4];
+        for (int t = 0; t < 32; ++t) {
+            fddt[t * 4 + 0] = 0.6f;
+            fddt[t * 4 + 1] = -0.3f;
+            fddt[t * 4 + 2] = 0.2f;
+            fddt[t * 4 + 3] = 1.0f;
+        }
+        CHECK(ore_session_set_speaker_cond(s, emb, fddt, 32) == (int) ORE_OK, "joint_api: set speaker cond failed");
+        CHECK(ore_run(s, clip, NS) == ORE_OK, "joint_api: voice-locked ore_run failed");
+        const int     T_on    = ore_session_joint_frames(s);
+        const float * proj_on = ore_session_joint_enc(s);
+        CHECK(T_on == T_off && proj_on != NULL && ore_session_joint_has_speaker_cond(s) == 1,
+              "joint_api: voice-locked projection missing or flag wrong (T=%d, cond=%d)", T_on,
+              ore_session_joint_has_speaker_cond(s));
+        if (saved_off && proj_on && T_on == T_off) {
+            CHECK(memcmp(saved_off, proj_on, (size_t) T_on * (size_t) info.joint_hidden * sizeof(float)) != 0,
+                  "joint_api: voice-locked joint projection matched unconditioned pass");
+        }
+
+        // Snapshot ore_run result before calling inner-step APIs.
+        char    text_before[512];
+        snprintf(text_before, sizeof(text_before), "%s", ore_text(s));
+        const int n_tok_before = ore_token_count(s);
+        int32_t   tok_before[256];
+        for (int i = 0; i < n_tok_before && i < 256; ++i) {
+            ore_token tk;
+            ore_token_at(s, i, &tk);
+            tok_before[i] = tk.id;
+        }
+
+        // 4. Replay greedy TDT decode using ONLY the public ore.h inner-step API.
+        const size_t hc_dim = (size_t) 2 * (size_t) info.pred_layers * (size_t) info.pred_hidden;
+        float *      cur    = (float *) calloc(hc_dim, sizeof(float));
+        float *      nxt    = (float *) calloc(hc_dim, sizeof(float));
+        float *      pred   = (float *) calloc((size_t) info.joint_hidden, sizeof(float));
+        float *      logits = (float *) calloc((size_t) info.joint_n, sizeof(float));
+        int32_t      replay_ids[256];
+        int          n_replay = 0;
+
+        CHECK(ore_session_pred_step(NULL, NULL, -1, nxt, pred) == ORE_ERR_INVALID, "joint_api: pred_step NULL");
+        CHECK(ore_session_pred_step(s, NULL, info.n_tokens, nxt, pred) == ORE_ERR_INVALID,
+              "joint_api: pred_step OOB tok");
+        CHECK(ore_session_joint_eval(NULL, proj_on, pred, 1, logits) == ORE_ERR_INVALID, "joint_api: joint_eval NULL");
+        CHECK(ore_session_joint_eval(s, proj_on, pred, -1, logits) == ORE_ERR_INVALID, "joint_api: joint_eval neg");
+        CHECK(ore_session_joint_eval(s, proj_on, NULL, 0, NULL) == ORE_OK, "joint_api: joint_eval zero");
+
+        int     t = 0, still = 0, last = -1, dirty = 1;
+        int64_t left = (int64_t) m->max_symbols * T_on;
+        while (t < T_on && left > 0) {
+            if (dirty) {
+                CHECK(ore_session_pred_step(s, last < 0 ? NULL : cur, last, nxt, pred) == ORE_OK,
+                      "joint_api: pred_step failed");
+                dirty = 0;
+            }
+            CHECK(ore_session_joint_eval(s, proj_on + (size_t) t * (size_t) info.joint_hidden, pred, 1, logits) ==
+                      ORE_OK,
+                  "joint_api: joint_eval failed");
+            int k = 0;
+            for (int i = 1; i < info.n_tokens; ++i) {
+                if (logits[i] > logits[k]) k = i;
+            }
+            int di = 0;
+            for (int i = 1; i < info.n_durations; ++i) {
+                if (logits[info.n_tokens + i] > logits[info.n_tokens + di]) di = i;
+            }
+            const int dur = info.durations[di];
+            if (k != info.blank_id) {
+                if (n_replay < 256) replay_ids[n_replay++] = (int32_t) k;
+                last      = k;
+                float * q = cur;
+                cur       = nxt;
+                nxt       = q;
+                dirty     = 1;
+            }
+            if (dur != 0 || k == info.blank_id || ++still >= m->max_symbols) {
+                t += dur != 0 ? dur : 1;
+                still = 0;
+            }
+            --left;
+        }
+
+        // Compare public-API replay token-for-token against ore_decode on the same
+        // Voice Lock projection (using a separate session so `s` is untouched).
+        ore_session * s_ref = ore_session_open_kernels(m, 1, "generic");
+        CHECK(s_ref != NULL, "joint_api: ref session open failed");
+        if (s_ref) {
+            s_ref->dec.ext_enc_proj = proj_on;
+            CHECK(ore_decode(s_ref, NULL, T_on, ORE_SCAN_NONE) == 1, "joint_api: ref ore_decode failed");
+            CHECK(n_replay == s_ref->dec.n_raw, "joint_api: replay token count %d != ore_decode %d", n_replay,
+                  s_ref->dec.n_raw);
+            for (int i = 0; i < ORE_MIN(n_replay, s_ref->dec.n_raw) && i < 256; ++i) {
+                CHECK(replay_ids[i] == s_ref->dec.raw[i].id, "joint_api: replay tok[%d] %d != %d", i, replay_ids[i],
+                      s_ref->dec.raw[i].id);
+            }
+            s_ref->dec.ext_enc_proj = NULL;
+            ore_session_close(s_ref);
+        }
+        char decoded[512];
+        const int dlen = ore_model_decode_tokens(m, replay_ids, n_replay, decoded, sizeof(decoded));
+        CHECK(dlen >= 0, "joint_api: decode_tokens failed");
+
+        // 5. Verify inner-step calls left session result & cached projection unchanged.
+        CHECK(strcmp(ore_text(s), text_before) == 0, "joint_api: ore_text mutated");
+        CHECK(ore_token_count(s) == n_tok_before, "joint_api: ore_token_count mutated");
+        for (int i = 0; i < n_tok_before && i < 256; ++i) {
+            ore_token tk;
+            ore_token_at(s, i, &tk);
+            CHECK(tk.id == tok_before[i], "joint_api: ore_token_at[%d] mutated", i);
+        }
+        CHECK(ore_session_joint_frames(s) == T_on && ore_session_joint_enc(s) == proj_on &&
+                  ore_session_joint_has_speaker_cond(s) == 1,
+              "joint_api: cached projection mutated");
+
+        // Re-running ore_run after inner-step calls produces byte-identical output.
+        CHECK(ore_run(s, clip, NS) == ORE_OK, "joint_api: second ore_run failed");
+        CHECK(strcmp(ore_text(s), text_before) == 0 && ore_token_count(s) == n_tok_before,
+              "joint_api: ore_run changed after inner-step calls");
+
+        // 6. Batched ore_session_joint_eval with n_pred = 10 (> 8 chunk size) matches n_pred = 1 bit-for-bit.
+        enum { N_BATCH = 10 };
+        float * batch_pred = (float *) malloc((size_t) N_BATCH * (size_t) info.joint_hidden * sizeof(float));
+        float * batch_log  = (float *) malloc((size_t) N_BATCH * (size_t) info.joint_n * sizeof(float));
+        float * one_log    = (float *) malloc((size_t) info.joint_n * sizeof(float));
+        if (batch_pred && batch_log && one_log && proj_on) {
+            for (int p = 0; p < N_BATCH * info.joint_hidden; ++p) {
+                batch_pred[p] = 0.4f * cosf((float) (p + 1) * 0.19f);
+            }
+            CHECK(ore_session_joint_eval(s, proj_on, batch_pred, N_BATCH, batch_log) == ORE_OK,
+                  "joint_api: batched joint_eval failed");
+            int mismatch = 0;
+            for (int p = 0; p < N_BATCH; ++p) {
+                CHECK(ore_session_joint_eval(s, proj_on, batch_pred + (size_t) p * (size_t) info.joint_hidden, 1,
+                                             one_log) == ORE_OK,
+                      "joint_api: single joint_eval[%d] failed", p);
+                if (memcmp(batch_log + (size_t) p * (size_t) info.joint_n, one_log,
+                           (size_t) info.joint_n * sizeof(float)) != 0) {
+                    ++mismatch;
+                }
+            }
+            CHECK(mismatch == 0, "joint_api: batched F32 joint_eval differed from single (%d rows)", mismatch);
+        }
+        free(batch_pred);
+        free(batch_log);
+        free(one_log);
+
+        // Trim clears cached joint projection.
+        ore_session_trim(s);
+        CHECK(ore_session_joint_frames(s) == 0 && ore_session_joint_enc(s) == NULL &&
+                  ore_session_joint_has_speaker_cond(s) == 0,
+              "joint_api: trim did not clear cached projection");
+
+        free(cur);
+        free(nxt);
+        free(pred);
+        free(logits);
+        free(saved_off);
+        ore_session_close(s);
+    }
+    ore_model_close(m);
+    remove(scratch);
+    free(clip);
+
+    // 7. Also verify Q8_0 batched ore_session_joint_eval (n_pred = 10 > 8) + multi-token greedy parity.
+    {
+        enum { Hq = 32, Lq = 1, JHq = 32, NTq = 8, NDq = 4, JNq = NTq + NDq, BLKq = 7, Tq = 4, N_BATCH = 10 };
+        const char * qpieces[NTq] = { "▁the", "▁cat", "▁bat", "▁sat", "s", "▁on", "▁mat", "<blank>" };
+        uint32_t     qlens[NTq];
+        uint8_t      qtypes[NTq];
+        for (int i = 0; i < NTq; ++i) {
+            qlens[i]  = (uint32_t) strlen(qpieces[i]);
+            qtypes[i] = i == BLKq ? 3 : 1;
+        }
+        ts_gguf_tensor qt[5];
+        int            qcnt = 0;
+        ts_add_quant_tensor(qt, &qcnt, "embed", ORE_T_Q8_0, 2, Hq, NTq, 0, 0, 31);
+        ts_add_quant_tensor(qt, &qcnt, "wx0", ORE_T_Q8_0, 2, Hq, 4 * Hq, 0, 0, 32);
+        ts_add_quant_tensor(qt, &qcnt, "wh0", ORE_T_Q8_0, 2, Hq, 4 * Hq, 0, 0, 33);
+        ts_add_quant_tensor(qt, &qcnt, "pw", ORE_T_Q8_0, 2, Hq, JHq, 0, 0, 34);
+        ts_add_quant_tensor(qt, &qcnt, "ow", ORE_T_Q8_0, 2, JHq, JNq, 0, 0, 35);
+
+        struct ore_model mq;
+        memset(&mq, 0, sizeof(mq));
+        mq.pred_hidden     = Hq;
+        mq.pred_layers     = Lq;
+        mq.joint_hidden    = JHq;
+        mq.joint_n         = JNq;
+        mq.n_token_cls     = NTq;
+        mq.blank_id        = BLKq;
+        mq.n_dur           = NDq;
+        mq.durations[0]    = 0;
+        mq.durations[1]    = 1;
+        mq.durations[2]    = 2;
+        mq.durations[3]    = 4;
+        mq.max_symbols     = 4;
+        mq.vocab.n_tokens  = NTq;
+        mq.vocab.piece     = qpieces;
+        mq.vocab.piece_len = qlens;
+        mq.vocab.type      = qtypes;
+        mq.vocab.unk_id    = -1;
+
+        float lb[4 * Hq], pb[JHq], ob[JNq];
+        memset(lb, 0, sizeof(lb));
+        memset(pb, 0, sizeof(pb));
+        memset(ob, 0, sizeof(ob));
+        ob[0] = 2.0f; ob[1] = 1.9f; ob[2] = 1.8f; ob[4] = 1.7f; ob[BLKq] = -1.0f;
+        ob[NTq + 1] = 2.0f;
+        mq.embed.q80      = (const uint8_t *) qt[0].data;
+        mq.lstm_wx[0].q80 = (const uint8_t *) qt[1].data;
+        mq.lstm_wh[0].q80 = (const uint8_t *) qt[2].data;
+        mq.pred_w.q80     = (const uint8_t *) qt[3].data;
+        mq.out_w.q80      = (const uint8_t *) qt[4].data;
+        mq.lstm_b         = lb;
+        mq.pred_b         = pb;
+        mq.out_b          = ob;
+
+        float qproj[Tq * JHq];
+        for (int i = 0; i < Tq * JHq; ++i) qproj[i] = 0.6f * sinf((float) (i + 1) * 0.27f);
+
+        struct ore_session sq;
+        memset(&sq, 0, sizeof(sq));
+        sq.m                = &mq;
+        sq.k                = ore_kernels_pick();
+        sq.n_threads        = 1;
+        sq.beam_width       = 1;
+        sq.has_owner        = 1;
+        sq.dec.ext_enc_proj = qproj;
+
+        CHECK(ore_decode(&sq, NULL, Tq, ORE_SCAN_NONE) == 1 && sq.dec.n_raw > 0, "joint_api: Q8_0 decode failed");
+        CHECK(ore_session_joint_frames(&sq) == Tq && ore_session_joint_enc(&sq) == qproj &&
+                  ore_session_joint_has_speaker_cond(&sq) == 1,
+              "joint_api: Q8_0 cached projection mismatch");
+
+        float cur[2 * Lq * Hq], nxt[2 * Lq * Hq], pred[JHq], lg[JNq];
+        memset(cur, 0, sizeof(cur));
+        int     t = 0, still = 0, last = -1, dirty = 1, n_rep = 0;
+        int32_t rep[32];
+        while (t < Tq && n_rep < 32) {
+            if (dirty) {
+                CHECK(ore_session_pred_step(&sq, last < 0 ? NULL : cur, last, nxt, pred) == ORE_OK,
+                      "joint_api: Q8_0 pred_step");
+                dirty = 0;
+            }
+            CHECK(ore_session_joint_eval(&sq, qproj + (size_t) t * JHq, pred, 1, lg) == ORE_OK,
+                  "joint_api: Q8_0 joint_eval");
+            int k = 0;
+            for (int i = 1; i < NTq; ++i) {
+                if (lg[i] > lg[k]) k = i;
+            }
+            int di = 0;
+            for (int i = 1; i < NDq; ++i) {
+                if (lg[NTq + i] > lg[NTq + di]) di = i;
+            }
+            const int dur = mq.durations[di];
+            if (k != BLKq) {
+                rep[n_rep++] = (int32_t) k;
+                last         = k;
+                memcpy(cur, nxt, sizeof(cur));
+                dirty = 1;
+            }
+            if (dur != 0 || k == BLKq || ++still >= mq.max_symbols) {
+                t += dur != 0 ? dur : 1;
+                still = 0;
+            }
+        }
+        CHECK(n_rep == sq.dec.n_raw, "joint_api: Q8_0 replay count %d != %d", n_rep, sq.dec.n_raw);
+        for (int i = 0; i < ORE_MIN(n_rep, sq.dec.n_raw); ++i) {
+            CHECK(rep[i] == sq.dec.raw[i].id, "joint_api: Q8_0 replay[%d] %d != %d", i, rep[i], sq.dec.raw[i].id);
+        }
+
+        // Verify batched Q8_0 joint_eval (N_BATCH = 10 > 8) matches single calls closely.
+        float bp[N_BATCH * JHq], bl[N_BATCH * JNq], ol[JNq];
+        for (int i = 0; i < N_BATCH * JHq; ++i) bp[i] = 0.5f * cosf((float) (i + 3) * 0.17f);
+        CHECK(ore_session_joint_eval(&sq, qproj, bp, N_BATCH, bl) == ORE_OK, "joint_api: Q8_0 batched joint_eval");
+        float max_diff = 0.0f;
+        for (int p = 0; p < N_BATCH; ++p) {
+            CHECK(ore_session_joint_eval(&sq, qproj, bp + p * JHq, 1, ol) == ORE_OK, "joint_api: Q8_0 single[%d]", p);
+            for (int j = 0; j < JNq; ++j) {
+                const float df = fabsf(bl[p * JNq + j] - ol[j]);
+                if (df > max_diff) max_diff = df;
+            }
+        }
+        CHECK(max_diff < 1e-4f, "joint_api: Q8_0 batched vs single max_diff=%g", (double) max_diff);
+
+        // Verify piece_info and decode_tokens on non-special and word-start tokens.
+        char   tbuf[64];
+        int    tsw = -1, tsp = -1;
+        CHECK(ore_model_piece_info(&mq, 0, tbuf, sizeof(tbuf), &tsw, &tsp) == 4 && strcmp(tbuf, " the") == 0 &&
+                  tsw == 1 && tsp == 0,
+              "joint_api: piece_info(0) mismatch (%s sw=%d sp=%d)", tbuf, tsw, tsp);
+        CHECK(ore_model_piece_info(&mq, 4, tbuf, sizeof(tbuf), &tsw, &tsp) == 1 && strcmp(tbuf, "s") == 0 &&
+                  tsw == 0 && tsp == 0,
+              "joint_api: piece_info(4) mismatch");
+        int32_t seq[4] = { 0, 1, 4, BLKq };
+        CHECK(ore_model_decode_tokens(&mq, seq, 4, tbuf, sizeof(tbuf)) == 9 && strcmp(tbuf, " the cats") == 0,
+              "joint_api: decode_tokens mismatch (%s)", tbuf);
+
+        ore_buf * dbuf[] = { &sq.dec.enc_proj, &sq.dec.pred_proj, &sq.dec.state,    &sq.dec.logits,
+                             &sq.dec.probs,    &sq.dec.boosted,   &sq.dec.gates,    &sq.dec.recur,
+                             &sq.dec.act,      &sq.dec.x };
+        for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+        free(sq.dec.raw);
+        for (int i = 0; i < qcnt; ++i) free(qt[i].data);
+    }
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -5294,6 +5675,7 @@ int main(int argc, char ** argv) {
     test_bpe_lm_and_alsd_fusion(scratch);
     test_fast_beam_and_dynamic_lm_gate();
     test_42l_mixed_quant_and_ts(scratch);
+    test_joint_inner_step_api(scratch);
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

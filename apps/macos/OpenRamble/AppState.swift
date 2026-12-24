@@ -238,6 +238,26 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
+    /// Whether this build compiles in the hidden lip-reading path.
+    /// `true` only in DEBUG builds; Release builds always default to `false`
+    /// so nothing runs, reads, checks TCC, or allocates memory.
+    #if DEBUG
+    public static let defaultLipReadingBuildEnabled = true
+    #else
+    public static let defaultLipReadingBuildEnabled = false
+    #endif
+    public var lipReadingBuildEnabled: Bool
+    /// Optional lazy lip-camera factory (nil creates one `LipCameraCapture`
+    /// only when the hidden switch is turned on).
+    public var makeLipCamera: (@Sendable () -> any LipCameraCapturing)?
+    /// Optional lazy lip-joiner factory (for tests and engine wiring).
+    public var makeLipJoiner: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
+    /// Monotonic seconds clock shared by lip capture and take alignment.
+    public var lipReadingClock: @Sendable () -> Double
+    /// Post-ear deadline budget for lip reading (default 1 s).
+    public var lipReadingDeadline: Duration
+    /// Language verifier for English utterances >= 4 words.
+    public var lipReadingLanguageDetector: @Sendable (String) -> Bool
     /// Shared with the worker supervisor so its off-main recovery loop can
     /// read the pressure tier without hopping through AppState.
 
@@ -338,7 +358,13 @@ public struct AppEnvironment {
         copiedHoverResumeDelay: Duration = .milliseconds(1800),
         keyboardLanguages: @escaping @MainActor () -> KeyboardLanguages = { KeyboardLanguages.system() },
         keyboardNotifications: NotificationCenter = DistributedNotificationCenter.default(),
-        activeInputDeviceUID: @escaping @Sendable (AudioDeviceID?) -> String? = AudioInputDevices.recordingUID(of:)
+        activeInputDeviceUID: @escaping @Sendable (AudioDeviceID?) -> String? = AudioInputDevices.recordingUID(of:),
+        lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled,
+        makeLipCamera: (@Sendable () -> any LipCameraCapturing)? = nil,
+        makeLipJoiner: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)? = nil,
+        lipReadingClock: @escaping @Sendable () -> Double = { LipMonotonicClock.seconds() },
+        lipReadingDeadline: Duration = LipReadingPolicy.defaultDeadline,
+        lipReadingLanguageDetector: @escaping @Sendable (String) -> Bool = SecondEars.isEnglish
     ) {
         self.defaults = defaults
         self.paths = paths
@@ -398,6 +424,12 @@ public struct AppEnvironment {
         self.announcer = announcer
         self.openSystemAudioSettings = openSystemAudioSettings
         self.playSystemAudioProbe = playSystemAudioProbe
+        self.lipReadingBuildEnabled = lipReadingBuildEnabled
+        self.makeLipCamera = makeLipCamera
+        self.makeLipJoiner = makeLipJoiner
+        self.lipReadingClock = lipReadingClock
+        self.lipReadingDeadline = lipReadingDeadline
+        self.lipReadingLanguageDetector = lipReadingLanguageDetector
     }
 
     /// Real edges are what a working application is built from.
@@ -996,6 +1028,9 @@ public final class AppState {
             defaults.set(data, forKey: Self.screenRecordingOptionsKey)
             if oldValue.cameraEnabled != screenRecordingOptions.cameraEnabled {
                 diagnostics.record(screenRecordingOptions.cameraEnabled ? .cameraEnabled : .cameraDisabled)
+                if screenRecordingOptions.cameraEnabled && isScreenRecordingSetupPresented {
+                    cancelLipCameraCapture()
+                }
             }
         }
     }
@@ -1027,7 +1062,7 @@ public final class AppState {
     /// imported file in the main model's languages is read with.
     @ObservationIgnored private var mainEngineDirectory: URL?
     @ObservationIgnored private var meetingCapture: (any MeetingCapturing)?
-    @ObservationIgnored private var screenRecordingCapture: (any ScreenRecordingCapturing)?
+    @ObservationIgnored var screenRecordingCapture: (any ScreenRecordingCapturing)?
     @ObservationIgnored private var screenRecordingDirectory: URL?
     @ObservationIgnored private var screenRecordingHUD: ScreenRecordingHUD?
     @ObservationIgnored private var liveDurationTimer: Timer?
@@ -1825,6 +1860,17 @@ public final class AppState {
     @ObservationIgnored private var refusedPersonalModel: URL?
     let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
+    let lipReadingBuildEnabled: Bool
+    let makeLipCamera: (@Sendable () -> any LipCameraCapturing)?
+    let makeLipJoiner: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
+    let lipReadingClock: @Sendable () -> Double
+    let lipReadingDeadline: Duration
+    let lipReadingLanguageDetector: @Sendable (String) -> Bool
+    /// Lazily created only when the hidden lip-reading switch is enabled.
+    /// `nonisolated(unsafe)` so `AppState.deinit` can guarantee camera shutdown.
+    @ObservationIgnored nonisolated(unsafe) var lipCameraStorage: (any LipCameraCapturing)?
+    @ObservationIgnored var lipJoinerStorage: (path: String, joiner: any LipPieceJoining)?
+    @ObservationIgnored var lipTakeCoordinatorStorage: LipTakeCoordinator?
     /// Which of the two folders recognition loads from; see `ModelLineup`.
     @ObservationIgnored private var activeModel: ActiveModelDirectory?
     /// The lineup chose another model while a dictation was running.
@@ -2090,6 +2136,12 @@ public final class AppState {
         copiedHoverResumeDelay = environment.copiedHoverResumeDelay
         keyboardLanguages = environment.keyboardLanguages
         keyboardNotifications = environment.keyboardNotifications
+        lipReadingBuildEnabled = environment.lipReadingBuildEnabled
+        makeLipCamera = environment.makeLipCamera
+        makeLipJoiner = environment.makeLipJoiner
+        lipReadingClock = environment.lipReadingClock
+        lipReadingDeadline = environment.lipReadingDeadline
+        lipReadingLanguageDetector = environment.lipReadingLanguageDetector
         announcer = environment.announcer
         openSystemAudioSettingsPane = environment.openSystemAudioSettings
         playSystemAudioProbe = environment.playSystemAudioProbe
@@ -2195,6 +2247,7 @@ public final class AppState {
         voiceLockEnrollmentTask?.cancel()
         recoveryCheckpointTask?.cancel()
         copiedDismissal?.cancel()
+        cancelLipCameraOnDeinit()
         for observer in systemObservers {
             observer.center.removeObserver(observer.token)
         }
@@ -2553,6 +2606,7 @@ public final class AppState {
             controller.onMicrophoneAwake = { [weak self] in self?.microphoneHears = true }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
+            controller.lipReading = { [weak self] in self?.lipReadingSource() }
             controller.onStateChange = { [weak self] state in
                 // A take said while the one before it was written: the
                 // recognizer may have heard its first pieces already.
@@ -4058,16 +4112,23 @@ public final class AppState {
         observe(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
         observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
+            $0.cancelLipCameraCapture()
             $0.audience.displaysAreAsleep = true
         }
         observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
             $0.audience.displaysAreAsleep = false
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
+            $0.cancelLipCameraCapture()
             $0.audience.anotherPersonIsLoggedIn = true
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
+        }
+        if lipReadingBuildEnabled {
+            observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
+                $0.cancelLipCameraCapture()
+            }
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
@@ -4150,6 +4211,7 @@ public final class AppState {
     /// “listening” forever - with the microphone on and the indicator on
     /// records, and the only way out of this would be through Escape.
     private func handleSleep() {
+        cancelLipCameraCapture()
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
@@ -4393,6 +4455,7 @@ public final class AppState {
         engineLog.notice("engine idle unload")
         guard await transcriber.unloadIfIdle() else { return }
         secondEars.rest()
+        restLipJoiner()
         isEngineReady = false
         // Unloading crosses an actor boundary. Record may have been pressed
         // while it was in flight, when beginTranscription still saw a warm
@@ -4827,6 +4890,9 @@ public final class AppState {
         screenRecordingSettingsOpened = false
         refreshScreenRecordingPermissions()
         isScreenRecordingSetupPresented = true
+        if screenRecordingOptions.cameraEnabled {
+            cancelLipCameraCapture()
+        }
         if defaults.data(forKey: Self.screenRecordingOptionsKey) == nil {
             // The screen flow follows the current meeting-audio choice on its
             // first presentation. Once the person changes it, preserve that
@@ -4896,6 +4962,7 @@ public final class AppState {
     /// its AAC sink exists before the existing meeting capture is started;
     /// then both writers share the same aligned audio timeline.
     public func startScreenRecording() {
+        cancelLipCameraCapture()
         guard meetingState == .idle, let meetingStore else { return }
         guard !screenDisplays.isEmpty, let displayID = screenRecordingOptions.displayID else {
             screenSetupIssue = .noDisplay
@@ -5031,6 +5098,9 @@ public final class AppState {
     public func setRecordingCameraEnabled(_ enabled: Bool) {
         guard meetingState == .recording || meetingState == .paused, let screen = screenRecordingCapture else { return }
         guard !isCameraChanging, screenRecordingOptions.cameraEnabled != enabled else { return }
+        if enabled {
+            cancelLipCameraCapture()
+        }
         let previous = screenRecordingOptions.cameraEnabled
         isCameraChanging = true
         diagnostics.record(.cameraChanging)
@@ -5228,6 +5298,7 @@ public final class AppState {
     }
 
     public func startRecording(includingSystemAudio: Bool, solo: Bool = false) {
+        cancelLipCameraCapture()
         guard meetingState == .idle, let meetingStore else { return }
         guard microphoneGranted else {
             notify(DictationNotice(kind: .warning, message: L10n.tr("Allow the microphone to record.")))
@@ -8036,7 +8107,7 @@ public final class AppState {
         }
     }
 
-    private func prepareSpeakerConditioningForCurrentTake(
+    func prepareSpeakerConditioningForCurrentTake(
         samples: [Float]
     ) async -> SpeakerConditioning? {
         guard !samples.isEmpty,

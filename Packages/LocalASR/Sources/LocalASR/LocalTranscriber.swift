@@ -632,6 +632,56 @@ public actor LocalTranscriber {
         (engine as? OreAdapter)?.hasSpeakerConditioningImmediately ?? false
     }
 
+    /// Whether the underlying engine exposes transducer inner steps for
+    /// audiovisual lattice joining (`OreAdapter`).
+    public nonisolated var isLipJointAvailable: Bool {
+        engine is OreAdapter
+    }
+
+    /// Prepares a single-segment transducer inner-step context (`ore_session_joint_*`,
+    /// `ore_session_pred_step`, `ore_session_joint_eval`) on the underlying `OreAdapter`.
+    public func prepareLipJointContext(
+        samples: [Float],
+        speakerConditioning: SpeakerConditioning?,
+        requireVoiceLock: Bool,
+        cacheOnly: Bool = false,
+        shouldAbort: @escaping @Sendable () -> Bool = { false }
+    ) async -> OreAdapter.LipJointContext? {
+        guard loadedDirectory != nil,
+              !samples.isEmpty,
+              let ore = engine as? OreAdapter else {
+            return nil
+        }
+        activeOperations += 1
+        defer { activeOperations -= 1 }
+        let expectedGeneration = generation
+        guard !Task.isCancelled, !shouldAbort() else { return nil }
+        if let inferenceWarmupTask {
+            guard (try? await inferenceWarmupTask.value) != nil else { return nil }
+        }
+        guard generation == expectedGeneration,
+              loadedDirectory != nil,
+              !Task.isCancelled,
+              !shouldAbort() else {
+            return nil
+        }
+        let levelled = Self.levelled(samples)
+        let context = await ore.prepareLipJointContext(
+            samples: levelled,
+            speakerConditioning: speakerConditioning,
+            requireVoiceLock: requireVoiceLock,
+            cacheOnly: cacheOnly,
+            shouldAbort: shouldAbort
+        )
+        guard generation == expectedGeneration,
+              loadedDirectory != nil,
+              !Task.isCancelled,
+              !shouldAbort() else {
+            return nil
+        }
+        return context
+    }
+
     /// Immediately enables or disables GPU acceleration on `OreAdapter`
     /// without waiting for actor admission (used by iOS `willResignActive` /
     /// `didEnterBackground`), or falls back asynchronously for custom engines.

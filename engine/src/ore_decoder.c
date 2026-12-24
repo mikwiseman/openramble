@@ -3073,8 +3073,9 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan) 
     if (!proj) return 0;
 
     // Cache projection pointer and frame count for post-decode ore_score_span().
-    d->last_proj = proj;
-    d->last_T    = T;
+    d->last_proj      = proj;
+    d->last_T         = T;
+    d->last_has_owner = s->has_owner;
 
     boost_span spans[64];
     int        n_overrides = 0, n_spans = 0;
@@ -3104,8 +3105,9 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
     if (!ensure_decode_buffers(s)) return 0;
     const float * proj = ensure_enc_proj(s, enc, T, reuse_proj);
     if (!proj) return 0;
-    d->last_proj = proj;
-    d->last_T    = T;
+    d->last_proj      = proj;
+    d->last_T         = T;
+    d->last_has_owner = s->has_owner;
     boost_span spans[64];
     int        n_overrides = 0, n_spans = 0;
     if (!decode_active(s, proj, T, d->boost, PASS_RESCUE, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
@@ -3114,6 +3116,105 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
         if (!verify_boosted_decode(s, proj, T, spans, n_spans, s->has_owner ? PASS_RESCUE : PASS_FIRST, bias)) return 0;
     }
     return 1;
+}
+
+// ---- public transducer inner-step API (see ore.h) ---------------------------
+
+int ore_model_piece_info(const ore_model * m, int id, char * out, size_t out_cap, int * out_starts_word,
+                         int * out_is_special) {
+    if (!m || id < 0 || id >= m->vocab.n_tokens) return -1;
+    if (out_starts_word) *out_starts_word = ore_piece_starts_word(m, id);
+    if (out_is_special) *out_is_special = ore_piece_is_special(m, id);
+    const size_t need = (size_t) m->vocab.piece_len[id] * 4u + 1u;
+    char         stack[256];
+    char *       tmp = need <= sizeof(stack) ? stack : (char *) malloc(need);
+    if (!tmp) return -1;
+    const size_t len = ore_piece_text(m, id, tmp);
+    if (out && out_cap > 0) {
+        const size_t copy = len < out_cap - 1 ? len : out_cap - 1;
+        if (copy > 0) memcpy(out, tmp, copy);
+        out[copy] = '\0';
+    }
+    if (tmp != stack) free(tmp);
+    return (int) len;
+}
+
+int ore_model_decode_tokens(const ore_model * m, const int32_t * ids, int n_ids, char * out, size_t out_cap) {
+    if (!m || n_ids < 0 || (n_ids > 0 && !ids)) return -1;
+    size_t total = 0;
+    char   stack[256];
+    for (int i = 0; i < n_ids; ++i) {
+        const int id = (int) ids[i];
+        if (id < 0 || id >= m->vocab.n_tokens) return -1;
+        if (ore_piece_is_special(m, id)) continue;
+        const size_t need = (size_t) m->vocab.piece_len[id] * 4u + 1u;
+        char *       tmp  = need <= sizeof(stack) ? stack : (char *) malloc(need);
+        if (!tmp) return -1;
+        const size_t len = ore_piece_text(m, id, tmp);
+        if (out && out_cap > 0 && total < out_cap - 1) {
+            const size_t avail = (out_cap - 1) - total;
+            const size_t copy  = len < avail ? len : avail;
+            if (copy > 0) memcpy(out + total, tmp, copy);
+        }
+        total += len;
+        if (tmp != stack) free(tmp);
+    }
+    if (out && out_cap > 0) {
+        out[total < out_cap - 1 ? total : out_cap - 1] = '\0';
+    }
+    return (int) total;
+}
+
+ore_status ore_session_pred_step(ore_session * s, const float * prev_state, int last_token, float * next_state,
+                                 float * pred_out) {
+    if (!s || !next_state || !pred_out) return ORE_ERR_INVALID;
+    const struct ore_model * m = s->m;
+    if (last_token >= m->n_token_cls) return ORE_ERR_INVALID;
+    if (!ensure_decode_buffers(s)) return ORE_ERR_MEMORY;
+    ore_dec *     d      = &s->dec;
+    const size_t  hc_dim = (size_t) 2 * (size_t) m->pred_layers * (size_t) m->pred_hidden;
+    const float * prev   = prev_state;
+    if (!prev) {
+        memset(d->state.p, 0, hc_dim * sizeof(float));
+        prev = d->state.p;
+    }
+    predictor_step(s, prev, last_token < 0 ? -1 : last_token, next_state, pred_out, d->x.p, d->gates.p, d->recur.p);
+    return ORE_OK;
+}
+
+ore_status ore_session_joint_eval(ore_session * s, const float * enc_frame, const float * pred_proj, int n_pred,
+                                  float * logits_out) {
+    if (!s || !enc_frame || n_pred < 0 || (n_pred > 0 && (!pred_proj || !logits_out))) return ORE_ERR_INVALID;
+    if (n_pred == 0) return ORE_OK;
+    const struct ore_model * m  = s->m;
+    const int                JH = m->joint_hidden;
+    const int                JN = m->joint_n;
+    if (JH <= 0 || JN <= 0) return ORE_ERR_INVALID;
+    ore_dec * d = &s->dec;
+
+    for (int off = 0; off < n_pred; off += 8) {
+        const int batch = ORE_MIN(8, n_pred - off);
+        float *   acts  = ore_buf_need(&d->act, (size_t) batch * (size_t) JH);
+        if (!acts) return ORE_ERR_MEMORY;
+        const float * act_ptrs[8];
+        float *       log_ptrs[8];
+        for (int vi = 0; vi < batch; ++vi) {
+            float *       ap = acts + (size_t) vi * (size_t) JH;
+            const float * pp = pred_proj + (size_t) (off + vi) * (size_t) JH;
+            for (int i = 0; i < JH; ++i) {
+                const float v = enc_frame[i] + pp[i];
+                ap[i]         = v > 0.0f ? v : 0.0f;
+            }
+            act_ptrs[vi] = ap;
+            log_ptrs[vi] = logits_out + (size_t) (off + vi) * (size_t) JN;
+        }
+        gemv_mat_batch(s, &m->out_w, JN, JH, batch, act_ptrs, log_ptrs);
+        for (int vi = 0; vi < batch; ++vi) {
+            float * lg = log_ptrs[vi];
+            for (int i = 0; i < JN; ++i) lg[i] += m->out_b[i];
+        }
+    }
+    return ORE_OK;
 }
 
 // ---- marks for words that came without any --------------------------------------

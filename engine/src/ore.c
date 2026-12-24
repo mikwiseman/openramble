@@ -653,9 +653,10 @@ static void free_session_scratch(ore_session * s) {
     free(d->pm_slot);
     d->pm_slot      = NULL;
     d->pm_mask      = 0;
-    d->ext_enc_proj = NULL;
-    d->last_proj    = NULL;
-    d->last_T       = 0;
+    d->ext_enc_proj   = NULL;
+    d->last_proj      = NULL;
+    d->last_T         = 0;
+    d->last_has_owner = 0;
 }
 
 void ore_session_prepare(ore_session * s) {
@@ -1349,8 +1350,9 @@ static ore_status recover_isolated_window(ore_session * s, const float * samples
                    result_append_window(s, crop_off_ms, clamp_end_ms(offset_ms + (double) span.end * ms, end_ms),
                                         keep_lo_ms, keep_hi_ms, dedup_boundary);
     // These frames are relative to the crop, not to the full input.
-    s->dec.last_proj = NULL;
-    s->dec.last_T    = 0;
+    s->dec.last_proj      = NULL;
+    s->dec.last_T         = 0;
+    s->dec.last_has_owner = 0;
     return ok ? ORE_OK : ORE_ERR_MEMORY;
 }
 
@@ -1410,6 +1412,7 @@ static void restore_projection(ore_session * s, ore_buf copy) {
     s->dec.ext_enc_proj = NULL;
     s->dec.last_proj = copy.p;
     s->dec.last_T = (int) (copy.cap / s->m->joint_hidden);
+    s->dec.last_has_owner = copy.p ? s->has_owner : 0;
 }
 
 // Give the same audio a quiet right boundary once. Never change a speaker
@@ -1457,8 +1460,9 @@ int ore_retry_tail(ore_session * s, const float * samples, int n, int original_f
     if (!use) {
         memcpy(s->dec.raw, saved, (size_t) count * sizeof(*saved));
         s->dec.n_raw = count;
-        s->dec.last_proj = NULL;
-        s->dec.last_T = 0;
+        s->dec.last_proj      = NULL;
+        s->dec.last_T         = 0;
+        s->dec.last_has_owner = 0;
         if (kept) {
             restore_projection(s, first_look);
             first_look.p = NULL;
@@ -2039,8 +2043,9 @@ int ore_recover_blank(struct ore_session * s, const float * samples, int n_sampl
         result_restore(r, before);
     } else {
         // Span scoring is unavailable when the result came from multiple crops.
-        s->dec.last_proj = NULL;
-        s->dec.last_T    = 0;
+        s->dec.last_proj      = NULL;
+        s->dec.last_T         = 0;
+        s->dec.last_has_owner = 0;
     }
     return status;
 }
@@ -2299,6 +2304,7 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     s->dec.n_raw               = 0;
     s->dec.last_proj           = NULL;
     s->dec.last_T              = 0;
+    s->dec.last_has_owner      = 0;
     s->dec.last_stretch        = 0.0;
     s->oom                     = 0;
     s->t_mel = s->t_encode = s->t_decode = 0.0;
@@ -2346,8 +2352,9 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     free(seg);
     // Multi-segment runs overwrite per-piece encoder projections, so span
     // scoring cannot address clip-global timestamps after segmented decode.
-    s->dec.last_proj = NULL;
-    s->dec.last_T    = 0;
+    s->dec.last_proj      = NULL;
+    s->dec.last_T         = 0;
+    s->dec.last_has_owner = 0;
     if (st != ORE_OK) result_clear((ore_result *) s->res);
     ore_atomic_store_i32(&s->in_flight, 0);
     return st;
@@ -2419,6 +2426,34 @@ int ore_token_at(const ore_session * s, int index, ore_token * out) {
 ore_status ore_score_span(ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score) {
     if (!s || !text || !out_score) return ORE_ERR_INVALID;
     return (ore_status) ore_score_span_internal(s, text, t0_ms, t1_ms, out_score);
+}
+
+ore_status ore_model_joint_info(const ore_model * m, ore_joint_info * out) {
+    if (!m || !out) return ORE_ERR_INVALID;
+    memset(out, 0, sizeof(*out));
+    out->pred_hidden  = m->pred_hidden;
+    out->pred_layers  = m->pred_layers;
+    out->joint_hidden = m->joint_hidden;
+    out->joint_n      = m->joint_n;
+    out->n_tokens     = m->n_token_cls;
+    out->blank_id     = m->blank_id;
+    out->n_durations  = m->n_dur;
+    for (int i = 0; i < m->n_dur && i < ORE_MAX_DURATIONS; ++i) {
+        out->durations[i] = m->durations[i];
+    }
+    return ORE_OK;
+}
+
+int ore_session_joint_frames(const ore_session * s) {
+    return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_T : 0;
+}
+
+const float * ore_session_joint_enc(const ore_session * s) {
+    return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_proj : NULL;
+}
+
+int ore_session_joint_has_speaker_cond(const ore_session * s) {
+    return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_has_owner : 0;
 }
 
 void ore_last_timings(const ore_session * s, ore_timings * out) {

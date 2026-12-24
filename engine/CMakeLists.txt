@@ -26,6 +26,7 @@ set(ORE_SOURCES
     src/ore_kernels_neon.c
     src/ore_kernels_avx2.c
     src/ore_kernels_sse.c
+    src/ore_lips.c
     src/ore_lm.c
     src/ore_longform.c
     src/ore_mel.c
@@ -43,8 +44,8 @@ endif()
 
 if(ORE_METAL)
     enable_language(OBJC)
-    list(APPEND ORE_SOURCES src/ore_metal.m src/ore_ear_metal.m)
-    set_source_files_properties(src/ore_metal.m src/ore_ear_metal.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    list(APPEND ORE_SOURCES src/ore_metal.m src/ore_ear_metal.m src/ore_lips_metal.m)
+    set_source_files_properties(src/ore_metal.m src/ore_ear_metal.m src/ore_lips_metal.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
 add_library(ore STATIC ${ORE_SOURCES})
@@ -167,6 +168,19 @@ if(UNIX AND NOT APPLE)
     target_compile_definitions(test_ear PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
 endif()
 add_test(NAME test_ear COMMAND test_ear ${CMAKE_CURRENT_BINARY_DIR}/ear_selftest.gguf)
+
+add_executable(test_lips tests/test_lips.c)
+target_link_libraries(test_lips PRIVATE ore)
+if(NOT ORE_METAL)
+    target_compile_definitions(test_lips PRIVATE ORE_NO_METAL)
+endif()
+if(NOT MSVC)
+    target_compile_options(test_lips PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_lips PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_lips COMMAND test_lips ${CMAKE_CURRENT_BINARY_DIR}/lips_selftest.gguf)
 
 # Comparison tools need an installed transcribe.cpp (cmake --install with
 # TRANSCRIBE_INSTALL=ON); they are not part of the library.

@@ -426,10 +426,31 @@ int ore_gguf_str_array_item(const ore_gguf * g, const char * key, uint64_t i, co
 int ore_gguf_u32_array(const ore_gguf * g, const char * key, uint32_t * out, int cap) {
     const kv_t * kv = find_kv(g, key);
     if (!kv || kv->type != GT_ARR || (kv->arr_type != GT_U32 && kv->arr_type != GT_I32)) return -1;
-    int n = (int) ORE_MIN(kv->arr_n, (uint64_t) cap);
-    memcpy(out, kv->arr, (size_t) n * 4);
+    if (out && cap > 0) {
+        const int n = (int) ORE_MIN(kv->arr_n, (uint64_t) cap);
+        memcpy(out, kv->arr, (size_t) n * 4);
+    }
+    return (int) kv->arr_n;
+}
+
+int ore_gguf_f32_array(const ore_gguf * g, const char * key, float * out, int cap) {
+    const kv_t * kv = find_kv(g, key);
+    if (!kv || kv->type != GT_ARR || (kv->arr_type != GT_F32 && kv->arr_type != GT_F64)) return -1;
+    if (out && cap > 0) {
+        const int n = (int) ORE_MIN(kv->arr_n, (uint64_t) cap);
+        if (kv->arr_type == GT_F32) {
+            memcpy(out, kv->arr, (size_t) n * 4);
+        } else {
+            for (int i = 0; i < n; ++i) {
+                double v;
+                memcpy(&v, kv->arr + (size_t) i * 8, 8);
+                out[i] = (float) v;
+            }
+        }
+    }
     return (int) kv->arr_n;
 }
 
 size_t          ore_gguf_file_bytes(const ore_gguf * g) { return g->size; }
 const uint8_t * ore_gguf_base(const ore_gguf * g) { return g->base; }
+int             ore_gguf_is_borrowed(const ore_gguf * g) { return g ? g->borrowed : 1; }
