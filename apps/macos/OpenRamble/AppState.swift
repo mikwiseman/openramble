@@ -851,7 +851,11 @@ public final class AppState {
         guard lipsVoiceBuildEnabled,
               isVoiceLockActive,
               lipsVoiceEnabled,
-              !isScreenRecordingActive else {
+              !isScreenRecordingActive,
+              !isScreenLocked,
+              !isSystemSleeping,
+              !audience.displaysAreAsleep,
+              !audience.anotherPersonIsLoggedIn else {
             return false
         }
         return LipVoiceFeatureGate.shouldStartCamera(
@@ -1067,6 +1071,9 @@ public final class AppState {
             defaults.set(data, forKey: Self.screenRecordingOptionsKey)
             if oldValue.cameraEnabled != screenRecordingOptions.cameraEnabled {
                 diagnostics.record(screenRecordingOptions.cameraEnabled ? .cameraEnabled : .cameraDisabled)
+                if isScreenRecordingSetupPresented && screenRecordingOptions.cameraEnabled {
+                    cancelLipCameraCapture()
+                }
             }
         }
     }
@@ -1366,6 +1373,7 @@ public final class AppState {
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
             } else {
+                cancelLipCameraCapture()
                 invalidateVoiceLockEnrollment()
             }
         }
@@ -1910,6 +1918,8 @@ public final class AppState {
     @ObservationIgnored var lipDelayStore: LipDelayCalibrationStore?
     @ObservationIgnored private var activeLipCameraSession: DictationSessionID?
     @ObservationIgnored private var pendingLipTakeSnapshots: [LipCameraTakeSnapshot] = []
+    @ObservationIgnored private var isScreenLocked = false
+    @ObservationIgnored private var isSystemSleeping = false
     private let voiceLockGate = VoiceLockGate()
     @ObservationIgnored var voiceLockEnrollmentTask: Task<Void, Never>?
     @ObservationIgnored private var voiceLockTeachingTask: Task<Void, Never>?
@@ -2301,6 +2311,9 @@ public final class AppState {
         // after the death of the owner: a weak link inside saves from falling, but
         // not from waking up.
         permissionTimer?.invalidate()
+        if let session = activeLipCameraSession {
+            lipCameraCapture.cancel(session: session)
+        }
         gpuKeepAwakeTask?.cancel()
         engineWarmupTask?.cancel()
         engineWarmupRetryTask?.cancel()
@@ -4191,15 +4204,24 @@ public final class AppState {
         observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.audience.displaysAreAsleep = true
+            $0.cancelLipCameraCapture()
         }
         observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
             $0.audience.displaysAreAsleep = false
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = true
+            $0.cancelLipCameraCapture()
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
+        }
+        observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
+            $0.isScreenLocked = true
+            $0.cancelLipCameraCapture()
+        }
+        observe(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
+            $0.isScreenLocked = false
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
@@ -4283,6 +4305,8 @@ public final class AppState {
     /// records, and the only way out of this would be through Escape.
     private func handleSleep() {
         diagnostics.record(.systemSleeping)
+        isSystemSleeping = true
+        cancelLipCameraCapture()
         switch dictationState {
         case .listening:
             stopRecordingForSleep()
@@ -4322,6 +4346,7 @@ public final class AppState {
         hardwareTriggers.stopMonitoring()
         spacebarPauseInterceptor.setActive(false)
         // Whoever woke the Mac is there, whether or not the displays said so.
+        isSystemSleeping = false
         audience.displaysAreAsleep = false
         refreshPermissions()
         revalidateEngineAfterWake()
@@ -4959,6 +4984,9 @@ public final class AppState {
         screenRecordingSettingsOpened = false
         refreshScreenRecordingPermissions()
         isScreenRecordingSetupPresented = true
+        if screenRecordingOptions.cameraEnabled {
+            cancelLipCameraCapture()
+        }
         if defaults.data(forKey: Self.screenRecordingOptionsKey) == nil {
             // The screen flow follows the current meeting-audio choice on its
             // first presentation. Once the person changes it, preserve that
@@ -5049,6 +5077,7 @@ public final class AppState {
         }
 
         cancelIdleUnload()
+        cancelLipCameraCapture()
         var options = screenRecordingOptions
         options.displayID = displayID
         let metadata = MeetingRecordingMetadata(
@@ -8171,7 +8200,7 @@ public final class AppState {
         pendingLipTakeSnapshots.append(snapshot)
     }
 
-    private func cancelLipCameraCapture() {
+    func cancelLipCameraCapture() {
         if let session = activeLipCameraSession {
             activeLipCameraSession = nil
             lipCameraCapture.cancel(session: session)

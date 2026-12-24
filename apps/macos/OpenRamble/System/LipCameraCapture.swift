@@ -4,6 +4,82 @@ import CoreVideo
 import DictationCore
 import Foundation
 
+/// Thin backend seam for `LipCameraCapture` so session lifecycle
+/// (authorization, start/stop, stale `finish`, `cancel`, `deinit`) can be
+/// verified deterministically without touching camera hardware.
+protocol LipCameraHardwareBackend: Sendable {
+    func isAuthorized() -> Bool
+    func startSession(
+        delegate: any AVCaptureVideoDataOutputSampleBufferDelegate,
+        queue: DispatchQueue
+    ) -> (cameraUID: String, stop: @Sendable () -> Void)?
+}
+
+private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
+    private struct SendableSession: @unchecked Sendable {
+        let value: AVCaptureSession
+    }
+
+    func isAuthorized() -> Bool {
+        AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+    }
+
+    func startSession(
+        delegate: any AVCaptureVideoDataOutputSampleBufferDelegate,
+        queue: DispatchQueue
+    ) -> (cameraUID: String, stop: @Sendable () -> Void)? {
+        guard let device = AVCaptureDevice.default(for: .video) else { return nil }
+
+        let captureSession = AVCaptureSession()
+        captureSession.beginConfiguration()
+        if captureSession.canSetSessionPreset(.vga640x480) {
+            captureSession.sessionPreset = .vga640x480
+        } else if captureSession.canSetSessionPreset(.medium) {
+            captureSession.sessionPreset = .medium
+        }
+
+        guard let input = try? AVCaptureDeviceInput(device: device),
+              captureSession.canAddInput(input) else {
+            captureSession.commitConfiguration()
+            return nil
+        }
+        captureSession.addInput(input)
+
+        let output = AVCaptureVideoDataOutput()
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+        output.alwaysDiscardsLateVideoFrames = true
+        output.setSampleBufferDelegate(delegate, queue: queue)
+        guard captureSession.canAddOutput(output) else {
+            captureSession.commitConfiguration()
+            return nil
+        }
+        captureSession.addOutput(output)
+
+        // Upright, not mirrored (`ANSWERS.md`).
+        if let connection = output.connection(with: .video) {
+            if connection.isVideoMirroringSupported {
+                connection.automaticallyAdjustsVideoMirroring = false
+                connection.isVideoMirrored = false
+            }
+            if connection.isVideoRotationAngleSupported(0) {
+                connection.videoRotationAngle = 0
+            }
+        }
+        captureSession.commitConfiguration()
+
+        captureSession.startRunning()
+        let box = SendableSession(value: captureSession)
+        return (
+            cameraUID: device.uniqueID,
+            stop: {
+                if box.value.isRunning {
+                    box.value.stopRunning()
+                }
+            }
+        )
+    }
+}
+
 /// Thin AVFoundation camera capture for "My lips".
 ///
 /// Guarantees:
@@ -26,26 +102,34 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     }
 
     private let faceFinder: any LipFaceFinding
-    private let isCameraAuthorized: @Sendable () -> Bool
+    private let backend: any LipCameraHardwareBackend
     private let queue = DispatchQueue(label: "is.waiwai.openramble.lips-camera", qos: .userInitiated)
     private let lock = NSLock()
     private var state = State()
-    private var session: AVCaptureSession?
+    private var stopRunningSession: (@Sendable () -> Void)?
 
     public convenience init(faceFinder: any LipFaceFinding = UnavailableLipFaceFinder()) {
-        self.init(
-            faceFinder: faceFinder,
-            isCameraAuthorized: { AVCaptureDevice.authorizationStatus(for: .video) == .authorized }
-        )
+        self.init(faceFinder: faceFinder, backend: AVFoundationLipCameraBackend())
     }
 
     init(
         faceFinder: any LipFaceFinding,
-        isCameraAuthorized: @escaping @Sendable () -> Bool
+        backend: any LipCameraHardwareBackend
     ) {
         self.faceFinder = faceFinder
-        self.isCameraAuthorized = isCameraAuthorized
+        self.backend = backend
         super.init()
+    }
+
+    deinit {
+        let stop = lock.withLock { () -> (@Sendable () -> Void)? in
+            let current = stopRunningSession
+            stopRunningSession = nil
+            return current
+        }
+        if let stop {
+            queue.async { stop() }
+        }
     }
 
     public func start(session sessionID: DictationSessionID) {
@@ -59,14 +143,16 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     }
 
     public func finish(session sessionID: DictationSessionID) -> LipCameraTakeSnapshot {
-        let snapshot: LipCameraTakeSnapshot = lock.withLock {
-            guard state.activeSession == sessionID else { return .empty }
+        let (matched, snapshot): (Bool, LipCameraTakeSnapshot) = lock.withLock {
+            guard state.activeSession == sessionID else { return (false, .empty) }
             let result = LipCameraTakeSnapshot(cameraUID: state.cameraUID, pictures: state.pictures)
             state = State()
-            return result
+            return (true, result)
         }
-        queue.async { [weak self] in
-            self?.stopOnCameraQueue()
+        if matched {
+            queue.async { [weak self] in
+                self?.stopOnCameraQueue()
+            }
         }
         return snapshot
     }
@@ -123,63 +209,27 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     private func startOnCameraQueue(sessionID: DictationSessionID) {
         stopOnCameraQueue()
         guard lock.withLock({ state.activeSession == sessionID }) else { return }
-        guard isCameraAuthorized() else { return }
-        guard let device = AVCaptureDevice.default(for: .video) else { return }
-
-        let captureSession = AVCaptureSession()
-        captureSession.beginConfiguration()
-        if captureSession.canSetSessionPreset(.vga640x480) {
-            captureSession.sessionPreset = .vga640x480
-        } else if captureSession.canSetSessionPreset(.medium) {
-            captureSession.sessionPreset = .medium
-        }
-
-        guard let input = try? AVCaptureDeviceInput(device: device),
-              captureSession.canAddInput(input) else {
-            captureSession.commitConfiguration()
-            return
-        }
-        captureSession.addInput(input)
-
-        let output = AVCaptureVideoDataOutput()
-        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
-        output.alwaysDiscardsLateVideoFrames = true
-        output.setSampleBufferDelegate(self, queue: queue)
-        guard captureSession.canAddOutput(output) else {
-            captureSession.commitConfiguration()
-            return
-        }
-        captureSession.addOutput(output)
-
-        // Upright, not mirrored (`ANSWERS.md`).
-        if let connection = output.connection(with: .video) {
-            if connection.isVideoMirroringSupported {
-                connection.automaticallyAdjustsVideoMirroring = false
-                connection.isVideoMirrored = false
-            }
-            if connection.isVideoRotationAngleSupported(0) {
-                connection.videoRotationAngle = 0
-            }
-        }
-        captureSession.commitConfiguration()
+        guard backend.isAuthorized() else { return }
+        guard let started = backend.startSession(delegate: self, queue: queue) else { return }
 
         let stillActive: Bool = lock.withLock {
             guard state.activeSession == sessionID else { return false }
-            state.cameraUID = device.uniqueID
+            state.cameraUID = started.cameraUID
+            stopRunningSession = started.stop
             return true
         }
-        guard stillActive else { return }
-
-        session = captureSession
-        captureSession.startRunning()
+        if !stillActive {
+            started.stop()
+        }
     }
 
     private func stopOnCameraQueue() {
-        guard let active = session else { return }
-        session = nil
-        if active.isRunning {
-            active.stopRunning()
+        let stop = lock.withLock { () -> (@Sendable () -> Void)? in
+            let current = stopRunningSession
+            stopRunningSession = nil
+            return current
         }
+        stop?()
     }
 
     /// Maps `CMSampleBuffer`'s host-clock presentation timestamp onto

@@ -1,7 +1,65 @@
+import AppKit
+@preconcurrency import AVFoundation
 import DictationCore
 import Foundation
 import os
 import XCTest
+
+private final class FakeLipCameraBackend: LipCameraHardwareBackend, @unchecked Sendable {
+    struct Counters {
+        var authChecks = 0
+        var authCheckedOnMainThread = false
+        var startCount = 0
+        var stopCount = 0
+        var runningCount = 0
+    }
+
+    let authorized: Bool
+    let cameraUID: String
+    private let counters = OSAllocatedUnfairLock(initialState: Counters())
+
+    init(authorized: Bool = true, cameraUID: String = "FaceTime-HD-Test") {
+        self.authorized = authorized
+        self.cameraUID = cameraUID
+    }
+
+    var snapshot: Counters { counters.withLock { $0 } }
+
+    func isAuthorized() -> Bool {
+        let onMain = Thread.isMainThread
+        counters.withLock {
+            $0.authChecks += 1
+            if onMain { $0.authCheckedOnMainThread = true }
+        }
+        return authorized
+    }
+
+    func startSession(
+        delegate: any AVCaptureVideoDataOutputSampleBufferDelegate,
+        queue: DispatchQueue
+    ) -> (cameraUID: String, stop: @Sendable () -> Void)? {
+        counters.withLock {
+            $0.startCount += 1
+            $0.runningCount += 1
+        }
+        let stoppedOnce = OSAllocatedUnfairLock(initialState: false)
+        return (
+            cameraUID: cameraUID,
+            stop: { [counters] in
+                let shouldStop = stoppedOnce.withLock { already -> Bool in
+                    guard !already else { return false }
+                    already = true
+                    return true
+                }
+                guard shouldStop else { return }
+                counters.withLock {
+                    $0.stopCount += 1
+                    $0.runningCount -= 1
+                }
+            }
+        )
+    }
+}
 
 @MainActor
 final class AppStateLipsVoiceTests: XCTestCase {
@@ -221,20 +279,126 @@ final class AppStateLipsVoiceTests: XCTestCase {
     }
 
     func testLipCameraCaptureDoesNotCheckCameraAuthorizationSynchronouslyOnStart() async throws {
-        let authState = OSAllocatedUnfairLock(initialState: (checked: false, onMainThread: false))
-        let capture = LipCameraCapture(
-            faceFinder: UnavailableLipFaceFinder(),
-            isCameraAuthorized: {
-                let onMain = Thread.isMainThread
-                authState.withLock {
-                    $0.checked = true
-                    $0.onMainThread = onMain
-                }
-                return false
-            }
-        )
+        let backend = FakeLipCameraBackend(authorized: false)
+        let capture = LipCameraCapture(faceFinder: UnavailableLipFaceFinder(), backend: backend)
         capture.start(session: DictationSessionID())
-        try await waitUntil { authState.withLock { $0.checked } }
-        XCTAssertFalse(authState.withLock { $0.onMainThread }, "camera authorization must run off the main thread")
+        try await waitUntil { backend.snapshot.authChecks == 1 }
+        XCTAssertFalse(backend.snapshot.authCheckedOnMainThread, "camera authorization must run off the main thread")
+        XCTAssertEqual(backend.snapshot.startCount, 0, "unauthorized camera must never start a capture session")
+    }
+
+    func testScreenLockDisplaySleepUserSwitchSystemSleepScreenRecordingAndQuitTurnOffLipCamera() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+
+        func beginListening() async throws {
+            await harness.capture.setBufferedSamples([Float](repeating: 0.25, count: 32_000))
+            state.controller?.begin(handsFree: true, isEnabled: true, isModelReady: true)
+            try await waitUntil { state.dictationState == .listening }
+        }
+
+        func cancelDictationToIdle() async throws {
+            state.controller?.cancel()
+            try await waitUntil { state.dictationState == .idle }
+        }
+
+        // 1. Screen lock (`com.apple.screenIsLocked`) cancels active lip camera immediately.
+        try await beginListening()
+        let startsBeforeLock = harness.lipCamera.startCount
+        let cancelsBeforeLock = harness.lipCamera.cancelCount
+        XCTAssertEqual(startsBeforeLock, 1)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        try await waitUntil { self.harness.lipCamera.cancelCount > cancelsBeforeLock }
+        XCTAssertFalse(state.shouldStartLipCamera, "locked screen must not allow lip camera start")
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        try await waitUntil { state.shouldStartLipCamera }
+        try await cancelDictationToIdle()
+
+        // 2. Display sleep (`screensDidSleepNotification`) cancels active lip camera.
+        try await beginListening()
+        let cancelsBeforeDisplaySleep = harness.lipCamera.cancelCount
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await waitUntil { self.harness.lipCamera.cancelCount > cancelsBeforeDisplaySleep }
+        XCTAssertFalse(state.shouldStartLipCamera, "asleep display must not allow lip camera start")
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidWakeNotification, object: nil)
+        try await waitUntil { state.shouldStartLipCamera }
+        try await cancelDictationToIdle()
+
+        // 3. Fast user switch (`sessionDidResignActiveNotification`) cancels active lip camera.
+        try await beginListening()
+        let cancelsBeforeSwitch = harness.lipCamera.cancelCount
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        try await waitUntil { self.harness.lipCamera.cancelCount > cancelsBeforeSwitch }
+        XCTAssertFalse(state.shouldStartLipCamera, "inactive user session must not allow lip camera start")
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        try await waitUntil { state.shouldStartLipCamera }
+        try await cancelDictationToIdle()
+
+        // 4. Mac sleep (`willSleepNotification`) cancels active lip camera.
+        try await beginListening()
+        let cancelsBeforeSleep = harness.lipCamera.cancelCount
+        harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
+        try await waitUntil { self.harness.lipCamera.cancelCount > cancelsBeforeSleep }
+        try await waitUntil { state.dictationState == .idle }
+        harness.workspaceNotifications.post(name: NSWorkspace.didWakeNotification, object: nil)
+        try await waitUntil { state.shouldStartLipCamera }
+
+        // 5. Screen recording starting mid-dictation cancels active lip camera.
+        state.prepareScreenRecording()
+        try await waitUntil { !state.isLoadingScreenDisplays && !state.screenDisplays.isEmpty }
+        state.screenRecordingOptions.cameraEnabled = false
+        state.dismissScreenRecordingSetup()
+        try await beginListening()
+        let cancelsBeforeScreenRec = harness.lipCamera.cancelCount
+        state.startScreenRecording()
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertGreaterThan(harness.lipCamera.cancelCount, cancelsBeforeScreenRec, "starting screen recording must cancel lip camera")
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+        try await cancelDictationToIdle()
+
+        // 6. App quit path (`applicationWillTerminate` -> `cancelLipCameraCapture()`) cancels active lip camera.
+        try await beginListening()
+        let cancelsBeforeQuit = harness.lipCamera.cancelCount
+        state.cancelLipCameraCapture()
+        XCTAssertGreaterThan(harness.lipCamera.cancelCount, cancelsBeforeQuit)
+        try await cancelDictationToIdle()
+    }
+
+    func testLipCameraCaptureStaleFinishDoesNotStopNewerSessionAndDeinitStopsRunningSession() async throws {
+        let backend = FakeLipCameraBackend(authorized: true)
+        var capture: LipCameraCapture? = LipCameraCapture(faceFinder: UnavailableLipFaceFinder(), backend: backend)
+
+        let session1 = DictationSessionID()
+        let session2 = DictationSessionID()
+        capture?.start(session: session1)
+        try await waitUntil { backend.snapshot.startCount == 1 && backend.snapshot.runningCount == 1 }
+
+        // Starting session 2 stops session 1 and starts session 2.
+        capture?.start(session: session2)
+        try await waitUntil { backend.snapshot.startCount == 2 && backend.snapshot.stopCount == 1 && backend.snapshot.runningCount == 1 }
+
+        // Stale finish for session 1 must return empty and MUST NOT stop session 2!
+        let stale = capture?.finish(session: session1)
+        XCTAssertEqual(stale, .empty)
+        // Queue a no-op cancel for an unrelated session to drain earlier queue items if any,
+        // and confirm session 2 is still running.
+        try await Task.sleep(for: .milliseconds(40))
+        XCTAssertEqual(backend.snapshot.stopCount, 1, "stale finish(session1) must not stop session 2's camera")
+        XCTAssertEqual(backend.snapshot.runningCount, 1)
+
+        // Deallocating LipCameraCapture while running MUST stop the capture session.
+        capture = nil
+        XCTAssertNil(capture)
+        try await waitUntil { backend.snapshot.stopCount == 2 && backend.snapshot.runningCount == 0 }
+
+        // Explicit cancel(session:) also stops a running session cleanly.
+        let captureForCancel = LipCameraCapture(faceFinder: UnavailableLipFaceFinder(), backend: backend)
+        let session3 = DictationSessionID()
+        captureForCancel.start(session: session3)
+        try await waitUntil { backend.snapshot.startCount == 3 && backend.snapshot.runningCount == 1 }
+        captureForCancel.cancel(session: session3)
+        try await waitUntil { backend.snapshot.stopCount == 3 && backend.snapshot.runningCount == 0 }
     }
 }
