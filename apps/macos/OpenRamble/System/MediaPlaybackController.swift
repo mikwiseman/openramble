@@ -182,12 +182,7 @@ public final class MediaPlaybackController {
 
     public func setEnabled(_ enabled: Bool) {
         isEnabled = enabled
-        if !enabled {
-            pendingResumeTask?.cancel()
-            pendingResumeTask = nil
-            silenceWatch?.cancel()
-            policy.reset()
-        }
+        if !enabled { finishPause() }
     }
 
     public func handleDictationStarted() {
@@ -236,40 +231,33 @@ public final class MediaPlaybackController {
     }
 
     public func handleDictationEnded() {
-        pendingResumeTask?.cancel()
-        pendingResumeTask = nil
-        guard isEnabled else {
-            policy.reset()
-            return
-        }
+        guard policy.didPauseMediaForCurrentSession, pendingResumeTask == nil else { return }
         let delay = policy.rules.resumeDelaySeconds
-        guard policy.didPauseMediaForCurrentSession else { return }
-        let action = policy.onDictationEnded(isMediaCurrentlyPlaying: isPlayingAgain)
-        guard action == .resumeMedia, delay > 0 else {
-            silenceWatch?.cancel()
-            if action == .resumeMedia { driver.sendResume() }
+        let playing = isPlayingAgain
+        guard delay > 0, policy.rules.resumeAfterDictation, !playing else {
+            finishPause(playing: playing)
             return
         }
         pendingResumeTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(Int((delay * 1_000).rounded())))
-            guard !Task.isCancelled, let self else { return }
-            self.pendingResumeTask = nil
-            self.silenceWatch?.cancel()
-            if !self.isPlayingAgain { self.driver.sendResume() }
+            guard !Task.isCancelled else { return }
+            self?.finishPause()
         }
     }
 
-    /// Synchronous test helper bypassing sleep timers when delay is 0.
-    func handleDictationEndedImmediatelyForTests() {
+    /// Keep the pause in the policy until the key is actually due, including
+    /// when the setting is turned off or the app quits during the delay.
+    private func finishPause(playing: Bool? = nil) {
         pendingResumeTask?.cancel()
         pendingResumeTask = nil
-        guard isEnabled else {
-            policy.reset()
-            return
-        }
-        let action = policy.onDictationEnded(isMediaCurrentlyPlaying: isPlayingAgain)
-        if action == .resumeMedia {
+        silenceWatch?.cancel()
+        silenceWatch = nil
+        guard policy.didPauseMediaForCurrentSession else { return }
+        let playingNow = playing ?? isPlayingAgain
+        if policy.onDictationEnded(isMediaCurrentlyPlaying: playingNow) == .resumeMedia {
             driver.sendResume()
         }
     }
+
+    func handleDictationEndedImmediatelyForTests() { finishPause() }
 }
