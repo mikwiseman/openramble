@@ -42,8 +42,8 @@
     "brand-dot": "The dot of the mark, the dot in Record at rest, and the sun of the picture of a year."
   },
   "leftOut": {
-    "$comment": "Old names in design/tokens.json. Red is live, and the others are painted nowhere. They are not for new work.",
-    "names": ["red", "red-rim", "blue", "green", "yellow", "yellow-rim", "yellow-edge", "on-yellow", "live-hi", "glass-press", "playback"]
+    "$comment": "Retired colour tokens are removed from design/tokens.json rather than left behind.",
+    "names": []
   },
   "type": {
     "$comment": "The window writes in these. `is` is the name in WindowType.swift, `track` the letter spacing in em there.",

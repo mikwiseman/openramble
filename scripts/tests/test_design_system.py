@@ -67,6 +67,27 @@ class DesignSystemTests(unittest.TestCase):
         there = {kebab(name) for name in tokens["colour"] if name[0] != "$"} | {"brand-" + kebab(name) for name in tokens["brand"] if name[0] != "$"}
         self.assertEqual(there, set(notes["colour"]) | set(notes["leftOut"]["names"]), "design/tokens.json and design/system/notes.json")
 
+    def test_every_colour_in_tokens_is_painted_somewhere(self):
+        tokens = json.loads(read("design/tokens.json"))
+        notes = json.loads((SYSTEM / "notes.json").read_text(encoding="utf-8"))
+        self.assertEqual(notes["leftOut"]["names"], [], "unused colours belong out of design/tokens.json")
+        retired = {"red", "redRim", "blue", "green", "yellow", "yellowRim", "yellowEdge", "onYellow", "liveHi", "glassPress", "playback"}
+        self.assertTrue(retired.isdisjoint(tokens["colour"]), f"retired colours returned: {retired & set(tokens['colour'])}")
+        kebab = lambda name: re.sub(r"(?<=[a-z])(?=[A-Z0-9])", "-", name).lower()
+        sources = []
+        for sub in ("apps", "web", "design"):
+            for path in (ROOT / sub).rglob("*"):
+                if path.is_file() and path.suffix in {".swift", ".kt", ".css", ".html", ".js", ".mjs", ".xml"}:
+                    if path.name not in {"Tokens.swift", "BauspielTokens.kt", "tokens.css", "paper.xml"}:
+                        sources.append(path.read_text(encoding="utf-8", errors="ignore"))
+        blob = "\n".join(sources)
+        for name in tokens["colour"]:
+            if name.startswith("$"):
+                continue
+            kb = kebab(name)
+            pattern = rf"(?:Palette|palette)\.{re.escape(name)}\b|--{re.escape(kb)}\b|paper_{re.escape(kb)}\b"
+            self.assertRegex(blob, pattern, f"colour {name} (--{kb}) is painted nowhere in apps, web or design")
+
     def test_the_window_writes_in_the_same_sizes_everywhere(self):
         mac = {name: (face, float(size), float(line)) for name, face, size, line in re.findall(r"static let (\w+) = Role\(face: \.(\w+), size: ([\d.]+), lineHeight: ([\d.]+)", read(WINDOW_TYPE))}
         css = {name: (weight, float(rem) * 16, float(rem) * 16 * float(line)) for name, weight, rem, line in re.findall(r"--w-([\w-]+): (\d+) ([\d.]+)rem/([\d.]+)", read(CONTROLS_CSS))}
