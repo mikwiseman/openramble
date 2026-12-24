@@ -15,7 +15,11 @@ static const float EPS = 1.1920929e-07f;
 typedef struct { const float *scale, *shift, *in[2], *rec[2], *bias[2], *proj, *proj_bias; } rnn_weights;      // in: 128 x 1024, rec: 256 x 1024, proj: 512 x 128
 typedef struct { const float *scale, *shift, *w, *b; } band_in;
 typedef struct { const float *scale, *shift, *w1, *b1, *w2, *b2, *w3, *b3; } band_out;
-struct voice_cleaner { float * data; int width[BANDS]; band_in in[BANDS]; band_out out[BANDS]; const float *owner_w, *owner_b; rnn_weights time[LAYERS], across[LAYERS]; };
+enum { MEL = 80, FRAME = 400, WIDE = 512, PARTS = 8, NARROW = WIDE / PARTS, SQUEEZE = 128, TALL = 3 * WIDE, SAMPLE = 160000 };
+typedef struct { const float *w, *b, *scale, *shift; } step;                 // a layer over time, then scale and shift
+typedef struct { step in, part[PARTS - 1], out; const float *w1, *b1, *w2, *b2; } voice_block;
+typedef struct { const float *window, *mel, *w1, *b1, *w2, *b2, *scale, *shift, *last_w, *last_b; step first, all; voice_block block[3]; } voice_net;
+struct voice_cleaner { float * data; int width[BANDS]; band_in in[BANDS]; band_out out[BANDS]; const float *owner_w, *owner_b; rnn_weights time[LAYERS], across[LAYERS]; voice_net voice; };
 
 // c[m,n] += a[m,k] * b[k,n], or = when fresh
 static void multiply(int m, int n, int k, const float * a, int la, const float * b, float * c, int lc, int fresh) {
@@ -118,10 +122,63 @@ voice_cleaner * voice_cleaner_open(const char * path) {
     TAKE(c->owner_w, OWNER * WIDTH); TAKE(c->owner_b, WIDTH);
     for (int l = 0; l < LAYERS; ++l) for (int k = 0; k < 2; ++k) { rnn_weights * r = k ? c->across + l : c->time + l; TAKE(r->scale, WIDTH); TAKE(r->shift, WIDTH); for (int d = 0; d < 2; ++d) { TAKE(r->in[d], WIDTH * 4 * HIDDEN); TAKE(r->rec[d], HIDDEN * 4 * HIDDEN); TAKE(r->bias[d], 4 * HIDDEN); } TAKE(r->proj, 2 * HIDDEN * WIDTH); TAKE(r->proj_bias, WIDTH); }
     for (int i = 0; i < BANDS; ++i) { band_out * o = c->out + i; const int w = 4 * c->width[i]; TAKE(o->scale, WIDTH); TAKE(o->shift, WIDTH); TAKE(o->w1, WIDTH * MASK); TAKE(o->b1, MASK); TAKE(o->w2, MASK * MASK); TAKE(o->b2, MASK); TAKE(o->w3, MASK * w); TAKE(o->b3, w); }
+    if (p != c->data + n) {      // the part that learns a voice may be missing
+        voice_net * v = &c->voice; TAKE(v->window, FRAME); TAKE(v->mel, BINS * MEL);
+#define STEP(x, from, to) TAKE((x).w, (from) * (to)); TAKE((x).b, to); TAKE((x).scale, to); TAKE((x).shift, to)
+        STEP(v->first, 5 * MEL, WIDE);
+        for (int i = 0; i < 3; ++i) { voice_block * k = v->block + i; STEP(k->in, WIDE, WIDE); for (int j = 0; j < PARTS - 1; ++j) { STEP(k->part[j], 3 * NARROW, NARROW); } STEP(k->out, WIDE, WIDE); TAKE(k->w1, WIDE * SQUEEZE); TAKE(k->b1, SQUEEZE); TAKE(k->w2, SQUEEZE * WIDE); TAKE(k->b2, WIDE); }
+        TAKE(v->all.w, TALL * TALL); TAKE(v->all.b, TALL); TAKE(v->w1, 3 * TALL * SQUEEZE); TAKE(v->b1, SQUEEZE); TAKE(v->w2, SQUEEZE * TALL); TAKE(v->b2, TALL); TAKE(v->scale, 2 * TALL); TAKE(v->shift, 2 * TALL); TAKE(v->last_w, 2 * TALL * OWNER); TAKE(v->last_b, OWNER);
+    }
     if (p != c->data + n) { voice_cleaner_close(c); return 0; } return c;
 bad: fclose(f); voice_cleaner_close(c); return 0;
 }
 void voice_cleaner_close(voice_cleaner * c) { if (c) { free(c->data); free(c); } }
+
+// Learning a voice (ECAPA-TDNN): [T][from] -> [T][to] with `reach` steps `apart` frames from each other, silence outside.
+static void over_time(const step * k, const float * x, int T, int from, int stride, int to, int reach, int apart, float * y, int y_stride, float * room) {
+    const int wide = reach * from;
+    for (int t = 0; t < T; ++t) for (int r = 0; r < reach; ++r) { const int s = t + (r - reach / 2) * apart; float * q = room + (size_t) t * wide + r * from; if (s < 0 || s >= T) memset(q, 0, from * sizeof(float)); else memcpy(q, x + (size_t) s * stride, from * sizeof(float)); }
+    multiply(T, to, wide, room, wide, k->w, y, y_stride, 1);
+    for (int t = 0; t < T; ++t) { float * q = y + (size_t) t * y_stride; for (int i = 0; i < to; ++i) { const float v = q[i] + k->b[i], p = v > 0 ? v : 0; q[i] = k->scale ? p * k->scale[i] + k->shift[i] : p; } }
+}
+int voice_cleaner_owner(const voice_cleaner * c, const float * sample, int n, float * owner) {
+    if (!c || !c->voice.mel || n < 8000) return 1; if (n > SAMPLE) n = SAMPLE; const voice_net * v = &c->voice; const int T = (n - FRAME) / 160 + 1;
+    float *x = malloc((size_t) T * WIDE * 4), *y = malloc((size_t) T * WIDE * 4), *z = malloc((size_t) T * WIDE * 4), *all = malloc((size_t) T * TALL * 4), *tall = malloc((size_t) T * TALL * 4), *weight = malloc((size_t) T * TALL * 4), *room = malloc((size_t) T * 3 * TALL * 4), *mel = malloc((size_t) T * MEL * 4), *narrow = malloc((size_t) T * SQUEEZE * 4);
+    float mean[MEL] = { 0 };
+    for (int t = 0; t < T; ++t) {
+        float r[WIN] = { 0 }, m[WIN] = { 0 }, level = 0; const float * s = sample + (size_t) t * 160; for (int i = 0; i < FRAME; ++i) level += s[i]; level /= FRAME;
+        for (int i = 0; i < FRAME; ++i) r[i] = ((s[i] - level) - .97f * (s[i ? i - 1 : 0] - level)) * v->window[i];
+        fft(r, m, 0); float power[BINS]; for (int i = 0; i < BINS; ++i) power[i] = r[i] * r[i] + m[i] * m[i];
+        float * q = mel + (size_t) t * MEL; multiply(1, MEL, BINS, power, BINS, v->mel, q, MEL, 1); for (int i = 0; i < MEL; ++i) { q[i] = logf(q[i] > EPS ? q[i] : EPS); mean[i] += q[i] / T; }
+    }
+    for (int t = 0; t < T; ++t) for (int i = 0; i < MEL; ++i) mel[(size_t) t * MEL + i] -= mean[i];
+    over_time(&v->first, mel, T, MEL, MEL, WIDE, 5, 1, x, WIDE, room);
+    for (int l = 0; l < 3; ++l) {
+        const voice_block * k = v->block + l; over_time(&k->in, x, T, WIDE, WIDE, WIDE, 1, 1, y, WIDE, room);
+        for (int j = 0; j < PARTS - 1; ++j) {      // each part hears the one before it
+            float * a = y + j * NARROW; if (j) for (int t = 0; t < T; ++t) for (int i = 0; i < NARROW; ++i) a[(size_t) t * WIDE + i] += z[(size_t) t * WIDE + (j - 1) * NARROW + i];
+            over_time(k->part + j, a, T, NARROW, WIDE, NARROW, 3, l + 2, z + j * NARROW, WIDE, room);
+        }
+        for (int t = 0; t < T; ++t) memcpy(z + (size_t) t * WIDE + (PARTS - 1) * NARROW, y + (size_t) t * WIDE + (PARTS - 1) * NARROW, NARROW * 4);
+        over_time(&k->out, z, T, WIDE, WIDE, WIDE, 1, 1, y, WIDE, room);
+        float sum[WIDE] = { 0 }, few[SQUEEZE], gate[WIDE]; for (int t = 0; t < T; ++t) for (int i = 0; i < WIDE; ++i) sum[i] += y[(size_t) t * WIDE + i] / T;
+        multiply(1, SQUEEZE, WIDE, sum, WIDE, k->w1, few, SQUEEZE, 1); for (int i = 0; i < SQUEEZE; ++i) { few[i] += k->b1[i]; if (few[i] < 0) few[i] = 0; }
+        multiply(1, WIDE, SQUEEZE, few, SQUEEZE, k->w2, gate, WIDE, 1); for (int i = 0; i < WIDE; ++i) gate[i] = quick_sigmoid(gate[i] + k->b2[i]);
+        for (int t = 0; t < T; ++t) for (int i = 0; i < WIDE; ++i) { x[(size_t) t * WIDE + i] += y[(size_t) t * WIDE + i] * gate[i]; all[(size_t) t * TALL + l * WIDE + i] = x[(size_t) t * WIDE + i]; }
+    }
+    over_time(&v->all, all, T, TALL, TALL, TALL, 1, 1, tall, TALL, room);
+    double * sum = calloc(TALL * 2, sizeof(double)), * squares = sum + TALL; for (int t = 0; t < T; ++t) for (int i = 0; i < TALL; ++i) { const double q = tall[(size_t) t * TALL + i]; sum[i] += q; squares[i] += q * q; }
+    for (int t = 0; t < T; ++t) { float * q = room + (size_t) t * 3 * TALL; memcpy(q, tall + (size_t) t * TALL, TALL * 4); for (int i = 0; i < TALL; ++i) { q[TALL + i] = (float) (sum[i] / T); q[2 * TALL + i] = (float) sqrt((squares[i] - sum[i] * sum[i] / T) / (T - 1) + 1e-7); } }
+    multiply(T, SQUEEZE, 3 * TALL, room, 3 * TALL, v->w1, narrow, SQUEEZE, 1); add_bias(narrow, v->b1, T, SQUEEZE, 1); multiply(T, TALL, SQUEEZE, narrow, SQUEEZE, v->w2, weight, TALL, 1); add_bias(weight, v->b2, T, TALL, 0);
+    float * both = room; for (int i = 0; i < TALL; ++i) {      // the frames that say most about the voice count most
+        float top = -1e30f; for (int t = 0; t < T; ++t) if (weight[(size_t) t * TALL + i] > top) top = weight[(size_t) t * TALL + i];
+        double total = 0, m = 0, q = 0; for (int t = 0; t < T; ++t) { const double w = exp((double) weight[(size_t) t * TALL + i] - top), a = tall[(size_t) t * TALL + i]; total += w; m += w * a; q += w * a * a; } m /= total; q = q / total - m * m;
+        both[i] = (float) m; both[TALL + i] = (float) sqrt(q > 1e-7 ? q : 1e-7);
+    }
+    for (int i = 0; i < 2 * TALL; ++i) both[i] = both[i] * v->scale[i] + v->shift[i];
+    multiply(1, OWNER, 2 * TALL, both, 2 * TALL, v->last_w, owner, OWNER, 1); for (int i = 0; i < OWNER; ++i) owner[i] += v->last_b[i];
+    free(x); free(y); free(z); free(all); free(tall); free(weight); free(room); free(mel); free(narrow); free(sum); return 0;
+}
 
 struct voice_cleaner_take {
     const voice_cleaner * c; float who[WIDTH], win[WIN], top; int threads, piece, after;      // piece and after in frames of 8 ms; piece 0: everything at the end

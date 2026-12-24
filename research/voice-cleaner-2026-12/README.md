@@ -11,7 +11,7 @@ Two networks of the same shape were compared, BSRNN with ECAPA:
 
 Files:
 
-- `voice_cleaner.c`: the network in plain C, 21 million numbers, one file. Against the original program the sound differs by less than one part in two thousand (-67 dB, the rounding of the 16-bit files it was compared with).
+- `voice_cleaner.c`: the whole thing in plain C, one file, no other library (Accelerate on a Mac). It learns a voice from ten seconds of it (6 million numbers) and cleans a recording (21 million), all at once or while it still comes in. Then it goes on from what it knows every two seconds, looks one second ahead, and only the rest is left after the last word. Against the original program: the voice -105 dB, the sound -98 to -129 dB.
 - `export.py`: brings the weights into the order the C file reads.
 - `speed.c`: times it with made-up weights. `.github/workflows/voice-cleaner-speed.yml` runs it on GitHub's Macs.
 
