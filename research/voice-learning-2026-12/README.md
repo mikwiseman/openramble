@@ -436,6 +436,11 @@ other voice, no foreign word and no signal tone: twelve. The last 9 minutes of e
 Read at 05:20, the lesson parts alone, wrong of 100 with 5.1: A35A 20.0 (Kenya), A29A 18.0 (Nigeria), A37A 17.2 (Spain), A29B 16.9 (Nigeria), A57B 16.2 (Israel), A36B 15.4 (Ghana), A31A 14.1 (Urdu),
 A35B 14.0 (Kenya), A40A 12.1 (Egypt), A30B 11.7 (Romania), A36A 8.2 (India), A46A 6.9 (Scotland). So the first five are the group, the last three stand beside them.
 
+**Changed at 06:00**, after the first of the eight was read (A35A: 238 wrong words before, 235 after) and before any other. The helper had used 11 of her 28 minutes: its voice check keeps only recordings in which the
+person is alone all the time, and in a conversation taken apart and joined again it throws out more than half (counted here: 12.3 minutes left). In the app that is right, a lost dictation costs nothing. Here people have
+already marked every clip as one voice, and a lesson of 9 minutes says little about lessons. So the trial build leaves the voice check out, for all eight, A35A too. Nothing else changes, the limits stay, and what
+came out with the check is told beside it.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.
