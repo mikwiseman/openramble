@@ -71,9 +71,16 @@ if [[ "${LESSON_HELPER_FRESH:-0}" == "1" ]]; then
 fi
 mkdir -p "$WORK"
 
+# Xcode 26 makes a scheme for every product of a package, Xcode 27 only one, with the name of the package.
+SCHEME=ramble-lessons
+SCHEMES=$(cd Packages/LessonHelper && xcodebuild -list -derivedDataPath "$WORK" -clonedSourcePackagesDirPath "$PACKAGES" 2>/dev/null || true)
+if [[ "$SCHEMES" == *Schemes:* ]] && ! grep -Eq '^[[:space:]]*ramble-lessons$' <<< "$SCHEMES"; then
+  SCHEME=LessonHelper
+fi
+
 in_package() {
   (cd Packages/LessonHelper && xcodebuild "$@" \
-    -scheme ramble-lessons \
+    -scheme "$SCHEME" \
     -derivedDataPath "$WORK" \
     -clonedSourcePackagesDirPath "$PACKAGES") > "$LOG" 2>&1 || {
     grep -E "error:|does not contain a scheme" "$LOG" | sort -u | head -20 >&2 || true

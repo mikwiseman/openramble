@@ -57,7 +57,17 @@ EOF_STUB
 stub xcodebuild <<'EOF_STUB'
 [[ "$PWD" == */Packages/LessonHelper ]] || { echo "error: not in the package"; exit 65; }
 work="" packages="" action="$1"
-[[ " $* " == *" -scheme ramble-lessons "* ]] || { echo "error: another scheme"; exit 65; }
+schemes="${STUB_SCHEMES:-LessonHelper-Package ramble-lessons}"
+if [[ "$action" == "-list" ]]; then
+  printf 'Information about workspace "LessonHelper":\n    Schemes:\n'
+  printf '        %s\n' $schemes
+  exit 0
+fi
+case " $* " in
+  *" -scheme ramble-lessons "*) [[ " $schemes " == *" ramble-lessons "* ]] ;;
+  *" -scheme LessonHelper "*) [[ "$schemes" == LessonHelper ]] ;;
+  *) false ;;
+esac || { echo "error: another scheme"; exit 65; }
 while (($#)); do
   case "$1" in
     -derivedDataPath) work="$2" ;;
@@ -114,6 +124,7 @@ if grep -q '^code$' "$HELPER/lessons-LICENSES.txt"; then fail_test "the licences
 for version in 6.4.4 7.0; do
   build STUB_SWIFT="$version" || fail_test "Swift $version was refused"
 done
+build STUB_SCHEMES=LessonHelper || fail_test "Xcode 27, with one scheme for the whole package, was refused"
 refuses "Swift 6.2" "needs Swift 6.3, which comes with Xcode 26.4. The chosen Xcode has 6.2" STUB_SWIFT=6.2.4
 refuses "Swift 5.10" "needs Swift 6.3" STUB_SWIFT=5.10
 refuses "Linux" "only be built on a Mac" STUB_SYSTEM=Linux

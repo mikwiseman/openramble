@@ -4,6 +4,9 @@
 17 minutes for the test of Voice Lock, 49 readers in six languages. Nobody is in both parts. SHA-256
 `91a5a247eadba5fe4dc24fc86598286a4cf109c912e15a31a5e6630fcfd68c55`.
 
+The recipe below makes such a file again, not the same bytes: another ffmpeg gave 156 and 121 clips from the same sources, again 22 and 17
+minutes. So the app downloads one file, known by its sum, and nobody's Mac makes its own.
+
 | What | Licence | Taken |
 |---|---|---|
 | [LibriSpeech](https://www.openslr.org/12/) dev-clean | CC BY 4.0 | all |
