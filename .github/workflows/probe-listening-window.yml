@@ -31,6 +31,9 @@ jobs:
           # These machines have Reduce Motion on, and the reeds stand still there.
           sed -i '' 's/@Environment(\\.accessibilityReduceMotion) private var still$/private let still = false/' design/ReedsView.swift
           grep -c "private let still = false" design/ReedsView.swift
+          # Words that are shown leave every picture of the screen. Here they are made up, and are to be seen.
+          sed -i '' 's/let desired: NSWindow.SharingType = showsWords ? .none : .readOnly/let desired: NSWindow.SharingType = showsWords ? .readOnly : .readOnly/' apps/macos/OpenRamble/UI/DictationOverlay.swift
+          grep -c "showsWords ? .readOnly : .readOnly" apps/macos/OpenRamble/UI/DictationOverlay.swift
           cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination "platform=macOS,arch=$(uname -m)" \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
