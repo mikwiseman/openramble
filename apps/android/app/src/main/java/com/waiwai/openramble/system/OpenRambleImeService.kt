@@ -345,7 +345,7 @@ class OpenRambleImeService : InputMethodService() {
                 // The cursor may have moved since, and then other words would go.
                 val ic = currentInputConnection
                 val active = editor.current(ic)
-                if (ic != null && active != null && field() != Field.SECRET && lastInserted.isNotEmpty()) {
+                if (ic != null && field() != Field.SECRET && lastInserted.isNotEmpty()) {
                     val before = ic.getTextBeforeCursor(lastInserted.length, 0)
                     if (CursorSpacing.stands(lastInserted, before) && active === editor.current(currentInputConnection)) {
                         ic.deleteSurroundingText(lastInserted.length, 0)
@@ -532,7 +532,7 @@ class OpenRambleImeService : InputMethodService() {
     /** `false` when the words did not reach the field. */
     private fun insertText(text: String, target: WeakReference<InputConnection>? = null): Boolean {
         val ic = currentInputConnection
-        val active = editor.current(ic) ?: return false
+        val active = editor.current(ic)
         if (ic == null || (target != null && target !== active)) return false
         val field = field()
         val payload = if (field == Field.PROSE) {
