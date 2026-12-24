@@ -1,6 +1,6 @@
 # Ramble 0.69.0 for Windows and Linux
 
-Speak as it comes. Nothing gets lost, and it reads as if you had typed it.
+Speak as it comes. You can go on while your last words are still being written, and it reads as if you had typed it.
 
 - The next thought needn't wait. Press the key again while the last dictation is still being written: Ramble listens at once, and both texts land in order, each where you began it. Before, the second one was lost.
 - The words land in the window where you began, also when you looked at another one since and in hands-free dictations. If that window can't come forward, nothing is pasted and the words wait for you.
