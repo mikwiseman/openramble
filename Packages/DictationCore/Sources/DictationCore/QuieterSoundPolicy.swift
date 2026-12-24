@@ -43,15 +43,15 @@ public enum QuieterSoundPolicy {
     }
 }
 
-/// The volume as Ramble found it and as Ramble left it. It is on disk from
-/// before the sound goes down until it is back, so that a crash in between
-/// leaves nobody with a quiet computer.
+/// Only the device and starting position go to disk. On relaunch the device's
+/// curve gives us the request again, but the reading is lost.
 public struct TurnedDownVolume: Codable, Sendable, Equatable {
     /// The device it belongs to: the default can be another one by the end.
     public let device: String
-    /// Both as positions of the volume control, from 0 to 1.
+    /// Starting, requested and observed positions of the control, from 0 to 1.
     public let before: Double
     public private(set) var during: Double?
+    public private(set) var observed: Double?
 
     // Reconstruct the requested level from the device's curve on relaunch.
     private enum CodingKeys: String, CodingKey { case device, before }
@@ -62,16 +62,17 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
         self.during = during
     }
 
-    /// A device may take the nearest step it has.
-    public mutating func deviceTook(_ volume: Double) { during = volume }
+    /// Trust any change on the synchronous read. Later, a full keyboard
+    /// step could be a hand, so accept only readings close to the request.
+    public mutating func deviceTook(_ volume: Double, immediately: Bool = true) {
+        let tolerance = 0.055
+        guard observed == nil, volume != before, let during,
+              immediately || (during - tolerance...during + tolerance).contains(volume) else { return }
+        observed = volume
+    }
 
-    /// Whether the volume is still where Ramble put it. Anywhere else, the
-    /// person has moved it, and theirs stays.
-    /// Compare at the precision of the volume control. Even a small move
-    /// within the tolerance for a successful restore belongs to the person.
+    /// Once seen, even the smallest change belongs to the person.
     public func isUntouched(at volume: Double) -> Bool {
-        guard let during, volume > 0 else { return false }
-        let target = Float(during)
-        return abs(Float(volume) - target) <= target.ulp
+        volume == (observed ?? during)
     }
 }

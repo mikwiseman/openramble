@@ -57,6 +57,7 @@ public final class QuieterSoundController: @unchecked Sendable {
     // From here on everything belongs to `queue`.
     private var held: TurnedDownVolume?
     private var comingBack: DispatchWorkItem?
+    private var samples: [DispatchWorkItem] = []
 
     public init(driver: any SoundVolumeDriving, note: URL?, delay: DispatchTimeInterval = .milliseconds(350)) {
         self.driver = driver
@@ -112,10 +113,13 @@ public final class QuieterSoundController: @unchecked Sendable {
         comingBack = nil
         let output = driver.output(isMusicPaused: isMusicPaused)
         // Never lower a hand adjustment again on the next key-down.
-        if let held, let output, output.device == held.device {
+        if var held, let output, output.device == held.device {
+            held.deviceTook(output.volume, immediately: false)
+            self.held = held
             // A late write can still show the starting level. Keep it for
             // the next take only if these speakers are still eligible.
-            let moved = output.volume != held.before && !held.isUntouched(at: output.volume)
+            let pending = output.volume == held.before && held.observed == nil
+            let moved = !pending && !held.isUntouched(at: output.volume)
             if moved || output.sound.isInCall || output.sound.route != .speakers || !output.sound.isPlaying {
                 giveBack()
             }
@@ -129,11 +133,22 @@ public final class QuieterSoundController: @unchecked Sendable {
         guard write(turned) else { return }
         held = turned
         driver.setVolume(quieter, of: output.device)
+        if let now = driver.volume(of: output.device), now != turned.before {
+            held?.deviceTook(now)
+            return
+        }
+        for ms in [50, 150, 320] {
+            let sample = DispatchWorkItem { [weak self] in
+                guard let self, self.held?.observed == nil,
+                      let now = self.driver.volume(of: turned.device) else { return }
+                self.held?.deviceTook(now, immediately: false)
+            }
+            samples.append(sample)
+            queue.asyncAfter(deadline: .now() + .milliseconds(ms), execute: sample)
+        }
     }
 
-    /// If the control started on a keyboard step, request a step we can
-    /// recognize exactly. A read just after writing may be stale or the
-    /// person's own adjustment, so it cannot tell us what we set.
+    /// Keep keyboard positions on keyboard steps, including on recovery.
     private func target(for sound: PlayingSound, from before: Double, on device: String) -> Double? {
         guard let decibels = QuieterSoundPolicy.volume(during: sound),
               let requested = driver.volume(at: decibels, of: device) else { return nil }
@@ -162,6 +177,8 @@ public final class QuieterSoundController: @unchecked Sendable {
             }
             return
         }
+        for sample in samples { sample.cancel() }
+        samples.removeAll()
         self.held = nil
         if let note { try? FileManager.default.removeItem(at: note) }
     }
@@ -177,18 +194,20 @@ public final class QuieterSoundController: @unchecked Sendable {
             let sound = PlayingSound(route: .speakers, isPlaying: true, isInCall: false,
                                      volume: levels.volume, softest: levels.softest)
             guard let quieter = target(for: sound, from: held.before, on: held.device) else { return false }
-            held.deviceTook(quieter)
+            held = TurnedDownVolume(device: held.device, before: held.before, during: quieter)
             self.held = held
         }
         // Read after any curve lookups so a hand adjustment during recovery wins.
         guard let now = driver.volume(of: held.device) else { return false }
         // A short take can end before the write arrives. Check again off
         // the recording path before discarding an apparently unused note.
-        if now == held.before { return attempt >= 2 }
+        if now == held.before { return held.observed != nil || attempt >= 2 }
+        held.deviceTook(now, immediately: false)
+        self.held = held
         guard held.isUntouched(at: now) else { return true }
         driver.setVolume(held.before, of: held.device)
         guard let after = driver.volume(of: held.device) else { return false }
-        return abs(after - held.before) < 0.005
+        return after != now && abs(after - held.before) < 0.005
     }
 
     private func write(_ turned: TurnedDownVolume) -> Bool {
