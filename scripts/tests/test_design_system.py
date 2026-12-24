@@ -144,6 +144,24 @@ class DesignSystemTests(unittest.TestCase):
             drawn = float(raw.removesuffix("px"))
         self.assertEqual(tokens["size"]["windows"]["capsuleRadius"], drawn, "Windows capsuleRadius token must match take.html .caps border-radius")
 
+    def test_switch_tokens_match_platforms(self):
+        tokens = json.loads(read("design/tokens.json"))
+        for platform in ("windows", "linux"):
+            sizes = tokens["size"][platform]
+            self.assertEqual((sizes["switchWidth"], sizes["switchHeight"], sizes["switchInset"]), (42, 26, 4), platform)
+        for key in ("switchWidth", "switchHeight", "switchInset"):
+            self.assertNotIn(key, tokens["size"]["mac"], "Mac uses the system switch, not custom switch tokens")
+        mac_blocks = read("apps/macos/OpenRamble/UI/Blocks.swift")
+        self.assertRegex(mac_blocks, r"struct BlockSwitchStyle[\s\S]*?\.toggleStyle\(\.switch\)")
+        controls = read(CONTROLS_CSS)
+        self.assertIn("width: var(--size-switch-width);", controls)
+        self.assertIn("height: var(--size-switch-height);", controls)
+        self.assertIn("top: var(--size-switch-inset);", controls)
+        android_blocks = read("apps/android/app/src/main/java/com/waiwai/openramble/ui/components/Blocks.kt")
+        self.assertIn("Bauspiel.Size.switchWidth", android_blocks)
+        self.assertIn("Bauspiel.Size.switchHeight", android_blocks)
+        self.assertIn("Bauspiel.Size.switchInset", android_blocks)
+
 
 if __name__ == "__main__":
     unittest.main()

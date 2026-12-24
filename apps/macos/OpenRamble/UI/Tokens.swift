@@ -172,9 +172,6 @@ enum Bauspiel {
         static let keyCap: CGFloat = 24
         static let keyCapRim: CGFloat = 2
         static let keyCapPadding: CGFloat = 7
-        static let switchWidth: CGFloat = 40
-        static let switchHeight: CGFloat = 24
-        static let switchInset: CGFloat = 3
         static let segment: CGFloat = 24
         static let segmentPadding: CGFloat = 10
         static let trayInset: CGFloat = 2
