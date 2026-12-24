@@ -83,6 +83,60 @@ final class TakeStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: packed.path))
     }
 
+    /// The list names a packed sound that is missing or damaged, and the old
+    /// file is still here: it is the dictation, whatever the list says.
+    func testAnOldSoundIsUsedAgainWhenThePackedOneIsNotWhole() async throws {
+        let damages: [(Data) -> Data?] = [
+            { _ in nil }, { _ in Data() }, { _ in Data("no sound".utf8) }, { _ in Data(repeating: 9, count: 5_000) },
+            { $0.prefix($0.count / 2) },
+        ]
+        for damage in damages {
+            let store = TakeStore(root: root)
+            var take = Take(recordedAt: .now.addingTimeInterval(-100_000), duration: 1, text: "old", state: .written)
+            take.audioFileName = try record(take.id, in: store)
+            store.insert(take)
+            let plain = store.newAudioURL(for: take.id), old = try Data(contentsOf: plain)
+            await store.packSounds()
+            let packed = try XCTUnwrap(store.audioURL(for: take))
+            XCTAssertEqual(packed.pathExtension, "flac")
+
+            let left = damage(try Data(contentsOf: packed))
+            try old.write(to: plain)
+            try FileManager.default.removeItem(at: packed)
+            if let left { try left.write(to: packed) }
+            // Not past the clearing up: nothing is packed anew.
+            await store.packSounds(while: { false })
+            let reopened = TakeStore(root: root)
+            XCTAssertEqual(reopened.take(take.id)?.audioFileName, plain.lastPathComponent)
+            XCTAssertEqual(try Data(contentsOf: plain), old)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: packed.path))
+
+            await store.packSounds()
+            XCTAssertEqual(store.audioURL(for: take), packed, "and it is packed again")
+            store.delete(take.id)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.audioFolder.path), [])
+        }
+    }
+
+    /// The old file is the damaged one: the list goes on naming the packed
+    /// sound, and nothing is deleted.
+    func testAPackedSoundStaysWhenTheOldOneIsDamaged() async throws {
+        let store = TakeStore(root: root)
+        var take = Take(recordedAt: .now.addingTimeInterval(-100_000), duration: 1, text: "old", state: .written)
+        take.audioFileName = try record(take.id, in: store)
+        store.insert(take)
+        let plain = store.newAudioURL(for: take.id), old = try Data(contentsOf: plain)
+        await store.packSounds()
+        let packed = try XCTUnwrap(store.audioURL(for: take)), whole = try Data(contentsOf: packed)
+        for damaged in [Data(), Data("no sound".utf8), old.prefix(old.count / 2)] {
+            try damaged.write(to: plain)
+            await store.packSounds()
+            XCTAssertEqual(TakeStore(root: root).take(take.id)?.audioFileName, packed.lastPathComponent)
+            XCTAssertEqual(try Data(contentsOf: packed), whole)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: plain.path))
+        }
+    }
+
     /// The app ended between the list and the old file, and the list was
     /// damaged on top of it: one dictation comes back once.
     func testADamagedListBringsAPackedDictationBackOnce() async throws {
