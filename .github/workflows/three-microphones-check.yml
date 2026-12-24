@@ -1,0 +1,142 @@
+name: Three Microphones check
+
+# A probe, not to be merged: builds the three test apps and lets each walk through by itself.
+# It starts by a push, because GitHub starts by hand only what main already has.
+
+on:
+  push:
+    branches: [claude/project-thread-yy7z0i]
+    paths: [.github/workflows/three-microphones-check.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: three-microphones-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build and pretend walk (macos-26)
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Check toolchain
+        run: |
+          set -euo pipefail
+          sw_vers
+          swiftc --version
+          command -v uv >/dev/null || brew install uv
+          uv --version
+
+      - name: Build all three variants without warnings
+        working-directory: research/second-ear-2026-12/macbook
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/apps"
+          mkdir -p "$OUT"
+          ./build.sh "$OUT"
+          ./build.sh "$OUT" whispers
+          ./build.sh "$OUT" played/plan.json
+          for app in "Three Microphones.app" "Three Microphones Whispers.app" "Three Microphones Alone.app"; do
+            codesign --verify --strict "$OUT/$app"
+          done
+
+      - name: Headless CLI test and Swift vs played/echo.py comparison
+        working-directory: research/second-ear-2026-12/macbook
+        run: |
+          set -euo pipefail
+          swiftc -O -warnings-as-errors -target "$(uname -m)-apple-macosx14.0" -DHEADLESS_TEST -parse-as-library \
+            ThreeMicrophones.swift Played.swift test_headless.swift -o "$RUNNER_TEMP/test_headless"
+          "$RUNNER_TEMP/test_headless" played/plan.json
+          UV_PYTHON=3.12 uv run compare_mark.py --swift "$RUNNER_TEMP/test_headless"
+
+      - name: Pretend walk — normal reading
+        working-directory: research/second-ear-2026-12/macbook
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/apps"
+          perl -e 'alarm shift; exec @ARGV' 360 \
+            env THREE_PRETEND=1 THREE_PRETEND_GO=1 \
+            "$OUT/Three Microphones.app/Contents/MacOS/ThreeMicrophones" \
+            | tee "$RUNNER_TEMP/walk-normal.log"
+          grep -qx "Thank you" "$RUNNER_TEMP/walk-normal.log"
+          FOLDER=$(sed -n 's/^folder: //p' "$RUNNER_TEMP/walk-normal.log" | tail -n 1)
+          python3 - "$FOLDER/session.json" <<'PY'
+          import collections, json, sys
+          data = json.load(open(sys.argv[1]))
+          rows = data["rows"]
+          kinds = collections.Counter(r["kind"] for r in rows)
+          ways = collections.Counter(r["way"] for r in rows)
+          print(f"normal session.json: {len(rows)} rows, kinds={dict(kinds)}, ways={dict(ways)}")
+          assert data["pretend"] is True
+          assert len(rows) == 54, len(rows)
+          PY
+
+      - name: Pretend walk — whispering round
+        working-directory: research/second-ear-2026-12/macbook
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/apps"
+          perl -e 'alarm shift; exec @ARGV' 240 \
+            env THREE_PRETEND=1 THREE_PRETEND_GO=1 \
+            "$OUT/Three Microphones Whispers.app/Contents/MacOS/ThreeMicrophones" \
+            | tee "$RUNNER_TEMP/walk-whispers.log"
+          grep -qx "Thank you" "$RUNNER_TEMP/walk-whispers.log"
+          FOLDER=$(sed -n 's/^folder: //p' "$RUNNER_TEMP/walk-whispers.log" | tail -n 1)
+          python3 - "$FOLDER/session.json" <<'PY'
+          import collections, json, sys
+          data = json.load(open(sys.argv[1]))
+          rows = data["rows"]
+          kinds = collections.Counter(r["kind"] for r in rows)
+          silent_ids = [r["id"] for r in rows if r["kind"] == "silent"]
+          print(f"whispers session.json: {len(rows)} rows, kinds={dict(kinds)}, silent={silent_ids}")
+          assert len(rows) == 28, len(rows)
+          assert kinds["whispered"] == 20, kinds
+          assert kinds["lips"] == 6, kinds
+          assert kinds["silent"] == 2, kinds
+          assert silent_ids == ["smile", "chew"], silent_ids
+          PY
+
+      - name: Pretend walk — listening alone with mix.wav and played/session.py
+        working-directory: research/second-ear-2026-12/macbook
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/apps"
+          UV_PYTHON=3.12 uv run played/pretend.py played/plan.json "$RUNNER_TEMP/mix.wav"
+
+          perl -e 'alarm shift; exec @ARGV' 360 \
+            env THREE_PRETEND=1 THREE_PRETEND_GO=1 THREE_PRETEND_SOUND="$RUNNER_TEMP/mix.wav" THREE_PRETEND_BLOCKS=1 \
+            "$OUT/Three Microphones Alone.app/Contents/MacOS/ThreeMicrophones" \
+            | tee "$RUNNER_TEMP/walk-alone.log"
+          grep -qx "Thank you" "$RUNNER_TEMP/walk-alone.log"
+          grep -q "^mark 1: alike=" "$RUNNER_TEMP/walk-alone.log"
+
+          RECORDED_FOLDER=$(sed -n 's/^folder: //p' "$RUNNER_TEMP/walk-alone.log" | tail -n 1)
+          python3 - "$RECORDED_FOLDER/pieces.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          pieces = data["pieces"]
+          print(f"alone pieces.json: {len(pieces)} pieces, files={[p['file'] for p in pieces]}")
+          assert len(pieces) == 9, len(pieces)
+          PY
+
+          NEW_FOLDER="$RUNNER_TEMP/played-session"
+          rm -rf "$NEW_FOLDER"
+          UV_PYTHON=3.12 uv run played/session.py "$RECORDED_FOLDER" played/plan.json "$NEW_FOLDER" \
+            | tee "$RUNNER_TEMP/session.log"
+          grep -q "4 sentences of 1 people" "$RUNNER_TEMP/session.log"
+          python3 - "$NEW_FOLDER/session.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          rows = data["rows"]
+          print(f"played session.json: {len(rows)} rows, ids={sorted({r['id'] for r in rows})}")
+          assert len(rows) == 8, len(rows)
+          PY
