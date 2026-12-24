@@ -1425,6 +1425,15 @@ public final class AppState {
         }
     }
 
+    public var checksWordsTwice: Bool {
+        didSet {
+            guard oldValue != checksWordsTwice else { return }
+            defaults.set(checksWordsTwice, forKey: RoadmapKeys.checksWordsTwice)
+            secondEars.isEnabled = checksWordsTwice
+            Task { await secondEars.onChange() }
+        }
+    }
+
     public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
@@ -2018,6 +2027,8 @@ public final class AppState {
         )
         quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
             ?? SettingsDefaults.quieterSound
+        checksWordsTwice = environment.defaults.object(forKey: RoadmapKeys.checksWordsTwice) as? Bool
+            ?? SettingsDefaults.checksWordsTwice
         let quieterSoundController = QuieterSoundController(
             driver: environment.soundVolumeDriver,
             note: try? environment.paths.volumeNote()
