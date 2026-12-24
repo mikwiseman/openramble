@@ -436,6 +436,17 @@ struct SecondEarCase: Codable {
     let taught: [Entry]
     /// Whose second recognizer answered. Absent means Russian.
     let language: SecondEar.Language?
+    /// Given where the first recognizer is the judge.
+    let ear: Ear?
+
+    /// What the first recognizer finds in the sound.
+    struct Ear: Codable {
+        /// How long the take is, in milliseconds.
+        let length: Int64
+        /// A text and how likely it is, for each frame. Any other text has no
+        /// score.
+        let scores: [String: Float]
+    }
 
     struct Entry: Codable {
         let spoken: String
@@ -493,6 +504,25 @@ struct SecondEarFixture: Codable {
     /// From, to in the words that came in, then in the words that go out.
     let changes: [[Int]]
     let heardOther: Bool
+    /// What the first recognizer was asked to score, in this order; left out
+    /// where it isn't the judge.
+    let questions: [Question]?
+
+    struct Question: Codable {
+        let text: String, from: Int64, to: Int64
+    }
+}
+
+/// Answers for the first recognizer and writes down what it was asked.
+final class Judge: @unchecked Sendable {
+    private let lock = NSLock()
+    private var asked: [SecondEarFixture.Question] = []
+    var questions: [SecondEarFixture.Question] { lock.withLock { asked } }
+
+    func score(_ text: String, _ from: Int64, _ to: Int64, _ scores: [String: Float]) -> Float? {
+        lock.withLock { asked.append(.init(text: text, from: from, to: to)) }
+        return scores[text]
+    }
 }
 
 let earCorpus = URL(fileURLWithPath: arguments[1]).deletingLastPathComponent().appendingPathComponent("corpus-second-ear.json")
@@ -502,6 +532,7 @@ let earFixtures = try JSONDecoder().decode([SecondEarCase].self, from: Data(cont
     }
     let after = TextPipeline(replacements: taught).run(take.text).provenance.afterDictionary
     let kept = SecondEar.keeping(in: take.text, afterDictionary: after, taught: taught)
+    let judge = Judge()
     let outcome = SecondEar.respell(
         take.text,
         words: take.words.map { ASRResult.Word(text: $0.text, start: $0.start, end: $0.end) },
@@ -509,7 +540,10 @@ let earFixtures = try JSONDecoder().decode([SecondEarCase].self, from: Data(cont
         other: take.other,
         language: take.language ?? .russian,
         keeping: kept,
-        inPieces: take.inPieces ?? false
+        inPieces: take.inPieces ?? false,
+        listener: take.ear.map { ear in
+            SecondEar.Listener(length: ear.length) { judge.score($0, $1, $2, ear.scores) }
+        }
     )
     return SecondEarFixture(
         take: take,
@@ -519,7 +553,8 @@ let earFixtures = try JSONDecoder().decode([SecondEarCase].self, from: Data(cont
         text: outcome.text,
         words: outcome.words.map { SecondEarCase.Word(text: $0.text, start: $0.start, end: $0.end) },
         changes: outcome.changes.map { [$0.was.lowerBound, $0.was.upperBound, $0.now.lowerBound, $0.now.upperBound] },
-        heardOther: outcome.heardOther
+        heardOther: outcome.heardOther,
+        questions: take.ear == nil ? nil : judge.questions
     )
 }
 let earOutput = URL(fileURLWithPath: arguments[2]).deletingLastPathComponent().appendingPathComponent("second-ear.json")

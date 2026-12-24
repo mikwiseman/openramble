@@ -287,11 +287,20 @@ final class CohereSecondEarTests: XCTestCase {
         let ear = CohereSecondEar(file: URL(fileURLWithPath: file))
         let isWhole = await prepare(ear)
         XCTAssertTrue(isWhole)
+        var texts: [String] = [], words = 0, others = 0
         for reading in some {
             let samples = try AudioFileReader().samples(from: XCTUnwrap(found[reading.file]))
-            let text = await ear.read(samples)
-            XCTAssertTrue(text == reading.text, "\(reading.file) is read differently")
+            let heard = await ear.read(samples)
+            let text = try XCTUnwrap(heard, "\(reading.file) gives nothing")
+            texts.append(text)
+            let expected = reading.text.split(separator: " ")
+            words += expected.count
+            others += text.split(separator: " ").difference(from: expected).count
         }
+        // The same chip gives the same letters. From another machine one word
+        // in fifty may be another, which counts twice here.
+        XCTAssertGreaterThan(words, 0)
+        XCTAssertLessThanOrEqual(others * 25, words)
 
         let tooShort = await ear.read([Float](repeating: 0.1, count: 100))
         XCTAssertEqual(tooShort, "")
@@ -299,9 +308,9 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertLessThan(silence?.count ?? 0, 40)
         // Given back and taken again, it reads the same.
         ear.rest()
-        let first = try XCTUnwrap(some.first)
+        let first = try XCTUnwrap(some.first), firstText = try XCTUnwrap(texts.first)
         let again = await ear.read(try AudioFileReader().samples(from: XCTUnwrap(found[first.file])))
-        XCTAssertTrue(again == first.text)
+        XCTAssertTrue(again == firstText)
     }
 }
 

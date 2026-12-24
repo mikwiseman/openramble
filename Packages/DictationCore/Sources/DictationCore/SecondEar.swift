@@ -30,6 +30,13 @@ import Foundation
 /// - Of a take it read in pieces, the first one's words also stay where the
 ///   second left some out (`withoutLosses`).
 ///
+/// With a `Listener` the first recognizer decides by ear instead: where the two
+/// differ, it scores both in the sound it has just read, and the second one's
+/// words are taken when they are little less likely than its own. Then it
+/// doesn't matter whether they sound alike or how much the texts have in
+/// common. In Russian the first one's words stay as well where the second has
+/// fewer. This way is measured apart from the other.
+///
 /// **The numbers and the way the texts are laid side by side were measured
 /// together**, on rooms with other people in them. Another way to compare, or
 /// a rounder number, is another rule and wants its own measurement.
@@ -45,6 +52,24 @@ public enum SecondEar {
     /// From this share of the letters on, fewer words are the same words.
     private static let whole = 0.9
 
+    /// How much less likely than its own words the first recognizer may find
+    /// those of the second, in the sound of the place: natural logarithm, over
+    /// all frames.
+    private static func reach(_ language: Language) -> Double {
+        switch language {
+        case .english: 12
+        case .russian: 20
+        }
+    }
+    /// Milliseconds in one frame of the first recognizer.
+    private static let frame: Int64 = 80
+    /// How long a place at the end of a take is listened to after the last word.
+    private static let after: Int64 = 1_600
+    /// How many frames the first recognizer makes of a take of so many
+    /// milliseconds: one for every eight of its steps of 10 ms, and one for a
+    /// rest.
+    private static func frames(in milliseconds: Int64) -> Int64 { (milliseconds / 10 + 7) / 8 }
+
     /// A language that has a second recognizer.
     public enum Language: String, CaseIterable, Sendable, Codable {
         case russian, english
@@ -59,6 +84,22 @@ public enum SecondEar {
         public init(text: String, certainty: Double) {
             self.text = text
             self.certainty = certainty
+        }
+    }
+
+    /// The first recognizer as the judge: how well it finds a text in the take
+    /// it has just read.
+    ///
+    /// It knows the person's voice, so a stranger's word scores far below what
+    /// it wrote itself, and the right word for one it was unsure of doesn't.
+    public struct Listener: Sendable {
+        let score: AcousticSpanScorer
+        /// How long the take is, in milliseconds.
+        let length: Int64
+
+        public init(length: Int64, score: @escaping AcousticSpanScorer) {
+            self.score = score
+            self.length = length
         }
     }
 
@@ -168,6 +209,8 @@ public enum SecondEar {
     ///   - language: whose second recognizer that was.
     ///   - keeping: what `keeping(in:afterDictionary:taught:)` gave.
     ///   - inPieces: whether the second one read the take piece by piece.
+    ///   - listener: the first one as the judge. It needs the times of the
+    ///     words: without them the rule is the one without a listener.
     public static func respell(
         _ text: String,
         words: [ASRResult.Word],
@@ -175,7 +218,8 @@ public enum SecondEar {
         other: String,
         language: Language = .russian,
         keeping: Set<Int>,
-        inPieces: Bool = false
+        inPieces: Bool = false,
+        listener: Listener? = nil
     ) -> Outcome {
         let runs = runs(in: text)
         let spelled = words.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -187,25 +231,148 @@ public enum SecondEar {
         let steps = steps(from: first.words.map(\.letters), to: second.words.map(\.letters))
         let shared = steps.reduce(0) { $0 + ($1.same ? $1.old.count : 0) }
         let isNear = language == .english && areNear(first.words.map(\.letters), second.words.map(\.letters))
-        guard isNear || shared * 2 >= max(first.words.count, 1) else {
+        let listener = words.isEmpty ? nil : listener
+        guard listener != nil || isNear || shared * 2 >= max(first.words.count, 1) else {
             return Outcome(text: text, words: words, changes: [], heardOther: false)
         }
 
         let certainty = certainties(of: first.words, pieces: pieces)
         var places = steps.enumerated().filter { index, step in
             guard !step.same, !step.old.isEmpty, !step.new.isEmpty,
-                  isNear || step.new.count <= step.old.count + growth,
                   !step.old.contains(where: keeping.contains),
                   step.old.contains(where: { certainty[$0] < certain }) else { return false }
             let old = first.words[step.old].flatMap(\.letters)
             if language == .russian, old.contains(where: { ("a"..."z").contains($0) }) { return false }
+            if let listener {
+                return hears(
+                    step, by: listener, of: second, in: first, runs: runs, words: words, reach: reach(language)
+                )
+            }
+            guard isNear || step.new.count <= step.old.count + growth else { return false }
             // At either end of a take somebody else may have been heard.
             let isInside = index > 0 && index < steps.count - 1
             return isNear && isInside || soundsAlike(old, second.words[step.new].flatMap(\.letters))
         }.map(\.element)
-        if inPieces { places = places.flatMap { withoutLosses($0, of: second.words, in: first.words) } }
+        if inPieces || listener != nil && language == .russian {
+            places = places.flatMap { withoutLosses($0, of: second.words, in: first.words) }
+        }
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
         return write(places, of: second, into: first, runs: runs, words: words)
+    }
+
+    // MARK: - The rule by ear
+
+    /// Whether the second one's words for `place` are in the sound too: at most
+    /// `reach` less likely than the first one's, over the same frames and with
+    /// one word on either side. A text that can't be scored is not heard.
+    private static func hears(
+        _ place: Step,
+        by listener: Listener,
+        of second: Written,
+        in first: Written,
+        runs: [Range<String.Index>],
+        words: [ASRResult.Word],
+        reach: Double
+    ) -> Bool {
+        let begin = first.run(of: place.old.lowerBound, in: runs, from: 0)
+        let end = first.run(of: place.old.upperBound - 1, in: runs, from: begin)
+        func milliseconds(_ seconds: Double) -> Int64 { Int64((seconds * 1_000).rounded()) }
+        let from = begin > 0 ? milliseconds(words[begin - 1].start) : 0
+        let to = end + 2 < words.count
+            ? milliseconds(words[end + 2].start)
+            : milliseconds(words[words.count - 1].end) + after
+        let start = from / frame
+        let stop = max(min((to + frame - 1) / frame, frames(in: listener.length)), start + 1)
+
+        func run(_ index: Int) -> String { String(first.text.unicodeScalars[runs[index]]) }
+        let left = begin > 0 ? [run(begin - 1)] : []
+        let right = end + 1 < runs.count ? [run(end + 1)] : []
+        func score(_ middle: String) -> Double? {
+            let text = asTheModelWrites((left + [middle] + right).joined(separator: " "))
+            return listener.score(text, start * frame, stop * frame).map { Double($0) * Double(stop - start) }
+        }
+        let own = (begin...end).map(run).joined(separator: " ")
+        guard let ours = score(own) else { return false }
+        return waysToWrite(place, of: second, in: first, own: own, from: runs[begin], to: runs[end]).contains {
+            guard let theirs = score($0) else { return false }
+            return ours - theirs <= reach
+        }
+    }
+
+    /// The second one's words for a place as the first one could have written
+    /// them: with a small and with a large letter at the beginning and as the
+    /// second one did, each with the mark of the first one behind it, that of
+    /// the second, and none. What a run has around the place ("северо-" of
+    /// "северо-запад") belongs to it.
+    private static func waysToWrite(
+        _ place: Step,
+        of second: Written,
+        in first: Written,
+        own: String,
+        from begin: Range<String.Index>,
+        to end: Range<String.Index>
+    ) -> [String] {
+        func text(_ word: PlainWord) -> String {
+            var letters = String.UnicodeScalarView()
+            letters.append(contentsOf: word.letters)
+            return String(letters)
+        }
+        let before = first.words[..<place.old.lowerBound].filter { begin.contains($0.range.lowerBound) }
+        let after = first.words[place.old.upperBound...].filter { end.contains($0.range.lowerBound) }
+        let new = second.words[place.new]
+        let plain = (before + new + after).map(text).joined(separator: " ").unicodeScalars
+
+        var heads = [String(plain)]
+        if let letter = plain.first {
+            heads.append(letter.properties.uppercaseMapping + String(plain.dropFirst()))
+        }
+        var marks = [markBehind(own)]
+        if before.isEmpty, after.isEmpty, let opening = new.first, let closing = new.last {
+            let scalars = second.text.unicodeScalars
+            let spelled = scalars[opening.range.lowerBound..<closing.range.upperBound].split {
+                !isOfAWord($0) && !["'", "\u{2019}", "-"].contains($0)
+            }
+            heads.append(spelled.map { String($0) }.joined(separator: " "))
+            let next = scalars[closing.range.upperBound...].first
+            marks.append(next.flatMap { speechMarks.contains($0) ? String($0) : nil } ?? "")
+        }
+        marks.append("")
+
+        var ways: [String] = []
+        for head in heads {
+            for mark in marks where !ways.contains(head + mark) { ways.append(head + mark) }
+        }
+        return ways
+    }
+
+    private static let speechMarks: Set<Unicode.Scalar> = [".", ",", "?", "!", ":", ";"]
+
+    /// The marks `text` ends with, when the first of them is one of speech.
+    private static func markBehind(_ text: String) -> String {
+        let scalars = text.unicodeScalars
+        let start = scalars.lastIndex { isOfAWord($0) || $0.properties.isWhitespace }.map(scalars.index(after:))
+        let marks = scalars[(start ?? scalars.startIndex)...]
+        return marks.first.map(speechMarks.contains) == true ? String(marks) : ""
+    }
+
+    private static func isOfAWord(_ scalar: Unicode.Scalar) -> Bool {
+        scalar == "_" || scalar.properties.isAlphabetic || scalar.properties.numericType != nil
+    }
+
+    /// The letters the first one's vocabulary has: the engine puts ё, ς and ’
+    /// in afterwards.
+    private static func asTheModelWrites(_ text: String) -> String {
+        var written = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar {
+            case "\u{0451}": written.append("\u{0435}")
+            case "\u{0401}": written.append("\u{0415}")
+            case "\u{03C2}": written.append("\u{03C3}")
+            case "\u{2019}": written.append("'")
+            default: written.append(scalar)
+            }
+        }
+        return String(written)
     }
 
     // MARK: - The rule
@@ -333,9 +500,7 @@ public enum SecondEar {
         while next < places.count {
             // The runs this place stands in, and every place after it that
             // stands in the last of them as well: "северо-и-западный".
-            func run(of word: Int, from start: Int) -> Int {
-                runs[start...].firstIndex { $0.contains(first.words[word].range.lowerBound) } ?? start
-            }
+            func run(of word: Int, from start: Int) -> Int { first.run(of: word, in: runs, from: start) }
             let begin = run(of: places[next].old.lowerBound, from: done)
             var end = begin
             var stretch = String.UnicodeScalarView()
@@ -454,6 +619,11 @@ public enum SecondEar {
         }
 
         func spelling(of word: Int) -> String { String(text.unicodeScalars[words[word].range]) }
+
+        /// Which of `runs` a word begins in, looked for from `start` on.
+        func run(of word: Int, in runs: [Range<String.Index>], from start: Int) -> Int {
+            runs[start...].firstIndex { $0.contains(words[word].range.lowerBound) } ?? start
+        }
 
         /// What stands between a word and the one before it.
         func gap(before word: Int) -> String {

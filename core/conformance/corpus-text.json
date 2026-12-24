@@ -15052,6 +15052,69 @@
     "input": "GPT 5 точнее 4."
   },
   {
+    "name": "change of mind kept: 0,08 умножу на 20. Нет, 1,6.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "0,08 умножу на 20. Нет, 1,6."
+  },
+  {
+    "name": "change of mind kept: 48 плюс 12, нет, 60.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "48 плюс 12, нет, 60."
+  },
+  {
+    "name": "change of mind kept: 6 на 8, ой, 48.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "6 на 8, ой, 48."
+  },
+  {
+    "name": "change of mind kept: It is 5 times 3, sorry, 15.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It is 5 times 3, sorry, 15."
+  },
+  {
+    "name": "change of mind kept: 100 divided by 4, sorry, 25.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "100 divided by 4, sorry, 25."
+  },
+  {
+    "name": "change of mind settled: Перенеси звонок с 3 на 5, нет, 6.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Перенеси звонок с 3 на 5, нет, 6."
+  },
+  {
+    "name": "change of mind settled: Перенеси дела на 5, нет, 6.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Перенеси дела на 5, нет, 6."
+  },
+  {
+    "name": "change of mind settled: Умножь на 6, нет, на 7.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Умножь на 6, нет, на 7."
+  },
+  {
+    "name": "change of mind settled: Скидка минус 5, ой, 10 процентов.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Скидка минус 5, ой, 10 процентов."
+  },
+  {
     "name": "change of mind settled: We had one hundred and twenty, no, one hundred and thirty.",
     "dictionary": [],
     "allowPressReturnCommand": false,

@@ -9,6 +9,12 @@ extension AppState {
     /// where a whole reading doesn't.
     static let secondEarHearsLongTakesKey = "secondEarHearsLongTakes"
 
+    /// `defaults write is.waiwai.dictation secondEarAsksTheVoice -array russian`
+    /// lets Voice 5.1 decide by ear which of the second one's words count, with
+    /// Voice Lock where that is on. Each language is off until it has won on
+    /// recordings nobody chose it with.
+    static let secondEarAsksTheVoiceKey = "secondEarAsksTheVoice"
+
     /// Tells the second recognizers whom they are for, and the first one that
     /// it has to say how sure it is.
     func connectSecondEars() {
@@ -34,6 +40,10 @@ extension AppState {
             },
             leavesYoOut: writingHabits.leavesYoOut,
             hearsLongTakes: defaults.bool(forKey: Self.secondEarHearsLongTakesKey),
+            asksTheVoice: Set(
+                (defaults.stringArray(forKey: Self.secondEarAsksTheVoiceKey) ?? [])
+                    .compactMap(SecondEar.Language.init(rawValue:))
+            ),
             readers: readers,
             isEnglish: SecondEars.isEnglish
         )
@@ -42,9 +52,9 @@ extension AppState {
     /// Numbers only: never what was said, nor what became of it.
     static func secondEarLine(_ report: SecondEarReport) -> String {
         String(
-            format: "second ear language=%@ audio=%.2fs waited=%.2fs answered=%@ changes=%d",
+            format: "second ear language=%@ audio=%.2fs waited=%.2fs decided=%.3fs answered=%@ changes=%d",
             report.language.rawValue, report.audio.appSeconds, report.waited.appSeconds,
-            report.answered ? "yes" : "no", report.changes
+            report.decided?.appSeconds ?? 0, report.answered ? "yes" : "no", report.changes
         )
     }
 }

@@ -1689,6 +1689,25 @@ public final class DictationController {
         return await Task.detached(priority: .userInitiated) { pipeline.run(text) }.value
     }
 
+    /// `SecondEarSource.respelled`, off the main thread where the first
+    /// recognizer is the judge: its scores wait for the engine. `decided` is
+    /// how long that took.
+    private static func respelled(
+        _ text: String, words: [ASRResult.Word], heard: String, language: SecondEar.Language,
+        afterDictionary: String, samples: Int, scorer: AcousticSpanScorer?, by secondEar: SecondEarSource
+    ) async -> (outcome: SecondEar.Outcome?, decided: Duration?) {
+        let respell: @Sendable () -> SecondEar.Outcome? = {
+            secondEar.respelled(
+                text, words: words, heard: heard, language: language,
+                afterDictionary: afterDictionary, samples: samples, scorer: scorer
+            )
+        }
+        guard secondEar.asksTheVoice.contains(language), scorer != nil else { return (respell(), nil) }
+        let began = ContinuousClock.now
+        let outcome = await Task.detached(priority: .userInitiated, operation: respell).value
+        return (outcome, began.duration(to: .now))
+    }
+
     private func finalize(session: DictationSessionID) async {
         let recording: CapturedRecording
         let freezeStarted = ContinuousClock.now
@@ -2286,24 +2305,31 @@ public final class DictationController {
             run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
             let heard = await answer
             var changes = 0
-            if let heard, let outcome = secondEar.respelled(
-                marked, words: effectiveWords, heard: heard, language: language,
-                afterDictionary: run.provenance.afterDictionary, samples: samples.count
-            ) {
-                let respelled = await Self.processed(
-                    outcome.text, words: outcome.words, by: activePipeline, scorer: scorer
+            var decided: Duration?
+            if let heard {
+                let answer = await Self.respelled(
+                    marked, words: effectiveWords, heard: heard, language: language,
+                    afterDictionary: run.provenance.afterDictionary, samples: samples.count,
+                    scorer: scorer, by: secondEar
                 )
-                if SecondEarSource.mayReplace(run, of: marked, by: respelled) {
-                    run = respelled
-                    effectiveText = outcome.text
-                    effectiveWords = outcome.words
-                    changes = outcome.changes.count
+                decided = answer.decided
+                if let outcome = answer.outcome {
+                    let respelled = await Self.processed(
+                        outcome.text, words: outcome.words, by: activePipeline, scorer: scorer
+                    )
+                    if SecondEarSource.mayReplace(run, of: marked, by: respelled) {
+                        run = respelled
+                        effectiveText = outcome.text
+                        effectiveWords = outcome.words
+                        changes = outcome.changes.count
+                    }
                 }
             }
             onSecondEar?(SecondEarReport(
                 language: language,
                 audio: .seconds(Double(samples.count) / Double(Self.sampleRate)),
-                waited: asked.duration(to: monotonicNow()), answered: heard != nil, changes: changes
+                waited: asked.duration(to: monotonicNow()), answered: heard != nil, changes: changes,
+                decided: decided
             ))
         } else {
             run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
