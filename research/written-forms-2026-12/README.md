@@ -70,6 +70,23 @@ pause gets a wrong stop far more often (English 3 of 7, Russian 17 of 20) than o
 (1 of 36, 1 of 26). Making a long pause shorter before the model hears it helped where the pause was
 put in by hand (English 7 to 2, Russian 10 to 4) and did nothing on 100 real clips.
 
+## Long takes of real talk
+
+The app cuts a take longer than 15 seconds at a pause and reads the pieces one by one. 114 takes of 35
+to 75 seconds with such cuts, company calls in English and podcasts in Russian, 208 cuts:
+
+| | English, 92 takes, 699 real ends | Russian, 22 takes, 250 real ends |
+| --- | --- | --- |
+| Wrong stops, before | 157 | 23 |
+| with the text step that takes false stops back | 117 | 17 |
+| that, and 4 seconds on each side of every cut read once more | 111 | 12 |
+| that, and every piece read from 4 seconds before its cut | 99 | 13 |
+| Real ends without a stop, in the same order | 146, 149, 158, 177 | 75, 78, 77, 75 |
+| Wrong words, in the same order | 1689, 1679, 1683, 1638 of 12,671 | 220, 220, 226, 221 of 3,151 |
+
+Reading again takes away some wrong stops and loses as many real ones. The words don't change beyond
+chance (English from 5.4 fewer to 0.6 more of 100 wrong ones for the longer pieces). Not built.
+
 ## Not done
 
 A Mac, a phone and a person's own voice: all of this ran on Linux.
