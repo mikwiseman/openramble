@@ -3,6 +3,8 @@ name: Camera piece
 # Only for this branch, and gone before it joins anything: one Mac compiles the
 # camera piece for the first time and runs its tests. Each step goes on after a
 # failed one, so that one round shows all errors. The whole CI runs later.
+# A Mac is asked for only by a commit that says [mac]; any other push stops a
+# round that still waits.
 on:
   push:
     branches: [claude/project-thread-krgj0l]
@@ -17,6 +19,7 @@ permissions:
 jobs:
   build:
     name: Build and test (Mac)
+    if: contains(github.event.head_commit.message, '[mac]')
     runs-on: macos-26
     timeout-minutes: 60
     steps:
