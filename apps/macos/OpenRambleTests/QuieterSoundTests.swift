@@ -19,6 +19,8 @@ final class QuieterSoundTests: XCTestCase {
         var pending: Double?
         var manualLevel: Double?
         var onRestore: (() -> Void)?
+        var captureNoteAtWrite: URL?
+        var firstNote: Data?
 
         func output(isMusicPaused: Bool) -> SoundOutput? {
             self.isMusicPaused = isMusicPaused
@@ -41,8 +43,15 @@ final class QuieterSoundTests: XCTestCase {
             }
             return reported
         }
+        func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? {
+            guard volumes[device] != nil else { return nil }
+            return (position * 100 - 100, -100)
+        }
         func volume(at decibels: Double, of _: String) -> Double? { decibels / 100 + 1 }
         func setVolume(_ volume: Double, of device: String) {
+            if let captureNoteAtWrite, firstNote == nil {
+                firstNote = try? Data(contentsOf: captureNoteAtWrite)
+            }
             guard refusals == 0 else {
                 refusals -= 1
                 return
@@ -123,6 +132,19 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertFalse(isNoteThere)
     }
 
+    func testAFloatRoundingErrorDoesNotStrandTheVolume() {
+        let driver = FakeVolume()
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        driver.volumes["speakers"] = Double(Float(0.65).nextUp)
+        let next = makeController(driver)
+        next.appLaunched()
+        next.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertFalse(isNoteThere)
+    }
+
     func testAHandJustAfterLoweringWinsEvenAcrossTwoTakes() {
         for level in [0.0, 0.3, 0.652, 0.6875] {
             let driver = FakeVolume()
@@ -191,6 +213,72 @@ final class QuieterSoundTests: XCTestCase {
         next.appLaunched()
         next.settleForTests()
         XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testFirstNoteSufficesAfterACrashOnASteppedDevice() throws {
+        let driver = FakeVolume()
+        driver.step = 1.0 / 16
+        driver.volumes["speakers"] = 13.0 / 16
+        driver.captureNoteAtWrite = note
+        let crashed = makeController(driver)
+        crashed.dictationStarted(isMusicPaused: false)
+        crashed.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 11.0 / 16)
+
+        // Only the bytes already on disk when the setter ran survived.
+        let data = try XCTUnwrap(driver.firstNote)
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(Set(fields.keys), ["device", "before"])
+        XCTAssertEqual(fields["device"] as? String, "speakers")
+        XCTAssertEqual(fields["before"] as? Double, 13.0 / 16)
+        try data.write(to: note)
+        driver.device = "headphones"
+        driver.route = .wired
+        let next = makeController(driver)
+        next.appLaunched()
+        next.settleForTests()
+        XCTAssertEqual(driver.volumes, ["speakers": 13.0 / 16, "headphones": 0.5])
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testAMissingDeviceKeepsItsNoteAcrossAnotherTakeAndQuit() throws {
+        let driver = FakeVolume()
+        let crashed = makeController(driver)
+        crashed.dictationStarted(isMusicPaused: false)
+        crashed.settleForTests()
+        let saved = try Data(contentsOf: note)
+        let quiet = try XCTUnwrap(driver.volumes.removeValue(forKey: "speakers"))
+        driver.device = "other"
+        driver.volumes["other"] = 0.9
+
+        let next = makeController(driver)
+        next.appLaunched()
+        next.dictationStarted(isMusicPaused: false)
+        next.appQuits()
+        XCTAssertEqual(driver.volumes["other"], 0.9)
+        XCTAssertEqual(try Data(contentsOf: note), saved)
+
+        driver.volumes["speakers"] = quiet
+        let last = makeController(driver)
+        last.appLaunched()
+        last.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testCrashRecoveryLeavesAManualStepAlone() {
+        let driver = FakeVolume()
+        driver.step = 1.0 / 16
+        driver.volumes["speakers"] = 13.0 / 16
+        let crashed = makeController(driver)
+        crashed.dictationStarted(isMusicPaused: false)
+        crashed.settleForTests()
+        driver.volumes["speakers"] = 10.0 / 16
+        let next = makeController(driver)
+        next.appLaunched()
+        next.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 10.0 / 16)
         XCTAssertFalse(isNoteThere)
     }
 

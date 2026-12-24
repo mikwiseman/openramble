@@ -51,7 +51,10 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
     public let device: String
     /// Both as positions of the volume control, from 0 to 1.
     public let before: Double
-    public private(set) var during: Double
+    public private(set) var during: Double?
+
+    // Reconstruct the requested level from the device's curve on relaunch.
+    private enum CodingKeys: String, CodingKey { case device, before }
 
     public init(device: String, before: Double, during: Double) {
         self.device = device
@@ -66,5 +69,9 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
     /// person has moved it, and theirs stays.
     /// Compare at the precision of the volume control. Even a small move
     /// within the tolerance for a successful restore belongs to the person.
-    public func isUntouched(at volume: Double) -> Bool { Float(volume) == Float(during) }
+    public func isUntouched(at volume: Double) -> Bool {
+        guard let during, volume > 0 else { return false }
+        let target = Float(during)
+        return abs(Float(volume) - target) <= target.ulp
+    }
 }
