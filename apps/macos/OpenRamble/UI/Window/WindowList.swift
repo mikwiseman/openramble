@@ -35,8 +35,6 @@ final class ListModel {
 
     /// The item the list itself opened: it is in sight already.
     @ObservationIgnored var openedHere: UUID?
-    /// How many jumps to an item are under way. Nothing else moves the list then.
-    @ObservationIgnored var jumps = 0
 
     func sort(_ state: AppState, _ window: WindowModel) {
         contents = window.listContents(of: state.history, state.recordings)
@@ -279,7 +277,6 @@ struct WindowList: View {
     /// down the list.
     private func show(_ id: UUID?, _ reader: ScrollViewProxy) {
         guard let id else { return }
-        list.jumps += 1
         // The rows are there after this turn. In a new list the table has only
         // guessed how high they are, so the first jump ends too far up. By the
         // second one it has measured those around the row.
@@ -287,8 +284,6 @@ struct WindowList: View {
             reader.scrollTo(ListLine.ID.item(id))
             await Task.yield()
             reader.scrollTo(ListLine.ID.item(id))
-            await Task.yield()
-            list.jumps -= 1
         }
     }
 }
@@ -573,8 +568,7 @@ private struct TendsTheTable: View {
         TableProbe(
             parts: list.contents.parts.map(\.id),
             hasFinds: !list.finds.isEmpty,
-            isRecording: state.liveRecording != nil,
-            list: list
+            isRecording: state.liveRecording != nil
         )
     }
 }
@@ -588,12 +582,12 @@ private struct TendsTheTable: View {
 ///
 /// Before macOS 27 it holds what is in sight where it is, also at its very top.
 /// The first words of a day then came in above the edge, with "Today" out of
-/// sight. A list that stands at its top stays there.
+/// sight. A list that stands at its top stays there, unless what is chosen
+/// would leave the sight: a search that ends can put it far down.
 private struct TableProbe: NSViewRepresentable {
     let parts: [ListPart.Kind]
     let hasFinds: Bool
     let isRecording: Bool
-    let list: ListModel
 
     func makeNSView(context: Context) -> Probe { Probe() }
 
@@ -603,7 +597,7 @@ private struct TableProbe: NSViewRepresentable {
         // The table has the new rows one turn later.
         let standing = probe.tables.filter(\.isAtItsTop)
         DispatchQueue.main.async { [weak probe] in
-            if list.jumps == 0 { standing.forEach { $0.goToItsTop() } }
+            standing.forEach { $0.goBackToItsTop() }
             probe?.measureRowsInSight()
         }
     }
@@ -656,8 +650,10 @@ private extension NSTableView {
         return list.contentView.bounds.minY <= 0.5 - list.contentInsets.top
     }
 
-    func goToItsTop() {
-        guard !isAtItsTop, let list = enclosingScrollView else { return }
+    func goBackToItsTop() {
+        guard !isAtItsTop, let list = enclosingScrollView, let sight = Range(rows(in: visibleRect)) else { return }
+        let end = list.contentView.bounds.height - list.contentInsets.top - list.contentInsets.bottom
+        guard !sight.contains(where: { isRowSelected($0) && rect(ofRow: $0).maxY > end }) else { return }
         list.contentView.scroll(to: NSPoint(x: list.contentView.bounds.minX, y: -list.contentInsets.top))
         list.reflectScrolledClipView(list.contentView)
     }
