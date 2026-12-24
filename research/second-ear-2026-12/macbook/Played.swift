@@ -235,7 +235,7 @@ final class Listening {
     }
 
     /// In half of the twenty seconds a voice speaks, in the other half there is only noise.
-    static func distance(_ levels: [Double]) -> Double? {
+    nonisolated static func distance(_ levels: [Double]) -> Double? {
         guard levels.count == 20 else { return nil }
         let sorted = levels.sorted()
         let noise = pow(10, sorted[4] / 10), both = pow(10, sorted[14] / 10)
