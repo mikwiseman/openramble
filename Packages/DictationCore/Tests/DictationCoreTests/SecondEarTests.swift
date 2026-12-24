@@ -195,6 +195,64 @@ final class SecondEarTests: XCTestCase {
         )
     }
 
+    /// The same for Russian: "15,50" would become "1550".
+    func testRussianNumbersAndSignsStayTheFirstOnes() {
+        for (said, other) in [
+            ("с вас 15,50 рублей за кофе", "с вас 1550 рублей за кофе"),
+            ("скидка 20% на магозин до пятницы", "скидка 20 на магозин до пятницы"),
+            ("это стоит двацать рублей у нас", "это стоит 20 рублей у нас"),
+        ] {
+            XCTAssertEqual(text(said, other), said)
+        }
+        XCTAssertEqual(text("с вас 15,50 в магозине утром", "с вас 1550 в магазине утром"), "с вас 15,50 в магазине утром")
+    }
+
+    // MARK: A word that says no
+
+    /// Without its "не" a sentence says the opposite, and leaving a short word
+    /// out costs little in the sound.
+    func testAWordThatSaysNoStays() {
+        let everything: [(SecondEar.Language, String, String, String)] = [
+            // Nearly as many letters, so no word seemed to be missing.
+            (.russian, "прошу не оплачивать этот счет", "прошу оплачивайте этот счет", "прошу не оплачивать этот счет"),
+            // As many words, but none of them says no.
+            (.russian, "это не лучшие процедуры для нас", "это наилучшие из процедур для нас", "это не лучшие процедуры для нас"),
+            (.russian, "мы не едем", "мы на едем", "мы не едем"),
+            (.english, "please do not pay this bill today", "please do paid this bill today", "please do not pay this bill today"),
+            (.english, "we don't know them at all here", "we do know them at all here", "we don't know them at all here"),
+            // It says no as well, in other words.
+            (.russian, "это не которые из нас", "это некоторые из нас", "это некоторые из нас"),
+            (.russian, "он не прав совсем", "он неправ совсем", "он неправ совсем"),
+            (.english, "we can not come to the harbor today", "we cannot come to the harbor today", "we cannot come to the harbor today"),
+            // What only the second one denies comes in as before.
+            (.russian, "вот нисомной тут", "вот не со мной тут", "вот не со мной тут"),
+            // The word beside it is still put right.
+            (.russian, "мы не идем в магозин утром", "мы не идем в магазин утром", "мы не идем в магазин утром"),
+        ]
+        for (language, said, other, expected) in everything {
+            let words = said.split(separator: " ").enumerated().map {
+                ASRResult.Word(text: String($1), start: Double($0), end: Double($0) + 0.5)
+            }
+            let outcome = SecondEar.respell(
+                said, words: words, pieces: words.map { .init(text: "\u{2581}" + $0.text, certainty: 0.5) },
+                other: other, language: language, keeping: [], listener: .init(length: 9_000) { _, _, _ in -1 }
+            )
+            XCTAssertEqual(outcome.text, expected)
+        }
+    }
+
+    /// Where the place falls apart into words, the "не" stays and the word
+    /// beside it is put right.
+    func testInPiecesAWordThatSaysNoStays() {
+        XCTAssertEqual(
+            hear("мы не магозин ищем", "мы магазин ищем", inPieces: true).text, "мы не магазин ищем"
+        )
+        XCTAssertEqual(
+            hear("прошу не оплачивать этот счет", "прошу оплачивайте этот счет", inPieces: true).text,
+            "прошу не оплачивать этот счет"
+        )
+    }
+
     /// By ear it counts how likely the words are in the sound, and nothing else.
     /// The spans and the spellings it asks for are among the shared cases.
     func testByEarTheSoundDecides() {
