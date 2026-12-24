@@ -18,6 +18,7 @@ struct cohere_ear {
     struct transcribe_session * session;
     bool (*stops)(void * user);
     void *       user;
+    int32_t      asks_left;
     char *       text;
     cohere_ear * next;
 };
@@ -27,9 +28,10 @@ static pthread_mutex_t at_work = PTHREAD_MUTEX_INITIALIZER;
 static cohere_ear *    open_ears;
 static atomic_bool     is_ending;
 
+// Asked before every piece of a word, and a few times besides.
 static bool is_stopped(void * user) {
-    const cohere_ear * ear = user;
-    return atomic_load(&is_ending) || (ear->stops && ear->stops(ear->user));
+    cohere_ear * ear = user;
+    return atomic_load(&is_ending) || --ear->asks_left < 0 || (ear->stops && ear->stops(ear->user));
 }
 
 static void give_back(cohere_ear * ear) {
@@ -119,6 +121,10 @@ cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_
     if (count >= 1600) {
         ear->stops                     = stops;
         ear->user                      = user;
+        // Nobody says sixteen pieces a second. In a pause full of other
+        // people's voices this kind of network can begin to repeat itself, and
+        // then it writes many more and none that count.
+        ear->asks_left                 = 40 + count / 1000;
         const transcribe_status status = transcribe_run(ear->session, samples, count, &run);
         ear->stops                     = NULL;
         ear->user                      = NULL;

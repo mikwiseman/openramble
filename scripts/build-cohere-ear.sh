@@ -15,7 +15,7 @@
 # The source is one released version, checked by its checksum, with the patches
 # in Packages/CohereEar/patches on it:
 #   1-three-bits          the loader takes the file packed to 3 bits
-#   2-only-cohere         one model family of twenty-five, a quarter of the work
+#   2-only-cohere         one model family of twenty-five
 #   3-rests-when-idle     no thread that wakes 200 times a second for as long as
 #                         the app runs
 #   4-starts-nothing      no debugger started when the library gives up

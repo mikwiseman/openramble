@@ -23,7 +23,7 @@ typedef struct cohere_ear cohere_ear;
 
 typedef enum {
     COHERE_EAR_READ,     // the text is there; "" when the clip is too short for a word
-    COHERE_EAR_NOTHING,  // stopped, or it went on and on without an end
+    COHERE_EAR_NOTHING,  // stopped, or it wrote more than anybody can say in that time
     COHERE_EAR_BROKEN,   // no memory, or the graphics processor failed: close it and open another
 } cohere_ear_result;
 
