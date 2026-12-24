@@ -114,23 +114,39 @@ static void norm_block(const float * scale, const float * shift, float * x, int 
 }
 static void add_bias(float * x, const float * b, int rows, int width, int bend) { for (int r = 0; r < rows; ++r) { float * p = x + (size_t) r * width; if (bend) for (int i = 0; i < width; ++i) p[i] = quick_tanh(p[i] + b[i]); else for (int i = 0; i < width; ++i) p[i] += b[i]; } }
 
+// The file: "CLEANER1" and 32-bit numbers, or "CLEANER8", where every block of 4,096 numbers or more is stored in 8 bits, 32 of them after one 32-bit scale.
+typedef struct { const uint8_t * at, * end; float * to; size_t left; int small, bad; } reader;
+static const float * take(reader * r, size_t k) {
+    const int packed = r->small && k >= 4096; const size_t groups = (k + 31) / 32, bytes = packed ? groups * 4 + k : k * 4;
+    if (r->bad || k > r->left || (size_t) (r->end - r->at) < bytes) { r->bad = 1; return 0; }
+    float * x = r->to; r->to += k; r->left -= k;
+    if (!packed) memcpy(x, r->at, bytes);
+    else { const uint8_t * p = r->at; for (size_t i = 0; i < k; i += 32) { float scale; memcpy(&scale, p, 4); p += 4; for (size_t j = i; j < i + 32 && j < k; ++j) x[j] = scale * (int8_t) *p++; } }
+    r->at += bytes; return x;
+}
+static step take_step(reader * r, size_t from, size_t to, int norm) { step s; s.w = take(r, from * to); s.b = take(r, to); s.scale = norm ? take(r, to) : 0; s.shift = norm ? take(r, to) : 0; return s; }
+
 voice_cleaner * voice_cleaner_open(const char * path) {
-    FILE * f = fopen(path, "rb"); if (!f) return 0; char head[8]; int32_t n = 0; voice_cleaner * c = calloc(1, sizeof *c); if (fread(head, 1, 8, f) != 8 || memcmp(head, "CLEANER1", 8) || fread(&n, 4, 1, f) != 1 || fread(c->width, 4, BANDS, f) != BANDS) goto bad;
-    c->data = malloc((size_t) n * 4); if (!c->data || fread(c->data, 4, n, f) != (size_t) n) goto bad; fclose(f); const float * p = c->data;
-#define TAKE(x, k) x = p; p += (k)
-    for (int i = 0; i < BANDS; ++i) { const int w = 2 * c->width[i]; TAKE(c->in[i].scale, w); TAKE(c->in[i].shift, w); TAKE(c->in[i].w, w * WIDTH); TAKE(c->in[i].b, WIDTH); }
-    TAKE(c->owner_w, OWNER * WIDTH); TAKE(c->owner_b, WIDTH);
-    for (int l = 0; l < LAYERS; ++l) for (int k = 0; k < 2; ++k) { rnn_weights * r = k ? c->across + l : c->time + l; TAKE(r->scale, WIDTH); TAKE(r->shift, WIDTH); for (int d = 0; d < 2; ++d) { TAKE(r->in[d], WIDTH * 4 * HIDDEN); TAKE(r->rec[d], HIDDEN * 4 * HIDDEN); TAKE(r->bias[d], 4 * HIDDEN); } TAKE(r->proj, 2 * HIDDEN * WIDTH); TAKE(r->proj_bias, WIDTH); }
-    for (int i = 0; i < BANDS; ++i) { band_out * o = c->out + i; const int w = 4 * c->width[i]; TAKE(o->scale, WIDTH); TAKE(o->shift, WIDTH); TAKE(o->w1, WIDTH * MASK); TAKE(o->b1, MASK); TAKE(o->w2, MASK * MASK); TAKE(o->b2, MASK); TAKE(o->w3, MASK * w); TAKE(o->b3, w); }
-    if (p != c->data + n) {      // the part that learns a voice may be missing
-        voice_net * v = &c->voice; TAKE(v->window, FRAME); TAKE(v->mel, BINS * MEL);
-#define STEP(x, from, to) TAKE((x).w, (from) * (to)); TAKE((x).b, to); TAKE((x).scale, to); TAKE((x).shift, to)
-        STEP(v->first, 5 * MEL, WIDE);
-        for (int i = 0; i < 3; ++i) { voice_block * k = v->block + i; STEP(k->in, WIDE, WIDE); for (int j = 0; j < PARTS - 1; ++j) { STEP(k->part[j], 3 * NARROW, NARROW); } STEP(k->out, WIDE, WIDE); TAKE(k->w1, WIDE * SQUEEZE); TAKE(k->b1, SQUEEZE); TAKE(k->w2, SQUEEZE * WIDE); TAKE(k->b2, WIDE); }
-        TAKE(v->all.w, TALL * TALL); TAKE(v->all.b, TALL); TAKE(v->w1, 3 * TALL * SQUEEZE); TAKE(v->b1, SQUEEZE); TAKE(v->w2, SQUEEZE * TALL); TAKE(v->b2, TALL); TAKE(v->scale, 2 * TALL); TAKE(v->shift, 2 * TALL); TAKE(v->last_w, 2 * TALL * OWNER); TAKE(v->last_b, OWNER);
-    }
-    if (p != c->data + n) { voice_cleaner_close(c); return 0; } return c;
-bad: fclose(f); voice_cleaner_close(c); return 0;
+    FILE * f = fopen(path, "rb"); if (!f) return 0;
+    voice_cleaner * c = calloc(1, sizeof *c); char head[8]; int32_t n = 0; uint8_t * file = 0; long size = 0; reader r = { 0 };
+    int good = c && fread(head, 1, 8, f) == 8 && (!memcmp(head, "CLEANER1", 8) || !memcmp(head, "CLEANER8", 8)) && fread(&n, 4, 1, f) == 1 && n > 0 && fread(c->width, 4, BANDS, f) == BANDS;
+    if (good) { const long at = ftell(f); fseek(f, 0, SEEK_END); size = ftell(f) - at; fseek(f, at, SEEK_SET); good = size >= n; }
+    if (good) { file = malloc((size_t) size); c->data = malloc((size_t) n * 4); good = file && c->data && fread(file, 1, (size_t) size, f) == (size_t) size; }
+    fclose(f); int bins = 0; for (int i = 0; good && i < BANDS; ++i) { good = c->width[i] > 0 && c->width[i] <= BINS; bins += c->width[i]; }
+    if (good && bins == BINS) {
+        r = (reader) { file, file + size, c->data, (size_t) n, head[7] == '8', 0 };
+        for (int i = 0; i < BANDS; ++i) { band_in * b = c->in + i; const size_t w = 2 * (size_t) c->width[i]; b->scale = take(&r, w); b->shift = take(&r, w); b->w = take(&r, w * WIDTH); b->b = take(&r, WIDTH); }
+        c->owner_w = take(&r, OWNER * WIDTH); c->owner_b = take(&r, WIDTH);
+        for (int l = 0; l < LAYERS; ++l) for (int k = 0; k < 2; ++k) { rnn_weights * w = k ? c->across + l : c->time + l; w->scale = take(&r, WIDTH); w->shift = take(&r, WIDTH); for (int d = 0; d < 2; ++d) { w->in[d] = take(&r, WIDTH * 4 * HIDDEN); w->rec[d] = take(&r, HIDDEN * 4 * HIDDEN); w->bias[d] = take(&r, 4 * HIDDEN); } w->proj = take(&r, 2 * HIDDEN * WIDTH); w->proj_bias = take(&r, WIDTH); }
+        for (int i = 0; i < BANDS; ++i) { band_out * o = c->out + i; const size_t w = 4 * (size_t) c->width[i]; o->scale = take(&r, WIDTH); o->shift = take(&r, WIDTH); o->w1 = take(&r, WIDTH * MASK); o->b1 = take(&r, MASK); o->w2 = take(&r, MASK * MASK); o->b2 = take(&r, MASK); o->w3 = take(&r, MASK * w); o->b3 = take(&r, w); }
+        if (r.left) {      // the part that learns a voice may be missing
+            voice_net * v = &c->voice; v->window = take(&r, FRAME); v->mel = take(&r, BINS * MEL); v->first = take_step(&r, 5 * MEL, WIDE, 1);
+            for (int i = 0; i < 3; ++i) { voice_block * k = v->block + i; k->in = take_step(&r, WIDE, WIDE, 1); for (int j = 0; j < PARTS - 1; ++j) k->part[j] = take_step(&r, 3 * NARROW, NARROW, 1); k->out = take_step(&r, WIDE, WIDE, 1); k->w1 = take(&r, WIDE * SQUEEZE); k->b1 = take(&r, SQUEEZE); k->w2 = take(&r, SQUEEZE * WIDE); k->b2 = take(&r, WIDE); }
+            v->all = take_step(&r, TALL, TALL, 0); v->w1 = take(&r, 3 * TALL * SQUEEZE); v->b1 = take(&r, SQUEEZE); v->w2 = take(&r, SQUEEZE * TALL); v->b2 = take(&r, TALL); v->scale = take(&r, 2 * TALL); v->shift = take(&r, 2 * TALL); v->last_w = take(&r, 2 * TALL * OWNER); v->last_b = take(&r, OWNER);
+        }
+        good = !r.bad && !r.left && r.at == r.end;
+    } else good = 0;
+    free(file); if (!good) { voice_cleaner_close(c); return 0; } return c;
 }
 void voice_cleaner_close(voice_cleaner * c) { if (c) { free(c->data); free(c); } }
 
