@@ -1,0 +1,7 @@
+<!-- @dsCard group="Settings" height=100 width=720 subtitle="A well to write in" -->
+<div class="window is-part" id="here"></div>
+<style>.pair { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 12px; font: var(--w-text); color: var(--caption); }</style>
+<script>
+  const { Field, Pill, make } = Ramble;
+  here.append(make("div", { className: "pair" }, Field({ name: "You say", value: "saint exupery" }), "becomes", Field({ name: "Ramble writes", placeholder: "Saint-Exupéry" }), Pill({ label: "Add", kind: "ink", isLarge: true })));
+</script>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Settings" height=280 width=720 subtitle="A name, and on the right what changes it" -->
+<div class="window is-part" id="here"></div>
+<script>
+  const { SettingRow, ChoiceWord, Pill, make } = Ramble;
+  const keys = [{ id: "ctrl", label: "right Ctrl" }, { id: "alt", label: "right Alt" }, { id: "shift", label: "right Shift" }];
+  here.append(
+    SettingRow({ title: "Key to hold", control: ChoiceWord({ name: "Key to hold", options: keys, choice: "ctrl", choose() {} }) }),
+    SettingRow({ title: "My voice", hint: "Ramble knows it, and leaves out everybody else.", control: [Pill({ label: "Teach again" }), Ramble.MorePill({ items: () => [{ label: "Forget my voice", isDanger: true }] })] }),
+    SettingRow({ title: "Recordings are kept in", control: [make("span", { className: "fact" }, "Recordings"), Pill({ label: "Open" })] }),
+    SettingRow({ title: "Microphone", hint: make("span", { className: "hint is-wrong" }, make("i", { className: "sg need" }), make("span", {}, "Windows keeps the microphone switched off.")), control: Pill({ label: "Open settings" }) }),
+  );
+</script>
