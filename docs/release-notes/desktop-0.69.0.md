@@ -12,6 +12,7 @@ Speak as it comes. Nothing gets lost, and it reads as if you had typed it.
 - Names keep one spelling. Once "iPhone" or "Telegram" stood that way in two of your dictations, a Russian sentence no longer says "айфон" the next time. And "open the door" stays, also with OpenAI in your dictionary.
 - Search finds a name where it was written the way it was heard: "Kubernetes" finds "кубернетис" too.
 - Teaching Ramble your voice takes the 15 seconds it promises. Then a café shows what it is good for: the lines you read, with strangers talking over them, written with your voice and without it. Nothing of it is saved.
+- The small window that shows Ramble listening comes in three sizes now: as before, small, or tiny. Settings, **Size of the listening window**.
 - Windows: the installer asks nothing. A double click, and Ramble opens.
 
 Repaired:
