@@ -84,12 +84,14 @@ func lay(_ window: AXUIElement?, _ x: Double, _ y: Double, _ width: Double, _ he
     AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &size)!)
 }
 
-let textEdit = "com.apple.TextEdit", safari = "com.apple.Safari", terminal = "com.apple.Terminal"
+let pads = ProcessInfo.processInfo.environment["PADS"]
+let textEdit = pads == nil ? "com.apple.TextEdit" : "test.ramble.pad", terminal = pads == nil ? "com.apple.Terminal" : "test.ramble.shell"
+let safari = "com.apple.Safari"
 
 /// Everything a person could have typed into, by name.
 func contents() -> [String: String] {
     var found: [String: String] = [:]
-    for (id, role) in [(textEdit, kAXTextAreaRole), (safari, kAXTextAreaRole)] {
+    for (id, role) in [(textEdit, kAXTextAreaRole), (safari, kAXTextAreaRole)] + (pads == nil ? [] : [(terminal, kAXTextAreaRole)]) {
         guard let app = running(id) else { continue }
         for window in windows(app.processIdentifier) {
             for (at, area) in all(role, in: window).enumerated() {
@@ -97,7 +99,7 @@ func contents() -> [String: String] {
             }
         }
     }
-    found["Terminal"] = (try? String(contentsOfFile: "/tmp/term.txt", encoding: .utf8)) ?? ""
+    if pads == nil { found["Terminal"] = (try? String(contentsOfFile: "/tmp/term.txt", encoding: .utf8)) ?? "" }
     return found
 }
 func looking() -> String {
@@ -173,10 +175,10 @@ func looking() -> String {
     await opened("com.apple.Notes", "", "open -a Notes")
     await opened("com.apple.systempreferences", "", "open -a 'System Settings'")
     await opened("com.apple.finder", "tmp", "open /tmp")
-    await opened(terminal, "", "open /tmp/listen.command")
+    await opened(terminal, "", pads.map { "open -a \($0)/Terminal.app" } ?? "open /tmp/listen.command")
     await opened(safari, "Read me", "open -a Safari /tmp/page.html")
-    await opened(textEdit, "two", "open -a TextEdit /tmp/two.txt")
-    await opened(textEdit, "one", "open -a TextEdit /tmp/one.txt")
+    await opened(textEdit, "two", pads.map { "open -a \($0)/TextEdit.app" } ?? "open -a TextEdit /tmp/two.txt")
+    await opened(textEdit, "one", pads.map { "open -a \($0)/TextEdit.app" } ?? "open -a TextEdit /tmp/one.txt")
     await nap(2000)
     shell("screencapture -x \"${OUT:-/tmp}/pairs.png\"")
     print("at the start: \(contents())")
@@ -247,7 +249,24 @@ func looking() -> String {
         AXUIElementSetAttributeValue(window, "AXFullScreen" as CFString, kCFBooleanFalse)
         await nap(3000)
     }
-    await go("Safari > another tab of it", page, { shell("open -a Safari /tmp/second.html"); await nap(2500) })
+    func closeTab() async {
+        await show(safari, "Second")
+        for down in [true, false] {
+            let key = CGEvent(keyboardEventSource: nil, virtualKey: 13, keyDown: down)
+            key?.flags = .maskCommand
+            key?.post(tap: .cghidEventTap)
+            await nap(50)
+        }
+        tapKey()
+        await nap(1500)
+    }
+    // A tab that is not shown must not get the words where nobody sees them.
+    await go("Safari > another tab of it", page, { shell("open -a Safari /tmp/second.html"); await nap(2500) }, mustWait: true)
+    await closeTab()
+    print("the first tab again: \(contents().filter { $0.key.hasPrefix("Safari") })")
+    await go("Safari > another tab of it, and TextEdit", page, { shell("open -a Safari /tmp/second.html"); await nap(2500); await one() }, mustWait: true)
+    await closeTab()
+    print("the first tab again: \(contents().filter { $0.key.hasPrefix("Safari") })")
     shell("screencapture -x \"${OUT:-/tmp}/pairs-end.png\"")
     // How long until the paste goes out when nothing has moved.
     await one()
@@ -267,7 +286,9 @@ func looking() -> String {
     print("nothing moved, until the paste: \(times.count)/30, p50 \(times.isEmpty ? -1 : times[times.count / 2]) ms, max \(times.last ?? -1) ms")
     // Closed or gone: the words have to wait.
     await go("TextEdit two, closed > Safari", two, {
-        shell("osascript -e 'tell application \"TextEdit\" to close (every document whose name contains \"two\") saving no'")
+        if let two = window(textEdit, "two"), let close = element(ax(two, kAXCloseButtonAttribute)) { AXUIElementPerformAction(close, kAXPressAction as CFString) }
+        await nap(800)
+        print("   closed: \(window(textEdit, "two") == nil)")
         await page()
     }, mustWait: true)
     await go("TextEdit, quit > Safari", one, { running(textEdit)?.forceTerminate(); await nap(500); await page() }, mustWait: true)

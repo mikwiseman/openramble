@@ -25,9 +25,23 @@ jobs:
           cd probe/mac/pairs
           for one in Before After; do mkdir -p "Sources/$one"; cp main.swift "Sources/$one/"; done
           for file in TextInserter SystemServices; do
-            git show "origin/main:apps/macos/OpenRamble/System/$file.swift" > "Sources/Before/$file.swift"
+            git show "d83803d7:apps/macos/OpenRamble/System/$file.swift" > "Sources/Before/$file.swift"
             cp "../../../apps/macos/OpenRamble/System/$file.swift" Sources/After/
           done
+          # Two small apps of the test's own, for a machine that opens TextEdit too slowly.
+          pads="$RUNNER_TEMP/pads"; mkdir -p "$pads"; swiftc -O ../pad/main.swift -o "$pads/pad"
+          make() {
+            mkdir -p "$pads/$1.app/Contents/MacOS"; cp "$pads/pad" "$pads/$1.app/Contents/MacOS/$1"
+            plutil -create xml1 "$pads/$1.app/Contents/Info.plist"
+            plutil -insert CFBundleIdentifier -string "$2" "$pads/$1.app/Contents/Info.plist"
+            plutil -insert CFBundleExecutable -string "$1" "$pads/$1.app/Contents/Info.plist"
+            plutil -insert CFBundleName -string "$1" "$pads/$1.app/Contents/Info.plist"
+            plutil -insert CFBundlePackageType -string APPL "$pads/$1.app/Contents/Info.plist"
+            plutil -insert PadWindows -json "$3" "$pads/$1.app/Contents/Info.plist"
+            codesign -s - "$pads/$1.app"
+          }
+          make TextEdit test.ramble.pad '["one","two"]'; make Terminal test.ramble.shell '["shell"]'
+          if [ "${{ matrix.os }}" = macos-26-intel ]; then echo "PADS=$pads" >> "$GITHUB_ENV"; fi
           set -o pipefail; swift build -c release 2>&1 | grep -v '^\[' | tail -40
       - name: Before
         run: |
