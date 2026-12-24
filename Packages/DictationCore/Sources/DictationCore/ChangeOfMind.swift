@@ -510,8 +510,10 @@ enum ChangeOfMind {
         // Moving an appointment or changing a numbered item, and splitting a bill.
         if before(1) == "на" {
             if ["счёт", "счет", "команду"].contains(before(2)) { return false }
-            if isNumber(before(2)), before(3) == "в" ||
-                ["перенеси", "переставь", "измени", "замени"].contains(before(4)) { return false }
+            let moves = ["перенеси", "переставь", "измени", "замени"]
+            if isNumber(before(2)), before(3) == "в" || moves.contains(before(3)) || moves.contains(before(4)) {
+                return false
+            }
         }
         if isNumber(before(2)), !["с", "со", "от", "from"].contains(before(3)) { return true }
         return (2...4).contains { back in sumStems.contains { before(back).hasPrefix($0) } }
