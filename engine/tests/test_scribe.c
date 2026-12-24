@@ -893,6 +893,27 @@ static void check_unpacking(void) {
     }
 }
 
+// A network that repeats itself and never says that it is done, as one can in a
+// pause full of other people's voices. Nobody says sixteen pieces a second, so
+// the reading ends there and none of it is kept, whatever was expected.
+static void check_without_an_end(const char * path) {
+    network *          w    = make_network(ORE_T_Q3_K, 0);
+    float *            clip = make_clip(CLIP);
+    ore_scribe_model * m    = open_network(path, w, "without an end");
+    ore_scribe *       s    = ore_scribe_open(m, 1);
+    for (int expects = 0; expects < 2; ++expects) {
+        s->n_guess = expects ? SCRIBE_MAX_PIECES : 0;
+        for (int i = 0; i < s->n_guess; ++i) s->guess[i] = s->pieces[m->n_prompt + 1 + i % s->timings.pieces];
+        CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && !*ore_scribe_text(s), "without an end: a reading fails or keeps its words");
+        const int count = s->timings.pieces;
+        CHECK(count > 16 && count <= 33 + CLIP / 1000, "without an end: it stops after %d pieces", count);
+    }
+    ore_scribe_close(s);
+    ore_scribe_model_close(m);
+    free_network(w);
+    free(clip);
+}
+
 // A text as the pieces of a small vocabulary, joined in the order of their numbers.
 static void check_splitting(void) {
     static const char * const all[] = { "<unk>", "<0xE2>", "<0x82>", "<0xAC>", "\xe2\x96\x81", "t", "h", "e", "a", "n", "th",
@@ -1124,6 +1145,7 @@ int main(int argc, char ** argv) {
     check_network(path, ORE_T_Q8_0, 0, "8 bits");
     check_network(path, ORE_T_Q3_K, 0, "3 bits");
     check_network(path, ORE_T_Q3_K, 1, "3 bits, other sizes");
+    check_without_an_end(path);
     network * w = make_writing_network(path, ORE_T_Q3_K, 0);
     check_arguments(path, w);
     check_stops(path, w);

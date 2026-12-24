@@ -9,11 +9,15 @@ import Observation
 protocol SecondEarReading: Sendable {
     var file: URL { get }
     func prepare(isWhole: (@Sendable (Bool) -> Void)?)
-    func read(_ samples: [Float]) async -> String?
+    /// `first` is what Ramble's own model wrote for the same samples.
+    func read(_ samples: [Float], knowing first: String) async -> String?
     func rest()
 }
 
-extension OreSecondEar: SecondEarReading {}
+extension OreSecondEar: SecondEarReading {
+    /// It reads a take in one go and has no use for them.
+    func read(_ samples: [Float], knowing _: String) async -> String? { await read(samples) }
+}
 extension CohereSecondEar: SecondEarReading {}
 
 /// The second recognizers on this Mac, one for each language that has one.
@@ -193,7 +197,7 @@ final class SecondEars {
     var readers: [SecondEar.Language: SecondEarSource.Reader] {
         var readers: [SecondEar.Language: SecondEarSource.Reader] = [:]
         for language in ears.keys where state(of: language).isReady {
-            readers[language] = { [weak self] samples in await self?.read(samples, language) }
+            readers[language] = { [weak self] samples, first in await self?.read(samples, knowing: first, language) }
         }
         return readers
     }
@@ -213,11 +217,11 @@ final class SecondEars {
     /// Gives all memory back.
     func rest() { ears.values.forEach { $0.rest() } }
 
-    private func read(_ samples: [Float], _ language: SecondEar.Language) async -> String? {
+    private func read(_ samples: [Float], knowing first: String, _ language: SecondEar.Language) async -> String? {
         guard let ear = ears[language] else { return nil }
         last = language
         restAllButOne()
-        return await ear.read(samples)
+        return await ear.read(samples, knowing: first)
     }
 
     private var next: SecondEar.Language? {

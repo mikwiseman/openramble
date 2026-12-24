@@ -57,11 +57,16 @@ final class SecondEarLongTakeTests: XCTestCase {
     private final class Asked: @unchecked Sendable {
         private let lock = NSLock()
         private var lengths: [Double] = []
+        private var words: [String] = []
         private var stops = 0
 
         var seconds: [Double] { lock.withLock { lengths } }
+        /// What the first one wrote for the same pieces.
+        var told: [String] { lock.withLock { words } }
         var stopped: Int { lock.withLock { stops } }
-        func ask(_ count: Int) { lock.withLock { lengths.append(Double(count) / 16_000) } }
+        func ask(_ count: Int, _ first: String) {
+            lock.withLock { lengths.append(Double(count) / 16_000); words.append(first) }
+        }
         func stop() { lock.withLock { stops += 1 } }
     }
 
@@ -96,8 +101,8 @@ final class SecondEarLongTakeTests: XCTestCase {
         )
         let asked = asked
         controller.secondEar = {
-            SecondEarSource(taught: [], hearsLongTakes: hearsLongTakes, readers: [.russian: { samples in
-                asked.ask(samples.count)
+            SecondEarSource(taught: [], hearsLongTakes: hearsLongTakes, readers: [.russian: { samples, first in
+                asked.ask(samples.count, first)
                 await read?()
                 if Task.isCancelled {
                     asked.stop()
@@ -145,6 +150,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         }
         XCTAssertEqual(text, spelled)
         XCTAssertEqual(asked.seconds, [25, 24, 4])
+        XCTAssertEqual(asked.told, [25, 24, 4].map { first[$0] })
         XCTAssertEqual(reports.map(\.changes), [2])
     }
 

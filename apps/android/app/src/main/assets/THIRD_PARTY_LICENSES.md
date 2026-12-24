@@ -366,7 +366,8 @@ The Mac app's second recognizer for English, a trial that is off until a person
 puts its file there, runs on transcribe.cpp, built from its source with the
 patches in `Packages/CohereEar/patches` by `scripts/build-cohere-ear.sh`. Only
 its model of Cohere Transcribe 2.0 is in the app, for Apple silicon. An app
-built without that script has none of it.
+built without that script has none of it and reads the same file with
+OpenRamble's own engine.
 
 | Component | Version | License | Purpose |
 |---|---|---|---|

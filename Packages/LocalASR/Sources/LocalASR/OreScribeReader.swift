@@ -2,9 +2,8 @@
 import Foundation
 import ORE
 
-/// The English recognizer read by Ramble's own engine: the same file as
-/// `CohereEarReader` reads, without another library in the app. See
-/// `ore_scribe.h`. Not used yet: it is measured on Macs first.
+/// Ramble's own engine; see ore_scribe.h. It reads the same file as
+/// `CohereEarReader`, and the app needs no other library for it.
 final class OreScribeReader: CohereReader {
     private let model: OpaquePointer
     private let scribe: OpaquePointer
@@ -24,15 +23,9 @@ final class OreScribeReader: CohereReader {
         ore_scribe_model_close(model)
     }
 
-    func read(_ samples: [Float], until stop: CohereSecondEar.Stop) -> CohereReading {
-        read(samples, expecting: nil, until: stop)
-    }
-
-    /// Up to 35 seconds; there is nothing to say about a longer one. With the
-    /// first recognizer's words of the same sound in `expected` it writes the
-    /// same text, only sooner.
-    func read(_ samples: [Float], expecting expected: String?, until stop: CohereSecondEar.Stop) -> CohereReading {
-        ore_scribe_expect(scribe, expected)
+    /// Up to 35 seconds; there is nothing to say about a longer one.
+    func read(_ samples: [Float], knowing first: String, until stop: CohereSecondEar.Stop) -> CohereReading {
+        ore_scribe_expect(scribe, first)
         ore_scribe_set_abort(scribe, { stop in
             guard let stop else { return 0 }
             return Unmanaged<CohereSecondEar.Stop>.fromOpaque(stop).takeUnretainedValue().isAsked ? 1 : 0
@@ -42,10 +35,17 @@ final class OreScribeReader: CohereReader {
             withExtendedLifetime(stop) {}
         }
         return switch ore_scribe_run(scribe, samples, Int32(clamping: samples.count), "en") {
-        case ORE_OK: .text(ore_scribe_text(scribe).map { String(cString: $0) } ?? "")
+        case ORE_OK: wentOnAndOn ? .nothing : .text(ore_scribe_text(scribe).map { String(cString: $0) } ?? "")
         case ORE_ERR_MEMORY: .broken
         default: .nothing
         }
+    }
+
+    /// It wrote and wrote without an end, and then the engine keeps none of it.
+    private var wentOnAndOn: Bool {
+        var timings = ore_scribe_timings()
+        ore_scribe_last_timings(scribe, &timings)
+        return timings.pieces > 0 && ore_scribe_text(scribe).map { $0.pointee == 0 } ?? true
     }
 
     /// The file is brought back from the disk where the system dropped it, and

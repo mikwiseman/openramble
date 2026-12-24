@@ -56,11 +56,14 @@ final class SecondEarTakeTests: XCTestCase {
     private final class Asked: @unchecked Sendable {
         private let lock = NSLock()
         private var counts: [Int] = []
+        private var words: [String] = []
         private var stops = 0
 
         var samples: [Int] { lock.withLock { counts } }
+        /// What the first one wrote for the same sound.
+        var told: [String] { lock.withLock { words } }
         var stopped: Int { lock.withLock { stops } }
-        func ask(_ count: Int) { lock.withLock { counts.append(count) } }
+        func ask(_ count: Int, _ first: String) { lock.withLock { counts.append(count); words.append(first) } }
         func stop() { lock.withLock { stops += 1 } }
     }
 
@@ -113,8 +116,8 @@ final class SecondEarTakeTests: XCTestCase {
         )
         let asked = asked
         controller.secondEar = {
-            let read: SecondEarSource.Reader = { samples in
-                asked.ask(samples.count)
+            let read: SecondEarSource.Reader = { samples, first in
+                asked.ask(samples.count, first)
                 await read?()
                 if Task.isCancelled {
                     asked.stop()
@@ -153,6 +156,7 @@ final class SecondEarTakeTests: XCTestCase {
         let text = await dictate(makeController("мы идем в магозин утром", second: "Мы идём в магазин утром."))
         XCTAssertEqual(text, "Мы идём в магазин утром")
         XCTAssertEqual(asked.samples, [5 * 16_000])
+        XCTAssertEqual(asked.told, ["мы идем в магозин утром"])
         XCTAssertEqual(reports.map(\.changes), [1])
         XCTAssertEqual(reports.map(\.answered), [true])
         XCTAssertEqual(reports.map(\.audio), [.seconds(5)])
@@ -183,6 +187,7 @@ final class SecondEarTakeTests: XCTestCase {
         ))
         XCTAssertEqual(text, "Мы идём в магазин а потом в библиотеку")
         XCTAssertEqual(asked.samples, [12 * 16_000])
+        XCTAssertEqual(asked.told, ["мы идем в магозин а потом в библатеку"])
         XCTAssertEqual(reports.map(\.changes), [2])
     }
 

@@ -6,8 +6,9 @@ import XCTest
 /// The second recognizer for English, from the look for its file to a reading.
 ///
 /// Most of it runs with a stand-in for the recognizer, so it needs neither the
-/// model nor the library. The real one is read only when it is named, and when
-/// scripts/build-cohere-ear.sh has built it:
+/// model nor transcribe.cpp. The real one is read only when it is named: by
+/// Ramble's own engine, and by transcribe.cpp when scripts/build-cohere-ear.sh
+/// has built it:
 ///
 /// ```
 /// OPENRAMBLE_TEST_ENGLISH_EAR=/path/to/second-ear-en-Q3_K_S.gguf \
@@ -60,12 +61,16 @@ final class CohereSecondEarTests: XCTestCase {
         let text = await ear.read(clip)
         XCTAssertEqual(text, "32000 samples")
         XCTAssertEqual(log.events, ["open", "warm", "read"])
+        XCTAssertEqual(log.first, "")
+        _ = await ear.read(clip, knowing: "what the first one wrote")
+        XCTAssertEqual(log.first, "what the first one wrote")
+        XCTAssertEqual(log.events, ["open", "warm", "read", "read"])
 
         // Its memory given back, it takes it again.
         ear.rest()
         let again = await ear.read(clip)
         XCTAssertEqual(again, text)
-        XCTAssertEqual(log.events, ["open", "warm", "read", "closed", "open", "read"])
+        XCTAssertEqual(log.events, ["open", "warm", "read", "read", "closed", "open", "read"])
         let nothing = await ear.read([])
         XCTAssertNil(nothing)
     }
@@ -210,8 +215,9 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertEqual(found(), "a.gguf")
     }
 
-    /// An app without the recognizer offers nothing, whatever lies there.
-    func testWithoutTheRecognizerNoFileIsFound() throws {
+    /// An app reads the files its program was measured with. The smaller one is
+    /// for both, the larger one for transcribe.cpp alone.
+    func testOnlyAFileThisAppReadsIsFound() throws {
         let folder = CohereSecondEar.folder(inModels: directory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for file in CohereSecondEar.published {
@@ -222,11 +228,13 @@ final class CohereSecondEarTests: XCTestCase {
             try handle.truncate(atOffset: UInt64(file.byteCount))
             try handle.close()
         }
-        XCTAssertEqual(
-            CohereSecondEar.file(inModels: directory)?.lastPathComponent,
-            CohereSecondEar.isBuilt ? CohereSecondEar.published[0].path : nil
-        )
-        #if arch(x86_64)
+        func found() -> String? { CohereSecondEar.file(inModels: directory)?.lastPathComponent }
+        #if arch(arm64)
+        XCTAssertEqual(found(), "second-ear-en-Q3_K_S.gguf")
+        try FileManager.default.removeItem(at: folder.appending(path: "second-ear-en-Q3_K_S.gguf"))
+        XCTAssertEqual(found(), CohereSecondEar.isBuilt ? "second-ear-en-Q8_0.gguf" : nil)
+        #else
+        XCTAssertNil(found())
         XCTAssertFalse(CohereSecondEar.isBuilt)
         #endif
     }
@@ -235,7 +243,7 @@ final class CohereSecondEarTests: XCTestCase {
 
     /// Ramble's own engine with the real file, which must hear about the same
     /// words as in the readings: its arithmetic is another, so one in fifty may
-    /// differ.
+    /// differ. Told the words, it hears the same.
     func testLiveReadingWithOurOwnEngine() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard let file = environment["OPENRAMBLE_TEST_ENGLISH_EAR"],
@@ -251,7 +259,9 @@ final class CohereSecondEarTests: XCTestCase {
         for line in try String(contentsOfFile: readings, encoding: .utf8).split(separator: "\n").prefix(40) {
             let reading = try JSONDecoder().decode(Reading.self, from: Data(line.utf8))
             let url = URL(fileURLWithPath: clips).appending(path: reading.file, directoryHint: .notDirectory)
-            let heard = await ear.read(try AudioFileReader().samples(from: url))
+            let samples = try AudioFileReader().samples(from: url)
+            let heard = await ear.read(samples), told = await ear.read(samples, knowing: reading.text)
+            XCTAssertEqual(heard, told, reading.file)
             let expected = reading.text.split(separator: " ")
             words += expected.count
             others += try XCTUnwrap(heard).split(separator: " ").difference(from: expected).insertions.count
@@ -284,7 +294,7 @@ final class CohereSecondEarTests: XCTestCase {
             uniquingKeysWith: { first, _ in first }
         )
 
-        let ear = CohereSecondEar(file: URL(fileURLWithPath: file))
+        let ear = CohereSecondEar(file: URL(fileURLWithPath: file), published: CohereSecondEar.published) { CohereEarReader($0) }
         let isWhole = await prepare(ear)
         XCTAssertTrue(isWhole)
         var texts: [String] = [], words = 0, others = 0
@@ -321,11 +331,17 @@ private final class Log: @unchecked Sendable {
     private let lock = NSLock()
     private var all: [String] = []
     private var following = Next.text
+    private var known: String?
     var events: [String] { lock.withLock { all } }
     /// For the next reading only.
     var next: Next {
         get { lock.withLock { defer { following = .text }; return following } }
         set { lock.withLock { following = newValue } }
+    }
+    /// The words the last reading was told.
+    var first: String? {
+        get { lock.withLock { known } }
+        set { lock.withLock { known = newValue } }
     }
     func add(_ event: String) { lock.withLock { all.append(event) } }
 }
@@ -340,8 +356,9 @@ private final class StandIn: CohereReader {
 
     deinit { log.add("closed") }
 
-    func read(_ samples: [Float], until stop: CohereSecondEar.Stop) -> CohereReading {
+    func read(_ samples: [Float], knowing first: String, until stop: CohereSecondEar.Stop) -> CohereReading {
         let next = log.next
+        log.first = first
         log.add("read")
         switch next {
         case .text: return .text("\(samples.count) samples")
