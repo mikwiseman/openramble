@@ -303,6 +303,26 @@ final class LipReadingPolicyTests: XCTestCase {
         XCTAssertEqual(res, .init(text: "the cat sat", source: .joined, skipReason: nil))
     }
 
+    /// An answer with the ear's own words replaces nothing.
+    func testResolveTakesTheSameWordsForTodaysText() {
+        let decision = LipReadingPolicy.shouldRead(
+            config: readyConfig,
+            acoustics: .loudRoom,
+            isReaderReady: true,
+            hasValidCrops: true,
+            isLanguageSupported: true,
+            todayText: "The bat  sat."
+        )
+        XCTAssertEqual(
+            LipReadingPolicy.resolve(
+                todayText: "The bat  sat.",
+                decision: decision,
+                outcome: .joined(text: " The bat sat. ", lipsBest: "the cat sat")
+            ),
+            .init(text: "The bat  sat.", source: .today, skipReason: .sameWords)
+        )
+    }
+
     func testResolveReturnsTodayTextUnchangedInEveryOtherCase() {
         let today = "Exact today's text, unchanged."
         let readDecision = LipReadingPolicy.shouldRead(
@@ -422,7 +442,7 @@ final class LipReadingPolicyTests: XCTestCase {
         // Equal joined and lipsBest with non-silent ear must stay .joined, not .lipsAlone (REVIEW-2).
         XCTAssertEqual(
             LipReadingPolicy.resolve(
-                todayText: "the cat sat",
+                todayText: "the bat sat",
                 decision: decision,
                 outcome: .joined(text: "the cat sat", lipsBest: "the cat sat"),
                 allowLipsAloneWhenEarSilent: true

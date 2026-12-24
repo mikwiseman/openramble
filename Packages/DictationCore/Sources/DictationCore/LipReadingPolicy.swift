@@ -120,6 +120,8 @@ public enum LipReadingPolicy {
         case readerFailed
         case readerNonsense
         case joinEmpty
+        /// The lips agree with the ear.
+        case sameWords
     }
 
     /// Whether the camera may turn on while the dictation key is held.
@@ -448,6 +450,10 @@ public enum LipReadingPolicy {
             }
             guard !joined.isEmpty else {
                 return Resolution(text: todayText, source: .today, skipReason: .joinEmpty)
+            }
+            // Word for word what the ear heard: nothing was replaced.
+            guard joined.split(whereSeparator: \.isWhitespace) != todayText.split(whereSeparator: \.isWhitespace) else {
+                return Resolution(text: todayText, source: .today, skipReason: .sameWords)
             }
             guard isPlausibleJoinedText(joined, forTodayText: todayText) else {
                 return Resolution(text: todayText, source: .today, skipReason: .readerNonsense)
