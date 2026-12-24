@@ -657,6 +657,7 @@ final class LipJoinTests: XCTestCase {
         XCTAssertEqual(LipJoin.russianSpoken("Ёжик"), ["ежик"])
         XCTAssertEqual(LipJoin.russianSpoken("по-русски"), ["по", "русски"])
         XCTAssertEqual(LipJoin.russianSpoken("кое-что, 2-й!"), ["кое", "что", "2", "й"])
+        XCTAssertEqual(LipJoin.russianSpoken("Ёжик\t12,34  —  ёлка"), ["ежик", "12", "34", "елка"])
         XCTAssertEqual(LipJoin.russianSpoken("подъезд-2"), ["подъезд", "2"])
         XCTAssertEqual(LipJoin.russianSpoken("—"), [])
         XCTAssertEqual(LipJoin.russianSpoken(""), [])

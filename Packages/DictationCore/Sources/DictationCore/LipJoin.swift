@@ -299,25 +299,19 @@ public enum LipJoin {
     }
 
     /// Normalizes a Russian written word into lip-reader words (Answer 2 of
-    /// REVIEW-1.md): lowercase, `ё` -> `е`, letters and digits only, hyphens
-    /// split into separate words. English `spoken(_:)` stays the default until
+    /// REVIEW-1.md): lowercase, `ё` -> `е`, runs of letters and digits separated
+    /// by whitespace or punctuation. English `spoken(_:)` stays the default until
     /// Russian lip reading is proven.
     public static func russianSpoken(_ word: String) -> [String] {
         var out: [String] = []
         var cur = String.UnicodeScalarView()
         for scalar in word.lowercased().unicodeScalars {
-            if scalar == "-" || scalar == "\u{2010}" || scalar == "\u{2011}"
-                || scalar == "\u{2013}" || scalar == "\u{2014}"
-            {
-                if !cur.isEmpty {
-                    out.append(String(cur))
-                    cur.removeAll(keepingCapacity: true)
-                }
-                continue
-            }
             let mapped: Unicode.Scalar = scalar == "\u{0451}" ? "\u{0435}" : scalar
             if isWordScalar(mapped) {
                 cur.append(mapped)
+            } else if !cur.isEmpty {
+                out.append(String(cur))
+                cur.removeAll(keepingCapacity: true)
             }
         }
         if !cur.isEmpty {
