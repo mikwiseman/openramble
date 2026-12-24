@@ -16,7 +16,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 if [ -n "$plan" ]; then cp "$plan" "$app/Contents/Resources/plan.json"; fi
 # shellcheck disable=SC2086
-swiftc -O -warnings-as-errors -target "$(uname -m)-apple-macosx14.0" ${SWIFTC_FLAGS:-} -parse-as-library "$here/ThreeMicrophones.swift" "$here/Played.swift" -o "$app/Contents/MacOS/ThreeMicrophones"
+swiftc -O -warnings-as-errors -target "${ARCH:-$(uname -m)}-apple-macosx14.0" ${SWIFTC_FLAGS:-} -parse-as-library "$here/ThreeMicrophones.swift" "$here/Played.swift" -o "$app/Contents/MacOS/ThreeMicrophones"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
