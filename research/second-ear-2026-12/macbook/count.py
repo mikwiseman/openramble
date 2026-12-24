@@ -236,6 +236,16 @@ def over(x):
     return loudness(x, True) - loudness(x[: int(0.8 * SR)], False)
 
 
+def without_quiet(session, by):
+    """Leaves out the sentences in which the noise was off in one of the two readings: the room before the first word lies more than 10 dB under
+    the room heard alone that way. Says which."""
+    room = {w: loudness(read(session / f"room-{w}.wav")[0], False) for w in ("today", "three")}
+    under = {i: {w: room[w] - loudness(read(session / r["file"])[0][: int(0.8 * SR)], False) for w, r in two.items()} for i, two in by.items()}
+    out = {i: u for i, u in under.items() if max(u.values()) > 10}
+    print(f"noise on in both readings: {len(by) - len(out)} of {len(by)} sentences" + "".join(f"; {i} left out ({', '.join(f'{w} {-v:+.0f} dB' for w, v in u.items())})" for i, u in out.items()))
+    return {i: two for i, two in by.items() if i not in out}
+
+
 def louder(x, room, gain, seed):
     """The same take with more of its own room: the room recorded alone by the same microphones, looped, from a random place."""
     if x is None or room is None: return x
@@ -264,6 +274,7 @@ def main():
     for r in S["rows"]:
         if r.get("kind", "aloud") == "aloud": by.setdefault(r["id"], {})[r["way"]] = r
     by = {i: two for i, two in by.items() if len(two) == 2}
+    if S.get("version", 1) > 1: by = without_quiet(a.session, by)
     # Each sentence was read twice, and people read the second time quieter and faster. Which way came first is part of the result.
     first = {i: min(two, key=lambda w: S["rows"].index(two[w])) for i, two in by.items()}
     takes = {w: [read(a.session / two[w]["file"])[0] for two in by.values()] for w in ("today", "three")}

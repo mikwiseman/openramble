@@ -65,6 +65,7 @@ def main():
     for r in S["rows"]:
         if r.get("kind", "aloud") == "aloud": by.setdefault(r["id"], {})[r["way"]] = r
     by = {i: two for i, two in sorted(by.items()) if len(two) == 2}
+    if S.get("version", 1) > 1: by = count.without_quiet(a.session, by)
     takes = {(i, w): count.read(a.session / two[w]["file"]) for i, two in by.items() for w in ("today", "three")}
     heard = {"today": {i: takes[i, "today"][0] for i in by}, "one": {i: takes[i, "three"][0] for i in by}}
     for i, two in by.items():

@@ -64,3 +64,8 @@ changes within each language, and:
 Thirteen minutes were too long for the reader. The second session has twenty sentences, twelve English and eight Russian, each read twice directly after each other, and one silence of
 twelve seconds each way. Apple's cleaning is on in ten of them and off in ten. Nothing else in the rule changes. With twenty sentences only a large gain can be proven: if the three
 have at least 25% fewer wrong words, but the interval touches zero or one order says otherwise, the answer is "not sure", not "no". Fewer than 10% fewer is a no.
+
+## Added 24 December, 08:32 UTC, while the second session was being read, before any count
+
+The reader wasn't sure for a moment if the noise should be on. A sentence counts only if the noise was on in both readings: the room in the 0.8 seconds before the first word may lie
+at most 10 dB under the room heard alone in the same way. Pairs that don't reach this are left out whole, and the count names them.
