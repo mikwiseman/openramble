@@ -2395,7 +2395,7 @@ static void test_usual_spelling(void) {
     static const typed_word typed[] = { { "диджитал", 9 }, { "digital", 45 },      { "деплой", 40 }, { "deploy", 36 },
                                         { "реал", 38 },    { "real", 37 },         { "тайм", 40 },   { "time", 50 },
                                         { "ютуб", 44 },    { "youtube", 58 + 128 }, { "дом", 70 },    { "dom", 57 },
-                                        { "gab", 20 } };
+                                        { "gab", 20 },    { "реал-диджитал", 127 } };
     static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
     const size_t   size = spelling_table(table, typed, (int) (sizeof(typed) / sizeof(typed[0])));
     uint8_t        scripts[MK_NT];
@@ -2466,6 +2466,14 @@ static void test_usual_spelling(void) {
     spelling_say(&c, two, 3, alone_latin, two_near);
     ore_usual_spelling(&c.s);
     MARKS_ARE(" покажи реал тайм", "one of the two");
+
+    // A phrase that the app's own dictionary repairs has to reach it. Its words
+    // by themselves are words like any other.
+    const int   repaired[4] = { REAL_R, DIGITAL_R, SHOW, DIGITAL_R }, repaired_latin[4] = { -1, DIGITAL, -1, DIGITAL };
+    const float repaired_near[4] = { 0, 2, 0, 2 };
+    spelling_say(&c, repaired, 4, repaired_latin, repaired_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" реал диджитал покажи digital", "a phrase for the dictionary");
 
     // Another word that is typed more often, but sounds different.
     const int other[5] = { -1, -1, TIME, -1, -1 };
