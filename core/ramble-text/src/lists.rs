@@ -18,6 +18,19 @@ const BULLET_CUES: &[&[&str]] = &[
 /// "буллет" as the recognizer also writes it: a cue only before a Russian word.
 const LATIN_BULLET: &[&str] = &["bullet"];
 
+pub(crate) fn opens_latin_bullet(rest: &[char]) -> bool {
+    let rest = match rest {
+        [',' | ':' | ';' | '.', tail @ ..] => tail,
+        _ => rest,
+    };
+    rest.first().is_some_and(|c| c.is_whitespace())
+        && rest
+            .iter()
+            .copied()
+            .find(|c| !c.is_whitespace())
+            .is_some_and(is_russian_letter)
+}
+
 pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
     if mode != PromptMode::Prose || text.is_empty() {
         return text.to_string();
@@ -58,7 +71,7 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
                 // Require whitespace after cue (or punctuation+whitespace) followed by non-whitespace.
                 if after > ws_start
                     && after < n
-                    && (*cue != LATIN_BULLET || is_russian_letter(chars[after]))
+                    && (*cue != LATIN_BULLET || opens_latin_bullet(&chars[cue_end..]))
                 {
                     matched_end = Some(after);
                     break;

@@ -18975,5 +18975,35 @@
         2100
       ]
     }
+  },
+  {
+    "name": "lowercase enter after a Russian stop",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "input": "Проверь тесты. enter."
+  },
+  {
+    "name": "lowercase Latin list cue after a stop",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Вот список. bullet купить молоко.",
+    "mode": "prose"
+  },
+  {
+    "name": "lowercase single-l list cue after a stop",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Вот список. булет купить молоко.",
+    "mode": "prose"
+  },
+  {
+    "name": "ordinary English enter still joins",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "input": "We should. enter the room."
   }
 ]

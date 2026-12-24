@@ -18,6 +18,10 @@ public enum SpokenLists {
     ]
     private static let latinBullet = "bullet(?=[,:;.]?\\s+[а-яё])"
 
+    static func opensLatinBullet(_ text: String) -> Bool {
+        text.range(of: latinBullet, options: [.regularExpression, .anchored, .caseInsensitive]) != nil
+    }
+
     public static func format(
         _ text: String,
         mode: PromptMode,

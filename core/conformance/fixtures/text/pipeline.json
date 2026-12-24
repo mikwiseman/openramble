@@ -29069,5 +29069,64 @@
 
     ],
     "text" : "Проверка проекта проект готов."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. enter.",
+    "name" : "lowercase enter after a Russian stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Вот список. bullet купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. bullet купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase Latin list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "Вот список. булет купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. булет купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase single-l list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "We should enter the room.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "We should. enter the room.",
+    "name" : "ordinary English enter still joins",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We should enter the room."
   }
 ]

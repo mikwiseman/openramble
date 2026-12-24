@@ -715,6 +715,45 @@ mod tests {
         assert_eq!(plain().process("Проверь тесты. Enter.").command, None);
     }
 
+    #[test]
+    fn lowercase_enter_keeps_its_stop() {
+        let terminal = TextPipeline {
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        let output = terminal.process("Проверь тесты. enter.");
+        assert_eq!(output.command, Some(TrailingCommand::PressReturn));
+        assert_eq!(output.text, "Проверь тесты.");
+        assert_eq!(
+            terminal.process("The key is this one. enter.").command,
+            None
+        );
+        assert_eq!(
+            terminal.process("Нажми. enter в окне.").text,
+            "Нажми enter в окне."
+        );
+    }
+
+    #[test]
+    fn lowercase_bullets_keep_their_stop() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        for cue in ["bullet", "булет"] {
+            assert_eq!(
+                prose
+                    .process(&format!("Вот список. {cue} купить молоко."))
+                    .text,
+                "Вот список.\n- Купить молоко."
+            );
+        }
+        assert_eq!(
+            prose.process("Take the. bullet train.").text,
+            "Take the bullet train."
+        );
+    }
+
     /// In a terminal a hesitation or stutter right before "Send it." is gone
     /// once the text is clean, and what is left is "Send it." as its own final
     /// sentence: Return, not the words typed at the prompt.
