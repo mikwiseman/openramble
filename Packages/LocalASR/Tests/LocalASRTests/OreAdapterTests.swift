@@ -62,23 +62,12 @@ final class OreAdapterTests: XCTestCase {
     }
 
     /// Half a minute of sound takes about as long as a dictation may wait for
-    /// a second listen. With that limit a busy Mac wrote other words from the
-    /// same file (0.69.0, found by the check of the finished image).
+    /// a second listen. With that limit the same file came out in two ways,
+    /// found by the check of the finished 0.69.0 image.
     func testNoClockDecidesAboutTheWordsOfAFile() {
-        func again(_ isDictation: Bool, _ kernels: String, marks: Bool = true) -> Int32 {
-            OreAdapter.listeningAgain(marks: marks, isDictation: isDictation, kernels: kernels)
-        }
-        for kernels in ["metal", "neon", "avx2", "sse"] {
-            XCTAssertEqual(again(true, kernels), 300, kernels)
-            XCTAssertEqual(again(true, kernels, marks: false), 0, "words still being said are heard once")
-            #if os(macOS)
-            XCTAssertLessThanOrEqual(again(false, kernels), 0, "never, or without a limit: \(kernels)")
-            #endif
-        }
-        #if os(macOS)
-        XCTAssertLessThan(again(false, "metal"), 0, "a file still gets the better words")
-        XCTAssertEqual(again(false, "avx2"), 0, "an Intel Mac would need seconds for every piece")
-        #endif
+        XCTAssertEqual(OreAdapter.listeningAgain(marks: true, isDictation: true), 300)
+        XCTAssertEqual(OreAdapter.listeningAgain(marks: true, isDictation: false), 0, "a file")
+        XCTAssertEqual(OreAdapter.listeningAgain(marks: false, isDictation: true), 0, "words still being said")
     }
 
     func testRecognizingBeforeAModelIsLoadedSaysSo() async {

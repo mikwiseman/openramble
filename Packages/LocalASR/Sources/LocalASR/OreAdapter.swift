@@ -27,18 +27,12 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// and hears it again. The same as `LISTENING_AGAIN_MS` of ramble-engine.
     static let listeningAgainMilliseconds: Int32 = 300
 
-    /// How much longer a run may take to hear an unsure piece again: 0 is
-    /// never, a negative value sets no limit. Somebody waits for a dictation,
-    /// so there the clock decides. A file has to read the same however busy
-    /// the Mac is, and half a minute of it takes just about as long as the
-    /// clock allows. So the graphics processor hears every unsure piece of it
-    /// again, and a processor alone, which needs seconds for each, never does.
-    static func listeningAgain(marks: Bool, isDictation: Bool, kernels: String) -> Int32 {
-        guard marks else { return 0 }
-        #if os(macOS)
-        if !isDictation { return kernels == "metal" ? -1 : 0 }
-        #endif
-        return listeningAgainMilliseconds
+    /// How much longer a run may take to hear an unsure piece again. Words
+    /// that are still being said are heard once, and so is a file: half a
+    /// minute of it takes about as long as the clock allows here, so a busy
+    /// Mac would write other words from the same file.
+    static func listeningAgain(marks: Bool, isDictation: Bool) -> Int32 {
+        marks && isDictation ? listeningAgainMilliseconds : 0
     }
 
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
@@ -621,9 +615,7 @@ public actor OreAdapter: BatchASREngineAdapting {
         // Words that are still being said change with every look, so nothing is
         // crossed out of them and nothing is heard twice.
         ore_session_set_crossing_out(session, marks ? 1 : 0)
-        ore_session_set_listening_again(session, Self.listeningAgain(
-            marks: marks, isDictation: isDictation, kernels: String(cString: ore_session_kernels(session))
-        ))
+        ore_session_set_listening_again(session, Self.listeningAgain(marks: marks, isDictation: isDictation))
         // Always reset speaker conditioning on exit so an owner voiceprint
         // never leaks into a subsequent unconditioned dictation (even on
         // error or cancellation).
