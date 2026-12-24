@@ -39,15 +39,20 @@ enum Mark {
         let small = (0 ..< heard.count / step).map { index in
             heard[(index * step) ..< ((index + 1) * step)].reduce(0, +) / Float(step)
         }
-        let alike = vDSP.absolute(vDSP.correlate(small, withKernel: sound))
-        let (place, peak) = vDSP.indexOfMaximum(alike)
-        let usual = stride(from: 0, to: alike.count, by: 7).map { alike[$0] }.sorted()
-        guard peak > threshold * usual[usual.count / 2] else { return nil }
-        return Double(place) / rate
+        var energy = [0.0]
+        for sample in small { energy.append(energy[energy.count - 1] + Double(sample * sample)) }
+        let own = Double(vDSP.sumOfSquares(sound)).squareRoot()
+        var best = (place: 0, alike: 0.0)
+        for (place, value) in vDSP.correlate(small, withKernel: sound).enumerated() where place + sound.count < energy.count {
+            let alike = Double(abs(value)) / (own * (energy[place + sound.count] - energy[place] + 1e-9).squareRoot())
+            if alike > best.alike { best = (place, alike) }
+        }
+        return best.alike > threshold ? Double(best.place) / rate : nil
     }
 
-    /// How far the tone must stand over everything else.
-    private static let threshold: Float = 600
+    /// How alike the sound must be to the tone; 1 is the same. In pretend rooms with echo the tone has at least 0.41,
+    /// the voices and the noise at most 0.14 (played/echo.py).
+    private static let threshold = 0.25
 }
 
 /// One piece of sound as it was recorded. played/session.py finds out what was said in it.
