@@ -80,6 +80,7 @@ final class LipReadingControllerTests: XCTestCase {
 
         func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) { liveSink = sink }
         func setLiveLooks(_ looks: LiveLooks.Parameters?) { self.looks.append(looks) }
+        nonisolated func setPaused(_ paused: Bool) -> Bool { true }
         /// The person has said this so far.
         func hear(_ samples: [Float]) { liveSink?(.look(samples: samples, baseOffset: 0)) }
 
@@ -1306,6 +1307,23 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(pasted, ["The cat sat"])
         XCTAssertEqual(take.joiner.requests.map(\.engineRun), [7])
         XCTAssertEqual(take.joiner.requests.map(\.useVoiceLock), [true])
+    }
+
+    /// The sound leaves a pause out and the pictures don't, so the mouth in the
+    /// pause would be read for words from before it.
+    func testAPausedTakeIsTheEarsAloneAndTheCameraGoesOff() async {
+        let camera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: 2))
+        let take = makeBatTake(camera: camera)
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2) {
+            await self.waitUntil { camera.isActive }
+            XCTAssertTrue(take.controller.setPaused(true))
+            await self.waitUntil { !camera.isActive }
+            XCTAssertTrue(take.controller.setPaused(false))
+        }
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat"])
+        XCTAssertEqual(take.joiner.requests.count, 0)
+        XCTAssertEqual(camera.startCount, 1)
     }
 
     func testTextFromSeveralRunsAndLongTakesStayTodaysText() async {

@@ -2773,7 +2773,12 @@ public final class DictationController {
     /// `false` when nothing is being recorded or the microphone cannot pause.
     public func setPaused(_ paused: Bool) -> Bool {
         guard state == .listening else { return false }
-        return capture.setPaused(paused)
+        let isDone = capture.setPaused(paused)
+        // The sound leaves the pause out and the camera's clock doesn't, so nobody
+        // could say any more which picture belongs to which word. The camera goes
+        // off, and the take is the ear's alone.
+        if paused, isDone { endLips() }
+        return isDone
     }
 
     // MARK: - Cancel
