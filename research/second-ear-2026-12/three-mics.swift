@@ -1,11 +1,14 @@
 // Does this Mac hand over its built-in microphones one by one?
 //
-//   swift three-mics.swift [seconds, 20 if left out] [file.wav, no file if left out]
+//   swiftc -O three-mics.swift -o three-mics
+//   ./three-mics [seconds for each half, 10 if left out] [folder, nothing is kept if left out]
 //
-// Speak from where you sit while it runs. It prints how many channels the
-// built-in microphone has before and after voice processing is on, how loud
-// each one is, and how far apart in time the sound reaches them. Without a
-// file name nothing is written down.
+// Speak from where you sit while it runs, with a short pause now and then.
+// It listens twice: as Ramble hears today, then with voice processing on. It
+// prints how many channels the built-in microphone has each time, how loud
+// each one is while somebody speaks and in the pauses, and how far apart in
+// time the sound reaches them. With a folder it keeps today.wav and three.wav
+// there, on this Mac only.
 //
 // Channels that are copies of each other say "the same sound". Separate
 // microphones one inch in a row differ by up to 3.6 samples at 48 kHz.
@@ -68,71 +71,100 @@ func gap(_ a: [Float], _ b: [Float], reach: Int = 12) -> (samples: Double, alike
     return (Double(top - reach) + (bend == 0 ? 0 : 0.5 * (left - right) / bend), middle)
 }
 
-let seconds = CommandLine.arguments.count > 1 ? Double(CommandLine.arguments[1]) ?? 20 : 20
-guard await AVCaptureDevice.requestAccess(for: .audio) else { fatalError("This terminal may not use the microphone.") }
-guard let device = builtInMicrophone(), let before = format(of: device) else { fatalError("No built-in microphone.") }
-print("before: \(before.mChannelsPerFrame) channel(s) at \(Int(before.mSampleRate)) Hz")
+/// How loud the loud and the quiet moments are, in dB: 50 ms pieces, the 95th and the 10th of a hundred.
+func loudness(_ sound: [Float], rate: Double) -> (speech: Double, pause: Double) {
+    let size = max(Int(rate / 20), 1)
+    let pieces = stride(from: 0, to: sound.count - size, by: size).map { start -> Double in
+        var sum = 0.0
+        for i in start ..< start + size { sum += Double(sound[i] * sound[i]) }
+        return 10 * log10(max(sum / Double(size), 1e-14))
+    }.sorted()
+    guard !pieces.isEmpty else { return (-140, -140) }
+    return (pieces[min(pieces.count * 95 / 100, pieces.count - 1)], pieces[pieces.count * 10 / 100])
+}
+
+/// Everything the device gives for a while, one array for each channel, through the same kind of I/O proc as Ramble's.
+func listen(to device: AudioDeviceID, seconds: Double) async throws -> (channels: [[Float]], rate: Double, firstSound: Double) {
+    guard let shape = format(of: device) else { fatalError("The microphone went away.") }
+    guard shape.mFormatFlags & kAudioFormatFlagIsFloat != 0, shape.mBitsPerChannel == 32 else { fatalError("Not 32-bit float.") }
+    let heard = Heard()
+    var proc: AudioDeviceIOProcID?
+    let made = AudioDeviceCreateIOProcIDWithBlock(&proc, device, nil) { _, input, _, _, _ in
+        let buffer = input.pointee.mBuffers
+        guard let data = buffer.mData else { return }
+        let count = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
+        heard.add(UnsafeBufferPointer(start: data.assumingMemoryBound(to: Float.self), count: count))
+    }
+    guard made == noErr, let proc else { fatalError("Could not listen (\(made)).") }
+    guard AudioDeviceStart(device, proc) == noErr else { fatalError("Could not start.") }
+    try await Task.sleep(for: .seconds(seconds))
+    AudioDeviceStop(device, proc)
+    AudioDeviceDestroyIOProcID(device, proc)
+    let channels = Int(shape.mChannelsPerFrame), samples = heard.all, frames = samples.count / channels
+    guard frames > 0 else { fatalError("Nothing arrived.") }
+    let each = (0 ..< channels).map { channel in (0 ..< frames).map { samples[$0 * channels + channel] } }
+    let first = each[0].firstIndex { $0 != 0 } ?? frames
+    return (each, shape.mSampleRate, Double(first) / shape.mSampleRate)
+}
+
+func report(_ name: String, _ sounds: [[Float]], rate: Double, firstSound: Double) {
+    print("\(name): \(sounds.count) channel(s) at \(Int(rate)) Hz, " + String(format: "real sound after %.0f ms", firstSound * 1_000))
+    for (index, sound) in sounds.enumerated() {
+        let level = loudness(sound, rate: rate)
+        print(String(format: "  channel %d: speech %.1f dB, pauses %.1f dB, %.1f dB between them",
+                     index + 1, level.speech, level.pause, level.speech - level.pause))
+    }
+    for a in 0 ..< sounds.count {
+        for b in a + 1 ..< sounds.count {
+            let far = gap(sounds[a], sounds[b])
+            let verdict = far.alike > 0.9999 ? "the same sound" : "two microphones"
+            print(String(format: "  channels %d and %d: %.2f samples apart, %.4f alike, ", a + 1, b + 1, far.samples, far.alike) + verdict)
+        }
+    }
+}
+
+func keep(_ sounds: [[Float]], rate: Double, at url: URL) throws {
+    guard let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | UInt32(sounds.count)) else {
+        fatalError("No layout for \(sounds.count) channels.")
+    }
+    let shape = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, interleaved: false, channelLayout: layout)
+    let file = try AVAudioFile(forWriting: url, settings: shape.settings, commonFormat: .pcmFormatFloat32, interleaved: false)
+    let frames = sounds[0].count
+    guard let buffer = AVAudioPCMBuffer(pcmFormat: shape, frameCapacity: AVAudioFrameCount(frames)),
+          let out = buffer.floatChannelData else { fatalError("No room for the file.") }
+    buffer.frameLength = AVAudioFrameCount(frames)
+    for (channel, sound) in sounds.enumerated() {
+        for frame in 0 ..< frames { out[channel][frame] = sound[frame] }
+    }
+    try file.write(from: buffer)
+    print("kept: \(url.path)")
+}
+
+let seconds = CommandLine.arguments.count > 1 ? Double(CommandLine.arguments[1]) ?? 10 : 10
+let folder = CommandLine.arguments.count > 2 ? URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true) : nil
+guard await AVCaptureDevice.requestAccess(for: .audio) else { fatalError("This program may not use the microphone.") }
+guard let device = builtInMicrophone() else { fatalError("No built-in microphone.") }
+
+print("Speak now, for \(Int(2 * seconds + 2)) seconds.")
+let today = try await listen(to: device, seconds: seconds)
 
 let engine = AVAudioEngine()
+let asked = Date()
 try engine.inputNode.setVoiceProcessingEnabled(true)
 engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
 engine.inputNode.installTap(onBus: 0, bufferSize: 4_800, format: nil) { _, _ in }
 engine.prepare()
 try engine.start()
+let took = Date().timeIntervalSince(asked)
 try await Task.sleep(for: .seconds(1))
-
-guard let now = format(of: device) else { fatalError("The microphone went away.") }
-let channels = Int(now.mChannelsPerFrame)
-print("with voice processing: \(channels) channel(s) at \(Int(now.mSampleRate)) Hz")
-guard now.mFormatFlags & kAudioFormatFlagIsFloat != 0, now.mBitsPerChannel == 32 else { fatalError("Not 32-bit float.") }
-
-let heard = Heard()
-var proc: AudioDeviceIOProcID?
-let made = AudioDeviceCreateIOProcIDWithBlock(&proc, device, nil) { _, input, _, _, _ in
-    let buffer = input.pointee.mBuffers
-    guard let data = buffer.mData else { return }
-    let floats = data.assumingMemoryBound(to: Float.self)
-    heard.add(UnsafeBufferPointer(start: floats, count: Int(buffer.mDataByteSize) / MemoryLayout<Float>.size))
-}
-guard made == noErr, let proc else { fatalError("Could not listen beside voice processing (\(made)).") }
-AudioDeviceStart(device, proc)
-print("Speak for \(Int(seconds)) seconds.")
-try await Task.sleep(for: .seconds(seconds))
-AudioDeviceStop(device, proc)
-AudioDeviceDestroyIOProcID(device, proc)
+let three = try await listen(to: device, seconds: seconds)
 engine.stop()
 
-let samples = heard.all
-let frames = samples.count / channels
-guard frames > 0 else { fatalError("Nothing arrived.") }
-let each = (0 ..< channels).map { channel in (0 ..< frames).map { samples[$0 * channels + channel] } }
-for (index, sound) in each.enumerated() {
-    let level = (sound.reduce(0.0) { $0 + Double($1 * $1) } / Double(frames)).squareRoot()
-    print(String(format: "channel %d: %.1f dB", index + 1, 20 * log10(max(level, 1e-9))))
-}
-for a in 0 ..< channels {
-    for b in a + 1 ..< channels {
-        let far = gap(each[a], each[b])
-        let verdict = far.alike > 0.9999 ? "the same sound" : "two microphones"
-        print(String(format: "channels %d and %d: %.2f samples apart, %.4f alike, ", a + 1, b + 1, far.samples, far.alike) + verdict)
-    }
-}
-
-if CommandLine.arguments.count > 2 {
-    guard let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | UInt32(channels)) else {
-        fatalError("No layout for \(channels) channels.")
-    }
-    let shape = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: now.mSampleRate, interleaved: false, channelLayout: layout)
-    let file = try AVAudioFile(
-        forWriting: URL(fileURLWithPath: CommandLine.arguments[2]), settings: shape.settings,
-        commonFormat: .pcmFormatFloat32, interleaved: false
-    )
-    guard let buffer = AVAudioPCMBuffer(pcmFormat: shape, frameCapacity: AVAudioFrameCount(frames)),
-          let out = buffer.floatChannelData else { fatalError("No room for the file.") }
-    buffer.frameLength = AVAudioFrameCount(frames)
-    for channel in 0 ..< channels {
-        for frame in 0 ..< frames { out[channel][frame] = each[channel][frame] }
-    }
-    try file.write(from: buffer)
-    print("written: \(CommandLine.arguments[2])")
+report("as Ramble hears today", today.channels, rate: today.rate, firstSound: today.firstSound)
+report("with voice processing on", three.channels, rate: three.rate, firstSound: three.firstSound)
+print(String(format: "switching voice processing on took %.0f ms", took * 1_000))
+if let folder {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try keep(today.channels, rate: today.rate, at: folder.appendingPathComponent("today.wav"))
+    try keep(three.channels, rate: three.rate, at: folder.appendingPathComponent("three.wav"))
 }
