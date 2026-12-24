@@ -1,9 +1,14 @@
 import AppKit
 @preconcurrency import AVFoundation
+import CoreVideo
 import DictationCore
 import Foundation
 import os
 import XCTest
+
+private struct StubLipFaceFinder: LipFaceFinding {
+    func findLips(in pixelBuffer: CVPixelBuffer) -> LipPicture? { nil }
+}
 
 private final class FakeLipCameraBackend: LipCameraHardwareBackend, @unchecked Sendable {
     struct Counters {
@@ -281,7 +286,7 @@ final class AppStateLipsVoiceTests: XCTestCase {
 
     func testLipCameraCaptureDoesNotCheckCameraAuthorizationSynchronouslyOnStart() async throws {
         let backend = FakeLipCameraBackend(authorized: false)
-        let capture = LipCameraCapture(faceFinder: UnavailableLipFaceFinder(), backend: backend)
+        let capture = LipCameraCapture(faceFinder: StubLipFaceFinder(), backend: backend)
         capture.start(session: DictationSessionID())
         try await waitUntil { backend.snapshot.authChecks == 1 }
         XCTAssertFalse(backend.snapshot.authCheckedOnMainThread, "camera authorization must run off the main thread")
@@ -369,7 +374,7 @@ final class AppStateLipsVoiceTests: XCTestCase {
 
     func testLipCameraCaptureStaleFinishDoesNotStopNewerSessionAndDeinitStopsRunningSession() async throws {
         let backend = FakeLipCameraBackend(authorized: true)
-        var capture: LipCameraCapture? = LipCameraCapture(faceFinder: UnavailableLipFaceFinder(), backend: backend)
+        var capture: LipCameraCapture? = LipCameraCapture(faceFinder: StubLipFaceFinder(), backend: backend)
 
         let session1 = DictationSessionID()
         let session2 = DictationSessionID()
@@ -395,7 +400,7 @@ final class AppStateLipsVoiceTests: XCTestCase {
         try await waitUntil { backend.snapshot.stopCount == 2 && backend.snapshot.runningCount == 0 }
 
         // Explicit cancel(session:) also stops a running session cleanly.
-        let captureForCancel = LipCameraCapture(faceFinder: UnavailableLipFaceFinder(), backend: backend)
+        let captureForCancel = LipCameraCapture(faceFinder: StubLipFaceFinder(), backend: backend)
         let session3 = DictationSessionID()
         captureForCancel.start(session: session3)
         try await waitUntil { backend.snapshot.startCount == 3 && backend.snapshot.runningCount == 1 }
@@ -717,5 +722,129 @@ final class AppStateLipsVoiceTests: XCTestCase {
         state.controller?.cancel()
         try await waitUntil { state.dictationState == .idle }
         XCTAssertTrue(LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle))
+    }
+
+    func testVisionFaceCutsMouthMatcherFrameBridgesToLipPictureWith252GreyPixels() throws {
+        // Synthetic 96x96 upright grey image: bright skin (180), dark open mouth cavity (30) around (48, 62).
+        let width = 96
+        let height = 96
+        var pixels = [UInt8](repeating: 180, count: width * height)
+        for y in 58...66 {
+            for x in 40...56 {
+                pixels[y * width + x] = 30
+            }
+        }
+        let gray = GrayImage(width: width, height: height, pixels: pixels)
+        let raw = RawFaceLandmarks(
+            boundingBox: Rect2D(x: 16, y: 12, width: 64, height: 72),
+            leftEye: [Point2D(x: 34, y: 34), Point2D(x: 38, y: 34)],
+            rightEye: [Point2D(x: 58, y: 34), Point2D(x: 62, y: 34)],
+            nose: [
+                Point2D(x: 48, y: 44), Point2D(x: 45, y: 48), Point2D(x: 46, y: 50),
+                Point2D(x: 47, y: 51), Point2D(x: 48, y: 51), Point2D(x: 49, y: 51),
+                Point2D(x: 50, y: 50),
+            ],
+            outerLips: [
+                Point2D(x: 36, y: 62), Point2D(x: 44, y: 57), Point2D(x: 48, y: 56),
+                Point2D(x: 52, y: 57), Point2D(x: 60, y: 62), Point2D(x: 48, y: 68),
+            ],
+            innerLips: [
+                Point2D(x: 40, y: 62), Point2D(x: 48, y: 58),
+                Point2D(x: 56, y: 62), Point2D(x: 48, y: 66),
+            ]
+        )
+        let detection = try XCTUnwrap(FaceDetection.from(raw: raw))
+        let cut = MouthMatcherCutter().cutSingleFrame(frame: gray, detection: detection)
+        let lipPicture = try XCTUnwrap(cut.lipPicture)
+
+        XCTAssertTrue(lipPicture.seen)
+        XCTAssertEqual(lipPicture.mouthPixels.count, LipVoiceWeights.mouthPixelCount)
+        XCTAssertEqual(lipPicture.opening, Float(detection.normalizedOpening), accuracy: 1e-6)
+        XCTAssertEqual(lipPicture.width, Float(detection.normalizedWidth), accuracy: 1e-6)
+        XCTAssertGreaterThan(lipPicture.opening, 0)
+        XCTAssertGreaterThan(lipPicture.width, 0)
+        // Center of 18x14 mouth crop (row 6, col 9) lands inside the dark cavity; top-left corner (0, 0) is bright skin.
+        XCTAssertLessThan(lipPicture.mouthPixels[6 * 18 + 9], lipPicture.mouthPixels[0])
+    }
+
+    func testVisionFaceFinderSelectsLargestFaceDeterministically() throws {
+        func makeDetection(box: Rect2D, confidence: Float = 0.9) throws -> FaceDetection {
+            let cx = box.x + box.width * 0.5
+            let cy = box.y + box.height * 0.5
+            let raw = RawFaceLandmarks(
+                boundingBox: box,
+                confidence: confidence,
+                leftEye: [Point2D(x: cx - box.width * 0.2, y: cy - box.height * 0.15)],
+                rightEye: [Point2D(x: cx + box.width * 0.2, y: cy - box.height * 0.15)],
+                outerLips: [
+                    Point2D(x: cx - box.width * 0.2, y: cy + box.height * 0.2),
+                    Point2D(x: cx, y: cy + box.height * 0.15),
+                    Point2D(x: cx + box.width * 0.2, y: cy + box.height * 0.2),
+                    Point2D(x: cx, y: cy + box.height * 0.25),
+                ],
+                innerLips: [
+                    Point2D(x: cx - box.width * 0.15, y: cy + box.height * 0.2),
+                    Point2D(x: cx, y: cy + box.height * 0.18),
+                    Point2D(x: cx + box.width * 0.15, y: cy + box.height * 0.2),
+                    Point2D(x: cx, y: cy + box.height * 0.22),
+                ]
+            )
+            return try XCTUnwrap(FaceDetection.from(raw: raw))
+        }
+
+        let smallBackground = try makeDetection(box: Rect2D(x: 10, y: 10, width: 40, height: 40), confidence: 1.0)
+        let largeForeground = try makeDetection(box: Rect2D(x: 100, y: 40, width: 120, height: 120), confidence: 0.85)
+        XCTAssertEqual(
+            VisionFaceFinder.selectPrimaryFace(from: [smallBackground, largeForeground]),
+            largeForeground
+        )
+        XCTAssertEqual(
+            VisionFaceFinder.selectPrimaryFace(from: [largeForeground, smallBackground]),
+            largeForeground
+        )
+    }
+
+    func testGrayImageFromPixelBufferConverts32BGRAUprightWithoutMirroring() throws {
+        let width = 8
+        let height = 4
+        var maybeBuffer: CVPixelBuffer?
+        let status = CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            width,
+            height,
+            kCVPixelFormatType_32BGRA,
+            nil,
+            &maybeBuffer
+        )
+        XCTAssertEqual(status, kCVReturnSuccess)
+        let pixelBuffer = try XCTUnwrap(maybeBuffer)
+
+        XCTAssertEqual(CVPixelBufferLockBaseAddress(pixelBuffer, []), kCVReturnSuccess)
+        if let base = CVPixelBufferGetBaseAddress(pixelBuffer) {
+            let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
+            let dst = base.assumingMemoryBound(to: UInt8.self)
+            for y in 0..<height {
+                for x in 0..<width {
+                    let p = y * bytesPerRow + x * 4
+                    let r: UInt8 = x < 4 ? 200 : 20
+                    let g: UInt8 = y < 2 ? 150 : 50
+                    let b: UInt8 = 40
+                    dst[p] = b
+                    dst[p + 1] = g
+                    dst[p + 2] = r
+                    dst[p + 3] = 255
+                }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
+
+        let gray = try XCTUnwrap(GrayImage.fromPixelBuffer(pixelBuffer, orientation: .up))
+        XCTAssertEqual(gray.width, width)
+        XCTAssertEqual(gray.height, height)
+        // Exact BT.601 conversion in upright, non-mirrored coordinates:
+        XCTAssertEqual(gray[0, 0], 152)
+        XCTAssertEqual(gray[7, 0], 99)
+        XCTAssertEqual(gray[0, 3], 94)
+        XCTAssertEqual(gray.oriented(.upMirrored)[0, 0], 99, ".up orientation must not mirror horizontally")
     }
 }

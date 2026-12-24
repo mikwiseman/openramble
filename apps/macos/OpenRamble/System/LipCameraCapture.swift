@@ -108,7 +108,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     private var state = State()
     private var stopRunningSession: (@Sendable () -> Void)?
 
-    public convenience init(faceFinder: any LipFaceFinding = UnavailableLipFaceFinder()) {
+    public convenience init(faceFinder: any LipFaceFinding = VisionFaceFinder()) {
         self.init(faceFinder: faceFinder, backend: AVFoundationLipCameraBackend())
     }
 
@@ -195,7 +195,10 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
         }
 
         // Work on pictures as they arrive; never retain `imageBuffer` past this call.
-        guard let picture = faceFinder.findLips(in: imageBuffer) else { return }
+        // Drain Objective-C Vision/CoreVideo temporaries on every single frame.
+        guard let picture = autoreleasepool(invoking: { faceFinder.findLips(in: imageBuffer) }) else {
+            return
+        }
 
         // If the key was released while face detection ran, discard silently.
         lock.withLock {

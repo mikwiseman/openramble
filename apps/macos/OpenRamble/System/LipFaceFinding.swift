@@ -5,10 +5,11 @@ import Foundation
 /// Extracts mouth geometry (`opening`, `width`) and an upright, unmirrored
 /// 18x14 greyscale mouth crop for the largest face in a camera pixel buffer.
 ///
-/// Implemented by the Apple Vision face finder built in Job 2. Returning `nil`
-/// marks the frame `.unseen`. The camera capture calls this synchronously on
-/// its background serial queue as frames arrive; frames that are not ready when
-/// dictation ends are discarded without blocking.
+/// Backed by the proven `VisionFaceFinder` + `MouthMatcherCutter` in
+/// `VisionFaceCuts.swift` (one shared copy with the offline Job 2 proof).
+/// Returning `nil` marks the frame `.unseen`. The camera capture calls this
+/// synchronously on its background serial queue as frames arrive; frames that
+/// are not ready when dictation ends are discarded without blocking.
 public protocol LipFaceFinding: Sendable {
     /// Extracts one `LipPicture` (`seen == true`, `mouthPixels.count == 252`)
     /// from an upright, unmirrored BGRA pixel buffer, or `nil` when no face
@@ -16,11 +17,34 @@ public protocol LipFaceFinding: Sendable {
     func findLips(in pixelBuffer: CVPixelBuffer) -> LipPicture?
 }
 
-/// Placeholder face finder used until the Job 2 Apple Vision implementation
-/// lands. Marks every frame unseen without touching disk or delaying capture.
-public struct UnavailableLipFaceFinder: LipFaceFinding {
-    public init() {}
-    public func findLips(in pixelBuffer: CVPixelBuffer) -> LipPicture? { nil }
+extension MouthMatcherFrame {
+    /// Converts the proven 18x14 greyscale mouth cut and normalized mouth
+    /// geometry into `DictationCore.LipPicture`.
+    public var lipPicture: LipPicture? {
+        guard mouth18x14.pixels.count == LipVoiceWeights.mouthPixelCount else {
+            return nil
+        }
+        return LipPicture(
+            seen: true,
+            opening: opening,
+            width: width,
+            mouthPixels: mouth18x14.pixels
+        )
+    }
+}
+
+extension VisionFaceFinder: LipFaceFinding {
+    public func findLips(in pixelBuffer: CVPixelBuffer) -> LipPicture? {
+        guard let frame = try? processPixelBuffer(
+            pixelBuffer,
+            orientation: .up,
+            timestampSeconds: 0,
+            includeReaderCuts: false
+        ) else {
+            return nil
+        }
+        return frame.mouth18x14?.lipPicture
+    }
 }
 
 /// Snapshot of pictures already processed during one dictation take, together
