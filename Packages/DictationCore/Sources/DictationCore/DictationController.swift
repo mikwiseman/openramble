@@ -227,7 +227,7 @@ private struct LipTake {
 private struct LipsVersion {
     let words: [ASRResult.Word]
     let run: TextPipeline.Run
-    let isVoiceLockOn: @MainActor @Sendable () -> Bool
+    let due: ContinuousClock.Instant
 }
 
 /// A take that is said while the one before it is still being written.
@@ -2395,18 +2395,14 @@ public final class DictationController {
                 }
                 if resolution.source != .today { joined = resolution.text }
             }
-            // The camera and the reader are done with this take.
-            endLips()
-            if let joined {
+            if let joined, ContinuousClock.now < due {
                 let words = LipReadingCoordinator.realignWords(effectiveWords, to: joined)
                 let run = await Self.processed(
                     ParagraphBreaks.mark(joined, words: words), words: words, by: activePipeline, scorer: scorer
                 )
-                // Asked here, where the answer is used: this thread may have been
-                // busy while the lips were in time.
-                if !run.output.text.isEmpty, ContinuousClock.now < due {
-                    byLips = LipsVersion(words: words, run: run, isVoiceLockOn: lips.source.isVoiceLockOn)
-                }
+                byLips = LipsVersion(words: words, run: run, due: due)
+            } else {
+                endLips()
             }
         }
 
@@ -2546,16 +2542,17 @@ public final class DictationController {
             await finishWithoutInsertion(session: session)
             return
         }
-        // The one place that chooses, with nothing left to wait for before the
-        // paste. Voice Lock may have come on since the ear listened: then only an
-        // ear that listened through it may be corrected. And the lips never press
-        // a key that today's text doesn't press.
-        if let byLips, recognized.usedSpeakerConditioning || !byLips.isVoiceLockOn(),
-           byLips.run.output.command == finalOutput.command {
+        // Decide after the last wait. A new take, a cancelled camera, a
+        // change to Voice Lock or the deadline can still veto a ready answer.
+        if let byLips, let lips,
+           !byLips.run.output.text.isEmpty, byLips.run.output.command == finalOutput.command,
+           recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
+           lips.coordinator.isCurrent(takeNumber: lips.number), ContinuousClock.now < byLips.due {
             run = byLips.run
             finalOutput = run.output
             effectiveWords = byLips.words
         }
+        endLips()
         let outcome = await insert(
             finalOutput,
             provenance: run.provenance,
@@ -3092,7 +3089,7 @@ public final class DictationController {
     private func beginNextTake(handsFree: Bool, target: TargetApplication?) {
         // The person goes on. Whatever the lips could still add to the last take
         // isn't worth making the next one wait: it keeps today's text.
-        lips?.end()
+        endLips()
         let take = NextTake(
             session: DictationSessionID(),
             disposition: RecordingDisposition(),

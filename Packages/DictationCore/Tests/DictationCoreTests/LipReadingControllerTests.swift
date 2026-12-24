@@ -1396,14 +1396,14 @@ final class LipReadingControllerTests: XCTestCase {
         }
     }
 
-    /// The lips are done, and the words wait until the key of the next take is
-    /// up. What counts is the setting at the paste. The wait itself costs the
-    /// lips nothing: it isn't theirs.
-    func testVoiceLockTurnedOnWhileThePasteWaitsForTheNextKeyKeepsTodaysText() async {
-        for turnsOn in [true, false] {
+    /// The join is ready before the final voice check suspends. At paste
+    /// time it must still be allowed, current and in time.
+    func testReadyJoinCanBeWithdrawnBeforePaste() async {
+        enum Change { case none, lockOn, expired, cancelled }
+        for change in [Change.none, .lockOn, .expired, .cancelled] {
             let lock = Lock()
             let gate = Gate()
-            let take = makeBatTake(isVoiceLockOn: { lock.isOn })
+            let take = makeBatTake(deadline: .milliseconds(500), isVoiceLockOn: { lock.isOn })
             take.controller.evaluateVoiceLock = { _ in
                 lock.wasAsked = true
                 await gate.pass()
@@ -1414,22 +1414,45 @@ final class LipReadingControllerTests: XCTestCase {
             take.clock.advance(by: 2)
             take.controller.stop()
             await waitUntil { lock.wasAsked }
-
-            take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            await waitUntil { await take.capture.startCount == 2 }
+            XCTAssertEqual(take.joiner.requests.count, 1)
+            switch change {
+            case .none: break
+            case .lockOn: lock.isOn = true
+            case .expired: try? await Task.sleep(for: .milliseconds(510))
+            case .cancelled: take.controller.cancelLipReadingCamera()
+            }
             await gate.open()
-            try? await Task.sleep(for: .milliseconds(1_100))
-            let early = await take.inserter.insertedTexts
-            XCTAssertEqual(early, [], "a held key would make a shortcut of the paste")
-
-            lock.isOn = turnsOn
-            take.clock.advance(by: 2)
-            take.controller.stop()
-            await waitUntil { await take.inserter.insertedTexts.count == 2 }
-            let pasted = await take.inserter.insertedTexts
-            XCTAssertEqual(pasted.first, turnsOn ? "The bat sat" : "The cat sat")
             await waitUntil { take.controller.state == .idle }
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted, [change == .none ? "The cat sat" : "The bat sat"], "\(change)")
         }
+    }
+
+    func testNewTakeSupersedesAReadyJoinWhileThePasteWaits() async {
+        let lock = Lock()
+        let gate = Gate()
+        let take = makeBatTake(deadline: .seconds(5))
+        take.controller.evaluateVoiceLock = { _ in
+            lock.wasAsked = true
+            await gate.pass()
+            return .keep(.speakerMatched)
+        }
+        take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await waitUntil { take.controller.state == .listening }
+        take.clock.advance(by: 2)
+        take.controller.stop()
+        await waitUntil { lock.wasAsked }
+        XCTAssertEqual(take.joiner.requests.count, 1)
+        take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await waitUntil { await take.capture.startCount == 2 }
+        await gate.open()
+        let early = await take.inserter.insertedTexts
+        XCTAssertTrue(early.isEmpty)
+        take.clock.advance(by: 2)
+        take.controller.stop()
+        await waitUntil { take.controller.state == .idle }
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat", "The cat sat"])
     }
 
     /// The reader was in time and this thread wasn't. Late is late.
