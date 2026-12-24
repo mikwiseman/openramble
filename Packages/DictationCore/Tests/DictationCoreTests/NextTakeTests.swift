@@ -17,12 +17,24 @@ private actor QueueCapture: AudioCapturing {
     private var cut = 0
     private var refusedStart = 0
     private var startGate: Gate?
+    private var wakeGate: Gate?
+    private(set) var waitingForWake = false
     private var slowFreeze = Duration.zero
     /// Seconds in the take with this number, the first one being 1.
     private var lengths: [Int: TimeInterval] = [:]
 
     func refuseStart(_ number: Int) { refusedStart = number }
     func holdNextStart(until gate: Gate) { startGate = gate }
+    func holdNextWake(until gate: Gate) { wakeGate = gate }
+    func waitUntilAwake() async -> Bool {
+        if let gate = wakeGate {
+            wakeGate = nil
+            waitingForWake = true
+            await gate.pass()
+            waitingForWake = false
+        }
+        return true
+    }
     func freezeSlowly(_ time: Duration) { slowFreeze = time }
     func setLength(_ seconds: TimeInterval, ofTake number: Int) { lengths[number] = seconds }
     func hear(_ event: LiveSegmentEvent) {
@@ -568,6 +580,73 @@ final class NextTakeTests: XCTestCase {
         try await until("the last words") { controller.state == .idle }
         XCTAssertEqual(notices.map(\.reason), [.silentInput])
         XCTAssertEqual(inserter.pasted, ["First. > Letter", "Third. > Notes"])
+    }
+
+    func testQueuedWakeSurvivesHandsFreeHandoverAndEndsOnce() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        var hearing: [Bool] = []
+        controller.onMicrophoneAwake = { hearing.append(true) }
+        controller.onMicrophoneStopped = { hearing.append(false) }
+        press(controller)
+        try await until("the queued microphone to hear") { hearing == [true] }
+        inserter.setHeld(false)
+        controller.promoteToHandsFree()
+        await recognizer.letWrite(1)
+        try await until("handover") { controller.state == .listening }
+        XCTAssertEqual(hearing, [true])
+        controller.stopHandsFree()
+        XCTAssertEqual(hearing, [true, false])
+        await recognizer.letWrite(2)
+        try await until("both takes") { controller.state == .idle }
+        XCTAssertEqual(hearing, [true, false])
+    }
+
+    func testCancelClearsAnAwakeMicrophoneBeforeCleanup() async throws {
+        for queued in [false, true] {
+            let controller = makeController()
+            if queued { try await sayTheFirst(controller) }
+            var hearing: [Bool] = []
+            controller.onMicrophoneAwake = { hearing.append(true) }
+            controller.onMicrophoneStopped = { hearing.append(false) }
+            press(controller)
+            try await until("the microphone to hear") { hearing == [true] }
+            controller.cancel()
+            XCTAssertEqual(hearing, [true, false])
+            inserter.setHeld(false)
+            await recognizer.letWrite(1)
+            try await until("cleanup") { controller.state == .idle }
+            XCTAssertEqual(hearing, [true, false])
+        }
+    }
+
+    func testALateWakeAndLossCannotChangeWhoIsListening() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        var hearing: [Bool] = []
+        controller.onMicrophoneAwake = { hearing.append(true) }
+        controller.onMicrophoneStopped = { hearing.append(false) }
+        let gate = Gate()
+        await capture.holdNextWake(until: gate)
+        press(controller)
+        try await until("the second microphone to wait") { await capture.waitingForWake }
+        controller.cancel()
+        XCTAssertTrue(hearing.isEmpty)
+        try await until("the second microphone to close") { await capture.aborted.count == 1 }
+
+        press(controller)
+        try await until("the third microphone to hear") { hearing == [true] }
+        let opened = await capture.opened
+        await gate.open()
+        try await until("the late wake") { !(await capture.waitingForWake) }
+        controller.interrupt(session: opened[1], reason: "Earlier failure")
+        XCTAssertEqual(hearing, [true])
+        controller.preserveActiveRecording(session: opened[2], reason: "Disconnected")
+        XCTAssertEqual(hearing, [true, false])
+        inserter.setHeld(false)
+        await recognizer.letWrite(1)
+        try await until("the end") { controller.state == .idle }
+        XCTAssertEqual(hearing, [true, false])
     }
 
     // MARK: - Hands-free
