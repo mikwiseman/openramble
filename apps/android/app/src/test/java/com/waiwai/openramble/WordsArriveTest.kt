@@ -1,5 +1,6 @@
 package com.waiwai.openramble
 
+import com.waiwai.openramble.engine.EngineWork
 import com.waiwai.openramble.engine.RecognizeResult
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
@@ -78,6 +79,7 @@ class WordsArriveTest {
         var runs = 0
         var loudest = 0f
         val microphoneRuns = mutableListOf<Boolean>()
+        val cuts = mutableListOf<Pair<Boolean, Boolean>>()
         override val isReady = true
         override suspend fun recognize(
             samples: FloatArray,
@@ -88,6 +90,7 @@ class WordsArriveTest {
             fromMicrophone: Boolean,
         ): RecognizeResult {
             microphoneRuns += fromMicrophone
+            if (owner is EngineWork) cuts.add(owner.cutBefore to owner.cutAfter)
             runs++
             loudest = samples.max()
             waitsFor?.await()
@@ -263,6 +266,20 @@ class WordsArriveTest {
     }
 
     // ---- Written once more ----------------------------------------------------
+
+    @Test
+    fun bothPiecesOfAnImportKeepTheirCutsWithoutUsingKeyboardLanguages() {
+        val app = app(KeepDictations.FOREVER)
+        val id = cutOff()
+        WavFile.writePcm16(File(dir, "$id.wav"), ShortArray(40 * WavFile.SAMPLE_RATE) { 1_000 })
+        onMain {
+            app.store.add(Take(id = id, audioFileName = "$id.wav", sourceKind = "import", state = TakeState.SILENT))
+            app.rewriteTake(id)
+        }
+        until("written") { app.store.take(id)?.hasWords == true && app.isDone() }
+        assertEquals(listOf(false, false), engine.microphoneRuns)
+        assertEquals(listOf(false to true, true to false), engine.cuts)
+    }
 
     @Test
     fun onlyDictationsUseThePhonesLanguagesWhenWrittenAgain() {
