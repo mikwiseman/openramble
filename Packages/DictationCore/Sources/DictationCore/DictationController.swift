@@ -363,6 +363,17 @@ public final class DictationController {
     /// over whole-take `evaluateVoiceLock` when set; `.passThrough` leaves raw
     /// recognition byte-identical.
     public var filterVoiceLockWords: (@MainActor (_ words: [ASRResult.Word], _ samples: @Sendable () async -> [Float]?) async -> VoiceLockWordFilterResult)?
+    /// Optional post-recognition lips-and-voice filter evaluated after
+    /// speaker-conditioned recognition when word timings are present.
+    /// Returns the word indices to keep (`[]` means every word was cut), or
+    /// `nil` to leave the recognized text completely untouched.
+    public var filterLipsVoiceWords: (
+        @MainActor (
+            _ recognized: ASRResult,
+            _ firstFrameAt: ContinuousClock.Instant?,
+            _ samples: @Sendable () async -> [Float]?
+        ) async -> [Int]?
+    )?
     /// Who may respell the words the recognizer was unsure of, asked for every
     /// take. `nil`, or returning it, leaves a take exactly as it was.
     public var secondEar: (@MainActor () -> SecondEarSource?)?
@@ -2278,6 +2289,61 @@ public final class DictationController {
             }
         } else {
             voiceLockFiltered = false
+        }
+
+        // Dedicated fail-open lips-and-voice hook for speaker-conditioned takes
+        // (Voice 5.1). Returns `[Int]?` (`nil` = leave today's text untouched,
+        // `[]` = every word cut -> `endWordlessTake(leftOutByLock: true, hadWords: true)`).
+        if let filterLipsVoiceWords,
+           recognized.usedSpeakerConditioning,
+           !suppressedByVoiceLock,
+           !recognized.words.isEmpty,
+           !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let capturedSamples = bufferedSamples
+            let readSamples = self.readSamples
+            let readableDeadline = recordingReadableDeadline
+            let keptIndices = await filterLipsVoiceWords(recognized, recording.firstFrameAt) {
+                if let capturedSamples, !capturedSamples.isEmpty {
+                    return capturedSamples
+                }
+                guard let readSamples,
+                      let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
+                          try await recording.readableURL()
+                      }) else {
+                    return nil
+                }
+                return try? await withTranscriptionDeadline(readableDeadline) {
+                    try await readSamples(file)
+                }
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            if let keptIndices {
+                var seenIndices: Set<Int> = []
+                let keptWords = keptIndices.compactMap { idx -> ASRResult.Word? in
+                    guard idx >= 0, idx < recognized.words.count, seenIndices.insert(idx).inserted else {
+                        return nil
+                    }
+                    return recognized.words[idx]
+                }
+                if keptWords.count < recognized.words.count {
+                    let keptText = keptWords
+                        .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    if keptText.isEmpty {
+                        suppressedByVoiceLock = true
+                    } else {
+                        effectiveText = keptText
+                        effectiveWords = keptWords
+                        wordsLeftOut = true
+                        filterTookWords = true
+                    }
+                }
+            }
         }
 
         // A locked take is final. Never retry it with the speaker filter off

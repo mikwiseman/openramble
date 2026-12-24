@@ -183,6 +183,10 @@ public struct CapturedRecording: Sendable {
     /// post-ASR actor hop from delaying insertion or accidentally reading the
     /// next session's metric.
     public let startupLatency: Duration?
+    /// Clock instant when the first PCM frame of this take arrived at the
+    /// microphone, used to align 25 fps camera pictures onto the take's clock.
+    /// `nil` from captures that cannot supply a clock timestamp.
+    public let firstFrameAt: ContinuousClock.Instant?
     /// Audio the device produced and the capture never received: cycles it
     /// skipped because the thread reading it was late. `nil` from a capture
     /// that cannot tell; zero is a measurement.
@@ -203,6 +207,7 @@ public struct CapturedRecording: Sendable {
         duration: TimeInterval,
         samples: [Float]? = nil,
         startupLatency: Duration? = nil,
+        firstFrameAt: ContinuousClock.Instant? = nil,
         lostAudio: Duration? = nil,
         microphone: TakeMicrophone? = nil,
         disposition: RecordingDisposition = RecordingDisposition(),
@@ -215,6 +220,7 @@ public struct CapturedRecording: Sendable {
             duration: duration,
             samples: samples,
             startupLatency: startupLatency,
+            firstFrameAt: firstFrameAt,
             lostAudio: lostAudio,
             microphone: microphone,
             disposition: disposition,
@@ -235,6 +241,7 @@ public struct CapturedRecording: Sendable {
         duration: TimeInterval,
         samples: [Float]?,
         startupLatency: Duration? = nil,
+        firstFrameAt: ContinuousClock.Instant? = nil,
         lostAudio: Duration? = nil,
         microphone: TakeMicrophone? = nil,
         disposition: RecordingDisposition = RecordingDisposition(),
@@ -248,6 +255,7 @@ public struct CapturedRecording: Sendable {
         self.samples = samples
         self.consumedSampleCount = consumedSampleCount
         self.startupLatency = startupLatency
+        self.firstFrameAt = firstFrameAt
         self.lostAudio = lostAudio
         self.microphone = microphone
         self.disposition = disposition
