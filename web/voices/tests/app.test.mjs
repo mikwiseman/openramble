@@ -32,6 +32,7 @@ before(async () => {
   server = createServer(async (request, answer) => {
     const path = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
     if (path === "/ear") return ear(answer);
+    if (/\/sounds\/[^/]+\.mp3$/.test(path)) return answer.writeHead(200, { "Content-Type": "audio/wav" }).end(noise(path));
     const body = await readFile(join(work, "app", path)).catch(() => null);
     answer.writeHead(body ? 200 : 404, { "Content-Type": KINDS[extname(path)] ?? "text/plain" }).end(body ?? "");
   });
@@ -44,6 +45,32 @@ after(async () => {
   server?.close();
   await rm(work, { recursive: true, force: true });
 });
+
+/**
+ * The noises aren't in the repository, so here everybody makes a made-up one,
+ * also where the real ones are: a rush that swells and falls about as fast as
+ * people talk. It has another speed for each file.
+ */
+const noises = new Map();
+function noise(path) {
+  if (noises.has(path)) return noises.get(path);
+  const [rate, seconds] = [16_000, 20];
+  const speed = 1 + ([...path].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 20) / 10;
+  const samples = new Int16Array(rate * seconds);
+  let [chance, low] = [1, 0];
+  for (let at = 0; at < samples.length; at += 1) {
+    chance = (chance * 48_271) % 2_147_483_647;
+    low += (chance / 1_073_741_824 - 1 - low) * 0.3;
+    samples[at] = low * 25_000 * (0.7 + 0.3 * Math.sin((2 * Math.PI * speed * at) / rate));
+  }
+  const head = Buffer.alloc(44);
+  head.write("RIFF"); head.writeUInt32LE(36 + samples.byteLength, 4); head.write("WAVEfmt ", 8);
+  head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(rate, 24);
+  head.writeUInt32LE(rate * 2, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34);
+  head.write("data", 36); head.writeUInt32LE(samples.byteLength, 40);
+  noises.set(path, Buffer.concat([head, Buffer.from(samples.buffer)]));
+  return noises.get(path);
+}
 
 /** What the Mac app's ear gives: three quiet microphones side by side, 24 bit, in crooked pieces. */
 function ear(answer) {
