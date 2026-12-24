@@ -433,6 +433,9 @@ other voice, no foreign word and no signal tone: twelve. The last 9 minutes of e
 - Alive isn't proven: lesson and test come from one conversation and one microphone, which flatters a lesson. It would only be worth people with several recordings then. The other way round it counts: what doesn't help here
   won't help anywhere.
 
+Read at 05:20, the lesson parts alone, wrong of 100 with 5.1: A35A 20.0 (Kenya), A29A 18.0 (Nigeria), A37A 17.2 (Spain), A29B 16.9 (Nigeria), A57B 16.2 (Israel), A36B 15.4 (Ghana), A31A 14.1 (Urdu),
+A35B 14.0 (Kenya), A40A 12.1 (Egypt), A30B 11.7 (Romania), A36A 8.2 (India), A46A 6.9 (Scotland). So the first five are the group, the last three stand beside them.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.
