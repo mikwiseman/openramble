@@ -25,6 +25,7 @@ EXPECTED_FEED_URL="${EXPECTED_FEED_URL:-$OFFICIAL_FEED_URL}"
 EXPECTED_PUBLIC_KEY="${EXPECTED_PUBLIC_KEY:-$PERMANENT_PUBLIC_KEY}"
 EXPECTED_APP_NAME="${EXPECTED_APP_NAME:-}"
 EXPECTED_BUNDLE_ID="${EXPECTED_BUNDLE_ID:-}"
+ONE_MAC_MARKER="${ONE_MAC_MARKER:-}"
 REQUIRE_DEVELOPER_ID="${REQUIRE_DEVELOPER_ID:-0}"
 REQUIRE_OFFLINE_RECOGNITION="${REQUIRE_OFFLINE_RECOGNITION:-0}"
 
@@ -139,8 +140,11 @@ plist_value() {
 # built deliberately, with the same identifier and signature as a release so
 # the Accessibility grant survives — which is exactly why the artifact has to
 # be checked here rather than trusted to the shell that produced it.
+#
+# A build for trying something on one Mac names its own marker, so that every
+# check below still runs on it. scripts/release.sh names none.
 DIAGNOSTICS_MARKER=$(plist_value "OpenRambleDiagnostics")
-[[ -z "$DIAGNOSTICS_MARKER" ]] || {
+[[ "$DIAGNOSTICS_MARKER" == "$ONE_MAC_MARKER" ]] || {
   echo "This is a diagnostics build (OpenRambleDiagnostics=$DIAGNOSTICS_MARKER); it must not be distributed." >&2
   exit 1
 }
