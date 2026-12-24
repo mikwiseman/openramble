@@ -1,0 +1,26 @@
+#!/bin/sh
+# Builds "Three Microphones.app" into the folder given, or ~/.openramble/three-mics.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+out=${1:-"$HOME/.openramble/three-mics"}
+app="$out/Three Microphones.app"
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS"
+swiftc -O -parse-as-library "$here/ThreeMicrophones.swift" -o "$app/Contents/MacOS/ThreeMicrophones"
+cat > "$app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>ThreeMicrophones</string>
+<key>CFBundleIdentifier</key><string>is.waiwai.three-microphones-test</string>
+<key>CFBundleName</key><string>Three Microphones</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>It records the sentences you read. The recordings stay on this Mac.</string>
+</dict></plist>
+PLIST
+codesign --force --sign - "$app"
+echo "$app"
