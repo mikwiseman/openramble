@@ -31,6 +31,9 @@ jobs:
           # These machines have Reduce Motion on, and the reeds stand still there.
           sed -i '' 's/@Environment(\\.accessibilityReduceMotion) private var still$/private let still = false/' design/ReedsView.swift
           grep -c "private let still = false" design/ReedsView.swift
+          # A test program reads no events, so macOS never tells it that its window is seen, and a field that nobody sees is not painted.
+          sed -i '' 's/window?.occlusionState.contains(.visible) ?? false/window != nil/' design/ReedsView.swift
+          grep -c "private var isSeen: Bool { window != nil }" design/ReedsView.swift
           # Words that are shown leave every picture of the screen. Here they are made up, and are to be seen.
           sed -i '' 's/let desired: NSWindow.SharingType = showsWords ? .none : .readOnly/let desired: NSWindow.SharingType = showsWords ? .readOnly : .readOnly/' apps/macos/OpenRamble/UI/DictationOverlay.swift
           grep -c "showsWords ? .readOnly : .readOnly" apps/macos/OpenRamble/UI/DictationOverlay.swift
@@ -45,9 +48,8 @@ jobs:
           x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
           run() { perl -e 'alarm shift; exec @ARGV' 600 xcrun xctest -XCTest OpenRambleTests.$1 "$x" 2>&1 | grep -E "^PROBE|error:|Executed|' failed" | cut -c1-400; }
           PROBE=/tmp/probe-out run ProbeSizesTests
-          for t in LocalizationTests LabelCaseTests OverlayModelTests OverlayPanelSizeTests OverlayContentTests OverlayPlacementTests SettingsDefaultsTests WindowSettingsTests ReedsViewTests; do echo "== $t"; run $t; done
-          OPENRAMBLE_RENDER_PAPER_SHOTS=/tmp/probe-out/paper run PaperRenderTests
-          RAMBLE_WINDOW_PICTURES=/tmp/probe-out/window run WindowPicturesTests/testEveryPage
+          for t in LocalizationTests LabelCaseTests OverlayModelTests OverlayPanelSizeTests OverlayContentTests OverlayPlacementTests SettingsDefaultsTests WindowSettingsTests; do echo "== $t"; run $t; done
+          (cd Packages/DictationCore && perl -e 'alarm shift; exec @ARGV' 900 swift test --filter Reed 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-400)
           true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
