@@ -19,7 +19,8 @@ menu.addItem(NSMenuItem()); menu.addItem(edit); app.mainMenu = menu
 var windows: [NSWindow] = []
 for one in Bundle.main.object(forInfoDictionaryKey: "PadWindows") as! [String] {
     let part = one.split(separator: " "), top = NSScreen.screens[0].frame.height
-    let window = NSWindow(contentRect: NSRect(x: Double(part[1])!, y: top - Double(part[2])! - 190, width: 300, height: 190), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+    let left = CGFloat(Double(part[1])!), below = CGFloat(Double(part[2])!)
+    let window = NSWindow(contentRect: NSRect(x: left, y: top - below - 190, width: 300, height: 190), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.title = String(part[0]); window.delegate = watch
     let scroll = NSTextView.scrollableTextView(), text = scroll.documentView as! NSTextView
