@@ -1771,6 +1771,8 @@ public final class AppState {
     /// it may be unplugged before the words are ready.
     @ObservationIgnored private var voiceLockTakeDeviceKey: String?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
+    /// Turns sound into a voice in place of the speaker model. Only tests set it.
+    @ObservationIgnored var voiceOfSound: (@Sendable ([Float]) async -> [Float]?)?
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
     /// The engine refused Hebrew files that passed verification. Kept until
@@ -7653,6 +7655,67 @@ public final class AppState {
         voiceLockTeachingSource?.stop()
         voiceLockTeachingSource = nil
         voiceLockTeachingState = .idle
+    }
+
+    /// Learns the voice from the dictations this Mac already keeps, so that
+    /// nobody has to read aloud. Runs only once the person has asked for Voice
+    /// Lock, and changes nothing where the dictations do not agree on one voice:
+    /// then the line is there to be read. Pressing Start ends it.
+    func learnVoiceFromDictations() {
+        guard voiceLockTeachingState == .idle, voiceLockTeachingTask == nil,
+              !knowsVoice, voiceLockStore?.isUnreadable != true,
+              diarizationModelState.isReady, let modelDirectory = diarizationModelDirectory else { return }
+        let sounds = soundsOfTheOwner()
+        guard sounds.count >= OwnerVoice.fewestAlike else { return }
+        let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
+        let gate = voiceLockGate
+        let voiceOf: @Sendable ([Float]) async -> [Float]? = voiceOfSound ?? { [speakerDiarizer] samples in
+            await speakerDiarizer.voiceEmbedding(samples: samples, modelDirectory: modelDirectory)
+        }
+        voiceLockTeachingTask = Task { @MainActor [weak self] in
+            let takes = await Task.detached(priority: .userInitiated) {
+                var takes: [OwnerVoiceTake] = []
+                for sound in sounds {
+                    guard let start = await Self.start(of: sound) else { continue }
+                    let stats = VoiceLockGate.analyzeAudio(samples: start)
+                    guard gate.isCleanEnrollmentCandidate(stats: stats), let voice = await voiceOf(start) else { continue }
+                    takes.append(OwnerVoiceTake(embedding: voice, stats: stats))
+                }
+                return takes
+            }.value
+            // Start was pressed, or the page is closed.
+            guard !Task.isCancelled, let self else { return }
+            self.voiceLockTeachingTask = nil
+            guard !self.knowsVoice,
+                  let voice = OwnerVoice.profile(from: takes, gate: gate, deviceUID: deviceUID),
+                  self.saveVoice(voice) else { return }
+            self.voiceLockEnabled = true
+            self.voiceLockTeachingState = .completed
+        }
+    }
+
+    /// The newest dictations with sound. One that Voice Lock cut words out of
+    /// had somebody else in it.
+    func soundsOfTheOwner() -> [URL] {
+        guard let historyStore else { return [] }
+        return Array(
+            history.lazy
+                .filter { !$0.text.isEmpty && $0.voiceLockDeviceKey == nil }
+                .compactMap { historyStore.audioURL(for: $0) }
+                .prefix(OwnerVoice.takesLookedAt)
+        )
+    }
+
+    private nonisolated static func start(of sound: URL) async -> [Float]? {
+        guard let stream = try? await AudioFileStream(url: sound) else { return nil }
+        let enough = Int(OwnerVoice.secondsOfTake * 16_000)
+        var samples: [Float] = []
+        while samples.count < enough {
+            guard let more = try? await stream.read() else { return nil }
+            if more.isEmpty { break }
+            samples += more
+        }
+        return Array(samples.prefix(enough))
     }
 
     /// Actively teaches Voice Lock on the active microphone without requiring
