@@ -175,11 +175,14 @@ final class SecondEars {
         }
         if isNew { ears[language] = makeEar(language, file) }
         states[language] = ready
-        ears[language]?.prepare { [weak self] isWhole in
+        ears[language]?.prepare { [weak self, turn] isWhole in
             guard !isWhole else { return }
             Task { @MainActor in
                 guard let self, self.ears[language]?.file == file else { return }
                 self.states[language] = .repairRequired("the file is not the published one")
+                // A file seen while off can replace one still being checked.
+                // Check it on the new turn, or leave it unopened until then.
+                if turn != self.turn { self.use(file, for: language) }
                 await self.onChange()
             }
         }

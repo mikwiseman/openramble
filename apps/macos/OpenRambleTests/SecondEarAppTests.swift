@@ -300,6 +300,26 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ears.english.preparations, 2, "the replacement seen while off is checked when switched on")
     }
 
+    func testAReplacementFoundWhileOffIsCheckedEvenIfTheOldFailureArrivesLast() async throws {
+        for switchOnFirst in [false, true] {
+            let ears = try twoEars(memory: 24 << 30)
+            ears.english.holdPreparation = true
+            await ears.both.refresh()
+            let finish = try XCTUnwrap(ears.english.finishPreparation)
+            ears.both.isEnabled = false
+            try Data([1]).write(to: ears.english.file, options: .atomic)
+            await ears.both.refresh()
+            XCTAssertEqual(ears.english.preparations, 1)
+            ears.english.holdPreparation = false
+            if switchOnFirst { ears.both.isEnabled = true }
+            finish(false)
+            try await waitUntil { ears.both.state(of: .english).requiresRepair || ears.english.preparations == 2 }
+            if !switchOnFirst { ears.both.isEnabled = true }
+            XCTAssertEqual(ears.english.preparations, 2)
+            XCTAssertNotNil(ears.both.readers[.english])
+        }
+    }
+
     // MARK: Getting one
 
     /// It is offered to whoever dictates in its language, and to nobody else.
