@@ -83,6 +83,15 @@ typedef struct {
     float *         f32;
 } ore_dec_mat;
 
+// The alphabet a piece is written in, for `ore_session.letters`. A piece without
+// letters has none of these bits.
+enum {
+    ORE_LETTERS_LATIN    = 1,
+    ORE_LETTERS_CYRILLIC = 2,
+    ORE_LETTERS_GREEK    = 4,
+    ORE_LETTERS_FOREIGN  = 128,  // it has a letter that none of the person's languages uses
+};
+
 struct ore_model {
     ore_gguf * g;
     // encoder
@@ -205,6 +214,9 @@ typedef struct {
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;
     double          last_stretch;  // how much longer than the clip those frames are, 0 = not at all
+    uint8_t         alphabets;             // while a reading is held to them: ORE_LETTERS_*, else 0
+    int             want_score;
+    double          path_score;            // of the last greedy decode, when asked for
     int             other_from, other_to;  // raw[from, to) was heard in another encoding than last_proj
     float           lean;  // added to the score of every piece in Latin letters, see the end of ore_decoder.c
 } ore_dec;
@@ -248,6 +260,9 @@ struct ore_session {
     ore_mel         shorter_throat;  // filters for one of these listens, made on first use
     const ore_mel * other_mel;       // the filters in use when they are not the model's own
     const uint8_t * spelling;  // the caller's table, NULL = words stay as heard
+    uint8_t * letters;         // [n_token_cls] ORE_LETTERS_* of each piece, NULL when no languages are known
+    uint8_t   letters_mine;    // the ORE_LETTERS_* alphabets the person's languages are written in
+    uint8_t   letters_slavic;  // 1 = one of them is a Slavic language written in a-z
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
@@ -282,6 +297,11 @@ struct ore_session {
 ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
     return s && ore_atomic_load_i32(&s->gpu_enabled) != 0;
 }
+
+// Says which pieces hold letters of the languages `codes` ("en", "ru"). Returns 0
+// when out of memory. `n` 0, or a language whose letters are not known, says
+// nothing about any piece.
+int ore_letters_set(struct ore_session * s, const char * const * codes, int n);
 
 typedef enum {
     ORE_SCAN_NONE,       // Keep the first decode.

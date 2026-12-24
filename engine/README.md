@@ -64,7 +64,7 @@ ore_session_close(session);
 ore_model_close(model);
 ```
 
-[`include/ore.h`](include/ore.h) is the entire public API. It also exposes word timestamps, per-token confidences, custom vocabulary boosting (`ore_session_set_vocabulary`), stage timings (`ore_last_timings`), and an abort callback.
+[`include/ore.h`](include/ore.h) is the entire public API. It also exposes word timestamps, per-token confidences, custom vocabulary boosting (`ore_session_set_vocabulary`), the languages a person writes in (`ore_session_set_languages`), stage timings (`ore_last_timings`), and an abort callback.
 
 ## Building
 

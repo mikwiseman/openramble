@@ -1641,6 +1641,14 @@ public final class AppState {
         }
     }
 
+    /// The recognizer for dictation learns which languages the person writes
+    /// in. The one for files doesn't: a file can hold anybody's voice.
+    private func publishLanguages() {
+        let keyboards = keyboardLanguages()
+        let languages = PersonLanguages.codes(keyboards: keyboards.enabled, preferred: keyboards.preferred)
+        Task { [transcriber] in await transcriber?.setLanguages(languages) }
+    }
+
     private func captureFieldContextIfEnabled() {
         guard useFieldContext else { return }
         let value = focusedFieldReader.captureFocusedField()?.value()
@@ -2140,6 +2148,7 @@ public final class AppState {
         // Observers do not run in an initializer; the loaded dictionary still
         // has to reach the recognizers.
         publishVocabulary()
+        publishLanguages()
         reconcileCallDetector()
 
         // We inform you after the build: before it there would have been nowhere to show the message.
@@ -4039,6 +4048,7 @@ public final class AppState {
         // is a switch of models; see `HebrewModelRule`.
         for name in KeyboardLanguages.changes {
             observe(keyboardNotifications, name) { state in
+                state.publishLanguages()
                 Task { await state.refreshModelState() }
             }
         }

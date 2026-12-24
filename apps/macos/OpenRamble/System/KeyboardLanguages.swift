@@ -5,17 +5,21 @@ import Foundation
 /// can switch to.
 ///
 /// Dictation follows the keyboard, as the Mac's own dictation does, so this is
-/// how the app knows a take is in Hebrew; see `HebrewModelRule`. Only the
-/// language codes are read, never what is typed.
+/// how the app knows a take is in Hebrew; see `HebrewModelRule`. It is also how
+/// the recognizer knows whose letters to write a word or two in; see
+/// `PersonLanguages`. Only the language codes are read, never what is typed.
 public struct KeyboardLanguages: Equatable, Sendable {
     /// The language of the keyboard in use, such as "en" or "he".
     public var current: String?
     /// The languages of the keyboards enabled in System Settings.
     public var enabled: [String]
+    /// The languages chosen for the Mac itself.
+    public var preferred: [String]
 
-    public init(current: String?, enabled: [String]) {
+    public init(current: String?, enabled: [String], preferred: [String] = []) {
         self.current = current
         self.enabled = enabled
+        self.preferred = preferred
     }
 
     /// Posted to the distributed notification center when the person switches
@@ -36,7 +40,8 @@ public struct KeyboardLanguages: Equatable, Sendable {
         let sources = TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource] ?? []
         return KeyboardLanguages(
             current: current.flatMap(language),
-            enabled: sources.compactMap(language)
+            enabled: sources.compactMap(language),
+            preferred: Locale.preferredLanguages
         )
     }
 

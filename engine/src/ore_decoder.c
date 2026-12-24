@@ -2242,6 +2242,134 @@ static int leaning_token(const struct ore_model * m, const float * logits, float
     return best;
 }
 
+// ---- the person's letters ---------------------------------------------------------
+
+// The letters each language adds to a-z, or, for the Cyrillic and Greek ones, its
+// whole alphabet. Small letters; capitals are folded before the look-up.
+typedef struct {
+    const char * code;
+    uint8_t      alphabet;
+    const char * letters;
+} language_letters;
+
+static const language_letters k_language_letters[] = {
+    { "en", ORE_LETTERS_LATIN, "éèêïñç" },
+    { "de", ORE_LETTERS_LATIN, "äöüßé" },
+    { "fr", ORE_LETTERS_LATIN, "àâæçéèêëîïôœùûüÿ" },
+    { "es", ORE_LETTERS_LATIN, "áéíñóúü" },
+    { "it", ORE_LETTERS_LATIN, "àèéìíîòóùú" },
+    { "pt", ORE_LETTERS_LATIN, "àáâãçéêíóôõúü" },
+    { "nl", ORE_LETTERS_LATIN, "áéèëêíïóöôúü" },
+    { "da", ORE_LETTERS_LATIN, "æøåé" },
+    { "sv", ORE_LETTERS_LATIN, "åäöéàü" },
+    { "fi", ORE_LETTERS_LATIN, "äöåšžé" },
+    { "et", ORE_LETTERS_LATIN, "äöõüšž" },
+    { "lv", ORE_LETTERS_LATIN, "āčēģīķļņšūž" },
+    { "lt", ORE_LETTERS_LATIN, "ąčęėįšųūž" },
+    { "pl", ORE_LETTERS_LATIN, "ąćęłńóśźż" },
+    { "cs", ORE_LETTERS_LATIN, "áčďéěíňóřšťúůýž" },
+    { "sk", ORE_LETTERS_LATIN, "áäčďéíĺľňóôŕšťúýž" },
+    { "sl", ORE_LETTERS_LATIN, "čšžćđ" },
+    { "hr", ORE_LETTERS_LATIN, "čćđšž" },
+    { "hu", ORE_LETTERS_LATIN, "áéíóöőúüű" },
+    { "ro", ORE_LETTERS_LATIN, "ăâîșțşţ" },
+    { "mt", ORE_LETTERS_LATIN, "ċġħżàèìòù" },
+    { "ru", ORE_LETTERS_CYRILLIC, "абвгдеёжзийклмнопрстуфхцчшщъыьэюя" },
+    { "uk", ORE_LETTERS_CYRILLIC, "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя" },
+    { "bg", ORE_LETTERS_CYRILLIC, "абвгдежзийклмнопрстуфхцчшщъьюяѝ" },
+    { "el", ORE_LETTERS_GREEK, "αβγδεζηθικλμνξοπρσςτυφχψωάέήίόύώϊϋΐΰ" },
+    // Hebrew has a model of its own, and this one never writes it.
+    { "he", 0, "" },
+};
+
+// Small form of the letters the recognizer's alphabet can hold.
+static uint32_t fold_letter(uint32_t cp) {
+    if ((cp >= 'A' && cp <= 'Z') || (cp >= 0x00C0u && cp <= 0x00DEu && cp != 0x00D7u)) return cp + 32u;
+    if (cp >= 0x0100u && cp <= 0x0137u) return cp | 1u;
+    if (cp >= 0x0139u && cp <= 0x0148u) return cp + (cp & 1u);
+    if (cp >= 0x014Au && cp <= 0x0177u) return cp | 1u;
+    if (cp == 0x0178u) return 0x00FFu;
+    if (cp >= 0x0179u && cp <= 0x017Eu) return cp + (cp & 1u);
+    if (cp >= 0x0218u && cp <= 0x021Bu) return cp | 1u;
+    if (cp >= 0x0410u && cp <= 0x042Fu) return cp + 32u;
+    if (cp >= 0x0400u && cp <= 0x040Fu) return cp + 80u;
+    if (cp == 0x0490u) return 0x0491u;
+    if (cp >= 0x0391u && cp <= 0x03ABu) return cp + 32u;
+    switch (cp) {
+        case 0x0386u: return 0x03ACu;
+        case 0x0388u: return 0x03ADu;
+        case 0x0389u: return 0x03AEu;
+        case 0x038Au: return 0x03AFu;
+        case 0x038Cu: return 0x03CCu;
+        case 0x038Eu: return 0x03CDu;
+        case 0x038Fu: return 0x03CEu;
+        default: return cp;
+    }
+}
+
+static uint8_t letter_alphabet(uint32_t cp) {
+    if ((cp >= 'a' && cp <= 'z') || (cp >= 0x00DFu && cp <= 0x024Fu && cp != 0x00F7u)) return ORE_LETTERS_LATIN;
+    if (cp >= 0x0400u && cp <= 0x052Fu) return ORE_LETTERS_CYRILLIC;
+    if (cp >= 0x0386u && cp <= 0x03CEu && cp != 0x0387u) return ORE_LETTERS_GREEK;
+    return 0;
+}
+
+static int language_has(const language_letters * language, uint32_t cp) {
+    const char * a = language->letters;
+    for (size_t left = strlen(a); left > 0;) {
+        uint32_t     letter = 0;
+        const size_t step   = dec_utf8_cp(a, left, &letter);
+        if (letter == cp) return 1;
+        a += step;
+        left -= step;
+    }
+    return 0;
+}
+
+int ore_letters_set(struct ore_session * s, const char * const * codes, int n) {
+    const struct ore_model * m = s->m;
+    free(s->letters);
+    s->letters        = NULL;
+    s->letters_mine   = 0;
+    s->letters_slavic = 0;
+    enum { MAX_LANGUAGES = 16 };
+    const language_letters * mine[MAX_LANGUAGES];
+    if (!codes || n <= 0 || n > MAX_LANGUAGES) return 1;
+    uint8_t alphabets = 0;
+    for (int i = 0; i < n; ++i) {
+        mine[i] = NULL;
+        for (size_t k = 0; codes[i] && k < sizeof(k_language_letters) / sizeof(k_language_letters[0]); ++k) {
+            // "pt-BR" and "pt_BR" are "pt".
+            if (strncmp(codes[i], k_language_letters[k].code, 2) == 0 &&
+                (codes[i][2] == 0 || codes[i][2] == '-' || codes[i][2] == '_')) mine[i] = &k_language_letters[k];
+        }
+        if (!mine[i]) return 1;
+        alphabets |= mine[i]->alphabet;
+        s->letters_slavic |= strstr("pl cs sk sl hr", mine[i]->code) != NULL;
+    }
+    uint8_t * letters = (uint8_t *) calloc((size_t) m->n_token_cls, 1);
+    if (!letters) return 0;
+    for (int id = 0; id < m->n_token_cls && id < m->vocab.n_tokens; ++id) {
+        if (id == m->blank_id || ore_piece_is_special(m, id)) continue;
+        const char * p   = m->vocab.piece[id];
+        const size_t len = m->vocab.piece_len[id];
+        for (size_t at = 0; at < len;) {
+            uint32_t cp = 0;
+            at += dec_utf8_cp(p + at, len - at, &cp);
+            cp                     = fold_letter(cp);
+            const uint8_t alphabet = letter_alphabet(cp);
+            letters[id] |= alphabet;
+            if (!alphabet || (cp >= 'a' && cp <= 'z')) continue;  // every keyboard has a-z
+            int known = 0;
+            for (int i = 0; !known && i < n; ++i) known = language_has(mine[i], cp);
+            if (!known) letters[id] |= ORE_LETTERS_FOREIGN;
+        }
+    }
+    s->letters      = letters;
+    s->letters_mine = alphabets | ORE_LETTERS_LATIN;
+    return 1;
+}
+
 // Greedy TDT decode over the projected encoder frames. When `step1_before_first`
 // is set, blanks advance one frame at a time until a first token emits so a
 // multi-frame duration jump cannot leap past a brief word onset; `first_blank_bias`
@@ -2263,7 +2391,8 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
     float *                  act    = (float *) d->act.p;
     float *                  xin    = (float *) d->x.p;
 
-    d->n_raw = 0;
+    d->n_raw      = 0;
+    d->path_score = 0.0;
     if (out_overrides) *out_overrides = 0;
     if (out_n_spans) *out_n_spans = 0;
 
@@ -2314,12 +2443,26 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
         float latin = 0.f;
         if (d->lean > 0.f && token != blank) {
             token = leaning_token(m, logits, d->lean, &alphabet);
-        } else if (s->spelling && token != blank) {
+        } else if (d->alphabets && token != blank) {
+            // Alphabets choose the same way: which letters, never whether.
+            token = -1;
+            for (int i = 0; i < NT; ++i) {
+                if (i == blank || (s->letters[i] & ~d->alphabets)) continue;
+                if (token < 0 || logits[i] > logits[token]) token = i;
+            }
+            if (token < 0) token = blank;
+        }
+        if (d->lean <= 0.f && s->spelling && token != blank) {
             float best = NAN;
             latin      = short_of_latin(m, logits, token, &best);
         }
-        const int duration = m->durations[argmax(logits + NT, m->n_dur)];
+        const int di       = argmax(logits + NT, m->n_dur);
+        const int duration = m->durations[di];
         const int is_blank = token == blank;
+        if (d->want_score) {
+            d->path_score += (double) (logits[token] - log_sum_exp(logits, NT)) +
+                             (double) (logits[NT + di] - log_sum_exp(logits + NT, m->n_dur));
+        }
         if (!is_blank) {
             if (!push_token(d, token, confidence(logits, NT, probs), step, duration)) return 0;
             d->raw[d->n_raw - 1].latin = latin;
@@ -2612,6 +2755,112 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
     return ok;
 }
 
+// Few words give the recognizer little to tell languages apart by, and it can
+// write "девять" as "Devite" or "два" as "dva". So a short reading that has a
+// letter none of the person's languages has, or that is all in a-z when the
+// person also writes in another alphabet, is read again from the same frames in
+// the person's letters. The second reading wins when it is nearly as likely.
+// Longer takes stay as they are. So does a reading in an alphabet the person has
+// no keyboard for, and one spelled as another language of the same alphabet
+// spells: they speak a language the keyboards don't tell about. "Антонімы" is
+// spelled in no language, "Вірю" is Ukrainian. And a reading in a-z stays with a
+// person who writes a Slavic language that way: Polish "nie" and Russian "не"
+// sound the same, and 6 of 253 short Polish takes went over to Russian.
+#define ORE_LETTERS_MAX_WORDS       4
+#define ORE_LETTERS_ALPHABET_MARGIN 4.0    // nats, for the person's other alphabet
+#define ORE_LETTERS_STRANGE_MARGIN  2.0    // nats, against a letter that isn't theirs
+#define ORE_LETTERS_FLOOR           -20.0  // a first reading below it is a guess, and so is the second
+
+static uint8_t letters_written(const struct ore_session * s) {
+    uint8_t written = 0;
+    for (int i = 0; i < s->dec.n_raw; ++i) written |= s->letters[s->dec.raw[i].id];
+    return written;
+}
+
+// Whether one of the languages we know has every letter of the reading.
+static int spelled_in_one_language(const struct ore_session * s) {
+    for (size_t k = 0; k < sizeof(k_language_letters) / sizeof(k_language_letters[0]); ++k) {
+        int all = 1;
+        for (int i = 0; all && i < s->dec.n_raw; ++i) {
+            const char * p   = s->m->vocab.piece[s->dec.raw[i].id];
+            const size_t len = s->m->vocab.piece_len[s->dec.raw[i].id];
+            for (size_t at = 0; all && at < len;) {
+                uint32_t cp = 0;
+                at += dec_utf8_cp(p + at, len - at, &cp);
+                cp  = fold_letter(cp);
+                all = !letter_alphabet(cp) || (cp >= 'a' && cp <= 'z') || language_has(&k_language_letters[k], cp);
+            }
+        }
+        if (all) return 1;
+    }
+    return 0;
+}
+
+static int read_alphabets(struct ore_session * s, const float * proj, int T, uint8_t alphabets) {
+    s->dec.alphabets  = alphabets;
+    s->dec.want_score = 1;
+    const int ok      = decode_greedy(s, proj, T, NULL, 0, 0.0f, NULL, NULL, 0, NULL);
+    s->dec.alphabets  = 0;
+    s->dec.want_score = 0;
+    return ok;
+}
+
+static int keep_persons_letters(struct ore_session * s, const float * proj, int T) {
+    ore_dec * d = &s->dec;
+    if (!s->letters || d->n_raw == 0) return 1;
+    int words = 0;
+    for (int i = 0; i < d->n_raw; ++i) words += ore_piece_starts_word(s->m, d->raw[i].id);
+    const uint8_t written  = letters_written(s);
+    const uint8_t alphabet = written & (uint8_t) ~ORE_LETTERS_FOREIGN;
+    const int     latin    = alphabet == ORE_LETTERS_LATIN;
+    const uint8_t others   = latin && s->letters_slavic ? 0 : s->letters_mine & (uint8_t) ~ORE_LETTERS_LATIN;
+    const int     strange  = (written & ORE_LETTERS_FOREIGN) != 0 && !spelled_in_one_language(s);
+    if (words > ORE_LETTERS_MAX_WORDS || !alphabet || (alphabet & ~s->letters_mine)) return 1;
+    if (!strange && !(latin && others)) return 1;
+
+    const int       n_first = d->n_raw;
+    ore_raw_token * kept    = (ore_raw_token *) malloc(sizeof(ore_raw_token) * (size_t) n_first);
+    if (!kept) return 0;
+    memcpy(kept, d->raw, sizeof(ore_raw_token) * (size_t) n_first);
+    int n_kept = n_first;
+
+    // A word from the person's dictionary, which a plain reading does not
+    // repeat, stays.
+    int ok     = read_alphabets(s, proj, T, 0);
+    int plain  = ok && d->n_raw == n_first && d->path_score >= ORE_LETTERS_FLOOR;
+    for (int i = 0; plain && i < n_first; ++i) plain = d->raw[i].id == kept[i].id;
+    const double first = d->path_score;
+    double       best  = -INFINITY;
+
+    uint8_t tries[4];
+    int     n_tries = 0;
+    if (strange) tries[n_tries++] = s->letters_mine;
+    for (uint8_t one = ORE_LETTERS_CYRILLIC; one <= ORE_LETTERS_GREEK; one = (uint8_t) (one << 1)) {
+        if ((others & one) && (latin || (alphabet & one))) tries[n_tries++] = one;
+    }
+    for (int i = 0; ok && plain && i < n_tries; ++i) {
+        ok = read_alphabets(s, proj, T, tries[i]);
+        const double margin = latin && tries[i] != s->letters_mine ? ORE_LETTERS_ALPHABET_MARGIN
+                                                                    : ORE_LETTERS_STRANGE_MARGIN;
+        if (!ok || !letters_written(s) || d->path_score <= first - margin || d->path_score <= best) continue;
+        ore_raw_token * better = (ore_raw_token *) realloc(kept, sizeof(ore_raw_token) * (size_t) d->n_raw);
+        if (!better) {
+            ok = 0;
+            break;
+        }
+        kept   = better;
+        n_kept = d->n_raw;
+        memcpy(kept, d->raw, sizeof(ore_raw_token) * (size_t) n_kept);
+        best = d->path_score;
+    }
+    d->n_raw = 0;
+    for (int i = 0; ok && i < n_kept; ++i) {
+        ok = keep_token(d, kept[i]);
+    }
+    free(kept);
+    return ok;
+}
+
 static const float * ensure_enc_proj(struct ore_session * s, const float * enc, int T, int reuse_proj) {
     const struct ore_model * m = s->m;
     ore_dec *                d = &s->dec;
@@ -2686,7 +2935,7 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan) 
             if (!verify_boosted_decode(s, proj, T, spans, n_spans, s->has_owner ? PASS_FRAGMENT : PASS_FIRST, 0.0f)) return 0;
         }
     }
-    return 1;
+    return keep_persons_letters(s, proj, T);
 }
 
 int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, float first_blank_bias, int reuse_proj) {

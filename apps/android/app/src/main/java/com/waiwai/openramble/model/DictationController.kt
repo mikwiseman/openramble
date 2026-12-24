@@ -618,6 +618,7 @@ class DictationController(
         scope.launch {
             if (engine.isReady) {
                 engine.setVocabulary(wordBook.acousticVocabulary())
+                engine.setLanguages(AppLanguage.deviceTags(context))
             }
         }
     }
