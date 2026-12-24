@@ -44,12 +44,38 @@ func format(of device: AudioDeviceID) -> AudioStreamBasicDescription? {
     return description
 }
 
-/// Everything the I/O proc hears, channels side by side as the device gives them.
+/// Everything the I/O proc hears, one array for each channel of each stream:
+/// a device may give its microphones as channels of one stream or as several streams.
 final class Heard: @unchecked Sendable {
     private let lock = NSLock()
-    private var samples: [Float] = []
-    func add(_ buffer: UnsafeBufferPointer<Float>) { lock.withLock { samples.append(contentsOf: buffer) } }
-    var all: [Float] { lock.withLock { samples } }
+    private var sounds: [[Float]] = []
+    private var shape: [Int] = []
+
+    func add(_ list: UnsafePointer<AudioBufferList>) {
+        let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list))
+        lock.withLock {
+            let now = buffers.map { Int($0.mNumberChannels) }
+            if shape.isEmpty {
+                shape = now
+                sounds = Array(repeating: [], count: now.reduce(0, +))
+            }
+            guard shape == now else { return }
+            var first = 0
+            for buffer in buffers {
+                let channels = Int(buffer.mNumberChannels)
+                defer { first += channels }
+                guard channels > 0, let data = buffer.mData else { continue }
+                let samples = data.assumingMemoryBound(to: Float.self)
+                let frames = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size / channels
+                for channel in 0 ..< channels {
+                    for frame in 0 ..< frames { sounds[first + channel].append(samples[frame * channels + channel]) }
+                }
+            }
+        }
+    }
+
+    /// The sounds, and how many channels each stream has.
+    var all: (sounds: [[Float]], streams: [Int]) { lock.withLock { (sounds, shape) } }
 }
 
 /// How many samples `b` is behind `a`, and how alike they are there (1: the same).
@@ -84,31 +110,27 @@ func loudness(_ sound: [Float], rate: Double) -> (speech: Double, pause: Double)
 }
 
 /// Everything the device gives for a while, one array for each channel, through the same kind of I/O proc as Ramble's.
-func listen(to device: AudioDeviceID, seconds: Double) async throws -> (channels: [[Float]], rate: Double, firstSound: Double) {
+func listen(to device: AudioDeviceID, seconds: Double) async throws -> (channels: [[Float]], streams: [Int], rate: Double, firstSound: Double) {
     guard let shape = format(of: device) else { fatalError("The microphone went away.") }
     guard shape.mFormatFlags & kAudioFormatFlagIsFloat != 0, shape.mBitsPerChannel == 32 else { fatalError("Not 32-bit float.") }
     let heard = Heard()
     var proc: AudioDeviceIOProcID?
     let made = AudioDeviceCreateIOProcIDWithBlock(&proc, device, nil) { _, input, _, _, _ in
-        let buffer = input.pointee.mBuffers
-        guard let data = buffer.mData else { return }
-        let count = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
-        heard.add(UnsafeBufferPointer(start: data.assumingMemoryBound(to: Float.self), count: count))
+        heard.add(input)
     }
     guard made == noErr, let proc else { fatalError("Could not listen (\(made)).") }
     guard AudioDeviceStart(device, proc) == noErr else { fatalError("Could not start.") }
     try await Task.sleep(for: .seconds(seconds))
     AudioDeviceStop(device, proc)
     AudioDeviceDestroyIOProcID(device, proc)
-    let channels = Int(shape.mChannelsPerFrame), samples = heard.all, frames = samples.count / channels
-    guard frames > 0 else { fatalError("Nothing arrived.") }
-    let each = (0 ..< channels).map { channel in (0 ..< frames).map { samples[$0 * channels + channel] } }
+    let (each, streams) = heard.all
+    guard let frames = each.first?.count, frames > 0 else { fatalError("Nothing arrived.") }
     let first = each[0].firstIndex { $0 != 0 } ?? frames
-    return (each, shape.mSampleRate, Double(first) / shape.mSampleRate)
+    return (each, streams, shape.mSampleRate, Double(first) / shape.mSampleRate)
 }
 
-func report(_ name: String, _ sounds: [[Float]], rate: Double, firstSound: Double) {
-    print("\(name): \(sounds.count) channel(s) at \(Int(rate)) Hz, " + String(format: "real sound after %.0f ms", firstSound * 1_000))
+func report(_ name: String, _ sounds: [[Float]], streams: [Int], rate: Double, firstSound: Double) {
+    print("\(name): \(sounds.count) channel(s), by stream \(streams), at \(Int(rate)) Hz, " + String(format: "real sound after %.0f ms", firstSound * 1_000))
     for (index, sound) in sounds.enumerated() {
         let level = loudness(sound, rate: rate)
         print(String(format: "  channel %d: speech %.1f dB, pauses %.1f dB, %.1f dB between them",
@@ -160,8 +182,8 @@ try await Task.sleep(for: .seconds(1))
 let three = try await listen(to: device, seconds: seconds)
 engine.stop()
 
-report("as Ramble hears today", today.channels, rate: today.rate, firstSound: today.firstSound)
-report("with voice processing on", three.channels, rate: three.rate, firstSound: three.firstSound)
+report("as Ramble hears today", today.channels, streams: today.streams, rate: today.rate, firstSound: today.firstSound)
+report("with voice processing on", three.channels, streams: three.streams, rate: three.rate, firstSound: three.firstSound)
 print(String(format: "switching voice processing on took %.0f ms", took * 1_000))
 if let folder {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

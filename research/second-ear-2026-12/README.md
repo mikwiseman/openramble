@@ -225,7 +225,7 @@ choosing isn't worth building. And the board's own rule removes what needs the p
 ## The next tests
 
 1. **Three microphones of a MacBook.** First one minute: `swiftc -O three-mics.swift && ./three-mics` says how many channels there are,
-   and whether they are three microphones or one sound three times (not yet compiled on a Mac). Then ten minutes in a cafe: the same twenty sentences
+   and whether they are three microphones or one sound three times (it builds on macOS 27; not yet run). Then ten minutes in a cafe: the same twenty sentences
    with today's microphone and with the three channels. Also to watch: voice processing takes longer to start than Ramble's own way (48 ms),
    and it lowers other sound.
 2. **The owner's-voice network.** A network that may ship. This one's weights have no confirmed licence, and it needs 4.6 seconds for
