@@ -15528,11 +15528,81 @@
     "input": "Uh uh, I don't think so."
   },
   {
-    "name": "broken off stays: I asked them and uh uh they won't.",
+    "name": "a pause inside a phrase goes: I asked them and uh uh they won't.",
     "dictionary": [],
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "I asked them and uh uh they won't."
+  },
+  {
+    "name": "a pause inside a phrase goes: The buttons are uh uh soft rubber, I think.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The buttons are uh uh soft rubber, I think."
+  },
+  {
+    "name": "a pause inside a phrase goes: Because um it was late.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Because um it was late."
+  },
+  {
+    "name": "a pause inside a phrase goes: Um so we're ready.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Um so we're ready."
+  },
+  {
+    "name": "a pause inside a phrase goes: I've been there two days um last year.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I've been there two days um last year."
+  },
+  {
+    "name": "not a pause: I asked them and, uh uh, they won't.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I asked them and, uh uh, they won't."
+  },
+  {
+    "name": "not a pause: He said uh uh to that.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "He said uh uh to that."
+  },
+  {
+    "name": "not a pause: They want this? I think uh uh.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "They want this? I think uh uh."
+  },
+  {
+    "name": "not a pause: Das Meeting ist um drei.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Das Meeting ist um drei."
+  },
+  {
+    "name": "not a pause: Die WHO tagt um drei.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Die WHO tagt um drei."
+  },
+  {
+    "name": "not a pause: Hun er her.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Hun er her."
   },
   {
     "name": "broken off stays: I think uh uh uh huh means yes.",

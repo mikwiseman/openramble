@@ -22555,12 +22555,152 @@
 
     ],
     "input" : "I asked them and uh uh they won't.",
-    "name" : "broken off stays: I asked them and uh uh they won't.",
+    "name" : "a pause inside a phrase goes: I asked them and uh uh they won't.",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "I asked them and uh uh they won't."
+    "text" : "I asked them and they won't."
+  },
+  {
+    "afterDictionary" : "The buttons are uh uh soft rubber, I think.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The buttons are uh uh soft rubber, I think.",
+    "name" : "a pause inside a phrase goes: The buttons are uh uh soft rubber, I think.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The buttons are soft rubber, I think."
+  },
+  {
+    "afterDictionary" : "Because um it was late.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Because um it was late.",
+    "name" : "a pause inside a phrase goes: Because um it was late.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Because it was late."
+  },
+  {
+    "afterDictionary" : "Um so we're ready.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Um so we're ready.",
+    "name" : "a pause inside a phrase goes: Um so we're ready.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So we're ready."
+  },
+  {
+    "afterDictionary" : "I've been there two days um last year.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I've been there two days um last year.",
+    "name" : "a pause inside a phrase goes: I've been there two days um last year.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I've been there two days last year."
+  },
+  {
+    "afterDictionary" : "I asked them and, uh uh, they won't.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I asked them and, uh uh, they won't.",
+    "name" : "not a pause: I asked them and, uh uh, they won't.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I asked them and, uh uh, they won't."
+  },
+  {
+    "afterDictionary" : "He said uh uh to that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He said uh uh to that.",
+    "name" : "not a pause: He said uh uh to that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He said uh uh to that."
+  },
+  {
+    "afterDictionary" : "They want this? I think uh uh.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They want this? I think uh uh.",
+    "name" : "not a pause: They want this? I think uh uh.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They want this? I think uh uh."
+  },
+  {
+    "afterDictionary" : "Das Meeting ist um drei.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Das Meeting ist um drei.",
+    "name" : "not a pause: Das Meeting ist um drei.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Das Meeting ist um drei."
+  },
+  {
+    "afterDictionary" : "Die WHO tagt um drei.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Die WHO tagt um drei.",
+    "name" : "not a pause: Die WHO tagt um drei.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Die WHO tagt um drei."
+  },
+  {
+    "afterDictionary" : "Hun er her.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hun er her.",
+    "name" : "not a pause: Hun er her.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Hun er her."
   },
   {
     "afterDictionary" : "I think uh uh uh huh means yes.",
