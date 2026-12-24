@@ -19,6 +19,7 @@
 #   3-rests-when-idle     no thread that wakes 200 times a second for as long as
 #                         the app runs
 #   4-starts-nothing      no debugger started when the library gives up
+#   5-loads-nothing       the system is asked for its version, without dlsym
 # What comes out is checked too: it may name no socket, no program to start and
 # no code to load. Nothing it makes is committed.
 set -euo pipefail
