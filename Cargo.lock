@@ -3816,6 +3816,7 @@ dependencies = [
 name = "ramble-recall"
 version = "0.68.0"
 dependencies = [
+ "ramble-text",
  "serde",
  "serde_json",
  "unicode-normalization",

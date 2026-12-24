@@ -352,7 +352,20 @@ struct SpokenLatin {
 /// a hundred), which leaves a name as it was heard; it never calls an ordinary
 /// word rare. Built by `scripts/build_ru_words.py`.
 struct RussianWords: Sendable {
-    static let common = RussianWords.load()
+    static let common = RussianWords.load("ru-words")
+    /// The same for the most common English words, without their stems. Built
+    /// by `scripts/build_en_words.py`.
+    private static let english = RussianWords.load("en-words")
+
+    /// Whether a word is an ordinary one of English or Russian, so that it
+    /// most likely is what was said and not a name written the way it was
+    /// heard. `word`: in small letters, without accents.
+    static func isOrdinary(_ word: String) -> Bool {
+        let letters = Array(word.utf16)
+        if letters.count < 3 { return true }
+        if letters.allSatisfy({ $0 < 0x80 }) { return english.has(letters[...]) }
+        return letters.allSatisfy { (0x0430...0x044F).contains($0) } && common.contains(letters)
+    }
 
     private let bits: [UInt8]
     private let size: UInt64
@@ -370,8 +383,8 @@ struct RussianWords: Sendable {
     /// Without its list the pass must do nothing, so every word is ordinary.
     private init() { bits = [0xFF]; size = 8; probes = 1 }
 
-    private static func load() -> RussianWords {
-        guard let url = Bundle.module.url(forResource: "ru-words", withExtension: "bloom"),
+    private static func load(_ name: String) -> RussianWords {
+        guard let url = Bundle.module.url(forResource: name, withExtension: "bloom"),
               let data = FileManager.default.contents(atPath: url.path), let words = RussianWords(data) else { return RussianWords() }
         return words
     }
@@ -393,9 +406,9 @@ struct RussianWords: Sendable {
     private func has(_ stem: ArraySlice<UInt16>) -> Bool {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for letter in stem {
-            for byte in [UInt8(0xC0 | letter >> 6), UInt8(0x80 | letter & 0x3F)] {
-                hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3
-            }
+            // The letter's bytes in UTF-8: one for a Latin letter, two for a Russian one.
+            if letter >= 0x80 { hash = (hash ^ UInt64(0xC0 | letter >> 6)) &* 0x100_0000_01B3 }
+            hash = (hash ^ UInt64(letter < 0x80 ? letter : 0x80 | letter & 0x3F)) &* 0x100_0000_01B3
         }
         let first = hash & 0xFFFF_FFFF
         let step = hash >> 32 | 1

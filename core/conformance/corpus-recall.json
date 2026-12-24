@@ -1,0 +1,38 @@
+{
+  "about": "What one search field finds, the same in Swift and in Rust. Both test suites read this file. said: the texts, the oldest first. exact and related: the number of each text that is found, with the words that are marked in it.",
+  "said": [
+    "We keep the secrets in open bowel now.",
+    "Der Server läuft auf кубернетис, sagt он.",
+    "Перенеси кластер на кубернетис до пятницы.",
+    "I asked cloud code to rename the files.",
+    "Встреча с Вай вай в четверг.",
+    "Ask why why has not answered yet.",
+    "Спроси Надю про договор.",
+    "Надя уже ответила.",
+    "Reddy's train leaves at nine.",
+    "The window was left open and the bowl fell down.",
+    "Buy lemons and bread.",
+    "Почему облако такое тёмное?",
+    "Remind me to call the bank about the card.",
+    "The report is due on Friday.",
+    "Отправь отчёт до обеда.",
+    "Let us meet at the station at six.",
+    "Закажи столик на двоих.",
+    "The new version is ready for the test.",
+    "Купи молоко и хлеб.",
+    "He said the weather would be fine."
+  ],
+  "searches": [
+    {"typed": "OpenBao", "exact": [], "related": [[0, "open", "bowel"], [9, "open"]]},
+    {"typed": "Kubernetes", "exact": [], "related": [[2, "кубернетис"], [1, "кубернетис"]]},
+    {"typed": "Claude Code", "exact": [], "related": [[3, "cloud", "code"]]},
+    {"typed": "WaiWai", "exact": [], "related": [[5, "why", "why"], [4, "Вай", "вай"]]},
+    {"typed": "Nadia", "exact": [], "related": [[7, "Надя"]]},
+    {"typed": "Надя", "exact": [[7, "Надя"]], "related": [[6, "Надю"]]},
+    {"typed": "Ready", "exact": [[17, "ready"]], "related": [[10, "bread"]]},
+    {"typed": "OpenBao secrets", "exact": [], "related": [[0, "secrets", "open", "bowel"]]},
+    {"typed": "OpenBao lemons", "exact": [], "related": [[10, "lemons"]]},
+    {"typed": "Bao", "exact": [], "related": []},
+    {"typed": "Volkswagen", "exact": [], "related": []}
+  ]
+}

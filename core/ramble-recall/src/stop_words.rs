@@ -23,6 +23,16 @@ pub(crate) fn lists() -> &'static [(&'static str, HashSet<String>)] {
     })
 }
 
+/// Whether some language builds its sentences with this word.
+pub(crate) fn is_one(word: &str) -> bool {
+    static ALL: OnceLock<HashSet<&'static str>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let words = lists().iter().flat_map(|(_, list)| list);
+        words.map(String::as_str).collect()
+    })
+    .contains(word)
+}
+
 /// Which of these words to ignore. The language whose list explains most of
 /// them decides; when several do equally well, only what they agree on is
 /// ignored.

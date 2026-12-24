@@ -1,8 +1,9 @@
 //! The few words a result shows: around the place that was found, on one line.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::ops::Range;
 
+use crate::find::Clues;
 use crate::text::{fold, Folded};
 use crate::{Document, Hit};
 
@@ -38,13 +39,15 @@ pub(crate) fn exact(document: &Document, terms: &[String]) -> Hit {
 }
 
 /// Around the sentence that says the most of what was asked.
-pub(crate) fn related(document: &Document, weights: &HashMap<String, f64>) -> Hit {
+pub(crate) fn related(document: &Document, clues: &Clues) -> Hit {
     let text = Folded::new(&document.text);
     let mut best: Option<(Range<usize>, f64)> = None;
     let mut said = HashSet::new();
     let mut first: Option<Range<usize>> = None;
     let mut score = 0.0;
-    for (word, range) in text.words() {
+    let words = text.words();
+    let weights = clues.weigh(&words);
+    for ((word, range), weight) in words.into_iter().zip(weights) {
         let ended = first
             .as_ref()
             .is_some_and(|first| ends_sentence(&text.characters[first.end..range.start]));
@@ -56,9 +59,9 @@ pub(crate) fn related(document: &Document, weights: &HashMap<String, f64>) -> Hi
             first = None;
             score = 0.0;
         }
-        let Some(weight) = weights.get(&word) else {
+        if weight == 0.0 {
             continue;
-        };
+        }
         first.get_or_insert(range);
         if said.insert(word) {
             score += weight;
@@ -75,11 +78,13 @@ pub(crate) fn related(document: &Document, weights: &HashMap<String, f64>) -> Hi
     let found: String = text.characters[range.clone()].iter().collect();
     let snippet = snippet(&text.characters, &range);
     let shown = Folded::new(&snippet);
-    let marks = shown.words().into_iter();
-    let marks = marks.filter(|(word, _)| weights.contains_key(word));
+    let words = shown.words();
+    let weights = clues.weigh(&words);
+    let marks = words.into_iter().zip(weights);
+    let marks = marks.filter(|(_, weight)| *weight > 0.0);
     Hit {
         id: document.id.clone(),
-        matches: in_units(&shown.characters, marks.map(|(_, at)| at).collect()),
+        matches: in_units(&shown.characters, marks.map(|((_, at), _)| at).collect()),
         start_ms: start_ms(&fold(&found), range.start, document, &text),
         snippet,
     }

@@ -72,6 +72,9 @@ public struct RecallResults: Sendable, Equatable {
 /// 3. *Related*: some of the words are there, or words spelled close to them:
 ///    another ending, a slip of the finger. The rarer a found word is in this
 ///    library, the more it counts.
+/// 4. *Misheard*: words that sound like the ones typed, in Latin or Cyrillic
+///    letters, also over the seam of two or three words: "open bowel" for
+///    OpenBao, "кубернетис" for Kubernetes. They stand among the related ones.
 public struct LocalRambleRecallIndex: Sendable {
     /// Two words are close when they share this much of their three-letter
     /// pieces: "договора" and "договор", "Kuberntes" and "Kubernetes".
@@ -82,6 +85,14 @@ public struct LocalRambleRecallIndex: Sendable {
     static let coverage = 0.3
     private static let saturation = 1.5
     private static let lengthWeight = 0.75
+    /// Spelled this much like the query comes before what only sounds like it.
+    private static let spelledAlike = 0.85
+    /// How many texts that only sound like the query are worth reading.
+    private static let misheardLimit = 3
+    /// Of two words that sound equally close the rarer one is more likely a
+    /// name that was misheard: what being said in twice as many texts takes
+    /// off.
+    private static let common = 0.01
 
     private struct Entry: Sendable {
         let document: RecallDocument
@@ -97,6 +108,11 @@ public struct LocalRambleRecallIndex: Sendable {
     /// The words that have a three-letter piece.
     private var wordsByPiece: [UInt64: Set<String>] = [:]
     private var totalLength = 0
+    /// Every word once, so that a text can be kept as a row of numbers.
+    private var known: [RecallHearing.Word] = []
+    private var numbers: [String: Int32] = [:]
+    /// The words of each text one after the other, by their numbers.
+    private var said: [UUID: [Int32]] = [:]
 
     public init(documents: [RecallDocument] = []) {
         for document in documents { upsert(document) }
@@ -109,25 +125,38 @@ public struct LocalRambleRecallIndex: Sendable {
         let whole = [document.title, document.text].compactMap { $0 }.joined(separator: "\n")
         let folded = Self.fold(whole)
         var counts: [String: Int] = [:]
-        var length = 0
+        var words: [Int32] = []
         for word in folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
-            counts[String(word), default: 0] += 1
-            length += 1
+            let word = String(word)
+            counts[word, default: 0] += 1
+            words.append(number(of: word))
         }
         for (word, count) in counts {
+            known[Int(number(of: word))].texts += 1
             if holders[word] == nil {
                 for piece in Self.pieces(of: word) { wordsByPiece[piece, default: []].insert(word) }
             }
             holders[word, default: [:]][document.id] = count
         }
-        entries[document.id] = Entry(document: document, folded: folded, counts: counts, length: length)
-        totalLength += length
+        entries[document.id] = Entry(document: document, folded: folded, counts: counts, length: words.count)
+        said[document.id] = words
+        totalLength += words.count
+    }
+
+    private mutating func number(of word: String) -> Int32 {
+        if let number = numbers[word] { return number }
+        let number = Int32(known.count)
+        known.append(.init(word, texts: 0))
+        numbers[word] = number
+        return number
     }
 
     public mutating func remove(id: UUID) {
         guard let entry = entries.removeValue(forKey: id) else { return }
         totalLength -= entry.length
+        said[id] = nil
         for word in entry.counts.keys {
+            if let number = numbers[word] { known[Int(number)].texts -= 1 }
             holders[word]?[id] = nil
             guard holders[word]?.isEmpty == true else { continue }
             holders[word] = nil
@@ -149,7 +178,7 @@ public struct LocalRambleRecallIndex: Sendable {
         let exactIDs = Set(exact.map(\.document.id))
         return RecallResults(
             exact: exact.map { Self.match($0.document, Self.exactPassage(of: $0.document, terms: terms)) },
-            related: related(to: folded, except: exactIDs, limit: relatedLimit)
+            related: related(to: folded.map(Self.word), except: exactIDs, limit: relatedLimit)
         )
     }
 
@@ -169,19 +198,42 @@ public struct LocalRambleRecallIndex: Sendable {
 
     // MARK: - Related
 
+    /// What is spelled like the query comes first, then what sounds like it,
+    /// then what only shares some of its letters.
     private func related(to terms: [String], except exact: Set<UUID>, limit: Int) -> [RecallMatch] {
         guard limit > 0 else { return [] }
+        let asked = terms.reduce(into: [String]()) { if !$1.isEmpty, !$0.contains($1) { $0.append($1) } }
+        let spelled = spelled(like: asked, except: exact, limit: limit)
+        let small = smallWords
+        let names = names(terms, asked)
+        let misheard = misheard(asked, as: names, small: small, spelled: spelled.closeness, except: exact)
+        let clues = Clues(weights: spelled.weights, names: names, small: small)
+        var all: [UUID] = []
+        for id in spelled.found.filter({ $0.share >= Self.spelledAlike }).map(\.id) + misheard
+            + spelled.found.filter({ $0.share < Self.spelledAlike }).map(\.id) where !all.contains(id) {
+            all.append(id)
+        }
+        return all.prefix(limit).compactMap { entries[$0]?.document }.map {
+            Self.match($0, Self.relatedPassage(of: $0, clues: clues))
+        }
+    }
+
+    /// The texts that hold words spelled close to the query, the closest
+    /// first, each with the share of the query it holds. `closeness`: for each
+    /// word of the query, how close what each text holds is. `weights`: how
+    /// much each word of the library says about the query.
+    private func spelled(
+        like asked: [String], except exact: Set<UUID>, limit: Int
+    ) -> (found: [(id: UUID, share: Double)], closeness: [[UUID: Double]], weights: [String: Double]) {
         let count = Double(entries.count)
         let averageLength = max(1, Double(totalLength) / count)
-        /// How much each word of the library says about the query.
         var weights: [String: Double] = [:]
         var scores: [UUID: Double] = [:]
         var covered: [UUID: Double] = [:]
-        var asked = 0.0
-        for term in Set(terms.map(Self.word)) where !term.isEmpty {
+        var closenesses: [[UUID: Double]] = []
+        var whole = 0.0
+        for term in asked {
             let close = closeWords(to: term)
-            // A word that is nowhere in the library tells no text from another.
-            guard !close.isEmpty else { continue }
             var best: [UUID: (closeness: Double, count: Int)] = [:]
             for (word, closeness) in close {
                 for (id, times) in holders[word] ?? [:] {
@@ -189,8 +241,11 @@ public struct LocalRambleRecallIndex: Sendable {
                     best[id] = (closeness, times)
                 }
             }
+            closenesses.append(best.mapValues(\.closeness))
+            // A word that is nowhere in the library tells no text from another.
+            guard !close.isEmpty else { continue }
             let rarity = log(1 + (count - Double(best.count) + 0.5) / (Double(best.count) + 0.5))
-            asked += rarity
+            whole += rarity
             for (word, closeness) in close { weights[word] = max(weights[word] ?? 0, rarity * closeness) }
             for (id, found) in best where !exact.contains(id) {
                 let times = Double(found.count)
@@ -200,14 +255,17 @@ public struct LocalRambleRecallIndex: Sendable {
                 covered[id, default: 0] += rarity * found.closeness
             }
         }
-        return scores
-            .filter { (covered[$0.key] ?? 0) >= Self.coverage * asked }
+        let found = closestFirst(scores.filter { (covered[$0.key] ?? 0) >= Self.coverage * whole })
+        return (found.prefix(limit).map { ($0, (covered[$0] ?? 0) / whole) }, closenesses, weights)
+    }
+
+    private func closestFirst(_ scores: [UUID: Double]) -> [UUID] {
+        scores
             .compactMap { id, score in entries[id].map { (document: $0.document, score: score) } }
             .sorted {
                 abs($0.score - $1.score) > 1e-9 ? $0.score > $1.score : Self.isNewer($0.document, $1.document)
             }
-            .prefix(limit)
-            .map { Self.match($0.document, Self.relatedPassage(of: $0.document, weights: weights)) }
+            .map(\.document.id)
     }
 
     /// The library's words that are `term`, hold it, or are spelled close to
@@ -228,6 +286,90 @@ public struct LocalRambleRecallIndex: Sendable {
             }
         }
         return close
+    }
+
+    // MARK: - Misheard
+
+    /// What to listen for: every word of the query, and every two neighbours
+    /// read as one, for a name that was typed or written as two words.
+    private func names(_ terms: [String], _ asked: [String]) -> [RecallName] {
+        let isThere = asked.allSatisfy(has)
+        let alone = asked.indices.map { [$0] }
+        let pairs = zip(terms, terms.dropFirst()).map { [$0, $1].compactMap(asked.firstIndex(of:)) }
+        return Array((alone + pairs).lazy.compactMap { terms in
+            RecallName(terms: terms, words: terms.map { asked[$0] }, isThere: isThere)
+        }.prefix(64))
+    }
+
+    /// Whether this word is said here, if with another ending: most of the two
+    /// words is the same beginning.
+    private func has(_ term: String) -> Bool {
+        let letters = Array(term.unicodeScalars)
+        return known.contains { word in
+            guard word.texts > 0, word.text.unicodeScalars.first == letters.first else { return false }
+            let same = zip(letters, word.text.unicodeScalars).prefix { $0 == $1 }.count
+            return same * 10 >= letters.count * 8 && same * 10 >= word.text.unicodeScalars.count * 8
+        }
+    }
+
+    /// The words that sentences are built with, those of them that are said
+    /// here again and again.
+    private var smallWords: Set<String> {
+        let often = 1 + entries.count / 200
+        return RecallStopWords.all.filter { word in numbers[word].map { known[Int($0)].texts > often } ?? false }
+    }
+
+    /// The texts in which a part of the query sounds and the rest of it is
+    /// said, the closest first.
+    private func misheard(
+        _ asked: [String], as names: [RecallName], small: Set<String>, spelled: [[UUID: Double]], except exact: Set<UUID>
+    ) -> [UUID] {
+        guard !names.isEmpty else { return [] }
+        let hearing = RecallHearing(names: names, words: known, small: small.compactMap { numbers[$0].map(Int.init) })
+        var scores: [UUID: Double] = [:]
+        for (id, text) in said where !exact.contains(id) {
+            var closest = [Double](repeating: 0, count: asked.count)
+            hearing.heard(in: text) { name, closeness, place in
+                let texts = text[place].map { known[Int($0)].texts }.min() ?? 1
+                let doublings = Int.bitWidth - 1 - max(texts, 1).leadingZeroBitCount
+                let closeness = closeness - Self.common * Double(doublings)
+                for term in name.terms { closest[term] = max(closest[term], closeness) }
+            }
+            guard closest.contains(where: { $0 != 0 }) else { continue }
+            for term in asked.indices { closest[term] = max(closest[term], spelled[term][id] ?? 0) }
+            guard closest.allSatisfy({ $0 > 0 }) else { continue }
+            scores[id] = closest.reduce(0, +) / Double(asked.count)
+        }
+        return Array(closestFirst(scores).prefix(Self.misheardLimit))
+    }
+
+    /// What in a text says something about the query.
+    private struct Clues {
+        /// How much each word of the library says, by its spelling.
+        let weights: [String: Double]
+        let names: [RecallName]
+        let small: Set<String>
+
+        /// How much each of these folded words says. A word that sounds like a
+        /// name says more than any that shares its letters.
+        func weigh(_ words: [String]) -> [Double] {
+            var all = words.map { weights[$0] ?? 0 }
+            guard !names.isEmpty else { return all }
+            let hearing = RecallHearing(
+                names: names, words: words.map { .init($0, texts: 1) }, small: words.indices.filter { small.contains(words[$0]) }
+            )
+            var heard: [(terms: [Int], closeness: Double, place: Range<Int>)] = []
+            hearing.heard(in: words.indices.map(Int32.init)) { heard.append(($0.terms, $1, $2)) }
+            for one in heard {
+                // Beside "кубернетис" also "на кубернетис" sounds like the name.
+                let hasCloser = heard.contains {
+                    $0.terms == one.terms && $0.closeness > one.closeness && $0.place.overlaps(one.place)
+                }
+                if hasCloser { continue }
+                for at in one.place { all[at] = max(all[at], 100 * one.closeness) }
+            }
+            return all
+        }
     }
 
     // MARK: - Passages
@@ -263,7 +405,7 @@ public struct LocalRambleRecallIndex: Sendable {
     }
 
     /// The sentence that says the most of what was asked.
-    private static func relatedPassage(of document: RecallDocument, weights: [String: Double]) -> RecallPassage {
+    private static func relatedPassage(of document: RecallDocument, clues: Clues) -> RecallPassage {
         let text = document.text
         var best: (word: Range<String.Index>, score: Double)?
         var said = Set<String>()
@@ -275,10 +417,11 @@ public struct LocalRambleRecallIndex: Sendable {
             first = nil
             score = 0
         }
-        for range in words(in: text) {
+        let places = words(in: text)
+        let folded = places.map { fold(String(text[$0])) }
+        for ((range, word), weight) in zip(zip(places, folded), clues.weigh(folded)) {
             if let first, endsSentence(text[first.upperBound..<range.lowerBound]) { close() }
-            let word = fold(String(text[range]))
-            guard let weight = weights[word] else { continue }
+            guard weight > 0 else { continue }
             if first == nil { first = range }
             if said.insert(word).inserted { score += weight }
         }
@@ -287,9 +430,11 @@ public struct LocalRambleRecallIndex: Sendable {
             return RecallPassage(text: opening(of: text), matches: [], wordsBefore: nil, startSeconds: nil)
         }
         let shown = snippet(of: text, around: place)
+        let shownPlaces = words(in: shown)
+        let shownWeights = clues.weigh(shownPlaces.map { fold(String(shown[$0])) })
         return RecallPassage(
             text: shown,
-            matches: words(in: shown).filter { weights[fold(String(shown[$0]))] != nil },
+            matches: zip(shownPlaces, shownWeights).filter { $1 > 0 }.map(\.0),
             wordsBefore: wordsBefore(place.lowerBound, in: text),
             startSeconds: startSeconds(of: String(text[place]), at: place.lowerBound, in: document)
         )

@@ -147,6 +147,98 @@ final class LocalRambleRecallTests: XCTestCase {
         XCTAssertTrue(index.find("elena friday", relatedLimit: 0).related.isEmpty)
     }
 
+    // MARK: - Misheard
+
+    func testAMisheardNameIsFoundByItsOwnSpelling() throws {
+        let vault = said("We keep the secrets in open bowel now.", at: 1)
+        let cluster = said("Перенеси кластер на кубернетис до пятницы.", at: 2)
+        let index = LocalRambleRecallIndex(documents: [vault, cluster, said("Buy lemons and bread.", at: 3)])
+        let found = index.find("OpenBao")
+        XCTAssertTrue(found.exact.isEmpty)
+        XCTAssertEqual(found.related.map(\.id), [vault.id])
+        try XCTAssertEqual(marked(found.related.first.required().passage), ["open", "bowel"])
+        try XCTAssertEqual(marked(index.find("Kubernetes").related.first.required().passage), ["кубернетис"])
+    }
+
+    func testAtMostThreeOnlySoundLikeIt() {
+        let documents = (0..<9).map { said("Перенеси кластер \($0) на кубернетис.", at: Double($0)) }
+        let index = LocalRambleRecallIndex(documents: documents)
+        XCTAssertEqual(index.find("Kubernetes").related.map(\.id), documents.suffix(3).reversed().map(\.id))
+        XCTAssertEqual(index.find("Kubernetes", relatedLimit: 2).related.count, 2)
+    }
+
+    func testWhatIsSpelledAlikeComesBeforeWhatSoundsAlike() {
+        let spelled = said("The Kubernets cluster is up.", at: 1)
+        let heard = said("Перенеси кластер на кубернетис.", at: 2)
+        let index = LocalRambleRecallIndex(documents: [spelled, heard])
+        XCTAssertEqual(index.find("Kubernetes").related.map(\.id), [spelled.id, heard.id])
+    }
+
+    func testWhatWasDeletedIsNotHeardAnyMore() {
+        let heard = said("Перенеси кластер на кубернетис.")
+        var index = LocalRambleRecallIndex(documents: [heard, said("Buy lemons and bread.")])
+        index.remove(id: heard.id)
+        XCTAssertTrue(index.find("Kubernetes").related.isEmpty)
+        index.upsert(heard)
+        XCTAssertEqual(index.find("Kubernetes").related.map(\.id), [heard.id])
+    }
+
+    func testBothAlphabetsAreReadIntoTheSameSounds() {
+        for (latin, cyrillic) in [
+            ("waiwai", "ваиваи"), ("why", "ваи"), ("nadia", "надя"), ("grafana", "графана"), ("gpt", "джипити"),
+        ] {
+            XCTAssertEqual(RecallSounds.read(latin), RecallSounds.read(cyrillic), latin)
+        }
+        XCTAssertTrue(RecallSounds.read("שלום").isEmpty)
+        XCTAssertTrue(RecallSounds.read(String(repeating: "a", count: 200)).isEmpty)
+    }
+
+    /// The Rust search of the other platforms is held to the same cases.
+    func testASearchFindsWhatTheRustOneFinds() throws {
+        struct Cases: Decodable {
+            struct Search: Decodable {
+                let typed: String
+                let exact: [[Seen]]
+                let related: [[Seen]]
+            }
+
+            let said: [String]
+            let searches: [Search]
+        }
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // DictationCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // DictationCore
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // repo root
+            .appending(path: "core/conformance/corpus-recall.json")
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: file))
+        let documents = cases.said.enumerated().map { said($0.element, at: Double($0.offset)) }
+        let index = LocalRambleRecallIndex(documents: documents)
+        func seen(_ matches: [RecallMatch]) -> [[Seen]] {
+            matches.map { match in
+                [.text(documents.firstIndex { $0.id == match.id } ?? -1)] + marked(match.passage).map(Seen.word)
+            }
+        }
+        XCTAssertGreaterThan(cases.searches.count, 10)
+        for search in cases.searches {
+            let found = index.find(search.typed)
+            XCTAssertEqual(seen(found.exact), search.exact, search.typed)
+            XCTAssertEqual(seen(found.related), search.related, search.typed)
+        }
+    }
+
+    /// The number of a text, or a word that is marked in it.
+    private enum Seen: Decodable, Equatable {
+        case text(Int)
+        case word(String)
+
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let number = try? value.decode(Int.self) { self = .text(number) } else { self = try .word(value.decode(String.self)) }
+        }
+    }
+
     // MARK: - Passages
 
     func testALongTextIsShownAroundTheFirstMatch() throws {

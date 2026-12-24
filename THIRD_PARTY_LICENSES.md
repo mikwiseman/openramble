@@ -382,6 +382,21 @@ taught Latin name never replaces one. It holds hashed word stems and no text:
 of YODAS (CC BY 3.0), Common Voice 22 (CC0 1.0), Google FLEURS (CC BY 4.0) and
 Russian LibriSpeech, OpenSLR 96 (US Public Domain).
 
+`en-words.bloom` says the same about English words, so that a search for a name
+leaves alone what is most likely an ordinary word. It holds hashed words and no
+text: `scripts/build_en_words.py` makes it from the two smallest sizes of
+[SCOWL](http://wordlist.aspell.net) 2020.12.07:
+
+> Copyright 2000-2011 by Kevin Atkinson
+>
+> Permission to use, copy, modify, distribute and sell these word lists, the
+> associated scripts, the output created from the scripts, and its
+> documentation for any purpose is hereby granted without fee, provided that
+> the above copyright notice appears in all copies and that both that copyright
+> notice and this permission notice appear in supporting documentation. Kevin
+> Atkinson makes no representations about the suitability of this array for any
+> purpose. It is provided "as is" without express or implied warranty.
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |
