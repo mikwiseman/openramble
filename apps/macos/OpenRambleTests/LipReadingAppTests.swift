@@ -830,6 +830,39 @@ final class LipReadingAppTests: XCTestCase {
         noop.cancelAll()
     }
 
+    /// The start of take 1 is held up until take 2 has the camera. It comes too
+    /// late for anything: take 2 keeps the camera and all of its pictures.
+    func testLipCameraCaptureLateStartOfTake1NeverStopsTake2() async {
+        let backend = FakeCameraBackend(authorized: true)
+        let camera = LipCameraCapture(cutter: SpyPixelCutter(seen: true), backend: backend)
+        let pb = makePixelBuffer()
+        let session1 = DictationSessionID()
+        let session2 = DictationSessionID()
+
+        let take2 = await camera.startCapture(session: session2, audioStartTimestamp: 2.0)
+        camera.drainCameraQueueForTesting()
+        camera.processPixelBuffer(pb, timestampSeconds: 2.1)
+        let take1 = await camera.startCapture(session: session1, audioStartTimestamp: 1.0)
+        camera.drainCameraQueueForTesting()
+        XCTAssertNil(take1)
+        XCTAssertTrue(backend.isRunning)
+        XCTAssertEqual(backend.startCount, 1)
+        XCTAssertEqual(backend.stopCount, 0)
+
+        camera.processPixelBuffer(pb, timestampSeconds: 2.2)
+        let snapshot = await take2?.finish(audioEndTimestamp: 3.0)
+        camera.drainCameraQueueForTesting()
+        XCTAssertEqual(snapshot?.cuts.count, 2)
+        XCTAssertFalse(backend.isRunning)
+
+        // Also when take 2 is over by then: nobody would turn the camera off.
+        let afterwards = await camera.startCapture(session: session1, audioStartTimestamp: 1.0)
+        camera.drainCameraQueueForTesting()
+        XCTAssertNil(afterwards)
+        XCTAssertFalse(backend.isRunning)
+        XCTAssertEqual(backend.startCount, 1)
+    }
+
     func testLipCameraCaptureDoesNotDrop30FpsTo15FpsAndThrottles60FpsTo30Fps() async {
         let backend = FakeCameraBackend(authorized: true)
         let camera = LipCameraCapture(cutter: SpyPixelCutter(seen: true), backend: backend)

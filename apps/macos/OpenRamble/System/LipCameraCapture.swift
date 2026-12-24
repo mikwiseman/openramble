@@ -374,7 +374,8 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
 /// - Processes each raw picture as it arrives inside `autoreleasepool` into
 ///   compact `96 x 96` cuts (`< 0.5 MB/s` at 25 fps), immediately releasing the
 ///   `CVPixelBuffer` and never retaining raw frames or writing to disk/logs.
-/// - Session-fenced: a late `finish` or `cancel` of take 1 never stops take 2.
+/// - Session-fenced: a late start, `finish` or `cancel` of take 1 never stops
+///   take 2.
 /// - Stops immediately on `finish`, `cancel`, `cancelAll` (screen lock, Mac
 ///   sleep, user switch, recording start, screen-recording camera),
 ///   `stopSynchronouslyForTermination` (app quit), and `deinit`.
@@ -427,6 +428,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     private let queue = DispatchQueue(label: "is.waiwai.openramble.lips-camera", qos: .userInitiated)
     private let lock = NSLock()
     private var state = State()
+    private var newestSession: DictationSessionID?
     private var runningSession: RunningSession?
 
     public convenience init(cutter: any LipPixelBufferCutting = LiveVisionFaceFinder()) {
@@ -463,7 +465,10 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
         audioStartTimestamp: Double
     ) async -> (any LipCameraTake)? {
         let (stream, continuation) = AsyncStream.makeStream(of: LipCutFrame.self)
-        let previousContinuation: AsyncStream<LipCutFrame>.Continuation? = lock.withLock {
+        let (isTurn, previous): (Bool, AsyncStream<LipCutFrame>.Continuation?) = lock.withLock {
+            // Held up until a newer take had begun: its turn is over.
+            if let newest = newestSession, sessionID < newest { return (false, nil) }
+            newestSession = sessionID
             let old = state.continuation
             state = State(
                 activeSession: sessionID,
@@ -473,13 +478,15 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
                 lastProcessedTimestamp: nil,
                 continuation: continuation
             )
-            return old
+            // Still under the lock: the camera gets the starts in the order of the
+            // takes, so what one of them stops is always from before it.
+            queue.async { [weak self] in
+                self?.startOnCameraQueue(sessionID: sessionID)
+            }
+            return (true, old)
         }
-        previousContinuation?.finish()
-
-        queue.async { [weak self] in
-            self?.startOnCameraQueue(sessionID: sessionID)
-        }
+        guard isTurn else { return nil }
+        previous?.finish()
         return ActiveTake(sessionID: sessionID, cuts: stream, owner: self)
     }
 
@@ -530,12 +537,13 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
         let continuation: AsyncStream<LipCutFrame>.Continuation? = lock.withLock {
             let cont = state.continuation
             state = State()
+            // In order with the starts, as above.
+            queue.async { [weak self] in
+                self?.stopOnCameraQueue(onlyIfSession: nil)
+            }
             return cont
         }
         continuation?.finish()
-        queue.async { [weak self] in
-            self?.stopOnCameraQueue(onlyIfSession: nil)
-        }
     }
 
     /// Synchronous shutdown used during `applicationWillTerminate` so the camera
