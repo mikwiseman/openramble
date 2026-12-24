@@ -19,6 +19,9 @@ memory and energy. Which words a helper may change is the rule in `SecondEar.swi
   | then a third model as well | 1.35 s |
   | all three at once | 1.45 s |
 
+- **One helper at a time is enough.** The first count of the work on pull request 286 found nothing in a
+  third model as a witness: one helper for each language. So the app has Voice 5.1 and at most one helper
+  open, whatever the number of languages.
 - **Asking the helper only when Voice 5.1 is unsure saves little.** Every word is at 0.98 or more in 16 of
   160 quiet Russian clips, 4 of 156 from cafés and none of 158 rambling ones.
 - **Reading in the pauses saves next to nothing.** Voice 5.1 reads every pause while the person speaks, so a
@@ -66,9 +69,9 @@ once with other people talking 5 dB below. Read by Voice 5.1 and the helper, joi
 
 ## On a Mac
 
-Not measured yet. `engine/scripts/team-on-a-mac.sh VOICE EAR THIRD FOLDER` does it in about nine minutes
-in a folder of its own: the wait for 5, 10, 20 and 30 seconds of speech in each arrangement, memory, and
-the energy from the chip's own counters, once and in every pause. Known so far from the
+Not measured yet. `engine/scripts/team-on-a-mac.sh VOICE EAR FOLDER` does it in about four minutes in a
+folder of its own: the wait for 5, 10, 20 and 30 seconds of speech in each arrangement, memory, and
+the energy from the chip's own counters. Known so far from the
 trial itself, on an M4 Pro with the helper after the key: 0.07 s more after 5 seconds of speech, 0.11
 after 10, 0.33 after 30, and 15 to 46 MB beside the mapped file of 855 MB.
 

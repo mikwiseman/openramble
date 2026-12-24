@@ -347,10 +347,9 @@ static void print_memory(const char * step, const reader * r, int count) {
 }
 
 #if defined(__APPLE__) && defined(__aarch64__)
-// What `count` readers use for one take of which they read the first `upto[0]`
-// seconds, then the first `upto[1]`, and so on: that many takes back to back for a
-// few seconds, less what the Mac uses in as many seconds of rest.
-static void print_energy(const char * what, reader * r, int count, const clip * take, const int * upto, int looks) {
+// What the first `count` readers use for one 10-second take: that many readings
+// back to back for a few seconds, less what the Mac uses in as many seconds of rest.
+static void print_energy(const char * what, reader * r, int count, const clip * take) {
     CFDictionaryRef a = energy_now();
     sleep(4);
     CFDictionaryRef b      = energy_now();
@@ -358,12 +357,9 @@ static void print_energy(const char * what, reader * r, int count, const clip * 
     const double    t0     = now_ms();
     int             rounds = 0;
     while (now_ms() - t0 < 4000) {
-        for (int k = 0; k < looks; ++k) {
-            const long n = (long) upto[k] * RATE;
-            for (int i = 0; i < count; ++i) {
-                ask(&r[i], take->pcm, (int) (n < take->n ? n : take->n));
-                wait_for(&r[i]);
-            }
+        for (int i = 0; i < count; ++i) {
+            ask(&r[i], take->pcm, (int) take->n);
+            wait_for(&r[i]);
         }
         ++rounds;
     }
@@ -475,21 +471,11 @@ int main(int argc, char ** argv) {
 
 #if defined(__APPLE__) && defined(__aarch64__)
     if (energy_open()) {
-        // Once after the key, and as a model reads that follows the person from
-        // pause to pause: three times the sound of the take.
-        static const int once[] = { 20 }, pauses[] = { 4, 8, 12, 16, 20 };
-        const clip       t      = take_of(clips, n_clips, 0, 20);
-        char             what[64];
-        print_energy("voice, 20 s once", r, 1, &t, once, 1);
-        for (int i = 0; i < count; ++i) {
-            if (i) {
-                snprintf(what, sizeof(what), "%s, 20 s once", r[i].name);
-                print_energy(what, &r[i], 1, &t, once, 1);
-            }
-            snprintf(what, sizeof(what), "%s, 20 s in five pauses", r[i].name);
-            print_energy(what, &r[i], 1, &t, pauses, 5);
-        }
-        print_energy("voice, 20 s once, again", r, 1, &t, once, 1);
+        const clip t = take_of(clips, n_clips, 0, 10);
+        print_energy("voice", r, 1, &t);
+        for (int i = 1; i < count; ++i) print_energy(r[i].name, &r[i], 1, &t);
+        print_energy("all in turn", r, count, &t);
+        print_energy("voice again", r, 1, &t);
         free(t.pcm);
     } else {
         printf("energy\tthe counters can't be read here\n");
