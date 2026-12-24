@@ -40,6 +40,11 @@ for the check.
    an empty or half-filled replacement. Add an English product name the model
    misspells, say it in an English sentence, and confirm it is written as
    taught; delete the entry and confirm the same sentence reads as before.
+   Say a long sentence, let go, and at once hold the key again and say another
+   one: the panel shows the second take listening, no word of it is missing, and
+   both texts stand in order once the key is up. Do it again with another app
+   brought to the front in between: each text lands in its own app. Do it a
+   third time and press Escape during the second: only the first text lands.
 7. Double-press the hotkey to start hands-free recording, then press once to
    stop. While it records, the panel shows the clock and, beside it, the cap of
    the key that ends the take. It shows no words unless "Show words while I

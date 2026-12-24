@@ -116,6 +116,17 @@ impl Waiting {
         }
     }
 
+    /// These words and those of the next dictation, which could not land
+    /// either. They leave the block together, in the order they were said.
+    pub fn joined_by(self, next: Waiting) -> Self {
+        Waiting {
+            words: format!("{} {}", self.words, next.words),
+            copied: false,
+            job: next.job,
+            kept_nowhere_else: true,
+        }
+    }
+
     /// Where a session that cannot type into other windows leaves the words:
     /// on the clipboard when the copy worked, on the block when it did not.
     pub fn after_copy(copied: bool, words: String, kept_nowhere_else: bool) -> Self {
