@@ -7926,6 +7926,20 @@
     "text" : "I'm running like fifteen minutes late. It took like a week, or like half of it."
   },
   {
+    "afterDictionary" : "We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
+    "name" : "hedge: We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We waited for like an hour, or like twenty-five minutes. It was, like, a month ago."
+  },
+  {
     "afterDictionary" : "We have like a green button on the page, or like, a small arrow.",
     "allowPressReturnCommand" : false,
     "dictionary" : [

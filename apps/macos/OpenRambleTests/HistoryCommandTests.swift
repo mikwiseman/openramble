@@ -471,7 +471,9 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(state.recordings.first { $0.id == id }?.title, "New plans")
 
         try press("\u{F701}", kVK_DownArrow, in: window)
-        try await waitUntil({ list.selectedRow == row + 1 }, "the arrow moved the choice")
+        // In the first minutes of a day the older one was made yesterday, and
+        // the name of that day stands between the two.
+        try await waitUntil({ list.selectedRow > row }, "the arrow moved the choice")
     }
 
     /// ⌘F while a name is written: the name is kept, and the caret stays in the
