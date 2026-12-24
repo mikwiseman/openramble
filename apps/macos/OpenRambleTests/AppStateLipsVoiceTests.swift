@@ -923,4 +923,82 @@ final class AppStateLipsVoiceTests: XCTestCase {
             XCTAssertEqual(capture.finish(session: session), .empty)
         }
     }
+
+    func testLiveVisionFaceFinderPreventsVowelZoomSnapsOnJumpAndResetsBetweenTakes() async throws {
+        func makeDet(mx: Double, my: Double, faceWidth: Double, mouthWidth: Double) throws -> FaceDetection {
+            let box = Rect2D(
+                x: mx - faceWidth * 0.5,
+                y: my - faceWidth * 0.7,
+                width: faceWidth,
+                height: faceWidth * 1.15
+            )
+            let halfMouth = mouthWidth * 0.5
+            let raw = RawFaceLandmarks(
+                boundingBox: box,
+                leftEye: [Point2D(x: mx - faceWidth * 0.2, y: my - faceWidth * 0.3)],
+                rightEye: [Point2D(x: mx + faceWidth * 0.2, y: my - faceWidth * 0.3)],
+                outerLips: [
+                    Point2D(x: mx - halfMouth, y: my),
+                    Point2D(x: mx, y: my - 5),
+                    Point2D(x: mx + halfMouth, y: my),
+                    Point2D(x: mx, y: my + 5),
+                ],
+                innerLips: [
+                    Point2D(x: mx - halfMouth * 0.8, y: my),
+                    Point2D(x: mx, y: my - 3),
+                    Point2D(x: mx + halfMouth * 0.8, y: my),
+                    Point2D(x: mx, y: my + 3),
+                ]
+            )
+            return try XCTUnwrap(FaceDetection.from(raw: raw))
+        }
+
+        let gray = GrayImage(width: 640, height: 480, pixels: [UInt8](repeating: 140, count: 640 * 480))
+        let liveFinder = LiveVisionFaceFinder()
+        let statelessCutter = MouthMatcherCutter()
+
+        // Feed 15 neutral frames so running median ratio locks onto neutral mouth/face ratio.
+        let neutral = try makeDet(mx: 300, my: 260, faceWidth: 140, mouthWidth: 52)
+        var neutralBoxWidth = 0.0
+        for _ in 0..<15 {
+            neutralBoxWidth = liveFinder.cutFrame(frame: gray, detection: neutral).sourceBox.width
+        }
+
+        // Rounded "oo" vowel narrows mouthWidth by 35% while faceWidth stays 140.
+        let rounded = try makeDet(mx: 300, my: 260, faceWidth: 140, mouthWidth: 33.8)
+        let statelessRounded = statelessCutter.cutSingleFrame(frame: gray, detection: rounded)
+        let liveRounded = liveFinder.cutFrame(frame: gray, detection: rounded)
+        // Stateless zooms in by ~35%; LiveVisionFaceFinder must keep the box width stable (< 2% change).
+        XCTAssertLessThan(statelessRounded.sourceBox.width, neutralBoxWidth * 0.70)
+        XCTAssertEqual(liveRounded.sourceBox.width, neutralBoxWidth, accuracy: neutralBoxWidth * 0.02)
+
+        // Sudden large face jump (> 0.5 * faceWidth) resets width/center history immediately.
+        let jumped = try makeDet(mx: 470, my: 210, faceWidth: 165, mouthWidth: 61)
+        let liveJumped = liveFinder.cutFrame(frame: gray, detection: jumped)
+        let jumpedCenterX = liveJumped.sourceBox.x + liveJumped.sourceBox.width * 0.5
+        XCTAssertEqual(jumpedCenterX, 470, accuracy: 0.5, "large face jump must reset mouthCenter history immediately")
+
+        // resetTake clears all per-take history so picture 0 of the next take matches cutSingleFrame.
+        liveFinder.resetTake()
+        let freshTake = try makeDet(mx: 220, my: 240, faceWidth: 120, mouthWidth: 36)
+        let liveFirst = liveFinder.cutFrame(frame: gray, detection: freshTake)
+        let statelessFirst = statelessCutter.cutSingleFrame(frame: gray, detection: freshTake)
+        XCTAssertEqual(liveFirst.sourceBox.width, statelessFirst.sourceBox.width, accuracy: 1e-6)
+
+        // LipCameraCapture must call resetTake() when a session stops.
+        final class ResetCountingFinder: LipFaceFinding, @unchecked Sendable {
+            private let count = OSAllocatedUnfairLock(initialState: 0)
+            var resetCount: Int { count.withLock { $0 } }
+            func findLips(in pixelBuffer: CVPixelBuffer) -> LipPicture? { nil }
+            func resetTake() { count.withLock { $0 += 1 } }
+        }
+        let countingFinder = ResetCountingFinder()
+        let backend = FakeLipCameraBackend(authorized: true)
+        let capture = LipCameraCapture(faceFinder: countingFinder, backend: backend)
+        let session = DictationSessionID()
+        capture.start(session: session)
+        try await waitUntil { backend.snapshot.startCount == 1 }
+        _ = capture.finish(session: session)
+        try await waitUntil { backend.snapshot.stopCount == 1 && countingFinder.resetCount >= 2 }
+    }
 }

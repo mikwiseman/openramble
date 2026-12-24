@@ -110,7 +110,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     private var state = State()
     private var stopRunningSession: (@Sendable () -> Void)?
 
-    public convenience init(faceFinder: any LipFaceFinding = VisionFaceFinder()) {
+    public convenience init(faceFinder: any LipFaceFinding = LiveVisionFaceFinder()) {
         self.init(faceFinder: faceFinder, backend: AVFoundationLipCameraBackend())
     }
 
@@ -242,6 +242,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
             return current
         }
         stop?()
+        faceFinder.resetTake()
     }
 
     /// Maps `CMSampleBuffer`'s host-clock presentation timestamp onto
