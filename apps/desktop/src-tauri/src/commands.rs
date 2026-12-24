@@ -198,6 +198,8 @@ pub struct PlatformSurface {
     pub solid_surfaces: bool,
     /// Whether this computer lets the app pause what is playing.
     pub can_pause_media: bool,
+    /// Whether this computer lets the app turn its sound down.
+    pub can_turn_down_sound: bool,
     /// Whether the desktop shows the app's tray icon. GNOME has no tray.
     pub tray: bool,
 }
@@ -220,6 +222,7 @@ pub fn platform_surface(
         transparency_enabled: crate::windows_transparency_enabled(),
         solid_surfaces: prefs.solid_surfaces,
         can_pause_media: crate::adapters::media::can_pause(),
+        can_turn_down_sound: crate::adapters::volume::can_turn_down(),
         tray: app.tray_by_id(crate::tray::ID).is_some() && tray_is_shown(),
     }
 }
@@ -1301,6 +1304,18 @@ pub fn set_media_auto_pause(
     dictation
         .preferences()
         .update(|p| p.media_auto_pause = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Turn the computer's own sound down during a dictation, or leave it.
+#[tauri::command]
+pub fn set_quieter_sound(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.quieter_sound = enabled)
         .map_err(|error| action_error("error.settings", &error))
 }
 

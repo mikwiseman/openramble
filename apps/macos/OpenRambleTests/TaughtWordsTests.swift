@@ -59,4 +59,23 @@ final class TaughtWordsTests: XCTestCase {
         _ = harness.makeState()
         try await wait("the stored word") { await self.harness.importEngine.vocabularies.contains(["Tauri"]) }
     }
+
+    /// Nobody is asked for their languages: the keyboards say them, and a
+    /// keyboard added later says one more. A file can hold anybody's voice, so
+    /// the recognizer for files hears nothing about them.
+    func testTheKeyboardsSayWhichLanguagesDictationExpects() async throws {
+        let recognizer = ScriptedImportRecognizer()
+        harness.recognizer = recognizer
+        harness.keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en", "ru"], preferred: ["en-GB"])
+        let state = harness.makeState()
+        try await wait("the languages at launch") { await recognizer.languages == ["en", "ru"] }
+
+        harness.keyboardLanguages.enabled.append("uk")
+        harness.keyboardNotifications.post(name: KeyboardLanguages.changes[1], object: nil)
+        try await wait("the new keyboard") { await recognizer.languages == ["en", "ru", "uk"] }
+
+        let forFiles = await harness.importEngine.languages
+        XCTAssertNil(forFiles)
+        withExtendedLifetime(state) {}
+    }
 }

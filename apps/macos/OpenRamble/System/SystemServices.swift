@@ -623,6 +623,12 @@ public struct AppPaths: Sendable {
         try support().appending(path: "dictation-priority.lock")
     }
 
+    /// The volume that was found while the sound is turned down for a
+    /// dictation. A test root has its own, like the lock.
+    func volumeNote() throws -> URL {
+        try support().appending(path: "volume.json")
+    }
+
 
     /// Recordings and recovered texts are not something worth storing in backup
     /// copies: this is the content of the user's speech.

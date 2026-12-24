@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Muziek pauzeren terwijl ik praat",
   "settings.privacy": "Privacy",
   "settings.privacyNote": "Spraak wordt op deze computer herkend. Ramble gebruikt internet alleen om het spraakmodel te downloaden.",
+  "settings.quieterSound": "Geluid zachter zetten terwijl ik praat",
+  "settings.quieterSoundNote": "Niet in een koptelefoon en nooit tijdens een gesprek",
   "settings.quit": "Afsluiten",
   "settings.showMe": "Bekijken",
   "settings.teachAgain": "Opnieuw leren…",

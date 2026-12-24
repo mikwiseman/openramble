@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Keskeytä musiikki, kun puhun",
   "settings.privacy": "Tietosuoja",
   "settings.privacyNote": "Puhe tunnistetaan tällä tietokoneella. Ramble käyttää internetiä vain puhemallin lataamiseen.",
+  "settings.quieterSound": "Hiljennä ääntä, kun puhun",
+  "settings.quieterSoundNote": "Ei kuulokkeissa eikä koskaan puhelun aikana",
   "settings.quit": "Lopeta",
   "settings.showMe": "Näytä",
   "settings.teachAgain": "Opeta uudelleen…",

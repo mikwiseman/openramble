@@ -272,6 +272,8 @@
   "settings.pauseMusic": "Settings, Dictation: a switch.",
   "settings.privacy": "Settings: the third of four groups.",
   "settings.privacyNote": "Settings: the sentence under the heading Privacy. The app does not look for updates by itself on Windows and Linux.",
+  "settings.quieterSound": "Settings, Dictation: a switch, on from the start. The computer's own loudspeakers get softer while the person dictates and come back afterwards.",
+  "settings.quieterSoundNote": "Under Turn sound down while I talk: when it does nothing.",
   "settings.quit": "Settings, General: the button of the row Quit Ramble.",
   "settings.showMe": "Settings, General: the button of the rows How Ramble works and The first steps. It opens that page.",
   "settings.teachAgain": "Settings, My voice: an item of a menu. It opens the page on which the voice is taught.",

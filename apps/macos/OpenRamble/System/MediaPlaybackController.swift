@@ -65,6 +65,12 @@ enum PausableMedia {
         }
     }
 
+    /// Whether something is heard, apart from music that was just paused: a
+    /// player goes on sending silence for a while.
+    static func isHeard(_ processes: [AudioProcess], isMusicPaused: Bool) -> Bool {
+        processes.contains { $0.isPlaying && !(isMusicPaused && player($0) != nil) }
+    }
+
     private static func player(_ process: AudioProcess) -> String? {
         guard let id = process.bundleID?.lowercased() else { return nil }
         return players.first { id == $0 || id.hasPrefix($0 + ".") }

@@ -62,6 +62,16 @@ void          ore_session_close(ore_session * session);
 // copied. Passing NULL or 0 clears the list.
 ore_status ore_session_set_vocabulary(ore_session * session, const char * const * terms, int n_terms);
 
+// The languages the person writes in, as their keyboards say: "en", "ru-RU".
+// One to four words that came out as no language spells, or in a-z when one of
+// theirs has another alphabet, are read again in their letters, and that
+// reading stays when it is nearly as likely. More words are not touched, nor is
+// a word of another language with the same alphabet. With Polish, Czech, Slovak,
+// Slovenian or Croatian in the list, a-z stays a-z. NULL or 0 clears the list.
+// A language the engine has no letters for turns this off, because its speaker
+// would be read as somebody else.
+ore_status ore_session_set_languages(ore_session * session, const char * const * codes, int n);
+
 // Returns 1 when the loaded model carries native Target-Speaker conditioning
 // weights (global 256-d owner FiLM and/or 80 ms FDDT), or 0 for legacy models.
 int ore_model_has_speaker_cond(const ore_model * model);

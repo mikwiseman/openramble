@@ -3256,6 +3256,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "winapi",
+ "windows 0.62.2",
  "winreg 0.55.0",
  "x11rb",
 ]

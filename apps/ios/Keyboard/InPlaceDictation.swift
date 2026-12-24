@@ -361,10 +361,12 @@ final class InPlaceDictation {
         if let opening { return opening }
         let writer = writer
         let terms = polish.vocabulary
+        let languages = KeyboardBridge.loadLanguages()
         let task = Task { @MainActor [weak self] in
             try await writer.prepareFirstAvailable(models)
             await writer.setActiveCPUThreads(Self.threads)
             await writer.know(terms)
+            await writer.expect(languages)
             await writer.warmUp()
             if let self, !self.isAway, self.phase == .idle { self.scheduleIdleSessionLifecycle() }
         }

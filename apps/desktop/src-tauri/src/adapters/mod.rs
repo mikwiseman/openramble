@@ -22,6 +22,7 @@ pub mod media;
 pub mod microphone;
 pub mod nearby;
 pub mod player;
+pub mod volume;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod windows_keyboard;
