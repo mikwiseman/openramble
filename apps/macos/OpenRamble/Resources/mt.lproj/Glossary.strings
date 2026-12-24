@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "It-tieni mudell tad-diskors jiċċekkja l-kliem li Ramble mhux ċert minnu. It-test jasal mument wara.";
 "Remove the second model?" = "Tneħħi t-tieni mudell?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Id-dettatura tibqa' taħdem mingħajru. Biex terġa' ġġibu, ikollok tniżżel %@ MB oħra.";
+
+"My lips" = "Xufftejja";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Il-kamera tkun mixgħula waqt li tiddetta, biex tagħraf leħnek minn ta' oħrajn. L-ebda stampa ma tinżamm.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble ma jistax juża l-kamera. Ippermettih f'System Settings.";

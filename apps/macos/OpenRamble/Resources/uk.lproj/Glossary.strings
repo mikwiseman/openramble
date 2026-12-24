@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Друга модель мовлення перевіряє слова, у яких Ramble не впевнений. Текст з’явиться на мить пізніше.";
 "Remove the second model?" = "Вилучити другу модель?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Диктування працює й без неї. Щоб повернути її, доведеться знову викачати %@ МБ.";
+
+"My lips" = "Мої губи";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Камера ввімкнена, поки ви диктуєте, щоб відрізняти ваш голос від чужих. Жодне зображення не зберігається.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble не має доступу до камери. Дозвольте його в Системних параметрах.";

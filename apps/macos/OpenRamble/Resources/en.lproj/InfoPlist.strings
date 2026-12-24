@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "Ramble uses the microphone to turn your speech into text. Your voice stays on this Mac and is never sent anywhere.";
 "NSAudioCaptureUsageDescription" = "Ramble records the audio your Mac plays so the other people in a meeting appear in the transcript. The recording stays on this Mac and is never sent anywhere.";
-"NSCameraUsageDescription" = "Ramble uses the camera only when you turn on the camera bubble for a screen recording. The video stays on this Mac.";
+"NSCameraUsageDescription" = "Ramble uses the camera only when you turn it on: for the camera bubble in a screen recording, or for My lips, which helps it tell your voice from others. The pictures stay on this Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble records the display you choose when you start a screen recording. The video stays on this Mac.";
 "NSLocalNetworkUsageDescription" = "Ramble looks for your own devices, to keep your dictionary and your numbers the same. Nothing goes over the internet.";
 "NSDownloadsFolderUsageDescription" = "When you make a page of a recording, Ramble puts it in your Downloads folder.";

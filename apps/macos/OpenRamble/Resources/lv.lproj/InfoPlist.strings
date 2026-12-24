@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "Ramble izmanto mikrofonu, lai pārvērstu jūsu runu tekstā. Jūsu balss paliek šajā Mac un nekad nekur netiek sūtīta.";
 "NSAudioCaptureUsageDescription" = "Ramble ieraksta skaņu, ko atskaņo jūsu Mac, lai atšifrējumā būtu arī pārējie sapulces dalībnieki. Ieraksts paliek šajā Mac un nekad nekur netiek sūtīts.";
-"NSCameraUsageDescription" = "Ramble izmanto kameru tikai tad, kad ekrāna ierakstam ieslēdzat kameras apli. Video paliek šajā Mac.";
+"NSCameraUsageDescription" = "Ramble izmanto kameru tikai tad, kad to ieslēdzat: kameras aplim ekrāna ierakstā vai funkcijai „Manas lūpas”, kas palīdz atšķirt jūsu balsi no citu balsīm. Attēli paliek šajā Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble ieraksta jūsu izvēlēto displeju, kad sākat ekrāna ierakstu. Video paliek šajā Mac.";
 "NSLocalNetworkUsageDescription" = "Ramble meklē jūsu ierīces, lai vārdnīca un skaitļi visās būtu vienādi. Internetā nekas netiek sūtīts.";
 "NSDownloadsFolderUsageDescription" = "Kad izveidojat lapu no ieraksta, Ramble to ievieto jūsu mapē Downloads.";

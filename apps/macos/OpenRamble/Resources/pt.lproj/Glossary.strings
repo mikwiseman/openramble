@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Um segundo modelo de fala confere as palavras de que o Ramble não tem certeza. O texto chega um instante depois.";
 "Remove the second model?" = "Remover o segundo modelo?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "O ditado continua funcionando sem ele. Para tê-lo de volta, será preciso baixar outros %@ MB.";
+
+"My lips" = "Meus lábios";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "A câmera fica ligada enquanto você dita, para distinguir sua voz das outras. Nenhuma imagem é guardada.";
+"Ramble may not use the camera. Allow it in System Settings." = "O Ramble não pode usar a câmera. Permita nos Ajustes do Sistema.";

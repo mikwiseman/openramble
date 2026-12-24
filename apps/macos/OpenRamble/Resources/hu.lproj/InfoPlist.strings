@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "A Ramble arra használja a mikrofont, hogy a beszédéből szöveg legyen. A hangja ezen a Macen marad, és soha nem kerül máshová.";
 "NSAudioCaptureUsageDescription" = "A Ramble rögzíti a Macen szóló hangot, hogy a megbeszélés többi résztvevője is bekerüljön az átiratba. A felvétel ezen a Macen marad, és soha nem kerül máshová.";
-"NSCameraUsageDescription" = "A Ramble csak akkor használja a kamerát, ha képernyőfelvételhez bekapcsolja a kamerabuborékot. A videó ezen a Macen marad.";
+"NSCameraUsageDescription" = "A Ramble csak akkor használja a kamerát, ha bekapcsolja: képernyőfelvételnél a kamerabuborékhoz, vagy Az ajkaim funkcióhoz, amely segít megkülönböztetni a hangját másokétól. A képek ezen a Macen maradnak.";
 "NSScreenCaptureUsageDescription" = "A Ramble azt a kijelzőt rögzíti, amelyet a képernyőfelvétel indításakor kiválaszt. A videó ezen a Macen marad.";
 "NSLocalNetworkUsageDescription" = "A Ramble a saját eszközeit keresi, hogy a szótára és a számai mindegyiken ugyanazok legyenek. Semmi nem megy át az interneten.";
 "NSDownloadsFolderUsageDescription" = "Ha oldalt készít egy felvételből, a Ramble a Letöltések mappába teszi.";

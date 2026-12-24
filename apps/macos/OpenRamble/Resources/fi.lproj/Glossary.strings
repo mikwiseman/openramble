@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Toinen puhemalli tarkistaa sanat, joista Ramble ei ole varma. Teksti tulee hetken myöhemmin.";
 "Remove the second model?" = "Poistetaanko toinen malli?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Sanelu toimii ilman sitä. Sen palauttamiseksi pitää ladata uudelleen %@ Mt.";
+
+"My lips" = "Omat huulet";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Kamera on päällä sanelun ajan, jotta äänesi erottuu muista. Yhtään kuvaa ei tallenneta.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble ei saa käyttää kameraa. Salli käyttö Järjestelmäasetuksissa.";

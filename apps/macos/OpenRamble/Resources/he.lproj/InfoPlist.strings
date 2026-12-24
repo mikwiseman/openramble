@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "בעזרת המיקרופון, Ramble הופך את הדיבור שלך לטקסט. הקול שלך נשאר ב-Mac זה ואף פעם לא נשלח לשום מקום.";
 "NSAudioCaptureUsageDescription" = "כדי שגם שאר המשתתפים בפגישה יופיעו בתמליל, Ramble מקליט את מה שמתנגן ב-Mac שלך. ההקלטה נשארת ב-Mac זה ואף פעם לא נשלחת לשום מקום.";
-"NSCameraUsageDescription" = "המצלמה משמשת את Ramble רק כשמפעילים את בועת המצלמה בהקלטת מסך. הווידאו נשאר ב-Mac זה.";
+"NSCameraUsageDescription" = "המצלמה משמשת את Ramble רק כשמפעילים אותה: עבור בועת המצלמה בהקלטת מסך, או עבור השפתיים שלי, שעוזר להבחין בין הקול שלך לקולות אחרים. התמונות נשארות ב-Mac זה.";
 "NSScreenCaptureUsageDescription" = "כשמתחילים הקלטת מסך, Ramble מקליט את המסך שבחרת. הווידאו נשאר ב-Mac זה.";
 "NSLocalNetworkUsageDescription" = "Ramble מחפש את המכשירים שלך, כדי שהמילון והמספרים יהיו זהים בכולם. שום דבר לא עובר דרך האינטרנט.";
 "NSDownloadsFolderUsageDescription" = "כשיוצרים דף מהקלטה, Ramble שומר אותו בתיקיית ההורדות.";

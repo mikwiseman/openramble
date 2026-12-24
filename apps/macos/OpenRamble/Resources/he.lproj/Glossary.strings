@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "מודל דיבור שני בודק את המילים ש-Ramble לא בטוח בהן. הטקסט מגיע רגע מאוחר יותר.";
 "Remove the second model?" = "להסיר את המודל השני?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "ההכתבה ממשיכה לעבוד גם בלעדיו. כדי להחזיר אותו יהיה צורך להוריד שוב %@ מ״ב.";
+
+"My lips" = "השפתיים שלי";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "המצלמה פועלת בזמן ההכתבה כדי להבחין בין הקול שלך לקולות אחרים. אף תמונה לא נשמרת.";
+"Ramble may not use the camera. Allow it in System Settings." = "ל-Ramble אין הרשאה להשתמש במצלמה. יש לאשר זאת ב״הגדרות המערכת״.";

@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "En andra talmodell kontrollerar de ord som Ramble är osäker på. Texten kommer ett ögonblick senare.";
 "Remove the second model?" = "Ta bort den andra modellen?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Dikteringen fungerar utan den. För att få tillbaka den måste du hämta %@ MB igen.";
+
+"My lips" = "Mina läppar";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Kameran är på medan du dikterar, för att skilja din röst från andras. Ingen bild sparas.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble får inte använda kameran. Tillåt det i Systeminställningar.";

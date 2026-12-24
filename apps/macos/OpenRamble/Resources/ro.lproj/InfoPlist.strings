@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "Ramble folosește microfonul pentru a transforma în text ceea ce spuneți. Vocea dvs. rămâne pe acest Mac și nu este trimisă niciodată nicăieri.";
 "NSAudioCaptureUsageDescription" = "Ramble înregistrează sunetul redat de Mac, pentru ca și ceilalți participanți la o întâlnire să apară în transcriere. Înregistrarea rămâne pe acest Mac și nu este trimisă niciodată nicăieri.";
-"NSCameraUsageDescription" = "Ramble folosește camera doar când activați bula camerei pentru o înregistrare a ecranului. Videoclipul rămâne pe acest Mac.";
+"NSCameraUsageDescription" = "Ramble folosește camera doar când o activați: pentru bula camerei într-o înregistrare a ecranului sau pentru Buzele mele, care ajută la deosebirea vocii dvs. de ale altora. Imaginile rămân pe acest Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble înregistrează ecranul pe care îl alegeți când porniți o înregistrare a ecranului. Videoclipul rămâne pe acest Mac.";
 "NSLocalNetworkUsageDescription" = "Ramble caută propriile dvs. dispozitive, pentru ca dicționarul și cifrele să fie aceleași pe toate. Nimic nu trece prin internet.";
 "NSDownloadsFolderUsageDescription" = "Când creați o pagină dintr-o înregistrare, Ramble o pune în dosarul dvs. Descărcări.";

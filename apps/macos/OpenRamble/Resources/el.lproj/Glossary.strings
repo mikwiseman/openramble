@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ένα δεύτερο μοντέλο ομιλίας ελέγχει τις λέξεις για τις οποίες το Ramble δεν είναι σίγουρο. Το κείμενο έρχεται μια στιγμή αργότερα.";
 "Remove the second model?" = "Αφαίρεση του δεύτερου μοντέλου;";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Η υπαγόρευση λειτουργεί και χωρίς αυτό. Για να επανέλθει, χρειάζεται νέα λήψη %@ MB.";
+
+"My lips" = "Τα χείλη μου";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Η κάμερα είναι ενεργή όσο υπαγορεύετε, για να ξεχωρίζει τη φωνή σας από άλλων. Δεν αποθηκεύεται καμία εικόνα.";
+"Ramble may not use the camera. Allow it in System Settings." = "Το Ramble δεν έχει πρόσβαση στην κάμερα. Επιτρέψτε την στις Ρυθμίσεις συστήματος.";

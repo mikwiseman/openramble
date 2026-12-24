@@ -71,7 +71,7 @@
 		<string>_ramble-sync._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Ramble uses the camera only when you turn on the camera bubble for a screen recording. The video stays on this Mac.</string>
+	<string>Ramble uses the camera only when you turn it on: for the camera bubble in a screen recording, or for My lips, which helps it tell your voice from others. The pictures stay on this Mac.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>When you make a page of a recording, Ramble puts it in your Downloads folder.</string>
 	<key>NSHumanReadableCopyright</key>

@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Otrs runas modelis pārbauda vārdus, par kuriem Ramble nav drošs. Teksts parādās mirkli vēlāk.";
 "Remove the second model?" = "Vai noņemt otro modeli?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Diktēšana darbojas arī bez tā. Lai to atgūtu, būs atkal jālejupielādē %@ MB.";
+
+"My lips" = "Manas lūpas";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Kamera ir ieslēgta diktēšanas laikā, lai atšķirtu jūsu balsi no citiem. Neviens attēls netiek saglabāts.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble nedrīkst izmantot kameru. Atļaujiet to „System Settings” logā.";

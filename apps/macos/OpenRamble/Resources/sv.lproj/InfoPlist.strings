@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "Ramble använder mikrofonen för att göra ditt tal till text. Din röst stannar på den här Macen och skickas aldrig någonstans.";
 "NSAudioCaptureUsageDescription" = "Ramble spelar in ljudet som din Mac spelar upp så att de andra i ett möte kommer med i transkriptionen. Inspelningen stannar på den här Macen och skickas aldrig någonstans.";
-"NSCameraUsageDescription" = "Ramble använder kameran bara när du slår på kamerabubblan för en skärminspelning. Videon stannar på den här Macen.";
+"NSCameraUsageDescription" = "Ramble använder kameran bara när du slår på den: för kamerabubblan i en skärminspelning eller för Mina läppar, som hjälper till att skilja din röst från andras. Bilderna stannar på den här Macen.";
 "NSScreenCaptureUsageDescription" = "Ramble spelar in den skärm du väljer när du startar en skärminspelning. Videon stannar på den här Macen.";
 "NSLocalNetworkUsageDescription" = "Ramble letar efter dina egna enheter, så att ordlistan och dina siffror är likadana på alla. Inget går över internet.";
 "NSDownloadsFolderUsageDescription" = "När du skapar en sida av en inspelning lägger Ramble den i mappen Hämtade filer.";

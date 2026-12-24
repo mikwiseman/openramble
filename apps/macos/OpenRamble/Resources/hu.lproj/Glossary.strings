@@ -360,3 +360,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Egy második beszédmodell ellenőrzi azokat a szavakat, amelyekben a Ramble nem biztos. A szöveg egy pillanattal később érkezik.";
 "Remove the second model?" = "Eltávolítja a második modellt?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "A diktálás nélküle is működik. A visszaállításához újra le kell tölteni %@ MB-ot.";
+
+"My lips" = "Az ajkaim";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "A kamera diktálás közben be van kapcsolva, hogy megkülönböztesse a hangját másokétól. Egyetlen kép sem kerül mentésre.";
+"Ramble may not use the camera. Allow it in System Settings." = "A Ramble nem használhatja a kamerát. Engedélyezze a Rendszerbeállításokban.";
