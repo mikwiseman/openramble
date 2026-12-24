@@ -24,6 +24,38 @@ Known before from the thread that taught them, on the same recordings: 5.1 997 w
 
 Beside it, for the ceiling: the best of the others' versions, chosen by looking at the test. And the average of all others' numbers as one version: a better start for everybody.
 
+**Read on 24 December 2026, 02:25 Moscow time**, by the app's engine with the 8-bit file. Wrong words without the first minutes, of 12,736:
+
+| | wrong words | against 5.1 | people better | worst |
+|---|---|---|---|---|
+| Voice 5.1 | 871 | | | |
+| the version of the most similar voice, same language | 852 | -2.2% | 3 of 5 | +4.6% |
+| the versions of the others of the same language, on average | 850 | -2.5% | | |
+| the version that is surest of itself on the first minute | 849 | -2.5% | 3 of 5 | +4.6% |
+| the four others as one version | 860 | -1.3% | 4 of 5 | +2.3% |
+| the best of the same language, picked by looking at the answers | 841 | -3.4% | 4 of 5 | +3.1% |
+| one's own version | 842 | -3.3% | 4 of 5 | +1.5% |
+
+**Remove.** The most similar voice is no better than any other, and even the best pick stays under the 4%. The voices are far apart in every case (likeness 0.18 to 0.31; one person's first minute has 0.82 to 0.96 with their own other recordings).
+
+**Found on the way: a rented machine reads worse than the app.** The thread that taught these versions had read them on the rented machine: 5.1 997 wrong words, own version 930, 6.7% fewer. On the same recordings the app's
+engine has 934 and 901, 3.5% fewer (all words, with the first minutes). The taught versions come out nearly the same in both places; plain 5.1 does not. Two things that the engine tidies up are left in on the rented machine: the
+letter ё, which the model writes as an unknown sign ("вс" for "всё"), and single letters that nobody said. A taught version learns to avoid both, so it was rewarded for something the app has long done. The taught versions also write
+fewer words with ё (8 against 25), because the teachers write "е". So: personal versions are counted with the app's engine.
+
+**The taught versions of eleven people, read by the app's engine** for the thread that taught them (`../voice-learning-2026-12`, its rule: 12% fewer wrong words, 8% in each language, nobody more than 2% worse). *Today's way* and
+*ten passes*; the first five people with one training, the six new ones with the average of three. Wrong words of 29,337:
+
+| | 5.1 | today's way | ten passes |
+|---|---|---|---|
+| the five the way was chosen on | 934 | 893 | 883 |
+| the six new ones | 1,253 | 1,229 | 1,231 |
+| all eleven | 2,187 | 2,122, -3.0% | 2,114, -3.3% |
+| English, five people | 917 | 855, -6.8% | 848, -7.5% |
+| Russian, six people | 1,270 | 1,267, -0.2% | 1,266, -0.3% |
+
+Neither passes. One of the six Russian speakers (R4, +10% and +13%) is judged by captions that leave words out, and there the versions write more of what was said.
+
 ## 2. Writes the way you write
 
 People write "e-mail" or "email", "еще" or "ещё", "colour" or "color", "Вы" or "вы", and end a message with a full stop or without. Ramble writes one way for everybody.
@@ -74,6 +106,8 @@ unless asked. And the test people wrote comments on one site: how a person write
   pinned is touched.
 - **One Mac for all devices.** The taught numbers are 131 KB. The Mac's model file has 8-bit weights, the phones' file 4-bit weights. Numbers taught on the first go into the second.
   **Keep** if the phones' file wins at least three quarters of what the Mac's file wins, on the same speech.
+  Read on 24 December: with today's way (five people, one training) the Mac's file wins 33 wrong words and the phones' 6. With ten passes (eleven people) the Mac's file wins 73 of 2,187 and the phones' 83 of 2,253. The first
+  count is small enough for chance; the second is well over three quarters. So numbers taught on a Mac do carry over. There is no taught version yet that is worth sending.
 
 ### Result of reading again, 23 December 2026: not for a better shared voice
 
@@ -89,7 +123,8 @@ Wrong words of 100, and pieces that got better or worse when Voice 5.1's text re
 Five better for each worse were needed. From Voice 4 on the new text is not even better on the whole: what 5.1 won is the Lock and crowded rooms, not one person in a quiet room. The gates asked how sure both voices are;
 what they promised on the first half did not hold on the second. **Removed** for a new shared voice.
 
-The other case, a person's own taught version, is not tried: its files were not at hand. If it is tried: a history entry does not say which voice wrote it, so that has to be kept first; and an entry counts as
+The other case, a person's own taught version, read on 24 December: the version with ten passes in place of Voice 5.1, 807 pieces of seven people whose pieces have a text each. 118 got better, 66 worse. Only where the new
+voice is sure of every word (0.9): 29 better, 11 worse. Five to one was needed, so this is **removed** too, until a taught version wins far more than 3%. For then: a history entry does not say which voice wrote it, so that has to be kept first; and an entry counts as
 untouched only while its text is still what the text steps make of the words stored beside it.
 
 ## 4. Learns your voice while you talk
