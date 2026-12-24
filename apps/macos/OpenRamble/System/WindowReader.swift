@@ -64,10 +64,9 @@ struct WindowReader {
         else { reading.end = .noWindow; return reading }
 
         let title = Self.text(window, kAXTitleAttribute) ?? ""
-        guard !WindowPrivacy.isPrivate(
-            window: title, identifier: Self.text(window, kAXIdentifierAttribute),
-            toolbar: WindowPrivacy.browser(bundleIdentifier) == .safari ? Self.toolbarTexts(window) : nil, in: bundleIdentifier
-        ) else { reading.end = .isPrivate; return reading }
+        let page = WindowPrivacy.browser(bundleIdentifier) == .safari ? Self.pageTitle(in: window) : nil
+        guard !WindowPrivacy.isPrivate(window: title, page: page, in: bundleIdentifier)
+        else { reading.end = .isPrivate; return reading }
 
         let clock = ContinuousClock()
         let end = clock.now + Self.timeLimit
@@ -155,20 +154,22 @@ struct WindowReader {
         return text(element, kAXValueAttribute)
     }
 
-    /// The plain text in the window's toolbar, not in its fields or buttons.
-    private static func toolbarTexts(_ window: AXUIElement) -> [String]? {
-        guard let children = value(window, kAXChildrenAttribute).map(elements),
-              let toolbar = children.first(where: { text($0, kAXRoleAttribute) == kAXToolbarRole }) else { return nil }
-        var texts: [String] = [], waiting = [toolbar], left = 60
-        while let next = waiting.popLast(), left > 0 {
-            left -= 1
+    /// What the web page in a window calls itself, asked before anything on the
+    /// page is read. Lists, a sidebar and the toolbar are not looked into.
+    private static func pageTitle(in window: AXUIElement) -> String? {
+        var waiting = [window], looked = 0
+        while looked < waiting.count, looked < 60 {
+            let next = waiting[looked]
+            looked += 1
             switch text(next, kAXRoleAttribute) {
-            case kAXStaticTextRole: texts.append(text(next, kAXValueAttribute) ?? "")
-            case kAXToolbarRole, kAXGroupRole: waiting += value(next, kAXChildrenAttribute).map(elements) ?? []
+            case "AXWebArea":
+                return [kAXTitleAttribute, kAXDescriptionAttribute].lazy.compactMap { text(next, $0) }.first { !$0.isEmpty }
+            case kAXWindowRole, kAXSplitGroupRole, kAXTabGroupRole, kAXGroupRole, kAXScrollAreaRole:
+                waiting += value(next, kAXChildrenAttribute).map(elements) ?? []
             default: break
             }
         }
-        return left > 0 ? texts : nil
+        return nil
     }
 
     private static func isSecret(_ element: AXUIElement) -> Bool {

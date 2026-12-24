@@ -10,8 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency: {group: probe-window-names, cancel-in-progress: true}
-
 jobs:
   read:
     name: Read (${{ matrix.os }})
@@ -20,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel, macos-15]
+        os: [macos-26-intel, macos-15]
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -31,8 +29,6 @@ jobs:
           cp -R "$(swift build -c release --show-bin-path)" "$RUNNER_TEMP/bin"; ls "$RUNNER_TEMP/bin" | head -30
       - {name: Safari, run: scripts/probe-window/read.sh safari, timeout-minutes: 8, if: always()}
       - {name: Chrome, run: scripts/probe-window/read.sh chrome, timeout-minutes: 6, if: always()}
-      - {name: Edge and Firefox, run: scripts/probe-window/read.sh others, timeout-minutes: 5, if: always()}
-      - {name: Apple's own, run: scripts/probe-window/read.sh apple, timeout-minutes: 5, if: always()}
       - {name: An Electron app, run: scripts/probe-window/read.sh electron, timeout-minutes: 6, if: always()}
       - name: Words of another app, and an agent that teaches
         if: always() && matrix.os == 'macos-15'
@@ -44,13 +40,13 @@ jobs:
           set +e; cd "$RUNNER_TEMP"; mkdir -p other; cd other
           soon() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           echo "== Superwhisper"; soon 120 brew install --cask superwhisper 2>&1 | tail -2
-          soon 60 curl -fsSL https://superwhisper.com/install-cli.sh -o cli.sh; wc -c cli.sh; soon 90 bash cli.sh 2>&1 | tail -5
-          export PATH="$PATH:$HOME/.local/bin:/usr/local/bin:$HOME/bin"; soon 20 open -a superwhisper; sleep 12; soon 10 screencapture -x ../out/superwhisper.png
+          soon 60 curl -fsSL https://superwhisper.com/install-cli.sh -o cli.sh; cat cli.sh; ls /Applications/superwhisper.app/Contents/MacOS /Applications/superwhisper.app/Contents/Resources | head -40; soon 90 bash cli.sh 2>&1 | tail -5
+          export PATH="$PATH:$HOME/.local/bin:/usr/local/bin:$HOME/bin"; soon 20 open /Applications/superwhisper.app; sleep 12; soon 10 screencapture -x ../out/superwhisper.png
           for w in Quintero Larkfield "Osprey Nine"; do soon 15 superwhisper vocab add "$w"; done
           soon 15 superwhisper snippets set "wai wai" "WaiWai"; soon 15 superwhisper vocab --json; soon 15 superwhisper snippets --json; soon 15 superwhisper vocab list --json; soon 15 superwhisper doctor | head -30
-          for d in "$HOME/superwhisper" "$HOME/Documents/superwhisper" "$HOME/Library/Application Support/superwhisper"; do echo "-- $d"; find "$d" -type f 2>/dev/null | grep -v -i model | head -20; done
+          for d in "$HOME/superwhisper" "$HOME/Documents/superwhisper" "$HOME/Library/Application Support/superwhisper" "$HOME/Library/Application Support/com.superduper.superwhisper"; do echo "-- $d"; find "$d" -type f 2>/dev/null | grep -v -i model | head -20; done
           find "$HOME/superwhisper" "$HOME/Documents/superwhisper" "$HOME/Library/Application Support/superwhisper" -name "*.json" -path "*setting*" 2>/dev/null | while read -r f; do echo "== $f"; head -c 3000 "$f"; echo; done
-          echo "== VoiceInk"; soon 150 brew install --cask voiceink 2>&1 | tail -2; soon 20 open -a VoiceInk; sleep 10; soon 10 screencapture -x ../out/voiceink.png; find "$HOME/Library/Application Support" -maxdepth 2 -iname "*voiceink*" | head
+          echo "== VoiceInk"; soon 150 brew install --cask voiceink 2>&1 | tail -2; soon 20 open /Applications/VoiceInk.app; sleep 10; soon 10 screencapture -x ../out/voiceink.png; find "$HOME/Library/Application Support" "$HOME/Library/Containers" "$HOME/Library/Preferences" -maxdepth 3 -iname "*voiceink*" 2>/dev/null | head -20
           echo "== Ramble, taught from outside while it is open"
           soon 120 gh release download --pattern '*.dmg' --dir get; ls get; soon 60 hdiutil attach -nobrowse -mountpoint "$PWD/dmg" get/*.dmg > /dev/null; cp -R dmg/OpenRamble.app /Applications/
           cli=/Applications/OpenRamble.app/Contents/MacOS/openramble-cli; soon 20 open /Applications/OpenRamble.app; sleep 10

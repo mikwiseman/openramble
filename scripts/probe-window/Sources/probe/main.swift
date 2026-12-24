@@ -6,9 +6,32 @@ import DictationCore
 let words = CommandLine.arguments
 guard AXIsProcessTrusted() else { print("NOT TRUSTED"); exit(3) }
 guard let app = NSWorkspace.shared.frontmostApplication else { print("NOTHING IN FRONT"); exit(4) }
-if words[1] == "electron" {
-    let e = AXUIElementCreateApplication(app.processIdentifier)
-    print("AXManualAccessibility:", AXUIElementSetAttributeValue(e, "AXManualAccessibility" as CFString, kCFBooleanTrue).rawValue); exit(0)
+/// probe wake ATTRIBUTE : asks the application for the contents of its page, says how soon they come, and takes the wish back.
+if words[1] == "wake" {
+    let e = AXUIElementCreateApplication(app.processIdentifier), clock = ContinuousClock(), name = words[2] as CFString
+    func look() -> (WindowReader.Reading, Double) {
+        let a = clock.now; let r = WindowReader(pid: app.processIdentifier, bundleIdentifier: app.bundleIdentifier).read()
+        let d = clock.now - a; return (r, Double(d.components.attoseconds) / 1e15 + Double(d.components.seconds) * 1000)
+    }
+    func say(_ label: String, _ since: ContinuousClock.Instant) -> Int {
+        let at = clock.now - since, (r, ms) = look(), letters = r.pieces.reduce(0) { $0 + $1.text.count }
+        print("   \(label) at \(Double(at.components.seconds) + Double(at.components.attoseconds) / 1e18) s: end=\(r.end.rawValue) elements=\(r.elements) characters=\(letters) read=\(String(format: "%.1f", ms)) names=\(WindowNames.extract(from: r.pieces).count)")
+        return letters
+    }
+    print("WAKE \(app.bundleIdentifier ?? "?") \(words[2])"); let before = say("before", clock.now)
+    let asked = clock.now
+    print("   set true:", AXUIElementSetAttributeValue(e, name, kCFBooleanTrue).rawValue)
+    var last = before
+    while clock.now - asked < .seconds(8) {
+        let (r, _) = look(); let letters = r.pieces.reduce(0) { $0 + $1.text.count }
+        if letters != last { last = say("changed", asked) }
+        usleep(100_000)
+    }
+    for _ in 1...4 { _ = say("awake", asked); usleep(200_000) }
+    let end = clock.now
+    print("   set false:", AXUIElementSetAttributeValue(e, name, kCFBooleanFalse).rawValue)
+    for _ in 1...3 { sleep(3); _ = say("after", end) }
+    exit(0)
 }
 var read: [Double] = [], picked: [Double] = []
 for turn in 1...(Int(words[2]) ?? 5) {

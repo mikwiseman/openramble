@@ -136,21 +136,20 @@ final class WindowPrivacyTests: XCTestCase {
     private let chrome = "com.google.Chrome"
 
     func testAPrivateWindowIsToldByTheBrowserInAnyLanguage() {
-        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch (draft) - Google Chrome", identifier: nil, in: chrome))
-        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch - Google Chrome - Work", identifier: nil, in: chrome))
+        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch (draft) - Google Chrome", in: chrome))
+        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch - Google Chrome - Work", in: chrome))
         for title in ["Launch - Google Chrome (Incognito)", "Launch - Google Chrome (Инкогнито)", "Launch"] {
-            XCTAssertTrue(WindowPrivacy.isPrivate(window: title, identifier: nil, in: chrome), title)
+            XCTAssertTrue(WindowPrivacy.isPrivate(window: title, in: chrome), title)
         }
-        let safari = "com.apple.Safari", identifier = "SafariWindow?IsSecure=false&UUID=1"
-        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch", identifier: identifier, toolbar: [], in: safari))
-        // Seen on macOS 15: a private window says "IsSecure=false" as well.
-        // Only the word beside its first button tells it apart.
-        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Start Page, Private Browsing", identifier: identifier, toolbar: ["Private"], in: safari))
-        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: identifier, toolbar: ["Частный доступ"], in: safari))
-        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: identifier, toolbar: nil, in: safari), "no toolbar, no answer")
-        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: "SafariWindow?IsSecure=true&UUID=1", toolbar: [], in: safari))
-        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: nil, toolbar: [], in: safari))
-        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch", identifier: nil, in: "com.apple.mail"))
+        // Seen on macOS 15 and 26: Safari adds two words to the title of a
+        // private window, in the language of the Mac, and the page has none.
+        let safari = "com.apple.Safari"
+        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch - Mail", page: "Launch - Mail", in: safari))
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch - Mail, Private Browsing", page: "Launch - Mail", in: safari))
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Почта, частный доступ", page: "Почта", in: safari))
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Start Page", page: nil, in: safari), "no page, no answer")
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "", page: "", in: safari))
+        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch", in: "com.apple.mail"))
     }
 
     func testPasswordManagersAndRambleItselfAreNeverRead() {

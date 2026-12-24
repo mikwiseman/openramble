@@ -37,15 +37,18 @@ chromium() {
   nohup "$program" --no-first-run --no-default-browser-check --use-mock-keychain --disable-search-engine-choice-screen --user-data-dir="$RUNNER_TEMP/$folder" "$@" > /dev/null 2>&1 &
   sleep 9
 }
+cost() { ps -axo rss=,time=,comm= | grep "$1" | awk -v l="$2" '{m+=$1; split($2,t,/[:.]/); c+=t[1]*60+t[2]+t[3]/100} END {printf "   COST %s: %d MB, %.1f s of processor\n", l, m/1024, c}'; }
+wake() { echo "== $((SECONDS-begun)) s wake $1"; soon 40 ./bin/probe wake "$1" 2>&1; }
 chrome() {
   local c="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-  chromium "$c" c1 "file://$W/en-mail1.html"; soon 10 osascript -e 'tell application "Google Chrome" to activate'; see chrome-mail 8 tree
-  chromium "$c" c1 "file://$W/en-chat1.html"; see chrome-chat 5
-  chromium "$c" c1 "file://$W/long.html"; see chrome-long 5
+  chromium "$c" c1 "file://$W/en-mail1.html"; see chrome-mail 5 tree
+  wake AXManualAccessibility
+  wake AXEnhancedUserInterface; soon 10 screencapture -x out/chrome-woken.png
   gone "Google Chrome.app"
-  chromium "$c" c2 --incognito "file://$W/en-mail1.html"; see chrome-private 2 tree; gone "Google Chrome.app"
-  chromium "$c" c3 --incognito --lang=ru -AppleLanguages "(ru)" "file://$W/en-mail1.html"; see chrome-private-ru 2 tree; gone "Google Chrome.app"
-  chromium "$c" c4 --lang=ru -AppleLanguages "(ru)" "file://$W/ru-mail1.html"; see chrome-ru 3 tree; gone "Google Chrome.app"
+  chromium "$c" c5 "file://$W/long.html"; cost "Google Chrome" asleep; sleep 10; cost "Google Chrome" "asleep 10 s later"
+  wake AXEnhancedUserInterface; cost "Google Chrome" "after waking"; see chrome-long 5
+  gone "Google Chrome.app"
+  chromium "$c" c2 --incognito "file://$W/en-mail1.html"; see chrome-private 2; gone "Google Chrome.app"
 }
 others() {
   local e="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" f="/Applications/Firefox.app/Contents/MacOS/firefox"
@@ -66,9 +69,12 @@ apple() {
   go -a Mail a.eml; sleep 7; see mail-letter 3 tree
 }
 electron() {
-  [ -d "/Applications/Visual Studio Code.app" ] || soon 200 brew install --cask visual-studio-code 2>&1 | tail -2
-  go -a "Visual Studio Code" "$W/en-code1.txt"; sleep 20; see vscode 5 tree
-  soon 10 ./bin/probe electron 1; sleep 3; see vscode-asked 5 tree
+  local v="/Applications/Visual Studio Code.app"
+  [ -d "$v" ] || soon 200 brew install --cask visual-studio-code 2>&1 | tail -2
+  nohup "$v/Contents/MacOS/Electron" --user-data-dir="$RUNNER_TEMP/v1" --disable-workspace-trust --skip-welcome "$W/en-code1.txt" > /dev/null 2>&1 &
+  sleep 25; see vscode 3 tree
+  wake AXManualAccessibility; see vscode-woken 5
+  ls "$v/Contents/MacOS"
 }
 "$1"
 exit 0
