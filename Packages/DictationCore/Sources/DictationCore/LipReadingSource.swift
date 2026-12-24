@@ -340,7 +340,8 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
 /// The clock starts when today's text is ready, and everything the camera needs
 /// after that runs inside one race against it: the last pictures, the sound, the
 /// plan, the reader and the join. When the race is lost, and in every other case
-/// where the lips don't help, today's text comes out byte for byte.
+/// where the lips don't help, today's text comes out byte for byte. An answer is
+/// late by the clock, not by which of the two tasks happened to run first.
 ///
 /// Never writes pictures, crops, or scores to disk or to any log.
 public enum LipReadingCoordinator {
@@ -351,6 +352,8 @@ public enum LipReadingCoordinator {
     ///   - usedVoiceLock: whether that run heard through Voice Lock.
     ///   - needsVoiceLock: whether Voice Lock is on.
     ///   - pictures: what the camera saw. Only waited for inside the race.
+    ///   - due: when the lips have to be done, on the caller's clock. Without
+    ///     one it is the source's deadline from now.
     public static func resolveTake(
         todayText: String,
         todayWords: [ASRResult.Word],
@@ -363,10 +366,10 @@ public enum LipReadingCoordinator {
         source: LipReadingSource,
         sessionID: DictationSessionID,
         takeNumber: UInt64? = nil,
-        coordinator: LipTakeCoordinator? = nil
+        coordinator: LipTakeCoordinator? = nil,
+        until due: ContinuousClock.Instant? = nil
     ) async -> LipReadingPolicy.Resolution {
-        let deadline = source.config.deadline
-        let end = ContinuousClock.now.advanced(by: deadline)
+        let end = due ?? ContinuousClock.now.advanced(by: source.config.deadline)
         let today: @Sendable (LipReadingPolicy.SkipReason) -> LipReadingPolicy.Resolution = {
             .init(text: todayText, source: .today, skipReason: $0)
         }
@@ -376,7 +379,7 @@ public enum LipReadingCoordinator {
 
         // What costs nothing to know.
         if case let .skip(reason) = LipReadingPolicy.shouldCapture(source.config) { return today(reason) }
-        guard deadline > .zero else { return today(.timedOut) }
+        guard ContinuousClock.now < end else { return today(.timedOut) }
         guard !samples.isEmpty, sampleRate > 0 else { return today(.acousticsUnknown) }
         guard Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * Double(sampleRate) else {
             return today(.takeTooLong)
@@ -417,6 +420,7 @@ public enum LipReadingCoordinator {
             work.cancel()
             Task.detached(priority: .userInitiated) { await source.joiner.cancelTake(session: sessionID) }
         }
+        if resolution.source != .today, ContinuousClock.now >= end { return today(.timedOut) }
         // A newer take may have begun while the answer was on its way.
         if resolution.source != .today, let coordinator, !coordinator.isCurrent(takeNumber: takeNumber) {
             return today(.cancelled)
@@ -492,7 +496,8 @@ public enum LipReadingCoordinator {
                 deadline: left
             )
         }
-        await source.joiner.cancelTake(session: sessionID)
+        // Nobody waits for the reader to put its things away.
+        Task.detached(priority: .userInitiated) { await source.joiner.cancelTake(session: sessionID) }
         return LipReadingPolicy.resolve(todayText: todayText, decision: decision, outcome: outcome)
     }
 
@@ -542,26 +547,41 @@ public enum LipReadingCoordinator {
         return held > 0 && held >= seconds * 0.5 ? snapshot.audioEndTimestamp - seconds : snapshot.audioStartTimestamp
     }
 
-    /// Realigns ear word timestamps onto the joined text so `ParagraphBreaks`
-    /// and History word timings stay coherent after lip joining.
+    /// Gives the words of the joined text their times. A word that the lips left
+    /// alone keeps its own, because the spelling check listens there, and what is
+    /// new shares the time between the ones around it.
     public static func realignWords(
         _ todayWords: [ASRResult.Word],
         to joinedText: String
     ) -> [ASRResult.Word] {
         let tokens = joinedText.split(whereSeparator: \.isWhitespace).map(String.init)
         guard !todayWords.isEmpty, !tokens.isEmpty else { return [] }
-        if tokens.count == todayWords.count {
-            return zip(tokens, todayWords).map { text, old in
+        let shorter = min(tokens.count, todayWords.count)
+        var head = 0
+        while head < shorter, tokens[head] == todayWords[head].text { head += 1 }
+        var tail = 0
+        while tail < shorter - head,
+              tokens[tokens.count - 1 - tail] == todayWords[todayWords.count - 1 - tail].text { tail += 1 }
+
+        let after = todayWords.count - tail
+        let heard = todayWords[head..<after]
+        let new = tokens[head..<(tokens.count - tail)]
+        let between: [ASRResult.Word]
+        if heard.count == new.count {
+            between = zip(new, heard).map { text, old in
                 ASRResult.Word(text: text, start: old.start, end: old.end, confidence: old.confidence)
             }
+        } else {
+            let start = heard.first?.start ?? (head > 0 ? todayWords[head - 1].end : 0)
+            let end = max(start, heard.last?.end ?? (tail > 0 ? todayWords[after].start : start))
+            let step = (end - start) / Double(max(1, new.count))
+            between = new.enumerated().map { index, text in
+                ASRResult.Word(
+                    text: text, start: start + step * Double(index), end: start + step * Double(index + 1),
+                    confidence: nil
+                )
+            }
         }
-        let start = todayWords.first?.start ?? 0
-        let end = max(start, todayWords.last?.end ?? start)
-        let step = (end - start) / Double(tokens.count)
-        return tokens.enumerated().map { idx, text in
-            let wStart = start + step * Double(idx)
-            let wEnd = idx + 1 == tokens.count ? end : start + step * Double(idx + 1)
-            return ASRResult.Word(text: text, start: wStart, end: wEnd, confidence: nil)
-        }
+        return Array(todayWords[..<head]) + between + Array(todayWords[after...])
     }
 }

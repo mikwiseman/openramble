@@ -247,6 +247,8 @@ final class LipReadingControllerTests: XCTestCase {
             case throwError
             case returnNil
             case gated(Gate, replacement: String)
+            /// Answers "cat" for "bat" at once, while the main thread is busy.
+            case whileMainIsBusy(TimeInterval)
         }
 
         private let lock = NSLock()
@@ -258,10 +260,14 @@ final class LipReadingControllerTests: XCTestCase {
         private var _feedCutCalls = 0
         private var _gridStarts: [Double] = []
         private var _cancelledSessions: [DictationSessionID] = []
+        private let cancelTakes: Duration
 
-        init(ready: Bool = true, behavior: Behavior = .rewrite(from: "bat", to: "cat")) {
+        init(
+            ready: Bool = true, behavior: Behavior = .rewrite(from: "bat", to: "cat"), cancelTakes: Duration = .zero
+        ) {
             self.ready = ready
             self.behavior = behavior
+            self.cancelTakes = cancelTakes
         }
 
         var isReady: Bool {
@@ -293,6 +299,7 @@ final class LipReadingControllerTests: XCTestCase {
 
         func cancelTake(session: DictationSessionID) async {
             lock.withLock { _cancelledSessions.append(session) }
+            if cancelTakes > .zero { try? await Task.sleep(for: cancelTakes) }
         }
 
         func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult? {
@@ -328,6 +335,10 @@ final class LipReadingControllerTests: XCTestCase {
                 await gate.pass()
                 try Task.checkCancellation()
                 return LipPieceJoinResult(joinedText: replacement, lipsBest: replacement)
+            case let .whileMainIsBusy(seconds):
+                DispatchQueue.main.async { Thread.sleep(forTimeInterval: seconds) }
+                let joined = request.todayText.replacingOccurrences(of: "bat", with: "cat")
+                return LipPieceJoinResult(joinedText: joined, lipsBest: joined)
             }
         }
     }
@@ -359,6 +370,7 @@ final class LipReadingControllerTests: XCTestCase {
         engineRun: UInt64? = 1,
         usedVoiceLock: Bool = false,
         pipeline: TextPipeline = TextPipeline(),
+        scoreSpan: AcousticSpanScorer? = nil,
         lipSource: (@MainActor () -> LipReadingSource?)?
     ) -> DictationController {
         let recognized = ASRResult(
@@ -372,7 +384,8 @@ final class LipReadingControllerTests: XCTestCase {
             inserter: inserter,
             overlay: FakeOverlay(),
             sounds: FakeSounds(),
-            pipeline: { _ in pipeline }
+            pipeline: { _ in pipeline },
+            scoreSpan: scoreSpan
         )
         controller.lipReading = lipSource
         return controller
@@ -1167,6 +1180,9 @@ final class LipReadingControllerTests: XCTestCase {
         engineRun: UInt64? = 1,
         usedVoiceLock: Bool = false,
         camera: ScriptedLipCamera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: 2)),
+        joiner: ScriptedLipJoiner = ScriptedLipJoiner(),
+        pipeline: TextPipeline = TextPipeline(),
+        scoreSpan: AcousticSpanScorer? = nil,
         deadline: Duration = .seconds(1),
         isVoiceLockOn: @escaping @MainActor @Sendable () -> Bool = { false }
     ) -> (
@@ -1176,7 +1192,6 @@ final class LipReadingControllerTests: XCTestCase {
         let samples = samples ?? makeAudio(seconds: 2, loudRoom: true)
         let duration = Double(samples.count) / Double(sampleRate)
         let capture = ScriptedAudioCapture(duration: duration, samples: samples)
-        let joiner = ScriptedLipJoiner()
         let inserter = FakeInserter()
         let clock = ManualClock()
         let config = LipReadingPolicy.Configuration(
@@ -1185,7 +1200,7 @@ final class LipReadingControllerTests: XCTestCase {
         )
         let controller = makeController(
             capture: capture, inserter: inserter, asrText: text, asrWords: words ?? timed(text), duration: duration,
-            engineRun: engineRun, usedVoiceLock: usedVoiceLock
+            engineRun: engineRun, usedVoiceLock: usedVoiceLock, pipeline: pipeline, scoreSpan: scoreSpan
         ) {
             LipReadingSource(
                 config: config, camera: camera, joiner: joiner, nowSeconds: { clock.now }, isVoiceLockOn: isVoiceLockOn
@@ -1264,8 +1279,12 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(take.joiner.requests.count, 0)
     }
 
+    @MainActor private final class Lock {
+        var isOn = false
+        var wasAsked = false
+    }
+
     func testVoiceLockTurnedOnWhileSpeakingKeepsWhatWasHeardWithoutIt() async {
-        @MainActor final class Lock { var isOn = false }
         let lock = Lock()
         let take = makeBatTake(isVoiceLockOn: { lock.isOn })
         await runDictation(take.controller, clock: take.clock, advanceBy: 2) { lock.isOn = true }
@@ -1318,5 +1337,162 @@ final class LipReadingControllerTests: XCTestCase {
         await runDictation(take.controller, clock: take.clock, advanceBy: 2)
         let looks = await take.capture.looks
         XCTAssertEqual(looks, [.betweenPauses, nil])
+    }
+
+    // MARK: - One decision, right before the paste
+
+    /// Voice Lock comes on while the lips are read. The ear listened without it,
+    /// so nobody checked whose words the lips bring.
+    func testVoiceLockTurnedOnWhileTheLipsAreReadKeepsTodaysText() async {
+        for turnsOn in [true, false] {
+            let lock = Lock()
+            let gate = Gate()
+            let joiner = ScriptedLipJoiner(behavior: .gated(gate, replacement: "the cat sat"))
+            let take = makeBatTake(joiner: joiner, deadline: .seconds(5), isVoiceLockOn: { lock.isOn })
+            take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await waitUntil { take.controller.state == .listening }
+            take.clock.advance(by: 2)
+            take.controller.stop()
+            await waitUntil { joiner.requests.count == 1 }
+            lock.isOn = turnsOn
+            await gate.open()
+            await waitUntil { take.controller.state == .idle }
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted, [turnsOn ? "The bat sat" : "The cat sat"])
+        }
+    }
+
+    /// The lips are done, and the words wait until the key of the next take is
+    /// up. What counts is the setting at the paste. The wait itself costs the
+    /// lips nothing: it isn't theirs.
+    func testVoiceLockTurnedOnWhileThePasteWaitsForTheNextKeyKeepsTodaysText() async {
+        for turnsOn in [true, false] {
+            let lock = Lock()
+            let gate = Gate()
+            let take = makeBatTake(isVoiceLockOn: { lock.isOn })
+            take.controller.evaluateVoiceLock = { _ in
+                lock.wasAsked = true
+                await gate.pass()
+                return .keep(.speakerMatched)
+            }
+            take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await waitUntil { take.controller.state == .listening }
+            take.clock.advance(by: 2)
+            take.controller.stop()
+            await waitUntil { lock.wasAsked }
+
+            take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await waitUntil { await take.capture.startCount == 2 }
+            await gate.open()
+            try? await Task.sleep(for: .milliseconds(1_100))
+            let early = await take.inserter.insertedTexts
+            XCTAssertEqual(early, [], "a held key would make a shortcut of the paste")
+
+            lock.isOn = turnsOn
+            take.clock.advance(by: 2)
+            take.controller.stop()
+            await waitUntil { await take.inserter.insertedTexts.count == 2 }
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted.first, turnsOn ? "The bat sat" : "The cat sat")
+            await waitUntil { take.controller.state == .idle }
+        }
+    }
+
+    /// The reader was in time and this thread wasn't. Late is late.
+    func testAnswerThatIsPickedUpAfterTheDeadlineIsLate() async {
+        let joiner = ScriptedLipJoiner(behavior: .whileMainIsBusy(0.8))
+        let take = makeBatTake(joiner: joiner, deadline: .milliseconds(400))
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat"])
+        XCTAssertEqual(joiner.requests.count, 1)
+    }
+
+    func testReaderThatIsSlowToStopTakesNothingFromAnAnswerInTime() async {
+        let take = makeBatTake(joiner: ScriptedLipJoiner(cancelTakes: .seconds(2)))
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The cat sat"])
+    }
+
+    /// The field on the screen says "MoonPetal" and the person said "moon petal". Whether
+    /// the lips agree with the ear or change another word, the sound decides.
+    func testTheSoundStillDecidesTheSpellingAfterTheLips() async {
+        let pipeline = TextPipeline(context: DictationContext(fieldTerms: ["MoonPetal"]))
+        let scorer: AcousticSpanScorer = { text, _, _ in text == "MoonPetal" ? -5.2 : -0.8 }
+        let cases: [(seen: String, scoreSpan: AcousticSpanScorer?, expected: String)] = [
+            ("bat", scorer, "Try moon petal bat."),
+            ("cat", scorer, "Try moon petal cat."),
+            ("cat", nil, "Try MoonPetal cat."),
+        ]
+        for (seen, scoreSpan, expected) in cases {
+            let joiner = ScriptedLipJoiner(behavior: .rewrite(from: "bat", to: seen))
+            let take = makeBatTake(text: "Try moon petal bat.", joiner: joiner, pipeline: pipeline, scoreSpan: scoreSpan)
+            await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted, [expected])
+            XCTAssertEqual(joiner.requests.count, 1)
+        }
+    }
+
+    func testTheSecondEarIsStillAskedAndItsSpellingStays() async {
+        let heard = "we meet at the harber tomorrow"
+        let unsure = timed(heard).map {
+            ASRResult.Word(text: $0.text, start: $0.start, end: $0.end, confidence: 0.5)
+        }
+        for seen in ["meet", "beat"] {
+            let joiner = ScriptedLipJoiner(behavior: .rewrite(from: "meet", to: seen))
+            let take = makeBatTake(text: heard, words: unsure, joiner: joiner)
+            take.controller.secondEar = {
+                SecondEarSource(
+                    taught: [], readers: [.english: { _ in "We meet at the harbor tomorrow." }], isEnglish: { _ in true }
+                )
+            }
+            await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted, ["We meet at the harbor tomorrow"])
+            XCTAssertEqual(joiner.requests.count, 1)
+        }
+    }
+
+    /// Return sends a message, and that can't be taken back.
+    func testTheLipsNeverPressReturn() async {
+        let take = makeBatTake(
+            joiner: ScriptedLipJoiner(behavior: .fixed("the bat sat. Send it.")),
+            pipeline: TextPipeline(allowPressReturnCommand: true)
+        )
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        let pasted = await take.inserter.insertedTexts
+        let presses = await take.inserter.returnPresses
+        XCTAssertEqual(pasted, ["The bat sat"])
+        XCTAssertEqual(presses, 0)
+    }
+
+    func testASpokenInstructionForASelectionIsTheEarsAlone() async {
+        let take = makeBatTake()
+        take.controller.transformBeforeInsert = { text, _ in "Edited: " + text }
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["Edited: The bat sat"])
+        XCTAssertEqual(take.joiner.requests.count, 0)
+    }
+
+    func testWordsThatTheLipsLeftAloneKeepTheirTimes() {
+        let heard = timed("we will meet bat noon")
+        let more = LipReadingCoordinator.realignWords(heard, to: "we will meet them at noon")
+        XCTAssertEqual(more.map(\.text), ["we", "will", "meet", "them", "at", "noon"])
+        XCTAssertEqual(Array(more.prefix(3)), Array(heard.prefix(3)))
+        XCTAssertEqual(more.last, heard.last)
+        XCTAssertEqual(more[3].start, heard[3].start, accuracy: 1e-9)
+        XCTAssertEqual(more[4].end, heard[3].end, accuracy: 1e-9)
+
+        let fewer = LipReadingCoordinator.realignWords(heard, to: "we will noon")
+        XCTAssertEqual(fewer, [heard[0], heard[1], heard[4]])
+
+        let inserted = LipReadingCoordinator.realignWords(heard, to: "we will not meet bat noon")
+        XCTAssertEqual(inserted[2].text, "not")
+        XCTAssertEqual(inserted[2].start, heard[1].end, accuracy: 1e-9)
+        XCTAssertEqual(inserted[2].end, heard[2].start, accuracy: 1e-9)
+        XCTAssertEqual(Array(inserted.suffix(3)), Array(heard.suffix(3)))
     }
 }

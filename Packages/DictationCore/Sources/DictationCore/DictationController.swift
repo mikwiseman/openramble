@@ -222,6 +222,14 @@ private struct LipTake {
     }
 }
 
+/// What the lips made of a finished take. It waits beside today's text, which
+/// goes its own way as if there were no camera, until one of the two is pasted.
+private struct LipsVersion {
+    let words: [ASRResult.Word]
+    let run: TextPipeline.Run
+    let isVoiceLockOn: @MainActor @Sendable () -> Bool
+}
+
 /// A take that is said while the one before it is still being written.
 ///
 /// Only its microphone runs, or ran. One take at a time is recognized and
@@ -2351,15 +2359,20 @@ public final class DictationController {
             return
         }
 
-        // The lips, where the hidden switch is on. Before the text steps, so a
-        // joined text goes through the same ones as today's and is pasted once.
-        // Everything the camera still has to do is inside `resolveTake`, whose
-        // clock starts now. Words that the voice filter left out stay out.
-        let originalTextBeforeLips = effectiveText
-        let originalWordsBeforeLips = effectiveWords
-        var replacedByLips = false
+        let activePipeline = pipeline(insertionTarget)
+        // After a second listen to a pause the engine's last run is no longer the take.
+        let isEngineOnTake = streamedSegmentCount == 0 && streamedSegments?.hasListenedToPauses != true
+        let scorer = isEngineOnTake && recognized.audioDuration <= 30.0 ? scoreSpan : nil
+
+        // The lips, where the hidden switch is on. Everything they still have to
+        // do, with the text steps of their version, ends at `due`. Words that the
+        // voice filter left out stay out, and a spoken instruction for a
+        // selection is the ear's alone.
+        var byLips: LipsVersion?
         if let lips {
-            if let pictures = lips.pictures, let bufferedSamples, !filterTookWords {
+            let due = ContinuousClock.now.advanced(by: lips.source.config.deadline)
+            var joined: String?
+            if let pictures = lips.pictures, let bufferedSamples, !filterTookWords, transformBeforeInsert == nil {
                 let resolution = await LipReadingCoordinator.resolveTake(
                     todayText: effectiveText,
                     todayWords: effectiveWords,
@@ -2372,33 +2385,37 @@ public final class DictationController {
                     source: lips.source,
                     sessionID: session,
                     takeNumber: lips.number,
-                    coordinator: lips.coordinator
+                    coordinator: lips.coordinator,
+                    until: due
                 )
                 guard shouldContinue(session) else {
                     await discard(recording.url, session: session)
                     await finishWithoutInsertion(session: session)
                     return
                 }
-                if resolution.source != .today {
-                    effectiveText = resolution.text
-                    effectiveWords = LipReadingCoordinator.realignWords(effectiveWords, to: resolution.text)
-                    replacedByLips = true
+                if resolution.source != .today { joined = resolution.text }
+            }
+            // The camera and the reader are done with this take.
+            endLips()
+            if let joined {
+                let words = LipReadingCoordinator.realignWords(effectiveWords, to: joined)
+                let run = await Self.processed(
+                    ParagraphBreaks.mark(joined, words: words), words: words, by: activePipeline, scorer: scorer
+                )
+                // Asked here, where the answer is used: this thread may have been
+                // busy while the lips were in time.
+                if !run.output.text.isEmpty, ContinuousClock.now < due {
+                    byLips = LipsVersion(words: words, run: run, isVoiceLockOn: lips.source.isVoiceLockOn)
                 }
             }
-            // The text is settled: the camera and the reader are done with it.
-            endLips()
         }
 
         // A long pause after a sentence marks a paragraph; the pipeline decides
         // whether the app the words are going to wants one.
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
-        let activePipeline = pipeline(insertionTarget)
-        // After a second listen to a pause the engine's last run is no longer the take.
-        let isEngineOnTake = streamedSegmentCount == 0 && streamedSegments?.hasListenedToPauses != true
-        let scorer = !replacedByLips && isEngineOnTake && recognized.audioDuration <= 30.0 ? scoreSpan : nil
         var run: TextPipeline.Run
         let stretches = stretchBox.get() ?? [TakeStretch(range: 0..<(bufferedSamples?.count ?? 0), text: effectiveText)]
-        if !replacedByLips, let secondEar = secondEar?(), let samples = bufferedSamples, !filterTookWords,
+        if let secondEar = secondEar?(), let samples = bufferedSamples, !filterTookWords,
            let language = secondEar.language(of: marked, stretches: stretches, samples: samples) {
             let asked = monotonicNow()
             async let answer = secondEar.heard(
@@ -2424,6 +2441,8 @@ public final class DictationController {
                         effectiveText = outcome.text
                         effectiveWords = outcome.words
                         changes = outcome.changes.count
+                        // The lips know nothing of these words.
+                        byLips = nil
                     }
                 }
             }
@@ -2435,20 +2454,6 @@ public final class DictationController {
             ))
         } else {
             run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
-        }
-        if replacedByLips,
-           run.output.text.isEmpty,
-           !originalTextBeforeLips.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let fallbackMarked = ParagraphBreaks.mark(originalTextBeforeLips, words: originalWordsBeforeLips)
-            let fallbackScorer = isEngineOnTake && recognized.audioDuration <= 30.0 ? scoreSpan : nil
-            run = await Self.processed(
-                fallbackMarked,
-                words: originalWordsBeforeLips,
-                by: activePipeline,
-                scorer: fallbackScorer
-            )
-            effectiveText = originalTextBeforeLips
-            effectiveWords = originalWordsBeforeLips
         }
         // Meanwhile the take may have been cancelled, and what waits to change
         // the text may belong to the next one.
@@ -2522,6 +2527,7 @@ public final class DictationController {
                     return
                 }
                 finalOutput = TextPipeline.Output(text: rewritten, command: nil)
+                byLips = nil
             } catch {
                 await discard(recording.url, session: session)
                 let notice = DictationNotice(
@@ -2539,6 +2545,16 @@ public final class DictationController {
             await discard(recording.url, session: session)
             await finishWithoutInsertion(session: session)
             return
+        }
+        // The one place that chooses, with nothing left to wait for before the
+        // paste. Voice Lock may have come on since the ear listened: then only an
+        // ear that listened through it may be corrected. And the lips never press
+        // a key that today's text doesn't press.
+        if let byLips, recognized.usedSpeakerConditioning || !byLips.isVoiceLockOn(),
+           byLips.run.output.command == finalOutput.command {
+            run = byLips.run
+            finalOutput = run.output
+            effectiveWords = byLips.words
         }
         let outcome = await insert(
             finalOutput,
