@@ -111,6 +111,23 @@ class DesignSystemTests(unittest.TestCase):
         self.assertEqual(mac_regular, int(css_regular_match.group(1)), "regular pill horizontal padding")
         self.assertEqual(mac_large, int(css_large_match.group(1)), "large pill horizontal padding")
 
+    def test_focus_ring_uses_tokens_everywhere(self):
+        tokens = json.loads(read("design/tokens.json"))
+        self.assertEqual(tokens["line"]["focusRing"]["value"], 2)
+        self.assertEqual(tokens["line"]["focusGap"]["value"], 3)
+        controls = read(CONTROLS_CSS)
+        self.assertRegex(
+            controls,
+            r":is\(\.window,\s*\.menu\)\s*:focus-visible\s*\{\s*outline:\s*var\(--line-focus-ring\)\s+solid\s+var\(--ink\);\s*outline-offset:\s*var\(--line-focus-gap\);\s*\}",
+            "window focus ring must read --line-focus-ring and --line-focus-gap from tokens.css",
+        )
+        blocks = read("apps/desktop/ui/blocks.css")
+        self.assertIn("outline: var(--line-focus-ring) solid var(--ink);", blocks)
+        self.assertIn("outline-offset: var(--line-focus-gap);", blocks)
+        mac = read("apps/macos/OpenRamble/UI/Window/WindowControls.swift")
+        self.assertIn("Bauspiel.Line.focusGap", mac)
+        self.assertIn("Bauspiel.Line.focusRing", mac)
+
 
 if __name__ == "__main__":
     unittest.main()

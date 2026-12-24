@@ -154,7 +154,7 @@ textarea.well { height: auto; min-height: 44px; padding-block: 11px; resize: non
 @keyframes come { from { opacity: 0; translate: 0 4px; } }
 
 /* ---------- one ring for the keyboard ---------- */
-:is(.window, .menu) :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.window, .menu) :focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
 .menu .menu-item:focus-visible { outline-offset: -2px; }
 .well:focus-visible { outline-offset: -1px; }
 
