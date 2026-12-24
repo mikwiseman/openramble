@@ -4,10 +4,10 @@
 #
 #   engine/scripts/team-on-a-mac.sh VOICE.gguf EAR.gguf [THIRD.gguf] FOLDER_OF_WAVS
 #
-# VOICE is Voice 5.1 in 8 bits, EAR the second network's file. THIRD is only for
-# whoever wants two helpers at once: another recognizer's file, which stands in
-# for a helper the engine can't run yet. The recordings are 16 kHz WAVs; 24 of
-# them are used.
+# VOICE is Voice 5.1 in 8 bits, EAR a helper's file: the Russian one of ore_ear.h
+# or the English one of ore_scribe.h. THIRD is only for whoever wants two helpers
+# at once, and may also be another recognizer's file. The recordings are 16 kHz
+# WAVs; 24 of them are used.
 #
 # Works in a new temporary folder, installs, downloads and deletes nothing, only
 # reads what is named above, and prints times and counts, no words. Needs

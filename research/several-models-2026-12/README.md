@@ -89,8 +89,31 @@ after 10, 0.33 after 30, and 15 to 46 MB beside the mapped file of 855 MB.
 |---|---|---|
 | FastConformer with a transducer | Parakeet v2, v3, Ultra and what is trained from them | nothing, `ore_session_open` runs it today |
 | Conformer with a transducer or CTC | GigaAM | done for GigaAM (`ore_ear.c`), a new converter for each other one |
-| Conformer with a writing decoder | Cohere Transcribe | the encoder's own parts, and a decoder that writes word by word with a memory of what it wrote. Word times come from a CTC head of its own ([Cohere's page](https://docs.cohere.com/docs/transcribe)) |
+| Conformer with a writing decoder | Cohere Transcribe 2.0 | done on 24 December (`ore_scribe.c`), see below |
 | encoder in front of a language model | Granite, Qwen | a language model runtime, the largest piece of work |
 
 A helper of the last two kinds writes one word after another, so its time grows with the words, and it
 can't be stopped halfway with a use for what it has.
+
+## Cohere Transcribe 2.0 in our own engine
+
+`ore_scribe.h` reads the 3-bit file (971 MB, Apache 2.0) that transcribe.cpp also reads, so a Mac needs one
+download for either. Both programs read the same 86 clips, made of FLEURS English (development part):
+
+| clips | words | transcribe.cpp, wrong of 100 | our engine, wrong of 100 |
+|---|---:|---:|---:|
+| 40 quiet | 809 | 3.09 | 3.21 |
+| 40 with people talking, 3 dB under the voice | 839 | 13.59 | 13.47 |
+| 6 joined ones of 30 to 34 s | 386 | 6.48 | 6.22 |
+
+81 of the 86 have the very same text. The rest differ in a word or two, because the two programs round the
+sound inside the network differently (blocks of 256 numbers there, of 32 here). These are the arithmetic's
+own small changes and say nothing about which is better.
+
+- The encoder also runs on the Mac's graphics chip, in half precision, and the part that writes on the
+  processor. No Mac has run it yet. On Linux an imitation of that chip runs the same shaders and the same
+  code around them: all tests pass, and the real network writes the same words as on the processor.
+- On four slow cloud cores 7 seconds of speech take 2.7 s, which is why it needs the graphics chip.
+- It holds about 65 MB beside the mapped file on a processor.
+- `test_scribe` found two faults the clips had hidden: with one thread, work meant for small parts got all
+  of a clip at once.

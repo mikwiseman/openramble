@@ -5,6 +5,9 @@
 //   ore-cli dump MODEL.gguf LIST.txt [THREADS] [--owner-wav PATH] [--speaker-weights PATH]
 //                                                  one WAV path per line (or CLIP.wav<TAB>OWNER.wav);
 //                                                  prints name, text, tokens, confidences
+//   ore-cli scribe MODEL.gguf CLIP.wav|LIST.txt [--cpu]
+//                                                  English with a network of ore_scribe.h;
+//                                                  prints name, text, milliseconds
 //
 // Environment, for testing: ORE_KERNELS names a kernel table ("generic");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
@@ -12,6 +15,7 @@
 // ORE_SPELLING or --spelling PATH gives the table of usual spellings;
 // ORE_OWNER_WAV and ORE_SPEAKER_WEIGHTS enable Target-Speaker conditioning.
 #include "ore.h"
+#include "ore_scribe.h"
 #include "tools.h"
 
 // Declared by the library for its tools.
@@ -95,7 +99,50 @@ static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const flo
     return ok;
 }
 
+static int scribe_clip(ore_scribe * s, const char * path) {
+    long         n    = 0;
+    float *      pcm  = wav_read(path, &n);
+    const char * name = strrchr(path, '/');
+    const double t0   = now_ms();
+    const int    ok   = pcm && n <= 35 * 16000 && ore_scribe_run(s, pcm, (int) n, "en") == ORE_OK;
+    if (ok) printf("%s\t%s\t%.0f\n", name ? name + 1 : path, ore_scribe_text(s), now_ms() - t0);
+    else fprintf(stderr, "cannot read %s\n", path);
+    free(pcm);
+    return ok;
+}
+
+static int scribe(const char * model, const char * path, int cpu) {
+    const char *       err = NULL;
+    ore_scribe_model * m   = ore_scribe_model_open(model, &err);
+    ore_scribe *       s   = ore_scribe_open(m, 0);
+    if (!s) {
+        fprintf(stderr, "cannot open %s: %s\n", model, err ? err : "no memory");
+        return 1;
+    }
+    if (cpu) ore_scribe_set_gpu_enabled(s, 0);
+    const size_t len = strlen(path);
+    int          ok  = 1;
+    if (len > 4 && strcmp(path + len - 4, ".wav") == 0) {
+        ok = scribe_clip(s, path);
+    } else {
+        FILE * f = fopen(path, "r");
+        char   line[4096];
+        ok = f != NULL;
+        while (f && fgets(line, sizeof line, f)) {
+            line[strcspn(line, "\r\n")] = 0;
+            if (line[0]) ok &= scribe_clip(s, line);
+        }
+        if (f) fclose(f);
+    }
+    ore_scribe_close(s);
+    ore_scribe_model_close(m);
+    return !ok;
+}
+
 int main(int argc, char ** argv) {
+    if (argc >= 4 && strcmp(argv[1], "scribe") == 0) {
+        return scribe(argv[2], argv[3], argc > 4 && strcmp(argv[4], "--cpu") == 0);
+    }
     const char * owner_wav        = getenv("ORE_OWNER_WAV");
     const char * speaker_weights  = getenv("ORE_SPEAKER_WEIGHTS");
     const char * beam_arg         = getenv("ORE_BEAM");

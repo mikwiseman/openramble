@@ -150,14 +150,17 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertNotNil(text)
     }
 
-    /// The sum is right and it is no model. This one goes to the recognizer.
+    /// The sum is right and it is no model. This one goes to the recognizers.
     func testAFileOfAnotherKindGivesNothing() async throws {
+        let engines: [@Sendable (URL) -> (any CohereReader)?] = [{ CohereEarReader($0) }, { OreScribeReader($0) }]
         for data in [model, Data("GGUF".utf8), Data("GGUF".utf8) + Data(count: 4000)] {
             try data.write(to: url)
-            let ear = CohereSecondEar(file: url, published: [entry(data)]) { CohereEarReader($0) }
-            let isWhole = await prepare(ear), text = await ear.read(clip)
-            XCTAssertTrue(isWhole, "it is the published file, and only cannot be opened")
-            XCTAssertNil(text)
+            for engine in engines {
+                let ear = CohereSecondEar(file: url, published: [entry(data)], open: engine)
+                let isWhole = await prepare(ear), text = await ear.read(clip)
+                XCTAssertTrue(isWhole, "it is the published file, and only cannot be opened")
+                XCTAssertNil(text)
+            }
         }
     }
 
@@ -229,6 +232,37 @@ final class CohereSecondEarTests: XCTestCase {
     }
 
     // MARK: The real one
+
+    /// Ramble's own engine with the real file, which must hear about the same
+    /// words as in the readings: its arithmetic is another, so one in fifty may
+    /// differ.
+    func testLiveReadingWithOurOwnEngine() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let file = environment["OPENRAMBLE_TEST_ENGLISH_EAR"],
+              let readings = environment["OPENRAMBLE_TEST_ENGLISH_READINGS"],
+              let clips = environment["OPENRAMBLE_TEST_ENGLISH_CLIPS"] else {
+            throw XCTSkip("set OPENRAMBLE_TEST_ENGLISH_EAR, _READINGS and _CLIPS")
+        }
+        struct Reading: Decodable { let file, text: String }
+        let ear = CohereSecondEar(file: URL(fileURLWithPath: file), published: CohereSecondEar.published) { OreScribeReader($0) }
+        let isWhole = await prepare(ear)
+        XCTAssertTrue(isWhole)
+        var words = 0, others = 0
+        for line in try String(contentsOfFile: readings, encoding: .utf8).split(separator: "\n").prefix(40) {
+            let reading = try JSONDecoder().decode(Reading.self, from: Data(line.utf8))
+            let url = URL(fileURLWithPath: clips).appending(path: reading.file, directoryHint: .notDirectory)
+            let heard = await ear.read(try AudioFileReader().samples(from: url))
+            let expected = reading.text.split(separator: " ")
+            words += expected.count
+            others += try XCTUnwrap(heard).split(separator: " ").difference(from: expected).insertions.count
+        }
+        XCTAssertGreaterThan(words, 0)
+        XCTAssertLessThanOrEqual(others * 50, words)
+        let tooShort = await ear.read([Float](repeating: 0.1, count: 100))
+        XCTAssertEqual(tooShort, "")
+        let tooLong = await ear.read([Float](repeating: 0.1, count: 36 * 16_000))
+        XCTAssertNil(tooLong)
+    }
 
     /// The clips are read as they were when this recognizer was measured, on
     /// another day and by a program of its own.
