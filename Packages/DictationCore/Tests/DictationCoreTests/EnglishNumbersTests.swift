@@ -65,6 +65,8 @@ final class EnglishNumbersTests: XCTestCase {
             ("Pay ten to fifteen dollars.", "Pay $10 to $15."),
             ("It is one point eight metres tall.", "It is 1.8 metres tall."),
             ("Use version two point five.", "Use version 2.5."),
+            ("Use version two dot four dot one.", "Use version 2.4.1."),
+            ("It is six dot.", "It is six dot."),
             ("Use version five.", "Use version 5."),
             ("We're on python three point twelve.", "We're on python 3.12."),
         ])

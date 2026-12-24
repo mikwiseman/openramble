@@ -802,11 +802,12 @@ impl Reader<'_> {
         (last.end > first.end).then(|| (vec![edit], last.end))
     }
 
-    /// "Point five" after a number: ".5"; "point three point one": ".3.1".
+    /// "Point five" after a number: ".5"; "point three point one": ".3.1". A
+    /// version is said with "dot" as often: "two dot four dot one".
     fn fraction(&self, index: usize) -> Option<(String, usize)> {
         let mut written = String::new();
         let mut end = index;
-        while self.after(end) == "point" && self.joins(end + 1) {
+        while matches!(self.after(end), "point" | "dot") && self.joins(end + 1) {
             let mut at = end + 1;
             let mut digits = String::new();
             while let Some(digit) = (at == end + 1 || self.joins(at))
@@ -1877,6 +1878,8 @@ mod tests {
                 "It is 1.8 metres tall.",
             ),
             ("Use version two point five.", "Use version 2.5."),
+            ("Use version two dot four dot one.", "Use version 2.4.1."),
+            ("It is six dot.", "It is six dot."),
             ("Use version five.", "Use version 5."),
             (
                 "We're on python three point twelve.",
