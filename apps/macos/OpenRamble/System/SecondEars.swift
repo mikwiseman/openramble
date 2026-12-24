@@ -4,7 +4,8 @@ import LocalASR
 import NaturalLanguage
 import Observation
 
-/// The recognizer a dictation is read with once more; see `OreSecondEar`.
+/// The recognizer a dictation is read with once more; see `OreSecondEar` and
+/// `CohereSecondEar`.
 protocol SecondEarReading: Sendable {
     var file: URL { get }
     func prepare(isWhole: (@Sendable (Bool) -> Void)?)
@@ -13,6 +14,7 @@ protocol SecondEarReading: Sendable {
 }
 
 extension OreSecondEar: SecondEarReading {}
+extension CohereSecondEar: SecondEarReading {}
 
 /// The second recognizers on this Mac, one for each language that has one.
 ///
@@ -37,7 +39,8 @@ final class SecondEars {
     /// For tests.
     @ObservationIgnored var makeEar: (SecondEar.Language, URL) -> any SecondEarReading = { language, file in
         switch language {
-        case .russian, .english: OreSecondEar(file: file)
+        case .russian: OreSecondEar(file: file)
+        case .english: CohereSecondEar(file: file)
         }
     }
     @ObservationIgnored var memory = ProcessInfo.processInfo.physicalMemory

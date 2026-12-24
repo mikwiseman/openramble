@@ -24,7 +24,15 @@ public struct SecondEarModel: Sendable, Equatable {
     /// code: its manifest, `second-ear-russian-manifest.json` for one, is put
     /// beside the others.
     public static func all() -> [SecondEarModel] {
-        [.init(language: .russian, files: OreSecondEar.published, manifest: manifest(for: .russian))]
+        var models = [
+            SecondEarModel(language: .russian, files: OreSecondEar.published, manifest: manifest(for: .russian)),
+        ]
+        #if os(macOS)
+        if CohereSecondEar.isBuilt {
+            models.append(.init(language: .english, files: CohereSecondEar.published, manifest: manifest(for: .english)))
+        }
+        #endif
+        return models
     }
 
     private static func manifest(for language: SecondEar.Language) -> ModelManifest? {
