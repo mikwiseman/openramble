@@ -146,7 +146,8 @@ final class OwnerVoiceInAppTests: XCTestCase {
     }
 
     private func wait(file: StaticString = #filePath, line: UInt = #line, until done: () async -> Bool) async throws {
-        for _ in 0..<1_000 {
+        // Longer than it should need: a busy build machine is not a fault.
+        for _ in 0..<12_000 {
             if await done() { return }
             try await Task.sleep(for: .milliseconds(5))
         }

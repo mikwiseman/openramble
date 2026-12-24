@@ -27839,5 +27839,47 @@
 
     ],
     "text" : "Купить надо вот что. во-первых, хлеб. во-вторых, сыр."
+  },
+  {
+    "afterDictionary" : "Use version two dot four dot one.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use version two dot four dot one.",
+    "name" : "a version said with dot",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Use version 2.4.1."
+  },
+  {
+    "afterDictionary" : "We are on python three dot twelve dot ten now.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We are on python three dot twelve dot ten now.",
+    "name" : "a version said with dot, big parts",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We are on python 3.12.10 now."
+  },
+  {
+    "afterDictionary" : "It is six dot. Two dots, not three.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is six dot. Two dots, not three.",
+    "name" : "a dot after a number that ends there",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is six dot. Two dots, not three."
   }
 ]

@@ -57,3 +57,18 @@ Question marks of the hand-written text that Ramble writes too, and how many of 
 - StressTest, 202 takes, the same words said with another stress: 24 of 43 question marks before, 38 now, two in sentences whose text has
   none. It showed the fault of an earlier form, a question mark at a stressed word, so it is no fresh test.
 - In none of these takes a word changed.
+
+## Surer before it writes, for version 0.69
+
+The table above was made with the threshold at 0.05. When the parts of 0.69 were joined, 191 read sentences of FLEURS (107 English, 84 Russian, not one a question)
+got six new question marks: "at least two were hospital health workers?". A question mark behind a plain sentence is worse than a missing one, so the threshold is
+0.2 now. Places after a word, judged by the row alone, without the rules around it, people who are in none of its lessons:
+
+| threshold | questions found, natural takes | right | wrong new marks | found, takes with a question | right | wrong new marks | FLEURS, wrong |
+|---|---|---|---|---|---|---|---|
+| without the row | 45 of 100 | 81 | 0 | 36 of 100 | 91 | 0 | 0 of 191 |
+| 0.05 | 73 | 71 | 20 | 74 | 89 | 13 | 6 |
+| 0.2, in the app | 66 | 76 | 11 | 70 | 92 | 6 | 2 |
+| 0.4 | 62 | 81 | 4 | 62 | 94 | 0 | 2 |
+
+The new threshold was chosen with all of these in view, so none of them is a fresh test of it.

@@ -18215,5 +18215,26 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Купить надо вот что. во-первых, хлеб. во-вторых, сыр."
+  },
+  {
+    "name": "a version said with dot",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Use version two dot four dot one."
+  },
+  {
+    "name": "a version said with dot, big parts",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We are on python three dot twelve dot ten now."
+  },
+  {
+    "name": "a dot after a number that ends there",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It is six dot. Two dots, not three."
   }
 ]

@@ -19,7 +19,7 @@ import numpy as np
 from sklearn.model_selection import GroupKFold
 
 RIDGE = 100.0
-SURE = 0.05  # chosen on the lessons, each person judged by a row that never heard them, with the rules of ore_hear_questions
+SURE = 0.2  # not the 0.05 that finds the most: half of the wrong marks go, and one in seven of the right new ones
 HEADER = pathlib.Path(__file__).resolve().parents[2] / "engine/src/ore_asks_v51.h"
 NOTE = """\
 // Made by research/asking-2026-12/teach.py, do not edit. Lessons: words of

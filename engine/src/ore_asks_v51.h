@@ -42,7 +42,7 @@ static const int8_t k_asks_v51_weight[640] = {
 };
 
 static const ore_word_row k_asks_v51 = {
-    k_asks_v51_weight, 0.062589279f, -0.666293f, 0.05f,
+    k_asks_v51_weight, 0.062589279f, -0.666293f, 0.2f,
 };
 
 #endif  // ORE_ASKS_V51_H

@@ -582,10 +582,11 @@ enum EnglishNumbers {
         }
 
         /// "Point five" after a number: ".5"; "point three point one": ".3.1".
+        /// A version is said with "dot" as often: "two dot four dot one".
         func fraction(_ index: Int) -> (text: String, end: Int)? {
             var written = ""
             var end = index
-            while after(end) == "point", joins(end + 1) {
+            while ["point", "dot"].contains(after(end)), joins(end + 1) {
                 var at = end + 1
                 var digits = ""
                 while at == end + 1 || joins(at), let digit = digit(at) {
