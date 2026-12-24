@@ -148,6 +148,9 @@ def first_start(megabytes):
     picture("welcome")
     find(rf".*\b{megabytes} MB\b.*")
     tap("Get started")
+    # Given only now: with the microphone allowed, the app begins at its second page.
+    for right in ("RECORD_AUDIO", "POST_NOTIFICATIONS"):
+        adb("shell", f"pm grant {APP} android.permission.{right}")
 
 
 def past_first_start():
@@ -169,7 +172,7 @@ def main():
         adb("shell", f"settings put global {scale} 0")
 
     print("1. A phone with the app of today and its voice")
-    adb("install", "-g", "-t", OLD)
+    adb("install", "-t", OLD)
     for clip, _ in clips:
         adb("push", f"{CLIPS}/{clip}", f"/data/local/tmp/{clip}")
         adb("shell", f"run-as {APP} mkdir -p files; cat /data/local/tmp/{clip} | run-as {APP} sh -c 'cat > files/{clip}'")
@@ -182,7 +185,7 @@ def main():
 
     print("2. The new app over it, with no connection")
     plane(True)
-    adb("install", "-r", "-g", "-t", NEW)
+    adb("install", "-r", "-t", NEW)
     open_app()
     picture("home-updated-offline")
     offline = write(clips, "new app, old voice, no connection")
@@ -215,7 +218,7 @@ def main():
     print("5. A phone that never had Ramble")
     plane(False)
     adb("uninstall", APP)
-    adb("install", "-g", "-t", NEW)
+    adb("install", "-t", NEW)
     for clip, _ in clips:
         adb("shell", f"run-as {APP} mkdir -p files; cat /data/local/tmp/{clip} | run-as {APP} sh -c 'cat > files/{clip}'")
     first_start(489)
