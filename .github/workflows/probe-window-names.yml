@@ -27,7 +27,6 @@ jobs:
           cp apps/macos/OpenRamble/System/WindowReader.swift scripts/probe-window/Sources/probe/
           cd scripts/probe-window && swift build -c release 2>&1 | grep -vE "^\[|warning: unre" | tail -40
           cp -R "$(swift build -c release --show-bin-path)" "$RUNNER_TEMP/bin"; ls "$RUNNER_TEMP/bin" | head -30
-      - {name: Safari, run: scripts/probe-window/read.sh safari, timeout-minutes: 8, if: always()}
       - {name: Chrome, run: scripts/probe-window/read.sh chrome, timeout-minutes: 6, if: always()}
       - {name: An Electron app, run: scripts/probe-window/read.sh electron, timeout-minutes: 6, if: always()}
       - name: Words of another app, and an agent that teaches
@@ -43,11 +42,16 @@ jobs:
           echo "== Superwhisper"; soon 120 brew install --cask superwhisper 2>&1 | tail -2
           soon 60 curl -fsSL https://superwhisper.com/install-cli.sh -o cli.sh; soon 90 bash cli.sh 2>&1 | tail -5
           export PATH="$PATH:$HOME/.local/bin:/usr/local/bin:$HOME/bin"; (open /Applications/superwhisper.app > /dev/null 2>&1 &); sleep 8; yes_open; sleep 15; soon 10 screencapture -x ../out/superwhisper.png
-          for w in Quintero Larkfield "Osprey Nine"; do soon 15 superwhisper vocab add "$w"; done
-          soon 15 superwhisper snippets set "wai wai" "WaiWai"; soon 15 superwhisper vocab --help; soon 15 superwhisper vocab list; soon 15 superwhisper --json vocab list; soon 15 superwhisper vocab list --json; soon 15 superwhisper snippets list --json; soon 15 superwhisper doctor | head -30
-          for d in "$HOME/superwhisper" "$HOME/Documents/superwhisper" "$HOME/Library/Application Support/superwhisper" "$HOME/Library/Application Support/com.superduper.superwhisper"; do echo "-- $d"; find "$d" -type f 2>/dev/null | grep -v -i model | head -20; done
-          find "$HOME/superwhisper" "$HOME/Documents/superwhisper" "$HOME/Library/Application Support/superwhisper" -name "*.json" -path "*setting*" 2>/dev/null | while read -r f; do echo "== $f"; head -c 3000 "$f"; echo; done
-          echo "== VoiceInk"; soon 150 brew install --cask voiceink 2>&1 | tail -2; (open /Applications/VoiceInk.app > /dev/null 2>&1 &); sleep 8; yes_open; sleep 10; soon 10 screencapture -x ../out/voiceink.png; find "$HOME/Library/Application Support" "$HOME/Library/Containers" "$HOME/Library/Preferences" -maxdepth 3 -iname "*voiceink*" 2>/dev/null | head -20
+          s="$HOME/superwhisper/settings/settings.json"
+          for w in Quintero Larkfield "Osprey Nine" Тухватуллина; do soon 15 superwhisper vocab --settings "$s" add "$w"; done
+          soon 15 superwhisper snippets --settings "$s" set "wai wai" "WaiWai"; soon 15 superwhisper vocab --settings "$s" list; echo "== settings"; cat "$s"
+          echo "== VoiceInk"; soon 150 brew install --cask voiceink 2>&1 | tail -2; (open /Applications/VoiceInk.app > /dev/null 2>&1 &); sleep 8; yes_open; sleep 10
+          for d in "$HOME/Library/Application Support/com.prakashjoshipax.VoiceInk" "$HOME/Library/Application Support/VoiceInk"; do find "$d" -type f | head -20; done
+          find "$HOME/Library/Application Support/com.prakashjoshipax.VoiceInk" "$HOME/Library/Application Support/VoiceInk" -name "*.store" | while read -r f; do echo "== $f"; soon 10 sqlite3 "$f" .schema | grep -i "ZVOCAB\|ZWORD\|ZDICT\|ZREPL" | head; done
+          echo "== Ramble takes Superwhisper's words"
+          soon 120 gh release download --pattern '*.dmg' --dir get; soon 60 hdiutil attach -nobrowse -mountpoint "$PWD/dmg" get/*.dmg > /dev/null; cli=dmg/OpenRamble.app/Contents/MacOS/openramble-cli
+          jq '{openRambleDictionary: 1, replacements: ([.vocabulary[] | select(. != "Superwhisper") | {spoken: ., written: .}] + [.replacements[] | select(.with != "Superwhisper") | {spoken: .original, written: .with}])}' "$s" > words.json; cat words.json
+          soon 15 $cli dictionary import words.json; soon 15 $cli dictionary list; soon 15 $cli dictionary import words.json
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()

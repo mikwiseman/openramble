@@ -42,13 +42,14 @@ take() { echo "== $((SECONDS-begun)) s $1, a take of $2 s"; soon 40 ./bin/probe 
 # What a take costs the other application, against as many seconds of rest.
 price() { cost "$1" start; sleep 8; cost "$1" "after 8 s of rest"; soon 40 ./bin/probe names 6 > /dev/null; sleep 2; cost "$1" "after a take of 6 s"; soon 40 ./bin/probe names 6 > /dev/null; sleep 2; cost "$1" "after another"; }
 chrome() {
-  local c="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-  chromium "$c" c1 "file://$W/en-mail1.html"; sleep 6; take chrome-mail 8 after; take chrome-mail 1 after; price "Google Chrome"
-  chromium "$c" c1 "file://$W/long.html"; take chrome-long 8 after; price "Google Chrome"; soon 10 screencapture -x out/chrome.png
+  local c="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" e="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+  # The first start of Chrome on a fresh machine can stand still for minutes.
+  chromium "$c" c0 about:blank; gone "Google Chrome.app"
+  chromium "$c" c1 "file://$W/en-mail1.html"; sleep 6; take chrome-mail 8 after
+  chromium "$c" c1 "file://$W/long.html"; take chrome-long 8 after
+  soon 40 ./bin/probe frames AXEnhancedUserInterface 2>&1
   gone "Google Chrome.app"
-  chromium "$c" c2 --incognito "file://$W/en-mail1.html"; take chrome-private 8 after; gone "Google Chrome.app"
-  local e="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
-  chromium "$e" e1 "file://$W/en-mail1.html"; sleep 6; take edge-mail 8 after; gone "Microsoft Edge.app"
+  chromium "$e" e1 "file://$W/long.html"; sleep 6; take edge-long 8 after; gone "Microsoft Edge.app"
 }
 others() {
   local e="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" f="/Applications/Firefox.app/Contents/MacOS/firefox"
@@ -73,8 +74,9 @@ yes_open() { for _ in 1 2 3; do soon 10 osascript -e 'tell application "System E
 electron() {
   local v="/Applications/Visual Studio Code.app"
   [ -d "$v" ] || soon 200 brew install --cask visual-studio-code 2>&1 | tail -2
-  (open "$v" > /dev/null 2>&1 &); sleep 8; yes_open; sleep 12; go -a "$v" "$W/en-code1.txt"; sleep 10; see vscode 3 tree
-  take vscode 8 after; price "Visual Studio Code"; soon 10 screencapture -x out/vscode-after.png
+  (open "$v" > /dev/null 2>&1 &); sleep 8; yes_open; sleep 12; go -a "$v" "$W/en-code1.txt"; sleep 10
+  keys 'key code 53'; sleep 2; keys 'key code 53'; sleep 2; go -a "$v" "$W/en-code1.txt"; sleep 4; see vscode 3
+  take vscode 8 after; soon 10 screencapture -x out/vscode-after.png
 }
 "$1"
 exit 0

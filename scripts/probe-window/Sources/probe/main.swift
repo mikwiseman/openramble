@@ -17,12 +17,29 @@ if words[1] == "names" {
     print("NAMES-OF \(app.bundleIdentifier ?? "?") for \(words[2]) s"); tree("before")
     let target = TargetApplication(bundleIdentifier: app.bundleIdentifier, processIdentifier: app.processIdentifier, localizedName: nil)
     let take = Task {
-        for await names in SystemWindowNamesReader().names(in: target, writtenByRamble: []) { print("   names at \(now()) s: \(names.count) \(names.prefix(20).joined(separator: ", "))") }
+        for await names in SystemWindowNamesReader().names(in: target, writtenByRamble: []) { print("   names at \(now()) s: \(names.count) \(names.prefix(40).joined(separator: ", "))") }
         print("   over at \(now()) s")
     }
     try await Task.sleep(for: .seconds(Double(words[2]) ?? 8)); take.cancel(); await take.value
     if words.count > 3 { for _ in 1...3 { try await Task.sleep(for: .seconds(2)); tree("after") } }
     exit(0)
+}
+/// probe frames ATTRIBUTE : where the application says that its lines are, also those below the edge.
+if words[1] == "frames" {
+    let e = AXUIElementCreateApplication(app.processIdentifier)
+    func v(_ e: AXUIElement, _ n: String) -> CFTypeRef? { var f: CFTypeRef?; return AXUIElementCopyAttributeValue(e, n as CFString, &f) == .success ? f : nil }
+    func place(_ e: AXUIElement) -> CGRect { var r = CGRect.zero; if let f = v(e, "AXFrame") { AXValueGetValue(f as! AXValue, .cgRect, &r) }; return r }
+    AXUIElementSetAttributeValue(e, words[2] as CFString, kCFBooleanTrue); sleep(4)
+    if let w = v(e, kAXFocusedWindowAttribute) {
+        var lines: [CGRect] = [], todo = [w as! AXUIElement], n = 0
+        while let next = todo.popLast(), n < 3000 {
+            n += 1; if v(next, kAXRoleAttribute) as? String == kAXStaticTextRole { lines.append(place(next)) }
+            todo += ((v(next, kAXChildrenAttribute) as? [AXUIElement]) ?? []).reversed()
+        }
+        print("FRAMES window=\(place(w as! AXUIElement)) lines=\(lines.count)")
+        for i in [0, 5, 10, 15, 20, 25, 30, 100, 500] where i < lines.count { print("   line \(i): \(lines[i])") }
+    }
+    AXUIElementSetAttributeValue(e, words[2] as CFString, kCFBooleanFalse); exit(0)
 }
 var read: [Double] = [], picked: [Double] = []
 for turn in 1...(Int(words[2]) ?? 5) {

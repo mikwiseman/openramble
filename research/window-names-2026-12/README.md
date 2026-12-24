@@ -101,10 +101,44 @@ The 200 sentences without a name were read again with this version: none changed
 
 No name that nobody said, and "will", "mark" and "grace" as ordinary words stay small. Line 5 is met.
 
+## On a Mac
+
+Made-up windows in real applications on GitHub's machines, 24 December 2026: macOS 15.8 and 26.7 on an M1, and macOS 26.7 on an Intel i7 of 2018 that is slow and shared. Milliseconds, without the first look.
+
+| reading one window | macOS 15 | macOS 26 | macOS 26, Intel | names found |
+| --- | --- | --- | --- | --- |
+| a mail in Safari | 8 to 19 | 14 to 58 | 25 to 98 | 16 |
+| a chat in Safari | 8 to 25 | 10 to 20 | 27 to 41 | 9 |
+| a Russian mail in Safari | 9 to 18 | 16 to 38 | 30 to 74 | 8 |
+| a page of 1,500 elements | 112 to 211 | 126 to 192 | ends at 300 | 41 to 56 |
+| TextEdit, Terminal, Preview | 4 to 38 | 3 to 21 | no answer in time | 20, 8, 10 |
+
+The first look at an application takes longer, 25 to 270 ms. The limit is 300 ms; it is looked at between two answers, and one answer may take 100 ms. An application that is busy gives no names, and nothing waits for it.
+**Line 6 is met**, with the repair below.
+
+**Private windows: Safari's were read, and are not any more.** The sign this work trusted, "IsSecure" in the identifier of the window, says false on private windows too. The word "Private" in the toolbar is no
+sign either: it moves away when the sidebar is open. What holds is the title. A private window is called like its page and two words more ("…, Private Browsing", "…, частный доступ"), any other window exactly like its
+page. 20 of 20 private windows stay closed: empty, with a page, with the sidebar, with two tabs and in full screen, on both systems, in English and Russian. Chrome and Edge were right from the start, in both languages.
+Firefox is not read. While a password is typed nothing is read.
+
+A window of Safari whose page has no title, or whose profile adds a name to it, is not read either. Unsure means no.
+
+**Chrome, Edge and Electron keep their page to themselves.** They show the Accessibility interface their title and tabs, and the page only to someone who asks. So Ramble asks when a dictation starts, reads the page once
+and takes the wish back, at the latest when the dictation ends. Where VoiceOver or another program has asked already, nothing is changed. A private window is never asked.
+
+| the app's own reader, macOS 15 | names at once | names with the page | after |
+| --- | --- | --- | --- |
+| a mail in Chrome | 1 | 16 | 2.4 s |
+| a mail in Edge | 2 | 17 | 2.3 s |
+| VS Code | 0 | its page is read | 2.3 s |
+
+A dictation shorter than that goes with the names of the title. The page is hidden again within 2 seconds, and a dictation of one second leaves nothing behind. It costs Chrome 0.2 to 0.35 seconds of processor time for each
+dictation, and no memory that could be told apart.
+
 ## What is not known yet
 
-- Line 6: how long reading a window takes on a Mac, and whether private windows of the real browsers are told apart. `scripts/probe-window` measures both on GitHub's Macs.
 - Real windows of real people. All windows here are made up or put together from names.
+- Slack, Notion and other apps built with Electron with their real pages.
 
 ## The neighbours of the idea
 

@@ -95,6 +95,8 @@ struct WindowReader: Sendable {
 
     func read() -> Reading {
         var reading = Reading()
+        let clock = ContinuousClock()
+        let end = clock.now + Self.timeLimit
         let app = Self.patient(AXUIElementCreateApplication(pid))
         guard !IsSecureEventInputEnabled(), !WindowPrivacy.isNeverRead(bundleIdentifier),
               WindowPrivacy.browser(bundleIdentifier) != nil || !Self.isBrowser(bundleIdentifier)
@@ -103,12 +105,10 @@ struct WindowReader: Sendable {
         else { reading.end = .noWindow; return reading }
 
         let title = Self.text(window, kAXTitleAttribute) ?? ""
-        let page = WindowPrivacy.browser(bundleIdentifier) == .safari ? Self.pageTitle(in: window) : nil
+        let page = WindowPrivacy.browser(bundleIdentifier) == .safari ? Self.pageTitle(in: window, until: end) : nil
         guard !WindowPrivacy.isPrivate(window: title, page: page, in: bundleIdentifier)
         else { reading.end = .isPrivate; return reading }
 
-        let clock = ContinuousClock()
-        let end = clock.now + Self.timeLimit
         if let field = Self.element(app, kAXFocusedUIElementAttribute), !Self.isSecret(field),
            let text = Self.writing(in: field) { reading.pieces.append(WindowPiece(.field, text)) }
 
@@ -119,7 +119,12 @@ struct WindowReader: Sendable {
             guard clock.now < end else { reading.end = .timeWasUp; break }
             reading.elements += 1
             guard let seen = Look(next.element), !seen.isSkipped else { continue }
-            if let frame, let place = seen.frame, !place.isEmpty, !place.intersects(frame) { continue }
+            if let frame, let place = seen.frame, !place.isEmpty {
+                // Chrome puts what lies below the edge on the edge, one point
+                // thin. Nothing that thin can be read by a person either.
+                let visible = place.intersection(frame)
+                guard visible.width > 3, visible.height > 3 else { continue }
+            }
             if seen.role == "AXWebArea" { reading.sawPage = true }
             let isRow = next.isRow || seen.isList
             if seen.isWriting {
@@ -216,9 +221,9 @@ struct WindowReader: Sendable {
 
     /// What the web page in a window calls itself, asked before anything on the
     /// page is read. Lists, a sidebar and the toolbar are not looked into.
-    private static func pageTitle(in window: AXUIElement) -> String? {
+    private static func pageTitle(in window: AXUIElement, until end: ContinuousClock.Instant) -> String? {
         var waiting = [window], looked = 0
-        while looked < waiting.count, looked < 60 {
+        while looked < waiting.count, looked < 60, ContinuousClock.now < end {
             let next = waiting[looked]
             looked += 1
             switch text(next, kAXRoleAttribute) {
