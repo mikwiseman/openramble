@@ -214,6 +214,27 @@ A MacBook Pro (M4 Pro, macOS 27.0.1) gives one channel normally and three separa
 samples apart at 48 kHz, 0.986 to 0.993 alike. Each is about 28 dB quieter than today's channel. Switching on took 572 ms. `macbook/` holds a test app that shows
 sentences and records them both ways, the rule for it (`RULE.md`, written before anybody read a sentence) and the count.
 
+**First reading, 24 December.** One person, one table, music with singing from one small loudspeaker. Twenty sentences, ten English and ten Russian, each
+read once each way. As recorded the noise was too weak for the rule (5.8 wrong words of 100 with today's sound, voice about 17 dB over the room), so the session's own room was
+added again, equally far under the voice in both ways, as `RULE.md` says. Twelve dB under is the level that counts, 822 words, Voice Lock on.
+
+| Wrong words of 100 | 12 dB under | 9 | 6 | 3 | 0 |
+|---|---|---|---|---|---|
+| Today's sound | 10.0 | 14.0 | 17.3 | 24.3 | 39.7 |
+| Today's sound, owner's-voice network, with the check | 9.1 (-9%, -24 to +13) | | | | |
+| One of the three microphones alone | 3.9 (-61%, -84 to -11) | 4.5 | 6.0 | 10.8 | 17.3 |
+| **Three microphones, marks from the network, with the check** | **3.4 (-66%, -89 to -12)** | | | | |
+| Three microphones, marks from Voice Lock, with the check | 3.8 (-62%, -85 to -4) | 3.8 | 4.1 | 8.4 | 11.3 |
+
+By the rule that is a win. What it doesn't say:
+
+- English alone proves nothing at 12 dB (6.3 to 4.6, -81 to +200%). The proof is Russian (14.6 to 1.9), and one sentence holds 20 of the 82 wrong words of today's sound.
+- **One plain microphone brings most of it.** Joining adds nothing at 12 dB and a third at 0 dB. So something in today's single channel costs words. It is about 27 dB louder than
+  a plain microphone and has less treble from 4 kHz up. What macOS does to it is not known.
+- The two ways caught different five seconds of the song. With the pieces swapped between the ways one plain microphone still has 52 to 66% fewer wrong words at 12 dB.
+  Today's sound also got 2 to 3 dB more noise above 1 kHz. Given 3 dB more noise than today's sound, the joined microphones still have 38 to 70% fewer.
+- Apple's own voice processing could not be counted with the added room: 11 wrong words against 10 as recorded.
+
 ## Against the rule written before the first result
 
 | Keep needs | Found |
