@@ -222,3 +222,8 @@ def together(R, E, L):
     """Ramble's text with the lips' help. L has already looked at the film."""
     heard = guesses(R, E)
     return choose(R, E, L, places(heard + L.sentences())) or (heard[0] if heard else "")
+
+
+def trusted(heard, joined, seen):
+    """The lips' own sentence when the ear heard almost nothing of it: joining can only choose words that the ear finds possible."""
+    return seen if 3 * len(heard.split()) < len(seen.split()) else joined

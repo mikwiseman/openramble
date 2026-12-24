@@ -7,7 +7,25 @@ Two questions:
 1. **Lips check the words.** Ramble hears a sentence and also reads the lips. Fewer wrong words in noise?
 2. **Whose mouth is it?** No words are read. The mouth in the picture and Voice Lock together decide whether a word is the owner's.
 
-The numbers of the open recordings come here when the deciding half has been counted.
+## What came out
+
+Voice 5.1 with Voice Lock on, wrong words of 100, people nobody chose anything with, read once. Ranges are what chance leaves (95%, whole people drawn).
+
+| | Today | With the owner's lips | Somebody else's lips |
+|---|---|---|---|
+| Cafe, 516 takes of 258 clips | 19.1 | **13.8** (28% fewer, 22 to 33) | 20.6 |
+| as loud as the voice | 27.3 | **19.0** | 28.5 |
+| 5 dB quieter than the voice | 10.9 | **8.6** | 12.7 |
+| Quiet, 258 takes | **3.6** | 4.1 (+0.5, -0.1 to +1.2) | 4.7 |
+
+- **Lips in noise: works** (asked were 25% fewer). **Lips in quiet: doesn't pass** (allowed were 0.3 worse). So the camera may only help when the room is loud, or when somebody whispers.
+- **Whispering:** the strongest hint. Four English sentences on a MacBook, one person: 27 of 59 words wrong, with lips 2. Twenty more sentences decide.
+- **Whose mouth, the form of this folder: not sure.** With nobody but strangers talking 114.8 to 32.7 words a minute, 71% fewer, asked were 75% (382 takes of real AMI meetings).
+- **English only.** The lip reader is for tests: its own paper names recordings given out for research only, so it can't ship.
+
+## The lip reader without Python
+
+`reader/lips.c` is FLARE Large on the kernels of `engine/`, `reader/pack.py` writes its file (8 bits, 430 MB). It names the same next piece as the original in 103 of 104 places on five clips.
 
 ## One session on a real MacBook
 

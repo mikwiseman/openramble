@@ -78,7 +78,7 @@ for r in rows:
     V = face.box(F, L)
     r["seen"] = np.array([l is not None for l in L])
     r["match"] = matcher(M.level(x[0]), V) if V is not None else np.zeros(0)
-    r["cuts"] = face.cuts(F, L) if r["language"] == "en" and r["kind"] in ("aloud", "whispered", "lips") else None
+    r["cuts"] = face.cuts(F, L) if r["language"] == "en" and r["kind"] in ("aloud", "whispered", "lips", "silent") else None
     r["pictured"] = len(r["pictures"]) / max(r["pictures"][-1] - r["pictures"][0], 1e-6)
     gaps.append(gap)
     wide += [np.ptp(l[:, 0]) * 1.5 for l in L if l is not None]
@@ -101,7 +101,7 @@ if a.films: sys.exit()
 
 # ---- words ----
 from engine import Engine
-from join import together
+from join import together, trusted
 from lips import Lips
 
 began = time.time()
@@ -135,8 +135,7 @@ if a.under is not None:
         voice = np.median([M.loudness(sounds[id(r)][0], True) for r in rows if r["kind"] == "aloud" and r["way"] == way])
         gains[way] = voice - a.under - M.loudness(rooms[way][0], False)
 
-aloud = [r for r in rows if r["kind"] == "aloud"]
-english = [r for r in aloud if r["cuts"] is not None]
+english = {kind: [r for r in rows if r["kind"] == kind and r["cuts"] is not None] for kind in ("aloud", "whispered")}
 for n, r in enumerate(rows):
     x, quiet = sounds[id(r)], r["kind"] in ("whispered", "lips")
     if a.under is not None and not quiet: x = M.louder(x, rooms[r["way"]], gains[r["way"]], [zlib.crc32(r["id"].encode()), 0])
@@ -149,10 +148,13 @@ for n, r in enumerate(rows):
     if r["cuts"] is not None:
         L.look(*r["cuts"])
         row["texts"]["lips alone"] = (L.sentences() or [""])[0]
-        for name, h in said.items(): row["texts"][f"{name} + lips"] = together(R, h["told"], L)
-        if r["kind"] == "aloud" and (strange := next((q for q in english[english.index(r) + 1 :] + english if q["id"] != r["id"]), None)):
+        for name, h in said.items():
+            row["texts"][f"{name} + lips"] = together(R, h["told"], L)
+            if quiet or r["kind"] == "silent": row["texts"][f"{name} + lips, or lips"] = trusted(h["text"], row["texts"][f"{name} + lips"], row["texts"]["lips alone"])
+        same = english.get(r["kind"], [])
+        if r in same and (strange := next((q for q in same[same.index(r) + 1 :] + same if q["id"] != r["id"]), None)):
             L.look(*strange["cuts"])  # the control: the lips of another sentence
-            row["texts"]["three + wrong lips" if best is said.get("three") else "today + wrong lips"] = together(R, best["told"], L)
+            row["texts"][f"{next(n for n, h in said.items() if h is best)} + wrong lips"] = together(R, best["told"], L)
     out.append(row)
     (a.session / "camera-texts.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
 
