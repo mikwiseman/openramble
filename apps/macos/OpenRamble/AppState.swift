@@ -718,7 +718,14 @@ public final class AppState {
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
     /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
-    public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+    /// A test can put one here.
+    public internal(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+
+    /// The sound of the lesson that was just read, while its page or the first
+    /// run is open. It is in memory only.
+    private var lessonSound: [Float]?
+    /// What Ramble writes of it in a café. A test can put one here.
+    var cafeVisit: CafeVisit?
 
     /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
     public enum VoiceLockTeachingFeedback: Sendable, Equatable {
@@ -1696,6 +1703,10 @@ public final class AppState {
     public let updater = SparkleUpdater()
 
     @ObservationIgnored private var store: ModelStore?
+    /// A dictation without words has the model read. The model of a test is an
+    /// empty file of the right size.
+    @ObservationIgnored var doubtsItsModel = true
+    @ObservationIgnored private var didReadEveryByte = false
     /// Identical Voice v3 weights shipped under the pre-HF GGUF header metadata.
     /// Honored as current so Macs that already hold it do not re-download 486 MB.
     @ObservationIgnored private var equivalentCurrentStore: ModelStore?
@@ -2666,7 +2677,7 @@ public final class AppState {
                     if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
                         try? AppPaths.excludeFromBackup(sound)
                     }
-                    self.diagnostics.record(.dictationUnrecognized)
+                    self.countUnrecognized()
                     guard leftOutByLock else { return true }
                     let notice = DictationNotice(
                         kind: .info,
@@ -2722,7 +2733,7 @@ public final class AppState {
                 }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
-                if text.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
+                if text.isEmpty { self.countUnrecognized() }
                 return true
             }
             controller.historyEndsWithApp = { [weak self] in self?.historyRetention == .never }
@@ -6867,6 +6878,30 @@ public final class AppState {
         if !usesPersonalModel { await refreshPersonalModel() }
     }
 
+    /// Somebody spoke and no word came. It can be the take, and it can be a
+    /// damaged model, which hears nothing and reports no error. So every byte
+    /// of the model in use is read, once until it is replaced or Ramble
+    /// starts again. When all are right nobody hears of it. When one is wrong
+    /// the window and the menu offer the download.
+    private func countUnrecognized() {
+        diagnostics.record(.dictationUnrecognized)
+        guard doubtsItsModel, !didReadEveryByte, !isInstalling, let folder = activeModel?.current else { return }
+        // The person's own version is not here: it is read at every start.
+        let stores = [
+            (primaryEngineDirectory, store), (equivalentCurrentEngineDirectory, equivalentCurrentStore),
+            (previousEngineDirectory, previousStore), (hebrewEngineDirectory, hebrewStore),
+        ]
+        guard let serving = stores.first(where: { $0.0 == folder })?.1 else { return }
+        didReadEveryByte = true
+        Task { [weak self] in
+            guard !(await serving.readEveryByte().isReady), let self else { return }
+            // What replaces it has the same folder, and would never be loaded.
+            await self.transcriber?.unload()
+            self.didReadEveryByte = false
+            await self.refreshModelState()
+        }
+    }
+
     /// A look at the disk finds no model after a failed download, which is no
     /// news. The reason stays, with its Try again, until something is tried: a
     /// switch of keyboards or a visit to Settings used to take it away unread.
@@ -7517,6 +7552,7 @@ public final class AppState {
     /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
         stopVoiceLockTeaching()
+        forgetLesson()
         voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
@@ -7536,6 +7572,51 @@ public final class AppState {
         }
     }
 
+    /// The lesson can be heard once more in a café, with a stranger beside the
+    /// person, to see what it was good for. That needs the speech model, and a
+    /// language that this one understands.
+    var canVisitCafe: Bool {
+        lessonSound != nil && knowsVoice && modelState.isReady && diarizationModelState.isReady
+            && L10n.shared.language != .hebrew
+    }
+
+    /// Write the lesson as it would have sounded in the café, with the voice
+    /// and without it. Nothing comes of it where Ramble writes nothing there.
+    func visitCafe() async {
+        guard canVisitCafe, cafeVisit == nil, let lesson = lessonSound, let visit = await cafe(around: lesson),
+              // The page was left meanwhile, or the voice is read once more.
+              !visit.withVoice.isEmpty, lessonSound == lesson
+        else { return }
+        cafeVisit = visit
+    }
+
+    /// Both texts of one lesson. `nil` where there is no voice to follow.
+    func cafe(around lesson: [Float]) async -> CafeVisit? {
+        let language = L10n.shared.language
+        let mix = await Task.detached(priority: .userInitiated) {
+            VoiceInACafe.mix(lesson: lesson, cafe: CafeSound.recording(for: language))
+        }.value
+        if !isEngineReady { await warmUpEngine() }
+        guard let mix, let transcriber, isEngineReady, transcriber.hasSpeakerConditioning,
+              let voice = await prepareSpeakerConditioningForCurrentTake(samples: mix)
+        else { return nil }
+        let pipeline = makePipeline(for: ApplicationCategory.unknown)
+        func write(_ voice: SpeakerConditioning?) async -> String? {
+            let heard = try? await transcriber.transcribeTimed(
+                samples: mix, speakerConditioning: voice, marks: true, shouldYield: { false }
+            )
+            return heard.map { pipeline.run($0.text).output.text }
+        }
+        guard let own = await write(voice), let all = await write(nil) else { return nil }
+        return CafeVisit(withVoice: own, without: all, sound: mix)
+    }
+
+    /// The page of the lesson is left, or the voice is taught anew or deleted.
+    func forgetLesson() {
+        lessonSound = nil
+        cafeVisit = nil
+    }
+
     public func resetVoiceLockTeachingUI() {
         voiceLockTeachingTask?.cancel()
         voiceLockTeachingTask = nil
@@ -7551,6 +7632,7 @@ public final class AppState {
     /// complete: closing the page in the middle loses nothing.
     public func startVoiceLockTeaching(fresh: Bool = false) {
         stopVoiceLockTeaching()
+        forgetLesson()
         voiceLockTeachingTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let auth = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -7611,7 +7693,9 @@ public final class AppState {
             }
 
             var lastVoicedAt = Date()
-            let chunkSampleCount = Int(3.5 * 16_000)
+            var piece = VoiceLockLessonPiece()
+            // What counted, for the café.
+            var read: [Float] = []
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
@@ -7624,6 +7708,7 @@ public final class AppState {
                 } else if Date().timeIntervalSince(lastVoicedAt) >= 6.0 {
                     feedback = .silence
                     ring.clear()
+                    piece.beginAnew()
                 }
 
                 self.voiceLockTeachingState = .listening(
@@ -7634,7 +7719,7 @@ public final class AppState {
                     feedback: feedback
                 )
 
-                guard let chunk = ring.takeIfAtLeast(chunkSampleCount),
+                guard let chunk = ring.takeIfAtLeast(Int(piece.seconds * 16_000)),
                       self.diarizationModelState.isReady,
                       let modelDir = self.diarizationModelDirectory else {
                     continue
@@ -7649,13 +7734,20 @@ public final class AppState {
 
                 if let rejection = gate.diagnoseEnrollmentCandidate(stats: stats) {
                     switch rejection {
-                    case .tooShort: break
+                    case .tooShort:
+                        // A breath between two lines: what was said before it
+                        // still counts.
+                        if piece.isKeptWithTooLittleVoice() { ring.putBack(chunk) }
+                        continue
                     case .tooQuiet: feedback = .tooQuiet
                     case .tooNoisy: feedback = .tooNoisy
                     case .anotherVoice: feedback = .anotherVoice
                     }
+                    piece.beginAnew()
                     continue
                 }
+
+                piece.beginAnew()
 
                 guard let embedding = await diarizer.voiceEmbedding(samples: chunk, modelDirectory: modelDir) else {
                     continue
@@ -7665,7 +7757,7 @@ public final class AppState {
                 switch gate.enrollChecked(
                     profile: taught,
                     embedding: embedding,
-                    stats: stats,
+                    stats: stats.readAloud(seconds: Double(chunk.count) / 16_000),
                     activeDeviceUID: deviceUID
                 ) {
                 case let .success(updated):
@@ -7682,10 +7774,12 @@ public final class AppState {
                     }
                     taught = updated
                     enrolled = updated.enrolledSeconds
+                    read += chunk
                     feedback = nil
                     promptIndex = (promptIndex + 1) % 4
                     if ready {
                         self.voiceLockEnabled = true
+                        self.lessonSound = read
                         self.voiceLockTeachingState = .completed
                         return
                     }
@@ -8748,6 +8842,11 @@ private final class VoiceLockTeachingRing: @unchecked Sendable {
             pending.removeAll(keepingCapacity: true)
             return out
         }
+    }
+
+    /// Sound that was taken and is still needed, before what came meanwhile.
+    func putBack(_ samples: [Float]) {
+        lock.withLock { pending.insert(contentsOf: samples, at: 0) }
     }
 
     func clear() {

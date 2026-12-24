@@ -256,7 +256,7 @@ class DictationController(
                 var promptIndex = 0
                 var feedback: VoiceLockTeachingFeedback? = null
                 var lastVoicedMs = System.currentTimeMillis()
-                val chunkSamples = (3.5 * WavFile.SAMPLE_RATE).toInt()
+                val piece = VoiceLockLessonPiece()
 
                 _teaching.value = VoiceLockTeachingUiState(
                     phase = VoiceLockTeachingPhase.LISTENING,
@@ -285,6 +285,7 @@ class DictationController(
                     } else if (nowMs - lastVoicedMs >= 6_000L) {
                         feedback = VoiceLockTeachingFeedback.SILENCE
                         synchronized(pendingLock) { pending.clear() }
+                        piece.beginAnew()
                     }
 
                     _teaching.value = VoiceLockTeachingUiState(
@@ -297,7 +298,7 @@ class DictationController(
                     )
 
                     val chunk: FloatArray? = synchronized(pendingLock) {
-                        if (pending.size >= chunkSamples) {
+                        if (pending.size >= piece.seconds * WavFile.SAMPLE_RATE) {
                             val arr = FloatArray(pending.size) { pending[it] }
                             pending.clear()
                             arr
@@ -315,6 +316,14 @@ class DictationController(
                     val known = result is VoiceLockEnrollResult.Accepted && result.profile.isReady
                     if (known) settings.setVoiceLockEnabled(true)
                     ensureActive()
+                    if ((result as? VoiceLockEnrollResult.Rejected)?.reason == VoiceLockEnrollmentRejection.TOO_SHORT) {
+                        // A breath between two lines: what was said before it still counts.
+                        if (piece.isKeptWithTooLittleVoice()) {
+                            synchronized(pendingLock) { pending.addAll(0, chunk.asList()) }
+                        }
+                    } else {
+                        piece.beginAnew()
+                    }
                     when (result) {
                         is VoiceLockEnrollResult.Accepted -> {
                             feedback = null

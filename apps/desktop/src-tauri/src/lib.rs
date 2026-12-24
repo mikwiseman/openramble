@@ -6,6 +6,7 @@
 
 pub mod adapters;
 pub mod appearance;
+pub mod cafe;
 pub mod commands;
 pub mod devices;
 pub mod dictation;
@@ -270,6 +271,8 @@ pub fn run() {
             commands::reset_voice_lock,
             commands::start_voice_lock_teaching,
             commands::stop_voice_lock_teaching,
+            commands::lesson_in_a_cafe,
+            commands::forget_lesson,
             commands::meeting_status,
             commands::start_meeting,
             commands::stop_meeting,
@@ -363,6 +366,9 @@ pub fn run() {
                 let is_open = matches!(phase, take::Phase::Listening | take::Phase::HandsFree);
                 if is_open {
                     for_block.state::<adapters::player::Player>().pause();
+                }
+                if block.leaves_the_model_in_doubt() {
+                    doubt_the_model(for_block.clone());
                 }
                 let is_active = is_open || phase == take::Phase::Writing;
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
@@ -615,6 +621,20 @@ pub(crate) fn present_settings(app: &tauri::AppHandle) {
         return;
     }
     MAIN_IS_OPEN.store(true, Ordering::Relaxed);
+}
+
+/// Somebody spoke and no word came. Every byte of the model is read once,
+/// aside. When all are right nobody hears of it. When one is wrong the window
+/// says so and offers the download, after which everything without words gets
+/// one more try.
+fn doubt_the_model(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        let dictation = Arc::clone(&app.state::<Arc<Dictation>>());
+        if dictation.model_is_ready() && !dictation.active_model_is_whole() {
+            let _ = app.emit("model-finished", ());
+            tray::refresh(&app);
+        }
+    });
 }
 
 /// One more dictation is in History. A page that is told reads all of it, so a

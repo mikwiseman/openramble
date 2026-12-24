@@ -80,6 +80,8 @@
 "Hear you" = "Щоб чути вас";
 "Type for you" = "Щоб друкувати за вас";
 "Know the words" = "Щоб знати слова";
+"Know your voice" = "Щоб знати ваш голос";
+"Optional. In a loud room Ramble then hears only you." = "Необов’язково. Тоді в шумній кімнаті Ramble чутиме лише вас.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Коли закінчите, натисніть %@. Escape скасує диктування.";
@@ -248,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Прочитати ще раз";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble знає ваш голос. У кав’ярні, де поруч говорить незнайомець, він запише ось що:";
+"Without your voice it would write this:" = "Не знаючи вашого голосу, він записав би ось що:";
+"Without your voice it would write nothing." = "Не знаючи вашого голосу, він не записав би нічого.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Зроблено на цьому Mac з того, що ви щойно прочитали. Зникне, коли ви закриєте цю сторінку.";
+"Try it in a café" = "Перевірити в кав’ярні";
 
 /* SettingsRecordings */
 "None yet" = "Поки жодного";

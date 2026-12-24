@@ -765,6 +765,7 @@ final class AppHarness {
         // screen and Core Audio work; a test records what would be shown.
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
+        state.doubtsItsModel = false
         // No page of a test reaches the tester's Downloads or browser.
         state.pagesFolder = root
         state.openPage = { [weak self] page in self?.openedPages.append(page) }

@@ -115,6 +115,26 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// The voice is known, and the café shows what it is good for: when others
+    /// would have been written instead, and when nothing would.
+    func testTheCafeAfterTheLesson() async throws {
+        let world = try await makeWorld(.ordinary)
+        let own = ReadLine.readAloudLines.prefix(2).joined(separator: " ")
+        let everybody = "There was nothing so very remarkable. \(own) She thought it over afterwards."
+        for look in looks {
+            let stage = try await show(world, look)
+            for (name, without) in [("voice-cafe", everybody), ("voice-cafe-nothing", "")] {
+                stage.change { $0.go(to: .home) }
+                try await stage.settle(for: false)
+                try await see(name, on: stage) {
+                    $0.go(to: .teachVoice)
+                    world.state.voiceLockTeachingState = .completed
+                    world.state.cafeVisit = CafeVisit(withVoice: own, without: without, sound: [])
+                }
+            }
+        }
+    }
+
     func testSearch() async throws {
         let world = try await makeWorld(.ordinary)
         for look in looks {

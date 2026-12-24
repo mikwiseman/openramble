@@ -156,7 +156,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     detail:
       model === "ready"
         ? null
-        : { id: model === "previous" ? "voice.previousReady" : model === "damaged" ? "voice.damaged" : "voice.missing", with: { reason: "model.onnx is 0 bytes" } },
+        : { id: model === "previous" ? "voice.previousReady" : model === "damaged" ? "voice.damaged" : "voice.missing" },
     problem: model === "damaged",
     downloadBytes: sizes[model] ?? 0,
   });
@@ -196,7 +196,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   }
   /** How long it took to say a dictation. */
   const lasts = ({ text }) => Math.max(2, text.length / 14);
-  const secondsOf = (id) => lasts(history.find((row) => row.id === id));
+  const secondsOf = (id) => (id === "cafe" ? 13 : lasts(history.find((row) => row.id === id)));
   /** What a computer says that cannot do it. */
   const refused = (id, detail) => {
     if (asked.has("broken")) throw { id, with: { detail } };
@@ -406,6 +406,22 @@ function standIn(languages, tables, manifestTotalBytes) {
       }, 60);
       return voiceLock;
     },
+    // What Ramble writes in the café, a moment after the lesson.
+    lesson_in_a_cafe: () =>
+      asked.get("cafe") === "none"
+        ? null
+        : new Promise((write) =>
+            setTimeout(
+              () =>
+                write({
+                  withVoice: "This is my voice on an ordinary day, at an ordinary pace. When someone else speaks, leave their words where they are.",
+                  without: asked.get("cafe") === "nothing" ? "" : "There was nothing so very remarkable. This is my voice on an ordinary day, at an ordinary pace. When someone else speaks, leave their words where they are, when she thought it over afterwards.",
+                  seconds: 13,
+                }),
+              500,
+            ),
+          ),
+    forget_lesson: () => {},
     stop_voice_lock_teaching: () => {
       clearInterval(teachTimer);
       teachTimer = null;

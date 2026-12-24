@@ -80,6 +80,8 @@
 "Hear you" = "Høre dig";
 "Type for you" = "Skrive for dig";
 "Know the words" = "Kende ordene";
+"Know your voice" = "Kende din stemme";
+"Optional. In a loud room Ramble then hears only you." = "Valgfrit. I et støjende rum hører Ramble så kun dig.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Tryk på %@, når du er færdig. Escape annullerer dikteringen.";
@@ -248,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Læs igen";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble kender din stemme. På en café, hvor en fremmed taler ved siden af dig, skriver den dette:";
+"Without your voice it would write this:" = "Uden din stemme ville den skrive dette:";
+"Without your voice it would write nothing." = "Uden din stemme ville den ikke skrive noget.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Lavet på denne Mac af det, du lige har læst. Det forsvinder, når du forlader siden.";
+"Try it in a café" = "Prøv det på en café";
 
 /* SettingsRecordings */
 "None yet" = "Ingen endnu";

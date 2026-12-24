@@ -80,6 +80,8 @@
 "Hear you" = "Girdėti jus";
 "Type for you" = "Rašyti už jus";
 "Know the words" = "Suprasti žodžius";
+"Know your voice" = "Pažinti jūsų balsą";
+"Optional. In a loud room Ramble then hears only you." = "Neprivaloma. Triukšmingoje patalpoje Ramble tada girdės tik jus.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Baigę paspauskite klavišą %@. Escape atšaukia diktavimą.";
@@ -248,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Perskaityti dar kartą";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pažįsta jūsų balsą. Kavinėje, kai šalia kalba nepažįstamasis, užrašo tai:";
+"Without your voice it would write this:" = "Be jūsų balso užrašytų tai:";
+"Without your voice it would write nothing." = "Be jūsų balso neužrašytų nieko.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Padaryta šiame Mac iš to, ką ką tik perskaitėte. Dingsta išėjus iš šio puslapio.";
+"Try it in a café" = "Išbandyti kavinėje";
 
 /* SettingsRecordings */
 "None yet" = "Dar nėra";

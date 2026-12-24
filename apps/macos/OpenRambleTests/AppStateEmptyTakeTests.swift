@@ -58,6 +58,22 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(journal.contains("dictationUnrecognized"), "the kept take is counted, numbers only")
     }
 
+    /// A damaged model hears nothing and reports no error. The files of a test
+    /// have the right size and time and no right byte.
+    func testADictationWithoutWordsFindsADamagedModel() async throws {
+        await harness.capture.setBufferedSamples(quiet + [0.1] + quiet)
+        let state = harness.makeState()
+        state.doubtsItsModel = true
+        await state.refreshModelState()
+        XCTAssertTrue(state.modelState.isReady, "the size and the time tell nothing")
+
+        try await dictate(state)
+
+        XCTAssertNotNil(state.history.first, "the take is kept all the same")
+        try await waitUntil { state.modelState.requiresRepair }
+        XCTAssertGreaterThan(state.remainingDownloadMegabytes, 0, "the button says what it downloads")
+    }
+
     /// "Never" keeps no words, but here there are none: the sound is all the
     /// person has. It can be heard and tried again until Ramble quits, and is
     /// not lying about for the next start.

@@ -397,6 +397,19 @@ text: `scripts/build_en_words.py` makes it from the two smallest sizes of
 > Atkinson makes no representations about the suitability of this array for any
 > purpose. It is provided "as is" without express or implied warranty.
 
+The Mac, Windows and Linux apps carry two sounds of 13 seconds, a café with a
+person talking in it (`apps/desktop/src-tauri/sounds`, and the same in AAC in
+`apps/macos/OpenRamble/Resources`), to show what a taught voice is
+good for. Each was cut and mixed from:
+
+- the recording PCAFETER of the [DEMAND](https://zenodo.org/records/1227121)
+  corpus by Joachim Thiemann, Nobutaka Ito and Emmanuel Vincent, CC BY 4.0;
+- in `cafe-en`, chapter 1 of
+  [Alice's Adventures in Wonderland](https://archive.org/details/alice_in_wonderland_librivox)
+  read for LibriVox, public domain;
+- in `cafe-ru`, [Конёк-Горбунок](https://archive.org/details/konekgorbunok_1603_librivox)
+  read by Mark Chulsky for LibriVox, public domain.
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |

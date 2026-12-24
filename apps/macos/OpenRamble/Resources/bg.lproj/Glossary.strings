@@ -80,6 +80,8 @@
 "Hear you" = "Да ви чува";
 "Type for you" = "Да пише вместо вас";
 "Know the words" = "Да знае думите";
+"Know your voice" = "Да познава гласа ви";
+"Optional. In a loud room Ramble then hears only you." = "По желание. Тогава в шумна стая Ramble чува само вас.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Когато свършите, натиснете %@. Escape отменя диктовката.";
@@ -248,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Прочети отново";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble познава гласа ви. В кафене, където до вас говори непознат, записва това:";
+"Without your voice it would write this:" = "Без вашия глас би записал това:";
+"Without your voice it would write nothing." = "Без вашия глас не би записал нищо.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Направено на този Mac от това, което току-що прочетохте. Изчезва, когато напуснете тази страница.";
+"Try it in a café" = "Изпробвайте в кафене";
 
 /* SettingsRecordings */
 "None yet" = "Още няма";

@@ -80,6 +80,8 @@
 "Hear you" = "Da vas sliši";
 "Type for you" = "Da tipka namesto vas";
 "Know the words" = "Da pozna besede";
+"Know your voice" = "Da pozna vaš glas";
+"Optional. In a loud room Ramble then hears only you." = "Neobvezno. V hrupnem prostoru Ramble potem sliši samo vas.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Ko končate, pritisnite %@. Escape prekliče narek.";
@@ -248,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Preberi znova";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pozna vaš glas. V kavarni, kjer ob vas govori neznanec, zapiše to:";
+"Without your voice it would write this:" = "Brez vašega glasu bi zapisal to:";
+"Without your voice it would write nothing." = "Brez vašega glasu ne bi zapisal ničesar.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Narejeno v tem Macu iz tega, kar je bilo pravkar prebrano. Izgine, ko zapustite to stran.";
+"Try it in a café" = "Preizkusite v kavarni";
 
 /* SettingsRecordings */
 "None yet" = "Še nobenega";

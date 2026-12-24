@@ -24,7 +24,7 @@ use crate::runner::Runner;
 use crate::stream::{Shown, ShownPauses};
 use crate::take::Block;
 use crate::voice_lock::{NotTaught, VoiceLockStatus};
-use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
+use ramble_core::voice_lock::{VoiceLockEnrollmentRejection, VoiceLockLessonPiece};
 use ramble_history::flags::MomentFlag;
 use ramble_history::stats::Numbers;
 use ramble_model::ModelState;
@@ -80,11 +80,9 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
             ModelState::Ready => None,
             ModelState::NotInstalled if previous_ready => Some(Line::new("voice.previousReady")),
             ModelState::NotInstalled => Some(Line::new("voice.missing")),
-            // Said plainly, including why, because "needs repair" alone tells a
-            // person nothing about what to do next.
-            ModelState::NeedsRepair(reason) => {
-                Some(Line::new("voice.damaged").with("reason", reason.as_str()))
-            }
+            // What to do next. The reason names a file and is English: it helps
+            // nobody who reads this.
+            ModelState::NeedsRepair(_) => Some(Line::new("voice.damaged")),
         },
         download_bytes: dictation.download_byte_count(),
     }
@@ -527,6 +525,7 @@ pub fn reset_voice_lock(
         .voice_lock()
         .reset()
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    dictation.cafe().forget();
     let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
@@ -592,12 +591,15 @@ pub fn start_voice_lock_teaching(
             let voice_lock = dictation.voice_lock();
             let status = || voice_lock.status_for_device(device_uid.as_deref(), mic_name.clone());
             let mut lesson = voice_lock.begin_lesson(device_uid.as_deref());
+            dictation.cafe().forget();
+            // What was read, for the café after it.
+            let mut read: Vec<f32> = Vec::new();
             let initial_status = status();
             let required_seconds = initial_status.required_seconds;
             let _ = tx.send(Ok(initial_status));
 
-            let chunk_samples = (sample_rate as usize) * 3 + (sample_rate as usize) / 2;
-            let mut pending: Vec<f32> = Vec::with_capacity(chunk_samples);
+            let mut piece = VoiceLockLessonPiece::new();
+            let mut pending: Vec<f32> = Vec::new();
             let mut last_voiced_at = Instant::now();
             let mut silence_warned = false;
 
@@ -628,15 +630,32 @@ pub fn start_voice_lock_teaching(
                     silence_warned = true;
                     event.rejection = Some("silence");
                     pending.clear();
-                } else if pending.len() >= chunk_samples {
+                    piece.begin_anew();
+                } else if pending.len() as f64 >= piece.seconds * f64::from(sample_rate) {
                     let raw = std::mem::take(&mut pending);
                     if let Ok(samples_16k) = ramble_audio::resample(&raw, sample_rate) {
                         let heard = voice_lock.hear(&samples_16k);
                         if stopped() {
                             break;
                         }
-                        match heard.and_then(|heard| voice_lock.teach(&mut lesson, heard)) {
+                        let taught = heard.and_then(|heard| voice_lock.teach(&mut lesson, heard));
+                        // A breath between two lines: what was said before it still counts.
+                        if let Err(NotTaught::Rejected(VoiceLockEnrollmentRejection::TooShort)) =
+                            taught
+                        {
+                            if piece.is_kept_with_too_little_voice() {
+                                pending = raw;
+                            }
+                        } else {
+                            piece.begin_anew();
+                        }
+                        match taught {
                             Ok(done) => {
+                                read.extend_from_slice(&samples_16k);
+                                if done {
+                                    let read = std::mem::take(&mut read);
+                                    dictation.cafe().remember(read, device_uid.clone());
+                                }
                                 event.enrolled_seconds = lesson.seconds();
                                 event.accepted = true;
                                 event.done = done;
@@ -678,6 +697,24 @@ pub fn start_voice_lock_teaching(
 #[tauri::command]
 pub fn stop_voice_lock_teaching() {
     LESSON.fetch_add(1, Ordering::SeqCst);
+}
+
+/// The lesson that was just read, as Ramble writes it in a café: see `cafe.rs`.
+/// `None` when there is none, or nothing to show of it.
+#[tauri::command]
+pub fn lesson_in_a_cafe(
+    dictation: State<'_, Arc<Dictation>>,
+    l10n: State<'_, Words>,
+) -> Result<Option<crate::cafe::Words>, Line> {
+    dictation
+        .write_in_the_cafe(l10n.language().code)
+        .map_err(|error| action_error("error.voiceLock", &error))
+}
+
+/// The page of the lesson is left, and with it goes its sound.
+#[tauri::command]
+pub fn forget_lesson(dictation: State<'_, Arc<Dictation>>) {
+    dictation.cafe().forget();
 }
 
 /// Current live state of the local dual-track meeting recorder.
@@ -1509,7 +1546,7 @@ mod tests {
         let lines = [
             Line::new("voice.previousReady"),
             Line::new("voice.missing"),
-            Line::new("voice.damaged").with("reason", "missing: model.gguf"),
+            Line::new("voice.damaged"),
             Line::new("download.running"),
             failure(DownloadError::AllSourcesFailed("timed out".into())).unwrap(),
             failure(DownloadError::UnapprovedRedirect("example.org".into())).unwrap(),
