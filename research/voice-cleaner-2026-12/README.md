@@ -2,10 +2,17 @@
 
 Research. Nothing here is part of the app.
 
-Voice 5.1 with Voice Lock still writes some words of other people and loses some of the owner's when others talk over the owner. [PS4](https://huggingface.co/TaurenMountain/PS4) is an open network (Apache 2.0 by its card) that takes a recording and ten seconds of one person's voice and gives back that person alone. Voice 5.1 then reads this cleaned sound. The new text counts only if the owner's voice is no less clear there than in the plain sound, and nothing is typed when Voice 5.1 hears nobody in the plain sound.
+Voice 5.1 with Voice Lock still writes some words of other people and loses some of the owner's when others talk over the owner. An open network takes a recording and ten seconds of one person's voice and gives back that person alone. Voice 5.1 then reads this cleaned sound. The new text counts only if the owner's voice is no less clear there than in the plain sound, and nothing is typed when Voice 5.1 hears nobody in the plain sound. Takes in which Voice Lock's own marks hear nobody else aren't cleaned at all.
 
-- `voice_cleaner.c`: PS4's network in plain C, 21 million numbers, one file. Against the original program the sound differs by less than one part in two thousand (-67 dB, the rounding of the 16-bit files it was compared with).
-- `export.py`: brings PS4's weights into the order the C file reads.
-- `speed.c`: times it. `.github/workflows/voice-cleaner-speed.yml` runs it on GitHub's Macs.
+Two networks of the same shape were compared, BSRNN with ECAPA:
+
+- WeSep, by the makers of WeNet (ModelScope `wenet/wesep_pretrained_models`, licence field Apache License 2.0; as ONNX: Hugging Face `yaleh/wesep-bsrnn-ecapa-onnx`). The better one here.
+- [PS4](https://huggingface.co/TaurenMountain/PS4), WeSep taught further on real rooms (Apache 2.0 by its card).
+
+Files:
+
+- `voice_cleaner.c`: the network in plain C, 21 million numbers, one file. Against the original program the sound differs by less than one part in two thousand (-67 dB, the rounding of the 16-bit files it was compared with).
+- `export.py`: brings the weights into the order the C file reads.
+- `speed.c`: times it with made-up weights. `.github/workflows/voice-cleaner-speed.yml` runs it on GitHub's Macs.
 
 The weights aren't in the repository.

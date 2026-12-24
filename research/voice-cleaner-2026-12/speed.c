@@ -19,6 +19,12 @@ int main(int count, char ** words) {
     for (int s = 0; s < 5 && seconds[s] <= most; ++s) {
         const int n = (int) (seconds[s] * 16000); float * x = malloc(n * sizeof *x), * y = malloc(n * sizeof *y); for (int i = 0; i < n; ++i) x[i] = noise();
         for (int threads = 1; threads <= 4; threads *= 2) { double best = 1e18; for (int k = 0; k < 4; ++k) { const double a = now(); if (voice_cleaner_run(c, x, n, owner, y, threads)) return 1; const double b = now() - a; if (b < best) best = b; } printf("%5.1f s of sound, %d thread%s: %7.0f ms, %5.1f times faster than speech\n", seconds[s], threads, threads > 1 ? "s" : " ", best, seconds[s] * 1000 / best); fflush(stdout); }
+        // the same while the sound comes in, a tenth of a second at a time: how much of the time it is busy, and how long the person waits at the end
+        for (int threads = 1; threads <= 2; ++threads) {
+            voice_cleaner_take * t = voice_cleaner_begin(c, owner, 2, 1, threads); double busy = 0, longest = 0; for (int i = 0; i < n; i += 1600) { const double a = now(); if (voice_cleaner_hear(t, x + i, n - i < 1600 ? n - i : 1600)) return 1; const double b = now() - a; busy += b; if (b > longest) longest = b; }
+            const double a = now(); if (voice_cleaner_finish(t, y)) return 1; const double wait = now() - a; voice_cleaner_forget(t);
+            printf("        in pieces, %d thread%s: busy %3.0f%% of the time, longest piece %5.0f ms, %5.0f ms after the end\n", threads, threads > 1 ? "s" : " ", busy / seconds[s] / 10, longest, wait); fflush(stdout);
+        }
         free(x); free(y);
     }
     voice_cleaner_close(c); return 0;
