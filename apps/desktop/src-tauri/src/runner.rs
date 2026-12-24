@@ -49,9 +49,13 @@ pub struct Runner {
     /// Who writes down the dictations that are over, one after another. Until
     /// there is somebody, the thread of the key does it.
     writer: OnceLock<Sender<Over>>,
+    /// Tells which window is in front after a press, see `Key::came_late`.
+    look: OnceLock<Look>,
     after: Mutex<After>,
     all_written: Condvar,
 }
+
+type Look = Box<dyn Fn() -> Option<Target> + Send + Sync>;
 
 /// A dictation whose key is up, on its way to its words.
 struct Over {
@@ -111,7 +115,26 @@ impl Key {
     fn aim(&mut self, front: Option<Target>) {
         self.target = self.target.take().or(front);
     }
+
+    /// The window in front a moment after the press of `at`. Whoever clicks into
+    /// a window and presses at once is faster than the system, which still names
+    /// the one they left. `false` once that press is over.
+    fn came_late(&mut self, at: Instant, front: Option<Target>) -> bool {
+        let is_down = self.pressed_at == Some(at);
+        if is_down {
+            self.target = front.or(self.target.take());
+        }
+        is_down
+    }
 }
+
+/// Nobody presses the key and then goes to another window in less: what comes
+/// forward so soon after a press was on its way before it. The same as on the
+/// Mac.
+const COMES_LATE: Duration = Duration::from_millis(250);
+
+/// How often that is looked at.
+const LOOKS_EVERY: Duration = Duration::from_millis(25);
 
 /// How much longer than the double-tap window a tap waits: the second press is
 /// counted by when it happened, and is handled a moment later.
@@ -126,6 +149,7 @@ impl Runner {
             key: Mutex::new(Key::default()),
             take: Mutex::new(()),
             writer: OnceLock::new(),
+            look: OnceLock::new(),
             after: Mutex::default(),
             all_written: Condvar::new(),
         })
@@ -145,6 +169,27 @@ impl Runner {
                 let written = this.write_down(over);
                 let _take = this.take();
                 this.say(written);
+            }
+        });
+    }
+
+    /// Correct a press by the window that comes forward right after it. `look`
+    /// names the window in front, and none where that is one of Ramble's own.
+    pub fn look_after_a_press(&self, look: impl Fn() -> Option<Target> + Send + Sync + 'static) {
+        let _ = self.look.set(Box::new(look));
+    }
+
+    fn look_again(self: &Arc<Self>, at: Instant) {
+        if self.look.get().is_none() || at.elapsed() >= COMES_LATE {
+            return;
+        }
+        let this = Arc::downgrade(self);
+        std::thread::spawn(move || loop {
+            std::thread::sleep(LOOKS_EVERY);
+            let Some(this) = this.upgrade() else { return };
+            let front = this.look.get().and_then(|look| look());
+            if !this.key().came_late(at, front) || at.elapsed() >= COMES_LATE {
+                return;
             }
         });
     }
@@ -240,6 +285,7 @@ impl Runner {
                 }
             }
         }
+        self.look_again(at);
     }
 
     /// The dictation key came up. A tap waits `after` for a second press; a
@@ -864,6 +910,29 @@ mod tests {
         assert_eq!(app(&key.target).as_deref(), Some("browser"));
     }
 
+    /// A click into the browser and the key at once: the system still names the
+    /// chat, and the browser comes a moment later.
+    #[test]
+    fn a_press_right_after_a_change_of_window_is_for_the_new_one() {
+        let app = |key: &Key| key.target.as_ref()?.app_id().map(str::to_string);
+        let at = Instant::now();
+        let mut key = Key {
+            target: Some(Target::for_app_id("chat")),
+            pressed_at: Some(at),
+            ..Key::default()
+        };
+        assert!(key.came_late(at, None), "one goes, the next is not there");
+        assert_eq!(app(&key).as_deref(), Some("chat"));
+        assert!(key.came_late(at, Some(Target::for_app_id("browser"))));
+        assert_eq!(app(&key).as_deref(), Some("browser"));
+
+        // That key is up, and the next one went down in the notes.
+        key.pressed_at = Some(at + Duration::from_millis(1));
+        key.target = Some(Target::for_app_id("notes"));
+        assert!(!key.came_late(at, Some(Target::for_app_id("browser"))));
+        assert_eq!(app(&key).as_deref(), Some("notes"));
+    }
+
     /// Unplugged while the key is held or hands-free: the take ends there, says
     /// so, and the release that comes later changes nothing.
     #[test]
@@ -1184,6 +1253,37 @@ mod tests {
         let landed = [("one", "Letter"), ("two", "Chat"), ("three", "Notes")]
             .map(|(words, window)| (format!("Heron {words}."), window.to_string()));
         assert_eq!(pasted("Heron"), landed);
+    }
+
+    /// The key goes down in the moment of a click, and once more long before one.
+    #[test]
+    fn words_go_to_the_window_that_came_forward_right_after_the_press() {
+        let desk = desk(&["Dunlin one.", "Dunlin two."]);
+        let front = Arc::new(Mutex::new("Letter"));
+        let seen = Arc::clone(&front);
+        let look = move || Some(Target::for_app_id(*seen.lock().unwrap()));
+        desk.runner.look_after_a_press(look);
+
+        desk.press("Letter");
+        *front.lock().unwrap() = "Chat";
+        let is_for = |window: &str| {
+            let key = desk.runner.key();
+            key.target.as_ref().and_then(Target::app_id) == Some(window)
+        };
+        until("the press to be for the chat", || is_for("Chat"));
+        desk.release();
+        desk.write_one();
+
+        desk.press("Chat");
+        std::thread::sleep(COMES_LATE + LOOKS_EVERY * 4);
+        *front.lock().unwrap() = "Notes";
+        std::thread::sleep(LOOKS_EVERY * 4);
+        desk.release();
+        desk.write_one();
+        until("all words", || desk.runner.block() == Block::Hidden);
+        let landed = [("one", "Chat"), ("two", "Chat")]
+            .map(|(words, window)| (format!("Dunlin {words}."), window.to_string()));
+        assert_eq!(pasted("Dunlin"), landed);
     }
 
     /// Ctrl+C with the dictation key, or a tap: the second take is dropped, and

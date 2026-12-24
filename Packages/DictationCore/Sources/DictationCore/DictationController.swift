@@ -2075,6 +2075,7 @@ public final class DictationController {
         // session resume inside the next one.
         let microphoneStartup = recording.startupLatency
         let microphone = recording.microphone
+        if let place = targetApplication?.reportedLate?() { targetApplication = place }
         let insertionTarget = targetApplication
         // Recognition owns everything after preparation; without a preparation
         // hook it owns everything after the freeze. `stopRequestedAt` is set on

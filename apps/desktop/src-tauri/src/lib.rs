@@ -389,6 +389,7 @@ pub fn run() {
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
             runner.write_beside();
+            runner.look_after_a_press(adapters::inject::target_of_another_app);
             app.manage(Arc::clone(&runner));
             let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {
