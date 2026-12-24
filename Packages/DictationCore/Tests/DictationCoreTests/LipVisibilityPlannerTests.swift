@@ -169,4 +169,51 @@ final class LipVisibilityPlannerTests: XCTestCase {
         )
         XCTAssertEqual(spans, [.earOnly(text: "Good morning the bat sat", words: [])])
     }
+
+    /// The microphone starts a little after the key, at no multiple of 40 ms.
+    /// The finished take still has to use the pictures' own clock, because the
+    /// running take was read on it.
+    func testFinishedTakeKeepsThePicturesOnTheClockOfTheKeyDown() throws {
+        let cuts = (0..<60).map { index in
+            LipCutFrame(
+                timestampSeconds: 10.017 + Double(index) / 30.0,
+                lip: [UInt8](repeating: UInt8(index + 1), count: LipCutFrame.pixelsPerCrop),
+                face: [UInt8](repeating: UInt8(index + 1), count: LipCutFrame.pixelsPerCrop),
+                faceSeen: !(5...7).contains(index)
+            )
+        }
+        let snapshot = LipCutTakeSnapshot(
+            cameraUID: "cam", audioStartTimestamp: 10.0, audioEndTimestamp: 12.0, cuts: cuts
+        )
+        let whole = try XCTUnwrap(GridLipCropFinder().alignCrops(from: snapshot, windowStart: 10.0, windowEnd: 12.0))
+        let take = try XCTUnwrap(GridLipCropFinder().alignCrops(from: snapshot, windowStart: 10.113, windowEnd: 12.0))
+
+        XCTAssertEqual(take.firstFrameTimestamp, 10.12, accuracy: 1e-9)
+        XCTAssertEqual(take.frameCount, 47)
+        XCTAssertEqual(take.faceSeen, Array(whole.faceSeen[3...]))
+        XCTAssertEqual(take.lip, Array(whole.lip[(3 * LipCropSequence.pixelsPerFrame)...]))
+    }
+
+    /// Every word has pictures, but the camera woke up inside the first one. The
+    /// ear keeps the whole take and the reader starts with the first picture.
+    func testReaderStartsWithTheFirstPictureAndTheEarKeepsTheWholeTake() throws {
+        let samples = [Float](repeating: 0.2, count: 2 * sampleRate)
+        let cuts = makeCuts(from: 0.0, to: 2.0, delay: 0.2)
+        let crops = try XCTUnwrap(LipCropAligner.align(cuts: cuts, windowStart: 0.0, windowEnd: 2.0))
+        XCTAssertEqual(crops.faceSeen.firstIndex(of: true), 5)
+        let words = [
+            ASRResult.Word(text: "send", start: 0.08, end: 0.60),
+            ASRResult.Word(text: "it", start: 0.70, end: 1.00),
+        ]
+        let spans = LipVisibilityPlanner.plan(samples: samples, words: words, todayText: "send it", crops: crops)
+
+        guard spans.count == 1, case let .audioVisual(sampleRange, seen, text, _) = spans[0] else {
+            return XCTFail("one span for the whole take")
+        }
+        XCTAssertEqual(sampleRange, 0..<samples.count)
+        XCTAssertEqual(text, "send it")
+        XCTAssertEqual(seen.frameCount, 45)
+        XCTAssertEqual(seen.faceSeen.first, true)
+        XCTAssertEqual(seen.firstFrameTimestamp, 0.2, accuracy: 1e-9)
+    }
 }

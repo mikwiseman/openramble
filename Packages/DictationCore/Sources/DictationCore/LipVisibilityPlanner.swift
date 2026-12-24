@@ -103,33 +103,13 @@ public enum LipVisibilityPlanner {
         let fps = LipCropSequence.targetFPS
         let pieceDuration = Double(samples.count) / Double(sampleRate)
 
-        // Fast path: every word has pictures.
+        // Fast path: every word has pictures. The ear keeps the whole take, and
+        // the reader starts with the first real picture, never with the blank
+        // ones of a camera that is still waking up.
         if wordHasPicture.allSatisfy({ $0 }) {
-            let firstSeenSec = Double(firstSeen) / fps
-            if firstSeen == 0 || firstSeenSec > words[0].start {
-                return [.audioVisual(
-                    sampleRange: 0..<samples.count,
-                    crops: crops,
-                    todayText: todayText,
-                    words: words
-                )]
-            }
-            // Trim silent leading unseen frames before word 0 starts so the lip
-            // reader never encodes blank warm-up frames.
-            let sampleStart = min(samples.count - 1, max(0, Int((firstSeenSec * Double(sampleRate)).rounded())))
-            if let sliced = crops.slice(frameRange: firstSeen..<crops.frameCount),
-               sampleStart < samples.count {
-                let shiftedWords = shiftWords(words, bySeconds: -firstSeenSec)
-                return [.audioVisual(
-                    sampleRange: sampleStart..<samples.count,
-                    crops: sliced,
-                    todayText: todayText,
-                    words: shiftedWords
-                )]
-            }
             return [.audioVisual(
                 sampleRange: 0..<samples.count,
-                crops: crops,
+                crops: crops.slice(frameRange: firstSeen..<crops.frameCount) ?? crops,
                 todayText: todayText,
                 words: words
             )]
@@ -187,15 +167,16 @@ public enum LipVisibilityPlanner {
                     : lastWordEnd
             }
 
-            // Trim any leading unseen frames inside [startSec, firstWordStart]
-            // so the visual span starts cleanly on a real seen picture.
+            // Leave out leading unseen frames, so the visual span starts on a
+            // real picture. The sound may start there too, but never after the
+            // first word has begun.
             let rawStartFrame = max(0, min(crops.frameCount - 1, Int(floor(startSec * fps))))
             let rawEndFrame = max(rawStartFrame + 1, min(crops.frameCount, Int(ceil(endSec * fps))))
             var frameStart = rawStartFrame
             if let localFirstSeen = crops.faceSeen[rawStartFrame..<rawEndFrame].firstIndex(of: true) {
+                frameStart = localFirstSeen
                 let localFirstSeenSec = Double(localFirstSeen) / fps
                 if localFirstSeenSec <= firstWordStart {
-                    frameStart = localFirstSeen
                     startSec = max(startSec, localFirstSeenSec)
                 }
             }

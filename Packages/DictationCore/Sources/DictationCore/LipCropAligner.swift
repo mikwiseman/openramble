@@ -1,5 +1,32 @@
 import Foundation
 
+/// The one clock, 25 pictures a second, that a take's pictures are put on.
+///
+/// The running take and the finished take use the same one, started at the
+/// key-down. So what the reader saw while the key was held is exactly what the
+/// plan for the finished take counts on, picture by picture.
+public struct LipPictureGrid: Sendable, Equatable {
+    public let start: Double
+    public let fps: Double
+
+    public init(start: Double, fps: Double = LipCropSequence.targetFPS) {
+        self.start = start
+        self.fps = fps
+    }
+
+    /// The nearest slot. Nil for a time that is none or lies hours away.
+    public func slot(at time: Double) -> Int? {
+        let slot = ((time - start) * fps + 0.5).rounded(.down)
+        return abs(slot) < 1e9 ? Int(slot) : nil
+    }
+
+    public func time(of slot: Int) -> Double { start + Double(slot) / fps }
+
+    /// How far a time lies from the middle of its slot. Of two pictures in one
+    /// slot the nearer one stays, and of two equally near ones the first.
+    public func distance(of time: Double, from slot: Int) -> Double { abs(time - self.time(of: slot)) }
+}
+
 /// Places compact `LipCutFrame`s onto a non-overlapping 25 Hz clock-time grid.
 ///
 /// Design invariants (REVIEW-1 #6 and #8, plus `REVIEW-of-LipCameraCapture` #3):
@@ -10,23 +37,24 @@ import Foundation
 ///   adjacent slot on low-fps cameras or dropped frames).
 /// - Every slot without a detected face stays strictly `faceSeen[k] == false`
 ///   with zeroed crop pixels — never a frozen copy of an earlier or later face.
+/// - The window begins and ends at the nearest slot of the grid that started at
+///   `gridStart`, at most 20 ms away. Without one the grid starts with the window.
 public enum LipCropAligner {
     public static func align(
         cuts: [LipCutFrame],
         windowStart: Double,
         windowEnd: Double,
+        gridStart: Double? = nil,
         fps: Double = LipCropSequence.targetFPS
     ) -> LipCropSequence? {
-        guard windowStart.isFinite,
-              windowEnd.isFinite,
-              fps > 0,
-              windowEnd > windowStart else {
+        let grid = LipPictureGrid(start: gridStart ?? windowStart, fps: fps)
+        guard fps > 0,
+              let first = grid.slot(at: windowStart),
+              let end = grid.slot(at: windowEnd) else {
             return nil
         }
 
-        let duration = windowEnd - windowStart
-        let rawCount = Int(floor(duration * fps))
-        let frameCount = min(rawCount, LipCropSequence.maxFrames)
+        let frameCount = min(end - first, LipCropSequence.maxFrames)
         guard frameCount > 0 else { return nil }
 
         let pixels = LipCropSequence.pixelsPerFrame
@@ -34,15 +62,12 @@ public enum LipCropAligner {
         var face = [UInt8](repeating: 0, count: frameCount * pixels)
         var faceSeen = [Bool](repeating: false, count: frameCount)
         var bestDistance = [Double](repeating: .infinity, count: frameCount)
-        let halfPeriod = 0.5 / fps
 
         for cut in cuts where cut.isValid {
-            let rel = (cut.timestampSeconds - windowStart) * fps
-            let slot = Int(floor(rel + 0.5))
-            guard slot >= 0, slot < frameCount else { continue }
-            let slotTime = windowStart + Double(slot) / fps
-            let distance = abs(cut.timestampSeconds - slotTime)
-            guard distance < halfPeriod + 1e-12, distance < bestDistance[slot] else { continue }
+            guard let place = grid.slot(at: cut.timestampSeconds), (first..<end).contains(place) else { continue }
+            let slot = place - first
+            let distance = grid.distance(of: cut.timestampSeconds, from: place)
+            guard slot < frameCount, distance < bestDistance[slot] else { continue }
 
             bestDistance[slot] = distance
             let offset = slot * pixels
@@ -64,7 +89,7 @@ public enum LipCropAligner {
             lip: lip,
             face: face,
             faceSeen: faceSeen,
-            firstFrameTimestamp: windowStart
+            firstFrameTimestamp: grid.time(of: first)
         )
     }
 }
@@ -81,7 +106,8 @@ public struct GridLipCropFinder: LipCropFinding {
         LipCropAligner.align(
             cuts: snapshot.cuts,
             windowStart: windowStart,
-            windowEnd: windowEnd
+            windowEnd: windowEnd,
+            gridStart: snapshot.audioStartTimestamp
         )
     }
 }
