@@ -1161,6 +1161,15 @@ fn ends_a_sum(start: usize, tokens: &[Token]) -> bool {
     if !matches!(before(1), "на" | "by") {
         return false;
     }
+    // Moving an appointment or changing a numbered item, and splitting a bill.
+    if before(1) == "на"
+        && (matches!(before(2), "счёт" | "счет" | "команду")
+            || is_number(before(2))
+                && (before(3) == "в"
+                    || matches!(before(4), "перенеси" | "переставь" | "измени" | "замени")))
+    {
+        return false;
+    }
     (is_number(before(2)) && !matches!(before(3), "с" | "со" | "от" | "from"))
         || (2..=4).any(|back| SUM_STEMS.iter().any(|stem| before(back).starts_with(stem)))
 }
@@ -1665,6 +1674,23 @@ mod tests {
                 "Пригласи двадцать пять, нет, тридцать человек.",
                 "Пригласи тридцать человек.",
             ),
+        ] {
+            assert_eq!(apply(said), meant);
+        }
+    }
+
+    #[test]
+    fn moving_an_appointment_is_not_multiplication() {
+        for (said, meant) in [
+            (
+                "Перенеси встречу в 12 на 5, нет, 6.",
+                "Перенеси встречу в 12 на 6.",
+            ),
+            (
+                "Переставь задачу 12 на 5, нет, 6.",
+                "Переставь задачу 12 на 6.",
+            ),
+            ("Подели счёт на 3, нет, 4.", "Подели счёт на 4."),
         ] {
             assert_eq!(apply(said), meant);
         }

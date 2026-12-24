@@ -19005,5 +19005,33 @@
     "allowPressReturnCommand": true,
     "phoneticMatching": true,
     "input": "We should. enter the room."
+  },
+  {
+    "name": "move an appointment at twelve",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Перенеси встречу в 12 на 5, нет, 6."
+  },
+  {
+    "name": "move a numbered task",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Переставь задачу 12 на 5, нет, 6."
+  },
+  {
+    "name": "split a bill",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Подели счёт на 3, нет, 4."
+  },
+  {
+    "name": "a division and its result stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Раздели 12 на 3, нет, 4."
   }
 ]

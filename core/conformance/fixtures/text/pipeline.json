@@ -29128,5 +29128,61 @@
 
     ],
     "text" : "We should enter the room."
+  },
+  {
+    "afterDictionary" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "name" : "move an appointment at twelve",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси встречу в 12 на 6."
+  },
+  {
+    "afterDictionary" : "Переставь задачу 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Переставь задачу 12 на 5, нет, 6.",
+    "name" : "move a numbered task",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Переставь задачу 12 на 6."
+  },
+  {
+    "afterDictionary" : "Подели счёт на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Подели счёт на 3, нет, 4.",
+    "name" : "split a bill",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Подели счёт на 4."
+  },
+  {
+    "afterDictionary" : "Раздели 12 на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Раздели 12 на 3, нет, 4.",
+    "name" : "a division and its result stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Раздели 12 на 3, нет, 4."
   }
 ]

@@ -225,6 +225,14 @@ final class ChangeOfMindTests: XCTestCase {
         ])
     }
 
+    func testMovingAnAppointmentIsNotMultiplication() {
+        check([
+            ("Перенеси встречу в 12 на 5, нет, 6.", "Перенеси встречу в 12 на 6."),
+            ("Переставь задачу 12 на 5, нет, 6.", "Переставь задачу 12 на 6."),
+            ("Подели счёт на 3, нет, 4.", "Подели счёт на 4."),
+        ])
+    }
+
     func testLayoutAndQuotesSurvive() {
         check([
             ("Plan:\nTuesday, no, Wednesday.\nDone.", "Plan:\nWednesday.\nDone."),
