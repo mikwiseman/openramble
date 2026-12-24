@@ -67,6 +67,15 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertFalse(harness.defaults.bool(forKey: "usesSecondEar"))
     }
 
+    func testItHearsLongTakesUnlessItIsToldNotTo() async throws {
+        try putFile()
+        harness.defaults.set(true, forKey: "usesSecondEar")
+        let state = try await started()
+        XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
+        harness.defaults.set(false, forKey: "secondEarHearsLongTakes")
+        XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, false)
+    }
+
     /// What the person taught, and what calls a snippet, is theirs.
     func testTaughtWordsAreHandedOver() async throws {
         try putFile()

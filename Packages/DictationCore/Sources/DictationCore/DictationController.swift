@@ -218,6 +218,7 @@ private struct NextTake {
     var microphone = Microphone.taken
     var stream: StreamedSegmentRecognizer?
     var live: LiveWords?
+    var early: EarlyReadings<String>?
     /// When its key came up, on both clocks.
     var stopped: (at: ContinuousClock.Instant, date: Date)?
     /// What the microphone heard, from the moment the key came up.
@@ -425,6 +426,8 @@ public final class DictationController {
     private var streamedSegments: StreamedSegmentRecognizer?
     /// Shows the words of the running take, if anybody wants to see them.
     private var liveWords: LiveWords?
+    /// What the second recognizer has heard of the running take, if it follows it.
+    private var earlyReadings: EarlyReadings<String>?
     /// Sample rate every part of this app agrees on. Named rather than spelled
     /// out at the three places below that need it.
     private nonisolated static let sampleRate = 16_000
@@ -681,7 +684,7 @@ public final class DictationController {
         // Production supplies a lock-only destination cache. Capture ownership
         // is launched before callbacks and HUD work so none can clip the first
         // word. Adoption still happens on this actor with the session token.
-        (streamedSegments, liveWords) = launchCapture(session: session, disposition: disposition)
+        (streamedSegments, liveWords, earlyReadings) = launchCapture(session: session, disposition: disposition)
         onLivePreviewChange?(nil)
         onLiveWordsChange?(nil)
         let beganAt = ContinuousClock.now
@@ -710,7 +713,7 @@ public final class DictationController {
         session: DictationSessionID,
         disposition: RecordingDisposition,
         turn: TakeTurn? = nil
-    ) -> (StreamedSegmentRecognizer?, LiveWords?) {
+    ) -> (stream: StreamedSegmentRecognizer?, live: LiveWords?, early: EarlyReadings<String>?) {
         let capture = capture
         // One stream per take. Built here rather than lazily so the sink is in
         // place before the first frame: a segment cut before anybody was
@@ -729,8 +732,11 @@ public final class DictationController {
                 self.onLiveWordsChange?(text)
             }
         }
-        let onHeard: (@Sendable (ASRResult, [Float], Int) -> Void)? = live.map { live in
-            { @Sendable result, samples, baseOffset in live.heard(result, in: samples, baseOffset: baseOffset) }
+        let early = transcribeSamples == nil ? nil : secondEar?()?.follow()
+        let onHeard: (@Sendable (ASRResult, [Float], Int) -> Void)? = live == nil && early == nil ? nil : {
+            @Sendable result, samples, baseOffset in
+            live?.heard(result, in: samples, baseOffset: baseOffset)
+            early?.heard(result.text, in: samples, baseOffset: baseOffset)
         }
         let streamed = transcribeSamples.map { transcribe in
             let inTurn: @Sendable ([Float]) async throws -> ASRResult = { samples in
@@ -754,6 +760,7 @@ public final class DictationController {
                 { @Sendable event in
                     // First, so that a look in flight lets go of the engine.
                     live?.submit(event)
+                    early?.submit(event)
                     recognizer.submit(event)
                 }
             }
@@ -783,7 +790,7 @@ public final class DictationController {
                 disposition: disposition
             )
         }
-        return (streamed, live)
+        return (streamed, live, early)
     }
 
     private func captureDidStart(
@@ -1071,6 +1078,7 @@ public final class DictationController {
         cancelMicrophoneStartWatchdog()
         cancellationRequested = true
         streamedSegments?.cancel()
+        earlyReadings?.cancel()
         currentDisposition?.keepInBackground()
         let capture = capture
         let task = Task { [weak self] in
@@ -1532,7 +1540,8 @@ public final class DictationController {
         speculativeTail: StreamedSegmentRecognizer.SpeculativeResult? = nil,
         skipSilentTail: Bool = false,
         hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?,
-        transcribe: @Sendable ([Float]) async throws -> ASRResult
+        transcribe: @Sendable ([Float]) async throws -> ASRResult,
+        readAs: MeasurementBox<[TakeStretch]>? = nil
     ) async throws -> ASRResult {
         guard consumedSamples >= 0, consumedSamples <= samples.count,
               texts.count == segmentSampleCounts.count,
@@ -1589,6 +1598,7 @@ public final class DictationController {
         var processing = speculativeTail == nil ? tail?.processingDuration ?? 0 : 0
         var dispatch = speculativeTail == nil ? tail?.engineDispatchDuration ?? 0 : 0
         var words: [ASRResult.Word]? = []
+        var stretches: [TakeStretch] = []
         var offset = 0
         for index in pieces.indices {
             let end = offset + counts[index]
@@ -1618,8 +1628,12 @@ public final class DictationController {
                 words = nil
             }
             words?.append(contentsOf: shift(timings[index], by: offset))
+            // An ending read in the pause stops where the pause was cut.
+            let read = index == pieces.count - 1 ? speculativeTail?.sampleCount : nil
+            stretches.append(TakeStretch(range: offset..<(read.map { offset + $0 } ?? end), text: pieces[index]))
             offset = end
         }
+        readAs?.set(stretches)
 
         let text = pieces
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -1771,6 +1785,8 @@ public final class DictationController {
         let returnedBox = DurationBox()
         let returnFrameBox = MeasurementBox<Bool>()
         let speculativeEngineBox = MeasurementBox<TimeInterval>()
+        // How the take was read, for whoever reads it again. Empty: in one go.
+        let stretchBox = MeasurementBox<[TakeStretch]>()
         let stageBox = MeasurementBox<(stage: DictationFailureStage, started: ContinuousClock.Instant)>()
         let fallbackBox = MeasurementBox<(reason: DictationFallbackReason, error: (any Error)?)>()
         let recordStageFailure: (Bool) -> Void = { [self] timedOut in
@@ -1893,7 +1909,8 @@ public final class DictationController {
                                     samples: bufferedSamples,
                                     speculativeTail: speculative,
                                     hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples
+                                    transcribe: transcribeSamples,
+                                    readAs: stretchBox
                                 )
                             }
                             if !texts.isEmpty {
@@ -1911,7 +1928,8 @@ public final class DictationController {
                                     samples: bufferedSamples,
                                     skipSilentTail: silentTail,
                                     hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples
+                                    transcribe: transcribeSamples,
+                                    readAs: stretchBox
                                 )
                             }
                         }
@@ -2258,10 +2276,11 @@ public final class DictationController {
         let activePipeline = pipeline(insertionTarget)
         let scorer = streamedSegmentCount == 0 && recognized.audioDuration <= 30.0 ? scoreSpan : nil
         var run: TextPipeline.Run
+        let stretches = stretchBox.get() ?? [TakeStretch(range: 0..<(bufferedSamples?.count ?? 0), text: effectiveText)]
         if let secondEar = secondEar?(), let samples = bufferedSamples, !filterTookWords,
-           samples.count <= SecondEarSource.longestTake, SecondEar.asks(marked) {
+           secondEar.takes(stretches, of: samples), SecondEar.asks(marked) {
             let asked = monotonicNow()
-            async let answer = secondEar.heard(in: samples)
+            async let answer = secondEar.heard(in: samples, stretches: stretches, early: earlyReadings)
             run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
             let heard = await answer
             var changes = 0
@@ -2612,6 +2631,7 @@ public final class DictationController {
         }
         guard DictationStopPolicy.canCancel(state: state) else { return }
         streamedSegments?.cancel()
+        earlyReadings?.cancel()
         endLiveWords()
         onLivePreviewChange?(nil)
 
@@ -2846,6 +2866,8 @@ public final class DictationController {
         guard isCurrent(session) else { return }
         streamedSegments?.cancel()
         streamedSegments = nil
+        earlyReadings?.cancel()
+        earlyReadings = nil
         endLiveWords()
         onLivePreviewChange?(nil)
         transformBeforeInsert = nil
@@ -2937,7 +2959,7 @@ public final class DictationController {
         microphoneOwner = take.session
         nextTakes[index].microphone = .opening
         let heard = launchCapture(session: take.session, disposition: take.disposition, turn: take.turn)
-        (nextTakes[index].stream, nextTakes[index].live) = heard
+        (nextTakes[index].stream, nextTakes[index].live, nextTakes[index].early) = heard
     }
 
     private func microphoneAnswered(_ outcome: CaptureStartOutcome, nextTakeAt index: Int) {
@@ -3043,6 +3065,7 @@ public final class DictationController {
         let take = nextTakes.remove(at: index)
         take.turn.neverComes()
         take.stream?.cancel()
+        take.early?.cancel()
         take.live?.stop()
         isHandsFreeActive = false
         giveBackMicrophone(take.session)
@@ -3084,6 +3107,7 @@ public final class DictationController {
         isHandsFree = take.isHandsFree
         streamedSegments = take.stream
         liveWords = take.live
+        earlyReadings = take.early
         beganAt = take.beganAt
         targetApplication = take.target
         recordingAhead = take.recording
