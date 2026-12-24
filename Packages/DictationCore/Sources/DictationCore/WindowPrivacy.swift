@@ -54,4 +54,12 @@ public enum WindowPrivacy {
             return title[end.upperBound...].contains { "([（".contains($0) } || title.contains("InPrivate")
         }
     }
+
+    /// What Chrome, Edge and apps built with Electron want to hear before they
+    /// show the Accessibility interface their page, and not only its title.
+    public static func wishForThePage(in bundle: String?, isElectron: Bool) -> String? {
+        guard !isNeverRead(bundle) else { return nil }
+        if case .chromium = browser(bundle) { return "AXEnhancedUserInterface" }
+        return isElectron ? "AXManualAccessibility" : nil
+    }
 }

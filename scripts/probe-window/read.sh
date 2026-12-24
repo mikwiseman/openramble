@@ -9,7 +9,7 @@ go() { soon 20 open "$@" || echo "   (open gave up: $*)"; }
 gone() { pkill -f "$1"; sleep 2; pkill -9 -f "$1"; sleep 1; }
 
 safari() {
-  go -a Safari "file://$W/en-mail1.html"; sleep 12; keys 'key code 53'; see safari-mail 6 tree
+  go -a Safari "file://$W/en-mail1.html"; sleep 12; keys 'key code 53'; see safari-mail 6; take safari-mail 3 after
   go -a Safari "file://$W/en-chat1.html"; sleep 3; see safari-chat 5
   go -a Safari "file://$W/ru-mail1.html"; sleep 3; see safari-ru-mail 5
   go -a Safari "file://$W/long.html"; sleep 4; see safari-long 5
@@ -37,18 +37,18 @@ chromium() {
   nohup "$program" --no-first-run --no-default-browser-check --use-mock-keychain --disable-search-engine-choice-screen --user-data-dir="$RUNNER_TEMP/$folder" "$@" > /dev/null 2>&1 &
   sleep 9
 }
-cost() { ps -axo rss=,time=,comm= | grep "$1" | awk -v l="$2" '{m+=$1; split($2,t,/[:.]/); c+=t[1]*60+t[2]+t[3]/100} END {printf "   COST %s: %d MB, %.1f s of processor\n", l, m/1024, c}'; }
-wake() { echo "== $((SECONDS-begun)) s wake $1"; soon 40 ./bin/probe wake "$1" 2>&1; }
+cost() { ps -axo rss=,time=,comm= | grep "$1" | awk -v l="$2" '{m+=$1; split($2,t,/[:.]/); c+=t[1]*60+t[2]+t[3]/100} END {printf "   COST %s: %d MB, %.2f s of processor\n", l, m/1024, c}'; }
+take() { echo "== $((SECONDS-begun)) s $1, a take of $2 s"; soon 40 ./bin/probe names "$2" $3 2>&1; }
+# What a take costs the other application, against as many seconds of rest.
+price() { cost "$1" start; sleep 8; cost "$1" "after 8 s of rest"; soon 40 ./bin/probe names 6 > /dev/null; sleep 2; cost "$1" "after a take of 6 s"; soon 40 ./bin/probe names 6 > /dev/null; sleep 2; cost "$1" "after another"; }
 chrome() {
   local c="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-  chromium "$c" c1 "file://$W/en-mail1.html"; see chrome-mail 5 tree
-  wake AXManualAccessibility
-  wake AXEnhancedUserInterface; soon 10 screencapture -x out/chrome-woken.png
+  chromium "$c" c1 "file://$W/en-mail1.html"; sleep 6; take chrome-mail 8 after; take chrome-mail 1 after; price "Google Chrome"
+  chromium "$c" c1 "file://$W/long.html"; take chrome-long 8 after; price "Google Chrome"; soon 10 screencapture -x out/chrome.png
   gone "Google Chrome.app"
-  chromium "$c" c5 "file://$W/long.html"; cost "Google Chrome" asleep; sleep 10; cost "Google Chrome" "asleep 10 s later"
-  wake AXEnhancedUserInterface; cost "Google Chrome" "after waking"; see chrome-long 5
-  gone "Google Chrome.app"
-  chromium "$c" c2 --incognito "file://$W/en-mail1.html"; see chrome-private 2; gone "Google Chrome.app"
+  chromium "$c" c2 --incognito "file://$W/en-mail1.html"; take chrome-private 8 after; gone "Google Chrome.app"
+  local e="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+  chromium "$e" e1 "file://$W/en-mail1.html"; sleep 6; take edge-mail 8 after; gone "Microsoft Edge.app"
 }
 others() {
   local e="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" f="/Applications/Firefox.app/Contents/MacOS/firefox"
@@ -68,13 +68,13 @@ apple() {
   printf 'From: Oisin Gallagher <oisin@example.com>\nTo: Mark Szymanski <mark@example.com>\nSubject: Handover\nDate: Mon, 21 Dec 2026 10:00:00 +0000\nContent-Type: text/plain; charset=utf-8\n\nXiomara Quintero decides there. Best, Oisin\n' > a.eml
   go -a Mail a.eml; sleep 7; see mail-letter 3 tree
 }
+# macOS asks once whether a downloaded app may be opened. We want it to be.
+yes_open() { for _ in 1 2 3; do soon 10 osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' 2>&1 | head -2; sleep 3; done; }
 electron() {
   local v="/Applications/Visual Studio Code.app"
   [ -d "$v" ] || soon 200 brew install --cask visual-studio-code 2>&1 | tail -2
-  nohup "$v/Contents/MacOS/Electron" --user-data-dir="$RUNNER_TEMP/v1" --disable-workspace-trust --skip-welcome "$W/en-code1.txt" > /dev/null 2>&1 &
-  sleep 25; see vscode 3 tree
-  wake AXManualAccessibility; see vscode-woken 5
-  ls "$v/Contents/MacOS"
+  (open "$v" > /dev/null 2>&1 &); sleep 8; yes_open; sleep 12; go -a "$v" "$W/en-code1.txt"; sleep 10; see vscode 3 tree
+  take vscode 8 after; price "Visual Studio Code"; soon 10 screencapture -x out/vscode-after.png
 }
 "$1"
 exit 0

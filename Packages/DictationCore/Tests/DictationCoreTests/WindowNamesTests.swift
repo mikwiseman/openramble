@@ -159,6 +159,15 @@ final class WindowPrivacyTests: XCTestCase {
         XCTAssertFalse(WindowPrivacy.isNeverRead("com.apple.mail"))
     }
 
+    func testOnlyAnAppThatHidesItsPageIsAskedForIt() {
+        XCTAssertEqual(WindowPrivacy.wishForThePage(in: chrome, isElectron: false), "AXEnhancedUserInterface")
+        XCTAssertEqual(WindowPrivacy.wishForThePage(in: "com.microsoft.edgemac", isElectron: false), "AXEnhancedUserInterface")
+        XCTAssertEqual(WindowPrivacy.wishForThePage(in: "com.microsoft.VSCode", isElectron: true), "AXManualAccessibility")
+        XCTAssertNil(WindowPrivacy.wishForThePage(in: "com.apple.Safari", isElectron: false))
+        XCTAssertNil(WindowPrivacy.wishForThePage(in: "com.apple.TextEdit", isElectron: false))
+        XCTAssertNil(WindowPrivacy.wishForThePage(in: "com.bitwarden.desktop", isElectron: true), "a password manager is never asked")
+    }
+
     func testOnlyBrowsersWithKnownPrivateWindowsAreNamed() {
         XCTAssertNotNil(WindowPrivacy.browser("com.apple.Safari"))
         XCTAssertNil(WindowPrivacy.browser("org.mozilla.firefox"))

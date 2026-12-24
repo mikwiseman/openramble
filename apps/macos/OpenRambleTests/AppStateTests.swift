@@ -1666,6 +1666,43 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(state.windowNames, [])
     }
 
+    /// Chrome shows its title at once and its page seconds later.
+    func testAPageThatComesLaterStillHelpsThisTakeAndNoOther() async throws {
+        try installModelMarker()
+        let recognizer = ScriptedImportRecognizer()
+        harness.recognizer = recognizer
+        harness.windowNames.names = ["Larkfield"]
+        let state = makeState()
+        state.useWindowNames = true
+        await state.refreshModelState()
+
+        monitor.onPress?()
+        for _ in 0..<80 where state.windowNames.isEmpty {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.windowNames, ["Larkfield"])
+        harness.windowNames.showPage(["Larkfield", "Quintero"])
+        for _ in 0..<80 {
+            if await recognizer.vocabularies.last?.contains("Quintero") == true { break }
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let during = await recognizer.vocabularies.last ?? []
+        XCTAssertEqual(during, ["Larkfield", "Quintero"])
+        XCTAssertFalse(harness.windowNames.isStopped)
+
+        monitor.onRelease?()
+        for _ in 0..<200 where state.dictationState != .idle || !harness.windowNames.isStopped {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(harness.windowNames.isStopped, "the application is not asked beyond the take")
+        harness.windowNames.showPage(["Rehnquist"])
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(state.windowNames, [])
+    }
+
     /// The model writes a foreign name in the letters of the sentence.
     func testANameOfTheWindowIsFoundInAnotherAlphabetAndInAnotherCase() async throws {
         try installModelMarker()

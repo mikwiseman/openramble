@@ -554,21 +554,33 @@ final class FakeWindowNames: WindowNamesReading, @unchecked Sendable {
     private var found: [String] = []
     private var count = 0
     private var own: [String] = []
+    private var later: AsyncStream<[String]>.Continuation?
+    private var stopped = false
     var names: [String] {
         get { lock.withLock { found } }
         set { lock.withLock { found = newValue } }
     }
     var asked: Int { lock.withLock { count } }
+    /// Whether the last question was withdrawn.
+    var isStopped: Bool { lock.withLock { stopped } }
     /// What the reader was told that Ramble wrote itself, at the last question.
     var writtenByRamble: [String] { lock.withLock { own } }
 
-    func names(in target: TargetApplication?, writtenByRamble own: [String]) async -> [String] {
-        lock.withLock {
-            count += 1
-            self.own = own
-            return found
+    func names(in target: TargetApplication?, writtenByRamble own: [String]) -> AsyncStream<[String]> {
+        AsyncStream { answer in
+            lock.withLock {
+                count += 1
+                self.own = own
+                stopped = false
+                later = answer
+                answer.yield(found)
+            }
+            answer.onTermination = { [self] _ in lock.withLock { stopped = true } }
         }
     }
+
+    /// The page of the window comes seconds after its frame.
+    func showPage(_ names: [String]) { lock.withLock { later }?.yield(names) }
 }
 
 final class FakeOnDeviceIntelligence: OnDeviceIntelligenceServicing, @unchecked Sendable {

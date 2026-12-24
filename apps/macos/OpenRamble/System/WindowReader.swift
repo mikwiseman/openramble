@@ -11,33 +11,70 @@ import Foundation
 /// this call. What comes out is a short list of names, and `AppState` forgets
 /// it when the dictation ends.
 public protocol WindowNamesReading: Sendable {
-    /// `own` is what Ramble wrote lately: a name it misspelt there is no name.
-    func names(in target: TargetApplication?, writtenByRamble own: [String]) async -> [String]
+    /// Every list replaces the one before: some applications show their page
+    /// only seconds after they are asked. `own` is what Ramble wrote lately: a
+    /// name it misspelt there is no name.
+    func names(in target: TargetApplication?, writtenByRamble own: [String]) -> AsyncStream<[String]>
 }
 
 public struct SystemWindowNamesReader: WindowNamesReading {
     /// Off the main thread: a busy application answers late, and the key and
     /// the microphone must never wait for it.
     private static let queue = DispatchQueue(label: "is.waiwai.dictation.window-names", qos: .userInitiated)
+    /// Chrome shows its page 2.5 seconds after it is asked.
+    private static let looks = 20, pause = Duration.milliseconds(250)
 
     public init() {}
 
-    public func names(in target: TargetApplication?, writtenByRamble own: [String]) async -> [String] {
-        guard let target, target.processIdentifier != getpid() else { return [] }
-        let (pid, bundle) = (target.processIdentifier, target.bundleIdentifier)
-        return await withCheckedContinuation { answer in
-            Self.queue.async {
-                let window = WindowReader(pid: pid, bundleIdentifier: bundle).read()
-                answer.resume(returning: WindowNames.extract(from: window.pieces, writtenByRamble: own))
+    public func names(in target: TargetApplication?, writtenByRamble own: [String]) -> AsyncStream<[String]> {
+        AsyncStream { answer in
+            guard let target, target.processIdentifier != getpid() else { return answer.finish() }
+            let reader = WindowReader(pid: target.processIdentifier, bundleIdentifier: target.bundleIdentifier)
+            let work = Task {
+                defer { answer.finish() }
+                let first = await Self.look(reader, own)
+                answer.yield(first.names)
+                guard first.end == .done, !first.sawPage, !Task.isCancelled,
+                      let wish = await Self.onQueue({ reader.askForThePage() }) else { return }
+                // The wish is taken back as soon as the page was read or the
+                // take has ended: a page that is shown costs its app work.
+                defer { Self.queue.async { reader.takeBack(wish) } }
+                for _ in 0..<Self.looks {
+                    guard (try? await Task.sleep(for: Self.pause)) != nil else { return }
+                    let next = await Self.look(reader, own)
+                    guard next.sawPage || next.end == .isPrivate else { continue }
+                    if next.sawPage { answer.yield(next.names) }
+                    return
+                }
             }
+            answer.onTermination = { _ in work.cancel() }
         }
+    }
+
+    private struct Seen: Sendable {
+        let names: [String]
+        let end: WindowReader.End
+        let sawPage: Bool
+    }
+
+    private static func look(_ reader: WindowReader, _ own: [String]) async -> Seen {
+        await onQueue {
+            let window = reader.read()
+            return Seen(
+                names: WindowNames.extract(from: window.pieces, writtenByRamble: own), end: window.end, sawPage: window.sawPage
+            )
+        }
+    }
+
+    private static func onQueue<Answer: Sendable>(_ work: @escaping @Sendable () -> Answer) async -> Answer {
+        await withCheckedContinuation { answer in queue.async { answer.resume(returning: work()) } }
     }
 }
 
 /// Reads what one window shows through the Accessibility interface: only what
 /// is on the screen, for a short time, and nothing from a password field, a
 /// private window or a password manager.
-struct WindowReader {
+struct WindowReader: Sendable {
     /// Reading ends here, with the names found so far. The other application
     /// answers on its own main thread, so this is also its share.
     static let timeLimit: Duration = .milliseconds(300)
@@ -46,11 +83,13 @@ struct WindowReader {
     let pid: pid_t
     let bundleIdentifier: String?
 
-    enum End: String { case done, noWindow, isPrivate, timeWasUp, tooMany }
+    enum End: String, Sendable { case done, noWindow, isPrivate, timeWasUp, tooMany }
 
     struct Reading {
         var pieces: [WindowPiece] = []
         var elements = 0
+        /// Whether a web page was among them, and not only the frame around it.
+        var sawPage = false
         var end = End.done
     }
 
@@ -81,6 +120,7 @@ struct WindowReader {
             reading.elements += 1
             guard let seen = Look(next.element), !seen.isSkipped else { continue }
             if let frame, let place = seen.frame, !place.isEmpty, !place.intersects(frame) { continue }
+            if seen.role == "AXWebArea" { reading.sawPage = true }
             let isRow = next.isRow || seen.isList
             if seen.isWriting {
                 if let text = Self.writing(in: next.element) { reading.pieces.append(WindowPiece(isRow ? .row : .text, text)) }
@@ -92,6 +132,26 @@ struct WindowReader {
         }
         if !title.isEmpty { reading.pieces.append(WindowPiece(.title, title)) }
         return reading
+    }
+
+    /// Asks an application that keeps its page to itself to show it. Nothing
+    /// where someone else, VoiceOver for one, has asked already: it would lose
+    /// the page when the wish is taken back.
+    func askForThePage() -> String? {
+        let isElectron = NSRunningApplication(processIdentifier: pid)?.bundleURL.map {
+            FileManager.default.fileExists(atPath: $0.appending(path: "Contents/Frameworks/Electron Framework.framework").path)
+        } ?? false
+        guard !NSWorkspace.shared.isVoiceOverEnabled,
+              let wish = WindowPrivacy.wishForThePage(in: bundleIdentifier, isElectron: isElectron) else { return nil }
+        let app = Self.patient(AXUIElementCreateApplication(pid))
+        guard Self.value(app, wish) as? Bool != true else { return nil }
+        // Chrome answers "not implemented" and does it all the same.
+        AXUIElementSetAttributeValue(app, wish as CFString, kCFBooleanTrue)
+        return wish
+    }
+
+    func takeBack(_ wish: String) {
+        AXUIElementSetAttributeValue(Self.patient(AXUIElementCreateApplication(pid)), wish as CFString, kCFBooleanFalse)
     }
 
     // MARK: - One element

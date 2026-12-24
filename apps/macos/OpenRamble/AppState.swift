@@ -1605,10 +1605,12 @@ public final class AppState {
         let own = [lastDictation?.insertedText].compactMap { $0 } + history.prefix(100).map(\.text)
         windowNamesReading?.cancel()
         windowNamesReading = Task { [weak self, windowNamesReader] in
-            let names = await windowNamesReader.names(in: target, writtenByRamble: own)
-            guard let self, !Task.isCancelled, !names.isEmpty else { return }
-            windowNames = names
-            publishVocabulary()
+            for await names in windowNamesReader.names(in: target, writtenByRamble: own) {
+                guard let self, !Task.isCancelled else { return }
+                guard !names.isEmpty, names != windowNames else { continue }
+                windowNames = names
+                publishVocabulary()
+            }
         }
     }
 
