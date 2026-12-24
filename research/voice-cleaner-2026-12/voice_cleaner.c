@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef M_PI   // strict C11 leaves it out of math.h
+#define M_PI 3.14159265358979323846
+#endif
 #ifdef __APPLE__
 #include <Accelerate/Accelerate.h>
 #endif
