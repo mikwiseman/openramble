@@ -67,8 +67,13 @@ data class VoiceLockAudioStats(
      * four lines are a whole voice. That knows a person as well as twice as much sound does: 13.0
      * wrong words of 100 in a cafe with a stranger beside them, with either (40 people of
      * LibriSpeech).
+     *
+     * It never counts for more than twice the voice in it. Whoever pauses for long would otherwise
+     * be done with 3 seconds of voice, and with a voice known from so little, sentences of a long
+     * dictation go missing.
      */
-    fun readAloud(seconds: Double) = copy(voicedSeconds = maxOf(voicedSeconds, seconds))
+    fun readAloud(seconds: Double) =
+        copy(voicedSeconds = maxOf(voicedSeconds, minOf(seconds, 2 * voicedSeconds)))
 }
 
 /**

@@ -1246,6 +1246,30 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(targets.first ?? nil, cached)
     }
 
+    /// The press came a moment before the system said that the person had
+    /// changed applications.
+    func testWordsGoToTheApplicationThatWasReportedLate() async throws {
+        let safari = TargetApplication(bundleIdentifier: "com.apple.Safari", processIdentifier: 2, localizedName: "Safari")
+        var told = TargetApplication(bundleIdentifier: "com.apple.TextEdit", processIdentifier: 1, localizedName: "TextEdit")
+        told.reportedLate = { safari }
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "hello", audioDuration: 1, processingDuration: 0.01) },
+            inserter: inserter,
+            targetApplicationSnapshot: { [told] in told },
+            overlay: overlay,
+            sounds: sounds
+        )
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop()
+        await settle()
+
+        let targets = await inserter.targets
+        XCTAssertEqual(targets, [safari])
+    }
+
     func testQueuedPressKeepsItsKeyDownDestination() async throws {
         try await checkQueuedDestination(TargetApplication(
             bundleIdentifier: "test.second", processIdentifier: 102, localizedName: "Second"
