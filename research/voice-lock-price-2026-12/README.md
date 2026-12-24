@@ -6,7 +6,7 @@ Numbers are wrong words of 100. "Empty" is a take with speech that comes back wi
 
 ## In short
 
-1. **More than half of the price in quiet Russian is a mistake of the test.** On the verdict set the lock took quiet Russian from 4.14 to 5.53, with 8 of 700 takes empty. In 4 of those 8 another person speaks than in the voice sample: one Common Voice account can hold several people. The lock was right to leave them out. Without such takes it is 4.18 to 4.75, and chance can explain the rest. On three other sets there was no price beyond chance.
+1. **More than half of the price in quiet Russian is a mistake of the test.** On the verdict set the lock took quiet Russian from 4.14 to 5.53, with 8 of 700 takes empty. In 4 of those 8 another person speaks than in the voice sample: one Common Voice account can hold several people. The lock was right to leave them out. Without such takes it is 4.18 to 4.75, and chance can explain the rest. On three other sets there was no price beyond chance. The sealed set shows the same two mistakes: with a voice sample of 12 seconds or more, which the apps ask for, it is 4.36 to 4.26.
 2. **Steering between two readings is closed for Voice 5.1.** It brings strangers back long before it repairs anything.
 3. **The real gap is a stranger who speaks alone.** On read sentences Voice 5.1 writes about one such take in six (244 of 1,460). In real meetings with headsets it writes five of six (696 of 830).
 4. **A rule against that, with no second reading and no training, helps, at a small price.** In real meetings with 60 people nobody here had used, it cuts the stranger takes written from 420 to 147 of 480 and holds back none of the 480 the owners say alone. But on the project's development split one take of 160, with a stranger over the owner, makes that row 0.31 worse where 0.3 was allowed, so by this folder's own limit it is a miss. The judge of the night, whose limits were set apart from these, read it once on sealed clips and passed it (section 5). It is not in the apps.
@@ -52,7 +52,22 @@ The same 456 takes of the 38 people of Speech-MASSIVE, with one recording as the
 
 All 11 are one person, whose single recording of 2.3 seconds hardly resembles their other takes. What decides is the likeness of the take to the sample. On the two samples together: under 0.3, 11 of 15 takes are empty; from 0.3 to 0.4, 1 of 35; above that none of 862. On set B: under 0.3, 6 of 11; from 0.3 to 0.4, none of 14; from 0.4 to 0.5, 2 of 45 (one person); above that none of 630, and there the lock costs +0.07 (-0.27 to +0.37).
 
-`build_benchmark.py` takes two recordings of a person as the sample, but only one from people who have just two (`min(enroll_per_speaker, len(utts) - 1)`). The apps ask for 12 seconds of voice before the lock works at all. The sealed Russian comes from Common Voice's test part, where most people have very few recordings. So both mistakes are likely there too, but nobody has looked: the sealed set could not be reached that night. That check would close the question: `same_person.py` on its quiet Russian, and the rows apart for samples under 12 seconds and from 12 seconds up.
+`build_benchmark.py` takes two recordings of a person as the sample, but only one from people who have just two (`min(enroll_per_speaker, len(utts) - 1)`). The apps ask for 12 seconds of voice before the lock works at all. The sealed Russian comes from Common Voice's test part, where most people have very few recordings, so both mistakes were likely there too.
+
+### The sealed set has both mistakes
+
+Counted by the judge of the night on one half of the sealed quiet Russian, after the verdicts were written down. Voice 5.1, today's engine, 233 takes of 208 people:
+
+| Voice sample | Takes | Lock off | Lock on | Empty with the lock on |
+|---|---|---|---|---|
+| all | 233 | 5.23 | 7.37, +2.14 (+0.10 to +5.25) | 4 |
+| 12 seconds or more | 113 | 4.36 | 4.26 | 0 |
+| under 12 seconds | 120 | 6.11 | 10.51 | 4 |
+| all, without three takes of another person | 230 | 4.72 | 5.53, +0.81 (-0.10 to +2.20) | 1 |
+
+The four empty takes have a likeness to the sample of 0.13 to 0.27, and none of the other 229 lies under 0.38. In three of the four, CAM++ and ERes2Net both hear another person than in the sample (two accounts), in the fourth one of them does. English has no price: 2.81 off, 2.74 on.
+
+So the published 7.10 is mostly a mistake of the test. This was looked at afterwards: it explains that number and doesn't replace it. A test that is made again needs samples of 12 seconds and a check of who speaks.
 
 Since 20 December the engine tries an empty take again when the voice clearly is the owner's (`725eb5f2`). On 321 open takes the engine of the 19th left one empty that today's writes without a mistake.
 
@@ -130,7 +145,7 @@ On this cloud computer, one thread, a take of about 8 seconds: 0.8 s for the lik
 
 ## 8. What was not checked
 
-- Who speaks in the empty takes of the sealed quiet Russian, so the reason for the published price stays a lead.
+- The other half of the sealed quiet Russian.
 - Beam search, which Windows, Linux and the server use. The rule looks only at the sound, so it holds the same takes there, but how many strangers are written may differ.
 - Takes longer than about 15 seconds that the apps read in pieces. The rule looks at whole takes only and leaves those alone.
 - Real meetings in Russian. All of them here are English, recorded with headsets twenty years ago.
