@@ -2,6 +2,16 @@
 
 The first job of the interface is to make it clear when a microphone is live and where the words will go. Leave the editor in front. Keep the last sentence readable, even when insertion fails.
 
+## Adding something to it
+
+[system](system) is the design as parts. Before you draw anything new, read these:
+
+- [system/book/adding-a-feature.md](system/book/adding-a-feature.md): whether it needs a screen at all, where it lives, which part to take, how to write its words, and how to look at it.
+- [system/book/README.md](system/book/README.md): the rules, from the five moves to the colours and the words.
+- [system/parts](system/parts): 29 parts and pages, each with its rules and with its name and file in the code of every platform.
+
+`node design/system/make.mjs OUT` makes a design system to look at from the shipping code: the previews are the window's own modules on made-up words. The code comes first. A change to a shared control changes its part in the same pull request, and `scripts/tests/test_design_system.py` fails when they part ways.
+
 ## Shared source
 
 Edit [tokens.json](tokens.json), run `python3 scripts/generate-tokens.py` from the repository root and include its Swift, Kotlin and CSS outputs. The internal `Bauspiel` names preserve existing call sites and font registration. There is one typeface, Onest: Regular for reading and Medium for emphasis, with the platform's own text style for a field, a list row and small details. Everything is in sentence case. A token that no screen uses any more is removed.
@@ -34,7 +44,7 @@ Floating controls live over translucent material where the platform supports it.
 | Windows 11 | Mica behind the list of the window. Its sheet and the capsule are solid | Solid surfaces when transparency is off, on Battery Saver, when inactive, or when Solid surfaces is enabled |
 | Windows 10, Linux, browser | Solid `page` / `card` / `soft` surfaces | Same solid palette in light and dark |
 
-Use a four-point grid, 24-point outer corners and 16-point inset panels. Keep the focus outline two points wide with three points of clear space. The iPhone recording face is 64 points inside a stationary 84-point target.
+Everything stands on a four-point grid. The sizes and corners of the window are in `WindowType.swift` and `window/controls.css`, and the others in `tokens.json`. The focus outline is two points wide and stands clear of what it surrounds. The iPhone recording face is 64 points inside a stationary 84-point target.
 
 ## Red rule
 
@@ -68,7 +78,7 @@ Two cuts share the same 24-unit grid and Reed geometry:
 
 - Run `python3 design/icons/make.py` to build the 16 and 24 unit assets for the Apple catalogs, Android vectors and desktop webviews. The common tools keep their original resource names. The extra tools ship only where needed. The [Control Center symbol](../apps/ios/OpenRamble/Assets.xcassets/Bauspiel/reed-control.symbolset) has separate weights and scales for the system tint.
 - Run `python3 design/marks/make.py` on macOS with Xcode, Pillow and rsvg-convert for the menu, tray, desktop, plugin and Android launcher artwork.
-- Run `python3 scripts/tests/test_paper.py` and `python3 scripts/generate-tokens.py --check`. Render the screens as well. Token ratios cannot catch translucent backgrounds, clipping or errors in bundled fonts.
+- Run `python3 scripts/tests/test_paper.py`, `python3 scripts/tests/test_design_system.py` and `python3 scripts/generate-tokens.py --check`. Render the screens as well. Token ratios cannot catch translucent backgrounds, clipping or errors in bundled fonts.
 
 For Mac snapshots, build the shared bridge and generate the Xcode project as in [the release guide](../docs/release.md). With the test command run from the repository root, set `TEST_RUNNER_OPENRAMBLE_RENDER_PAPER_SHOTS` to an absolute output directory and `TEST_RUNNER_OPENRAMBLE_PAPER_FONTS` to the absolute path of `design/fonts`. Run `OpenRambleTests/PaperRenderTests` to exercise the SwiftUI views with sample data in both appearances.
 
