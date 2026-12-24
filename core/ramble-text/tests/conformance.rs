@@ -21,10 +21,12 @@
 
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
-use ramble_text::second_ear::{self, Language, Piece, TimedWord};
+use ramble_text::second_ear::{self, Language, Listener, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
 use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
 use serde::Deserialize;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -287,6 +289,25 @@ struct SecondEarTake {
     taught: Vec<TaughtEntry>,
     /// Whose second recognizer answered. Absent means Russian.
     language: Option<String>,
+    /// Given where the first recognizer is the judge.
+    ear: Option<Ear>,
+}
+
+/// What the first recognizer finds in the sound.
+#[derive(Deserialize)]
+struct Ear {
+    /// How long the take is, in milliseconds.
+    length: i64,
+    /// A text and how likely it is, for each frame. Any other text has no score.
+    scores: HashMap<String, f32>,
+}
+
+/// Something the first recognizer was asked to score.
+#[derive(Debug, Deserialize, PartialEq)]
+struct Question {
+    text: String,
+    from: i64,
+    to: i64,
 }
 
 #[derive(Deserialize)]
@@ -301,6 +322,9 @@ struct SecondEarFixture {
     words: Vec<(String, f64, f64)>,
     changes: Vec<[usize; 4]>,
     heard_other: bool,
+    /// In this order; left out where it isn't the judge.
+    #[serde(default)]
+    questions: Vec<Question>,
 }
 
 #[test]
@@ -353,6 +377,19 @@ fn the_second_ear_matches_the_mac() {
             Some("english") => Language::English,
             Some(other) => panic!("{name}: no second recognizer for {other}"),
         };
+        let questions = RefCell::new(Vec::new());
+        let score = |text: &str, from, to| {
+            questions.borrow_mut().push(Question {
+                text: text.to_string(),
+                from,
+                to,
+            });
+            take.ear.as_ref()?.scores.get(text).copied()
+        };
+        let listener = take.ear.as_ref().map(|ear| Listener {
+            score: &score,
+            length: ear.length,
+        });
         let outcome = second_ear::respell(
             &take.text,
             &words,
@@ -361,8 +398,14 @@ fn the_second_ear_matches_the_mac() {
             language,
             &kept,
             take.in_pieces,
+            listener.as_ref(),
         );
 
+        assert_eq!(
+            *questions.borrow(),
+            fixture.questions,
+            "{name}: what the first one is asked"
+        );
         assert_eq!(second_ear::asks(&take.text), fixture.asks, "{name}: asks");
         let asked = second_ear::language_of(&take.text, |_| true).map(|language| match language {
             Language::Russian => "russian",

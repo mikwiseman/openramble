@@ -68,6 +68,15 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
     }
 
+    /// Until it has won on recordings nobody chose it with.
+    func testTheVoiceDecidesOnlyWhenItIsToldTo() async throws {
+        try putFile()
+        let state = try await started()
+        XCTAssertEqual(state.secondEarSource()?.asksTheVoice, false)
+        harness.defaults.set(true, forKey: "secondEarAsksTheVoice")
+        XCTAssertEqual(state.secondEarSource()?.asksTheVoice, true)
+    }
+
     // MARK: Whose words stay
 
     /// What the person taught, and what calls a snippet, is theirs.

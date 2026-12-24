@@ -9,6 +9,12 @@ extension AppState {
     /// where a whole reading doesn't.
     static let secondEarHearsLongTakesKey = "secondEarHearsLongTakes"
 
+    /// `defaults write is.waiwai.dictation secondEarAsksTheVoice -bool YES`
+    /// lets Voice 5.1 decide by ear which of the second one's words count, with
+    /// Voice Lock where that is on. It is off until it has won on recordings
+    /// nobody chose it with.
+    static let secondEarAsksTheVoiceKey = "secondEarAsksTheVoice"
+
     /// Tells the second recognizers whom they are for, and the first one that
     /// it has to say how sure it is.
     func connectSecondEars() {
@@ -34,6 +40,7 @@ extension AppState {
             },
             leavesYoOut: writingHabits.leavesYoOut,
             hearsLongTakes: defaults.bool(forKey: Self.secondEarHearsLongTakesKey),
+            asksTheVoice: defaults.bool(forKey: Self.secondEarAsksTheVoiceKey),
             readers: readers,
             isEnglish: SecondEars.isEnglish
         )

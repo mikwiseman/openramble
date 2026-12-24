@@ -12,6 +12,7 @@ public struct SecondEarSource: Sendable {
     /// The longest stretch it is given at once: 30 seconds. A longer take is the
     /// first recognizer's alone, unless `hearsLongTakes`.
     public static let longestTake = 30 * 16_000
+    private static let samplesInAMillisecond = 16
 
     /// What the person taught Ramble. These words are never respelled.
     let taught: [DictionaryReplacement]
@@ -20,6 +21,9 @@ public struct SecondEarSource: Sendable {
     /// leaves words out, so there the rule keeps every word of the first one
     /// (`respelled`). A take up to that length is read whole, at the end.
     public let hearsLongTakes: Bool
+    /// Whether the first recognizer decides by ear which of the second one's
+    /// words count (`SecondEar.Listener`).
+    public let asksTheVoice: Bool
     /// The person writes "еще" and not "ещё" (`WritingHabits`).
     let leavesYoOut: Bool
     /// One for each language that has one here.
@@ -31,12 +35,14 @@ public struct SecondEarSource: Sendable {
         taught: [DictionaryReplacement],
         leavesYoOut: Bool = false,
         hearsLongTakes: Bool = false,
+        asksTheVoice: Bool = false,
         readers: [SecondEar.Language: Reader],
         isEnglish: @escaping @Sendable (_ text: String) -> Bool = { _ in false }
     ) {
         self.taught = taught
         self.leavesYoOut = leavesYoOut
         self.hearsLongTakes = hearsLongTakes
+        self.asksTheVoice = asksTheVoice
         self.readers = readers
         self.isEnglish = isEnglish
     }
@@ -124,10 +130,12 @@ public struct SecondEarSource: Sendable {
     ///
     /// `afterDictionary` is what the pipeline made of the same text: a word it
     /// put in is kept like a taught one. `samples` is how long the take is: a
-    /// long one was read in pieces.
+    /// long one was read in pieces. `scorer` is the first recognizer's, when it
+    /// has the whole take at hand: with `asksTheVoice` it decides. It waits for
+    /// the engine, so not on the main thread.
     func respelled(
         _ text: String, words: [ASRResult.Word], heard: String, language: SecondEar.Language,
-        afterDictionary: String, samples: Int
+        afterDictionary: String, samples: Int, scorer: AcousticSpanScorer?
     ) -> SecondEar.Outcome? {
         // Both are one letter to the rule. A taught name gets its ё back from
         // the dictionary, which reads the text after this.
@@ -143,7 +151,9 @@ public struct SecondEarSource: Sendable {
             other: other,
             language: language,
             keeping: SecondEar.keeping(in: text, afterDictionary: afterDictionary, taught: taught),
-            inPieces: samples > Self.longestTake
+            inPieces: samples > Self.longestTake,
+            listener: asksTheVoice
+                ? scorer.map { .init(length: Int64(samples / Self.samplesInAMillisecond), score: $0) } : nil
         )
         return outcome.changes.isEmpty ? nil : outcome
     }

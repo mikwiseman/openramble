@@ -1689,6 +1689,22 @@ public final class DictationController {
         return await Task.detached(priority: .userInitiated) { pipeline.run(text) }.value
     }
 
+    /// `SecondEarSource.respelled`, off the main thread where the first
+    /// recognizer is the judge: its scores wait for the engine.
+    private static func respelled(
+        _ text: String, words: [ASRResult.Word], heard: String, language: SecondEar.Language,
+        afterDictionary: String, samples: Int, scorer: AcousticSpanScorer?, by secondEar: SecondEarSource
+    ) async -> SecondEar.Outcome? {
+        let respell: @Sendable () -> SecondEar.Outcome? = {
+            secondEar.respelled(
+                text, words: words, heard: heard, language: language,
+                afterDictionary: afterDictionary, samples: samples, scorer: scorer
+            )
+        }
+        guard secondEar.asksTheVoice, scorer != nil else { return respell() }
+        return await Task.detached(priority: .userInitiated, operation: respell).value
+    }
+
     private func finalize(session: DictationSessionID) async {
         let recording: CapturedRecording
         let freezeStarted = ContinuousClock.now
@@ -2286,9 +2302,9 @@ public final class DictationController {
             run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
             let heard = await answer
             var changes = 0
-            if let heard, let outcome = secondEar.respelled(
+            if let heard, let outcome = await Self.respelled(
                 marked, words: effectiveWords, heard: heard, language: language,
-                afterDictionary: run.provenance.afterDictionary, samples: samples.count
+                afterDictionary: run.provenance.afterDictionary, samples: samples.count, scorer: scorer, by: secondEar
             ) {
                 let respelled = await Self.processed(
                     outcome.text, words: outcome.words, by: activePipeline, scorer: scorer
