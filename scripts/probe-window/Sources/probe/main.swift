@@ -28,12 +28,19 @@ if words.count > 3 {
         let e = w as! AXUIElement
         print("   WINDOW title=\(v(e, kAXTitleAttribute) as? String ?? "-") identifier=\(v(e, kAXIdentifierAttribute) as? String ?? "-") document=\(v(e, kAXDocumentAttribute) as? String ?? "-") secure=\(IsSecureEventInputEnabled())")
         var roles: [String: Int] = [:]; var n = 0
-        func walk(_ e: AXUIElement, _ d: Int) {
+        func say(_ e: AXUIElement, _ names: [String]) -> String {
+            names.compactMap { name in (v(e, name) as? String).flatMap { $0.isEmpty ? nil : "\(name.dropFirst(2))=\"\($0.prefix(70))\"" } }.joined(separator: " ").replacingOccurrences(of: "\n", with: " ")
+        }
+        func walk(_ e: AXUIElement, _ d: Int, _ inBar: Bool) {
             n += 1; guard n < 4000, d < 60 else { return }
             let r = v(e, kAXRoleAttribute) as? String ?? "?"; roles[r, default: 0] += 1
-            if d < 7 { print("   " + String(repeating: " ", count: d) + r + " " + (v(e, kAXSubroleAttribute) as? String ?? "") + " " + String(((v(e, kAXTitleAttribute) as? String ?? "") + "|" + (v(e, kAXValueAttribute) as? String ?? "")).prefix(60)).replacingOccurrences(of: "\n", with: " ")) }
-            for c in (v(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(c, d + 1) }
+            if d < 6 || inBar || r == "AXWebArea" {
+                print("   " + String(repeating: " ", count: d) + r + " " + say(e, [kAXSubroleAttribute, kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute, kAXHelpAttribute, kAXIdentifierAttribute]))
+            }
+            if r == "AXWebArea" { print("   PAGE title=\(v(e, kAXTitleAttribute) as? String ?? "-") description=\(v(e, kAXDescriptionAttribute) as? String ?? "-") address=\((v(e, kAXURLAttribute) as? URL)?.lastPathComponent ?? "-")") }
+            for c in (v(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(c, d + 1, inBar || r == "AXToolbar") }
         }
-        walk(e, 0); print("   ROLES", roles.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        var all: CFArray?; AXUIElementCopyAttributeNames(e, &all); print("   ASKS", ((all as? [String]) ?? []).joined(separator: " "))
+        walk(e, 0, false); print("   ROLES", roles.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
     }
 }

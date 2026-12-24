@@ -65,7 +65,8 @@ struct WindowReader {
 
         let title = Self.text(window, kAXTitleAttribute) ?? ""
         guard !WindowPrivacy.isPrivate(
-            window: title, identifier: Self.text(window, kAXIdentifierAttribute), in: bundleIdentifier
+            window: title, identifier: Self.text(window, kAXIdentifierAttribute),
+            toolbar: WindowPrivacy.browser(bundleIdentifier) == .safari ? Self.toolbarTexts(window) : nil, in: bundleIdentifier
         ) else { reading.end = .isPrivate; return reading }
 
         let clock = ContinuousClock()
@@ -152,6 +153,22 @@ struct WindowReader {
         }
         if let count = value(element, kAXNumberOfCharactersAttribute) as? Int, count > WindowNames.mostCharacters { return nil }
         return text(element, kAXValueAttribute)
+    }
+
+    /// The plain text in the window's toolbar, not in its fields or buttons.
+    private static func toolbarTexts(_ window: AXUIElement) -> [String]? {
+        guard let children = value(window, kAXChildrenAttribute).map(elements),
+              let toolbar = children.first(where: { text($0, kAXRoleAttribute) == kAXToolbarRole }) else { return nil }
+        var texts: [String] = [], waiting = [toolbar], left = 60
+        while let next = waiting.popLast(), left > 0 {
+            left -= 1
+            switch text(next, kAXRoleAttribute) {
+            case kAXStaticTextRole: texts.append(text(next, kAXValueAttribute) ?? "")
+            case kAXToolbarRole, kAXGroupRole: waiting += value(next, kAXChildrenAttribute).map(elements) ?? []
+            default: break
+            }
+        }
+        return left > 0 ? texts : nil
     }
 
     private static func isSecret(_ element: AXUIElement) -> Bool {

@@ -6,7 +6,7 @@ import Foundation
 /// its private windows could look like any other.
 public enum WindowPrivacy {
     public enum Browser: Sendable, Equatable {
-        /// Says in the window's identifier whether the window is private.
+        /// Says it in one word in the toolbar, where any other window has none.
         case safari
         /// Says it in the title, after its own name: "Page - Google Chrome
         /// (Incognito)", in the language of the Mac.
@@ -39,13 +39,19 @@ public enum WindowPrivacy {
         "com.outercorner.secrets",
     ]
 
-    public static func isPrivate(window title: String, identifier: String?, in bundle: String?) -> Bool {
+    /// `toolbar` is the plain text in the window's toolbar, and nil where none
+    /// was found. Only Safari is asked for it.
+    public static func isPrivate(
+        window title: String, identifier: String?, toolbar: [String]? = nil, in bundle: String?
+    ) -> Bool {
         switch browser(bundle) {
         case nil: return false
         case .safari:
-            // "SafariWindow?IsSecure=true&UUID=…". Without the sign, no.
-            guard let identifier = identifier?.lowercased(), identifier.contains("issecure=") else { return true }
-            return !identifier.contains("issecure=false")
+            // "SafariWindow?IsSecure=false&UUID=…" stands on private windows
+            // too (macOS 15), so the toolbar decides: "Private" beside the
+            // first button, in the language of the Mac. Any text there is a no.
+            guard identifier?.lowercased().contains("issecure=false") == true, let toolbar else { return true }
+            return !toolbar.isEmpty
         case .chromium(let name):
             guard let end = title.range(of: name, options: .backwards) else { return true }
             return title[end.upperBound...].contains { "([（".contains($0) } || title.contains("InPrivate")

@@ -141,9 +141,15 @@ final class WindowPrivacyTests: XCTestCase {
         for title in ["Launch - Google Chrome (Incognito)", "Launch - Google Chrome (Инкогнито)", "Launch"] {
             XCTAssertTrue(WindowPrivacy.isPrivate(window: title, identifier: nil, in: chrome), title)
         }
-        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch", identifier: "SafariWindow?IsSecure=false&UUID=1", in: "com.apple.Safari"))
-        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: "SafariWindow?IsSecure=true&UUID=1", in: "com.apple.Safari"))
-        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: nil, in: "com.apple.Safari"))
+        let safari = "com.apple.Safari", identifier = "SafariWindow?IsSecure=false&UUID=1"
+        XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch", identifier: identifier, toolbar: [], in: safari))
+        // Seen on macOS 15: a private window says "IsSecure=false" as well.
+        // Only the word beside its first button tells it apart.
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Start Page, Private Browsing", identifier: identifier, toolbar: ["Private"], in: safari))
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: identifier, toolbar: ["Частный доступ"], in: safari))
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: identifier, toolbar: nil, in: safari), "no toolbar, no answer")
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: "SafariWindow?IsSecure=true&UUID=1", toolbar: [], in: safari))
+        XCTAssertTrue(WindowPrivacy.isPrivate(window: "Launch", identifier: nil, toolbar: [], in: safari))
         XCTAssertFalse(WindowPrivacy.isPrivate(window: "Launch", identifier: nil, in: "com.apple.mail"))
     }
 
