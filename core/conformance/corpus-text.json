@@ -18529,5 +18529,375 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Это наш local host и всё."
+  },
+  {
+    "name": "snippet-nested",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "my signoff",
+        "expansion": "working from home today"
+      },
+      {
+        "trigger": "home",
+        "expansion": "ADDRESS"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Please add my signoff."
+  },
+  {
+    "name": "snippet-nested-ru",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мою подпись",
+        "expansion": "работаю дома сегодня"
+      },
+      {
+        "trigger": "дома",
+        "expansion": "АДРЕС"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Добавь мою подпись."
+  },
+  {
+    "name": "snippet-spoken-and-saved",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "home",
+        "expansion": "ADDRESS"
+      },
+      {
+        "trigger": "my signoff",
+        "expansion": "from Home"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use my signoff and HOME."
+  },
+  {
+    "name": "snippet-two-nested",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "alpha beta",
+        "expansion": "one two"
+      },
+      {
+        "trigger": "gamma delta",
+        "expansion": "two one"
+      },
+      {
+        "trigger": "one",
+        "expansion": "1"
+      },
+      {
+        "trigger": "two",
+        "expansion": "2"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Say alpha beta and gamma delta."
+  },
+  {
+    "name": "snippet-self",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "echo",
+        "expansion": "echo echo"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use echo and echo."
+  },
+  {
+    "name": "snippet-cycle",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "alpha",
+        "expansion": "beta"
+      },
+      {
+        "trigger": "beta",
+        "expansion": "alpha"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Try alpha and beta."
+  },
+  {
+    "name": "snippet-cross-boundary",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "long signoff",
+        "expansion": "from home"
+      },
+      {
+        "trigger": "home today",
+        "expansion": "BAD"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use long signoff today."
+  },
+  {
+    "name": "snippet-longest-later",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "red sky",
+        "expansion": "short"
+      },
+      {
+        "trigger": "sky tonight",
+        "expansion": "long"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use red sky tonight."
+  },
+  {
+    "name": "snippet-longest-same-start",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "red sky",
+        "expansion": "short"
+      },
+      {
+        "trigger": "red sky tonight",
+        "expansion": "long"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use red sky tonight."
+  },
+  {
+    "name": "snippet-equal-lexical",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "sun red",
+        "expansion": "late"
+      },
+      {
+        "trigger": "red sky",
+        "expansion": "early"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Say sun red sky."
+  },
+  {
+    "name": "snippet-equal-case",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "Home",
+        "expansion": "first"
+      },
+      {
+        "trigger": "HOME",
+        "expansion": "second"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Try HOME today."
+  },
+  {
+    "name": "snippet-equal-identical",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "home",
+        "expansion": "first"
+      },
+      {
+        "trigger": "home",
+        "expansion": "second"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Try home today."
+  },
+  {
+    "name": "snippet-blocked-first-overlap",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "go go",
+        "expansion": "pair"
+      },
+      {
+        "trigger": "blue go",
+        "expansion": "start"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Say blue go go go."
+  },
+  {
+    "name": "snippet-protected",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "home",
+        "expansion": "ADDRESS"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use `home` and home."
+  },
+  {
+    "name": "snippet-protected-path",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "home",
+        "expansion": "ADDRESS"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Visit https://example.org/home and home."
+  },
+  {
+    "name": "snippet-punctuation",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "my signoff",
+        "expansion": "home!"
+      },
+      {
+        "trigger": "home",
+        "expansion": "address."
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Try my signoff. Then home."
+  },
+  {
+    "name": "snippet-standalone",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "my signoff",
+        "expansion": "home"
+      },
+      {
+        "trigger": "home",
+        "expansion": "ADDRESS"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "MY SIGNOFF?"
+  },
+  {
+    "name": "snippet-literal",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "long signoff",
+        "expansion": "$1 home\\xyz\n"
+      },
+      {
+        "trigger": "home",
+        "expansion": "ADDRESS"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use long signoff."
+  },
+  {
+    "name": "snippet-word-boundary",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "home",
+        "expansion": "ADDRESS"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Try homeowner and home."
+  },
+  {
+    "name": "snippet-equal-expansion",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "sign here",
+        "expansion": "sign here"
+      },
+      {
+        "trigger": "here",
+        "expansion": "BAD"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Use sign here today."
+  },
+  {
+    "name": "snippet-unicode",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "моей подписи",
+        "expansion": "дома"
+      },
+      {
+        "trigger": "дома",
+        "expansion": "АДРЕС"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "🙂 До моей подписи и дома."
   }
 ]
