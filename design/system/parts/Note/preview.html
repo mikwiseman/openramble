@@ -1,0 +1,6 @@
+<!-- @dsCard group="What Ramble says" height=130 width=720 subtitle="One sentence, and what helps" -->
+<div class="window is-part" id="here"></div>
+<script>
+  const { Note, Pill, make } = Ramble;
+  here.append(make("div", { style: "display: grid; gap: 16px" }, Note("This recording has no words yet. The speech model is not there.", { control: Pill({ label: "Get it" }) }), Note("The picture is in Pictures.", { icon: "done" })));
+</script>

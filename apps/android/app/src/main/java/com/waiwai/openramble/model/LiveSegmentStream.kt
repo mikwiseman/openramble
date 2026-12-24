@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** The words of a recording that were recognized while it went on, a phrase at a time and in order. */
@@ -101,6 +102,8 @@ internal class LiveSegmentStream(
     decide: (peak: Float, count: Int) -> Decision?,
     /** Nothing is decided any more. */
     private val close: () -> Unit,
+    /** So many times as long as a draft took to write, nothing is written after it. A test takes the rest away. */
+    private val restAfterDraft: Long = 4,
 ) {
     interface Engine {
         /** [samples] are the engine's own from now on. */
@@ -176,7 +179,9 @@ internal class LiveSegmentStream(
         for (words in drafts) {
             val began = System.nanoTime()
             runCatching { engine.show(words) }
-            delay((System.nanoTime() - began) / 1_000_000 * 4)
+            // A draft that was written in no time leaves no rest, and a rest of nothing does not notice the end.
+            ensureActive()
+            delay((System.nanoTime() - began) / 1_000_000 * restAfterDraft)
         }
     }
 
