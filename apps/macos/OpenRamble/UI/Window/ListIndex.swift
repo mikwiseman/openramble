@@ -266,14 +266,14 @@ enum ListFind: Hashable, Identifiable {
     /// Settings first, then the dictionary, and no more than `most`: they stand
     /// above what was said, which is what a search is mostly for.
     static func matching(
-        _ query: String, words: [DictionaryReplacement], snippets: [VoiceSnippet], most: Int = 5
+        _ query: String, words: [DictionaryReplacement], snippets: [VoiceSnippet], showsSecondEars: Bool = true, most: Int = 5
     ) -> [ListFind] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         func holds(_ text: String) -> Bool {
             text.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
-        var finds = Setting.matching(query).prefix(most).map(ListFind.setting)
+        var finds = Setting.matching(query, showsSecondEars: showsSecondEars).prefix(most).map(ListFind.setting)
         func add(_ written: String) {
             let find = ListFind.word(ListIndex.line(of: written))
             if !finds.contains(find) { finds.append(find) }

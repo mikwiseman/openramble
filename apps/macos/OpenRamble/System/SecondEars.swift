@@ -65,13 +65,13 @@ final class SecondEars {
     /// Mac and its keyboards.
     @ObservationIgnored var person: () -> (dictations: [String], languages: [String]) = { ([], []) }
     /// Called when the set of readers a dictation can ask changes.
-    @ObservationIgnored var onChange: () async -> Void = {}
+    @ObservationIgnored var onChange: @MainActor () async -> Void = {}
 
     @ObservationIgnored private(set) var models: [SecondEarModel] = []
     @ObservationIgnored private var folder: URL?
     @ObservationIgnored private var stores: [SecondEar.Language: ModelStore] = [:]
     @ObservationIgnored private var ears: [SecondEar.Language: any SecondEarReading] = [:]
-    /// Files found or downloaded while off. The next take needn't wait for a refresh.
+    /// Files found or due for another check while off, including new downloads.
     @ObservationIgnored private var unopened: [SecondEar.Language: URL] = [:]
     /// A long take can keep a reader across a change of the switch.
     @ObservationIgnored private var turn = 0
@@ -156,14 +156,19 @@ final class SecondEars {
         let isNew = ears[language]?.file != file
         // A damaged one may have been replaced meanwhile. The reader looks into
         // a file again only when it has changed.
-        guard isNew || isEnabled && !state(of: language).isReady else { return }
-        states[language] = .ready(directory: file.deletingLastPathComponent())
+        guard isNew || !state(of: language).isReady else { return }
+        let ready = ModelState.ready(directory: file.deletingLastPathComponent())
         guard isEnabled else {
-            ears[language] = nil
             unopened[language] = file
+            // Keep a known failure visible until we can check the file again.
+            if isNew {
+                ears[language] = nil
+                states[language] = ready
+            }
             return
         }
         if isNew { ears[language] = makeEar(language, file) }
+        states[language] = ready
         ears[language]?.prepare { [weak self] isWhole in
             guard !isWhole else { return }
             Task { @MainActor in
