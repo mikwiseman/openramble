@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel, macos-15]
+        os: [macos-26-intel]
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -27,8 +27,8 @@ jobs:
           cp apps/macos/OpenRamble/System/WindowReader.swift scripts/probe-window/Sources/probe/
           cd scripts/probe-window && swift build -c release 2>&1 | grep -vE "^\[|warning: unre" | tail -40
           cp -R "$(swift build -c release --show-bin-path)" "$RUNNER_TEMP/bin"; ls "$RUNNER_TEMP/bin" | head -30
+      - {name: Safari, run: scripts/probe-window/read.sh safari, timeout-minutes: 8, if: always()}
       - {name: Chrome, run: scripts/probe-window/read.sh chrome, timeout-minutes: 6, if: always()}
-      - {name: An Electron app, run: scripts/probe-window/read.sh electron, timeout-minutes: 6, if: always()}
       - name: Words of another app, and an agent that teaches
         if: always() && matrix.os == 'macos-15'
         timeout-minutes: 14

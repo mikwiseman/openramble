@@ -110,11 +110,11 @@ Made-up windows in real applications on GitHub's machines, 24 December 2026: mac
 | a mail in Safari | 8 to 19 | 14 to 58 | 25 to 98 | 16 |
 | a chat in Safari | 8 to 25 | 10 to 20 | 27 to 41 | 9 |
 | a Russian mail in Safari | 9 to 18 | 16 to 38 | 30 to 74 | 8 |
-| a page of 1,500 elements | 112 to 211 | 126 to 192 | ends at 300 | 41 to 56 |
+| a page of 1,500 elements | 112 to 211 | 126 to 192 | ends at the limit | 41 to 56 |
 | TextEdit, Terminal, Preview | 4 to 38 | 3 to 21 | no answer in time | 20, 8, 10 |
 
-The first look at an application takes longer, 25 to 270 ms. The limit is 300 ms; it is looked at between two answers, and one answer may take 100 ms. An application that is busy gives no names, and nothing waits for it.
-**Line 6 is met**, with the repair below.
+The first look at an application takes longer, 25 to 270 ms. The limit was 300 ms, but it is looked at between two answers and one answer may take 100 ms, so the very long page took up to 344 ms on the Intel Mac and
+the first look at Finder 403 ms on macOS 15. The limit is 200 ms now; what a person sees of the long page was read long before. An application that is busy gives no names, and nothing waits for it.
 
 **Private windows: Safari's were read, and are not any more.** The sign this work trusted, "IsSecure" in the identifier of the window, says false on private windows too. The word "Private" in the toolbar is no
 sign either: it moves away when the sidebar is open. What holds is the title. A private window is called like its page and two words more ("…, Private Browsing", "…, частный доступ"), any other window exactly like its
@@ -126,14 +126,18 @@ A window of Safari whose page has no title, or whose profile adds a name to it, 
 **Chrome, Edge and Electron keep their page to themselves.** They show the Accessibility interface their title and tabs, and the page only to someone who asks. So Ramble asks when a dictation starts, reads the page once
 and takes the wish back, at the latest when the dictation ends. Where VoiceOver or another program has asked already, nothing is changed. A private window is never asked.
 
-| the app's own reader, macOS 15 | names at once | names with the page | after |
-| --- | --- | --- | --- |
-| a mail in Chrome | 1 | 16 | 2.4 s |
-| a mail in Edge | 2 | 17 | 2.3 s |
-| VS Code | 0 | its page is read | 2.3 s |
+| the app's own reader | names at once | names with the page | after, macOS 15 | after, macOS 26, Intel |
+| --- | --- | --- | --- | --- |
+| a mail in Chrome | 1 | 16 | 2.4 s | 2.8 s |
+| a page of 1,500 lines in Chrome, 24 of them visible | 1 | 54 | 2.5 s | 3.0 s |
+| a mail in Edge | 2 | 17 | 2.3 s | Edge stood still |
+| VS Code | 0 | its page is read | 2.3 s | not opened |
 
-A dictation shorter than that goes with the names of the title. The page is hidden again within 2 seconds, and a dictation of one second leaves nothing behind. It costs Chrome 0.2 to 0.35 seconds of processor time for each
-dictation, and no memory that could be told apart.
+A dictation shorter than that goes with the names of the title. The page is hidden again within 2 to 3 seconds, and a dictation of one second leaves nothing behind. It costs Chrome 0.2 to 0.35 seconds of processor time for
+each dictation, and no memory that could be told apart.
+
+**Only what is on the screen counts.** Chrome puts the lines below the edge of the window on the edge, one point thin, so at first the names of the whole long page filled the list and pushed out those a person sees.
+What is thinner than four points is left out now.
 
 ## What is not known yet
 

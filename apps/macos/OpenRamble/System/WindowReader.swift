@@ -77,7 +77,8 @@ public struct SystemWindowNamesReader: WindowNamesReading {
 struct WindowReader: Sendable {
     /// Reading ends here, with the names found so far. The other application
     /// answers on its own main thread, so this is also its share.
-    static let timeLimit: Duration = .milliseconds(300)
+    /// One late answer can add a tenth of a second, so it is over after 0.3.
+    static let timeLimit: Duration = .milliseconds(200)
     static let mostElements = 1_500
 
     let pid: pid_t

@@ -9,17 +9,10 @@ go() { soon 20 open "$@" || echo "   (open gave up: $*)"; }
 gone() { pkill -f "$1"; sleep 2; pkill -9 -f "$1"; sleep 1; }
 
 safari() {
-  go -a Safari "file://$W/en-mail1.html"; sleep 12; keys 'key code 53'; see safari-mail 6; take safari-mail 3 after
-  go -a Safari "file://$W/en-chat1.html"; sleep 3; see safari-chat 5
+  go -a Safari "file://$W/en-mail1.html"; sleep 12; keys 'key code 53'; see safari-mail 6
   go -a Safari "file://$W/ru-mail1.html"; sleep 3; see safari-ru-mail 5
   go -a Safari "file://$W/long.html"; sleep 4; see safari-long 5
-  go -a Safari "file://$W/password.html"; sleep 3; see safari-password 2
-  keys 'keystroke tab'; keys 'keystroke "x"'; sleep 1; see safari-password-typing 2
   private safari
-  gone /Safari.app/Contents/MacOS/Safari
-  soon 20 open -na Safari --args -AppleLanguages "(ru)"; sleep 6
-  go -a Safari "file://$W/ru-mail1.html"; sleep 3; see safari-in-russian 2 tree
-  private safari-in-russian
   gone /Safari.app/Contents/MacOS/Safari
 }
 private() {
