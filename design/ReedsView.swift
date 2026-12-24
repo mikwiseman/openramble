@@ -14,7 +14,7 @@ import SwiftUI
 /// again. It says nothing to a screen reader: the words beside it do.
 struct ReedsView: View {
     /// The field in the capsule and beside a name.
-    static let small = CGSize(width: 72, height: 28)
+    nonisolated static let small = CGSize(width: 72, height: 28)
 
     let motion: ReedMotion
     let phase: ReedField.Phase
