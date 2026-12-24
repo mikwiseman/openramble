@@ -31,6 +31,12 @@ final class LipJoinTests: XCTestCase {
             ("100%", "100"),
             ("—", ""),
             ("ΟΔΟΣ", "οδος"),
+            ("Σ", "σ"),
+            ("ΣΟΣ!", "σος"),
+            ("ΟΣ-Α", "οςα"),
+            ("ΟΣ\u{0301}Α", "οσα"),
+            ("Α\u{0301}Σ", "ας"),
+            ("οσ", "οσ"),
         ]
         for (input, expected) in cases {
             XCTAssertEqual(LipJoin.key(input), expected, "k_(\(input))")

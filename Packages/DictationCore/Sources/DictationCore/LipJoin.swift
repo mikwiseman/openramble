@@ -164,13 +164,35 @@ public enum LipJoin {
     /// strips everything outside Unicode `\w` (and `_`), and maps `ё` to `е`.
     public static func key(_ word: String) -> String {
         var out = String.UnicodeScalarView()
-        for scalar in word.lowercased().unicodeScalars {
+        for scalar in lowercasedKey(word).unicodeScalars {
             let mapped: Unicode.Scalar = scalar == "\u{0451}" ? "\u{0435}" : scalar
             if isWordScalar(mapped) {
                 out.append(mapped)
             }
         }
         return String(out)
+    }
+
+    /// Python lowercases before removing punctuation. Swift's scalar mapping
+    /// misses Unicode Final_Sigma, which depends on the surrounding cased
+    /// letters, ignoring marks and other case-ignorable scalars.
+    private static func lowercasedKey(_ word: String) -> String {
+        let scalars = word.unicodeScalars
+        guard scalars.contains("Σ") else { return word.lowercased() }
+        var out = String.UnicodeScalarView()
+        var precededByCased = false
+        for i in scalars.indices {
+            let scalar = scalars[i]
+            if scalar == "Σ", precededByCased {
+                let rest = scalars[scalars.index(after: i)...]
+                let next = rest.first { !$0.properties.isCaseIgnorable }
+                out.append(next?.properties.isCased == true ? "σ" : "ς")
+            } else {
+                out.append(scalar)
+            }
+            if !scalar.properties.isCaseIgnorable { precededByCased = scalar.properties.isCased }
+        }
+        return String(out).lowercased()
     }
 
     private static func isWordScalar(_ scalar: Unicode.Scalar) -> Bool {
