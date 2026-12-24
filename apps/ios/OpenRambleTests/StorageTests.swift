@@ -211,6 +211,14 @@ final class KeyboardBridgeTests: XCTestCase {
         try? FileManager.default.removeItem(at: container)
     }
 
+    func testTheKeyboardReadsTheLanguagesTheAppSaved() {
+        XCTAssertEqual(KeyboardBridge.loadLanguages(container: container), [], "nobody said")
+        KeyboardBridge.saveLanguages(["en", "ru"], container: container)
+        XCTAssertEqual(KeyboardBridge.loadLanguages(container: container), ["en", "ru"])
+        KeyboardBridge.saveLanguages([], container: container)
+        XCTAssertEqual(KeyboardBridge.loadLanguages(container: container), [])
+    }
+
     func testSnapshotAndOneShotPendingInsertionRoundTrip() {
         let snapshot = KeyboardBridge.Snapshot(
             recentTakes: [KeyboardBridge.RecentTake(id: UUID(), text: "Hello from iPhone", recordedAt: Date())],

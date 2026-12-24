@@ -1481,6 +1481,135 @@ static void test_boost_beam_and_span_score(void) {
     free(zero_ob);
 }
 
+static void test_languages(void) {
+    // One word a frame, every logit chosen by hand: how much likelier the first
+    // reading is than the second one is then the difference of two numbers.
+    enum { H = 4, L = 1, JH = 16, NT = 11, ND = 5 };
+    enum { DVA, DVA_RU, PET, PET_CS, TIY_UK, TIY_NO, TOY, THREE, DVA_EL, C, BLANK };
+    const char * pieces[NT] = { "▁dva", "▁два", "▁pet", "▁pět", "▁тій", "▁тыі", "▁той", "▁3", "▁δύο", "▁C", "<blank>" };
+    uint32_t     plen[NT];
+    uint8_t      ptype[NT];
+    for (int i = 0; i < NT; ++i) {
+        plen[i]  = (uint32_t) strlen(pieces[i]);
+        ptype[i] = i == BLANK ? 3 : 1;
+    }
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden     = H;
+    m.pred_layers     = L;
+    m.joint_hidden    = JH;
+    m.n_token_cls     = NT;
+    m.blank_id        = BLANK;
+    m.n_dur           = ND;
+    m.joint_n         = NT + ND;
+    m.max_symbols     = 10;
+    m.mel.sample_rate = 16000;
+    m.mel.hop_length  = 160;
+    m.vocab.n_tokens  = NT;
+    m.vocab.piece     = pieces;
+    m.vocab.piece_len = plen;
+    m.vocab.type      = ptype;
+    m.vocab.unk_id    = -1;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+    float * zero = (float *) calloc((size_t) NT * JH * JH, sizeof(float));
+    float * eye  = (float *) calloc((size_t) JH * JH, sizeof(float));
+    for (int i = 0; i < JH; ++i) eye[i * JH + i] = 1.0f;
+    m.embed.f32 = m.lstm_wx[0].f32 = m.lstm_wh[0].f32 = m.pred_w.f32 = zero;
+    m.lstm_b = m.pred_b = m.out_b = zero;
+    m.out_w.f32                   = eye;
+
+    struct ore_session s;
+    memset(&s, 0, sizeof s);
+    s.m          = &m;
+    s.k          = &ore_kernels_generic;
+    s.n_threads  = 1;
+    s.beam_width = 1;
+
+    enum { NONE, EN, EN_RU, EN_HE_RU, EN_JA_RU, EN_EL, N_SETS };
+    const char * const languages[N_SETS][3] = {
+        { NULL }, { "en" }, { "en-US", "ru_RU" }, { "en", "he", "ru" }, { "en", "ja", "ru" }, { "en", "el" },
+    };
+    const int n_languages[N_SETS] = { 0, 1, 2, 3, 3, 2 };
+    const struct {
+        const char * what;
+        int          set, words, first, second;
+        float        lead;  // how much likelier `first` is
+        int          expected;
+    } cases[] = {
+        { "without languages nothing changes", NONE, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a Russian word in a-z goes back to Cyrillic", EN_RU, 1, DVA, DVA_RU, 3.9f, DVA_RU },
+        { "a clearly English word stays", EN_RU, 1, DVA, DVA_RU, 4.1f, DVA },
+        { "the leads of the words add up", EN_RU, 2, DVA, DVA_RU, 2.1f, DVA },
+        { "without a Cyrillic keyboard a-z stays", EN, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a keyboard this model has no letters for is no objection", EN_HE_RU, 1, DVA, DVA_RU, 3.0f, DVA_RU },
+        { "a language we know nothing about turns it off", EN_JA_RU, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "Greek has its own alphabet too", EN_EL, 1, DVA, DVA_EL, 3.0f, DVA_EL },
+        { "a digit is not the person's alphabet", EN_RU, 1, DVA, THREE, 1.0f, DVA },
+        { "a word that no language spells so gives way", EN_RU, 1, TIY_NO, TOY, 1.9f, TOY },
+        { "but not to a much weaker one", EN_RU, 1, TIY_NO, TOY, 2.1f, TIY_NO },
+        { "a Ukrainian word stays without a Ukrainian keyboard", EN_RU, 1, TIY_UK, TOY, 0.1f, TIY_UK },
+        { "Russian stays for somebody with an English keyboard only", EN, 1, TOY, DVA, 1.0f, TOY },
+        { "a Czech word stays among the languages in a-z", EN_RU, 1, PET_CS, PET, 0.1f, PET_CS },
+        { "a Czech word gives way to a Russian one", EN_RU, 1, PET_CS, TOY, 3.9f, TOY },
+        { "four words are few", EN_RU, 4, DVA, DVA_RU, 0.9f, DVA_RU },
+        { "five words say their language themselves", EN_RU, 5, DVA, DVA_RU, 0.1f, DVA },
+    };
+    float proj[8 * JH];
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+        memset(proj, 0, sizeof proj);
+        for (int t = 0; t < cases[c].words; ++t) {
+            for (int i = 0; i < NT; ++i) proj[t * JH + i] = -30.0f;
+            proj[t * JH + cases[c].first]  = 9.0f;
+            proj[t * JH + cases[c].second] = 9.0f - cases[c].lead;
+            proj[t * JH + NT + 1]          = 10.0f;
+        }
+        CHECK(ore_session_set_languages(&s, languages[cases[c].set], n_languages[cases[c].set]) == ORE_OK,
+              "languages: %s: not set", cases[c].what);
+        s.dec.ext_enc_proj = proj;
+        CHECK(ore_decode(&s, NULL, cases[c].words, ORE_SCAN_NONE), "languages: %s: failed", cases[c].what);
+        int as_expected = s.dec.n_raw == cases[c].words;
+        for (int i = 0; as_expected && i < s.dec.n_raw; ++i) {
+            as_expected = s.dec.raw[i].id == cases[c].expected && s.dec.raw[i].step == i;
+        }
+        CHECK(as_expected, "languages: %s: got %d words, first %s", cases[c].what, s.dec.n_raw,
+              s.dec.n_raw > 0 ? pieces[s.dec.raw[0].id] : "none");
+    }
+
+    // An English word inside a Russian phrase is what the person said.
+    memset(proj, 0, sizeof proj);
+    for (int t = 0; t < 2; ++t) {
+        for (int i = 0; i < NT; ++i) proj[t * JH + i] = -30.0f;
+        proj[t * JH + (t ? DVA : TOY)] = 9.0f;
+        proj[t * JH + DVA_RU]          = 8.0f;
+        proj[t * JH + NT + 1]          = 10.0f;
+    }
+    CHECK(ore_session_set_languages(&s, languages[EN_RU], 2) == ORE_OK, "languages: not set");
+    CHECK(ore_decode(&s, NULL, 2, ORE_SCAN_NONE) && s.dec.n_raw == 2 && s.dec.raw[0].id == TOY &&
+              s.dec.raw[1].id == DVA, "languages: a mixed phrase stays mixed");
+
+    // A word the person taught stays as they wrote it, though the plain reading
+    // is Russian and nearly as likely.
+    const char * taught[] = { "C" };
+    CHECK(ore_session_set_vocabulary(&s, taught, 1) == ORE_OK, "languages: vocabulary not set");
+    for (int i = 0; i < NT; ++i) proj[i] = -30.0f;
+    proj[DVA_RU] = 9.0f;
+    proj[C]      = 8.0f;
+    CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE) && s.dec.n_raw == 1 && s.dec.raw[0].id == C,
+          "languages: a taught word was taken away");
+    CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "languages: vocabulary not cleared");
+
+    CHECK(ore_session_set_languages(NULL, NULL, 0) == ORE_ERR_INVALID, "languages: a session is needed");
+    CHECK(ore_session_set_languages(&s, NULL, 1) == ORE_ERR_INVALID, "languages: a list is needed");
+    CHECK(ore_session_set_languages(&s, NULL, 0) == ORE_OK && s.letters == NULL, "languages: not cleared");
+
+    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
+                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur, &s.dec.act,    &s.dec.x };
+    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+    free(s.dec.raw);
+    free(zero);
+    free(eye);
+}
+
 static void test_beam_and_trie_fixes(void) {
     // Synthetic TDT model matching test_boost_beam_and_span_score, with an
     // active 1-layer LSTM predictor so downstream context can overturn an
@@ -4869,6 +4998,7 @@ int main(int argc, char ** argv) {
     test_short_clip_rescan();
     test_decoder_lstm_and_prewarm();
     test_boost_beam_and_span_score();
+    test_languages();
     test_beam_and_trie_fixes();
     test_marks();
     test_marks_russian();

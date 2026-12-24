@@ -103,6 +103,7 @@ actor FakeEngine: ASREngineAdapting {
     var failure: ASREngineError?
     private(set) var runs = 0
     private(set) var vocabulary: [String] = []
+    private(set) var languages: [String] = []
     private(set) var gpuStates: [Bool] = []
     private(set) var cpuThreadLimits: [Int] = []
     private(set) var trimCount = 0
@@ -124,6 +125,7 @@ actor FakeEngine: ASREngineAdapting {
     func loadModels(from directory: URL) async throws {}
     func unload() async {}
     func setVocabulary(_ terms: [String]) async { vocabulary = terms }
+    func setLanguages(_ codes: [String]) async { languages = codes }
     func setGPUEnabled(_ enabled: Bool) async { gpuStates.append(enabled) }
     func setActiveCPUThreads(_ count: Int) async { cpuThreadLimits.append(count) }
     func trimMemory() async { trimCount += 1 }
