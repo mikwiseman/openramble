@@ -9,7 +9,7 @@ try() { # name "flags" sizes…
     || { echo "$name does not compile"; grep error: "$out/$name.err" | head -5; return; }
   for size in "$@"; do printf '%-13s ' "$name"; echo; limit 100 "$out/$name" $size || echo "gave up at $size"; done
 }
-for style in "" "-D INSET"; do
-  try "ways$style" "-D FLAT -D SMALL -D ONCE $style" heights
-done
+try sections "" heights
+try flat "-D FLAT -D SMALL -D ONCE" heights
+try inset "-D FLAT -D SMALL -D ONCE -D INSET" heights
 true

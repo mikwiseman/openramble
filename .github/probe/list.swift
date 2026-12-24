@@ -26,6 +26,7 @@ struct Part: Identifiable, Equatable {
 
 @MainActor @Observable final class Model {
     var parts: [Part] = []
+    var runs = false
     var hovered: UUID?
     var chosen: Set<UUID> = []
     @ObservationIgnored var waiting: [Part] = []
@@ -138,7 +139,8 @@ struct Heading: View {
 struct Rows: View {
     let model: Model
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if model.runs { Text("Running").frame(height: 50).listRowSeparator(.hidden) }
         #if FLATSWITCH
         ForEach(lines) { line in
             switch line {
@@ -285,7 +287,17 @@ struct Tends: NSViewRepresentable {
                 }
             }
             func sight(_ table: NSTableView) -> Range<Int> { Range(table.rows(in: table.visibleRect)) ?? 0..<0 }
+            let place = self.table.map { "\($0.numberOfRows) rows at \($0.visibleRect.minY)" } ?? "no table"
+            Self.log.append("update: \(place)")
+            let atTop = self.table.map { $0.numberOfRows > 0 && ($0.enclosingScrollView?.contentView.bounds.minY ?? 1) <= 0.5 } ?? false
             switch Self.way {
+            case "app": then(0) { table in
+                if atTop, let list = table.enclosingScrollView, list.contentView.bounds.minY > 0.5 {
+                    list.contentView.scroll(to: .zero)
+                    list.reflectScrolledClipView(list.contentView)
+                }
+                ask(table, sight(table))
+            }
             case "sight": then(0) { ask($0, sight($0)) }; then(0.1) { ask($0, sight($0)) }
             case "from the top": then(0) { ask($0, 0..<sight($0).upperBound) }; then(0.1) { ask($0, 0..<sight($0).upperBound) }
             case "made": then(0.1) { _ = $0.view(atColumn: 0, row: 0, makeIfNecessary: true); $0.layoutSubtreeIfNeeded(); ask($0, 0..<sight($0).upperBound) }
@@ -327,7 +339,7 @@ struct Dress: ViewModifier {
             #elseif SMALL && !NOSIZE
             .environment(\.sidebarRowSize, .small)
             #endif
-            .background(Tends(parts: model.parts.map(\.id)))
+            .background(Tends(parts: (model.runs ? [-9] : []) + model.parts.map(\.id)))
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 88).allowsHitTesting(false) }
     }
 }
@@ -466,33 +478,37 @@ struct Dress: ViewModifier {
         }
         let all = parts(12, 4), one = Part(id: 9, title: "Today", items: [all[3].items[0]])
         let pinned = [Part(id: 8, title: "Pinned", items: [all[0].items[1]]), Part(id: 0, title: "Day 0", items: [all[0].items[0], all[0].items[2]])]
-        _ = pinned
-        let to = [one, all[0]]
-        let fresh = Model(); fresh.parts = to
-        let opened = open(fresh); wait(0.7); let right = seen(opened)
-        print("right \(right)\n  \(told(tables(in: opened.contentView).first!))")
-        opened.close()
-        for way in ["none", "sight", "from the top", "alone", "made", "reload", "scroll"] {
-            Tends.Tender.way = way
-            var wrong = 0
-            for turn in 0..<3 {
-                let model = Model(); model.parts = [all[0]]
+        let long = Self.parts(60, 4), older = Array(long.dropFirst()), few = [Part(id: 2, title: "Day 2", items: Array(long[2].items.prefix(3)))]
+        var fuller = all[0]; fuller.items.insert(one.items[0], at: 0)
+        let cases: [(String, [Part], [Part], Double, Bool)] = [
+            ("a new day", [all[0]], [one, all[0]], 0, false),
+            ("a new day, long list", older, long, 0, false),
+            ("one more of the day", [all[0]], [fuller], 0, false),
+            ("a pin", [all[0]], pinned, 0, false),
+            ("unpin", pinned, [all[0]], 0, false),
+            ("few to all", few, long, 0, false),
+            ("a recording runs", older, older, 0, true),
+            ("a new day, scrolled 5", older, long, 5, false),
+            ("a new day, scrolled 700", older, long, 700, false),
+        ]
+        for (what, from, to, scrolled, runs) in cases {
+            for way in ["none", "app"] {
+                Tends.Tender.way = way
+                let model = Model(); model.parts = from
                 let window = open(model); wait(0.9)
-                let table = tables(in: window.contentView).first!
+                let table = tables(in: window.contentView).first!, clip = table.enclosingScrollView!.contentView
+                if scrolled > 0 { clip.scroll(to: NSPoint(x: 0, y: scrolled)); table.enclosingScrollView!.reflectScrolledClipView(clip); wait(0.3) }
                 Tends.Tender.log = []
                 var past = "", steps: [String] = []
                 let start = CACurrentMediaTime()
                 model.parts = to
-                while CACurrentMediaTime() - start < 0.8 {
-                    let now = "\(table.numberOfRows) rows \(table.numberOfRows > 0 ? table.rect(ofRow: 0).height : 0) sight \(table.visibleRect.minY) from \(table.rows(in: table.visibleRect).location)"
+                model.runs = runs
+                while CACurrentMediaTime() - start < 0.7 {
+                    let now = "\(table.numberOfRows) rows at \(clip.bounds.minY) from \(table.rows(in: table.visibleRect).location)"
                     if now != past { steps.append("\(Int((CACurrentMediaTime() - start) * 1_000)) ms \(now)"); past = now }
                     wait(0.004)
                 }
-                let now = seen(window)
-                if now != right { wrong += 1 }
-                if turn == 2 {
-                    print("\(way): wrong \(wrong) of 3, last \(now)\n  \(steps.joined(separator: " > "))\n  \(Tends.Tender.log.joined(separator: "; "))\n  \(told(table))")
-                }
+                print("\(what), \(way): \(steps.joined(separator: " > ")) heights \(seen(window).prefix(6)) | \(Tends.Tender.log.joined(separator: "; "))")
                 window.close()
             }
         }

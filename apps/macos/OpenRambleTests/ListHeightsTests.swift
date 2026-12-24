@@ -16,8 +16,6 @@ final class ListHeightsTests: XCTestCase {
     }
 
     private var harness: AppHarness!
-    /// What the last table that was measured showed of itself, for the day a height is wrong.
-    private var sight = ""
     private let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: .now) ?? .now
 
     override func setUp() async throws { harness = try AppHarness() }
@@ -25,8 +23,7 @@ final class ListHeightsTests: XCTestCase {
 
     /// Whether the table keeps its guess depends on how busy the Mac is, so the
     /// heights can be right by luck. What puts them right is that the table is
-    /// asked again for every row in sight, once it has the new ones and once more
-    /// when they have come to rest.
+    /// asked again for every row in sight, once it has the new ones.
     func testAPartThatComesOrGoesAsksTheTableAgain() async throws {
         let state = harness.makeState(), today = said(3, daysAgo: 0)
         state.history = today
@@ -40,9 +37,9 @@ final class ListHeightsTests: XCTestCase {
         for (what, next, count) in [("Pin", pinning(1, of: today), 5), ("Unpin", today, 4)] {
             AskedAgain.asked = []
             state.history = next
-            for _ in 0..<40 where AskedAgain.asked.filter({ $0 == count }).count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<40 where !AskedAgain.asked.contains(count) { try await Task.sleep(for: .milliseconds(50)) }
             XCTAssertEqual(table.numberOfRows, count, what)
-            XCTAssertGreaterThanOrEqual(AskedAgain.asked.filter { $0 == count }.count, 2, "\(what): asked for \(AskedAgain.asked) rows")
+            XCTAssertTrue(AskedAgain.asked.contains(count), "\(what): asked for \(AskedAgain.asked) rows")
         }
     }
 
@@ -55,8 +52,51 @@ final class ListHeightsTests: XCTestCase {
             ("the first of a day", before, one + before),
         ] {
             let opened = try await heights(of: to), stood = try await heights(of: from, then: to)
-            XCTAssertEqual(stood, opened, "\(what), \(sight)")
+            XCTAssertEqual(stood, opened, what)
         }
+    }
+
+    /// Before macOS 27 the table holds what is in sight where it is, also at its
+    /// very top: the first words of a day came in above the edge, and "Today"
+    /// with them.
+    func testAListAtItsTopShowsWhatComesIn() async throws {
+        let before = said(30, daysAgo: 1)
+        for (what, comes) in [
+            ("the first of a day", { $0.history = self.said(1, daysAgo: 0) + before }),
+            ("Pin", { $0.history = self.pinning(29, of: before) }),
+            ("a recording", { $0.startNewRecording() }),
+        ] as [(String, (AppState) -> Void)] {
+            let state = harness.makeState()
+            state.history = before
+            let window = shown(state)
+            defer { window.close() }
+            try await Task.sleep(for: .milliseconds(900))
+            let table = try XCTUnwrap(self.table(in: window.contentView))
+            let sight = try XCTUnwrap(table.enclosingScrollView?.contentView), top = sight.bounds.minY, rows = table.numberOfRows
+            comes(state)
+            for _ in 0..<40 where table.numberOfRows == rows { try await Task.sleep(for: .milliseconds(50)) }
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertGreaterThan(table.numberOfRows, rows, what)
+            XCTAssertEqual(sight.bounds.minY, top, accuracy: 1, what)
+            XCTAssertEqual(table.rows(in: table.visibleRect).location, 0, what)
+        }
+    }
+
+    /// Whoever looks at older words is not taken away from them.
+    func testAListThatWasScrolledStaysWhereItIs() async throws {
+        let state = harness.makeState(), before = said(30, daysAgo: 1)
+        state.history = before
+        let window = shown(state)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let table = try XCTUnwrap(self.table(in: window.contentView)), list = try XCTUnwrap(table.enclosingScrollView)
+        list.contentView.scroll(to: NSPoint(x: 0, y: 600))
+        list.reflectScrolledClipView(list.contentView)
+        try await Task.sleep(for: .milliseconds(200))
+        state.history = said(1, daysAgo: 0) + before
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(table.numberOfRows, 33)
+        XCTAssertGreaterThan(list.contentView.bounds.minY, 550)
     }
 
     /// A heading is as high as its words need, and all but the first keep 13
@@ -153,11 +193,7 @@ final class ListHeightsTests: XCTestCase {
             state.history = next
             try await Task.sleep(for: .milliseconds(700))
         }
-        let table = try XCTUnwrap(self.table(in: window.contentView))
-        let list = table.enclosingScrollView, cell = table.view(atColumn: 0, row: 0, makeIfNecessary: false)
-        sight = "in sight \(table.rows(in: table.visibleRect)) from \(table.visibleRect.minY), clip \(list?.contentView.bounds.minY ?? 0)"
-            + " under \(list?.contentInsets.top ?? 0), least \(table.rowHeight), first \(cell.map { "\($0.frame.height) wants \($0.fittingSize.height)" } ?? "not made")"
-        return heights(in: table)
+        return heights(in: try XCTUnwrap(self.table(in: window.contentView)))
     }
 
     private func heights(in table: NSTableView) -> [Int] {
