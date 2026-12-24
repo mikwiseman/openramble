@@ -531,6 +531,7 @@ final class Dictation {
                 }
             }
         }
+        self.recorder.onBreak = { [weak self] isTaken in self?.microphoneIsTaken(isTaken) }
         applyRetention(atLaunch: true)
         takeUpInterrupted()
         store.onChange = { [weak self] in self?.takesChanged() }
@@ -1125,9 +1126,73 @@ final class Dictation {
         saveCrashRecoveryCheckpoint(at: now)
     }
 
+    /// Somebody else has the microphone, and the take waits for it.
+    private var microphoneBreak: MicrophoneBreak?
+    /// Off the screen iOS stops an app that has no microphone, unless it asks
+    /// for a little more time.
+    private var timeToWait: BackgroundAllowance?
+    var isOnScreen: () -> Bool = { UIApplication.shared.applicationState != .background }
+
+    private func microphoneIsTaken(_ isTaken: Bool) {
+        guard isTaken else {
+            microphoneBreak?.isOver = true
+            return
+        }
+        guard voiceLockTeachingTask == nil else { return interruptTeaching() }
+        guard isRecording || isPaused else {
+            Task { await finish() }
+            return
+        }
+        guard microphoneBreak == nil else {
+            microphoneBreak?.isOver = false
+            return
+        }
+        microphoneBreak = MicrophoneBreak(at: .now, wasPaused: isPaused)
+        timeToWait = BackgroundAllowance(name: "Waiting for the microphone") { [weak self] in
+            Task { @MainActor [weak self] in self?.microphoneStaysAway() }
+        }
+        pauseRecording()
+    }
+
+    /// One look at the break, asked for as long as the take is paused.
+    func waitForMicrophone(at now: ContinuousClock.Instant = .now) {
+        guard let away = microphoneBreak, let step = microphoneBreak?.step(at: now, isOnScreen: isOnScreen()) else { return }
+        switch step {
+        case .wait: break
+        case .goOn:
+            guard (try? recorder.goOn()) != nil else { return }
+            endBreak()
+            if !away.wasPaused { resumeRecording() }
+        case .finish: microphoneStaysAway()
+        }
+    }
+
+    /// What was heard until the break is written. In its own task: finishing
+    /// stops the meter that asks.
+    private func microphoneStaysAway() {
+        guard microphoneBreak != nil else { return }
+        microphoneBreak = nil
+        Task { await finish() }
+    }
+
+    private func endBreak() {
+        microphoneBreak = nil
+        timeToWait?.end()
+        timeToWait = nil
+    }
+
     /// Resumes a paused recording seamlessly onto the same take.
     func resumeRecording(at now: Date = .now) {
         guard case let .paused(elapsed) = phase else { return }
+        if microphoneBreak != nil {
+            do {
+                try recorder.goOn()
+                endBreak()
+            } catch {
+                show(.message(String(localized: "The microphone did not start: \(Self.describe(error))")))
+                return
+            }
+        }
         guard pauseState.resume(at: now) else { return }
         recorder.setPaused(false)
         let since = now.addingTimeInterval(-max(0, elapsed))
@@ -1533,6 +1598,11 @@ final class Dictation {
         case .idle, .starting: activeCapture = false
         }
         guard activeCapture, var take = current else { return }
+        // The break ends with the take, and the time for it when the words are written.
+        microphoneBreak = nil
+        let timeToWrite = timeToWait
+        timeToWait = nil
+        defer { timeToWrite?.end() }
         recorder.setPaused(false)
         _ = pauseState.finish(at: .now)
         let capturedFlags = activeMomentFlags
@@ -1643,6 +1713,7 @@ final class Dictation {
         guard (isRecording || isPaused), let take = current else { return }
         clearHoldHint()
         press = PressRule()
+        endBreak()
         recorder.setPaused(false)
         _ = pauseState.cancel(at: .now)
         let flags = activeMomentFlags
@@ -2833,6 +2904,7 @@ final class Dictation {
                 guard let self else { return }
                 self.liveActivity?.stillGoing()
                 if self.isPaused {
+                    self.waitForMicrophone()
                     try? await Task.sleep(for: .milliseconds(50))
                     continue
                 }

@@ -15,8 +15,15 @@ protocol VoiceRecording: AnyObject {
     func discard()
     /// How loud the voice is right now, in decibels under the loudest there is.
     func decibels() -> Float
-    /// Called when the system takes the microphone away (a call, Siri).
+    /// Called when no more sound arrives: the system's audio was started
+    /// afresh, or the file takes no more.
     var onInterruption: (() -> Void)? { get set }
+    /// Called with `true` when somebody else takes the microphone (a call,
+    /// Siri, an alarm), and with `false` when they are done with it.
+    var onBreak: ((_ isTaken: Bool) -> Void)? { get set }
+    /// Takes the microphone back after a break and goes on with the same file.
+    /// Throws while somebody else still has it.
+    func goOn() throws
     /// Why the file took no more sound, when that is what ended the take.
     var writeFailure: (any Error)? { get }
     /// Whether recording can start without asking the person first, which
@@ -38,6 +45,11 @@ protocol VoiceRecording: AnyObject {
 
 extension VoiceRecording {
     var writeFailure: (any Error)? { nil }
+    var onBreak: ((Bool) -> Void)? {
+        get { nil }
+        set {}
+    }
+    func goOn() throws {}
 }
 
 /// The iPhone's microphone.
@@ -50,6 +62,9 @@ extension VoiceRecording {
 @MainActor
 final class MicrophoneRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
+    var onBreak: ((Bool) -> Void)?
+    /// Somebody else has the microphone, and the engine stands still.
+    private var isTaken = false
     private(set) var writeFailure: (any Error)?
     var preferBuiltInMicOverAirPods: Bool = false
     var duckBackgroundAudio: Bool = true
@@ -128,6 +143,9 @@ final class MicrophoneRecorder: VoiceRecording {
             } else {
                 try? session.setPreferredInput(nil)
             }
+            // A call that is shown as a banner then takes the microphone only
+            // when it is answered, not while it rings.
+            try? session.setPrefersNoInterruptionsFromSystemAlerts(true)
             try session.setActive(true)
         } catch {
             mediaPolicy.reset()
@@ -158,6 +176,29 @@ final class MicrophoneRecorder: VoiceRecording {
         writeFailure = nil
         observe(session)
         return stream
+    }
+
+    func goOn() throws {
+        guard isTaken, let sink else { return }
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setActive(true)
+        } catch let error as NSError where error.code == AVAudioSession.ErrorCode.cannotInterruptOthers.rawValue {
+            // Off the screen iOS gives the microphone only to an app that
+            // lets the others play on.
+            try session.setCategory(
+                session.category, mode: session.mode, options: session.categoryOptions.union(.mixWithOthers)
+            )
+            try session.setActive(true)
+        }
+        // The engine that was cut off can stay silent.
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        engine = AVAudioEngine()
+        needsNewEngine = false
+        try listen(with: sink)
+        isTaken = false
+        observe(session)
     }
 
     func stop() -> TimeInterval {
@@ -196,6 +237,7 @@ final class MicrophoneRecorder: VoiceRecording {
     private func end() -> Int {
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
+        isTaken = false
         guard let sink else { return 0 }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
@@ -207,15 +249,36 @@ final class MicrophoneRecorder: VoiceRecording {
         return frames
     }
 
+    /// What a notification of iOS says about the microphone: that it is taken,
+    /// that it is free, or one after the other.
+    nonisolated static func breaks(in note: [AnyHashable: Any]?) -> [Bool] {
+        let type = (note?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
+        let reason = (note?[AVAudioSessionInterruptionReasonKey] as? UInt).flatMap(AVAudioSession.InterruptionReason.init)
+        switch type {
+        // Headphones that are gone do not come back, and the phone has a
+        // microphone of its own.
+        case .began: return reason == .routeDisconnected ? [true, false] : [true]
+        // Whether iOS thinks that a player should play on does not matter: the
+        // person was speaking, and the take waits only for a short time.
+        case .ended: return [false]
+        default: return []
+        }
+    }
+
     private func observe(_ session: AVAudioSession) {
         let center = NotificationCenter.default
+        for observer in observers { center.removeObserver(observer) }
+        observers = []
         observers.append(center.addObserver(
             forName: AVAudioSession.interruptionNotification, object: session, queue: .main
         ) { [weak self] note in
-            let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
-                .flatMap(AVAudioSession.InterruptionType.init) == .began
-            guard began else { return }
-            MainActor.assumeIsolated { self?.onInterruption?() }
+            let breaks = Self.breaks(in: note.userInfo)
+            MainActor.assumeIsolated {
+                for isTaken in breaks {
+                    if isTaken { self?.isTaken = true }
+                    self?.onBreak?(isTaken)
+                }
+            }
         })
         // The system's audio was started afresh: no more sound arrives here.
         observers.append(center.addObserver(
@@ -233,13 +296,20 @@ final class MicrophoneRecorder: VoiceRecording {
         })
     }
 
-    private func microphoneChanged() {
-        guard let sink else { return }
+    private func microphoneChanged(isLastTry: Bool = false) {
+        guard let sink, !isTaken else { return }
         engine.inputNode.removeTap(onBus: 0)
         do {
             try listen(with: sink)
         } catch {
-            onInterruption?()
+            if isLastTry { onInterruption?(); return }
+            // A call changes the microphone too, and iOS can say a moment
+            // later that it was a call.
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self, self.sink === sink else { return }
+                self.microphoneChanged(isLastTry: true)
+            }
         }
     }
 }
