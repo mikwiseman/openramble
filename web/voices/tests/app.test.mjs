@@ -105,6 +105,9 @@ async function visit({ path = "", ...traits } = {}) {
         await page.waitForTimeout(400 + text.length * 55);
         await person.press("Next");
         await page.waitForFunction((text) => document.querySelector(".words")?.textContent !== text || document.querySelector(".hint")?.textContent, text);
+        // Whoever read it all is not asked again.
+        const [hint, sound] = await page.evaluate(() => [document.querySelector(".words") && document.querySelector(".hint")?.textContent, window.room.sound()]);
+        assert.ok(!hint, `sentence ${turn + 1}, ${text.length} letters: "${hint}" ${JSON.stringify(sound)}`);
       }
     },
     /** What this device holds, once the last take is written down. */
