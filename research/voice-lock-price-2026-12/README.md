@@ -9,7 +9,7 @@ Numbers are wrong words of 100. "Empty" is a take with speech that comes back wi
 1. **More than half of the price in quiet Russian is a mistake of the test.** On the verdict set the lock took quiet Russian from 4.14 to 5.53, with 8 of 700 takes empty. In 4 of those 8 another person speaks than in the voice sample: one Common Voice account can hold several people. The lock was right to leave them out. Without such takes it is 4.18 to 4.75, and chance can explain the rest. On three other sets there was no price beyond chance.
 2. **Steering between two readings is closed for Voice 5.1.** It brings strangers back long before it repairs anything.
 3. **The real gap is a stranger who speaks alone.** On read sentences Voice 5.1 writes about one such take in six (244 of 1,460). In real meetings with headsets it writes five of six (696 of 830).
-4. **A rule against that, with no second reading and no training, comes close and is not a pass.** In real meetings with 60 people nobody here had used, it cuts the stranger takes written from 420 to 147 of 480 and holds back none of the 480 the owners say alone. But on the project's development split one take of 160, with a stranger over the owner, makes that row 0.31 worse where 0.3 was allowed. It goes to the judge of the night and not into the apps.
+4. **A rule against that, with no second reading and no training, helps, at a small price.** In real meetings with 60 people nobody here had used, it cuts the stranger takes written from 420 to 147 of 480 and holds back none of the 480 the owners say alone. But on the project's development split one take of 160, with a stranger over the owner, makes that row 0.31 worse where 0.3 was allowed, so by this folder's own limit it is a miss. The judge of the night, whose limits were set apart from these, read it once on sealed clips and passed it (section 5). It is not in the apps.
 
 ## 1. The price in quiet Russian
 
@@ -107,17 +107,30 @@ All sets together, choosing and testing: 1 of 4,716 owner takes held when nobody
 
 A held take is not typed. Its sound stays in History; on Windows and Linux its words too.
 
-## 5. The owner far away or on a call
+## 5. A second pair of eyes
+
+The judge of the night counted the second form with limits of its own, fixed before the form existed, and read one half of the sealed clips once: 1,998 takes with the owner, 490 with a stranger alone.
+
+| | Today | With the rule |
+|---|---|---|
+| One stranger alone, English, words a minute | 27.2 | 19.8 (-13.1 to -1.6) |
+| One stranger alone, Russian | 12.4 | 11.2 (-2.5 to -0.1) |
+| A stranger over the owner, English, wrong of 100 | 12.42 | 13.02 (-0.11 to +1.31) |
+| A stranger over the owner, Russian | 28.32 | 28.47 |
+
+It held 4 of 507 takes in which a stranger talks over the owner, two of them nearly or fully right today, and 0 of the 1,491 others. No row fell by the judge's limits: a pass. But all three sets lean the same way under a talking stranger, so the price is real: about 1 such take of 125. The judge also read 232 clips of set D with a reader of its own and got the same words in all of them.
+
+## 6. The owner far away or on a call
 
 First form, set A's quiet takes changed on purpose (`tools/elsewhere.py`), 160 of each. Across a simulated room: none held. Phone-quality sound: 6 to 10 of 160 would be held by likeness and spread alone, more with a room on top, which is why the third condition is there. Real clips lie at -47 dB and above, phone-quality ones at -66 dB and below. In the real meetings of set C no clip was under the line. Real Bluetooth headsets were not tested.
 
-## 6. Time
+## 7. Time
 
 On this cloud computer, one thread, a take of about 8 seconds: 0.8 s for the likeness, 2.6 s for one reading. A second reading would have added those 2.6 s. The rule adds none.
 
-## 7. What was not checked
+## 8. What was not checked
 
-- The sealed clips, so the reason for the published price stays a lead.
+- Who speaks in the empty takes of the sealed quiet Russian, so the reason for the published price stays a lead.
 - Beam search, which Windows, Linux and the server use. The rule looks only at the sound, so it holds the same takes there, but how many strangers are written may differ.
 - Takes longer than about 15 seconds that the apps read in pieces. The rule looks at whole takes only and leaves those alone.
 - Real meetings in Russian. All of them here are English, recorded with headsets twenty years ago.
