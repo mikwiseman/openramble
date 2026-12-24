@@ -95,6 +95,26 @@ impl Target {
         }
     }
 
+    /// Whether it is a window of this very program.
+    fn is_ours(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            let process = |screen: &X11Clipboard| {
+                let whose = screen.atom(b"_NET_WM_PID")?;
+                screen.number(self.active, whose)
+            };
+            on_screen(process) == Some(std::process::id())
+        }
+        #[cfg(windows)]
+        {
+            self.window.process() == std::process::id()
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
+        {
+            false
+        }
+    }
+
     /// Construct a target with an explicit foreground app identifier for tests.
     #[cfg(test)]
     pub(crate) fn for_app_id(app_id: impl Into<String>) -> Self {
@@ -120,6 +140,12 @@ pub fn target() -> Option<Target> {
         Some(visit) => visit.place_of_the_person(front()),
         None => front(),
     }
+}
+
+/// The same, and none where it is one of Ramble's own windows: the person did
+/// not go there when it opened.
+pub fn target_of_another_app() -> Option<Target> {
+    target().filter(|target| !target.is_ours())
 }
 
 /// Ramble has another window come forward, writes in it and goes back.
@@ -164,19 +190,26 @@ impl Drop for Visiting {
     }
 }
 
+/// Ask the screen something.
+///
+/// Not through the clipboard: the words of the last dictation may be on their
+/// way into a window that is slow to answer, and the microphone of the next one
+/// waits for this.
+#[cfg(target_os = "linux")]
+fn on_screen<T>(ask: impl FnOnce(&X11Clipboard) -> Option<T>) -> Option<T> {
+    static SCREEN: Mutex<Option<X11Clipboard>> = Mutex::new(None);
+    let mut screen = SCREEN.lock().unwrap_or_else(|error| error.into_inner());
+    if screen.is_none() {
+        *screen = X11Clipboard::connect();
+    }
+    ask(screen.as_ref()?)
+}
+
 /// The window in front, whoever put it there.
 fn front() -> Option<Target> {
     #[cfg(target_os = "linux")]
     {
-        // Not through the clipboard: the words of the last dictation may be on
-        // their way into a window that is slow to answer, and the microphone of
-        // the next one waits for this.
-        static SCREEN: Mutex<Option<X11Clipboard>> = Mutex::new(None);
-        let mut screen = SCREEN.lock().unwrap_or_else(|error| error.into_inner());
-        if screen.is_none() {
-            *screen = X11Clipboard::connect();
-        }
-        screen.as_ref()?.focused_window()
+        on_screen(X11Clipboard::focused_window)
     }
     #[cfg(windows)]
     {
