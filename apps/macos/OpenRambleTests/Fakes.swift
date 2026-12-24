@@ -144,6 +144,11 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     var onHeldModifiers: (@Sendable () -> Void)?
     /// Bringing an application forward puts it in front, as the system does.
     var activatePutsInFront = false
+    /// The application a click put in front, and when. It has the keyboard at
+    /// once; `frontmostApplication()` names it only 100 ms later.
+    private var clicked: (application: TargetApplication, at: ContinuousClock.Instant)?
+    /// Who had the keyboard at each post.
+    private var receivers: [TargetApplication?] = []
 
     let log: CallLog
 
@@ -155,7 +160,8 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
 
     func setSecureInput(_ value: Bool) { withLock { secureInput = value } }
     func setTrusted(_ value: Bool) { withLock { trusted = value } }
-    func setFrontmost(_ value: TargetApplication?) { withLock { frontmost = value } }
+    func setFrontmost(_ value: TargetApplication?) { withLock { frontmost = value; clicked = nil } }
+    func click(_ application: TargetApplication) { withLock { clicked = (application, .now) } }
     func setActivateResult(_ value: Bool) { withLock { activateResult = value } }
     func setHeldPlan(_ plan: [CGEventFlags]) { withLock { heldPlan = plan.isEmpty ? [[]] : plan } }
     func setPostError(_ error: TextInsertionError?) { withLock { postError = error } }
@@ -164,6 +170,7 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     // MARK: Observation
 
     var postedKeys: [(keyCode: CGKeyCode, flags: CGEventFlags)] { withLock { posted } }
+    var receiversOfPosts: [TargetApplication?] { withLock { receivers } }
     var typedKeys: [TypedKey] { withLock { typed } }
     var heldModifiersCallCount: Int { withLock { heldCalls } }
 
@@ -172,7 +179,16 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     var isSecureInputEnabled: Bool { withLock { secureInput } }
     var isAccessibilityTrusted: Bool { withLock { trusted } }
 
-    func frontmostApplication() -> TargetApplication? { withLock { frontmost } }
+    func frontmostApplication() -> TargetApplication? {
+        withLock {
+            if let clicked, clicked.at.duration(to: .now) >= .milliseconds(100) { return clicked.application }
+            return frontmost
+        }
+    }
+
+    func secondsSinceAClick() -> TimeInterval {
+        withLock { clicked.map { $0.at.duration(to: .now) / .seconds(1) } ?? .infinity }
+    }
 
     func heldModifiers() -> CGEventFlags {
         let value = withLock {
@@ -195,7 +211,10 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     func post(keyCode: CGKeyCode, flags: CGEventFlags) throws {
         log.record("post")
         if let error = withLock({ postError }) { throw error }
-        withLock { posted.append((keyCode, flags)) }
+        withLock {
+            posted.append((keyCode, flags))
+            receivers.append(clicked?.application ?? frontmost)
+        }
         onPost?()
     }
 

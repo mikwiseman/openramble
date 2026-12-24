@@ -341,6 +341,8 @@ public protocol InputSystem: Sendable {
     var isSecureInputEnabled: Bool { get }
     var isAccessibilityTrusted: Bool { get }
     func frontmostApplication() -> TargetApplication?
+    /// How long ago the person last clicked, in seconds.
+    func secondsSinceAClick() -> TimeInterval
     /// The same with the field that has the keyboard there, already read.
     func placeInFront() async -> TargetApplication?
     /// Which modifiers are clamped right now.
@@ -363,6 +365,8 @@ public protocol InputSystem: Sendable {
 }
 
 extension InputSystem {
+    public func secondsSinceAClick() -> TimeInterval { .infinity }
+
     public func placeInFront() async -> TargetApplication? { frontmostApplication() }
 }
 
@@ -381,6 +385,14 @@ public struct SystemInput: InputSystem {
             processIdentifier: app.processIdentifier,
             localizedName: app.localizedName
         )
+    }
+
+    /// The button coming up counts too: that is when the Dock opens an
+    /// application.
+    public func secondsSinceAClick() -> TimeInterval {
+        [CGEventType.leftMouseDown, .leftMouseUp, .rightMouseDown]
+            .map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }
+            .min() ?? .infinity
     }
 
     public func placeInFront() async -> TargetApplication? {
@@ -805,6 +817,14 @@ public struct TextInserter: TextInserting {
     static let releasePollLimit = 50
     static let releasePollInterval = Duration.milliseconds(10)
 
+    /// A window has the keyboard at the click that brings it forward, and the
+    /// system tells who is in front a moment later. A ⌘V sent in between lands
+    /// in the window that was clicked. The same moment as for a press of the
+    /// key, `ActiveApplicationSnapshot.reportedLate`.
+    static let clickIsReported: TimeInterval = 0.25
+    /// Whoever goes on clicking this long gets the words kept, not written.
+    static let clickingLimit = Duration.seconds(1)
+
     /// The person's clipboard comes back this long after the target's read.
     /// On 29 of 31 real takes the paste's own reads (Chromium asks for several
     /// types) ended within 9 ms of the first. The other two were the app
@@ -950,11 +970,14 @@ public struct TextInserter: TextInserting {
             // pasteboard call was blocked, restore rather than dispatching a
             // late paste into a session that has already returned to idle.
             try Task.checkCancellation()
-            try await waitForModifiersRelease()
-            try Task.checkCancellation()
-            // The last check is performed after changing the clipboard and directly
-            // before an irreversible event Cmd+V.
-            try await validateTarget(target)
+            repeat {
+                try await waitUntilClicksAreReported()
+                try await waitForModifiersRelease()
+                try Task.checkCancellation()
+                // The last check is performed after changing the clipboard and directly
+                // before an irreversible event Cmd+V.
+                try await validateTarget(target)
+            } while system.secondsSinceAClick() < Self.clickIsReported
             try validateAccessibility()
             try Task.checkCancellation()
             try system.post(keyCode: pasteKey, flags: .maskCommand)
@@ -1024,6 +1047,7 @@ public struct TextInserter: TextInserting {
     /// into shortcuts, so typing waits for that too.
     private func type(_ text: String, into target: TargetApplication) async throws -> InsertionMarks {
         let keys = await system.typedKeys(for: text)
+        try await waitUntilClicksAreReported()
         try await waitForModifiersRelease()
         try await validateTarget(target)
         for key in keys {
@@ -1031,6 +1055,7 @@ public struct TextInserter: TextInserting {
             if !system.heldModifiers().intersection(Self.modifiersOfShortcuts).isEmpty {
                 try await waitForModifiersRelease()
             }
+            try await waitUntilClicksAreReported()
             guard isInFront(target) else { throw TextInsertionError.targetChanged }
             try await system.type(key)
         }
@@ -1055,7 +1080,10 @@ public struct TextInserter: TextInserting {
         try validateAccessibility()
         // Return goes where the paste went, and only while the dictation's
         // application is still in front: it is irreversible.
-        if let target { try await validateTarget(target) }
+        if let target {
+            try await waitUntilClicksAreReported()
+            try await validateTarget(target)
+        }
         try Task.checkCancellation()
         try system.post(keyCode: CGKeyCode(kVK_Return), flags: [])
     }
@@ -1069,6 +1097,7 @@ public struct TextInserter: TextInserting {
     private func bringForward(
         _ target: TargetApplication, leaving lookedAt: inout TargetApplication?
     ) async throws {
+        try await waitUntilClicksAreReported()
         if !isInFront(target) { lookedAt = await setOut(for: target) }
         guard await system.activate(target) else {
             throw TextInsertionError.targetUnavailable
@@ -1166,12 +1195,37 @@ public struct TextInserter: TextInserting {
         }
     }
 
+    /// Command that comes up may be the end of ⌘Tab: the other application is
+    /// in front then, and the system says so a moment later, as after a click.
     private func waitForModifiersRelease() async throws {
+        var commandWasHeld = false
         for _ in 0..<Self.releasePollLimit {
-            if system.heldModifiers().intersection(Self.watchedModifiers).isEmpty { return }
+            let held = system.heldModifiers().intersection(Self.watchedModifiers)
+            if held.isEmpty {
+                guard commandWasHeld else { return }
+                commandWasHeld = false
+                try await Task.sleep(for: .seconds(Self.clickIsReported))
+                continue
+            }
+            if held.contains(.maskCommand) { commandWasHeld = true }
             try await Task.sleep(for: Self.releasePollInterval)
         }
         throw TextInsertionError.modifiersStillHeld
+    }
+
+    public func waitOutAClick() async {
+        try? await waitUntilClicksAreReported()
+    }
+
+    /// Ask who is in front only once the last click is surely told.
+    private func waitUntilClicksAreReported() async throws {
+        let limit = ContinuousClock.now + Self.clickingLimit
+        while true {
+            let since = system.secondsSinceAClick()
+            guard since < Self.clickIsReported else { return }
+            guard ContinuousClock.now < limit else { throw TextInsertionError.targetChanged }
+            try await Task.sleep(for: .seconds(Self.clickIsReported - max(since, 0)))
+        }
     }
 }
 

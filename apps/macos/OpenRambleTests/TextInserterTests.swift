@@ -442,6 +442,92 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V), CGKeyCode(kVK_Return)])
     }
 
+    /// They click into another app at the moment the words are ready. The app
+    /// has the keyboard at once, and the system names the old one a little
+    /// longer: ⌘V then landed where they had just clicked.
+    func testAClickAMomentBeforeThePasteDoesNotGetTheWords() async throws {
+        system.activatePutsInFront = true
+        system.click(browser)
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+
+        XCTAssertEqual(system.receiversOfPosts, [target])
+        XCTAssertEqual(marks.lookedAt, browser, "and they get the window they clicked back")
+    }
+
+    /// The same click while the paste is on its way: the words are kept, with
+    /// the person's clipboard back, and nothing is sent.
+    func testAClickWhileThePasteIsPreparedKeepsTheWords() async {
+        let browser = browser
+        pasteboard.onBegin = { [system] in system?.click(browser) }
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target),
+            expected: TextInsertionError.targetChanged
+        )
+
+        XCTAssertEqual(system.receiversOfPosts, [])
+        XCTAssertEqual(log.entries, ["activate", "pasteboard", "restore"])
+    }
+
+    /// The field is asked after every other wait, and an app takes its time to
+    /// answer. A click in that time counts as well.
+    func testAClickWhileTheFieldIsAskedKeepsTheWords() async {
+        let browser = browser, system = system!
+        var place = target
+        place.hasOriginalFocus = {
+            if system.heldModifiersCallCount == 1 { system.click(browser) }
+            return true
+        }
+        let target = place
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target),
+            expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(system.receiversOfPosts, [])
+    }
+
+    /// Somebody who clicks on in the same window gets the words there.
+    func testAClickInTheSameAppOnlyDelaysTheWords() async throws {
+        system.click(target)
+        let started = ContinuousClock.now
+
+        try await inserter.insert("hello", into: target)
+
+        XCTAssertEqual(system.receiversOfPosts, [target])
+        XCTAssertGreaterThanOrEqual(started.duration(to: .now), .milliseconds(240))
+    }
+
+    /// Return sends a message, so it never goes to the app they just clicked.
+    func testAClickBeforeReturnKeepsItOutOfTheOtherApp() async throws {
+        try await inserter.insert("hello", into: target)
+        system.click(browser)
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.pressReturn(into: target),
+            expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(system.receiversOfPosts, [target])
+    }
+
+    /// ⌘Tab: Command is held while the paste waits, and the other application
+    /// is in front as soon as it comes up.
+    func testCommandTabWhileThePasteWaitsKeepsTheWords() async {
+        let browser = browser, system = system!
+        system.setHeldPlan([.maskCommand, .maskCommand, []])
+        system.onHeldModifiers = {
+            guard system.heldModifiersCallCount == 3 else { return }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { system.setFrontmost(browser) }
+        }
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target),
+            expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(system.receiversOfPosts, [])
+    }
+
     func testNothingMovesForAPersonWhoStayed() async throws {
         let marks = try await inserter.insertReportingMarks("hello", into: target)
         XCTAssertNil(marks.lookedAt)
