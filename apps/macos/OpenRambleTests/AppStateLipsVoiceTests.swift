@@ -1049,4 +1049,45 @@ final class AppStateLipsVoiceTests: XCTestCase {
         XCTAssertEqual(snapshot, .empty, "failed camera start must not stamp cameraUID or retain a session")
         XCTAssertEqual(failingBackend.snapshot.runningCount, 0)
     }
+
+    func testReleaseSkipsScreenLockObserversAndLazyCameraStaysNilWhileOffOrInRelease() async throws {
+        // 1. Release build registers no lips screen-lock/unlock observers and never constructs LipCameraCapture.
+        let releaseHarness = try AppHarness()
+        defer { releaseHarness.tearDown() }
+        try releaseHarness.installModelMarker()
+        releaseHarness.permissions.microphoneGranted = true
+        releaseHarness.permissions.accessibilityGranted = true
+        releaseHarness.defaults.set(true, forKey: AppState.systemAudioDeclinedKey)
+        releaseHarness.defaults.set(true, forKey: "lipsVoiceEnabled")
+        releaseHarness.lipsVoiceBuildEnabled = false
+        releaseHarness.injectFakeLipCamera = false
+        let releaseState = releaseHarness.makeState()
+
+        // 2. Dev build with My lips OFF does not construct LipCameraCapture even across a dictation.
+        let devHarness = try AppHarness()
+        defer { devHarness.tearDown() }
+        try devHarness.installModelMarker()
+        devHarness.permissions.microphoneGranted = true
+        devHarness.permissions.accessibilityGranted = true
+        devHarness.defaults.set(true, forKey: AppState.systemAudioDeclinedKey)
+        devHarness.lipsVoiceBuildEnabled = true
+        devHarness.injectFakeLipCamera = false
+        let devState = devHarness.makeState()
+
+        XCTAssertEqual(
+            devState.systemObserverCount - releaseState.systemObserverCount,
+            2,
+            "release build must not register the two com.apple.screenIsLocked/Unlocked observers"
+        )
+        XCTAssertFalse(releaseState.hasLipCameraCapture, "release build must never construct LipCameraCapture")
+        XCTAssertFalse(devState.hasLipCameraCapture, "dev build with My lips off must not construct LipCameraCapture on launch")
+
+        // Dictating in dev build with My lips off still keeps lipCameraCapture nil.
+        await devHarness.capture.setBufferedSamples([Float](repeating: 0.25, count: 32_000))
+        devState.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await waitUntil { devState.dictationState == .listening }
+        devState.controller?.stop()
+        try await waitUntil { devState.dictationState == .idle }
+        XCTAssertFalse(devState.hasLipCameraCapture, "dictating with My lips off must never construct LipCameraCapture")
+    }
 }

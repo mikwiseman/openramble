@@ -668,6 +668,7 @@ final class AppHarness {
     var screenDisplays = [ScreenDisplayOption(id: 1, name: "Built-in Retina Display")]
     var lipsVoiceBuildEnabled = true
     let lipCamera = FakeLipCameraCapture()
+    var injectFakeLipCamera = true
     var cameraAccessGranted = true
     var cameraAccessRequestCount = 0
     var lipVoiceWeightsOverride: LipVoiceWeights?
@@ -930,7 +931,7 @@ final class AppHarness {
                 keyboardNotifications: keyboardNotifications,
                 activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:),
                 lipsVoiceBuildEnabled: lipsVoiceBuildEnabled,
-                lipCameraCapture: lipCamera,
+                lipCameraCapture: injectFakeLipCamera ? lipCamera : nil,
                 requestCameraAccess: { [weak self] in
                     guard let self else { return false }
                     self.cameraAccessRequestCount += 1

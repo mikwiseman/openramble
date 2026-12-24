@@ -249,8 +249,8 @@ public struct AppEnvironment {
         #endif
     }
     public var lipsVoiceBuildEnabled: Bool
-    /// Non-blocking dictation camera capture for "My lips".
-    public var lipCameraCapture: any LipCameraCapturing
+    /// Non-blocking dictation camera capture for "My lips" (created lazily on first use when `nil`).
+    public var lipCameraCapture: (any LipCameraCapturing)?
     /// Camera permission prompt invoked only when toggling "My lips" on.
     public var requestCameraAccess: @MainActor () async -> Bool
     /// Bundled linear lips-and-voice weights (`final.pkl`).
@@ -423,7 +423,6 @@ public struct AppEnvironment {
         self.playSystemAudioProbe = playSystemAudioProbe
         self.lipsVoiceBuildEnabled = lipsVoiceBuildEnabled
         self.lipCameraCapture = lipCameraCapture
-            ?? (lipsVoiceBuildEnabled ? LipCameraCapture() : NoOpLipCameraCapture())
         self.requestCameraAccess = requestCameraAccess
         self.lipVoiceWeights = lipVoiceWeights
         self.loadLipVoiceWeights = loadLipVoiceWeights
@@ -849,8 +848,8 @@ public final class AppState {
     /// build always returns `false`, even if the preference is somehow on.
     public var shouldStartLipCamera: Bool {
         guard lipsVoiceBuildEnabled,
-              isVoiceLockActive,
               lipsVoiceEnabled,
+              isVoiceLockActive,
               !isScreenRecordingActive,
               !isScreenLocked,
               !isSystemSleeping,
@@ -1910,7 +1909,9 @@ public final class AppState {
     @ObservationIgnored private var voiceprintStore: VoiceprintStore?
     @ObservationIgnored var voiceLockStore: VoiceLockProfileStore?
     private let lipsVoiceBuildEnabled: Bool
-    private let lipCameraCapture: any LipCameraCapturing
+    @ObservationIgnored private var lipCameraCapture: (any LipCameraCapturing)?
+    var hasLipCameraCapture: Bool { lipCameraCapture != nil }
+    var systemObserverCount: Int { systemObservers.count }
     private let requestCameraAccess: @MainActor () async -> Bool
     private let lipVoiceWeights: LipVoiceWeights?
     private let loadLipVoiceWeights: @Sendable () -> LipVoiceWeights?
@@ -2318,7 +2319,7 @@ public final class AppState {
         // not from waking up.
         permissionTimer?.invalidate()
         if let session = activeLipCameraSession {
-            lipCameraCapture.cancel(session: session)
+            lipCameraCapture?.cancel(session: session)
         }
         gpuKeepAwakeTask?.cancel()
         engineWarmupTask?.cancel()
@@ -4222,12 +4223,14 @@ public final class AppState {
         observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
         }
-        observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
-            $0.isScreenLocked = true
-            $0.cancelLipCameraCapture()
-        }
-        observe(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
-            $0.isScreenLocked = false
+        if lipsVoiceBuildEnabled {
+            observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
+                $0.isScreenLocked = true
+                $0.cancelLipCameraCapture()
+            }
+            observe(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
+                $0.isScreenLocked = false
+            }
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
@@ -8188,28 +8191,36 @@ public final class AppState {
         voiceLockTakeDeviceKey = nil
     }
 
+    private func resolveLipCameraCapture() -> any LipCameraCapturing {
+        if let existing = lipCameraCapture { return existing }
+        let created: any LipCameraCapturing = lipsVoiceBuildEnabled ? LipCameraCapture() : NoOpLipCameraCapture()
+        lipCameraCapture = created
+        return created
+    }
+
     private func beginLipCameraCaptureIfAllowed() {
         guard shouldStartLipCamera else { return }
+        let capture = resolveLipCameraCapture()
         if let stale = activeLipCameraSession {
             activeLipCameraSession = nil
-            lipCameraCapture.cancel(session: stale)
+            capture.cancel(session: stale)
         }
         let session = DictationSessionID()
         activeLipCameraSession = session
-        lipCameraCapture.start(session: session)
+        capture.start(session: session)
     }
 
     private func finishLipCameraCaptureForCurrentTake() {
         guard let session = activeLipCameraSession else { return }
         activeLipCameraSession = nil
-        let snapshot = lipCameraCapture.finish(session: session)
+        let snapshot = lipCameraCapture?.finish(session: session) ?? .empty
         pendingLipTakeSnapshots.append(snapshot)
     }
 
     func cancelLipCameraCapture() {
         if let session = activeLipCameraSession {
             activeLipCameraSession = nil
-            lipCameraCapture.cancel(session: session)
+            lipCameraCapture?.cancel(session: session)
         }
         pendingLipTakeSnapshots.removeAll()
     }
@@ -8245,14 +8256,14 @@ public final class AppState {
             snapshot = pendingLipTakeSnapshots.removeFirst()
         } else if let session = activeLipCameraSession {
             activeLipCameraSession = nil
-            snapshot = lipCameraCapture.finish(session: session)
+            snapshot = lipCameraCapture?.finish(session: session) ?? .empty
         } else {
             snapshot = nil
         }
 
         guard lipsVoiceBuildEnabled,
-              isVoiceLockActive,
               lipsVoiceEnabled,
+              isVoiceLockActive,
               !isScreenRecordingActive,
               let snapshot,
               !snapshot.pictures.isEmpty,
