@@ -15,6 +15,7 @@ import json
 import sys
 import time
 import types
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +52,16 @@ def share(errors, total): return f"{100 * errors / max(total, 1):5.1f} wrong of 
 
 
 MOVES = [-8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8]
+def follows(opening, x):
+    """How well the opening of the lips goes with the loudness of the speech when the sound is moved by each of the MOVES."""
+    n = min(len(opening), len(x) * FPS // SR)
+    X = np.abs(np.fft.rfft(x[: n * 640].reshape(n, 640) * np.hanning(640), axis=1))[:, 12:120]
+    loud, good = np.log10((X ** 2).sum(1) + 1e-9), np.isfinite(opening[:n])
+    if good.sum() < 20: return None
+    o = np.interp(np.arange(n), np.flatnonzero(good), opening[:n][good])
+    return [np.corrcoef(o[max(0, k) : n - max(0, -k)], loud[max(0, -k) : n - max(0, k)])[0, 1] for k in MOVES]
+
+
 S = json.loads((a.session / "session.json").read_text())
 M = other(a.home / "count.py")
 rows = [r for r in S["rows"] if r.get("film") and (a.session / r["film"]).exists()]
@@ -59,7 +70,7 @@ sounds = {id(r): M.read(a.session / r["file"]) for r in rows}
 matcher = face.Matcher(a.home, mouth.REPO)
 
 print(f"{len(rows)} films")
-slides, gaps, wide = [], [], []
+slides, opens, gaps, wide = [], [], [], []
 for r in rows:
     x = sounds[id(r)]
     F, gap = face.pictures(a.session / r["film"], r["pictures"], r["start"], x.shape[1] / SR)
@@ -72,6 +83,7 @@ for r in rows:
     gaps.append(gap)
     wide += [np.ptp(l[:, 0]) * 1.5 for l in L if l is not None]
     if r["kind"] == "aloud" and r["match"].size and len(slides) < 8: slides.append(matcher.slid(M.level(x[0]), V, MOVES).mean(1))
+    if r["kind"] == "aloud" and (c := follows(face.opening(L), x[0])): opens.append(c)
     m = mouth.visible(r["match"], r["seen"])
     r["fits"] = m is not None and np.nanmax(m) > 0
 print(f"pictures a second: {np.median([r['pictured'] for r in rows]):.0f} (fewest {min(r['pictured'] for r in rows):.0f}), longest gap {1000 * max(gaps):.0f} ms, face {np.median(wide):.0f} points wide in 720")
@@ -81,7 +93,10 @@ for kind in dict.fromkeys(r["kind"] for r in rows):
 if slides:
     curve = np.mean(slides, 0)
     best = 40 * MOVES[int(np.argmax(curve))]
-    print(f"mouth and sound fit best with the sound moved by {best} ms ({len(slides)} films; up to 80 ms either way changes little): " + ", ".join(f"{40 * k}: {c:.1f}" for k, c in zip(MOVES, curve)))
+    print(f"mouth and sound fit best with the sound moved by {best} ms ({len(slides)} films; a flat row means that the matcher doesn't mind): " + ", ".join(f"{40 * k}: {c:.1f}" for k, c in zip(MOVES, curve)))
+if opens:
+    curve = np.nanmean(opens, 0)
+    print(f"the lips' opening goes with the loudness best with the sound moved by {40 * MOVES[int(np.argmax(curve))]} ms ({len(opens)} films; open recordings, 47 people: -40): " + ", ".join(f"{40 * k}: {c:.2f}" for k, c in zip(MOVES, curve)))
 if a.films: sys.exit()
 
 # ---- words ----
@@ -124,7 +139,7 @@ aloud = [r for r in rows if r["kind"] == "aloud"]
 english = [r for r in aloud if r["cuts"] is not None]
 for n, r in enumerate(rows):
     x, quiet = sounds[id(r)], r["kind"] in ("whispered", "lips")
-    if a.under is not None and not quiet: x = M.louder(x, rooms[r["way"]], gains[r["way"]], [int(r["id"]), 0])
+    if a.under is not None and not quiet: x = M.louder(x, rooms[r["way"]], gains[r["way"]], [zlib.crc32(r["id"].encode()), 0])
     row = dict(id=r["id"], kind=r["kind"], way=r["way"], round=r.get("round", 1), language=r["language"], ref=r["text"], seconds=x.shape[1] / SR, texts={})
     said = versions(x, r["way"], quiet)
     best = said["three" if "three" in said else next(iter(said))]
