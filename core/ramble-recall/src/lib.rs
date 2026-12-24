@@ -58,6 +58,14 @@ pub struct Hit {
     pub start_ms: Option<u64>,
 }
 
+/// Whether `word` only holds sentences together, as "in", "но" and "und" do,
+/// in the language of the words `around` it. A name never is such a word.
+pub fn is_little_word(word: &str, around: &str) -> bool {
+    let (word, around) = (text::fold(word), text::fold(around));
+    let said = text::words(&around).chain([word.as_str()]);
+    stop_words::ignored(said).contains(word.as_str())
+}
+
 /// What one search field finds.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Found {
@@ -71,4 +79,29 @@ pub struct Found {
 pub fn find_json(documents_json: &str, query: &str) -> Result<String, serde_json::Error> {
     let documents: Vec<Document> = serde_json::from_str(documents_json)?;
     serde_json::to_string(&find(&documents, query))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_little_word;
+
+    #[test]
+    fn little_words_are_known_by_the_language_around_them() {
+        for (word, around) in [
+            ("In", "were replaced by iron wheels"),
+            ("Но", "более тридцати человек были ранены"),
+            ("Das", "Es ist der höchste Gipfel und"),
+        ] {
+            assert!(is_little_word(word, around), "{word}");
+        }
+        for (word, around) in [
+            ("Timbuktu", "its relative inaccessibility"),
+            ("Арман", "и толкали, рассказал"),
+            // A little word in English, and a name in German.
+            ("Will", "Das ist der Sohn von"),
+            ("", "and"),
+        ] {
+            assert!(!is_little_word(word, around), "{word}");
+        }
+    }
 }
