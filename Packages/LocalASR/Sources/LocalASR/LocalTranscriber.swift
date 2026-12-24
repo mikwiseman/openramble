@@ -563,7 +563,8 @@ public actor LocalTranscriber {
             melDuration: heard.melDuration,
             encodeDuration: heard.encodeDuration,
             decodeDuration: heard.decodeDuration,
-            usedSpeakerConditioning: heard.usedSpeakerConditioning
+            usedSpeakerConditioning: heard.usedSpeakerConditioning,
+            engineRun: heard.engineRun
         )
     }
 
@@ -638,48 +639,14 @@ public actor LocalTranscriber {
         engine is OreAdapter
     }
 
-    /// Prepares a single-segment transducer inner-step context (`ore_session_joint_*`,
-    /// `ore_session_pred_step`, `ore_session_joint_eval`) on the underlying `OreAdapter`.
-    public func prepareLipJointContext(
-        samples: [Float],
-        speakerConditioning: SpeakerConditioning?,
-        requireVoiceLock: Bool,
-        cacheOnly: Bool = false,
-        shouldAbort: @escaping @Sendable () -> Bool = { false }
+    /// What the engine heard in run `run`, for the lips to be joined with; see
+    /// `OreAdapter.lipJointContext`.
+    public nonisolated func lipJointContext(
+        run: UInt64,
+        seconds: Range<Double>?,
+        shouldAbort: @escaping @Sendable () -> Bool
     ) async -> OreAdapter.LipJointContext? {
-        guard loadedDirectory != nil,
-              !samples.isEmpty,
-              let ore = engine as? OreAdapter else {
-            return nil
-        }
-        activeOperations += 1
-        defer { activeOperations -= 1 }
-        let expectedGeneration = generation
-        guard !Task.isCancelled, !shouldAbort() else { return nil }
-        if let inferenceWarmupTask {
-            guard (try? await inferenceWarmupTask.value) != nil else { return nil }
-        }
-        guard generation == expectedGeneration,
-              loadedDirectory != nil,
-              !Task.isCancelled,
-              !shouldAbort() else {
-            return nil
-        }
-        let levelled = Self.levelled(samples)
-        let context = await ore.prepareLipJointContext(
-            samples: levelled,
-            speakerConditioning: speakerConditioning,
-            requireVoiceLock: requireVoiceLock,
-            cacheOnly: cacheOnly,
-            shouldAbort: shouldAbort
-        )
-        guard generation == expectedGeneration,
-              loadedDirectory != nil,
-              !Task.isCancelled,
-              !shouldAbort() else {
-            return nil
-        }
-        return context
+        await (engine as? OreAdapter)?.lipJointContext(run: run, seconds: seconds, shouldAbort: shouldAbort)
     }
 
     /// Immediately enables or disables GPU acceleration on `OreAdapter`

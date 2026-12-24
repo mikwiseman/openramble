@@ -179,7 +179,8 @@ private extension ASRResult {
             melDuration: melDuration,
             encodeDuration: encodeDuration,
             decodeDuration: decodeDuration,
-            usedSpeakerConditioning: usedSpeakerConditioning
+            usedSpeakerConditioning: usedSpeakerConditioning,
+            engineRun: engineRun
         )
     }
 }
