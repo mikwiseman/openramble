@@ -613,7 +613,9 @@ private struct TableProbe: NSViewRepresentable {
 
         private func measureRowsInSight() {
             for table in tables {
-                guard let rows = Range(table.rows(in: table.visibleRect)), !rows.isEmpty else { continue }
+                guard let sight = Range(table.rows(in: table.visibleRect)), !sight.isEmpty else { continue }
+                // A part that comes in at the top can stand just above the sight.
+                let rows = max(0, sight.lowerBound - 2)..<sight.upperBound
                 NSAnimationContext.runAnimationGroup { context in
                     context.duration = 0
                     table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: rows))

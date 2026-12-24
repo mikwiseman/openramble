@@ -16,6 +16,8 @@ final class ListHeightsTests: XCTestCase {
     }
 
     private var harness: AppHarness!
+    /// What the last table that was measured showed of itself, for the day a height is wrong.
+    private var sight = ""
     private let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: .now) ?? .now
 
     override func setUp() async throws { harness = try AppHarness() }
@@ -53,7 +55,7 @@ final class ListHeightsTests: XCTestCase {
             ("the first of a day", before, one + before),
         ] {
             let opened = try await heights(of: to), stood = try await heights(of: from, then: to)
-            XCTAssertEqual(stood, opened, what)
+            XCTAssertEqual(stood, opened, "\(what), \(sight)")
         }
     }
 
@@ -151,7 +153,11 @@ final class ListHeightsTests: XCTestCase {
             state.history = next
             try await Task.sleep(for: .milliseconds(700))
         }
-        return heights(in: try XCTUnwrap(self.table(in: window.contentView)))
+        let table = try XCTUnwrap(self.table(in: window.contentView))
+        let list = table.enclosingScrollView, cell = table.view(atColumn: 0, row: 0, makeIfNecessary: false)
+        sight = "in sight \(table.rows(in: table.visibleRect)) from \(table.visibleRect.minY), clip \(list?.contentView.bounds.minY ?? 0)"
+            + " under \(list?.contentInsets.top ?? 0), least \(table.rowHeight), first \(cell.map { "\($0.frame.height) wants \($0.fittingSize.height)" } ?? "not made")"
+        return heights(in: table)
     }
 
     private func heights(in table: NSTableView) -> [Int] {
