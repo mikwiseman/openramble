@@ -255,9 +255,7 @@ def main():
     for name in ("engine", "model", "speaker", "net"): p.add_argument("--" + name, required=name != "net")
     p.add_argument("--under", type=float, help="add the session's own room, this many dB under the voice, the same for both ways")
     p.add_argument("--times", type=int, default=1, help="with --under: how many different pieces of the room for each sentence")
-    p.add_argument("--even", action="store_true", help="add room to the way in which the voice stood further over it, until both stand alike")
     a = p.parse_args()
-    if a.even and a.under is not None: p.error("--even or --under, not both")
     S = json.loads((a.session / "session.json").read_text())
     ear = Ear(a.engine, a.model, a.speaker)
     sample = level(read(a.session / S["sample"])[0])
@@ -276,12 +274,6 @@ def main():
     rooms = {w: [read(f) for f in (a.session / f"room-{w}.wav", a.session / f"room2-{w}.wav") if f.exists()] for w in takes}
     aim = dict.fromkeys(takes, None)
     if a.under is not None: aim = {w: voice[w] - a.under for w in takes}
-    if a.even:
-        # The louder room to reach, less the room that is in the take already.
-        low = min(stood.values())
-        for w in takes:
-            missing = 10 ** (-low / 10) - 10 ** (-stood[w] / 10)
-            if missing > 1e-9: aim[w] = voice[w] + 10 * np.log10(missing)
     gains = {w: [aim[w] - loudness(x[0], False) for x in rooms[w]] if aim[w] is not None else [] for w in takes}
     more = any(gains.values())
     if more: print("room added", "; ".join(f"{w} {', '.join(f'{g:+.1f}' for g in gains[w]) or 'none'} dB" for w in takes))
@@ -293,7 +285,7 @@ def main():
             now = {w: louder(sounds[w], rooms[w][turn % len(rooms[w])], gains[w][turn % len(rooms[w])], [int(i), turn]) if gains[w] else sounds[w] for w in takes}
             texts = heard(ear, net, owner, now["today"], now["three"], apple, two["three"].get("bypassed", False))
             rows.append({"id": i, "language": r["language"], "ways": {w: {**t, "wrong": wrong(r["text"], t["text"], r["language"])} for w, t in texts.items()}})
-    name = f"texts-under-{a.under:g}.json" if a.under is not None else "texts-even.json" if a.even else "texts.json"
+    name = f"texts-under-{a.under:g}.json" if a.under is not None else "texts.json"
     (a.session / name).write_text(json.dumps(rows, ensure_ascii=False, indent=1))
     print(f"{len(by)} sentences, {time.time() - started:.0f} s")
     for language in (None, "en", "ru"):

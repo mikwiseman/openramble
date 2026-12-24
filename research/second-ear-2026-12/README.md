@@ -226,13 +226,27 @@ added again, equally far under the voice in both ways, as `RULE.md` says. Twelve
 | **Three microphones, marks from the network, with the check** | **3.4 (-66%, -89 to -12)** | | | | |
 | Three microphones, marks from Voice Lock, with the check | 3.8 (-62%, -85 to -4) | 3.8 | 4.1 | 8.4 | 11.3 |
 
-By the rule that is a win. What it doesn't say:
+By the rule written before, that is a win. A second look the same morning took it back to **open**:
 
-- English alone proves nothing at 12 dB (6.3 to 4.6, -81 to +200%). The proof is Russian (14.6 to 1.9), and one sentence holds 20 of the 82 wrong words of today's sound.
-- **One plain microphone brings most of it.** Joining adds nothing at 12 dB and a third at 0 dB. So something in today's single channel costs words. It is about 27 dB louder than
-  a plain microphone and has less treble from 4 kHz up. What macOS does to it is not known.
-- The two ways caught different five seconds of the song. With the pieces swapped between the ways one plain microphone still has 52 to 66% fewer wrong words at 12 dB.
-  Today's sound also got 2 to 3 dB more noise above 1 kHz. Given 3 dB more noise than today's sound, the joined microphones still have 38 to 70% fewer.
+- **The order of the readings is as strong as the microphone.** Every sentence was read twice, in two rounds. In the second round the voice was 1.8 dB quieter and there were three times as many
+  mistakes with every microphone. At 12 dB the whole win sits in the ten sentences in which today's sound came second (63 wrong words against 7 with one plain microphone);
+  where it came first it is 19 against 25.
+- **Part of it was an unequal room.** Today's sound has 1.5 to 4 dB less voice over room from 1 to 4 kHz and 7 to 12 dB less above. With the added room made equal at every pitch
+  for every way (`macbook/why.py`):
+
+| Wrong words of 100, equal room | 6 dB under | 3 | 0 |
+|---|---|---|---|
+| Today's sound | 13.0 | 16.1 | 27.0 |
+| Today's sound with an equalizer, in the colour of a plain microphone | +2% | -1% | 0% |
+| One of the three microphones alone | -49% (-75 to +4) | -37% (-64 to +11) | -16% (-40 to +18) |
+| Three microphones, marks from Voice Lock, with the check | -62% (-82 to -19) | -57% (-77 to -21) | -50% (-73 to -16) |
+| ... only sentences in which today's sound was read first | -6% (-54 to +145) | -19% (-43 to +44) | -27% (-66 to +36) |
+| Three joined against one of them, the same take | -25% (-50 to -4) | -31% (-53 to -12) | -41% (-59 to -25) |
+
+- **Firm is only the last row**: joining three microphones beats one of them, because both come from the same moment. One plain microphone alone is not proven better than today's sound.
+- An equalizer on today's sound changes nothing, so there is no cheap repair of that kind.
+- macOS gives today's sound or the three microphones, never both at once: the built-in microphone offers one channel in all its formats (AVCapture too, stereo and ambisonics are
+  not supported), and three only while voice processing is on. So the ways can't all be recorded in one reading. In version 2 of the app the two readings follow each other directly.
 - Apple's own voice processing could not be counted with the added room: 11 wrong words against 10 as recorded.
 
 ## Against the rule written before the first result

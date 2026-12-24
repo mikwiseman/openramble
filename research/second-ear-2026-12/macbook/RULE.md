@@ -39,8 +39,8 @@ cleaning in one half of the sentences and without it in the other half.
 - **Worth counting** if today's sound gives at least 8 wrong words of 100. If not, `--under` as in the first reading, now with both silences of the session (`--times 4`).
 - **The row that decides** is now the one that could ship: joined with Voice Lock's marks, no outside network, with the check.
 - **It wins over today's sound** with at least 25% fewer wrong words, an interval over sentences below zero, and no more wrong words in either language alone.
-- **The same noise for both.** The two ways hear different moments. The count prints how far the voice stood over the room in each. If that differs by more than 2 dB in favour
-  of the three, `--even --times 4` makes the room of the better one louder until both stand alike, and that count decides.
+- **The same noise for both.** The two ways hear different moments, and today's sound has less voice over room in the treble. `why.py` prints it octave by octave. If the two ways
+  differ by more than 2 dB in any octave from 500 Hz up, `why.py --even --times 4` gives the better one more room there until both are alike, and both counts are told. The win must hold in both.
 - **The simplest way that does it wins.** One of the three microphones alone is held against today's sound by the same rule. The three joined beat it only if they
   have fewer wrong words with the interval below zero. If not, one plain microphone goes on, and joining waits for louder rooms.
 - **Apple's own cleaning** is held against the winner in the sentences that have both (about fifteen). If it has as many wrong words or fewer, the winner has not won: Apple's is simpler still.
