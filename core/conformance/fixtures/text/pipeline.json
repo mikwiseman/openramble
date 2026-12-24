@@ -22619,6 +22619,272 @@
     "text" : "I've been there two days last year."
   },
   {
+    "afterDictionary" : "And and then we tested it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And and then we tested it.",
+    "name" : "a word said twice keeps one copy: And and then we tested it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And then we tested it."
+  },
+  {
+    "afterDictionary" : "That's what what I meant.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "That's what what I meant.",
+    "name" : "a word said twice keeps one copy: That's what what I meant.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "That's what I meant."
+  },
+  {
+    "afterDictionary" : "They ship on Monday or or on Tuesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They ship on Monday or or on Tuesday.",
+    "name" : "a word said twice keeps one copy: They ship on Monday or or on Tuesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They ship on Monday or on Tuesday."
+  },
+  {
+    "afterDictionary" : "I know how how they did it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I know how how they did it.",
+    "name" : "a word said twice keeps one copy: I know how how they did it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I know how they did it."
+  },
+  {
+    "afterDictionary" : "Take the file from from the server.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Take the file from from the server.",
+    "name" : "a word said twice keeps one copy: Take the file from from the server.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Take the file from the server."
+  },
+  {
+    "afterDictionary" : "So my my feeling is that we wait.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So my my feeling is that we wait.",
+    "name" : "a word said twice keeps one copy: So my my feeling is that we wait.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So my feeling is that we wait."
+  },
+  {
+    "afterDictionary" : "Let’s let’s try it again.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let’s let’s try it again.",
+    "name" : "a word said twice keeps one copy: Let’s let’s try it again.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's try it again."
+  },
+  {
+    "afterDictionary" : "If you you need more, call me.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "If you you need more, call me.",
+    "name" : "a word said twice keeps one copy: If you you need more, call me.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "If you need more, call me."
+  },
+  {
+    "afterDictionary" : "It it works because it it has to.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It it works because it it has to.",
+    "name" : "a word said twice keeps one copy: It it works because it it has to.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It works because it has to."
+  },
+  {
+    "afterDictionary" : "I'll tell you you can go home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'll tell you you can go home.",
+    "name" : "a word twice that is meant stays: I'll tell you you can go home.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'll tell you you can go home."
+  },
+  {
+    "afterDictionary" : "When I saw it it was too late.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "When I saw it it was too late.",
+    "name" : "a word twice that is meant stays: When I saw it it was too late.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "When I saw it it was too late."
+  },
+  {
+    "afterDictionary" : "If you start using it it says hello.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "If you start using it it says hello.",
+    "name" : "a word twice that is meant stays: If you start using it it says hello.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "If you start using it it says hello."
+  },
+  {
+    "afterDictionary" : "My my how you have grown.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "My my how you have grown.",
+    "name" : "a word twice that is meant stays: My my how you have grown.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "My my how you have grown."
+  },
+  {
+    "afterDictionary" : "The keyword from from the query is missing.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The keyword from from the query is missing.",
+    "name" : "a word twice that is meant stays: The keyword from from the query is missing.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The keyword from from the query is missing."
+  },
+  {
+    "afterDictionary" : "Write or or and in the filter.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Write or or and in the filter.",
+    "name" : "a word twice that is meant stays: Write or or and in the filter.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Write or or and in the filter."
+  },
+  {
+    "afterDictionary" : "What it is is a test.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What it is is a test.",
+    "name" : "a word twice that is meant stays: What it is is a test.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "What it is is a test."
+  },
+  {
+    "afterDictionary" : "I log in in the morning.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I log in in the morning.",
+    "name" : "a word twice that is meant stays: I log in in the morning.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I log in in the morning."
+  },
+  {
+    "afterDictionary" : "I am not not happy.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I am not not happy.",
+    "name" : "a word twice that is meant stays: I am not not happy.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I am not not happy."
+  },
+  {
+    "afterDictionary" : "Tu as as et roi.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tu as as et roi.",
+    "name" : "a word twice that is meant stays: Tu as as et roi.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tu as as et roi."
+  },
+  {
     "afterDictionary" : "I asked them and, uh uh, they won't.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -24671,271 +24937,5 @@
 
     ],
     "text" : "Мы еще ждем с Семёном"
-  },
-  {
-    "afterDictionary" : "And and then we tested it.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "And and then we tested it.",
-    "name" : "a word said twice keeps one copy: And and then we tested it.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "And then we tested it."
-  },
-  {
-    "afterDictionary" : "That's what what I meant.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "That's what what I meant.",
-    "name" : "a word said twice keeps one copy: That's what what I meant.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "That's what I meant."
-  },
-  {
-    "afterDictionary" : "They ship on Monday or or on Tuesday.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "They ship on Monday or or on Tuesday.",
-    "name" : "a word said twice keeps one copy: They ship on Monday or or on Tuesday.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "They ship on Monday or on Tuesday."
-  },
-  {
-    "afterDictionary" : "I know how how they did it.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "I know how how they did it.",
-    "name" : "a word said twice keeps one copy: I know how how they did it.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "I know how they did it."
-  },
-  {
-    "afterDictionary" : "Take the file from from the server.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "Take the file from from the server.",
-    "name" : "a word said twice keeps one copy: Take the file from from the server.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "Take the file from the server."
-  },
-  {
-    "afterDictionary" : "So my my feeling is that we wait.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "So my my feeling is that we wait.",
-    "name" : "a word said twice keeps one copy: So my my feeling is that we wait.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "So my feeling is that we wait."
-  },
-  {
-    "afterDictionary" : "Let’s let’s try it again.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "Let’s let’s try it again.",
-    "name" : "a word said twice keeps one copy: Let’s let’s try it again.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "Let's try it again."
-  },
-  {
-    "afterDictionary" : "If you you need more, call me.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "If you you need more, call me.",
-    "name" : "a word said twice keeps one copy: If you you need more, call me.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "If you need more, call me."
-  },
-  {
-    "afterDictionary" : "It it works because it it has to.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "It it works because it it has to.",
-    "name" : "a word said twice keeps one copy: It it works because it it has to.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "It works because it has to."
-  },
-  {
-    "afterDictionary" : "I'll tell you you can go home.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "I'll tell you you can go home.",
-    "name" : "a word twice that is meant stays: I'll tell you you can go home.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "I'll tell you you can go home."
-  },
-  {
-    "afterDictionary" : "When I saw it it was too late.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "When I saw it it was too late.",
-    "name" : "a word twice that is meant stays: When I saw it it was too late.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "When I saw it it was too late."
-  },
-  {
-    "afterDictionary" : "If you start using it it says hello.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "If you start using it it says hello.",
-    "name" : "a word twice that is meant stays: If you start using it it says hello.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "If you start using it it says hello."
-  },
-  {
-    "afterDictionary" : "My my how you have grown.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "My my how you have grown.",
-    "name" : "a word twice that is meant stays: My my how you have grown.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "My my how you have grown."
-  },
-  {
-    "afterDictionary" : "The keyword from from the query is missing.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "The keyword from from the query is missing.",
-    "name" : "a word twice that is meant stays: The keyword from from the query is missing.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "The keyword from from the query is missing."
-  },
-  {
-    "afterDictionary" : "Write or or and in the filter.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "Write or or and in the filter.",
-    "name" : "a word twice that is meant stays: Write or or and in the filter.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "Write or or and in the filter."
-  },
-  {
-    "afterDictionary" : "What it is is a test.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "What it is is a test.",
-    "name" : "a word twice that is meant stays: What it is is a test.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "What it is is a test."
-  },
-  {
-    "afterDictionary" : "I log in in the morning.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "I log in in the morning.",
-    "name" : "a word twice that is meant stays: I log in in the morning.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "I log in in the morning."
-  },
-  {
-    "afterDictionary" : "I am not not happy.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "I am not not happy.",
-    "name" : "a word twice that is meant stays: I am not not happy.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "I am not not happy."
-  },
-  {
-    "afterDictionary" : "Tu as as et roi.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "Tu as as et roi.",
-    "name" : "a word twice that is meant stays: Tu as as et roi.",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "Tu as as et roi."
   }
 ]
