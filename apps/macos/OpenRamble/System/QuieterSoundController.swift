@@ -105,22 +105,30 @@ public final class QuieterSoundController: @unchecked Sendable {
         comingBack?.cancel()
         comingBack = nil
         let output = driver.output(isMusicPaused: isMusicPaused)
-        // The last dictation's volume still holds.
-        if let held, let output, output.device == held.device, held.isUntouched(at: output.volume) { return }
+        // Never lower a hand adjustment again on the next key-down.
+        if let held, let output, output.device == held.device {
+            if !held.isUntouched(at: output.volume) { giveBack() }
+            return
+        }
         giveBack()
         guard held == nil, let output, let decibels = QuieterSoundPolicy.volume(during: output.sound),
-              let quieter = driver.volume(at: decibels, of: output.device), quieter < output.volume
+              let requested = driver.volume(at: decibels, of: output.device)
         else { return }
-        var turned = TurnedDownVolume(device: output.device, before: output.volume, during: quieter)
+        let quieter = Self.target(requested, from: output.volume)
+        guard quieter > 0, quieter < output.volume else { return }
+        let turned = TurnedDownVolume(device: output.device, before: output.volume, during: quieter)
         // Without a note there would be no way back after a crash.
         guard write(turned) else { return }
-        driver.setVolume(quieter, of: output.device)
-        // A device may take the nearest step it has.
-        if let taken = driver.volume(of: output.device), taken != quieter {
-            turned.deviceTook(taken)
-            write(turned)
-        }
         held = turned
+        driver.setVolume(quieter, of: output.device)
+    }
+
+    /// If the control started on a keyboard step, request a step we can
+    /// recognize exactly. A read just after writing may be stale or the
+    /// person's own adjustment, so it cannot tell us what we set.
+    private static func target(_ requested: Double, from before: Double) -> Double {
+        let steps = before * 16
+        return steps == steps.rounded() ? (requested * 16).rounded() / 16 : requested
     }
 
     private func giveBackLater(after wait: DispatchTimeInterval, attempt: Int = 0) {
@@ -135,7 +143,7 @@ public final class QuieterSoundController: @unchecked Sendable {
         comingBack?.cancel()
         comingBack = nil
         guard let held else { return }
-        guard putBack(held) else {
+        guard putBack(held, attempt: attempt) else {
             if retry {
                 let waits = [250, 1_000, 2_000, 5_000, 15_000, 30_000]
                 let wait = waits[min(attempt, waits.count - 1)]
@@ -149,15 +157,17 @@ public final class QuieterSoundController: @unchecked Sendable {
 
     /// Returns whether the volume is where it was found, or where the person
     /// has moved it since.
-    private func putBack(_ held: TurnedDownVolume) -> Bool {
+    private func putBack(_ held: TurnedDownVolume, attempt: Int) -> Bool {
         guard let now = driver.volume(of: held.device) else { return false }
+        // A short take can end before the write arrives. Check again off
+        // the recording path before discarding an apparently unused note.
+        if now == held.before { return attempt >= 2 }
         guard held.isUntouched(at: now) else { return true }
         driver.setVolume(held.before, of: held.device)
         guard let after = driver.volume(of: held.device) else { return false }
         return abs(after - held.before) < 0.005
     }
 
-    @discardableResult
     private func write(_ turned: TurnedDownVolume) -> Bool {
         guard let note, let data = try? JSONEncoder().encode(turned) else { return false }
         return (try? data.write(to: note, options: .atomic)) != nil

@@ -64,5 +64,7 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
 
     /// Whether the volume is still where Ramble put it. Anywhere else, the
     /// person has moved it, and theirs stays.
-    public func isUntouched(at volume: Double) -> Bool { abs(volume - during) < 0.005 }
+    /// Compare at the precision of the volume control. Even a small move
+    /// within the tolerance for a successful restore belongs to the person.
+    public func isUntouched(at volume: Double) -> Bool { Float(volume) == Float(during) }
 }

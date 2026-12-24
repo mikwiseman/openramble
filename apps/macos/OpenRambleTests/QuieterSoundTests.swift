@@ -15,6 +15,9 @@ final class QuieterSoundTests: XCTestCase {
         /// How often it will not do what it is told.
         var refusals = 0
         var missedReads = 0
+        var delayLowering = false
+        var pending: Double?
+        var manualLevel: Double?
         var onRestore: (() -> Void)?
 
         func output(isMusicPaused: Bool) -> SoundOutput? {
@@ -30,7 +33,13 @@ final class QuieterSoundTests: XCTestCase {
                 missedReads -= 1
                 return nil
             }
-            return volumes[device]
+            // Report the previous value once, then let the write take effect.
+            let reported = volumes[device]
+            if let pending {
+                volumes[device] = pending
+                self.pending = nil
+            }
+            return reported
         }
         func volume(at decibels: Double, of _: String) -> Double? { decibels / 100 + 1 }
         func setVolume(_ volume: Double, of device: String) {
@@ -39,7 +48,16 @@ final class QuieterSoundTests: XCTestCase {
                 return
             }
             if volume == 0.8 { onRestore?() }
-            volumes[device] = step > 0 ? (volume / step).rounded() * step : volume
+            let taken = step > 0 ? (volume / step).rounded() * step : volume
+            if delayLowering, volume < 0.8 {
+                pending = taken
+            } else {
+                volumes[device] = taken
+                if let manualLevel {
+                    volumes[device] = manualLevel
+                    self.manualLevel = nil
+                }
+            }
         }
     }
 
@@ -89,6 +107,36 @@ final class QuieterSoundTests: XCTestCase {
         end(controller)
         XCTAssertEqual(driver.volumes["speakers"], 0.3)
         XCTAssertFalse(isNoteThere)
+    }
+
+    func testLoweringCanArriveAfterTheFirstRead() {
+        let driver = FakeVolume()
+        driver.delayLowering = true
+        let restored = expectation(description: "the late change was ours")
+        driver.onRestore = { restored.fulfill() }
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.dictationEnded()
+        wait(for: [restored], timeout: 2)
+        controller.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testAHandJustAfterLoweringWinsEvenAcrossTwoTakes() {
+        for level in [0.0, 0.3, 0.652, 0.6875] {
+            let driver = FakeVolume()
+            driver.manualLevel = level
+            let controller = makeController(driver, delay: .seconds(60))
+            controller.dictationStarted(isMusicPaused: false)
+            controller.dictationEnded()
+            controller.dictationStarted(isMusicPaused: false)
+            controller.settleForTests()
+            XCTAssertEqual(driver.volumes["speakers"], level)
+            controller.appQuits()
+            XCTAssertEqual(driver.volumes["speakers"], level)
+            XCTAssertFalse(isNoteThere)
+        }
     }
 
     /// The nearest step of the device is not the person's hand.
