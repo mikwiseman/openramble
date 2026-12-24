@@ -171,10 +171,11 @@ enum ThinkingPauses {
 
     // MARK: - What the second listen says
 
-    /// The three words around `middle`, which are all an answer needs.
+    /// Use the pair straddling the shortened pause. If even the first word
+    /// starts late, the first pair is the only one the old window could offer.
     static func around(_ middle: TimeInterval, in words: [ASRResult.Word]) -> [ASRResult.Word] {
         guard let next = words.firstIndex(where: { $0.start >= middle - early }) else { return [] }
-        return Array(words[max(0, next - 2)..<min(words.count, next + 2)])
+        return Array(words[max(0, next - 1)...].prefix(2))
     }
 
     /// What `heard`, the words around the pause in the second listen, has
@@ -197,8 +198,9 @@ enum ThinkingPauses {
 
     /// `words` with `answers`, by the index of the word after the pause.
     static func applying(_ answers: [Int: Answer], to words: [ASRResult.Word]) -> [ASRResult.Word] {
+        let kept = CleanVerbatim.correctionSummary(words.lazy.map { bare($0.text).lowercased() }).end
         var words = words
-        for (index, answer) in answers where words.indices.contains(index) && index > 0 {
+        for (index, answer) in answers where words.indices.contains(index) && index > kept {
             var last = words[index - 1].text
             while let end = last.last, ".?!…".contains(end) { last.removeLast() }
             words[index - 1] = words[index - 1].written(last + answer.mark)

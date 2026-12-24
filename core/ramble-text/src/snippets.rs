@@ -2,7 +2,7 @@
 //!
 //! Ported from `VoiceSnippets.swift`.
 
-use crate::span::ProtectedSpan;
+use crate::span::{self, ProtectedSpan};
 
 /// A spoken phrase that expands into exact text, such as a link or template.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -28,6 +28,29 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
         return text.to_string();
     }
 
+    crate::snippet_spelling::add_aliases(&mut active, text);
+    // A brand like GitHub looks like code. Only allow the entire Russian
+    // shortcut, with that exact product name as a separate word.
+    if let [name] = spans {
+        if name.kind == span::SpanKind::Identifier
+            && matches!(
+                name.text.as_str(),
+                "LinkedIn" | "GitHub" | "GitLab" | "WhatsApp" | "YouTube"
+            )
+            && text.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c))
+        {
+            let input = strip_trailing_sentence_dot(text.trim());
+            if input.split_whitespace().any(|word| word == name.text) {
+                let input = normalized_words(input);
+                if let Some(found) = active
+                    .iter()
+                    .find(|s| normalized_words(&s.trigger) == input)
+                {
+                    return found.expansion.clone();
+                }
+            }
+        }
+    }
     active.sort_by(|lhs, rhs| {
         rhs.trigger
             .chars()

@@ -56,6 +56,14 @@ final class ThinkingPausesTests: XCTestCase {
         }
     }
 
+    func testCapitalizedOpenersWithCommasKeepTheirStop() {
+        let samples = sound(1, -2, 1)
+        for opener in ["Первое,", "Затем,"] {
+            let take = words([("План", 0.1), ("готов.", 0.5), (opener, 3.1), ("позвонить.", 3.6)])
+            XCTAssertTrue(ThinkingPauses.doubts(in: take, samples: samples).isEmpty, opener)
+        }
+    }
+
     // MARK: - What is heard again
 
     func testThePauseIsShortenedAndItsMiddleIsKnown() {
@@ -142,6 +150,27 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertEqual(settled.processingDuration, 0.2, accuracy: 0.001)
     }
 
+    func testTakingBackASentenceCannotCrossAStopThatWasHeardFirst() async {
+        let again = result([("десять,", 0.8), ("договор", 1.6)])
+        let take = result([
+            ("Встреча", 0.1), ("в", 0.5), ("десять.", 0.8), ("Договор", 3.1), ("готов.", 3.5),
+            ("Удали", 4), ("последнее.", 4.5),
+        ])
+        let listener = PauseListener { _ in again }
+        let settled = await listener.settled(take, samples: sound(1, -2, 2))
+        XCTAssertEqual(settled.text, take.text)
+        XCTAssertEqual(TextPipeline().process(settled.text).text, "Встреча в 10.")
+    }
+
+    func testThePairAtThePauseDecidesEvenWhenThePreviousPairFits() async {
+        let take = result([("Проверка", 0.1), ("проекта.", 0.5), ("Проект", 3.1), ("готов.", 3.6)])
+        let samples = sound(1, -2, 1)
+        let again = result([("Проверка", 0.1), ("проекта.", 0.5), ("Проект", 1.6), ("готов.", 2.1)])
+        let listener = PauseListener { _ in again }
+        let settled = await listener.settled(take, samples: samples)
+        XCTAssertEqual(settled.text, take.text)
+    }
+
     func testATakeWithoutSuchAPauseIsNotHeardAgain() async {
         let ear = Ear()
         let listener = PauseListener { ear.note($0); throw CancellationError() }
@@ -165,6 +194,43 @@ final class ThinkingPausesTests: XCTestCase {
         let afterWaiting = await slow.settled(take, samples: sound(1, -2, 1))
         XCTAssertEqual(afterWaiting, take)
         XCTAssertLessThan(started.duration(to: .now), .seconds(20))
+    }
+
+    func testFinishDoesNotWaitForAnUninterruptiblePause() async {
+        let first = result([("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5)])
+        let second = result([("Поехать", 1.1), ("туда", 2.0), ("летом.", 6.5)])
+        let ear = Ear()
+        let recognizer = StreamedSegmentRecognizer { samples in
+            ear.note(samples)
+            switch ear.lengths.count {
+            case 1: return first
+            case 2: return second
+            default:
+                // Like native work that cannot see cancellation until it returns.
+                try await Task.detached { try await Task.sleep(for: .seconds(2)) }.value
+                throw CancellationError()
+            }
+        }
+        recognizer.submit(sound(7, -1))
+        recognizer.submit(sound(-1, 6))
+        let whole = result([
+            ("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5), ("Поехать", 9.1), ("туда", 10.0), ("летом.", 14.5),
+        ])
+        let samples = sound(7, -2, 6)
+        let waiting = ContinuousClock.now
+        while ear.lengths.count < 3 {
+            guard waiting.duration(to: .now) < .seconds(5) else { return XCTFail("pause never started") }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let up = ContinuousClock.now
+        guard case let .recognized(texts) = await recognizer.finish() else { return XCTFail("the take is lost") }
+        XCTAssertEqual(texts, [first.text, second.text])
+        // One wait for all pauses: a second one, or the engine, would take longer.
+        XCTAssertLessThan(up.duration(to: .now), PauseListener.patience * 2)
+        let settled = await recognizer.settled(whole, samples: samples)
+        XCTAssertEqual(settled.text, whole.text)
+        XCTAssertLessThan(up.duration(to: .now), PauseListener.patience * 2)
+        XCTAssertEqual(ear.lengths.count, 3)
     }
 
     /// A take cut at a pause: the halves are heard one by one, and the pause

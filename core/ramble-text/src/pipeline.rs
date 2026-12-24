@@ -461,7 +461,8 @@ impl TextPipeline {
     }
 
     /// Run the pipeline with optional acoustic span verification against the
-    /// recognizer's cached single-segment encoder frames.
+    /// recognizer's cached single-segment encoder frames. Timings with no
+    /// scorer indicate that a pause displaced the take. Use `run` for text alone.
     pub fn run_with_acoustic(
         &self,
         recognized: &str,
@@ -713,6 +714,79 @@ mod tests {
             assert_eq!(output.text, words);
         }
         assert_eq!(plain().process("Проверь тесты. Enter.").command, None);
+    }
+
+    #[test]
+    fn lowercase_enter_keeps_its_stop() {
+        let terminal = TextPipeline {
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        let output = terminal.process("Проверь тесты. enter.");
+        assert_eq!(output.command, Some(TrailingCommand::PressReturn));
+        assert_eq!(output.text, "Проверь тесты.");
+        assert_eq!(
+            terminal.process("The key is this one. enter.").command,
+            None
+        );
+        assert_eq!(
+            terminal.process("Нажми. enter в окне.").text,
+            "Нажми enter в окне."
+        );
+    }
+
+    #[test]
+    fn lowercase_bullets_keep_their_stop() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        for cue in ["bullet", "булет"] {
+            assert_eq!(
+                prose
+                    .process(&format!("Вот список. {cue} купить молоко."))
+                    .text,
+                "Вот список.\n- Купить молоко."
+            );
+        }
+        assert_eq!(
+            prose.process("Take the. bullet train.").text,
+            "Take the bullet train."
+        );
+    }
+
+    #[test]
+    fn bullet_keeps_the_spelling_of_its_first_identifier() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose.process("Вот список. bullet eSIM для поездки.").text,
+            "Вот список.\n- eSIM для поездки."
+        );
+    }
+
+    #[test]
+    fn latin_bullet_before_a_quantity_or_product_in_russian() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose
+                .process("Вот список. Bullet 5 яиц. Bullet молоко.")
+                .text,
+            "Вот список.\n- 5 яиц.\n- Молоко."
+        );
+        assert_eq!(
+            prose.process("Вот задачи. bullet GitHub ревью.").text,
+            "Вот задачи.\n- GitHub ревью."
+        );
+        assert_eq!(
+            prose.process("Bullet 5 is wrong.").text,
+            "Bullet 5 is wrong."
+        );
     }
 
     /// In a terminal a hesitation or stutter right before "Send it." is gone

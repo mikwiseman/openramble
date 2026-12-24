@@ -48,7 +48,18 @@ public enum VoiceSnippets {
             .filter { !$0.trigger.isEmpty && !$0.expansion.isEmpty }
         guard !active.isEmpty, !text.isEmpty else { return text }
 
-        let ordered = active.sorted { lhs, rhs in
+        let triggers = SnippetSpelling.includingAliases(active, in: text)
+        // The ordinary matcher protects CamelCase. Only a whole Russian
+        // shortcut with a known product name can mean the shortcut here.
+        if SnippetSpelling.isProductName(spans) {
+            let input = normalizedWords(stripTrailingSentenceDot(text.trimmingCharacters(in: .whitespacesAndNewlines)))
+            if input.unicodeScalars.contains(where: { (0x0400...0x04FF).contains($0.value) }),
+               input.split(separator: " ").contains(Substring(spans[0].text.lowercased())),
+               let match = triggers.first(where: { normalizedWords($0.trigger) == input }) {
+                return match.expansion
+            }
+        }
+        let ordered = triggers.sorted { lhs, rhs in
             if lhs.trigger.count != rhs.trigger.count {
                 return lhs.trigger.count > rhs.trigger.count
             }

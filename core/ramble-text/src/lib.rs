@@ -29,6 +29,7 @@ pub mod ru_address;
 pub mod ru_numbers;
 pub mod second_ear;
 pub mod shape;
+mod snippet_spelling;
 pub mod snippets;
 pub mod span;
 pub mod spelled;

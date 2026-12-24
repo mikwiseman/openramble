@@ -225,6 +225,22 @@ final class ChangeOfMindTests: XCTestCase {
         ])
     }
 
+    func testMathInAnEarlierSentenceCannotBlockACorrection() {
+        let pipeline = TextPipeline()
+        XCTAssertEqual(pipeline.process("Divide evenly. Arrive by 5, no, 6.").text, "Divide evenly. Arrive by 6.")
+        XCTAssertEqual(pipeline.process("Раздели поровну. Встреча на 5, нет, 6.").text, "Раздели поровну. Встреча на 6.")
+    }
+
+    func testMovingAnAppointmentIsNotMultiplication() {
+        check([
+            ("Перенеси встречу в 12 на 5, нет, 6.", "Перенеси встречу в 12 на 6."),
+            ("Переставь задачу 12 на 5, нет, 6.", "Переставь задачу 12 на 6."),
+            ("Замени 12 на 5, нет, 6.", "Замени 12 на 6."),
+            ("Переставь 12 на 5, нет, 6.", "Переставь 12 на 6."),
+            ("Подели счёт на 3, нет, 4.", "Подели счёт на 4."),
+        ])
+    }
+
     func testLayoutAndQuotesSurvive() {
         check([
             ("Plan:\nTuesday, no, Wednesday.\nDone.", "Plan:\nWednesday.\nDone."),

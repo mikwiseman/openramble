@@ -1032,6 +1032,7 @@ public final class DictationController {
         // One input for all four stop paths: stop, stopHandsFree,
         // and delayed release - everyone comes here.
         markStopRequested()
+        streamedSegments?.keyUp()
         liveWords?.stop()
         cancelMicrophoneStartWatchdog()
         guard let session = currentSession else { return }
@@ -1712,9 +1713,10 @@ public final class DictationController {
     /// where names are compared with the sound, and in a long take, while the
     /// window and the capsule have to answer.
     private static func processed(
-        _ text: String, words: [ASRResult.Word], by pipeline: any TextProcessing, scorer: AcousticSpanScorer?
+        _ text: String, words: [ASRResult.Word], by pipeline: any TextProcessing,
+        scorer: AcousticSpanScorer?, afterPause: Bool
     ) async -> TextPipeline.Run {
-        if let scorer, !words.isEmpty {
+        if (scorer != nil || afterPause), !words.isEmpty {
             let timedWords = words.map {
                 TimedWordSpan(
                     text: $0.text,
@@ -2406,7 +2408,8 @@ public final class DictationController {
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
         // After a second listen to a pause the engine's last run is no longer the take.
-        let isEngineOnTake = streamedSegmentCount == 0 && streamedSegments?.hasListenedToPauses != true
+        let afterPause = streamedSegments?.hasListenedToPauses == true
+        let isEngineOnTake = streamedSegmentCount == 0 && !afterPause
         let scorer = isEngineOnTake && recognized.audioDuration <= 30.0 ? scoreSpan : nil
         var run: TextPipeline.Run
         let stretches = stretchBox.get() ?? [TakeStretch(range: 0..<(bufferedSamples?.count ?? 0), text: effectiveText)]
@@ -2416,7 +2419,7 @@ public final class DictationController {
             async let answer = secondEar.heard(
                 in: samples, language: language, stretches: stretches, early: earlyReadings
             )
-            run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
+            run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer, afterPause: afterPause)
             let heard = await answer
             var changes = 0
             var decided: Duration?
@@ -2429,7 +2432,7 @@ public final class DictationController {
                 decided = answer.decided
                 if let outcome = answer.outcome {
                     let respelled = await Self.processed(
-                        outcome.text, words: outcome.words, by: activePipeline, scorer: scorer
+                        outcome.text, words: outcome.words, by: activePipeline, scorer: scorer, afterPause: afterPause
                     )
                     if SecondEarSource.mayReplace(run, of: marked, by: respelled) {
                         run = respelled
@@ -2446,7 +2449,7 @@ public final class DictationController {
                 decided: decided
             ))
         } else {
-            run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
+            run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer, afterPause: afterPause)
         }
         // Meanwhile the take may have been cancelled, and what waits to change
         // the text may belong to the next one.
@@ -3139,6 +3142,7 @@ public final class DictationController {
     private func stopNextTake(at index: Int) {
         guard nextTakes[index].isOpen else { return }
         nextTakes[index].stopped = (monotonicNow(), now())
+        nextTakes[index].stream?.keyUp()
         nextTakes[index].live?.stop()
         isHandsFreeActive = false
         closeMicrophone(ofNextTakeAt: index)
