@@ -1544,6 +1544,7 @@ public final class DictationController {
         texts: [String],
         segmentWords: [[ASRResult.Word]] = [],
         segmentConditioned: [Bool] = [],
+        segmentFDDT: [[VoiceConditioningStep?]] = [],
         segmentSampleCounts: [Int],
         consumedSamples: Int,
         samples: [Float],
@@ -1577,6 +1578,7 @@ public final class DictationController {
         // and speaker information must go away with it.
         var timings = pieces.indices.map { $0 < segmentWords.count ? segmentWords[$0] : [] }
         var conditioned = pieces.indices.map { $0 < segmentConditioned.count && segmentConditioned[$0] }
+        var pieceFDDTs = pieces.indices.map { $0 < segmentFDDT.count ? segmentFDDT[$0] : [] }
         var counts = Array(segmentSampleCounts.prefix(pieces.count))
         let tail: ASRResult?
         if let speculativeTail {
@@ -1597,10 +1599,12 @@ public final class DictationController {
                 pieces.append(texts[index])
                 timings.append(index < segmentWords.count ? segmentWords[index] : [])
                 conditioned.append(false)
+                pieceFDDTs.append(index < segmentFDDT.count ? segmentFDDT[index] : [])
             } else {
                 pieces.append(tail.text)
                 timings.append(tail.words)
                 conditioned.append(tail.usedSpeakerConditioning)
+                pieceFDDTs.append(tail.speakerConditioningFDDT)
             }
             counts.append(samples.count - tailStart)
         }
@@ -1610,6 +1614,7 @@ public final class DictationController {
         var dispatch = speculativeTail == nil ? tail?.engineDispatchDuration ?? 0 : 0
         var words: [ASRResult.Word]? = []
         var stretches: [TakeStretch] = []
+        var fddtPieces: [FDDTPiece] = []
         var offset = 0
         for index in pieces.indices {
             let end = offset + counts[index]
@@ -1631,6 +1636,10 @@ public final class DictationController {
                     timings[index] = shift(recovered, by: -context)
                     pieces[index] = recovered.map(\.text).joined(separator: " ")
                     conditioned[index] = retry.usedSpeakerConditioning
+                    pieceFDDTs[index] = FDDTJoiner.sliceForRetry(
+                        retry.speakerConditioningFDDT,
+                        contextSamples: context
+                    )
                 }
             }
             // Timings only make sense when every nonempty piece supplied them.
@@ -1639,6 +1648,7 @@ public final class DictationController {
                 words = nil
             }
             words?.append(contentsOf: shift(timings[index], by: offset))
+            fddtPieces.append(FDDTPiece(startSample: offset, sampleCount: counts[index], steps: pieceFDDTs[index]))
             // An ending read in the pause stops where the pause was cut.
             let read = index == pieces.count - 1 ? speculativeTail?.sampleCount : nil
             stretches.append(TakeStretch(range: offset..<(read.map { offset + $0 } ?? end), text: pieces[index]))
@@ -1666,7 +1676,8 @@ public final class DictationController {
             melDuration: tail?.melDuration,
             encodeDuration: tail?.encodeDuration,
             decodeDuration: tail?.decodeDuration,
-            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 }
+            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 },
+            speakerConditioningFDDT: FDDTJoiner.join(pieces: fddtPieces, totalSamples: samples.count)
         )
     }
 
@@ -1938,6 +1949,7 @@ public final class DictationController {
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
                                     segmentConditioned: streamed?.recognizedConditioned ?? [],
+                                    segmentFDDT: streamed?.recognizedFDDT ?? [],
                                     segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
@@ -1957,6 +1969,7 @@ public final class DictationController {
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
                                     segmentConditioned: streamed?.recognizedConditioned ?? [],
+                                    segmentFDDT: streamed?.recognizedFDDT ?? [],
                                     segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
@@ -2016,6 +2029,7 @@ public final class DictationController {
                             texts: texts,
                             segmentWords: streamed?.recognizedWords ?? [],
                             segmentConditioned: streamed?.recognizedConditioned ?? [],
+                            segmentFDDT: streamed?.recognizedFDDT ?? [],
                             segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                             consumedSamples: consumedSamples,
                             samples: samples,

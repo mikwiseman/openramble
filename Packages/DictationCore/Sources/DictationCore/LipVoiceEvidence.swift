@@ -234,4 +234,92 @@ public struct LipVoiceEvidence: Sendable {
         }
         return LipVoiceEvidenceScore(voice: voiceScores, both: bothScores, faceSeen: faceSeen)
     }
+
+    /// Scores optional per-step FDDT (`[VoiceConditioningStep?]`) joined across
+    /// streamed pieces. Steps where `fddt[t]` is `nil` are marked unvoiced
+    /// (so they never distort `around` averages) and forced to `faceSeen = false`
+    /// so words centered there always stay.
+    public func score(
+        fddt: [VoiceConditioningStep?],
+        lipFeatures: [LipFeatureStep]
+    ) -> LipVoiceEvidenceScore {
+        guard !fddt.isEmpty else {
+            return LipVoiceEvidenceScore(voice: [], both: [], faceSeen: [])
+        }
+        let silentStep = VoiceConditioningStep(shortSimilarity: 0, longSimilarity: 0, loudness: 0, voiced: 0)
+        var denseFDDT: [VoiceConditioningStep] = []
+        denseFDDT.reserveCapacity(fddt.count)
+        var maskedLips: [LipFeatureStep] = []
+        maskedLips.reserveCapacity(fddt.count)
+        for i in 0..<fddt.count {
+            if let step = fddt[i] {
+                denseFDDT.append(step)
+                maskedLips.append(i < lipFeatures.count ? lipFeatures[i] : .zero)
+            } else {
+                denseFDDT.append(silentStep)
+                maskedLips.append(.zero)
+            }
+        }
+        return score(fddt: denseFDDT, lipFeatures: maskedLips)
+    }
+}
+
+/// One piece of a streamed take's 80 ms FDDT, anchored by its first 16 kHz sample.
+public struct FDDTPiece: Sendable, Equatable {
+    public let startSample: Int
+    public let sampleCount: Int
+    public let steps: [VoiceConditioningStep?]
+
+    public init(startSample: Int, sampleCount: Int, steps: [VoiceConditioningStep?]) {
+        self.startSample = startSample
+        self.sampleCount = sampleCount
+        self.steps = steps
+    }
+}
+
+/// Joins per-piece 80 ms FDDT steps onto a take's shared timeline by each
+/// piece's first sample (`1,280` samples per 80 ms step) without recomputing
+/// the speaker encoder.
+public enum FDDTJoiner {
+    public static let samplesPerStep = 1280
+
+    /// Drops the leading context steps when a piece was re-read with preceding
+    /// audio prepended.
+    public static func sliceForRetry(
+        _ steps: [VoiceConditioningStep?],
+        contextSamples: Int
+    ) -> [VoiceConditioningStep?] {
+        let dropCount = max(0, contextSamples / samplesPerStep)
+        guard dropCount < steps.count else { return [] }
+        return Array(steps.dropFirst(dropCount))
+    }
+
+    /// Joins `pieces` onto the full take's 80 ms step grid. Returns `[]` if no
+    /// piece carries any FDDT step; otherwise uncovered steps remain `nil`.
+    public static func join(pieces: [FDDTPiece], totalSamples: Int) -> [VoiceConditioningStep?] {
+        var hasAnyStep = false
+        var maxStepEnd = max(0, totalSamples / samplesPerStep)
+        for piece in pieces {
+            guard !piece.steps.isEmpty else { continue }
+            let base = max(0, piece.startSample / samplesPerStep)
+            if piece.steps.contains(where: { $0 != nil }) {
+                hasAnyStep = true
+            }
+            maxStepEnd = max(maxStepEnd, base + piece.steps.count)
+        }
+        guard hasAnyStep, maxStepEnd > 0 else { return [] }
+
+        var joined = [VoiceConditioningStep?](repeating: nil, count: maxStepEnd)
+        for piece in pieces {
+            guard !piece.steps.isEmpty else { continue }
+            let base = max(0, piece.startSample / samplesPerStep)
+            for (localIndex, step) in piece.steps.enumerated() where step != nil {
+                let target = base + localIndex
+                if target < joined.count {
+                    joined[target] = step
+                }
+            }
+        }
+        return joined
+    }
 }

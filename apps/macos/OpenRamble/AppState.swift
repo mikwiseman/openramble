@@ -2465,7 +2465,10 @@ public final class AppState {
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
-                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                        usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        speakerConditioningFDDT: result.usedSpeakerConditioning
+                            ? speakerCond.map { VoiceConditioningStep.fromFlatFDDT($0.fddt).map(Optional.some) } ?? []
+                            : []
                     )
                 }
                 hasSpeechAfter = { cutSample, samples in
@@ -2507,7 +2510,10 @@ public final class AppState {
                             melDuration: result.melDuration,
                             encodeDuration: result.encodeDuration,
                             decodeDuration: result.decodeDuration,
-                            usedSpeakerConditioning: result.usedSpeakerConditioning
+                            usedSpeakerConditioning: result.usedSpeakerConditioning,
+                            speakerConditioningFDDT: result.usedSpeakerConditioning
+                                ? VoiceConditioningStep.fromFlatFDDT(speakerCond.fddt).map(Optional.some)
+                                : []
                         )
                     }
                     return try await baseTranscribeFile(url)
