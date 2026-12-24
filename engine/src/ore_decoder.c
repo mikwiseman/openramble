@@ -182,6 +182,11 @@ static int encode_term(const struct ore_model * m, const piece_map * pm, const c
             // Greek boost terms so they encode instead of being silently dropped.
             ws[w++] = (char) 0xCF;
             ws[w++] = (char) 0x83;
+        } else if ((cp == 0x0451u || cp == 0x0401u) && piece_map_find(m, pm, "\xD1\x91", 2) < 0) {
+            // The same for ё: the model writes е, so a name taught as "Пётр"
+            // is hinted and checked against the sound as "Петр".
+            ws[w++] = (char) 0xD0;
+            ws[w++] = (char) (cp == 0x0451u ? 0xB5 : 0x95);
         } else {
             memcpy(ws + w, term + i, l);
             w += l;

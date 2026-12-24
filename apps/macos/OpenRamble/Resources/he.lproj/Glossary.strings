@@ -355,6 +355,6 @@
 "More accurate Russian" = "רוסית מדויקת יותר";
 "More accurate English" = "אנגלית מדויקת יותר";
 "More accurate Russian and English" = "רוסית ואנגלית מדויקות יותר";
-"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "מודל דיבור שני בודק את המילים ש‑Ramble לא בטוח בהן. הטקסט מגיע רגע מאוחר יותר.";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "מודל דיבור שני בודק את המילים ש-Ramble לא בטוח בהן. הטקסט מגיע רגע מאוחר יותר.";
 "Remove the second model?" = "להסיר את המודל השני?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "ההכתבה ממשיכה לעבוד גם בלעדיו. כדי להחזיר אותו יהיה צורך להוריד שוב %@ מ״ב.";

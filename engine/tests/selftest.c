@@ -1463,6 +1463,35 @@ static void test_boost_beam_and_span_score(void) {
     ore_session_set_token_reward(&s, NAN);
     CHECK(s.token_reward == 0.0f, "beam: token_reward NaN reset failed");
 
+    // 6. A model that writes е for ё still knows a name taught with ё: it is
+    //    hinted, and scored exactly like the same name with е.
+    const char * cyrillic[] = { "▁П", "е", "тр", "▁Пи", "▁Е", "ль" };
+    for (int i = 0; i < 6; ++i) {
+        pieces[i] = cyrillic[i];
+        plen[i]   = (uint32_t) strlen(cyrillic[i]);
+    }
+    free(s.dec.pm_slot);
+    s.dec.pm_slot = NULL;
+    s.beam_width  = 1;
+    memset(proj, 0, sizeof proj);
+    proj[0 * JH + 3] = 9.0f; proj[0 * JH + 0] = 7.5f; proj[0 * JH + 6] = 1.0f; proj[0 * JH + NT + 1] = 10.0f;
+    proj[1 * JH + 1] = 8.5f; proj[1 * JH + 6] = 1.0f; proj[1 * JH + NT + 1] = 10.0f;
+    proj[2 * JH + 2] = 9.0f; proj[2 * JH + 6] = 1.0f; proj[2 * JH + NT + 1] = 10.0f;
+    proj[3 * JH + 6] = 10.0f; proj[3 * JH + NT + 1] = 10.0f;
+    const char * with_yo[] = { "Пётр" };
+    CHECK(ore_session_set_vocabulary(&s, with_yo, 1) == ORE_OK, "yo: set vocabulary failed");
+    CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FRAGMENT), "yo: decode failed");
+    CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+          "yo: the taught name wasn't hinted, got n=%d first=%d", s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+    const char * const pairs[][2] = { { "Пётр", "Петр" }, { "Ёль", "Ель" } };
+    for (int i = 0; i < 2; ++i) {
+        float yo = -1.0f, ye = -2.0f;
+        CHECK(ore_score_span(&s, pairs[i][0], 0, 240, &yo) == ORE_OK, "yo: %s has no score", pairs[i][0]);
+        CHECK(ore_score_span(&s, pairs[i][1], 0, 240, &ye) == ORE_OK, "yo: %s has no score", pairs[i][1]);
+        CHECK(yo == ye, "yo: %s scores %.3f, %s %.3f", pairs[i][0], yo, pairs[i][1], ye);
+    }
+
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
