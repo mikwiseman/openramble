@@ -190,6 +190,14 @@ pub fn respell(
     in_pieces: bool,
     listener: Option<&Listener>,
 ) -> Outcome {
+    // The engine times a mark it doesn't write, a dash between two words: that
+    // word is empty and stands nowhere in the text.
+    let words: Vec<TimedWord> = words
+        .iter()
+        .filter(|word| !word.text.trim().is_empty())
+        .cloned()
+        .collect();
+    let words = words.as_slice();
     let unchanged = |heard_other| Outcome {
         text: text.to_string(),
         words: words.to_vec(),

@@ -1328,6 +1328,71 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
     CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
           "span: unwritable text should return ORE_ERR_INVALID");
+    {
+        // Against every path written out, over frames where most texts are far
+        // off: a stretch of blanks and other words. The predictor is silent
+        // here, so a frame's logits are its projection.
+        enum { FRAMES = 60 };
+        float * far_proj = (float *) calloc((size_t) FRAMES * JH, sizeof(float));
+        for (int t = 0; t < FRAMES; ++t) {
+            memcpy(far_proj + t * JH, proj + (t % 7 < 3 ? t % 7 : 3) * JH, JH * sizeof(float));
+            far_proj[t * JH + 4] = (float) (t % 5) * 3.0f;
+        }
+        s.dec.last_proj = far_proj;
+        s.dec.last_T    = FRAMES;
+        s.dec.n_raw     = 0;
+        static const struct {
+            const char * text;
+            int          ids[6], n;
+        } texts[] = {
+            { "Qwen", { 0, 1, 2 }, 3 },         { "Quen", { 3, 2 }, 2 },
+            { "Qwen Quen", { 0, 1, 2, 3, 2 }, 5 }, { "Qwen", { 0, 1, 2 }, 3 },
+            { "Quen Quen", { 3, 2, 3, 2 }, 4 },    { "Qwen Qwen", { 0, 1, 2, 0, 1, 2 }, 6 },
+        };
+        float together[6];
+        for (int i = 0; i < 6; ++i) {
+            CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &together[i]) == ORE_OK, "span: '%s' has no score",
+                  texts[i].text);
+        }
+        for (int i = 0; i < 6; ++i) {
+            double dp[FRAMES + 1][7];
+            for (int t = 0; t <= FRAMES; ++t) {
+                for (int u = 0; u < 7; ++u) dp[t][u] = 0.0;
+            }
+            dp[0][0] = 1.0;
+            for (int t = 0; t < FRAMES; ++t) {
+                double pieces_sum = 0.0, dur_sum = 0.0, p[JH];
+                for (int j = 0; j < JH; ++j) p[j] = exp((double) far_proj[t * JH + j]);
+                for (int j = 0; j < NT; ++j) pieces_sum += p[j];
+                for (int j = 0; j < m.n_dur; ++j) dur_sum += p[NT + j];
+                for (int u = 0; u <= texts[i].n; ++u) {
+                    for (int j = 0; j < m.n_dur; ++j) {
+                        const double here = dp[t][u] * p[NT + j] / dur_sum;
+                        const int    dur  = m.durations[j], wait = dur ? dur : 1;
+                        dp[ORE_MIN(FRAMES, t + wait)][u] += here * p[m.blank_id] / pieces_sum;
+                        if (u < texts[i].n) {
+                            dp[ORE_MIN(FRAMES, t + dur)][u + 1] += here * p[texts[i].ids[u]] / pieces_sum;
+                        }
+                    }
+                }
+            }
+            const double whole = log(dp[FRAMES][texts[i].n]) / FRAMES;
+            CHECK(fabs(whole - together[i]) < 1e-5, "span: '%s' scores %.7f, all paths %.7f", texts[i].text, together[i],
+                  whole);
+            float alone = 0.0f;
+            s.dec.span_n = 0;
+            CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &alone) == ORE_OK && alone == together[i],
+                  "span: '%s' scores %.7f after others, %.7f alone", texts[i].text, together[i], alone);
+        }
+        // Other frames of the same length are not taken for these.
+        float before = 0.0f, after = 0.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 800, &before) == ORE_OK, "span: no score for the first ten frames");
+        for (int j = 0; j < JH; ++j) far_proj[4 * JH + j] += j == 1 ? 6.0f : 0.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 800, &after) == ORE_OK && after != before, "span: an old answer for new frames");
+        s.dec.last_proj = NULL;
+        s.dec.last_T    = 0;
+        free(far_proj);
+    }
 
     // 1c. With the voice lock on, a second look is checked against the same
     //     look without taught words. "apple" exists only under the onset bias;
@@ -1495,6 +1560,7 @@ static void test_boost_beam_and_span_score(void) {
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
+    ore_span_free(&s.dec);
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                          &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -1931,6 +1997,7 @@ static void test_beam_and_trie_fixes(void) {
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
+    ore_span_free(&s.dec);
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                          &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -2752,6 +2819,7 @@ static void test_stray_letters(void) {
                          &d->act,       &d->x,        &d->span_act, &d->span_log,    &d->span_pre_hc, &d->span_pre_p0 };
     for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
     ore_qact_free(&d->span_qact);
+    ore_span_free(d);
     ore_boost_free(d->boost);
     free(d->raw);
     free(d->pm_slot);
@@ -4456,6 +4524,7 @@ static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
         ore_session_set_bpe_lm(&s, NULL, 0.0f, 0.0f);
         free(s.dec.pm_slot);
         ore_qact_free(&s.dec.span_qact);
+        ore_span_free(&s.dec);
         ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                              &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                              &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -5050,6 +5119,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
         free(m.vocab.tok_script);
         free(s.dec.pm_slot);
         ore_qact_free(&s.dec.span_qact);
+        ore_span_free(&s.dec);
         ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                              &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                              &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -5167,6 +5237,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
             ore_boost_free(s3.dec.boost);
             free(s3.dec.pm_slot);
             ore_qact_free(&s3.dec.span_qact);
+            ore_span_free(&s3.dec);
             ore_buf * dbuf[] = { &s3.dec.enc_proj, &s3.dec.pred_proj, &s3.dec.state,       &s3.dec.logits,
                                  &s3.dec.probs,    &s3.dec.boosted,   &s3.dec.gates,       &s3.dec.recur,
                                  &s3.dec.act,      &s3.dec.x,         &s3.dec.span_act,    &s3.dec.span_log,
