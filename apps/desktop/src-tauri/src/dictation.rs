@@ -311,6 +311,8 @@ pub struct Dictation {
     /// Taught words sent to the recognition engine's acoustic boost.
     vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
+    /// Names the person says, spelled as Ramble already wrote them. Never saved.
+    own_names: Mutex<Vec<String>>,
     store: ModelStore,
     speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
@@ -449,6 +451,7 @@ impl Dictation {
             store,
             speaker_store,
             previous_store,
+            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -494,6 +497,7 @@ impl Dictation {
     pub fn settle_history(&self) {
         let _ = self.history.mend();
         let _ = self.apply_retention();
+        self.find_own_names(&self.history.load());
         self.retire_previous_model();
     }
 
@@ -529,6 +533,7 @@ impl Dictation {
                 root.join("Models"),
             ),
             previous_store: None,
+            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -880,9 +885,29 @@ impl Dictation {
         &self.roadmap
     }
 
+    /// Look for the person's names in the dictations that are kept. Done when
+    /// those change, after the words have landed: nobody waits for it.
+    fn find_own_names(&self, rows: &[HistoryEntry]) {
+        let texts: Vec<&str> = rows
+            .iter()
+            .filter(|row| !row.voice_lock_suppressed)
+            .map(|row| row.text.as_str())
+            .collect();
+        let found = ramble_text::own_names::found(&texts);
+        *self
+            .own_names
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = found;
+    }
+
     fn pipeline_for_current_prefs(&self, app_id: Option<&str>) -> TextPipeline {
         let mut pipeline = self
             .pipeline
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        pipeline.context.own_names = self
+            .own_names
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
@@ -2056,6 +2081,7 @@ impl Dictation {
         if !self.held.write(id, &text, row.voice_lock_suppressed) {
             self.history
                 .replace_text(id, &text, row.voice_lock_suppressed)
+                .map(|rows| self.find_own_names(&rows))
                 .map_err(|error| error.to_string())?;
         }
         Ok(heard)
@@ -2144,6 +2170,7 @@ impl Dictation {
         if !self.held.write(id, &words, suppressed) {
             self.history
                 .replace_text(id, &words, suppressed)
+                .map(|rows| self.find_own_names(&rows))
                 .map_err(|error| error.to_string())?;
         }
         self.count(&words, samples, suppressed);
@@ -2245,6 +2272,7 @@ impl Dictation {
             return Ok(());
         }
         let (rows, done) = self.history.delete_these(&stored)?;
+        self.find_own_names(&rows);
         let left: HashSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         let gone = stored.iter().filter(|id| !left.contains(**id));
         let gone: Vec<String> = gone.map(|id| id.to_string()).collect();
@@ -2262,8 +2290,9 @@ impl Dictation {
             .delete_all()
             .and(self.folder.clear())
             .and(self.roadmap.forget_damaged())?;
-        self.roadmap
-            .forget_deleted(&self.history.entries()?, &ids(&before))
+        let left = self.history.entries()?;
+        self.find_own_names(&left);
+        self.roadmap.forget_deleted(&left, &ids(&before))
     }
 
     /// Let go of what the time setting no longer keeps. Forever keeps all of
@@ -2284,6 +2313,7 @@ impl Dictation {
             self.history
                 .prune_older_than(max_age, ReferenceDate::now())?
         };
+        self.find_own_names(&left);
         self.roadmap.forget_deleted(&left, &ids(&before))
     }
 
@@ -2362,6 +2392,7 @@ impl Dictation {
                 rows = left;
             }
         }
+        self.find_own_names(&rows);
         let _ = self.roadmap.forget_deleted(&rows, &before);
         let _ = self.roadmap.attach_flags(&prefs, &id, flags.to_vec());
         Ok(true)
@@ -2834,6 +2865,7 @@ pub(crate) mod tests {
                 root.join("Models"),
             ),
             previous_store: None,
+            own_names: Mutex::default(),
             history: HistoryStore::new(history),
             folder: TakeFolder::new(root),
             files: Mutex::new(None),
@@ -4566,6 +4598,32 @@ pub(crate) mod tests {
         assert_eq!(texts(dictation.rows()), ["On Friday."]);
         dictation.roadmap().just_deleted().put_back();
         assert_eq!(texts(dictation.rows()), ["On Friday.", "Ship it."]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A name that stands in two dictations is written the same way in the
+    /// next, and a deleted history is a forgotten name.
+    #[test]
+    fn a_name_keeps_the_spelling_it_had_in_the_history() {
+        let root = fresh_root("own-names");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let sound = [0.25; 8_000];
+        let keep = |words: &str, stranger: bool| {
+            dictation
+                .remember_marked(Stamp::now(), words, &sound, stranger, &[])
+                .unwrap();
+        };
+        let written = || {
+            let pipeline = dictation.pipeline_for_current_prefs(None);
+            pipeline.process("сборка упала в битрайз").text
+        };
+        keep("Открой Bitrise сейчас.", false);
+        keep("Чужой Bitrise молчит.", true);
+        assert_eq!(written(), "Сборка упала в битрайз");
+        keep("Упал Bitrise ночью.", false);
+        assert_eq!(written(), "Сборка упала в Bitrise");
+        dictation.delete_all().unwrap();
+        assert_eq!(written(), "Сборка упала в битрайз");
         let _ = std::fs::remove_dir_all(&root);
     }
 

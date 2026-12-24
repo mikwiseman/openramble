@@ -382,10 +382,16 @@ taught Latin name never replaces one. It holds hashed word stems and no text:
 of YODAS (CC BY 3.0), Common Voice 22 (CC0 1.0), Google FLEURS (CC BY 4.0) and
 Russian LibriSpeech, OpenSLR 96 (US Public Domain).
 
-`en-words.bloom` says the same about English words, so that a search for a name
-leaves alone what is most likely an ordinary word. It holds hashed words and no
-text: `scripts/build_en_words.py` makes it from the two smallest sizes of
-[SCOWL](http://wordlist.aspell.net) 2020.12.07:
+`en-words.bloom`, beside it, does the same for English, so that an ordinary
+English word is never taken for a taught name. It holds hashes and no text:
+`scripts/build_en_words.py` makes it from SCOWL (Spell Checker Oriented Word
+Lists), sizes 10 to 50, Copyright 2000-2011 by Kevin Atkinson, used and
+distributed under the notice that travels with it in `EN-WORDS-ATTRIBUTION.txt`.
+
+`en-search-words.bloom` is the short list of the same kind, for the search: what
+is most likely an ordinary word is no name that was written down wrong. It holds
+hashes too: `scripts/build_en_search_words.py` makes it from the two smallest
+sizes of [SCOWL](http://wordlist.aspell.net) 2020.12.07:
 
 > Copyright 2000-2011 by Kevin Atkinson
 >

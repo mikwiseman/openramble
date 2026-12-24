@@ -103,7 +103,8 @@ final class BoundaryTests: XCTestCase {
             fieldTerms: ["Qwen"],
             appCategory: .codeEditor,
             recentTerms: [],
-            useBuiltInPack: true
+            useBuiltInPack: true,
+            ownNames: []
         )
         let words = [
             FfiTimedWordSpan(text: "Try", startMs: 0, endMs: 180),

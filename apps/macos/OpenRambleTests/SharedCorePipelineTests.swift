@@ -148,6 +148,7 @@ final class SharedCorePipelineTests: XCTestCase {
             let useBuiltInPack: Bool?
             let leavesYoOut: Bool?
             let writesYouLarge: Bool?
+            let earlierTakes: [String]?
         }
         let name: String
         let dictionary: [Entry]
@@ -167,7 +168,8 @@ final class SharedCorePipelineTests: XCTestCase {
                 recentTerms: context.recentTerms ?? [],
                 useBuiltInPack: context.useBuiltInPack ?? false,
                 leavesYoOut: context.leavesYoOut ?? false,
-                writesYouLarge: context.writesYouLarge ?? false
+                writesYouLarge: context.writesYouLarge ?? false,
+                ownNames: OwnNames.found(in: context.earlierTakes ?? [])
             )
         }
     }

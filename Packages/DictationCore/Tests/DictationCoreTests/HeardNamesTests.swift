@@ -83,6 +83,36 @@ final class HeardNamesTests: XCTestCase {
         XCTAssertEqual(spell(["Miro"], "Доска в мыро."), "Доска в мыро.")
     }
 
+    func testANumberAtTheEndIsHeardAsADigitOrAWord() {
+        let names = ["Tele2", "Windows 11", "iPhone"]
+        XCTAssertEqual(spell(names, "У меня теле два, не ловит."), "У меня Tele2, не ловит.")
+        XCTAssertEqual(spell(names, "Теле 2 и Теле2."), "Tele2 и Tele2.")
+        XCTAssertEqual(spell(names, "Стоит виндоус одиннадцать."), "Стоит Windows 11.")
+        for text in ["Теле, два раза.", "Теле три не бывает."] { XCTAssertEqual(spell(names, text), text) }
+    }
+
+    func testAShortBrandIsWrittenTheWayItWasTaught() {
+        let text = "Напиши в ВК или включи иви, а не ивы."
+        XCTAssertEqual(spell(["VK", "ivi"], text), "Напиши в VK или включи ivi, а не ивы.")
+        XCTAssertEqual(spell(["Raycast"], text), text)
+        // Read letter by letter these sound the same, and nobody means them.
+        XCTAssertEqual(spell(["VC", "WC", "Ivy"], text), text)
+    }
+
+    func testANameInAIsHeardInEveryCase() {
+        XCTAssertEqual(
+            spell(["Yota", "Toyota", "Tesla"], "Отключи йоту, в тойоте и под теслой."),
+            "Отключи Yota, в Toyota и под Tesla."
+        )
+    }
+
+    func testANameIsHeardBesideAHyphen() {
+        XCTAssertEqual(
+            spell(["Telegram", "Yandex"], "Телеграм-звонок, Яндекс-поиск, по-русски."),
+            "Telegram-звонок, Yandex-поиск, по-русски."
+        )
+    }
+
     func testUkrainianIsLeftAlone() {
         let text = "Це питання для нього і для неї."
         XCTAssertEqual(spell(["Python"], text), text)

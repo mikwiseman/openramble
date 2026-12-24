@@ -16,6 +16,7 @@ pub mod heard_names;
 mod letters;
 pub mod lists;
 pub mod name_spelling;
+pub mod own_names;
 pub mod phonetic;
 pub mod pipeline;
 pub mod polish;
@@ -30,6 +31,7 @@ pub mod starter;
 pub mod tone;
 pub mod typography;
 pub mod word_fix;
+mod word_set;
 pub mod written;
 pub mod yo;
 

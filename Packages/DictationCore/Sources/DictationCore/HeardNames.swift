@@ -29,6 +29,8 @@ enum HeardNames {
     static let minimumLetters = 5
 
     /// A brand is known by its spelling, so a shorter name can be told: "озон".
+    /// The same with a number after it: "теле два". Shorter still, "ВК" could be
+    /// VC as well, so the list of brands has to know the name: "вк vk".
     static let minimumBrandLetters = 4
 
     /// The most a match may cost, in hundredths, for each letter of the name.
@@ -37,8 +39,10 @@ enum HeardNames {
     /// A name may come out as two words ("код мэджик"); three are speech.
     private static let maximumWindow = 2
 
+    /// `ownNames`: what `OwnNames` found. A taught name comes first.
     static func apply(
         _ replacements: [DictionaryReplacement],
+        ownNames: [String] = [],
         to text: String,
         protecting spans: [ProtectedSpan],
         verifier: AcousticVerifier? = nil
@@ -47,20 +51,18 @@ enum HeardNames {
         let names = names(in: replacements)
         // The list of ordinary words is Russian, so another language that uses
         // these letters would look like nothing but unknown words.
-        guard !names.isEmpty, !CyrillicLanguage.isNotRussian(text) else { return text }
+        guard !names.isEmpty || !ownNames.isEmpty, !CyrillicLanguage.isNotRussian(text) else { return text }
 
         let characters = Array(text)
         let protected = spans.map(\.range).filter { $0.lowerBound >= 0 && $0.upperBound <= characters.count }
         let words = NameSpelling.wordRanges(in: characters)
         // The few words worth a look: Russian letters, not protected, unknown.
-        let odd = words.map { word -> [UInt16]? in
-            guard !protected.contains(where: { $0.overlaps(word) }) else { return nil }
-            guard let letters = russianLetters(characters[word]), letters.count >= 3,
-                  !RussianWords.common.contains(letters) || RussianBrands.known.contains(letters)
-            else { return nil }
-            return letters
-        }
-        guard odd.contains(where: { $0 != nil }) else { return text }
+        func isOpen(_ word: Range<Int>) -> Bool { !protected.contains { $0.overlaps(word) } }
+        let odd = words.map { isOpen($0) ? oddWord(characters[$0]) : nil }
+        let hasNumbers = names.contains { $0.number != nil }
+        let hasHyphens = characters.contains("-")
+        guard hasNumbers || hasHyphens || odd.contains(where: { $0 != nil }) else { return text }
+        let own = foundNames(ownNames, besides: replacements)
 
         var result = ""
         var cursor = 0
@@ -69,8 +71,18 @@ enum HeardNames {
             var size = min(maximumWindow, words.count - start)
             var matched = false
             while size >= 1 {
-                if let written = lookup(start, size, words: words, odd: odd, in: characters, names: names) {
-                    let whole = words[start].lowerBound..<words[start + size - 1].upperBound
+                let first = words[start], last = words[start + size - 1]
+                var whole = first.lowerBound..<last.upperBound
+                var found = lookup(start, size, words: words, odd: odd, in: characters, names: names)
+                    ?? lookup(start, size, words: words, odd: odd, in: characters, names: own)
+                if found == nil, hasNumbers, isOpen(first), isOpen(last) {
+                    found = lookupNumbered(first, last, in: characters, names: names)
+                }
+                if found == nil, hasHyphens, size == 1, isOpen(first),
+                   let part = lookupPart(of: first, in: characters, names: names, own: own) {
+                    (whole, found) = part
+                }
+                if let written = found {
                     let heard = words[start..<(start + size)].map { String(characters[$0]).lowercased() }
                     if verifier?.accepts(
                         raw: String(characters[whole]),
@@ -99,6 +111,50 @@ enum HeardNames {
     struct Name {
         let written: String
         let sound: SpokenLatin
+        /// The number the name ends in: "2" of "Tele2".
+        let number: String?
+        /// Without a capital it is a word, so only a brand can be meant: "ivi".
+        let hasCapital: Bool
+
+        init(_ written: String) {
+            self.written = written
+            sound = SpokenLatin(written.lowercased().utf8.filter { $0 >= 0x61 && $0 <= 0x7A })
+            let digits = written.reversed().prefix { $0.isASCII && $0.isNumber }
+            number = digits.isEmpty ? nil : String(digits.reversed())
+            hasCapital = written.contains { $0.isASCII && $0.isUppercase }
+        }
+
+        /// Whether one word without a number may be this name.
+        func isPlain(orBrand isBrand: Bool) -> Bool {
+            number == nil && (isBrand || hasCapital && sound.count >= minimumLetters)
+        }
+
+        /// The most a match may cost.
+        var limit: Int { limitPerLetter * sound.count }
+
+        func isHeard(in word: [UInt16]) -> Bool { sound.cost(heardAs: word, limit: limit) != nil }
+    }
+
+    /// The Russian words that may be a name in Russian letters, and in how many
+    /// takes each stood. A brand is none of them: it is Latin however it is heard.
+    struct Hearing {
+        private var odd: [[UInt16]: OwnNames.Count] = [:]
+
+        mutating func note(_ word: String, take: Int) {
+            guard let letters = russianLetters(Array(word)[...]) else { return }
+            if odd[letters] != nil {
+                odd[letters]?.note(take)
+            } else if letters.count >= minimumLetters, !RussianWords.common.contains(letters),
+                      !RussianBrands.known.contains(letters) {
+                odd[letters] = OwnNames.Count(take)
+            }
+        }
+
+        /// In how many takes `name` stood in Russian letters.
+        func takes(with name: String) -> Int {
+            let name = Name(name)
+            return odd.reduce(0) { name.isHeard(in: $1.key) ? $0 + $1.value.takes : $0 }
+        }
     }
 
     /// Latin names without a Russian spelling anywhere in the dictionary.
@@ -111,14 +167,28 @@ enum HeardNames {
         var found: [Name] = []
         for replacement in replacements {
             let written = replacement.written
-            guard replacement.allowsPhoneticMatching, written.contains(where: { $0.isASCII && $0.isUppercase }),
-                  written.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == " " || $0 == "-") }),
+            // Letters, and a number only at the end.
+            let digits = written.reversed().prefix { $0.isASCII && $0.isNumber }.count
+            guard replacement.allowsPhoneticMatching,
+                  written.dropLast(digits).allSatisfy({ $0.isASCII && ($0.isLetter || $0 == " " || $0 == "-") }),
                   !spelled.contains(written.lowercased()), seen.insert(written).inserted else { continue }
-            let letters = written.lowercased().utf8.filter { $0 >= 0x61 && $0 <= 0x7A }
-            guard letters.count >= minimumBrandLetters else { continue }
-            found.append(Name(written: written, sound: SpokenLatin(Array(letters))))
+            let name = Name(written)
+            guard name.sound.count >= minimumBrandLetters || RussianBrands.known.contains(name.sound.letters)
+            else { continue }
+            found.append(name)
         }
         return found
+    }
+
+    /// The person's own names that the dictionary says nothing about.
+    private static func foundNames(_ ownNames: [String], besides replacements: [DictionaryReplacement]) -> [Name] {
+        guard !ownNames.isEmpty else { return [] }
+        let taught = Set(replacements.flatMap { [$0.spoken.lowercased(), $0.written.lowercased()] })
+        // Whoever taught "Битрайз" wants it in Russian letters.
+        let russian = replacements.compactMap { russianLetters(Array($0.written)[...]) }
+        return ownNames.filter { !taught.contains($0.lowercased()) }
+            .map(Name.init)
+            .filter { name in !russian.contains { name.isHeard(in: $0) } }
     }
 
     private static func isCyrillic(_ scalar: Unicode.Scalar) -> Bool {
@@ -159,12 +229,69 @@ enum HeardNames {
         }
         let isBrand = size == 1 && RussianBrands.known.contains(heard)
         guard heard.count >= minimumLetters || isBrand else { return nil }
+        return nearest(to: heard, among: names) { $0.isPlain(orBrand: isBrand) }
+    }
 
+    /// A name with a number: "теле2", "теле 2", "теле два". `first` and `last`
+    /// are one word or two beside each other.
+    private static func lookupNumbered(
+        _ first: Range<Int>, _ last: Range<Int>, in characters: [Character], names: [Name]
+    ) -> String? {
+        var letters = characters[first]
+        var number: String
+        if first == last {
+            let digits = letters.reversed().prefix { $0.isASCII && $0.isNumber }.count
+            number = String(letters.suffix(digits))
+            letters = letters.dropLast(digits)
+        } else {
+            let gap = characters[first.upperBound..<last.lowerBound]
+            guard !gap.isEmpty, gap.allSatisfy({ $0 == " " }) else { return nil }
+            number = String(characters[last]).lowercased()
+        }
+        if let value = numbers.firstIndex(of: number) { number = String(value) }
+        guard !number.isEmpty, names.contains(where: { $0.number == number }), let heard = oddWord(letters) else { return nil }
+        return nearest(to: heard, among: names) {
+            $0.number == number && $0.hasCapital && $0.sound.count >= minimumBrandLetters
+        }
+    }
+
+    /// Each at the place of its value.
+    private static let numbers = [
+        "ноль", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять", "десять", "одиннадцать",
+        "двенадцать", "тринадцать", "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать",
+        "девятнадцать", "двадцать",
+    ]
+
+    /// The part of a word with a hyphen that is a name: "Телеграм-звонок".
+    private static func lookupPart(
+        of word: Range<Int>, in characters: [Character], names: [Name], own: [Name]
+    ) -> (Range<Int>, String)? {
+        for part in characters[word].split(separator: "-", omittingEmptySubsequences: false) {
+            guard part.count < word.count else { return nil }
+            guard let heard = oddWord(part) else { continue }
+            let isBrand = RussianBrands.known.contains(heard)
+            guard heard.count >= minimumLetters || isBrand else { continue }
+            if let written = nearest(to: heard, among: names, where: { $0.isPlain(orBrand: isBrand) })
+                ?? nearest(to: heard, among: own, where: { $0.isPlain(orBrand: isBrand) }) {
+                return (part.startIndex..<part.endIndex, written)
+            }
+        }
+        return nil
+    }
+
+    /// A word in Russian letters that Russian doesn't have, or a brand.
+    private static func oddWord(_ word: ArraySlice<Character>) -> [UInt16]? {
+        guard let letters = russianLetters(word) else { return nil }
+        let isOdd = RussianBrands.known.contains(letters) || letters.count >= 3 && !RussianWords.common.contains(letters)
+        return isOdd ? letters : nil
+    }
+
+    /// The name that sounds most like `heard`.
+    private static func nearest(to heard: [UInt16], among names: [Name], where fits: (Name) -> Bool) -> String? {
         var best: (cost: Int, name: Name)?
         var tied = false
-        for name in names where name.sound.count >= minimumLetters || isBrand {
-            let limit = limitPerLetter * name.sound.count
-            guard let cost = name.sound.cost(heardAs: heard, limit: limit) else { continue }
+        for name in names where fits(name) {
+            guard let cost = name.sound.cost(heardAs: heard, limit: name.limit) else { continue }
             // The nearer name wins, judged for each letter; two equally near
             // are a guess, and a guess is not written.
             if let current = best {
@@ -191,6 +318,8 @@ struct SpokenLatin {
     private let options: [[Reading]]
 
     var count: Int { latin.count }
+    /// As `RussianBrands` lists a short name: "vk".
+    var letters: [UInt16] { latin.map(UInt16.init) }
 
     /// `latin`: a name in small Latin letters.
     init(_ latin: [UInt8]) {
@@ -204,6 +333,17 @@ struct SpokenLatin {
         "а", "е", "и", "ы", "у", "ю", "я",
     ].map { Array($0.utf16) }
 
+    /// The cases of a word in "-а".
+    private static let endingsOfA: [[UInt16]] = ["ой", "ей", "ы", "и", "е", "у", "ю"].map { Array($0.utf16) }
+
+    /// "йоту" and "йотой" as "йота", when so many letters are left before the "а".
+    static func inFirstCase(_ word: [UInt16], shortest: Int) -> [[UInt16]] {
+        endingsOfA.compactMap { ending in
+            guard word.count - ending.count >= shortest, word.suffix(ending.count).elementsEqual(ending) else { return nil }
+            return word.dropLast(ending.count) + [0x0430]
+        }
+    }
+
     /// The price of a case ending: "в призме" is Prisma, but the bare form is better.
     private static let endingCost = 15
 
@@ -215,6 +355,13 @@ struct SpokenLatin {
             let left = limit - Self.endingCost
             guard left >= 0, let bare = distance(to: Array(heard.dropLast(ending.count)), limit: left) else { continue }
             best = min(best ?? .max, bare + Self.endingCost)
+        }
+        // A name in "-a" changes its last letter: "йота", "йоту", "йотой".
+        if latin.last == UInt8(ascii: "a"), limit >= Self.endingCost {
+            for whole in Self.inFirstCase(heard, shortest: 3) {
+                guard let bare = distance(to: whole, limit: limit - Self.endingCost) else { continue }
+                best = min(best ?? .max, bare + Self.endingCost)
+            }
         }
         return best
     }
@@ -228,7 +375,7 @@ struct SpokenLatin {
         ("ee", "и"), ("ea", "и е"), ("oo", "у"), ("ou", "ау у"), ("ow", "оу ау"), ("oa", "о оу"),
         ("ai", "ай ей"), ("ay", "ей ай"), ("ei", "ей ай"), ("ey", "и ей"), ("oi", "ой"), ("oy", "ой"),
         ("au", "ау о"), ("aw", "о"), ("ew", "ью ю"), ("eu", "еу ю"), ("ie", "и ие"), ("ue", "ю у"),
-        ("ia", "ия иа"), ("io", "ио"), ("ya", "я"), ("yu", "ю"), ("zz", "ц з"),
+        ("ia", "ия иа"), ("io", "ио"), ("ya", "я"), ("yo", "йо е"), ("yu", "ю"), ("zz", "ц з"),
         ("a", "а е ей"), ("b", "б"), ("c", "к"), ("d", "д"), ("e", "е и"), ("f", "ф"), ("g", "г"), ("h", "х"),
         ("i", "и ай"), ("j", "дж"), ("k", "к"), ("l", "л"), ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"),
         ("q", "к"), ("r", "р"), ("s", "с з"), ("t", "т"), ("u", "у ю а"), ("v", "в"), ("w", "в у"),
@@ -354,8 +501,8 @@ struct SpokenLatin {
 struct RussianWords: Sendable {
     static let common = RussianWords.load("ru-words")
     /// The same for the most common English words, without their stems. Built
-    /// by `scripts/build_en_words.py`.
-    private static let english = RussianWords.load("en-words")
+    /// by `scripts/build_en_search_words.py`.
+    private static let english = RussianWords.load("en-search-words")
 
     /// Whether a word is an ordinary one of English or Russian, so that it
     /// most likely is what was said and not a name written the way it was
@@ -447,6 +594,9 @@ struct RussianBrands: Sendable {
     /// `letters`: a word in small Russian letters, "ё" already "е".
     func contains(_ letters: [UInt16]) -> Bool {
         if forms.contains(letters) { return true }
+        // "теслу" is "тесла". "убери" is not "убера", which is a case itself.
+        if SpokenLatin.inFirstCase(letters, shortest: Self.shortestStem - 1)
+            .contains(where: { forms.contains($0) && !forms.contains($0.dropLast()) }) { return true }
         return RussianWords.endings.contains { ending in
             letters.count - ending.count >= Self.shortestStem && letters.suffix(ending.count).elementsEqual(ending)
                 && forms.contains(Array(letters.dropLast(ending.count)))
