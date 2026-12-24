@@ -505,6 +505,44 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(isTheirs, true)
     }
 
+    /// macOS says a moment late which application came to the front. Whoever
+    /// presses the key in that moment means the new one.
+    func testAPressRightAfterAChangeOfApplicationIsForTheNewOne() throws {
+        let clock = SteppedClock()
+        let front = ActiveApplicationSnapshot(visit: visit, now: { clock.now })
+        front.cameToTheFront(target)
+        let early = try XCTUnwrap(front.current())
+        XCTAssertEqual(early, target)
+        XCTAssertNil(early.reportedLate?())
+
+        clock.advance(by: .milliseconds(60))
+        front.cameToTheFront(browser)
+        XCTAssertEqual(early.reportedLate?(), browser)
+        let next = try XCTUnwrap(front.current())
+        XCTAssertEqual(next, browser)
+
+        clock.advance(by: ActiveApplicationSnapshot.reportedLate)
+        front.cameToTheFront(target)
+        XCTAssertNil(next.reportedLate?(), "they spoke there first and then went on")
+        XCTAssertEqual(early.reportedLate?(), browser)
+    }
+
+    /// The first words are written right after the press: neither the window
+    /// Ramble brings forward for them nor the way back moves the second ones.
+    func testAWindowRambleBringsForwardCorrectsNoPress() throws {
+        let clock = SteppedClock()
+        let front = ActiveApplicationSnapshot(visit: visit, now: { clock.now })
+        front.cameToTheFront(browser)
+        let press = try XCTUnwrap(front.current())
+        visit.stepBegan()
+        visit.begin(in: target, from: browser)
+        front.cameToTheFront(target)
+        XCTAssertNil(press.reportedLate?())
+        front.cameToTheFront(browser)
+        XCTAssertNil(press.reportedLate?())
+        visit.stepEnded()
+    }
+
     /// Nobody was elsewhere: the app in front is the answer.
     func testAPressWhileThePersonStaysIsForTheAppInFront() async throws {
         let place = PlaceOfAPress(system: system, visit: visit)

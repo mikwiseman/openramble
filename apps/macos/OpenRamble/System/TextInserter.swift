@@ -778,7 +778,7 @@ public final class WritingVisit: @unchecked Sendable {
 
 extension TargetApplication {
     /// A process identifier can be reused after the original app exits.
-    fileprivate func isSameApplication(as other: TargetApplication) -> Bool {
+    func isSameApplication(as other: TargetApplication) -> Bool {
         processIdentifier == other.processIdentifier
             && (other.bundleIdentifier == nil || bundleIdentifier == other.bundleIdentifier)
     }

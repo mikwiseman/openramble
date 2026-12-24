@@ -610,6 +610,10 @@ public struct TargetApplication: Sendable, Equatable {
     /// front with another one. `hasOriginalFocus` says whether the keyboard
     /// came back with it.
     public var raiseWindow: (@Sendable () async -> Void)?
+    /// The place the person really was in at the press, if the system said so
+    /// only after it. The press reads what the system has told so far, and
+    /// that is a moment behind somebody who has just changed applications.
+    public var reportedLate: (@Sendable () -> TargetApplication?)?
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.processIdentifier == rhs.processIdentifier &&
