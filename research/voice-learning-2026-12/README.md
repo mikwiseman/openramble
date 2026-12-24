@@ -410,6 +410,18 @@ brings next to nothing, and with *low-8* six of the owner's 400 clips more are e
 on that Mac, so that only the way differs. Read once in the app's engine on the test-only takes that Whisper large-v3 has written down (122 English, 42 Russian); Apple's texts are not used any more. By
 that judge the installed version has 23.9% fewer wrong words in English and 1.5 of 100 fewer in Russian.
 
+Read at 04:45, both versions beside 5.1 in one reading, wrong words:
+
+| | words | 5.1 | installed, three passes | ten passes |
+|---|---|---|---|---|
+| English, 122 takes | 3,788 | 581 | 442 (-23.9%) | 413 (-28.9%) |
+| Russian, 42 takes | 1,277 | 286 | 267 (-6.6%) | 271 (-5.2%) |
+| both | 5,065 | 867 | 709 (-18.2%) | 684 (-21.1%) |
+
+Ten passes against the installed version: 3.5% fewer (95%: 8.2 fewer to 2.2 more, drawn over the 7 sittings), 28 takes better, 9 worse. That can be chance, as for the six people, so the installed version stays.
+No take came out empty and none ran away. The two versions' lessons also differ in 1.4% of their words. This person had the most to win: 5.1 has 15.3 wrong of 100 English words here, and 3.5 to 9.5 for the five
+open English speakers.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.
