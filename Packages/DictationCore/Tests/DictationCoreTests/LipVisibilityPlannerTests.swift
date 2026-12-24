@@ -201,12 +201,11 @@ final class LipVisibilityPlannerTests: XCTestCase {
     /// The finished take still has to use the pictures' own clock, because the
     /// running take was read on it.
     func testFinishedTakeKeepsThePicturesOnTheClockOfTheKeyDown() throws {
-        let cuts = (0..<60).map { index in
-            LipCutFrame(
-                timestampSeconds: 10.017 + Double(index) / 30.0,
-                lip: [UInt8](repeating: UInt8(index + 1), count: LipCutFrame.pixelsPerCrop),
-                face: [UInt8](repeating: UInt8(index + 1), count: LipCutFrame.pixelsPerCrop),
-                faceSeen: !(5...7).contains(index)
+        let cuts = (0..<60).map { (index: Int) -> LipCutFrame in
+            let pixels = [UInt8](repeating: UInt8(index + 1), count: LipCutFrame.pixelsPerCrop)
+            let seconds: Double = 10.017 + Double(index) / 30.0
+            return LipCutFrame(
+                timestampSeconds: seconds, lip: pixels, face: pixels, faceSeen: index < 5 || index > 7
             )
         }
         let snapshot = LipCutTakeSnapshot(
