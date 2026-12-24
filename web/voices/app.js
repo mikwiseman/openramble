@@ -6,8 +6,8 @@ import * as keep from "./keep.js";
 import { grow, growDays } from "./look/field.js";
 import { isGone, judge, mean, measure, percentile, trouble } from "./loud.js";
 import { open } from "./microphone.js";
+import { farewell, fitting, give, pack, save, way } from "./parcel.js";
 import { round, topic } from "./plan.js";
-import * as post from "./post.js";
 import { HIGH, signature, WIDE } from "./signature.js";
 import { KINDS, player } from "./sounds.js";
 
@@ -21,6 +21,8 @@ const texts = { ru: { sentences: speech[0], topics: speech[1] }, en: { sentences
 const LONG_TALK = 300;
 /** After so many seconds a talk is plenty. */
 const PLENTY = 60;
+/** So many days a recording that was sent stays here, in case the file gets lost. */
+const SPARE = 30;
 /** The part of its own loudness that a computer begins to play music with. */
 const FIRST_VOLUME = 0.25;
 
@@ -157,7 +159,6 @@ function signing(done = [], name = "") {
     await keep.savePerson(me);
     navigator.storage?.persist?.().catch(() => {});
     home();
-    sendAll();
   }
 
   show("reads", {
@@ -177,37 +178,44 @@ function copy() {
   return `<!doctype html><html lang="${me.signed.language}"><meta charset="utf-8"><title>Ramble</title><style>${style}</style>${inside.outerHTML}</html>`;
 }
 async function keepCopy() {
-  const filename = "ramble-consent.html";
-  if (window.claude?.use) return (await window.claude.use("downloads")).save({ filename, data: copy() });
-  const address = URL.createObjectURL(new Blob([copy()], { type: "text/html" }));
-  el("a", { href: address, download: filename }).click();
-  setTimeout(() => URL.revokeObjectURL(address), 60_000);
+  await save(new File([copy()], "ramble-consent.html", { type: "text/html" }));
 }
 
-function signedPage(hint = "") {
+function signedPage() {
   const { name, documents } = me.signed;
   const erase = pill(say("deleteAll"), () => question(erase, { title: say("deleteSure"), text: say("deleteText"), yes: say("deleteYes"), no: say("deleteNo") }, eraseAll), "is-danger");
   show("reads", {
     inside: [
       ...documents.flatMap((one) => [el("article", { class: "paper" }, el("h2", {}, one.title), one.text.split("\n\n").map((text) => el("p", {}, text)), lines(one.signature, "signature"), el("p", { class: "how" }, say("signedOn", { name, date: dated(one.time) }))), el("hr")]),
-      el("p", { class: "hint", role: "status", hidden: !hint }, hint),
       el("div", { class: "row" }, pill(say("keepCopy"), keepCopy), erase),
     ],
     right: pill(say("back"), home, "is-quiet"),
   });
 }
 
+/** Deletes everything here. What was sent is deleted by a note that the person sends after it. */
 async function eraseAll() {
-  try {
-    if (!place.try) await post.deleteAll(me.code);
-  } catch {
-    return signedPage(say("deleteFailed"));
-  }
-  const { code } = me;
+  const wasSent = (await given()).some((take) => take.state !== "ready");
   await keep.forget();
-  me = { code };
-  await keep.savePerson(me);
-  show("", { inside: [el("h1", {}, say("deleted")), el("p", { class: "say" }, say("deletedText"))] });
+  me = wasSent ? { leaves: me.id } : {};
+  if (wasSent) await keep.savePerson(me);
+  goodbye();
+}
+
+function goodbye() {
+  const ended = () => show("", { inside: [el("h1", {}, say("deleted")), el("p", { class: "say" }, say("deletedText"))] });
+  if (!me.leaves) return ended();
+  const note = farewell(me.leaves);
+  const isShared = way(note) === "share";
+  show("", {
+    inside: [el("h1", {}, say("noteTitle")), el("p", { class: "say" }, say(isShared ? "noteShare" : "noteSave", { file: note.name }))],
+    acts: [pill(say(isShared ? "noteSend" : "saveFile"), async () => {
+      if (!(await give(note).catch(troubled))) return;
+      await keep.forget();
+      me = {};
+      ended();
+    }, "is-ink")],
+  });
 }
 
 // ---------- home ----------
@@ -220,8 +228,9 @@ async function home() {
   silence();
   await Promise.all(saving);
   const all = await given();
-  const seconds = all.reduce((sum, take) => sum + take.seconds, 0) + (me.elsewhere?.seconds ?? 0);
+  const seconds = all.reduce((sum, take) => sum + take.seconds, 0);
   const minutes = Math.floor(seconds / 60);
+  const waiting = all.filter((take) => take.state === "ready");
   const languages = me.languages.length > 1 ? "both" : me.languages[0];
   const word = change(languages, [["both", say("languageBoth")], ["ru", say("languageRu")], ["en", say("languageEn")]], async (next) => {
     me.languages = next === "both" ? ["ru", "en"] : [next];
@@ -234,66 +243,64 @@ async function home() {
       el("p", { class: "say" }, fill(say("language"), { word })),
       seconds ? null : el("p", { class: "say" }, say("homeRead")),
     ],
-    acts: [pill(say("read"), startRound, "is-ink"), pill(say("talk"), startTalk)],
-    right: pill(say("signed"), () => signedPage(), "is-quiet"),
+    acts: [pill(say("read"), startRound, waiting.length ? "" : "is-ink"), pill(say("talk"), startTalk), waiting.length ? pill(say("send"), () => sending(waiting), "is-ink") : null],
+    small: waiting.length ? say("onlyHere") : "",
+    right: pill(say("signed"), signedPage, "is-quiet"),
   });
+  const spare = all.filter((take) => take.state === "sent");
+  if (!waiting.length && spare.length) foot.querySelector(".small").append(`${say("allSent")} `, el("button", { type: "button", class: "change", onclick: () => sending(spare) }, say("sendAgain")));
   if (all.length) days = growDays(document.getElementById("given"), all.slice(-90).map((take) => Math.round(take.seconds * 10)));
-  sending();
 }
 
-/** The line at the foot of Home: what is still on its way. */
-async function sending() {
-  if (!document.body.classList.contains("counts")) return;
-  if (place.try) return small(say("try"));
-  const waiting = (await given()).filter((take) => take.state === "ready").length;
-  small(waiting ? (isSending ? say("sending") : count("waiting", waiting)) : (await given()).length ? say("allSent") : "");
-}
+// ---------- sending ----------
 
-let isSending = false;
-let patience = 5_000;
-let later = 0;
-/** Sends everything that waits, one after another. What fails is tried again. */
-async function sendAll() {
-  if (isSending || place.try || !me?.code || !me.signed) return;
-  isSending = true;
-  clearTimeout(later);
-  try {
-    if (!me.isSignedThere) {
-      await post.sign(me.code, me.signed);
-      me.isSignedThere = true;
-      await keep.savePerson(me);
-    }
-    for (let next; (next = (await given()).find((take) => take.state === "ready" && !refused.has(take.id)));) {
-      sending();
-      try {
-        await post.send(me.code, next, keep.wav(await keep.pieces(next.id), next.rate));
-      } catch (error) {
-        // One take that the server won't have does not hold up the others.
-        if (!(error instanceof post.Refused) || [401, 403].includes(error.status)) throw error;
-        refused.add(next.id);
-        continue;
-      }
-      await keep.sent(next);
-    }
-    patience = 5_000;
-  } catch {
-    later = setTimeout(sendAll, patience);
-    patience = Math.min(patience * 2, 300_000);
-  } finally {
-    isSending = false;
-    sending();
-  }
+/** A file could not be given away: it is still here, so another press may do. */
+const troubled = () => small(say("broken"));
+
+/** Makes a file of `takes` and gives it away. What doesn't fit goes into the next one. */
+async function sending(takes) {
+  const part = fitting(takes);
+  const minutes = Math.floor(part.reduce((sum, take) => sum + take.seconds, 0) / 60);
+  const go = pill(say("send"), async () => {
+    const how = await give(parcel).catch(troubled);
+    if (!how) return;
+    const sent = new Date().toISOString();
+    for (const take of part) await keep.saveTake({ ...take, state: "sent", sent });
+    const rest = takes.slice(part.length);
+    show("grows", {
+      inside: [el("h1", {}, say(how === "share" ? "thanks" : "savedTitle")), how === "save" ? el("p", { class: "say" }, say("savedText", { file: parcel.name })) : null, el("p", { class: "say" }, say("spare", { n: SPARE }))],
+      acts: [rest.length ? pill(say("nextFile"), () => sending(rest), "is-ink") : pill(say("done"), home, "is-ink")],
+    });
+  }, "is-ink");
+  go.disabled = true;
+  show("grows", {
+    inside: [el("h1", {}, minutes ? count("oneFile", minutes) : say("oneFileSoon")), el("p", { class: "say" })],
+    acts: [go],
+    right: pill(say("later"), home, "is-quiet"),
+  });
+  const asked = shown;
+  me.files = (me.files ?? 0) + 1;
+  await keep.savePerson(me);
+  const before = (await given()).filter((take) => take.state !== "ready").map((take) => take.id);
+  const parcel = await pack({ person: me.id, number: me.files, signed: me.signed, isTry: place.try, takes: part, before, soundOf: keep.pieces });
+  if (asked !== shown) return;
+  // The sheet opens only right after a press, so the file is ready before it.
+  const isShared = way(parcel) === "share";
+  if (!isShared) go.textContent = say("saveFile");
+  page.querySelector(".say").textContent = say(isShared ? "sendShare" : "sendSave");
+  small(say("size", { n: new Intl.NumberFormat(language).format(Math.max(1, Math.round(parcel.size / 1e6))) }));
+  go.disabled = false;
+  go.focus({ preventScroll: true });
 }
-const refused = new Set();
-addEventListener("online", () => { patience = 5_000; sendAll(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { sendAll(); if (ear) stayAwake(true); } });
 
 // ---------- a round ----------
 
 let now = null; // the round that runs: its steps, where it is, how loud the person and the room were
 
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ear) stayAwake(true); });
+
 async function used() {
-  const times = { ...me.elsewhere?.used };
+  const times = {};
   const all = await given();
   for (const { name, part } of all) if (!part) times[name] = (times[name] ?? 0) + 1;
   return { times, talks: all.filter((take) => take.kind === "talk" && !take.part).length };
@@ -409,7 +416,6 @@ function finish(take, record, after) {
       const whole = (value) => Math.round(value * 10) / 10;
       await keep.saveTake({ ...record, state: "ready", seconds: whole(take.seconds), loudness: { voice: whole(voice), room: whole(room), spoken: whole(spoken), clipped: Math.round(take.peaks * 1e6) / 1e6 } });
       now.seconds += take.seconds;
-      sendAll();
       return true;
     } catch (error) {
       unkept(record, error);
@@ -425,9 +431,13 @@ function finish(take, record, after) {
 async function unkept(record, error) {
   if (now.unkept === record.id) return;
   now.unkept = record.id;
+  // A sentence may still be on its way to the disk while the next one is read.
+  const next = now.take && now.record.id !== record.id ? now.record : null;
   now.take = null;
   problem(say(error?.name === "QuotaExceededError" ? "full" : "broken"), step);
-  await rescue(record).catch(() => {});
+  for (const one of [record, next].filter(Boolean)) await rescue(one).catch(() => {});
+  // What was sent is only kept to be on the safe side, so it makes room.
+  if (error?.name === "QuotaExceededError") await makeRoom(0);
 }
 
 /** Keeps what is on the disk of a talk that broke off. A sentence is read again as a whole. */
@@ -435,6 +445,12 @@ async function rescue(record) {
   const seconds = (await keep.pieces(record.id)).reduce((sum, piece) => sum + piece.length, 0) / record.rate;
   if (record.kind === "talk" && seconds >= 2) await keep.saveTake({ ...record, state: "ready", cut: true, seconds: Math.round(seconds * 10) / 10 });
   else await keep.drop(record.id);
+}
+
+/** Lets go of the sound of what was sent more than `days` ago. */
+async function makeRoom(days) {
+  const day = 86_400_000;
+  for (const take of await keep.takes()) if (take.state === "sent" && Date.now() - Date.parse(take.sent) > days * day) await keep.letGo(take);
 }
 
 async function reading(one, hint = "") {
@@ -642,7 +658,13 @@ function thanks() {
   silence();
   show("grows", {
     inside: [el("h1", {}, say("thanks")), el("p", { class: "say" }, minutes && isRound ? count("thanksText", minutes) : say("thanksSoon"))],
-    acts: [pill(say(isRound ? "another" : "otherTopic"), isRound ? startRound : startTalk), pill(say("enough"), home, "is-ink")],
+    acts: [pill(say(isRound ? "another" : "otherTopic"), isRound ? startRound : startTalk), pill(say("send"), async () => {
+      await Promise.all(saving);
+      const waiting = (await given()).filter((take) => take.state === "ready");
+      if (waiting.length) sending(waiting);
+      else home();
+    }, "is-ink")],
+    right: pill(say("later"), home, "is-quiet"),
   });
 }
 
@@ -677,17 +699,10 @@ async function recover() {
 
 async function start() {
   speak(/^ru\b/i.test(navigator.language) ? "ru" : "en");
-  const hash = decodeURIComponent(location.hash.slice(1));
-  if (hash.startsWith("play")) return playing();
+  if (location.hash.startsWith("#play")) return playing();
   me = (await keep.person()) ?? {};
-  if (hash && hash !== me.code) {
-    // Another person's link on the same device begins from nothing.
-    if (me.code) await keep.forget();
-    me = { code: hash };
-    await keep.savePerson(me);
-  }
-  if (hash) history.replaceState(null, "", location.pathname);
-  if (!place.try && !me.code) return show("", { inside: [el("h1", {}, say("invited"))], right: tabs(start) });
+  if (me.leaves) return goodbye();
+  me.id ??= crypto.randomUUID();
   // Another tab may be recording: what it holds is not lost.
   const isAlone = await new Promise((done) => {
     if (!navigator.locks) return done(true);
@@ -695,32 +710,12 @@ async function start() {
   });
   if (isAlone) await recover();
   if (me.signed) speak(me.signed.language);
-  if (!place.try) await meet();
+  await makeRoom(SPARE);
   if (me.signed) home();
   else hello();
-  sendAll();
-}
-
-/** What the server knows of this person: they may have begun on another device. */
-async function meet() {
-  try {
-    const known = await post.me(me.code);
-    const own = new Set((await keep.takes()).map((take) => take.id));
-    const others = known.takes.filter((take) => !own.has(take.id));
-    me.elsewhere = {
-      seconds: others.reduce((sum, take) => sum + take.seconds, 0),
-      used: others.reduce((times, { name, part }) => (part ? times : { ...times, [name]: (times[name] ?? 0) + 1 }), {}),
-    };
-    if (known.signed && !me.signed) Object.assign(me, { signed: known.signed, isSignedThere: true, languages: me.languages ?? spoken() });
-    await keep.savePerson(me);
-  } catch (error) {
-    if (error.status === 401) { me = {}; await keep.savePerson(me); return Promise.reject(error); }
-    // Without the internet everything goes on here.
-  }
 }
 
 start().catch((error) => {
-  if (error.status === 401) return show("", { inside: [el("h1", {}, say("invited"))], right: tabs(start) });
   console.error(error);
   show("", { inside: [el("h1", {}, say("broken"))], acts: [pill(say("tryAgain"), () => location.reload(), "is-ink")] });
 });

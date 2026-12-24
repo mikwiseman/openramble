@@ -46,9 +46,9 @@ copy() {
     "$REPOSITORY_ROOT/apps/ios/Widgets" "$tree/apps/ios/"
   mkdir -p "$tree/web/ramble"
   cp "$REPOSITORY_ROOT"/web/ramble/*.* "$tree/web/ramble/"
-  mkdir -p "$tree/web/voices/server"
+  mkdir -p "$tree/web/voices/mac"
   cp "$REPOSITORY_ROOT"/web/voices/*.* "$tree/web/voices/"
-  cp "$REPOSITORY_ROOT/web/voices/server/voices.py" "$tree/web/voices/server/"
+  cp "$REPOSITORY_ROOT/web/voices/mac/voices.py" "$tree/web/voices/mac/"
   cp -R "$REPOSITORY_ROOT/apps/desktop/ui" "$tree/apps/desktop/ui"
   cp "$REPOSITORY_ROOT/apps/desktop/src-tauri/tauri.conf.json" "$tree/apps/desktop/src-tauri/"
   echo "$tree"
@@ -205,22 +205,22 @@ tree=$(copy)
 sed -i.bak "s#connect-src 'self'#connect-src *#" "$tree/web/ramble/index.html"
 expect_fail "$tree" "a page that may connect to any address passed"
 
-# The recording app: only its own server hears of a recording, through post.js.
+# The recording app: a person sends a file, and the app itself asks nobody.
 tree=$(copy)
-echo 'await fetch(where, { method: "PUT", body: sound });' >> "$tree/web/voices/keep.js"
-expect_fail "$tree" "the recording app sending a take past post.js passed"
+echo 'await fetch(where, { method: "PUT", body: sound });' >> "$tree/web/voices/parcel.js"
+expect_fail "$tree" "the recording app sending a recording by itself passed"
 
 tree=$(copy)
-sed -i.bak 's#new URL("./api/", document.baseURI)#new URL("https://example.com/api/")#' "$tree/web/voices/post.js"
-expect_fail "$tree" "the recording app sending takes to another server passed"
+echo 'navigator.sendBeacon("./arrived", name);' >> "$tree/web/voices/app.js"
+expect_fail "$tree" "the recording app telling a server about a recording passed"
 
 tree=$(copy)
 sed -i.bak "s#connect-src 'self'#connect-src *#" "$tree/web/voices/index.html"
 expect_fail "$tree" "a recording app that may connect to any address passed"
 
 tree=$(copy)
-echo 'import urllib.request' >> "$tree/web/voices/server/voices.py"
-expect_fail "$tree" "a mailbox that can call out passed"
+echo 'import urllib.request' >> "$tree/web/voices/mac/voices.py"
+expect_fail "$tree" "a tool on the Mac that can call out passed"
 
 tree=$(copy)
 expect_pass "$tree" "the clean tree fails with cargo available"

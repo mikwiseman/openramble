@@ -4,7 +4,7 @@ An app in which people who were invited give their voice, so that the speech
 model learns to understand people where it is noisy. It is an app of its own and
 no part of Ramble: nobody meets it by using Ramble.
 
-A person opens a personal link, signs two short papers, reads eight sentences in
+A person opens the link they were sent, signs two short papers, reads eight sentences in
 quiet, turns music on, reads eight more against it, and talks about something. On
 a walk they only talk. That is all there is.
 
@@ -12,17 +12,50 @@ a walk they only talk. That is all there is.
 
 ```bash
 ./scripts/voices-sounds.sh                      # the music, once: needs ffmpeg
-node web/voices/lay.mjs web/voices/dist         # a try: it sends nothing
-python3 web/voices/server/voices.py serve /tmp/box --free 1 --pages web/voices/dist
+node web/voices/lay.mjs web/voices/dist         # a try
+python3 -m http.server -d web/voices/dist 8787 --bind 127.0.0.1
 ```
 
 Then open `http://localhost:8787/`. `./scripts/test-voices.sh` tests the rules,
-the mailbox, and a walk through the app in Chromium.
+the tool on the Mac, and a walk through the app in Chromium.
 
 For real people `lay.mjs` takes a second argument, a file with the address of the
 play page and, in both languages, who is responsible (name and address), where to
-write, and in which country the server stands. Without all of that it refuses:
-nobody signs a paper with a hole in it.
+write, and in which country the recordings lie. Without all of that it refuses:
+nobody signs a paper with a hole in it. Without the file it lays out a try, whose
+papers show their blanks, and the Mac doesn't take in what a try made unless it
+is asked to.
+
+What `lay.mjs` made are plain files. Any web server with https can give them out,
+and it learns nothing: the page asks nobody for anything after that.
+
+## From the person to the Mac
+
+At the end the app makes one file, `ramble-voice-3f2a-1.zip`, and the person sends
+it any way they like. On an iPhone and in Safari that is the system's own sheet.
+Chromium hands on only kinds of files from a list of its own, and ZIP isn't among
+them, so there the app saves the file and the person attaches it.
+
+On the Mac the file is saved like any other, and then:
+
+```bash
+python3 web/voices/mac/voices.py receive      # takes in what lies in Downloads
+python3 web/voices/mac/voices.py list         # numbers, names, minutes, what is missing
+python3 web/voices/mac/voices.py forget 017   # after a letter, in place of the note
+```
+
+It checks every recording against the sum it had when it left the device, gives
+the person a number, sorts everything into `~/Ramble Voices`, and removes the file
+from Downloads. A file that a Mac has already unpacked is as good. Each file also
+names all recordings that were sent before it, so a file that got lost is noticed
+with the next one, and the tool says what to ask for.
+
+There is no second copy unless somebody makes one. A disk that is plugged in now
+and then is enough, and this also carries out there what was deleted here:
+
+```bash
+rsync -a --delete ~/"Ramble Voices"/ /Volumes/DISK/"Ramble Voices"/
+```
 
 ## What is recorded
 
@@ -33,7 +66,7 @@ can't be put back. Beside it lies a JSON file:
 
 | Field | What it says |
 |---|---|
-| `person` | a number, never a name |
+| `person` | a number, never a name: the Mac adds it |
 | `kind`, `language`, `name`, `text` | read or talk, what stood on the page |
 | `noise` | `kind`: none, song, cafe or talk. `from`: this device or another. `verdict`, `level`, `volume`, and with music from this device `file` and `at`, the place in it |
 | `loudness` | in dB: `voice`, `room`; in seconds: `spoken`; `clipped` |
@@ -65,20 +98,27 @@ People raise their voice against music, so what is left in the recording is abou
   read again, because half of one has the wrong text.
 - A call, another app or a locked screen closes an iPhone's microphone. The app
   notices, keeps what there is and waits.
-- A take leaves the device when the server has said the same SHA-256. Without the
-  internet it waits, and the app says how many do.
-- Safari deletes what a page keeps after seven days without a visit. So takes are
-  sent at once and not in the evening.
+- A device keeps a recording for 30 days after it was sent, or until it needs the
+  room. "Send it again" makes a new file, and the Mac takes from it what it hasn't
+  got.
+- Safari deletes what a page keeps after seven days without a visit. So the app
+  says that a recording is only on this device until it is sent.
 
 ## Privacy
 
-The device keeps the signed papers and the takes that are not sent yet. The
-server keeps, under a number, the takes and what is in the table above, and in
-another folder the papers with the name and the signature. Whoever has the
-personal link can add recordings and take all of them back, and can't listen to
-any. Recordings are not sealed: who can enter the server can listen, and the
-consent says who that is. The log holds numbers and sizes. The page asks no
-server but its own, and `scripts/check-network-surface.sh` holds it to that.
+The device keeps the signed papers, the takes that are not sent yet, and for 30
+days those that are. The Mac keeps, under a number, the takes and what is in the
+table above, and in another folder the papers with the name and the signature. The
+file on its way holds both, and whoever carries it, such as a messenger, holds it
+too. The person chooses that way, and the papers say so. The page asks no server
+for anything, the tool on the Mac has no network, and
+`scripts/check-network-surface.sh` holds both to that.
+
+"Delete all my recordings" empties the device at once. For what was sent it makes
+a note, a file like the others. When the Mac takes that in, the recordings of this
+person are gone there, and a file of theirs that arrives later is deleted unread.
+The tool says what it can't do: delete the files in the chat, on the backup disk,
+and in copies that were made for teaching.
 
 ## The papers, and why they read as they do
 
@@ -97,31 +137,17 @@ This is what was read in the laws in December 2026, not a lawyer's advice.
 - **Which country.** Since 1 July 2025 recordings of Russian citizens may not first
   be stored outside Russia (152-FZ, article 18(5)). That holds for foreigners who
   collect them with consent as well (article 1(1.1)). A copy may go abroad later,
-  after a notice to the authority. For people in Europe a server in the EU is the
-  plain answer. `voices.py` is one file and runs in either place.
+  after a notice to the authority. For people in Europe any place in
+  the EU is fine. A database is any ordered collection on any medium, so a Mac that
+  stands in Russia can be the first place, and one that travels can't always. No
+  official word about laptops was found, and whether a foreign messenger on the
+  way breaks the rule is disputed.
 - **The voice does not identify.** It teaches how to tell voices apart, and is not
   used to find out who somebody is. If that ever changes, it needs another consent.
 
-If a server keeps backups, what a person deletes lives on in them for some days.
-The paper gives 30 days, and the backups have to be shorter than that.
-
-## The server
-
-`server/voices.py` is one file for Python 3.11 with nothing to install. It listens
-on 127.0.0.1 behind a web server with https, which also gives out the folder that
-`lay.mjs` made and keeps no log of visitors. It needs a user of its own that may
-write only to its folder, stops while 10 GB of the disk are still free, and takes
-8 GB from one link at most.
-
-```bash
-voices.py invite /srv/voices https://voices.example   # one personal link
-voices.py list /srv/voices                            # numbers and minutes
-rsync -a server:/srv/voices/recordings/ recordings/   # fetch them for teaching
-```
-
-Nothing runs anywhere yet.
+The paper gives 30 days for deleting everything, the backup disk included.
 
 ## Later
 
 Hebrew and Greek need two files each in `texts/` and a column in `words.json` and
-`consent.json`; the pages already lay themselves out from the right.
+`consent.json`. Hebrew is read from the right, so the page needs `dir` as well.

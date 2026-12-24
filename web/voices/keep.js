@@ -1,5 +1,5 @@
-// What is kept on this device: who signed, and every take until the server has
-// it. IndexedDB, because it holds sound and survives a closed page.
+// What is kept on this device: who signed, and every take. IndexedDB, because it
+// holds sound and survives a closed page.
 
 const NAME = "ramble-voices";
 let opened = null;
@@ -52,15 +52,15 @@ export const savePiece = (id, turn, piece) => within(["pieces"], "readwrite", (s
 /** Takes a take away for good. */
 export const drop = (id) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.delete(id)), asked(pieces.delete(piecesOf(id)))]));
 
-/** The take is on the server: its sound goes, and what it was stays. */
-export const sent = (take) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.put({ ...take, state: "sent" })), asked(pieces.delete(piecesOf(take.id)))]));
+/** The take was sent long ago, or room is needed: its sound goes, and what it was stays. */
+export const letGo = (take) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.put({ ...take, state: "gone" })), asked(pieces.delete(piecesOf(take.id)))]));
 
 /** The sound of a take, as the 16 bit samples it was written in. */
 export const pieces = (id) => within(["pieces"], "readonly", (store) => asked(store.getAll(piecesOf(id))));
 
 export const forget = () => within(["person", "takes", "pieces"], "readwrite", (...stores) => Promise.all(stores.map((store) => asked(store.clear()))));
 
-/** One channel of 16 bit samples as a WAV file. */
+/** One channel of 16 bit samples as a WAV file, in parts. */
 export function wav(parts, rate) {
   const bytes = parts.reduce((sum, part) => sum + part.byteLength, 0);
   const head = new DataView(new ArrayBuffer(44));
@@ -77,5 +77,5 @@ export function wav(parts, rate) {
   head.setUint16(34, 16, true);
   word(36, "data");
   head.setUint32(40, bytes, true);
-  return new Blob([head, ...parts], { type: "audio/wav" });
+  return [head, ...parts];
 }

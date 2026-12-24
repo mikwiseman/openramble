@@ -2,8 +2,8 @@
 // shares with the desktop app, and place.json, which says where it stands.
 //
 // PLACE.json: { "play": "voices.example/play", "ru": { "who", "contact",
-// "country" }, "en": { ... } }. Without it the app is a try: it sends nothing,
-// and the consent shows what is still missing.
+// "country" }, "en": { ... } }. Without it the app is a try: the consent shows
+// what is still missing, and every file says that it comes from a try.
 
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const desktop = join(here, "../../apps/desktop/ui");
-const OWN = ["index.html", "page.css", "app.js", "dom.js", "ear.js", "keep.js", "loud.js", "microphone.js", "plan.js", "post.js", "signature.js", "sounds.js", "texts"];
+const OWN = ["index.html", "page.css", "app.js", "dom.js", "ear.js", "keep.js", "loud.js", "microphone.js", "parcel.js", "plan.js", "signature.js", "sounds.js", "texts"];
 const LOOK = ["tokens.css", "blocks.css", "appearance.js", "field.js", "reeds.js", "window/controls.css", "fonts/Onest-Regular.woff2", "fonts/Onest-Medium.woff2", "fonts/Onest-Bold.woff2", "fonts/Onest-OFL.txt"];
 
 export async function lay(out, place) {

@@ -34,8 +34,8 @@
 # ask another server for anything, and in the browser, by the policy in
 # index.html, which allows no address but the page's own and the model's.
 #
-# The recording app (web/voices) is no part of Ramble. It sends what invited
-# people record to the server it came from, in post.js, and is held to that below.
+# The recording app (web/voices) is no part of Ramble. It asks no server for
+# anything: a person sends the file that it makes. It is held to that below.
 #
 # Two local-file asset wrappers are allowlisted without being network places:
 # LocalRecordingAsset.swift and LocalAudioAsset.swift are the only spellings of
@@ -693,15 +693,16 @@ fi
 
 # --- The recording app (web/voices) -----------------------------------------
 # It is not Ramble and no part of it: people who were invited open it to give
-# their voice for teaching, and what they record goes to one place, the server
-# the page came from. post.js alone asks that server, the policy in index.html
-# lets the browser ask no other, and the mailbox itself calls nobody.
+# their voice for teaching. It makes a file of what they record, and they send it
+# by themselves. So the page loads its own files and nothing else, the policy in
+# index.html lets the browser ask nobody, and the tool on the Mac that takes the
+# files in has no network at all.
 if [[ -d web/voices ]]; then
   echo "Checking the recording app..."
   voices_violation() {
     if [[ $status -eq 0 ]]; then
       echo ""
-      echo "VIOLATION: the recording app could reach something other than its own server."
+      echo "VIOLATION: the recording app could reach a server."
       status=1
     fi
     echo "  $1"
@@ -712,24 +713,21 @@ if [[ -d web/voices ]]; then
       -e 's/^(web\/voices\/app\.js:.*)fetch\(new URL\(path, import\.meta\.url\)\)/\1/' \
       -e 's/^(web\/voices\/app\.js:.*)"http:\/\/www\.w3\.org\/2000\/svg"/\1/' \
       -e 's/^(web\/voices\/microphone\.js:.*)fetch\(address\)/\1/' \
-      -e 's/^(web\/voices\/post\.js:.*)fetch\(new URL\(path, API\), /\1/' \
       -e "s/^(web\/voices\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
     grep -qE "$PAGE_FORBIDDEN" <<< "${rest#*:*:}" && voices_violation "$hit"
   done < <(grep -nE "$PAGE_FORBIDDEN" web/voices/*.js web/voices/*.css web/voices/index.html | grep -vE '^[^:]+:[0-9]+: *(//|/?\*)' || true)
   for required in \
     "web/voices/index.html|content=\"default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'\"" \
-    'web/voices/post.js|const API = new URL("./api/", document.baseURI);' \
-    'web/voices/microphone.js|const address = new URL("./ear.js", import.meta.url);' \
-    'web/voices/server/voices.py|Server(("127.0.0.1", port), handler)'; do
+    'web/voices/microphone.js|const address = new URL("./ear.js", import.meta.url);'; do
     grep -qF -- "${required#*|}" "${required%%|*}" || voices_violation "${required%%|*} no longer has '${required#*|}'"
   done
   while IFS= read -r hit; do
     voices_violation "$hit"
-  done < <(grep -nE 'urllib|http\.client|import (socket|ssl|subprocess|ftplib|smtplib|asyncio)|requests|create_connection|os\.system|popen' web/voices/server/voices.py || true)
+  done < <(grep -nE 'import +(.*, *)?(urllib|http|socket|socketserver|ssl|subprocess|ftplib|smtplib|asyncio|requests)|from +(urllib|http|socket|asyncio)|os\.(system|popen|exec|spawn)|__import__|importlib' web/voices/mac/voices.py || true)
 fi
 
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the page of the Windows and Linux app names no address; the browser version asks another server only for the model, in model.js; the recording app, which is not Ramble, asks only the server it came from, in post.js."
+  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the page of the Windows and Linux app names no address; the browser version asks another server only for the model, in model.js; the recording app, which is not Ramble, asks nobody."
 fi
 exit $status

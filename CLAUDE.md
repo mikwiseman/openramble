@@ -77,9 +77,9 @@ The browser version (`web/ramble`) has one:
    makes the browser refuse any other address.
 
 `web/voices` is not Ramble. It is an app of its own in which invited people
-record their voice for teaching, after they signed for it. It asks only the
-server it came from, in `web/voices/post.js`, and `web/voices/server/voices.py`
-listens on its own computer and calls nobody. No Ramble app may use either.
+record their voice for teaching, after they signed for it. It asks nobody: it
+makes a file, and the person sends that file by themselves. The tool that takes
+the files in, `web/voices/mac/voices.py`, has no network either.
 
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
@@ -129,7 +129,8 @@ the public privacy description in `README.md` if this boundary ever changes.
 - `web/voices` is the recording app: plain files like `web/ramble`, with the
   desktop app's look laid beside them by `lay.mjs`. `plan.js` and `loud.js`
   decide what is read and whether music is loud enough, `keep.js` holds every
-  take on the device until `post.js` has sent it, `server/voices.py` receives.
+  take on the device, `parcel.js` makes the file that a person sends, and
+  `mac/voices.py` checks it and sorts it in.
   Texts, consent and questions of law are in `web/voices/README.md`.
   `./scripts/test-voices.sh` tests all of it.
 - Meeting recording lives at the application layer and stays out of `core/`:

@@ -1,15 +1,17 @@
-// The app in a real browser, with a made-up room and the real mailbox.
+// The app in a real browser, with a made-up room, and the Mac's own tool that
+// takes in what the app made.
 //
 //   node --test web/voices/tests/app.test.mjs
 //
 // Playwright is found through NODE_PATH.
 
 import assert from "node:assert/strict";
-import { spawn, execFileSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -17,43 +19,49 @@ import { lay } from "../lay.mjs";
 
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
-const MAILBOX = at("../server/voices.py");
+const MAC = at("../mac/voices.py");
+const KINDS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg" };
 const PLACE = { play: "voices.example/play", ru: { who: "Проба", contact: "a@b.example", country: "Нигде" }, en: { who: "Test Person", contact: "a@b.example", country: "Nowhere" } };
 
-let work, box, home, server, browser;
+let work, home, server, browser;
 
 before(async () => {
   work = await mkdtemp(join(tmpdir(), "voices-"));
-  box = join(work, "box");
   await lay(join(work, "app"), PLACE);
   await lay(join(work, "app/try"));
-  server = spawn("python3", [MAILBOX, "serve", box, "--port", "0", "--free", "0", "--pages", join(work, "app")]);
-  server.stderr.pipe(process.stderr);
-  const port = await new Promise((done) => server.stdout.on("data", (text) => { const found = /127\.0\.0\.1:(\d+)/.exec(text); if (found) done(found[1]); }));
-  home = `http://localhost:${port}`;
+  server = createServer(async (request, answer) => {
+    const path = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
+    const body = await readFile(join(work, "app", path)).catch(() => null);
+    answer.writeHead(body ? 200 : 404, { "Content-Type": KINDS[extname(path)] ?? "text/plain" }).end(body ?? "");
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  home = `http://localhost:${server.address().port}/`;
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 });
 after(async () => {
   await browser?.close();
-  server?.kill();
+  server?.close();
   await rm(work, { recursive: true, force: true });
 });
 
-/** A person with a link of their own, in front of the app. */
-async function visit({ link, storageState, path = "", ...traits } = {}) {
-  const [number, address] = (link ?? execFileSync("python3", [MAILBOX, "invite", box, home + path], { encoding: "utf8" })).trim().split(/\s+/);
+let people = 0;
+/** A person in front of the app, with a Mac of their own that takes in what they send. */
+async function visit({ path = "", ...traits } = {}) {
+  const mac = join(work, `mac-${people += 1}`);
+  await mkdir(join(mac, "Downloads"), { recursive: true });
   const context = await browser.newContext({ locale: "en-GB", viewport: { width: 1100, height: 800 }, ...traits });
   await context.addInitScript({ path: at("./room.js") });
   await context.route("**/speech.wav", async (route) => route.fulfill({ body: await readFile(at("../../ramble/tests/inaugural.wav")), contentType: "audio/wav" }));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
-  const troubles = [];
+  const [troubles, asked] = [[], []];
+  page.on("request", (request) => { if (new URL(request.url()).origin !== new URL(home).origin && !request.url().startsWith("blob:")) asked.push(request.url()); });
   page.on("pageerror", (error) => troubles.push(error.message));
   page.on("console", (line) => { if (line.type() === "error" && !/Failed to load resource/.test(line.text())) troubles.push(line.text()); });
-  await page.goto(address);
+  await page.goto(home + path);
   await page.waitForSelector("h1, .paper");
   const person = {
-    number, address, context, page, troubles,
+    context, page,
     press: (words) => page.getByRole("button", { name: words, exact: true }).click(),
     sees: (words) => page.getByText(words).first().waitFor(),
     room: (change) => page.evaluate((change) => Object.assign(window.room, change), change),
@@ -82,28 +90,38 @@ async function visit({ link, storageState, path = "", ...traits } = {}) {
         await page.waitForFunction((text) => document.querySelector(".words")?.textContent !== text || document.querySelector(".hint")?.textContent, text);
       }
     },
-    kept: () => page.evaluate(async () => (await (await import("./keep.js")).takes())),
-    async mailbox() {
-      const folder = join(box, "recordings", number);
+    /** What this device holds, once the last take is written down. */
+    kept: () => page.evaluate(async () => {
+      const { takes } = await import("./keep.js");
+      let all;
+      do all = await takes(); while (all.some((take) => take.state === "open"));
+      return all;
+    }),
+    /** Presses `words`, and what the page saves lies in the Mac's Downloads. */
+    async saves(words = "Save the file") {
+      const [file] = await Promise.all([page.waitForEvent("download"), person.press(words)]);
+      await file.saveAs(join(mac, "Downloads", file.suggestedFilename()));
+      return file.suggestedFilename();
+    },
+    /** What the tool on the Mac says to all that lies in its Downloads. */
+    receives(...how) {
+      const { status, stdout, stderr } = spawnSync("python3", ["-B", MAC, "--folder", join(mac, "box"), "receive", "--downloads", join(mac, "Downloads"), ...how], { encoding: "utf8" });
+      assert.equal(stderr, "");
+      return { status, stdout };
+    },
+    async box() {
+      const folder = join(mac, "box/recordings/001");
       const names = await readdir(folder).catch(() => []);
       return Promise.all(names.filter((name) => name.endsWith(".json")).map(async (name) => ({ ...JSON.parse(await readFile(join(folder, name))), sound: await readFile(join(folder, name.replace("json", "wav"))) })));
     },
+    papers: async () => JSON.parse(await readFile(join(mac, "box/signed/001.json"))),
     async leaves() {
       await context.close();
-      assert.deepEqual(troubles, []);
+      assert.deepEqual([troubles, asked], [[], []]);
     },
   };
   return person;
 }
-const until = async (what, isRight) => {
-  for (let turn = 0; ; turn += 1) {
-    const value = await what();
-    if (isRight(value)) return value;
-    if (turn > 60) assert.fail(`still ${JSON.stringify(value)?.slice(0, 400)}`);
-    await new Promise((go) => setTimeout(go, 250));
-  }
-};
-
 /** How loud a WAV of 16 bit samples is, in dB. */
 function loudness(sound) {
   const samples = new Int16Array(sound.buffer.slice(sound.byteOffset + 44, sound.byteOffset + sound.length));
@@ -111,15 +129,9 @@ function loudness(sound) {
 }
 
 describe("the app", { concurrency: 5 }, () => {
-  test("a whole round: signed, read in quiet, read with music, a talk, and all of it in the mailbox", { timeout: 170_000 }, async () => {
+  test("a whole round: signed, read in quiet, read with music, a talk, and all of it on the Mac", { timeout: 170_000 }, async () => {
     const anna = await visit();
     await anna.signs();
-    const [paper] = JSON.parse(await readFile(join(box, "signed", `${anna.number}.json`)));
-    assert.equal(paper.signed.name, "Anna Example");
-    assert.deepEqual(paper.signed.documents.map(({ id }) => id), ["data", "use"]);
-    assert.match(paper.signed.documents[0].text, /I give this consent to Test Person\./);
-    assert.match(paper.signed.documents[1].signature, /^M\d+ \d+L/);
-
     await anna.press("Read");
     await anna.reads(8);
     await anna.sees("Now some music.");
@@ -139,26 +151,33 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.sees("Thank you, this helps a lot.");
     assert.equal(await anna.page.evaluate(() => window.room.played.paused), true, "the music stops");
     assert.equal(await anna.page.evaluate(() => window.room.tracks.every((track) => track.readyState === "ended")), true, "the microphone is closed");
-    await anna.press("That’s all for today");
+    await anna.press("Send");
+    assert.match(await anna.saves(), /^ramble-voice-[0-9a-f]{4}-1\.zip$/);
+    await anna.sees("The file is in your downloads.");
+    await anna.press("Done");
     await anna.sees("Everything is sent.");
 
-    const takes = await anna.mailbox();
+    const { status, stdout } = anna.receives();
+    assert.match(stdout, /^001, Anna Example: 17 new recordings, \d\.\d minutes\.\n$/);
+    assert.equal(status, 0);
+    const [paper] = await anna.papers();
+    assert.deepEqual(paper.signed.documents.map(({ id }) => id), ["data", "use"]);
+    assert.match(paper.signed.documents[0].text, /I give this consent to Test Person\./);
+    assert.match(paper.signed.documents[1].signature, /^M\d+ \d+L/);
+    const takes = await anna.box();
     assert.equal(takes.length, 17);
     const [quiet, loud] = ["none", "song"].map((kind) => takes.filter((take) => take.kind === "read" && take.noise.kind === kind));
     assert.deepEqual([quiet.length, loud.length], [8, 8]);
     for (const { noise } of loud) assert.deepEqual([noise.from, noise.verdict, noise.volume, noise.file], ["this", "good", Math.round(volume * 100) / 100, "song-1"]);
     for (const take of takes) {
-      assert.equal(take.person, anna.number);
+      assert.equal(take.person, "001");
       assert.equal(take.consent, paper.signed.version);
-      assert.equal(take.sound.length, 44 + take.seconds * take.rate * 2 + ((take.sound.length - 44) - take.seconds * take.rate * 2));
       assert.ok(Math.abs((take.sound.length - 44) / 2 / take.rate - take.seconds) < 0.06, "every second is there");
       assert.ok(loudness(take.sound) > -40, "somebody speaks");
       assert.doesNotMatch(JSON.stringify({ ...take, sound: 0 }), /Anna/);
     }
     assert.ok(loud[0].loudness.room > quiet[0].loudness.room + 15, "the music is in the recordings");
     assert.equal(new Set(takes.map((take) => take.name)).size, 17);
-    // Nothing that was sent takes room on the device any more.
-    assert.equal(await anna.page.evaluate(async (id) => (await (await import("./keep.js")).pieces(id)).length, takes[0].id), 0);
     await anna.leaves();
   });
 
@@ -177,7 +196,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.reads(1);
     await anna.press("Finish");
     await anna.sees("That is a start.");
-    const takes = await until(anna.mailbox, (takes) => takes.length > 0);
+    const takes = await anna.kept();
     assert.deepEqual(takes.map((take) => take.text), [text]);
     await anna.leaves();
   });
@@ -194,25 +213,60 @@ describe("the app", { concurrency: 5 }, () => {
     const next = await anna.context.newPage();
     await next.goto(home);
     await next.getByText("That is a start.").waitFor();
-    const [take] = await until(anna.mailbox, (takes) => takes.length === 1);
+    const [take] = await next.evaluate(async () => (await (await import("./keep.js")).takes()));
     assert.equal(take.cut, true);
     assert.ok(take.seconds >= 3.5, `${take.seconds} seconds`);
     await anna.leaves();
   });
 
-  test("without the internet everything waits on the device and goes later", { timeout: 60_000 }, async () => {
+  test("a file that got lost is noticed on the Mac and sent again", { timeout: 60_000 }, async () => {
     const anna = await visit();
     await anna.signs();
-    await until(async () => anna.page.evaluate(async () => (await (await import("./keep.js")).person()).isSignedThere), Boolean);
-    await anna.context.setOffline(true);
     await anna.press("Read");
-    await anna.reads(2);
+    // The app needs nobody once its page is open.
+    await anna.context.setOffline(true);
+    await anna.reads(1);
     await anna.press("Finish");
-    await anna.sees("2 recordings wait for the internet.");
-    assert.equal((await anna.mailbox()).length, 0);
-    await anna.context.setOffline(false);
-    await anna.sees("Everything is sent.");
-    assert.equal((await anna.mailbox()).length, 2);
+    await anna.sees("So far this is only on this device.");
+    await anna.press("Send");
+    const [lost] = await Promise.all([anna.page.waitForEvent("download"), anna.press("Save the file")]);
+    await lost.delete();
+    await anna.press("Done");
+    await anna.press("Just talk");
+    await anna.press("Talk");
+    await anna.page.waitForTimeout(2_500);
+    await anna.press("Done");
+    await anna.press("Later");
+    await anna.press("Send");
+    await anna.saves();
+    let { status, stdout } = anna.receives();
+    assert.match(stdout, /1 new recordings[^]*1 recordings never arrived whole\./);
+    assert.equal(status, 1);
+    await anna.press("Done");
+    await anna.press("Send it again");
+    await anna.saves();
+    ({ status, stdout } = anna.receives());
+    assert.match(stdout, /^001, Anna Example: 1 new recordings/);
+    assert.equal(status, 0);
+    assert.equal((await anna.box()).length, 2);
+    await anna.leaves();
+  });
+
+  test("what was sent keeps its sound for a month, and then only its name", { timeout: 60_000 }, async () => {
+    const anna = await visit();
+    await anna.signs();
+    await anna.press("Read");
+    await anna.reads(1);
+    await anna.press("Finish");
+    await anna.press("Send");
+    await anna.saves();
+    const sound = () => anna.page.evaluate(async () => { const keep = await import("./keep.js"); const [take] = await keep.takes(); return [take.state, (await keep.pieces(take.id)).length > 0]; });
+    assert.deepEqual(await sound(), ["sent", true]);
+    await anna.page.evaluate(async () => { const keep = await import("./keep.js"); const [take] = await keep.takes(); await keep.saveTake({ ...take, sent: new Date(Date.now() - 31 * 86_400_000).toISOString() }); });
+    await anna.page.reload();
+    await anna.sees("That is a start.");
+    assert.deepEqual(await sound(), ["gone", false]);
+    assert.equal(await anna.page.getByText("Send it again").count(), 0);
     await anna.leaves();
   });
 
@@ -231,7 +285,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.page.waitForTimeout(2_500);
     await anna.press("Done");
     await anna.sees("Thank you, this helps a lot.");
-    const takes = await until(anna.mailbox, (takes) => takes.length === 2);
+    const takes = await anna.kept();
     assert.deepEqual(takes.map(({ part, cut }) => [part ?? 0, Boolean(cut)]).sort(), [[0, true], [1, false]]);
     await anna.leaves();
   });
@@ -239,23 +293,31 @@ describe("the app", { concurrency: 5 }, () => {
   test("a full device says so, keeps what it has, and goes on when there is room", { timeout: 60_000 }, async () => {
     const anna = await visit();
     await anna.signs();
-    await anna.press("Read");
-    await anna.reads(1);
-    await until(anna.mailbox, (takes) => takes.length === 1);
     await anna.page.evaluate(() => {
       const put = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (...all) {
         if (window.room.full && this.name === "pieces") throw new DOMException("", "QuotaExceededError");
         return put.apply(this, all);
       };
-      window.room.full = true;
     });
+    await anna.press("Read");
+    await anna.reads(1);
+    await anna.page.evaluate(async () => { const { takes } = await import("./keep.js"); while (!(await takes()).some((take) => take.state === "ready")); });
+    await anna.room({ full: true });
+    await anna.sees("This device is out of space.");
+    assert.equal((await anna.kept()).length, 1);
+    await anna.room({ full: false });
+    await anna.press("Try again");
+    // The disk fills up while the last sentence is written and the next one is on the page.
+    await anna.reads(1);
+    await anna.room({ full: true });
     await anna.sees("This device is out of space.");
     await anna.room({ full: false });
     await anna.press("Try again");
     await anna.reads(1);
     await anna.press("Finish");
-    await until(anna.mailbox, (takes) => takes.length === 2);
+    await anna.sees("That is a start.");
+    assert.equal((await anna.kept()).length, 2);
     await anna.leaves();
   });
 
@@ -277,34 +339,61 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("Read");
     await anna.reads(1);
     await anna.press("Finish");
-    await anna.sees("Everything is sent.");
+    await anna.press("Send");
+    await anna.saves();
+    anna.receives();
+    assert.equal((await anna.box()).length, 1);
+    await anna.press("Done");
     await anna.press("What I signed");
     const [copy] = await Promise.all([anna.page.waitForEvent("download"), anna.press("Keep a copy")]);
     const kept = await readFile(await copy.path(), "utf8");
     assert.match(kept, /Anna Example/);
     assert.match(kept, /Permission to teach with my recordings/);
-    await anna.press("Delete everything I sent");
+    await anna.press("Delete all my recordings");
     await anna.press("Delete everything");
-    await anna.sees("Your recordings are deleted.");
-    assert.deepEqual(await anna.mailbox(), []);
+    await anna.sees("Everything here is deleted.");
     assert.deepEqual(await anna.kept(), []);
+    // Nobody forgets the note because the page was closed.
+    await anna.page.reload();
+    assert.match(await anna.saves(), /-delete\.zip$/);
+    await anna.sees("Your recordings are deleted.");
+    assert.match(anna.receives().stdout, /^001, Anna Example, took the consent back: 1 recordings were deleted here\./);
+    assert.deepEqual(await anna.box(), []);
+    assert.ok((await anna.papers())[0].withdrawn);
     await anna.page.reload();
     await anna.sees("Lend Ramble your voice.");
     await anna.leaves();
   });
 
-  test("the same link on another device goes on where the first one was", { timeout: 60_000 }, async () => {
-    const anna = await visit();
+  test("an iPhone opens its own sheet, and closing it loses nothing", { timeout: 60_000 }, async () => {
+    const anna = await visit({ ...devices["iPhone 15"], locale: "en-GB" });
+    await anna.page.evaluate(() => {
+      Object.defineProperty(navigator, "userAgentData", { value: undefined });
+      navigator.canShare = ({ files }) => files.length === 1;
+      navigator.share = async ({ files: [file], ...more }) => {
+        if (!navigator.userActivation.isActive) throw new DOMException("", "NotAllowedError");
+        if (window.room.closes) throw new DOMException("", "AbortError");
+        window.room.shared = [file.name, file.type, Object.keys(more).length];
+      };
+    });
     await anna.signs();
-    await anna.press("Read");
-    await anna.reads(1);
-    await anna.press("Finish");
-    await anna.sees("Everything is sent.");
-    const other = await visit({ link: `${anna.number} ${anna.address}` });
-    await other.sees("That is a start.");
-    assert.equal(new URL(other.page.url()).hash, "", "the code is not left in the address");
+    await anna.press("Just talk");
+    await anna.press("Talk");
+    await anna.page.waitForTimeout(2_500);
+    await anna.press("Done");
+    await anna.press("Send");
+    await anna.sees("Send it to the person who invited you, any way you like.");
+    await anna.room({ closes: true });
+    await anna.press("Send");
+    assert.deepEqual((await anna.kept()).map((take) => take.state), ["ready"]);
+    await anna.room({ closes: false });
+    await anna.press("Send");
+    await anna.sees("This device keeps a copy for 30 days");
+    const [name, type, more] = await anna.page.evaluate(() => window.room.shared);
+    assert.match(name, /\.zip$/);
+    assert.deepEqual([type, more], ["application/zip", 0]);
+    assert.deepEqual((await anna.kept()).map((take) => take.state), ["sent"]);
     await anna.leaves();
-    await other.leaves();
   });
 
   test("on a phone the music comes from another device, or not at all", { timeout: 120_000 }, async () => {
@@ -332,28 +421,20 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("Without music");
     await anna.reads(1);
     await anna.press("Finish");
-    const takes = await until(anna.mailbox, (takes) => takes.length === 10);
+    const takes = await anna.kept();
     assert.deepEqual(takes.map(({ noise }) => `${noise.kind} ${noise.from ?? ""}`).sort(), [...Array(9).fill("none "), "song other"]);
     await anna.leaves();
   });
 
-  test("without a link there is nothing to sign, and the play page needs none", { timeout: 30_000 }, async () => {
-    const stranger = await visit({ link: `0 ${home}/` });
-    await stranger.sees("This app is by invitation.");
-    await stranger.leaves();
-    const wrong = await visit({ link: `0 ${home}/#not-a-code` });
-    await wrong.sees("This app is by invitation.");
-    await wrong.leaves();
-    const phone = await visit({ link: `0 ${home}/#play`, ...devices["iPhone 15"] });
+  test("the play page only plays", { timeout: 30_000 }, async () => {
+    const phone = await visit({ path: "#play", ...devices["iPhone 15"] });
     await phone.press("Play");
     assert.equal(await phone.page.evaluate(() => window.room.played.paused), false);
     await phone.leaves();
   });
 
-  test("a try sends nothing and shows what the consent still misses", { timeout: 60_000 }, async () => {
-    const mik = await visit({ link: `0 ${home}/try/` });
-    const asked = [];
-    mik.page.on("request", (request) => { if (/\/api\//.test(request.url())) asked.push(request.url()); });
+  test("a try shows what the consent still misses, and the Mac doesn't take it for real", { timeout: 60_000 }, async () => {
+    const mik = await visit({ path: "try/" });
     await mik.press("Begin");
     assert.equal(await mik.page.locator(".is-blank").count(), 3);
     await mik.page.reload();
@@ -361,8 +442,10 @@ describe("the app", { concurrency: 5 }, () => {
     await mik.press("Read");
     await mik.reads(1);
     await mik.press("Finish");
-    await mik.sees("This is a try. Nothing leaves this device.");
-    assert.deepEqual(asked, []);
+    await mik.press("Send");
+    await mik.saves();
+    assert.match(mik.receives().stdout, /its documents have blanks/);
+    assert.match(mik.receives("--try").stdout, /^001, Mik: 1 new recordings/);
     await mik.leaves();
   });
 });

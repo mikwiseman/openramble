@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { wav } from "../keep.js";
+import { crc32, fitting, zip } from "../parcel.js";
 import { FRAME, isGone, judge, mean, measure, trouble } from "../loud.js";
 import { PART, nameOf, round, topic } from "../plan.js";
 
@@ -97,10 +98,21 @@ test("music is loud enough when it is level with a quiet voice", () => {
 
 test("the WAV holds every sample", async () => {
   const parts = [Int16Array.of(1, -2, 32767), Int16Array.of(-32768)];
-  const bytes = Buffer.from(await wav(parts, 48_000).arrayBuffer());
+  const bytes = Buffer.from(await new Blob(wav(parts, 48_000)).arrayBuffer());
   assert.equal(bytes.length, 52);
   assert.equal(bytes.toString("latin1", 0, 4) + bytes.toString("latin1", 8, 16), "RIFFWAVEfmt ");
   assert.equal(bytes.readUInt32LE(24), 48_000);
   assert.equal(bytes.readUInt32LE(40), 8);
   assert.deepEqual([44, 46, 48, 50].map((at) => bytes.readInt16LE(at)), [1, -2, 32767, -32768]);
+});
+
+test("a file is a ZIP with the right sums, and a long evening goes into several", async () => {
+  const words = new TextEncoder().encode("123456789");
+  assert.equal(crc32([words.subarray(0, 4), new DataView(words.buffer, 4)]), 0xcbf43926);
+  const bytes = Buffer.from(await zip([{ name: "a/1.txt", body: new Blob([words]), crc: 0xcbf43926 }]).arrayBuffer());
+  assert.equal(bytes.readUInt32LE(14), 0xcbf43926);
+  assert.equal(bytes.toString("latin1", 30, 46), "a/1.txt123456789");
+  assert.equal(bytes.readUInt32LE(bytes.length - 6), 46, "where the list begins");
+  const talk = { seconds: 300, rate: 48_000 };
+  assert.deepEqual([fitting([talk, talk, talk], 60e6).length, fitting([talk], 1e6).length, fitting([talk, talk], 60e6).length], [2, 1, 2]);
 });
