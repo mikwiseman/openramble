@@ -855,7 +855,9 @@ private fun Playhead(playback: State<PlaybackState>, take: Take, sound: File, on
             .widthIn(max = 520.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-            .background(palette.well)
+            // Opaque: the words scroll under it.
+            .background(palette.raised)
+            .border(1.dp, palette.hairline, RoundedCornerShape(Bauspiel.Radius.pane))
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         BauspielScrubber(
@@ -943,7 +945,7 @@ private fun BauspielScrubber(
                 modifier = Modifier
                     .padding(start = (width - 8.dp) * flagFrac)
                     .offset(y = 3.dp)
-                    .background(palette.sheet, CircleShape)
+                    .background(palette.raised, CircleShape)
                     .padding(horizontal = 2.dp)
                     .size(width = 4.dp, height = 16.dp)
                     .background(if (isPassed) palette.ink else palette.secondary, CircleShape),

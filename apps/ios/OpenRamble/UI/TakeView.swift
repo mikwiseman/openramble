@@ -275,7 +275,7 @@ struct TakeView: View {
             .padding(.leading, 16)
             .padding(.trailing, 4)
             .frame(minHeight: Bauspiel.Size.control)
-            .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+            .standsOverWords()
             .padding(.horizontal, 12)
             .padding(.bottom, 4)
             .transition(.opacity)

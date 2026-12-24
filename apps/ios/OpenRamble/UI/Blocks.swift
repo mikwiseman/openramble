@@ -196,6 +196,29 @@ extension View {
     }
 }
 
+/// What stands over words that scroll. `well` is see-through and would let
+/// them show between its own, so this one is opaque.
+private struct OverWordsModifier: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let block = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        content
+            .background(Palette.raised, in: block)
+            .overlay {
+                block.strokeBorder(
+                    contrast == .increased ? Palette.edge : Palette.hairline,
+                    lineWidth: contrast == .increased ? Bauspiel.Line.contrastEdge : 1
+                )
+                .allowsHitTesting(false)
+            }
+    }
+}
+
+extension View {
+    func standsOverWords() -> some View { modifier(OverWordsModifier()) }
+}
+
 private struct FloatingGlassCapsuleModifier: ViewModifier {
     let interactive: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency

@@ -30,7 +30,7 @@ struct TakeLine: View {
         HStack(spacing: 12) {
             LinePlayer(
                 id: take.id, file: sound, gap: 2.4...4.5, fills: true,
-                isPlaying: player.isPlaying, marks: marks, ground: Bauspiel.Palette.sheet,
+                isPlaying: player.isPlaying, marks: marks, ground: Bauspiel.Palette.raised,
                 heard: { Self.share(of: rest ?? player.now, in: length) },
                 hold: { if player.isPlaying { player.pause() } },
                 follow: { hand = $0 },
@@ -42,7 +42,7 @@ struct TakeLine: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        .standsOverWords()
         .frame(maxWidth: 520)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

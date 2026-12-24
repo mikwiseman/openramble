@@ -189,6 +189,17 @@ class DesignSystemTests(unittest.TestCase):
             expected = tokens["colour"][token_name]["dark"].lstrip("#").upper()
             self.assertIn(f"static let {const_name}: UInt32 = 0x{expected}", watch)
 
+    def test_what_stands_over_words_lets_none_through(self):
+        ui = "apps/ios/OpenRamble/UI/"
+        for path, times in (("RecordControls.swift", 3), ("TakeView.swift", 1), ("TakeLine.swift", 1)):
+            self.assertEqual(read(ui + path).count(".standsOverWords()"), times, f"{path}: a note over the words is opaque")
+        modifier = re.search(r"struct OverWordsModifier.*?\n}\n", read(ui + "Blocks.swift"), re.S).group(0)
+        self.assertIn(".background(Palette.raised, in: block)", modifier)
+        take = read("apps/android/app/src/main/java/com/waiwai/openramble/ui/screens/TakeScreen.kt")
+        playhead = re.search(r"private fun Playhead\(.*?\n}\n", take, re.S).group(0)
+        self.assertIn(".background(palette.raised)", playhead)
+        self.assertNotIn("palette.well", playhead)
+
     def test_android_uses_new_grey_palette(self):
         old_kt = re.compile(r"\b(?:palette|BauspielPaletteCurrent|LightPalette|DarkPalette|LightContrastPalette|DarkContrastPalette)\.(page|card|soft|soft2|soft3|divider|grey)\b")
         new_kt = re.compile(r"\b(?:palette|BauspielPaletteCurrent|LightPalette|DarkPalette|LightContrastPalette|DarkContrastPalette)\.(ground|sheet|raised|well|wellHi|hairline|secondary)\b")
