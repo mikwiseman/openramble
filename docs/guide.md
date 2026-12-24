@@ -83,7 +83,7 @@ Voice Lock follows your voice and leaves out other people. Turn it on when you d
 
 Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
 
-When Ramble hears only another voice, it usually types nothing, and the sound stays in the list of your dictations, in case it was you. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
+When Ramble hears only another voice, it usually types nothing, and the sound stays in the list of your dictations. If it was you, press **Transcribe again** there and the words are written down. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
 
 [How well it works, with numbers](../research/crowded-rooms-2026-12/results/voice-v5.1.md)
 

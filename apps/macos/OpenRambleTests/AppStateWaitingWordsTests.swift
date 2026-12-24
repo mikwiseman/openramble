@@ -197,31 +197,28 @@ final class AppStateWaitingWordsTests: XCTestCase {
         try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".wav") }
     }
 
-    /// The recording holds what the other voice said, so recognizing it again
-    /// must not bring the words back: not with the lock off, not after a
-    /// relaunch, and not when the voice check cannot run at all.
-    func testRecognizingATakeOfAnotherVoiceAgainNeverBringsItsWordsBack() async throws {
+    /// None of the other voice's words are kept or shown, also after a relaunch
+    /// with the lock off. Only the person can say that the lock was wrong, and
+    /// they say it by asking for the words.
+    func testATakeOfAnotherVoiceHasNoWordsUntilThePersonAsks() async throws {
         let state = try await takeOfAnotherVoice()
         let entry = try XCTUnwrap(state.history.first)
-        XCTAssertNotNil(entry.voiceLockDeviceKey)
+        XCTAssertTrue(entry.isLeftOutWhole)
         XCTAssertEqual(entry.wordlessTitle, "Your voice wasn’t heard")
         XCTAssertNotNil(state.historyAudioURL(for: entry))
 
-        for app in [state, harness.makeState()] {
-            app.voiceLockEnabled = false
-            for _ in 0..<400 where !app.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
-            let recognizer = try XCTUnwrap(harness.recognizer as? ReadinessControlledRecognizer)
-            await recognizer.setFileResult(ASRResult(text: "see you on friday", audioDuration: 2, processingDuration: 0))
-            let decodes = await recognizer.fileDecodes
-            app.retranscribeHistoryEntry(entry)
-            for _ in 0..<400 where app.isRetranscribing || app.lastNotice == nil {
-                try await Task.sleep(for: .milliseconds(5))
-            }
-            let after = await recognizer.fileDecodes
-            XCTAssertEqual(after, decodes + 1, "it really was recognized again")
-            XCTAssertEqual(app.lastNotice?.message, "Still nothing recognized.")
-            XCTAssertEqual(app.history, [entry])
+        let app = harness.makeState()
+        app.voiceLockEnabled = false
+        for _ in 0..<400 where !app.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(app.history, [entry])
+        let recognizer = try XCTUnwrap(harness.recognizer as? ReadinessControlledRecognizer)
+        await recognizer.setFileResult(ASRResult(text: "see you there", audioDuration: 2, processingDuration: 0))
+        app.retranscribeHistoryEntry(entry)
+        for _ in 0..<400 where app.isRetranscribing || app.history.first?.text.isEmpty == true {
+            try await Task.sleep(for: .milliseconds(5))
         }
+        XCTAssertEqual(app.history.first?.id, entry.id)
+        XCTAssertEqual(app.history.first?.text, "See you there")
     }
 
     // MARK: Auto-copy when paste cannot land

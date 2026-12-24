@@ -3287,7 +3287,9 @@ public final class AppState {
     /// "Send it." left off where it went to a terminal. Only the text is kept;
     /// nothing is pressed or inserted.
     ///
-    /// A take Voice Lock left words out of stays held to the same voice.
+    /// A take Voice Lock left words out of stays held to the same voice. One it
+    /// left out whole is written down as it is: the person sees that their voice
+    /// wasn't heard and asks for the words, and only they know whose take it was.
     public func retranscribeHistoryEntry(_ entry: HistoryEntry) {
         guard !isRetranscribing else { return }
         guard let audio = historyAudioURL(for: entry) else {
@@ -3303,7 +3305,13 @@ public final class AppState {
             defer { Task { @MainActor in self?.isRetranscribing = false } }
             do {
                 let result = try await transcriber.transcribe(dictationURL: audio, speakerConditioning: nil)
-                guard let own = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
+                let own: (text: String, words: [ASRResult.Word])
+                if entry.isLeftOutWhole {
+                    own = (result.text, result.words)
+                } else {
+                    guard let allowed = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
+                    own = allowed
+                }
                 let text = self?.makePipeline(for: entry.appCategory ?? .unknown)
                     .run(ParagraphBreaks.mark(own.text, words: own.words))
                     .output.text ?? own.text

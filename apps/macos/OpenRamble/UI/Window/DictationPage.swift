@@ -81,7 +81,7 @@ struct DictationPage: View {
                         .disabled(state.dictationState != .idle)
                         .help(L10n.tr("Add to this dictation by speaking"))
                 }
-            } else if entry.isUnfinished == true, voice?.sound != nil {
+            } else if entry.isUnfinished == true || entry.isLeftOutWhole, voice?.sound != nil {
                 Button(L10n.tr("Transcribe again")) { state.retranscribeHistoryEntry(entry) }
                     .buttonStyle(.pill)
                     .disabled(state.isRetranscribing || state.dictationState != .idle)

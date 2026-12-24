@@ -321,6 +321,24 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(state.history, [entry])
     }
 
+    /// The lock can miss its own person. Nothing but its sound was left of such
+    /// a take, and asking for the words gave nothing again.
+    func testATakeTheLockLeftOutWholeIsWrittenDownWhenThePersonAsks() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(ASRResult(text: "it was me", audioDuration: 1, processingDuration: 0))
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake(voiceLockDeviceKey: "mic")
+        try await waitUntil { state.isEngineReady }
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertTrue(entry.isLeftOutWhole)
+
+        state.retranscribeHistoryEntry(entry)
+        try await waitUntil { state.history.first?.text.isEmpty == false && !state.isRetranscribing }
+
+        XCTAssertEqual(state.history.first?.id, entry.id)
+        XCTAssertEqual(state.history.first?.text, "It was me")
+    }
+
     /// A sound brought back from a damaged list does not say whether the lock
     /// had left it out, so with the lock on its words are not shown unasked.
     func testASoundFromADamagedListIsNotReadPastTheLock() async throws {
