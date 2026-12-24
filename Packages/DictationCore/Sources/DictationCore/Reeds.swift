@@ -559,7 +559,9 @@ func blade(
 // MARK: - Arithmetic
 
 func clamped(_ value: Double, _ low: Double = 0, _ high: Double = 1) -> Double { min(high, max(low, value)) }
-func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { from + (to - from) * amount }
+/// Exactly `to` in the end: reeds that lie down as one word lie in one place,
+/// and `ReedPainter` fills that place once.
+func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { amount == 1 ? to : from + (to - from) * amount }
 func eased(_ amount: Double) -> Double { amount * amount * (3 - 2 * amount) }
 private func toward(_ value: Double, _ goal: Double, _ by: Double) -> Double {
     value < goal ? min(goal, value + by) : max(goal, value - by)
