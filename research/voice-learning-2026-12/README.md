@@ -443,6 +443,28 @@ person is alone all the time, and in a conversation taken apart and joined again
 already marked every clip as one voice, and a lesson of 9 minutes says little about lessons. So the trial build leaves the voice check out, for all eight, A35A too. Nothing else changes, the limits stay, and what
 came out with the check is told beside it.
 
+Read between 06:04 and 08:17 by the helper that would be in the app, on an M4 Pro. A46A was not reached again; with the voice check, which took 1 of its 18 minutes, it had 94 and then 95. Wrong words, people's text:
+
+| | taught, minutes | words | 5.1 | after the lesson |
+|---|---|---|---|---|
+| A35A | 20.5 | 1,235 | 238 | 218 (-8.4%) |
+| A29A | 21.2 | 1,687 | 295 | 282 (-4.4%) |
+| A37A | 14.0 | 1,144 | 185 | 163 (-11.9%) |
+| A29B | 21.0 | 1,761 | 273 | 257 (-5.9%) |
+| A57B | 14.9 | 1,542 | 252 | 192 (-23.8%) |
+| **the five heard worst** | | 7,369 | 1,243 | 1,112 (-10.5%, 95%: -19.0 to -3.8) |
+| A36A | 15.9 | 1,578 | 137 | 128 (-6.6%) |
+| A30B | 18.5 | 1,503 | 151 | 142 (-6.0%) |
+| **two of those heard best** | | 3,081 | 288 | 270 (-6.3%) |
+
+By the letter of the rule this is unclear: between 8 and 12%, all five better, nobody worse. Looked at closer it is a no. In one recording of A57B 5.1 writes nothing, 0 of 58 words, and the taught version writes 53 of them. That is
+not the accent: with a tenth of a second cut off, or with silence before it, 5.1 writes 44 to 53 words as well. It is the known hole after a cut, for which there is a repair without any lesson. Without that recording the
+five have 6.6% fewer wrong words, as much as the two whom 5.1 hears well. So a lesson brings an English speaker 6 to 9%, whoever they are, and the 24% of the one person with own dictations has another reason (an older
+engine, other models as judges, or words the lesson taught to leave out).
+
+The app's own test would have kept none of the seven versions. It had 300 to 1,300 words to judge by, and for two people it saw more mistakes where people's text shows fewer. It wants 90 of 100 draws; the four whose draws were counted had
+22, 34, 67 and 69. So it is careful, and with six minutes of tests it misses gains of this size.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.
