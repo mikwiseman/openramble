@@ -46,6 +46,9 @@ copy() {
     "$REPOSITORY_ROOT/apps/ios/Widgets" "$tree/apps/ios/"
   mkdir -p "$tree/web/ramble"
   cp "$REPOSITORY_ROOT"/web/ramble/*.* "$tree/web/ramble/"
+  mkdir -p "$tree/web/voices/server"
+  cp "$REPOSITORY_ROOT"/web/voices/*.* "$tree/web/voices/"
+  cp "$REPOSITORY_ROOT/web/voices/server/voices.py" "$tree/web/voices/server/"
   cp -R "$REPOSITORY_ROOT/apps/desktop/ui" "$tree/apps/desktop/ui"
   cp "$REPOSITORY_ROOT/apps/desktop/src-tauri/tauri.conf.json" "$tree/apps/desktop/src-tauri/"
   echo "$tree"
@@ -201,6 +204,23 @@ expect_fail "$tree" "model.js asking for something other than the model passed"
 tree=$(copy)
 sed -i.bak "s#connect-src 'self'#connect-src *#" "$tree/web/ramble/index.html"
 expect_fail "$tree" "a page that may connect to any address passed"
+
+# The recording app: only its own server hears of a recording, through post.js.
+tree=$(copy)
+echo 'await fetch(where, { method: "PUT", body: sound });' >> "$tree/web/voices/keep.js"
+expect_fail "$tree" "the recording app sending a take past post.js passed"
+
+tree=$(copy)
+sed -i.bak 's#new URL("./api/", document.baseURI)#new URL("https://example.com/api/")#' "$tree/web/voices/post.js"
+expect_fail "$tree" "the recording app sending takes to another server passed"
+
+tree=$(copy)
+sed -i.bak "s#connect-src 'self'#connect-src *#" "$tree/web/voices/index.html"
+expect_fail "$tree" "a recording app that may connect to any address passed"
+
+tree=$(copy)
+echo 'import urllib.request' >> "$tree/web/voices/server/voices.py"
+expect_fail "$tree" "a mailbox that can call out passed"
 
 tree=$(copy)
 expect_pass "$tree" "the clean tree fails with cargo available"

@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The page asks the server it came from, and nobody else. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Voices for Ramble</title>
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="look/tokens.css" />
+    <link rel="stylesheet" href="look/blocks.css" />
+    <link rel="stylesheet" href="look/window/controls.css" />
+    <link rel="stylesheet" href="page.css" />
+    <script src="look/appearance.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body class="window">
+    <!-- The meadow in a light breeze, and the field that a voice moves: it has a
+         red sun, and is there only while the microphone is open. -->
+    <canvas id="meadow" aria-hidden="true"></canvas>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <canvas id="given" aria-hidden="true"></canvas>
+    <header>
+      <span class="name">
+        <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 3.5H4.5V5.5C5.6 3.3 7.4 2 9.5 2V6.5C6.4 6.5 5 8 5 11V14H1Z" /><circle cx="13" cy="4.25" r="1.75" /></svg>
+        Ramble
+      </span>
+      <div id="corner"></div>
+    </header>
+    <main id="page"></main>
+    <footer id="foot"></footer>
+  </body>
+</html>

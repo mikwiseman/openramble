@@ -54,6 +54,7 @@ For anything larger than a fix, open an issue first, so that no work is wasted.
 |---|---|
 | `apps/` | The apps: `macos` with its command-line tool, `ios` with its keyboard and the Apple Watch app, `android`, `desktop` (Windows and Linux), `cli` (Linux tool and server) |
 | `web/ramble` | Ramble in a browser |
+| `web/voices` | An app of its own: invited people record their voice to teach the speech model |
 | `engine` | `ore`, our speech engine, in C and Metal |
 | `core` | The logic the platforms share, in Rust |
 | `Packages` | The logic and the recognition for the Mac and the iPhone, in Swift |

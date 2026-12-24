@@ -76,6 +76,11 @@ The browser version (`web/ramble`) has one:
    the page loads is its own file, and the policy in `web/ramble/index.html`
    makes the browser refuse any other address.
 
+`web/voices` is not Ramble. It is an app of its own in which invited people
+record their voice for teaching, after they signed for it. It asks only the
+server it came from, in `web/voices/post.js`, and `web/voices/server/voices.py`
+listens on its own computer and calls nobody. No Ramble app may use either.
+
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
 filename on both sides, so the promise is checked rather than intended. Update
@@ -121,6 +126,12 @@ the public privacy description in `README.md` if this boundary ever changes.
   `web/ramble/dist`, and `web/ramble/tests/page.test.mjs` walks through it in
   Chromium with the real model; `tests/any-browser.html` does it in whatever
   browser opens it. A server has to send COOP and COEP headers.
+- `web/voices` is the recording app: plain files like `web/ramble`, with the
+  desktop app's look laid beside them by `lay.mjs`. `plan.js` and `loud.js`
+  decide what is read and whether music is loud enough, `keep.js` holds every
+  take on the device until `post.js` has sent it, `server/voices.py` receives.
+  Texts, consent and questions of law are in `web/voices/README.md`.
+  `./scripts/test-voices.sh` tests all of it.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   one window in `UI/Window`), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
