@@ -357,7 +357,8 @@ the 8-bit file count, with the limits as they stand above. Read once, the averag
 | English | | 524 | 476 (-9.2%) | 480 (-8.4%) | 452 (-13.7%) | |
 | Russian | | 729 | 753 (+3.3%) | 751 (+3.0%) | 720 (-1.2%) | 722 (-1.0%) |
 
-Conditions 1 and 2 fail for both ways, so 3 and 4 decide nothing any more. For the five, today's way with one training: 934 to 901 (-3.5%). All other numbers of this chapter, also those that chose *passes-10*,
+Conditions 1 and 2 fail for both ways, so 3 and 4 decide nothing any more. For the five, one training each from one run: 5.1 934, today's way 893 (-4.4%), ten passes 883 (-5.5%); an earlier training of today's way
+had 901. All eleven: 2,187, 2,122 (-3.0%) and 2,114 (-3.3%); English -6.8% and -7.5%, Russian -0.2% and -0.3%. All other numbers of this chapter, also those that chose *passes-10*,
 are the machine's and make lessons look better than they are.
 
 Three things beside the rule, looked at afterwards:
@@ -370,7 +371,7 @@ Three things beside the rule, looked at afterwards:
 *agreed* had been read for the five on the machine and brought half of *today* there: 963 wrong words, *today* 930, 5.1 997. It took over fewer of the teacher's mistakes (8 of 120, *today* 12) and learned less (47 of 224
 places, *today* 59). It was not read for the six.
 
-Lessons also taught Ramble to write "все" for "всё": 25 words with ё before, 8 after (R1, R2, M1). `LessonWords.lesson` in the app keeps Ramble's own ё since then.
+Lessons also taught Ramble to write "все" for "всё": 25 words with ё before, 8 to 12 after today's way and 2 after ten passes (R1, R2, M1). `LessonWords.lesson` in the app keeps Ramble's own ё since then.
 
 **What the gain is made of**, counted at 00:20 on the first two rounds, which changes no rule. Wrong words come apart into another word, a word left out and a word too many (against what people wrote):
 
