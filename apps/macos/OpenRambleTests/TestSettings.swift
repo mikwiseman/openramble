@@ -11,6 +11,9 @@ import XCTest
 final class TestSettings: NSObject, XCTestObservation {
     private static let family = "OpenRambleTests-"
     private static let name = family + String(getpid())
+    /// In place of Application Support, where the installed Ramble keeps its
+    /// voice, History and lock (`AppPaths.standard`).
+    private static let folder = URL.temporaryDirectory.appending(path: name, directoryHint: .isDirectory)
 
     /// Called before the first test, on the main thread.
     static func begin() {
@@ -21,11 +24,13 @@ final class TestSettings: NSObject, XCTestObservation {
         own.removePersistentDomain(forName: name)
         let answer: @convention(block) (AnyObject) -> UserDefaults = { _ in own }
         method_setImplementation(standard, imp_implementationWithBlock(answer))
+        setenv("OPENRAMBLE_SUPPORT_ROOT", folder.path, 0)
         XCTestObservationCenter.shared.addTestObserver(TestSettings())
     }
 
     func testBundleDidFinish(_ testBundle: Bundle) {
         UserDefaults.standard.removePersistentDomain(forName: Self.name)
+        try? FileManager.default.removeItem(at: Self.folder)
     }
 
     /// Removes what ended runs left: macOS writes the file of an empty domain

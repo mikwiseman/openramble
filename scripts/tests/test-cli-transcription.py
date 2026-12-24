@@ -7,6 +7,7 @@ import argparse
 import array
 import fcntl
 import json
+import os
 from pathlib import Path
 import signal
 import subprocess
@@ -29,6 +30,10 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="OpenRamble CLI checks ") as directory:
         root = Path(directory)
+        # The installed Ramble's own lock would stop it from dictating meanwhile.
+        support = root / "support"
+        support.mkdir()
+        os.environ["OPENRAMBLE_SUPPORT_ROOT"] = str(support)
         audio = root / "spoken fixture.wav"
         subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", args.audio, str(audio)], check=True)
         run("--check-model")
@@ -92,7 +97,7 @@ def main():
                     process.kill()
                     process.wait()
                 target.close()
-        lock = Path.home() / "Library/Application Support/OpenRamble/dictation-priority.lock"
+        lock = support / "OpenRamble/dictation-priority.lock"
         with lock.open("a+b") as priority, (root / "resumed.json").open("w+") as resumed:
             process = subprocess.Popen([cli, str(long_audio), "--format", "json"],
                                        stdout=resumed, stderr=subprocess.PIPE, text=True)
