@@ -254,34 +254,6 @@ final class HistoryCommandTests: XCTestCase {
         view.mouseDown(with: try mouse(.leftMouseDown, at: place, in: window))
     }
 
-    /// An ordinary click through this program's own queue, as AppKit reads it.
-    private func click(at place: NSPoint, in window: NSWindow) throws {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            NSApp.postEvent(try mouse(type, at: place, in: window), atStart: false)
-        }
-        // Waits for the end of the click and not for a pause: a slow Mac draws
-        // the page for longer than any pause, and the click stayed in the queue.
-        let end = try XCTUnwrap(NSEvent.otherEvent(
-            with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
-            windowNumber: 0, context: nil, subtype: 0, data1: 0x636C_6963, data2: 0
-        ))
-        NSApp.postEvent(end, atStart: false)
-        let limit = Date(timeIntervalSinceNow: 20)
-        while let event = NSApp.nextEvent(matching: .any, until: limit, inMode: .default, dequeue: true) {
-            if event.type == end.type, event.data1 == end.data1 { return }
-            NSApp.sendEvent(event)
-        }
-        XCTFail("the click was not read in 20 seconds")
-    }
-
-    private func mouse(_ type: NSEvent.EventType, at place: NSPoint, in window: NSWindow) throws -> NSEvent {
-        try XCTUnwrap(NSEvent.mouseEvent(
-            with: type, location: place, modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-            eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
-        ))
-    }
-
     /// Before macOS 27 a gesture on a row, also one for a double click, takes the
     /// ordinary click from the list, and the recording stays shut. The click of a
     /// test does not go that way, so this looks at what a row is made of.
@@ -347,26 +319,6 @@ final class HistoryCommandTests: XCTestCase {
         model.go(to: .home)
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(state.recordings.first { $0.id == id }?.title, "Named in the list")
-    }
-
-    /// The reeds of the first page grow with the download, up behind Start.
-    /// Grown, they took the click from it.
-    func testStartAnswersInFrontOfTheGrownReeds() async throws {
-        harness.permissions.accessibilityGranted = true
-        try harness.installModelMarker()
-        let state = harness.makeState()
-        await state.refreshModelState()
-        XCTAssertTrue(state.modelState.isReady)
-        let model = WindowModel()
-        model.go(to: .welcome)
-        let window = try await open(state, model: model, size: NSSize(width: 1080, height: 760))
-        XCTAssertEqual(model.page, .welcome)
-        XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "Start waits for nothing")
-
-        // Below the title and the three rows, at the left edge of the words.
-        try click(at: NSPoint(x: 262, y: 760 - 491), in: window)
-        try await waitUntil({ model.page == .home }, "a click on Start goes on")
-        XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
     /// The list has the keyboard when the window opens, without a click.
@@ -532,5 +484,36 @@ final class HistoryCommandTests: XCTestCase {
         _ = try await open(state, at: id)
         harness.momentFlagMonitor.onPress?()
         try await waitUntil({ state.momentFlags(for: id).count == 1 }, "a flag")
+    }
+}
+
+@MainActor
+extension XCTestCase {
+    /// An ordinary click through this program's own queue, as AppKit reads it.
+    func click(at place: NSPoint, in window: NSWindow) throws {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSApp.postEvent(try mouse(type, at: place, in: window), atStart: false)
+        }
+        // Waits for the end of the click and not for a pause: a slow Mac draws
+        // the page for longer than any pause, and the click stayed in the queue.
+        let end = try XCTUnwrap(NSEvent.otherEvent(
+            with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: 0, context: nil, subtype: 0, data1: 0x636C_6963, data2: 0
+        ))
+        NSApp.postEvent(end, atStart: false)
+        let limit = Date(timeIntervalSinceNow: 20)
+        while let event = NSApp.nextEvent(matching: .any, until: limit, inMode: .default, dequeue: true) {
+            if event.type == end.type, event.data1 == end.data1 { return }
+            NSApp.sendEvent(event)
+        }
+        XCTFail("the click was not read in 20 seconds")
+    }
+
+    func mouse(_ type: NSEvent.EventType, at place: NSPoint, in window: NSWindow) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.mouseEvent(
+            with: type, location: place, modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
+        ))
     }
 }

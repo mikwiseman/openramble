@@ -252,13 +252,16 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
         XCTAssertNotNil(state.activeRepoContext)
         XCTAssertTrue(state.audioRoutingPolicy.protectBluetoothA2DP)
-        XCTAssertTrue(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+        func written(_ said: String) -> String { state.makePipeline(for: terminal).run(said).output.text }
+        XCTAssertTrue(written("git push force").contains("push --force"), written("git push force"))
 
         for key in ["useRepoContext", "protectBluetoothA2DP", "formatSpokenShellIdioms"] { harness.defaults.set(false, forKey: key) }
         await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
         XCTAssertNil(state.activeRepoContext)
         XCTAssertFalse(state.audioRoutingPolicy.protectBluetoothA2DP)
-        XCTAssertFalse(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+        XCTAssertTrue(written("git push force").contains("push force"), written("git push force"))
+        // An option said with "dash dash" is written as one since 0.69, whatever the switch says.
+        XCTAssertTrue(written("git push dash dash force").contains("push --force"), written("git push dash dash force"))
     }
 
     func testRepoContextScannerDynamicVocabAtFileAndShellIdioms() async throws {
