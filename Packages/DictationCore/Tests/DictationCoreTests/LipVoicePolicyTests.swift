@@ -18,6 +18,15 @@ final class LipVoicePolicyTests: XCTestCase {
         let encoded = try JSONEncoder().encode(a1)
         let decoded = try JSONDecoder().decode(LipVoiceDevicePair.self, from: encoded)
         XCTAssertEqual(decoded, a1)
+
+        // Unidentified devices (nil, blank, or __default__) must not share a fallback pair.
+        XCTAssertNil(LipVoiceDevicePair.identified(cameraUID: nil, microphoneUID: "mic:1"))
+        XCTAssertNil(LipVoiceDevicePair.identified(cameraUID: "   ", microphoneUID: "mic:1"))
+        XCTAssertNil(LipVoiceDevicePair.identified(cameraUID: "cam|A", microphoneUID: nil))
+        XCTAssertNil(LipVoiceDevicePair.identified(cameraUID: "cam|A", microphoneUID: "  "))
+        XCTAssertNil(LipVoiceDevicePair.identified(cameraUID: "cam|A", microphoneUID: VoiceLockProfileStore.defaultDeviceKey))
+        XCTAssertNil(LipVoiceDevicePair.identified(cameraUID: VoiceLockProfileStore.defaultDeviceKey, microphoneUID: "mic:1"))
+        XCTAssertEqual(LipVoiceDevicePair.identified(cameraUID: "cam|A", microphoneUID: "mic:1"), a1)
     }
 
     func testFeatureGateHidesRowAndBlocksCameraInReleaseAndDuringScreenRecording() {

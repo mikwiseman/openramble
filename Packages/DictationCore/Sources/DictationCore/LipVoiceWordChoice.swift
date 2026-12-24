@@ -228,7 +228,13 @@ public enum LipVoiceWordChoice {
         outcomes.reserveCapacity(words.count)
 
         for (index, word) in words.enumerated() {
-            let a = min(max(0, word.startMilliseconds / stepMs), stepCount - 1)
+            let rawStart = word.startMilliseconds / stepMs
+            guard rawStart < stepCount else {
+                kept.append(index)
+                outcomes.append(.keptNoFace)
+                continue
+            }
+            let a = max(0, rawStart)
             let b = min(max(0, word.endMilliseconds / stepMs), stepCount)
             let mid = min((a + b) / 2, stepCount - 1)
 
@@ -255,6 +261,11 @@ public enum LipVoiceWordChoice {
             let invLen = 1.0 / Double(hi - lo)
             let bothMean = bothSum * invLen
             let voiceMean = voiceSum * invLen
+            guard bothMean.isFinite, voiceMean.isFinite else {
+                kept.append(index)
+                outcomes.append(.keptNoFace)
+                continue
+            }
 
             if bothMean >= config.bothEvidenceThreshold {
                 kept.append(index)

@@ -13,6 +13,20 @@ public struct LipVoiceDevicePair: Hashable, Codable, Sendable, Equatable {
         self.cameraUID = VoiceLockProfileStore.deviceKey(for: cameraUID)
         self.microphoneUID = VoiceLockProfileStore.deviceKey(for: microphoneUID)
     }
+
+    /// Returns a device pair only when both camera and microphone have real,
+    /// non-blank UIDs rather than the shared fallback `__default__` bucket.
+    public static func identified(
+        cameraUID: String?,
+        microphoneUID: String?
+    ) -> LipVoiceDevicePair? {
+        let pair = LipVoiceDevicePair(cameraUID: cameraUID, microphoneUID: microphoneUID)
+        guard pair.cameraUID != VoiceLockProfileStore.defaultDeviceKey,
+              pair.microphoneUID != VoiceLockProfileStore.defaultDeviceKey else {
+            return nil
+        }
+        return pair
+    }
 }
 
 /// Pure policy governing when the "My lips" row is shown and when the dictation

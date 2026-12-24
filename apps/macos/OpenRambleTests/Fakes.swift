@@ -323,6 +323,8 @@ actor FakeCapture: AudioCapturing {
     private var duration: TimeInterval = 2.0
     /// The take's PCM, when a test needs to say what it sounded like.
     private var bufferedSamples: [Float]?
+    /// Clock instant of the take's first PCM frame, when a test supplies one.
+    private var firstFrameAt: ContinuousClock.Instant?
 
     private let file: URL
     /// Whether sound is being kept out of the take right now.
@@ -341,8 +343,19 @@ actor FakeCapture: AudioCapturing {
 
     func setDuration(_ value: TimeInterval) { duration = value }
     func setBufferedSamples(_ samples: [Float]?) { bufferedSamples = samples }
+    func setFirstFrameAt(_ value: ContinuousClock.Instant?) { firstFrameAt = value }
 
     func takeBufferedSamples() async -> [Float]? { bufferedSamples }
+
+    func freezeRecording() async throws -> CapturedRecording {
+        let stopped = try await stopRecording()
+        return CapturedRecording(
+            url: stopped.url,
+            duration: stopped.duration,
+            samples: bufferedSamples,
+            firstFrameAt: firstFrameAt
+        )
+    }
 
     func holdStarts() { isHoldingStarts = true }
 
@@ -844,7 +857,8 @@ final class AppHarness {
                             words: transcription.words,
                             audioDuration: 2,
                             processingDuration: 0.05,
-                            usedSpeakerConditioning: transcription.usedSpeakerConditioning
+                            usedSpeakerConditioning: transcription.usedSpeakerConditioning,
+                            speakerConditioningFDDT: transcription.speakerConditioningFDDT
                         )
                     }
                 },
@@ -1153,6 +1167,7 @@ final class FakeTranscription: @unchecked Sendable {
     /// Word timings, for the takes where a pause matters.
     var words: [ASRResult.Word] = []
     var usedSpeakerConditioning = false
+    var speakerConditioningFDDT: [VoiceConditioningStep?] = []
     var error: (any Error)?
     var delay: Duration?
 

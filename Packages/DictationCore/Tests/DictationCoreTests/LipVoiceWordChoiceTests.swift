@@ -273,4 +273,56 @@ final class LipVoiceWordChoiceTests: XCTestCase {
         XCTAssertFalse(result.applied)
         XCTAssertNil(result.keptIndicesForHook)
     }
+
+    func testWordStartingPastEvidenceBoundsAndNonFiniteEvidenceFailOpenAsKeptNoFace() {
+        // 5 steps (0..400 ms) of strongly negative stranger evidence where in-range words drop.
+        let evidence = LipVoiceEvidenceScore(
+            voice: [Double](repeating: -6.0, count: 5),
+            both: [Double](repeating: -6.0, count: 5),
+            faceSeen: [Bool](repeating: true, count: 5)
+        )
+        let words = [
+            LipVoiceWordTiming(startMilliseconds: 80, endMilliseconds: 320),   // in range -> dropped
+            LipVoiceWordTiming(startMilliseconds: 400, endMilliseconds: 640),  // rawStart == stepCount -> keptNoFace
+            LipVoiceWordTiming(startMilliseconds: 800, endMilliseconds: 1040), // far past end -> keptNoFace
+        ]
+        let outOfRange = LipVoiceWordChoice.choose(
+            words: words,
+            evidence: evidence,
+            calibrationBestFit: 0.40,
+            enabled: true
+        )
+        XCTAssertTrue(outOfRange.applied)
+        XCTAssertEqual(outOfRange.keptIndices, [1, 2], "words starting past evidence must never clamp onto the last step")
+        XCTAssertEqual(outOfRange.wordOutcomes, [.dropped, .keptNoFace, .keptNoFace])
+
+        // Non-finite evidence (`NaN` in `both` or `voice`) must fail open as `.keptNoFace`, never drop.
+        let nanBothEvidence = LipVoiceEvidenceScore(
+            voice: [-6.0, -6.0, -6.0, -6.0, -6.0],
+            both: [-6.0, .nan, -6.0, -6.0, -6.0],
+            faceSeen: [Bool](repeating: true, count: 5)
+        )
+        let nanBothChoice = LipVoiceWordChoice.choose(
+            words: [LipVoiceWordTiming(startMilliseconds: 80, endMilliseconds: 240)],
+            evidence: nanBothEvidence,
+            calibrationBestFit: 0.40,
+            enabled: true
+        )
+        XCTAssertEqual(nanBothChoice.keptIndices, [0])
+        XCTAssertEqual(nanBothChoice.wordOutcomes, [.keptNoFace])
+
+        let nanVoiceEvidence = LipVoiceEvidenceScore(
+            voice: [-6.0, .nan, -6.0, -6.0, -6.0],
+            both: [-6.0, -6.0, -6.0, -6.0, -6.0],
+            faceSeen: [Bool](repeating: true, count: 5)
+        )
+        let nanVoiceChoice = LipVoiceWordChoice.choose(
+            words: [LipVoiceWordTiming(startMilliseconds: 80, endMilliseconds: 240)],
+            evidence: nanVoiceEvidence,
+            calibrationBestFit: 0.40,
+            enabled: true
+        )
+        XCTAssertEqual(nanVoiceChoice.keptIndices, [0])
+        XCTAssertEqual(nanVoiceChoice.wordOutcomes, [.keptNoFace])
+    }
 }

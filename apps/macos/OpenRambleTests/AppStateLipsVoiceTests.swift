@@ -96,7 +96,8 @@ final class AppStateLipsVoiceTests: XCTestCase {
         lipsVoiceBuildEnabled: Bool = true,
         voiceLockOn: Bool = true,
         lipsOnInDefaults: Bool = false,
-        cameraPermission: Permissions.CaptureState = .granted
+        cameraPermission: Permissions.CaptureState = .granted,
+        activeInputDeviceUID: String? = "test-mic"
     ) throws -> AppState {
         harness = try AppHarness()
         try harness.installModelMarker()
@@ -105,14 +106,14 @@ final class AppStateLipsVoiceTests: XCTestCase {
         harness.defaults.set(true, forKey: AppState.systemAudioDeclinedKey)
         harness.screenCameraPermission = cameraPermission
         harness.lipsVoiceBuildEnabled = lipsVoiceBuildEnabled
-        harness.activeInputDeviceUIDOverride = { _ in "test-mic" }
+        harness.activeInputDeviceUIDOverride = { _ in activeInputDeviceUID }
         harness.transcription.usedSpeakerConditioning = voiceLockOn
         if lipsOnInDefaults {
             harness.defaults.set(true, forKey: "lipsVoiceEnabled")
         }
         let state = harness.makeState()
         if voiceLockOn {
-            let profile = makeReadyProfile(deviceUID: "test-mic")
+            let profile = makeReadyProfile(deviceUID: activeInputDeviceUID)
             let store = try XCTUnwrap(state.voiceLockStore)
             try store.save(profile)
             state.voiceLockProfiles = store.loadAll()
@@ -400,5 +401,79 @@ final class AppStateLipsVoiceTests: XCTestCase {
         try await waitUntil { backend.snapshot.startCount == 3 && backend.snapshot.runningCount == 1 }
         captureForCancel.cancel(session: session3)
         try await waitUntil { backend.snapshot.stopCount == 3 && backend.snapshot.runningCount == 0 }
+    }
+
+    func testUnidentifiedCameraOrMicrophoneFailsOpenWithoutSavingDefaultCalibration() async throws {
+        let start = ContinuousClock.now
+        let nPictures = 50
+        let samples = (0..<(nPictures * LipVoiceMatcher.samplesPerPicture)).map { i -> Float in
+            let t = Double(i) / 16_000.0
+            return Float(0.35 * sin(2.0 * .pi * 160.0 * t))
+        }
+        let pictures: [TimedLipPicture] = (0..<nPictures).map { i in
+            TimedLipPicture(
+                capturedAt: start + .milliseconds(i * 40 + 20),
+                picture: LipPicture(
+                    seen: true,
+                    opening: Float(0.05 + 0.1 * sin(Double(i) * 0.4)),
+                    width: 0.35,
+                    mouthPixels: [UInt8](repeating: UInt8(100 + (i % 40)), count: LipVoiceWeights.mouthPixelCount)
+                )
+            )
+        }
+        let ownerStep = VoiceConditioningStep(shortSimilarity: 0.85, longSimilarity: 0.85, loudness: 0.0, voiced: 1.0)
+        let fddt: [VoiceConditioningStep?] = Array(repeating: ownerStep, count: 25)
+
+        // 1. Missing camera UID fails open and never writes a `__default__` calibration entry.
+        do {
+            let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+            defer { harness.tearDown() }
+            state.lipsVoiceEnabled = true
+            harness.lipCamera.setSnapshot(LipCameraTakeSnapshot(cameraUID: nil, pictures: pictures))
+            harness.transcription.text = "Hello there"
+            harness.transcription.words = [ASRResult.Word(text: "Hello", start: 0.16, end: 0.80)]
+            harness.transcription.speakerConditioningFDDT = fddt
+            await harness.capture.setBufferedSamples(samples)
+            await harness.capture.setFirstFrameAt(start)
+
+            state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await waitUntil { state.dictationState == .listening }
+            state.controller?.stop()
+            try await waitUntil { state.dictationState == .idle }
+
+            let store = try XCTUnwrap(state.lipDelayStore)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: store.fileURL.path), "nil camera UID must never save a calibration")
+            XCTAssertEqual(harness.lipVoiceWeightsLoadCount, 0, "unidentified camera must fail open before loading weights")
+            let inserted = await harness.inserter.insertedTexts
+            XCTAssertEqual(inserted, ["Hello there"])
+        }
+
+        // 2. Unidentified microphone UID (`nil` -> `__default__`) fails open too.
+        do {
+            let state = try makeState(
+                lipsVoiceBuildEnabled: true,
+                voiceLockOn: true,
+                activeInputDeviceUID: nil
+            )
+            defer { harness.tearDown() }
+            state.lipsVoiceEnabled = true
+            harness.lipCamera.setSnapshot(LipCameraTakeSnapshot(cameraUID: "FaceTime-HD", pictures: pictures))
+            harness.transcription.text = "Hello mic"
+            harness.transcription.words = [ASRResult.Word(text: "Hello", start: 0.16, end: 0.80)]
+            harness.transcription.speakerConditioningFDDT = fddt
+            await harness.capture.setBufferedSamples(samples)
+            await harness.capture.setFirstFrameAt(start)
+
+            state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await waitUntil { state.dictationState == .listening }
+            state.controller?.stop()
+            try await waitUntil { state.dictationState == .idle }
+
+            let store = try XCTUnwrap(state.lipDelayStore)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: store.fileURL.path), "default/unidentified mic UID must never save a calibration")
+            XCTAssertEqual(harness.lipVoiceWeightsLoadCount, 0)
+            let inserted = await harness.inserter.insertedTexts
+            XCTAssertEqual(inserted, ["Hello mic"])
+        }
     }
 }

@@ -8250,8 +8250,19 @@ public final class AppState {
               let snapshot,
               !snapshot.pictures.isEmpty,
               !recognized.speakerConditioningFDDT.isEmpty,
-              let firstFrameAt,
-              let weights = lipVoiceWeights ?? loadLipVoiceWeights() else {
+              let firstFrameAt else {
+            return nil
+        }
+
+        let micUID = voiceLockTakeDeviceKey ?? activeInputDeviceUID(preferredInputDeviceID)
+        guard let pair = LipVoiceDevicePair.identified(
+            cameraUID: snapshot.cameraUID,
+            microphoneUID: micUID
+        ) else {
+            return nil
+        }
+
+        guard let weights = lipVoiceWeights ?? loadLipVoiceWeights() else {
             return nil
         }
 
@@ -8259,8 +8270,6 @@ public final class AppState {
             return nil
         }
 
-        let micUID = voiceLockTakeDeviceKey ?? activeInputDeviceUID(preferredInputDeviceID)
-        let pair = LipVoiceDevicePair(cameraUID: snapshot.cameraUID, microphoneUID: micUID)
         let priorCalibration = lipDelayStore?.load(for: pair) ?? LipDelayCalibration()
         let words = recognized.words
         let fddt = recognized.speakerConditioningFDDT
