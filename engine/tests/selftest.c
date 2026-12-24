@@ -3468,7 +3468,8 @@ typedef struct {
     float pre_out[64 * 16];
     float ff1_out[64 * 16];
     float b0_out[64 * 16];
-    int   T;
+    float final_out[64 * 16];
+    int   T, final_T;
 } ts_dump_capture;
 
 static void ts_capture_dump(void * user, const char * name, const float * data, int rows, int cols) {
@@ -3484,6 +3485,9 @@ static void ts_capture_dump(void * user, const char * name, const float * data, 
     } else if (strcmp(name, "enc.block.0.out") == 0) {
         memcpy(cap->b0_out, data, (size_t) rows * 16u * sizeof(float));
         cap->has_b0_out = 1;
+    } else if (strcmp(name, "enc.final") == 0) {
+        memcpy(cap->final_out, data, (size_t) rows * 16u * sizeof(float));
+        cap->final_T = rows;
     }
 }
 
@@ -3599,7 +3603,10 @@ static int write_synthetic_ts_gguf(const char * path, int use_bias, int nonzero_
     ts_add_tensor(ts, &nt, "pred.lstm.0.Wx", 0, 2, PH, 4 * PH, 0, 0, NULL);
     ts_add_tensor(ts, &nt, "pred.lstm.0.Wh", 0, 2, PH, 4 * PH, 0, 0, NULL);
     ts_add_tensor(ts, &nt, "pred.lstm.0.bias", 0, 1, 4 * PH, 0, 0, 0, NULL);
-    ts_add_tensor(ts, &nt, "joint.enc.weight", 0, 2, D, JH, 0, 0, NULL);
+    // Pass through the first JH channels so speaker conditioning is visible at the joint.
+    float enc_w[JH * D] = { 0 };
+    for (int j = 0; j < JH; ++j) enc_w[j * D + j] = 1.0f;
+    ts_add_tensor(ts, &nt, "joint.enc.weight", 0, 2, D, JH, 0, 0, enc_w);
     ts_add_tensor(ts, &nt, "joint.enc.bias", 0, 1, JH, 0, 0, 0, NULL);
     ts_add_tensor(ts, &nt, "joint.pred.weight", 0, 2, PH, JH, 0, 0, NULL);
     ts_add_tensor(ts, &nt, "joint.pred.bias", 0, 1, JH, 0, 0, 0, NULL);
@@ -5328,10 +5335,10 @@ static void test_joint_inner_step_api(const char * scratch) {
         const float * proj_off = ore_session_joint_enc(s);
         CHECK(T_off > 0 && proj_off != NULL && ore_session_joint_has_speaker_cond(s) == 0,
               "joint_api: unconditioned projection missing (T=%d)", T_off);
-        float * saved_off = (float *) malloc((size_t) T_off * (size_t) info.joint_hidden * sizeof(float));
-        if (saved_off && proj_off) {
-            memcpy(saved_off, proj_off, (size_t) T_off * (size_t) info.joint_hidden * sizeof(float));
-        }
+        const size_t proj_bytes = (size_t) T_off * (size_t) info.joint_hidden * sizeof(float);
+        float *      saved_off  = proj_off ? (float *) malloc(proj_bytes) : NULL;
+        CHECK(saved_off != NULL, "joint_api: cannot snapshot unconditioned projection");
+        if (saved_off) memcpy(saved_off, proj_off, proj_bytes);
 
         // 3. Run with Voice Lock ON: projection must reflect Voice Lock conditioning.
         float emb[256];
@@ -5344,14 +5351,28 @@ static void test_joint_inner_step_api(const char * scratch) {
             fddt[t * 4 + 3] = 1.0f;
         }
         CHECK(ore_session_set_speaker_cond(s, emb, fddt, 32) == (int) ORE_OK, "joint_api: set speaker cond failed");
+        ts_dump_capture locked = { 0 };
+        s->dump      = ts_capture_dump;
+        s->dump_user = &locked;
         CHECK(ore_run(s, clip, NS) == ORE_OK, "joint_api: voice-locked ore_run failed");
+        s->dump      = NULL;
+        s->dump_user = NULL;
         const int     T_on    = ore_session_joint_frames(s);
         const float * proj_on = ore_session_joint_enc(s);
         CHECK(T_on == T_off && proj_on != NULL && ore_session_joint_has_speaker_cond(s) == 1,
               "joint_api: voice-locked projection missing or flag wrong (T=%d, cond=%d)", T_on,
               ore_session_joint_has_speaker_cond(s));
+        // The fixture projects the first channels of this pass's final encoder output verbatim.
+        CHECK(locked.final_T == T_on && T_on > 0, "joint_api: missing locked encoder frames");
+        if (proj_on && locked.final_T == T_on) {
+            const size_t width = (size_t) info.joint_hidden;
+            for (int t = 0; t < T_on; ++t) {
+                CHECK(memcmp(proj_on + t * width, locked.final_out + t * D, width * sizeof(float)) == 0,
+                      "joint_api: frame %d differs from the locked encoder output", t);
+            }
+        }
         if (saved_off && proj_on && T_on == T_off) {
-            CHECK(memcmp(saved_off, proj_on, (size_t) T_on * (size_t) info.joint_hidden * sizeof(float)) != 0,
+            CHECK(memcmp(saved_off, proj_on, proj_bytes) != 0,
                   "joint_api: voice-locked joint projection matched unconditioned pass");
         }
 
