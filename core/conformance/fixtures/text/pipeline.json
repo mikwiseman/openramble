@@ -29266,5 +29266,31 @@
 
     ],
     "text" : "Мы хотели открыть рейкост."
+  },
+  {
+    "afterDictionary" : "Мы хотели. Поехать туда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы хотели. Поехать туда.",
+    "name" : "an empty second reading leaves the original stop",
+    "pause" : {
+      "again" : "",
+      "againStarts" : [
+
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели. Поехать туда."
   }
 ]

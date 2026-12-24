@@ -1021,6 +1021,7 @@ public final class DictationController {
         // One input for all four stop paths: stop, stopHandsFree,
         // and delayed release - everyone comes here.
         markStopRequested()
+        streamedSegments?.keyUp()
         liveWords?.stop()
         cancelMicrophoneStartWatchdog()
         guard let session = currentSession else { return }
@@ -3061,6 +3062,7 @@ public final class DictationController {
     private func stopNextTake(at index: Int) {
         guard nextTakes[index].isOpen else { return }
         nextTakes[index].stopped = (monotonicNow(), now())
+        nextTakes[index].stream?.keyUp()
         nextTakes[index].live?.stop()
         isHandsFreeActive = false
         closeMicrophone(ofNextTakeAt: index)

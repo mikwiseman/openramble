@@ -196,6 +196,42 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertLessThan(started.duration(to: .now), .seconds(20))
     }
 
+    func testFinishDoesNotWaitForAnUninterruptiblePause() async {
+        let first = result([("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5)])
+        let second = result([("Поехать", 1.1), ("туда", 2.0), ("летом.", 6.5)])
+        let ear = Ear()
+        let recognizer = StreamedSegmentRecognizer { samples in
+            ear.note(samples)
+            switch ear.lengths.count {
+            case 1: return first
+            case 2: return second
+            default:
+                // Like native work that cannot see cancellation until it returns.
+                try await Task.detached { try await Task.sleep(for: .seconds(2)) }.value
+                throw CancellationError()
+            }
+        }
+        recognizer.submit(sound(7, -1))
+        recognizer.submit(sound(-1, 6))
+        let whole = result([
+            ("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5), ("Поехать", 9.1), ("туда", 10.0), ("летом.", 14.5),
+        ])
+        let samples = sound(7, -2, 6)
+        let waiting = ContinuousClock.now
+        while ear.lengths.count < 3 {
+            guard waiting.duration(to: .now) < .seconds(5) else { return XCTFail("pause never started") }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let up = ContinuousClock.now
+        guard case let .recognized(texts) = await recognizer.finish() else { return XCTFail("the take is lost") }
+        XCTAssertEqual(texts, [first.text, second.text])
+        XCTAssertLessThan(up.duration(to: .now), .milliseconds(500))
+        let settled = await recognizer.settled(whole, samples: samples)
+        XCTAssertEqual(settled.text, whole.text)
+        XCTAssertLessThan(up.duration(to: .now), .milliseconds(500))
+        XCTAssertEqual(ear.lengths.count, 3)
+    }
+
     /// A take cut at a pause: the halves are heard one by one, and the pause
     /// between them again when the second half is there.
     func testThePauseAtACutIsHeardWhileThePersonStillSpeaks() async {

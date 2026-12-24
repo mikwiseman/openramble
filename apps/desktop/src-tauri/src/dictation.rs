@@ -1287,6 +1287,9 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
+        if let Some(stream) = &stream {
+            stream.key_up();
+        }
         let sound = capture.map(|capture| {
             let rate = capture.sample_rate();
             let device_uid = capture.device_uid().map(str::to_string);
@@ -1379,6 +1382,7 @@ impl Dictation {
         // for History. It is made meanwhile: a long one takes a while, and the
         // words must not wait for it.
         let now = Watch::default();
+        let key_up = active_stream.as_ref().map(StreamedTake::key_up);
         let pauses = active_stream.as_ref().map(StreamedTake::pauses);
         let has_listened = || {
             let heard = pauses.as_ref().and_then(|pauses| pauses.lock().ok());
@@ -1446,12 +1450,39 @@ impl Dictation {
                 std::mem::take(&mut *held)
             })
             .unwrap_or_default();
-        let (text, timed_words) =
-            settle_pauses(&mut pauses, recognized, &samples, |stretch, watch| {
-                self.recognize_for_dictation(stretch, device_uid.as_deref(), false, watch)
-                    .ok()
-                    .map(|answer| answer.recognized)
-            });
+        let engine = Arc::clone(&self.engine);
+        let vocabulary = Arc::clone(&self.vocabulary);
+        let voice_lock = Arc::clone(&self.voice_lock);
+        let device = device_uid.clone();
+        // A take heard only after release spent no time waiting for pauses.
+        let start = key_up
+            .filter(|_| pauses.has_listened())
+            .unwrap_or_else(std::time::Instant::now);
+        let (text, timed_words) = settle_pauses(
+            &mut pauses,
+            recognized,
+            &samples,
+            start,
+            move |stretch, watch| {
+                let directory = engine
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .as_ref()?
+                    .0
+                    .clone();
+                Self::recognize_slot(
+                    &engine,
+                    &vocabulary,
+                    &directory,
+                    stretch,
+                    Some((&voice_lock, device.as_deref())),
+                    false,
+                    watch,
+                )
+                .ok()
+                .map(|answer| answer.recognized)
+            },
+        );
         self.process_and_deliver_recognized(
             text,
             timed_words,
@@ -2488,6 +2519,9 @@ impl Dictation {
         let mut slot = engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if watch.stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
+            return Err(EngineError::Cancelled);
+        }
         let loaded = Self::loaded(&mut slot, directory)?;
         let _ = loaded.set_vocabulary(&vocab);
         // Only a dictation brings a voice to look for, and only a dictation is

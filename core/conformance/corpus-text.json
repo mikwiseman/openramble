@@ -19084,5 +19084,22 @@
         1600
       ]
     }
+  },
+  {
+    "name": "an empty second reading leaves the original stop",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы хотели. Поехать туда.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3600
+      ],
+      "again": "",
+      "againStarts": []
+    }
   }
 ]
