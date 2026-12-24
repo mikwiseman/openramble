@@ -234,16 +234,16 @@ By the rule written before, that is a win. A second look the same morning took i
 - **Part of it was an unequal room.** Today's sound has 1.5 to 4 dB less voice over room from 1 to 4 kHz and 7 to 12 dB less above. With the added room made equal at every pitch
   for every way (`macbook/why.py`):
 
-| Wrong words of 100, equal room | 6 dB under | 3 | 0 |
-|---|---|---|---|
-| Today's sound | 13.0 | 16.1 | 27.0 |
-| Today's sound with an equalizer, in the colour of a plain microphone | +2% | -1% | 0% |
-| One of the three microphones alone | -49% (-75 to +4) | -37% (-64 to +11) | -16% (-40 to +18) |
-| Three microphones, marks from Voice Lock, with the check | -62% (-82 to -19) | -57% (-77 to -21) | -50% (-73 to -16) |
-| ... only sentences in which today's sound was read first | -6% (-54 to +145) | -19% (-43 to +44) | -27% (-66 to +36) |
-| Three joined against one of them, the same take | -25% (-50 to -4) | -31% (-53 to -12) | -41% (-59 to -25) |
+| Wrong words of 100, equal room | as recorded | 6 dB under | 3 | 0 |
+|---|---|---|---|---|
+| Today's sound | 5.9 | 13.5 | 16.3 | 25.8 |
+| Today's sound with an equalizer, in the colour of a plain microphone | +2% | -3% | 0% | 0% |
+| One of the three microphones alone | -20% (-68 to +154) | -50% (-75 to 0) | -35% (-63 to +15) | -8% (-34 to +33) |
+| Three microphones, marks from Voice Lock, with the check | -20% (-72 to +179) | -63% (-82 to -24) | -60% (-78 to -24) | -43% (-68 to -6) |
+| ... only sentences in which today's sound was read first | 44 words against 12 | -18% (-60 to +125) | -20% (-51 to +52) | -3% (-42 to +62) |
+| Three joined against one of them, the same take | 0% (-29 to +37) | -25% (-48 to -2) | -38% (-57 to -20) | -38% (-55 to -22) |
 
-- **Firm is only the last row**: joining three microphones beats one of them, because both come from the same moment. One plain microphone alone is not proven better than today's sound.
+- **Firm is only the last row, and only in loud rooms**: joining three microphones beats one of them, because both come from the same moment. One plain microphone alone is not proven better than today's sound.
 - An equalizer on today's sound changes nothing, so there is no cheap repair of that kind.
 - macOS gives today's sound or the three microphones, never both at once: the built-in microphone offers one channel in all its formats (AVCapture too, stereo and ambisonics are
   not supported), and three only while voice processing is on. So the ways can't all be recorded in one reading. In version 2 of the app the two readings follow each other directly.
