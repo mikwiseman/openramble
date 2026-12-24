@@ -190,7 +190,7 @@ public final class CohereSecondEar: @unchecked Sendable {
 
 enum CohereReading: Equatable {
     case text(String)
-    /// It was stopped, or went on and on without an end.
+    /// It was stopped, or wrote more than anybody can say in that time.
     case nothing
     /// Another one has to be opened: no memory, or the graphics processor failed.
     case broken

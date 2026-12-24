@@ -21,9 +21,9 @@ public struct SecondEarSource: Sendable {
     /// leaves words out, so there the rule keeps every word of the first one
     /// (`respelled`). A take up to that length is read whole, at the end.
     public let hearsLongTakes: Bool
-    /// Whether the first recognizer decides by ear which of the second one's
-    /// words count (`SecondEar.Listener`).
-    public let asksTheVoice: Bool
+    /// The languages in which the first recognizer decides by ear which of the
+    /// second one's words count (`SecondEar.Listener`).
+    public let asksTheVoice: Set<SecondEar.Language>
     /// The person writes "еще" and not "ещё" (`WritingHabits`).
     let leavesYoOut: Bool
     /// One for each language that has one here.
@@ -35,7 +35,7 @@ public struct SecondEarSource: Sendable {
         taught: [DictionaryReplacement],
         leavesYoOut: Bool = false,
         hearsLongTakes: Bool = false,
-        asksTheVoice: Bool = false,
+        asksTheVoice: Set<SecondEar.Language> = [],
         readers: [SecondEar.Language: Reader],
         isEnglish: @escaping @Sendable (_ text: String) -> Bool = { _ in false }
     ) {
@@ -131,7 +131,7 @@ public struct SecondEarSource: Sendable {
     /// `afterDictionary` is what the pipeline made of the same text: a word it
     /// put in is kept like a taught one. `samples` is how long the take is: a
     /// long one was read in pieces. `scorer` is the first recognizer's, when it
-    /// has the whole take at hand: with `asksTheVoice` it decides. It waits for
+    /// has the whole take at hand: in a language of `asksTheVoice` it decides. It waits for
     /// the engine, so not on the main thread.
     func respelled(
         _ text: String, words: [ASRResult.Word], heard: String, language: SecondEar.Language,
@@ -152,7 +152,7 @@ public struct SecondEarSource: Sendable {
             language: language,
             keeping: SecondEar.keeping(in: text, afterDictionary: afterDictionary, taught: taught),
             inPieces: samples > Self.longestTake,
-            listener: asksTheVoice
+            listener: asksTheVoice.contains(language)
                 ? scorer.map { .init(length: Int64(samples / Self.samplesInAMillisecond), score: $0) } : nil
         )
         return outcome.changes.isEmpty ? nil : outcome
@@ -200,12 +200,19 @@ public struct SecondEarReport: Sendable, Equatable {
     public let answered: Bool
     /// How many places were respelled.
     public let changes: Int
+    /// What of `waited` the first one took to decide by ear; nothing where it
+    /// wasn't asked.
+    public let decided: Duration?
 
-    public init(language: SecondEar.Language, audio: Duration, waited: Duration, answered: Bool, changes: Int) {
+    public init(
+        language: SecondEar.Language, audio: Duration, waited: Duration, answered: Bool, changes: Int,
+        decided: Duration? = nil
+    ) {
         self.language = language
         self.audio = audio
         self.waited = waited
         self.answered = answered
         self.changes = changes
+        self.decided = decided
     }
 }

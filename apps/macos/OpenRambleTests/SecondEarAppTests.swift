@@ -72,9 +72,9 @@ final class SecondEarAppTests: XCTestCase {
     func testTheVoiceDecidesOnlyWhenItIsToldTo() async throws {
         try putFile()
         let state = try await started()
-        XCTAssertEqual(state.secondEarSource()?.asksTheVoice, false)
-        harness.defaults.set(true, forKey: "secondEarAsksTheVoice")
-        XCTAssertEqual(state.secondEarSource()?.asksTheVoice, true)
+        XCTAssertEqual(state.secondEarSource()?.asksTheVoice, [])
+        harness.defaults.set(["russian", "greek"], forKey: "secondEarAsksTheVoice")
+        XCTAssertEqual(state.secondEarSource()?.asksTheVoice, [.russian])
     }
 
     // MARK: Whose words stay
@@ -238,7 +238,7 @@ final class SecondEarAppTests: XCTestCase {
     func testTheLogLineHasNumbersOnly() {
         XCTAssertEqual(
             AppState.secondEarLine(ear.report),
-            "second ear language=russian audio=5.00s waited=0.12s answered=yes changes=2"
+            "second ear language=russian audio=5.00s waited=0.12s decided=0.000s answered=yes changes=2"
         )
     }
 
