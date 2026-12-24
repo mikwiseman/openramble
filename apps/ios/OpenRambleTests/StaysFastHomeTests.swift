@@ -68,6 +68,18 @@ final class StaysFastHomeTests: XCTestCase {
         XCTAssertEqual(try lines(), 600 + TakeList.days(rig.store.takes).count, "each of them is in the list")
     }
 
+    /// Its row was set in two ways to see which one fits, with three times in
+    /// it, and all of that again when its line came.
+    func testARowThatComesWritesItsTimeOnce() throws {
+        try open(600)
+        let list = try list()
+        after(shows: "row") { list.contentOffset.y += 2_000 }
+        XCTAssertGreaterThan(drawn("row"), 5)
+        XCTAssertGreaterThan(drawn("time"), 5)
+        // And once unseen, to hold the edge at which the lines begin.
+        XCTAssertLessThanOrEqual(drawn("time"), 2 * drawn("row"))
+    }
+
     func testAChangedDictationIsDrawnAndItsNeighboursAreNot() throws {
         try open(60)
         var last = try XCTUnwrap(rig.store.takes.last)
