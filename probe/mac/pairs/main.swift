@@ -45,6 +45,15 @@ func click(_ window: AXUIElement) {
         usleep(30_000)
     }
 }
+/// The dictation key, pressed and let go, as before every take. On these machines nothing else ends the ⌘ of the last paste.
+func tapKey() {
+    for (code, down, flags) in [(CGKeyCode(61), true, CGEventFlags.maskAlternate), (CGKeyCode(61), false, CGEventFlags()), (CGKeyCode(55), false, CGEventFlags())] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
+        event?.flags = flags
+        event?.post(tap: .cghidEventTap)
+        usleep(20_000)
+    }
+}
 /// Bring a window forward the way a person does; what else was needed is said.
 func bring(_ id: String, _ window: AXUIElement?) async {
     guard let app = running(id) else { print("   \(id) is not running"); return }
@@ -105,8 +114,10 @@ func looking() -> String {
     let board = NSPasteboard.general
     board.clearContents()
     board.setString("mine", forType: .string)
+    tapKey()
     await from()
     await nap(700)
+    tapKey()
     let start = looking()
     let target = snapshot.current()
     _ = await target?.hasOriginalFocus?()
@@ -243,6 +254,7 @@ func looking() -> String {
     await nap(700)
     var times: [Double] = []
     for _ in 0..<30 {
+        tapKey()
         let target = snapshot.current()
         _ = await target?.hasOriginalFocus?()
         let began = ContinuousClock.now
