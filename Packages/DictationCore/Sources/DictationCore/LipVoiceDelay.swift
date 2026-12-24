@@ -48,6 +48,34 @@ public enum LipSyncMetrics {
         return runs
     }
 
+    /// Builds the 25 fps teaching mask (`seen && voice >= 0`): each 80 ms
+    /// `voiceEvidence` step covers two 40 ms pictures (`i / 2`). Steps outside
+    /// `voiceEvidence` or marked invalid in `validFDDT` never teach.
+    public static func teachingMask(
+        seen: [Bool],
+        voiceEvidence: [Double],
+        validFDDT: [Bool]? = nil,
+        minVoiceEvidence: Double = 0.0
+    ) -> [Bool] {
+        guard !seen.isEmpty, !voiceEvidence.isEmpty else {
+            return [Bool](repeating: false, count: seen.count)
+        }
+        var mask = [Bool](repeating: false, count: seen.count)
+        for i in 0..<seen.count {
+            guard seen[i] else { continue }
+            let step = i / 2
+            guard step < voiceEvidence.count else { continue }
+            if let validFDDT, step >= validFDDT.count || !validFDDT[step] {
+                continue
+            }
+            let ev = voiceEvidence[step]
+            if ev.isFinite && ev >= minVoiceEvidence {
+                mask[i] = true
+            }
+        }
+        return mask
+    }
+
     /// Global centered correlation of lip and ear embeddings over two equal-length
     /// frame windows (`own.py:fit`).
     public static func windowFit(
@@ -109,12 +137,22 @@ public enum LipSyncMetrics {
 /// `+k` means audio arrives `k` pictures (at 25 fps) later than the video;
 /// shifting lips forward by `+k` aligns them with the audio.
 ///
-/// Guard 2: lips join only when `bestFit >= 0.12` over the delay search range
-/// (default `-10...10` pictures per `LIPS.md` Job 1).
+/// Guard 2: lips join only when:
+/// 1. At least 30 s (`750` pictures) of qualifying speech have been collected,
+/// 2. Best fit over `delayRange` (default `-10...10`) is at least `0.12`, and
+/// 3. The best delay is strictly inside the range (not `minDelay` or `maxDelay`).
+///
+/// Memory is capped at the last 60 s (`1,500` pictures): once `totalFrames`
+/// exceeds `1,500`, sums and count are scaled down to `1,500` so changed delays
+/// or broken lip fit are learned and forgotten naturally.
 public struct LipDelayCalibration: Codable, Sendable, Equatable {
     public static let defaultDelayRange: ClosedRange<Int> = -10...10
     public static let defaultMinRunLength = 40
     public static let defaultMinBestFit: Double = 0.12
+    /// 30 seconds at 25 pictures/second (`ANSWERS.md` point 2).
+    public static let defaultMinProvenFrames = 750
+    /// 60 seconds rolling memory cap at 25 pictures/second (`ANSWERS.md` point 2).
+    public static let defaultMemoryFrames = 1500
 
     public let minDelay: Int
     public let maxDelay: Int
@@ -154,18 +192,35 @@ public struct LipDelayCalibration: Codable, Sendable, Equatable {
     public var bestFit: Double { bestResult?.fit ?? 0 }
 
     /// Form 2 Guard 2: whether film and sound have proven to fit for this
-    /// person and camera (`bestFit >= 0.12`).
-    public func isProven(minBestFit: Double = defaultMinBestFit) -> Bool {
-        guard let best = bestResult else { return false }
-        return best.fit >= minBestFit
+    /// person and camera (`totalFrames >= minFrames`, `bestFit >= minBestFit`,
+    /// and an interior peak when `requireInteriorPeak` is true).
+    public func isProven(
+        minBestFit: Double = defaultMinBestFit,
+        minFrames: Int = defaultMinProvenFrames,
+        requireInteriorPeak: Bool = true
+    ) -> Bool {
+        guard totalFrames >= minFrames,
+              let best = bestResult,
+              best.fit.isFinite,
+              best.fit >= minBestFit else {
+            return false
+        }
+        if requireInteriorPeak && minDelay < maxDelay {
+            guard best.delayPictures > minDelay && best.delayPictures < maxDelay else {
+                return false
+            }
+        }
+        return true
     }
 
-    /// Adds one take's embeddings and face-seen mask to the running calibration.
+    /// Adds one take's embeddings and face-seen (or teaching) mask to the
+    /// running calibration, capping memory at `maxMemoryFrames` (`1,500`).
     public mutating func add(
         lips: LipAudioEmbedding,
         ear: LipAudioEmbedding,
         seen: [Bool],
-        minRunLength: Int = defaultMinRunLength
+        minRunLength: Int = defaultMinRunLength,
+        maxMemoryFrames: Int = defaultMemoryFrames
     ) {
         let runs = LipSyncMetrics.faceSeenRuns(seen: seen, minLength: minRunLength)
         let delayCount = maxDelay - minDelay + 1
@@ -195,10 +250,41 @@ public struct LipDelayCalibration: Codable, Sendable, Equatable {
             }
             totalFrames += n
         }
+        capMemory(maxFrames: maxMemoryFrames)
+    }
+
+    /// Adds only moments where a face is seen AND voice evidence is at least
+    /// `minVoiceEvidence` (each 80 ms step covering 2 pictures).
+    public mutating func add(
+        lips: LipAudioEmbedding,
+        ear: LipAudioEmbedding,
+        seen: [Bool],
+        voiceEvidence: [Double],
+        validFDDT: [Bool]? = nil,
+        minVoiceEvidence: Double = 0.0,
+        minRunLength: Int = defaultMinRunLength,
+        maxMemoryFrames: Int = defaultMemoryFrames
+    ) {
+        let mask = LipSyncMetrics.teachingMask(
+            seen: seen,
+            voiceEvidence: voiceEvidence,
+            validFDDT: validFDDT,
+            minVoiceEvidence: minVoiceEvidence
+        )
+        add(
+            lips: lips,
+            ear: ear,
+            seen: mask,
+            minRunLength: minRunLength,
+            maxMemoryFrames: maxMemoryFrames
+        )
     }
 
     /// Merges another calibration over the same delay range.
-    public mutating func merge(_ other: LipDelayCalibration) {
+    public mutating func merge(
+        _ other: LipDelayCalibration,
+        maxMemoryFrames: Int = defaultMemoryFrames
+    ) {
         guard minDelay == other.minDelay,
               maxDelay == other.maxDelay,
               weightedFitSums.count == other.weightedFitSums.count,
@@ -209,5 +295,15 @@ public struct LipDelayCalibration: Codable, Sendable, Equatable {
             weightedFitSums[i] += other.weightedFitSums[i]
         }
         totalFrames += other.totalFrames
+        capMemory(maxFrames: maxMemoryFrames)
+    }
+
+    private mutating func capMemory(maxFrames: Int) {
+        guard maxFrames > 0, totalFrames > maxFrames else { return }
+        let scale = Double(maxFrames) / Double(totalFrames)
+        for i in weightedFitSums.indices {
+            weightedFitSums[i] *= scale
+        }
+        totalFrames = maxFrames
     }
 }

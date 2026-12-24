@@ -32,6 +32,8 @@ public struct LipVoiceWordDecisionConfig: Sendable, Equatable {
     public let voiceGuardThreshold: Double
     /// Guard 2: minimum proven best delay fit (`>= 0.12`) before lips may drop words.
     public let calibrationFitThreshold: Double
+    /// Guard 2: minimum collected qualifying pictures (`>= 750`, 30 s) before lips may drop words.
+    public let minProvenFrames: Int
     /// Half-width in 80 ms steps around each word (`±4` steps ≈ `±0.32 s`).
     public let windowRadiusSteps: Int
     /// Duration of one evidence step in milliseconds (`80 ms`).
@@ -41,12 +43,14 @@ public struct LipVoiceWordDecisionConfig: Sendable, Equatable {
         bothEvidenceThreshold: Double = -2.5,
         voiceGuardThreshold: Double = 0.0,
         calibrationFitThreshold: Double = LipDelayCalibration.defaultMinBestFit,
+        minProvenFrames: Int = LipDelayCalibration.defaultMinProvenFrames,
         windowRadiusSteps: Int = 4,
         stepMilliseconds: Int = 80
     ) {
         self.bothEvidenceThreshold = bothEvidenceThreshold
         self.voiceGuardThreshold = voiceGuardThreshold
         self.calibrationFitThreshold = calibrationFitThreshold
+        self.minProvenFrames = minProvenFrames
         self.windowRadiusSteps = windowRadiusSteps
         self.stepMilliseconds = stepMilliseconds
     }
@@ -82,6 +86,14 @@ public struct LipVoiceWordChoiceResult: Sendable, Equatable {
     public let enabled: Bool
 
     public var droppedCount: Int { totalWords - keptIndices.count }
+
+    /// Return value for `DictationController.filterLipsVoiceWords`: `nil` means
+    /// "leave the recognized text untouched", `[]` means every word was cut,
+    /// and a non-empty subset lists the kept word indices in original order.
+    public var keptIndicesForHook: [Int]? {
+        guard enabled, applied, keptIndices.count < totalWords else { return nil }
+        return keptIndices
+    }
 
     /// Converts to `VoiceLockWordFilterResult`, guaranteeing `.passThrough`
     /// whenever the switch is off, Guard 2 is unproven, or no word was dropped.
@@ -128,6 +140,58 @@ public enum LipVoiceWordChoice {
         enabled: Bool = true,
         config: LipVoiceWordDecisionConfig = .default
     ) -> LipVoiceWordChoiceResult {
+        let isProven = calibrationBestFit.map { $0.isFinite && $0 >= config.calibrationFitThreshold } ?? false
+        return choose(
+            words: words,
+            evidence: evidence,
+            isCalibrationProven: isProven,
+            enabled: enabled,
+            config: config
+        )
+    }
+
+    public static func choose(
+        words: [LipVoiceWordTiming],
+        evidence: LipVoiceEvidenceScore,
+        calibration: LipDelayCalibration,
+        enabled: Bool = true,
+        config: LipVoiceWordDecisionConfig = .default
+    ) -> LipVoiceWordChoiceResult {
+        choose(
+            words: words,
+            evidence: evidence,
+            isCalibrationProven: calibration.isProven(
+                minBestFit: config.calibrationFitThreshold,
+                minFrames: config.minProvenFrames
+            ),
+            enabled: enabled,
+            config: config
+        )
+    }
+
+    public static func choose(
+        words: [ASRResult.Word],
+        evidence: LipVoiceEvidenceScore,
+        calibration: LipDelayCalibration,
+        enabled: Bool = true,
+        config: LipVoiceWordDecisionConfig = .default
+    ) -> LipVoiceWordChoiceResult {
+        choose(
+            words: words.map(LipVoiceWordTiming.init(word:)),
+            evidence: evidence,
+            calibration: calibration,
+            enabled: enabled,
+            config: config
+        )
+    }
+
+    private static func choose(
+        words: [LipVoiceWordTiming],
+        evidence: LipVoiceEvidenceScore,
+        isCalibrationProven: Bool,
+        enabled: Bool,
+        config: LipVoiceWordDecisionConfig
+    ) -> LipVoiceWordChoiceResult {
         let allIndices = Array(words.indices)
         let stepCount = evidence.both.count
 
@@ -141,9 +205,7 @@ public enum LipVoiceWordChoice {
             )
         }
 
-        guard let bestFit = calibrationBestFit,
-              bestFit.isFinite,
-              bestFit >= config.calibrationFitThreshold,
+        guard isCalibrationProven,
               !words.isEmpty,
               stepCount > 0,
               evidence.voice.count == stepCount,
@@ -211,22 +273,6 @@ public enum LipVoiceWordChoice {
             wordOutcomes: outcomes,
             totalWords: words.count,
             enabled: true
-        )
-    }
-
-    public static func choose(
-        words: [ASRResult.Word],
-        evidence: LipVoiceEvidenceScore,
-        calibration: LipDelayCalibration,
-        enabled: Bool = true,
-        config: LipVoiceWordDecisionConfig = .default
-    ) -> LipVoiceWordChoiceResult {
-        choose(
-            words: words.map(LipVoiceWordTiming.init(word:)),
-            evidence: evidence,
-            calibrationBestFit: calibration.bestResult?.fit,
-            enabled: enabled,
-            config: config
         )
     }
 }

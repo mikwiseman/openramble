@@ -75,7 +75,14 @@ final class LipVoiceDelayTests: XCTestCase {
             XCTAssertEqual(calibration.totalFrames, tc.expected.totalFrames, tc.case)
             XCTAssertEqual(calibration.bestDelayPictures, tc.expected.bestDelay, tc.case)
             XCTAssertEqual(calibration.bestFit, tc.expected.bestFit, accuracy: 1e-4, tc.case)
-            XCTAssertEqual(calibration.isProven(), tc.expected.proven, tc.case)
+            // Python form2.py fixture checks fit >= 0.12 without the 30 s (750-frame) requirement.
+            XCTAssertEqual(
+                calibration.isProven(minFrames: 1, requireInteriorPeak: false),
+                tc.expected.proven,
+                tc.case
+            )
+            // With the default 750-frame minimum, short takes (< 30 s) are never proven.
+            XCTAssertFalse(calibration.isProven(), "\(tc.case) has only \(calibration.totalFrames) frames")
 
             let meanFits = try XCTUnwrap(calibration.meanFits, tc.case)
             XCTAssertEqual(meanFits.count, tc.expected.meanFits.count, tc.case)
@@ -119,5 +126,130 @@ final class LipVoiceDelayTests: XCTestCase {
         XCTAssertNil(empty.bestResult)
         XCTAssertEqual(empty.bestDelayPictures, 0)
         XCTAssertFalse(empty.isProven())
+    }
+
+    func testProvenRequires750PicturesAndInteriorPeak() {
+        // Construct deterministic embeddings with strong correlation at a chosen delay.
+        func makeShiftedPair(frameCount: Int, delay: Int) -> (LipAudioEmbedding, LipAudioEmbedding) {
+            var earRows: [[Float]] = []
+            earRows.reserveCapacity(frameCount)
+            for t in 0..<frameCount {
+                var row = [Float](repeating: 0, count: 8)
+                for c in 0..<8 {
+                    let phase = Double(t) * (0.23 + 0.07 * Double(c)) + Double(c) * 0.9
+                    row[c] = Float(sin(phase) + 0.5 * cos(phase * 1.7))
+                }
+                earRows.append(row)
+            }
+            var lipRows: [[Float]] = []
+            lipRows.reserveCapacity(frameCount)
+            for t in 0..<frameCount {
+                let src = ((t + delay) % frameCount + frameCount) % frameCount
+                lipRows.append(earRows[src])
+            }
+            return (LipAudioEmbedding(rows: lipRows), LipAudioEmbedding(rows: earRows))
+        }
+
+        // 125 frames (5 s) with strong fit (> 0.3) at interior delay +2 is NOT proven yet.
+        let (lips5s, ear5s) = makeShiftedPair(frameCount: 125, delay: 2)
+        var shortCal = LipDelayCalibration()
+        shortCal.add(lips: lips5s, ear: ear5s, seen: [Bool](repeating: true, count: 125))
+        XCTAssertEqual(shortCal.totalFrames, 125)
+        XCTAssertEqual(shortCal.bestDelayPictures, 2)
+        XCTAssertGreaterThan(shortCal.bestFit, 0.3)
+        XCTAssertFalse(shortCal.isProven(), "5 s of speech must not pass the 30 s (750-picture) gate")
+
+        // Reaching 750 frames (30 s) with interior delay +2 IS proven.
+        var fullCal = LipDelayCalibration()
+        for _ in 0..<6 {
+            fullCal.add(lips: lips5s, ear: ear5s, seen: [Bool](repeating: true, count: 125))
+        }
+        XCTAssertEqual(fullCal.totalFrames, 750)
+        XCTAssertEqual(fullCal.bestDelayPictures, 2)
+        XCTAssertTrue(fullCal.isProven())
+
+        // Edge delays (-10 or +10) are NOT peaks, so even 800 frames with fit > 0.3 are NOT proven.
+        for edgeDelay in [-10, 10] {
+            let (edgeLips, edgeEar) = makeShiftedPair(frameCount: 200, delay: edgeDelay)
+            var edgeCal = LipDelayCalibration(delayRange: -10...10)
+            for _ in 0..<4 {
+                edgeCal.add(lips: edgeLips, ear: edgeEar, seen: [Bool](repeating: true, count: 200))
+            }
+            XCTAssertEqual(edgeCal.totalFrames, 800)
+            XCTAssertEqual(edgeCal.bestDelayPictures, edgeDelay)
+            XCTAssertGreaterThan(edgeCal.bestFit, 0.3)
+            XCTAssertFalse(edgeCal.isProven(), "edge delay \(edgeDelay) is no peak and must not be proven")
+        }
+    }
+
+    func testTeachingMaskUsesSeenAndVoiceEvidenceAtLeastZeroTwoPicturesPerStep() {
+        // 80 pictures -> 40 steps of 80 ms.
+        // Steps 0..<20 (pictures 0..<40): voice >= 0 -> may teach (40-frame run).
+        // Steps 20..<40 (pictures 40..<80): voice < 0 -> excluded from teaching.
+        let seen = [Bool](repeating: true, count: 80)
+        let voice = [Double](repeating: 0.0, count: 20) + [Double](repeating: -0.01, count: 20)
+        let mask = LipSyncMetrics.teachingMask(seen: seen, voiceEvidence: voice)
+        XCTAssertEqual(mask.count, 80)
+        XCTAssertTrue(mask[0..<40].allSatisfy { $0 })
+        XCTAssertTrue(mask[40..<80].allSatisfy { !$0 })
+
+        // Verify validFDDT mask also blocks missing steps.
+        var validFDDT = [Bool](repeating: true, count: 40)
+        validFDDT[0] = false
+        let maskedMissing = LipSyncMetrics.teachingMask(seen: seen, voiceEvidence: voice, validFDDT: validFDDT)
+        XCTAssertFalse(maskedMissing[0])
+        XCTAssertFalse(maskedMissing[1])
+        XCTAssertTrue(maskedMissing[2])
+
+        // Adding with negative voice everywhere adds zero frames to calibration.
+        var earRows: [[Float]] = []
+        for t in 0..<80 {
+            earRows.append((0..<8).map { c in Float(sin(Double(t) * 0.3 + Double(c))) })
+        }
+        let emb = LipAudioEmbedding(rows: earRows)
+        var cal = LipDelayCalibration()
+        cal.add(lips: emb, ear: emb, seen: seen, voiceEvidence: [Double](repeating: -0.5, count: 40))
+        XCTAssertEqual(cal.totalFrames, 0)
+
+        // Adding with first 20 steps >= 0 adds exactly the 40-picture run.
+        cal.add(lips: emb, ear: emb, seen: seen, voiceEvidence: voice)
+        XCTAssertEqual(cal.totalFrames, 40)
+    }
+
+    func testMemoryCapScalesDownTo1500PicturesAndAdaptsToNewDelay() {
+        func makePair(frameCount: Int, delay: Int, offset: Double) -> (LipAudioEmbedding, LipAudioEmbedding) {
+            var earRows: [[Float]] = []
+            for t in 0..<frameCount {
+                earRows.append((0..<8).map { c in
+                    Float(sin(Double(t) * (0.21 + 0.09 * Double(c)) + offset + Double(c)))
+                })
+            }
+            var lipRows: [[Float]] = []
+            for t in 0..<frameCount {
+                let src = ((t + delay) % frameCount + frameCount) % frameCount
+                lipRows.append(earRows[src])
+            }
+            return (LipAudioEmbedding(rows: lipRows), LipAudioEmbedding(rows: earRows))
+        }
+
+        // Accumulate 2,000 frames at delay +1 -> capped at 1,500 while preserving mean fit.
+        let (lips1, ear1) = makePair(frameCount: 250, delay: 1, offset: 0.0)
+        let seen250 = [Bool](repeating: true, count: 250)
+        var cal = LipDelayCalibration()
+        for _ in 0..<8 {
+            cal.add(lips: lips1, ear: ear1, seen: seen250)
+        }
+        XCTAssertEqual(cal.totalFrames, LipDelayCalibration.defaultMemoryFrames)
+        XCTAssertEqual(cal.bestDelayPictures, 1)
+        XCTAssertTrue(cal.isProven())
+
+        // Shift to a new delay -3 and add 2,500 frames -> forgetting lets the new delay win.
+        let (lipsNew, earNew) = makePair(frameCount: 250, delay: -3, offset: 1.7)
+        for _ in 0..<10 {
+            cal.add(lips: lipsNew, ear: earNew, seen: seen250)
+        }
+        XCTAssertEqual(cal.totalFrames, LipDelayCalibration.defaultMemoryFrames)
+        XCTAssertEqual(cal.bestDelayPictures, -3)
+        XCTAssertTrue(cal.isProven())
     }
 }

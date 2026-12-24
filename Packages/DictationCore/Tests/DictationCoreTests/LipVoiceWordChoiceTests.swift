@@ -168,5 +168,109 @@ final class LipVoiceWordChoiceTests: XCTestCase {
         XCTAssertFalse(asrRes.applied)
         XCTAssertEqual(asrRes.keptIndices, [0])
         XCTAssertEqual(asrRes.filterResult, .passThrough(.speakerMatched))
+        XCTAssertNil(asrRes.keptIndicesForHook)
+    }
+
+    func testFitOf0Point3After5SecondsLeavesTextAlone() {
+        // Build a calibration with 125 frames (5 s at 25 fps) and bestFit >= 0.3 at interior delay 0.
+        var rows: [[Float]] = []
+        for t in 0..<125 {
+            rows.append((0..<8).map { c in Float(sin(Double(t) * (0.25 + 0.05 * Double(c)) + Double(c))) })
+        }
+        var earRows: [[Float]] = []
+        for t in 0..<125 {
+            earRows.append((0..<8).map { c in
+                // Mix signal with orthogonal component to sit well above 0.3 without hitting 1.0.
+                Float(0.5 * Double(rows[t][c]) + 0.8 * cos(Double(t) * (0.71 + 0.11 * Double(c))))
+            })
+        }
+        var cal5s = LipDelayCalibration()
+        cal5s.add(
+            lips: LipAudioEmbedding(rows: rows),
+            ear: LipAudioEmbedding(rows: earRows),
+            seen: [Bool](repeating: true, count: 125)
+        )
+        XCTAssertEqual(cal5s.totalFrames, 125)
+        XCTAssertGreaterThanOrEqual(cal5s.bestFit, 0.3)
+        XCTAssertFalse(cal5s.isProven(), "5 s must not prove Guard 2 even at fit >= 0.3")
+
+        // Stranger-like negative evidence where Form 2 would drop the word if proven.
+        let evidence = LipVoiceEvidenceScore(
+            voice: [Double](repeating: -4.0, count: 10),
+            both: [Double](repeating: -6.0, count: 10),
+            faceSeen: [Bool](repeating: true, count: 10)
+        )
+        let words = [
+            ASRResult.Word(text: "stranger", start: 0.08, end: 0.40),
+            ASRResult.Word(text: "words", start: 0.40, end: 0.72),
+        ]
+
+        let result = LipVoiceWordChoice.choose(
+            words: words,
+            evidence: evidence,
+            calibration: cal5s,
+            enabled: true
+        )
+        XCTAssertFalse(result.applied)
+        XCTAssertEqual(result.keptIndices, [0, 1])
+        XCTAssertNil(result.keptIndicesForHook)
+
+        // Once 30 s (750 pictures) accumulate with the same interior peak, word choice applies.
+        var cal30s = cal5s
+        for _ in 0..<5 {
+            cal30s.add(
+                lips: LipAudioEmbedding(rows: rows),
+                ear: LipAudioEmbedding(rows: earRows),
+                seen: [Bool](repeating: true, count: 125)
+            )
+        }
+        XCTAssertEqual(cal30s.totalFrames, 750)
+        XCTAssertTrue(cal30s.isProven())
+
+        let provenResult = LipVoiceWordChoice.choose(
+            words: words,
+            evidence: evidence,
+            calibration: cal30s,
+            enabled: true
+        )
+        XCTAssertTrue(provenResult.applied)
+        XCTAssertEqual(provenResult.keptIndices, [])
+        XCTAssertEqual(provenResult.keptIndicesForHook, [])
+    }
+
+    func testEdgePeakCalibrationLeavesTextAloneEvenAfter30Seconds() {
+        var earRows: [[Float]] = []
+        for t in 0..<200 {
+            earRows.append((0..<8).map { c in Float(sin(Double(t) * (0.23 + 0.07 * Double(c)) + Double(c))) })
+        }
+        var lipRows: [[Float]] = []
+        for t in 0..<200 {
+            lipRows.append(earRows[(t + 10) % 200])
+        }
+        var edgeCal = LipDelayCalibration(delayRange: -10...10)
+        for _ in 0..<4 {
+            edgeCal.add(
+                lips: LipAudioEmbedding(rows: lipRows),
+                ear: LipAudioEmbedding(rows: earRows),
+                seen: [Bool](repeating: true, count: 200)
+            )
+        }
+        XCTAssertEqual(edgeCal.bestDelayPictures, 10)
+        XCTAssertFalse(edgeCal.isProven())
+
+        let evidence = LipVoiceEvidenceScore(
+            voice: [Double](repeating: -4.0, count: 10),
+            both: [Double](repeating: -6.0, count: 10),
+            faceSeen: [Bool](repeating: true, count: 10)
+        )
+        let words = [ASRResult.Word(text: "edge", start: 0.08, end: 0.40)]
+        let result = LipVoiceWordChoice.choose(
+            words: words,
+            evidence: evidence,
+            calibration: edgeCal,
+            enabled: true
+        )
+        XCTAssertFalse(result.applied)
+        XCTAssertNil(result.keptIndicesForHook)
     }
 }
