@@ -2309,9 +2309,7 @@ int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t
         return ORE_ERR_INVALID;
     }
 
-    // Frames of a slowed listen are closer together in the clip's own time.
-    const double stretch  = d->last_stretch > 0.0 ? d->last_stretch : 1.0;
-    const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate / stretch;
+    const double frame_ms = ore_session_joint_frame_ms(s);
     if (frame_ms > 0.0 && (double) t0_ms >= frame_ms * (double) d->last_T) {
         free(ids);
         return ORE_ERR_INVALID;

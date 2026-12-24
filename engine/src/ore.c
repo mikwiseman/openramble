@@ -2448,6 +2448,13 @@ int ore_session_joint_frames(const ore_session * s) {
     return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_T : 0;
 }
 
+double ore_session_joint_frame_ms(const ore_session * s) {
+    if (ore_session_joint_frames(s) == 0) return 0.0;
+    // Frames of a slowed listen are closer together in the clip's own time.
+    const double stretch = s->dec.last_stretch > 0.0 ? s->dec.last_stretch : 1.0;
+    return 1000.0 * 8.0 * (double) s->m->mel.hop_length / (double) s->m->mel.sample_rate / stretch;
+}
+
 const float * ore_session_joint_enc(const ore_session * s) {
     return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_proj : NULL;
 }

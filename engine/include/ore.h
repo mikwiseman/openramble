@@ -306,6 +306,11 @@ int ore_model_decode_tokens(
 // multi-segment or cropped recovery pass).
 int ore_session_joint_frames(const ore_session * session);
 
+// How much of the clip one of those frames covers, in milliseconds: 80, and less
+// when the text came from the slowed listen (see `ore_session_set_listening_again`).
+// 0 when there are no frames.
+double ore_session_joint_frame_ms(const ore_session * session);
+
 // Pointer to the cached `[frames][joint_hidden]` encoder-to-joint projection
 // from the last single-segment `ore_run()`, carrying Target-Speaker (Voice
 // Lock) conditioning whenever `ore_session_set_speaker_cond` was active for

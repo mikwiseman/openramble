@@ -3993,6 +3993,11 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 int frames = 0;
                 CHECK(ore_encode(s, take, 2 * NS, &enc, &frames) && ore_decode(s, enc, frames, ORE_SCAN_NONE),
                       "cannot prepare full take");
+                CHECK(ore_session_joint_frames(s) == frames && ore_session_joint_frame_ms(s) == 80.0,
+                      "a frame should cover 80 ms, not %.3f", ore_session_joint_frame_ms(s));
+                s->dec.last_stretch = 1.07;
+                CHECK(fabs(ore_session_joint_frame_ms(s) - 80.0 / 1.07) < 1e-9, "a slowed listen has shorter frames");
+                s->dec.last_stretch = 0.0;
                 if (s->dec.last_proj && frames > 0) {
                     const size_t bytes = (size_t) frames * m->joint_hidden * sizeof(float);
                     float * original = malloc(bytes);
