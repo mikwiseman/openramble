@@ -2425,6 +2425,9 @@ public final class DictationController {
             }
         }
 
+        // While that wait lasts, a press begins the next take as in recognition,
+        // and these words then wait for its key to come up.
+        await inserter.waitOutAClick()
         await handOverToTheNextTake()
         guard shouldContinue(session) else {
             await discard(recording.url, session: session)
