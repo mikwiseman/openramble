@@ -568,6 +568,10 @@ public protocol TextInserting: Sendable {
     /// paste nobody read by then throws `pasteNotRead`, so it is said out loud.
     func endTheReadWait()
 
+    /// Somebody who has just clicked may be in another window than the system
+    /// says. Wait until it has caught up: nothing at all without a click.
+    func waitOutAClick() async
+
     /// How much longer than a paste this insertion may take. A paste is one
     /// press whatever its length; where a text has to be typed, every letter
     /// takes its time, and a long one must not be cut off as stuck.
@@ -582,6 +586,8 @@ extension TextInserting {
     }
 
     public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {}
+
+    public func waitOutAClick() async {}
 
     /// Inserters that do not wait for a read have nothing to end.
     public func endTheReadWait() {}
