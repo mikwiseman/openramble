@@ -84,7 +84,9 @@ final class OreLipPieceJoinerTests: XCTestCase {
             return FakeVisualReader(
                 vocab: vocab,
                 stepLogP: steps,
-                defaultLogP: lp([2: -0.5]),
+                // Only the scripted endings above should favor </s>. Otherwise
+                // stray prefixes fill the finished beam before "sat" can end.
+                defaultLogP: lp([:]),
                 wordScores: [
                     "|the": -0.3,
                     "the|cat": -0.4,
@@ -513,6 +515,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         // Heard through Voice Lock it is "hat", without it "bat".
         let locked = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 2, useVoiceLock: true))
         XCTAssertEqual(locked?.joinedText, "the hat sat")
+        XCTAssertEqual(locked?.lipsBest, "the cat sat", "Voice Lock changes only what the ear heard")
 
         let withoutTheLock = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 1, useVoiceLock: true))
         XCTAssertNil(withoutTheLock, "a stranger may be in it")
