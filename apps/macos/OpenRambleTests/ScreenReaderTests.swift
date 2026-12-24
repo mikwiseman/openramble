@@ -82,6 +82,32 @@ final class ScreenReaderTests: XCTestCase {
         }
     }
 
+    /// The reeds of the first page grow with the download, up behind Start.
+    /// Grown, they took the click from it. Start is found by its name, because
+    /// every row above it moves it.
+    func testStartAnswersInFrontOfTheGrownReeds() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        try harness.installModelMarker()
+        let state = harness.makeState(), model = WindowModel()
+        await state.refreshModelState()
+        XCTAssertTrue(state.modelState.isReady)
+        model.go(to: .welcome)
+        let window = show(state, model)
+        XCTAssertEqual(model.page, .welcome)
+        XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "Start waits for nothing")
+
+        func start() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == L10n.tr("Start") } }
+        try await wait("Start") { start() != nil }
+        // The page comes to rest before its place is read.
+        try await Task.sleep(for: .milliseconds(400))
+        let place = try place(of: XCTUnwrap(start()), in: window)
+        // Near its lower edge, which the reeds reach first.
+        try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)
+        try await wait("a click on Start goes on") { model.page == .home }
+        XCTAssertTrue(state.hasCompletedOnboarding)
+    }
+
     // MARK: What a person would do
 
     private func dictate(_ text: String) throws -> UUID {
@@ -95,6 +121,11 @@ final class ScreenReaderTests: XCTestCase {
         let state = harness.makeState(), model = WindowModel()
         state.coverHistoryText = false
         state.reloadHistoryForTests()
+        _ = show(state, model)
+        return model
+    }
+
+    private func show(_ state: AppState, _ model: WindowModel) -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(rootView: RambleWindow(state: state, window: model)))
         window.isReleasedWhenClosed = false
         window.title = "Screen reader"
@@ -102,7 +133,7 @@ final class ScreenReaderTests: XCTestCase {
         window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
         window.orderBack(nil)
         self.window = window
-        return model
+        return window
     }
 
     private func scroll(to part: CGFloat) async throws {
@@ -136,6 +167,21 @@ final class ScreenReaderTests: XCTestCase {
         }
         let windows = value(AXUIElementCreateApplication(getpid()), kAXWindowsAttribute) as? [AXUIElement] ?? []
         return windows.filter { value($0, kAXTitleAttribute) as? String == window?.title }.flatMap(all)
+    }
+
+    /// Where it stands in the window, counted from below as for a click.
+    private func place(of one: Found, in window: NSWindow) throws -> NSRect {
+        func value(_ name: String) throws -> AXValue {
+            var value: CFTypeRef?
+            XCTAssertEqual(AXUIElementCopyAttributeValue(one.element, name as CFString, &value), .success, name)
+            return try XCTUnwrap(value) as! AXValue
+        }
+        var corner = CGPoint.zero, size = CGSize.zero
+        XCTAssertTrue(AXValueGetValue(try value(kAXPositionAttribute), .cgPoint, &corner))
+        XCTAssertTrue(AXValueGetValue(try value(kAXSizeAttribute), .cgSize, &size))
+        // The interface counts from the top of the first screen.
+        let top = try XCTUnwrap(NSScreen.screens.first).frame.maxY
+        return window.convertFromScreen(NSRect(origin: NSPoint(x: corner.x, y: top - corner.y - size.height), size: size))
     }
 
     private func wait(
