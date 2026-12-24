@@ -198,7 +198,7 @@ enum ThinkingPauses {
 
     /// `words` with `answers`, by the index of the word after the pause.
     static func applying(_ answers: [Int: Answer], to words: [ASRResult.Word]) -> [ASRResult.Word] {
-        let kept = CleanVerbatim.correctionPrefix(words.lazy.map { bare($0.text).lowercased() })
+        let kept = CleanVerbatim.correctionSummary(words.lazy.map { bare($0.text).lowercased() }).end
         var words = words
         for (index, answer) in answers where words.indices.contains(index) && index > kept {
             var last = words[index - 1].text

@@ -207,6 +207,14 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(text("с вас 15,50 в магозине утром", "с вас 1550 в магазине утром"), "с вас 15,50 в магазине утром")
     }
 
+    func testARespellingCannotAddOrRemoveAHesitantTakeBack() {
+        let original = "Запиши адрес. Забудь, эм, лето. Жди осень."
+        let command = "Запиши адрес. Забудь, эм, это. Жди осень."
+        XCTAssertEqual(text(original, command), original)
+        XCTAssertEqual(text(command, original), command)
+        XCTAssertEqual(TextPipeline().process(command).text, "Жди осень.")
+    }
+
     // MARK: A word that says no
 
     /// Without its "не" a sentence says the opposite, and leaving a short word

@@ -759,15 +759,18 @@ enum CleanVerbatim {
 
     /// Keep the first hearing through the last possible take-back. Only cleanup
     /// knows how many sentences successive commands will reach, skipping fillers.
-    static func correctionPrefix(_ words: some Sequence<String>) -> Int {
+    static func correctionSummary(_ words: some Sequence<String>) -> (count: Int, end: Int) {
         var previous = ""
-        var end = 0
+        var count = 0, end = 0
         for (index, word) in words.enumerated() {
             if fillers.contains(word) || guardedFillers.contains(word) { continue }
-            if corrections.contains([previous, word]) { end = index + 1 }
+            if corrections.contains([previous, word]) {
+                count += 1
+                end = index + 1
+            }
             previous = word
         }
-        return end
+        return (count, end)
     }
 
     /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".

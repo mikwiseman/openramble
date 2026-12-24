@@ -1605,19 +1605,21 @@ const CORRECTIONS: &[&[&str]] = &[
 
 /// Keep the first hearing through the last possible take-back. Only cleanup
 /// knows how many sentences successive commands will reach, skipping fillers.
-pub(crate) fn correction_prefix(words: impl Iterator<Item = String>) -> usize {
+pub(crate) fn correction_summary(words: impl Iterator<Item = String>) -> (usize, usize) {
     let mut previous = String::new();
+    let mut count = 0;
     let mut end = 0;
     for (index, word) in words.enumerate() {
         if FILLERS.contains(&word.as_str()) || GUARDED_FILLERS.contains(&word.as_str()) {
             continue;
         }
         if CORRECTIONS.contains(&[previous.as_str(), word.as_str()].as_slice()) {
+            count += 1;
             end = index + 1;
         }
         previous = word;
     }
-    end
+    (count, end)
 }
 
 /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".

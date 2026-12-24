@@ -272,7 +272,16 @@ pub fn respell(
     if places.is_empty() {
         return unchanged(true);
     }
-    write(&places, &second, &first, &runs, words)
+    let result = write(&places, &second, &first, &runs, words);
+    // Cleanup hears a command even with a hesitation between its words.
+    if correction_count(&first.words) != correction_count(&plain_words(&result.text)) {
+        return unchanged(true);
+    }
+    result
+}
+
+fn correction_count(words: &[PlainWord]) -> usize {
+    crate::clean::correction_summary(words.iter().map(|word| word.letters.iter().collect())).0
 }
 
 // The rule by ear
@@ -1054,6 +1063,15 @@ mod tests {
             .iter()
             .map(|word| word.text.as_str())
             .collect()
+    }
+
+    #[test]
+    fn respelling_cannot_add_or_remove_a_hesitant_take_back() {
+        let original = "Запиши адрес. Забудь, эм, лето. Жди осень.";
+        let command = "Запиши адрес. Забудь, эм, это. Жди осень.";
+        assert_eq!(text(original, command), original);
+        assert_eq!(text(command, original), command);
+        assert_eq!(TextPipeline::default().process(command).text, "Жди осень.");
     }
 
     #[test]
