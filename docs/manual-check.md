@@ -40,6 +40,10 @@ for the check.
    an empty or half-filled replacement. Add an English product name the model
    misspells, say it in an English sentence, and confirm it is written as
    taught; delete the entry and confirm the same sentence reads as before.
+   Teach "мой гитхаб" as a shortcut for a link and say it in a Russian sentence:
+   the link stands there, also when Ramble hears "мой GitHub". Change the
+   shortcut and say the new one right away, then do the same on an iPhone and an
+   Android phone after opening the keyboard again.
    Say a long sentence, let go, and at once hold the key again and say another
    one: the panel shows the second take listening, no word of it is missing, and
    both texts stand in order once the key is up. Do it again with another app
