@@ -194,6 +194,26 @@ Both hold. The 118 is Voice Lock's own open question, a stranger alone near the 
 
 A minus is fewer wrong words. In quiet the brackets show the difference in wrong words of 100, because a percentage of two words says little.
 
+### Three microphones without anybody else's network
+
+Added 24 December, 06:50 UTC. Until here the marks that say which moments are the owner's came from the outside network. Ramble's own Voice
+Lock gives such marks too, one for every 80 ms, and they cost next to nothing. The shape of the marks was set once on 40 choosing takes; these are the deciding
+ones. Voice Lock on, stricter check.
+
+| | Today | Marks from the network | Marks from Voice Lock, no network |
+|---|---|---|---|
+| Simulated cafes, 120 takes | 24.9 | 19.9 (-20%, -30 to -13) | 19.9 (-20%, -34 to -12) |
+| Real people in real meetings, 250 takes | 16.6 | 13.9 (-16%, -24 to -10) | 14.8 (-11%, -15 to -7) |
+| Quiet, simulated, 120 takes | 5.24 | 5.24 | 5.24 |
+
+So the three microphones need no foreign weights. Without the check the quiet gets worse (6.4), so the check stays.
+
+### On a real MacBook
+
+A MacBook Pro (M4 Pro, macOS 27.0.1) gives one channel normally and three separate microphones while Apple's voice processing is on: 0.8 to 1.8
+samples apart at 48 kHz, 0.986 to 0.993 alike. Each is about 28 dB quieter than today's channel. Switching on took 572 ms. `macbook/` holds a test app that shows
+sentences and records them both ways, the rule for it (`RULE.md`, written before anybody read a sentence) and the count.
+
 ## Against the rule written before the first result
 
 | Keep needs | Found |
@@ -225,7 +245,7 @@ choosing isn't worth building. And the board's own rule removes what needs the p
 ## The next tests
 
 1. **Three microphones of a MacBook.** First one minute: `swiftc -O three-mics.swift && ./three-mics` says how many channels there are,
-   and whether they are three microphones or one sound three times (it builds on macOS 27; not yet run). Then ten minutes in a cafe: the same twenty sentences
+   and whether they are three microphones or one sound three times (done on 24 December: three microphones). Then ten minutes in a cafe: the same twenty sentences
    with today's microphone and with the three channels. Also to watch: voice processing takes longer to start than Ramble's own way (48 ms),
    and it lowers other sound.
 2. **The owner's-voice network.** A network that may ship. This one's weights have no confirmed licence, and it needs 4.6 seconds for
