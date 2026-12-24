@@ -282,6 +282,8 @@ struct SecondEarTake {
     words: Vec<(String, f64, f64)>,
     pieces: Vec<(String, f64)>,
     other: String,
+    #[serde(default, rename = "inPieces")]
+    in_pieces: bool,
     taught: Vec<TaughtEntry>,
     /// Whose second recognizer answered. Absent means Russian.
     language: Option<String>,
@@ -351,8 +353,15 @@ fn the_second_ear_matches_the_mac() {
             Some("english") => Language::English,
             Some(other) => panic!("{name}: no second recognizer for {other}"),
         };
-        let outcome =
-            second_ear::respell(&take.text, &words, &pieces, &take.other, language, &kept);
+        let outcome = second_ear::respell(
+            &take.text,
+            &words,
+            &pieces,
+            &take.other,
+            language,
+            &kept,
+            take.in_pieces,
+        );
 
         assert_eq!(second_ear::asks(&take.text), fixture.asks, "{name}: asks");
         let asked = second_ear::language_of(&take.text, |_| true).map(|language| match language {

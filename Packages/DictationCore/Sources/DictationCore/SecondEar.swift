@@ -27,6 +27,9 @@ import Foundation
 /// - English: where the two texts as a whole are nearly the same, both heard
 ///   the same person, and a word inside the take need not sound alike.
 ///
+/// - Of a take it read in pieces, the first one's words also stay where the
+///   second left some out (`withoutLosses`).
+///
 /// **The numbers and the way the texts are laid side by side were measured
 /// together**, on rooms with other people in them. Another way to compare, or
 /// a rounder number, is another rule and wants its own measurement.
@@ -39,6 +42,8 @@ public enum SecondEar {
     private static let certain = 0.98
     /// How many words a place may grow by.
     private static let growth = 2
+    /// From this share of the letters on, fewer words are the same words.
+    private static let whole = 0.9
 
     /// A language that has a second recognizer.
     public enum Language: String, CaseIterable, Sendable, Codable {
@@ -162,13 +167,15 @@ public enum SecondEar {
     ///   - other: what the second one wrote.
     ///   - language: whose second recognizer that was.
     ///   - keeping: what `keeping(in:afterDictionary:taught:)` gave.
+    ///   - inPieces: whether the second one read the take piece by piece.
     public static func respell(
         _ text: String,
         words: [ASRResult.Word],
         pieces: [Piece],
         other: String,
         language: Language = .russian,
-        keeping: Set<Int>
+        keeping: Set<Int>,
+        inPieces: Bool = false
     ) -> Outcome {
         let runs = runs(in: text)
         let spelled = words.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -185,7 +192,7 @@ public enum SecondEar {
         }
 
         let certainty = certainties(of: first.words, pieces: pieces)
-        let places = steps.enumerated().filter { index, step in
+        var places = steps.enumerated().filter { index, step in
             guard !step.same, !step.old.isEmpty, !step.new.isEmpty,
                   isNear || step.new.count <= step.old.count + growth,
                   !step.old.contains(where: keeping.contains),
@@ -196,6 +203,7 @@ public enum SecondEar {
             let isInside = index > 0 && index < steps.count - 1
             return isNear && isInside || soundsAlike(old, second.words[step.new].flatMap(\.letters))
         }.map(\.element)
+        if inPieces { places = places.flatMap { withoutLosses($0, of: second.words, in: first.words) } }
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
         return write(places, of: second, into: first, runs: runs, words: words)
     }
@@ -204,6 +212,11 @@ public enum SecondEar {
 
     /// Whether half of the letters of both are the same letters in the same order.
     private static func soundsAlike(_ old: [Unicode.Scalar], _ new: [Unicode.Scalar]) -> Bool {
+        return shared(old, new) * 4 >= old.count + new.count
+    }
+
+    /// How many letters both have in the same order.
+    private static func shared(_ old: [Unicode.Scalar], _ new: [Unicode.Scalar]) -> Int {
         var row = [Int](repeating: 0, count: new.count + 1)
         for letter in old {
             var diagonal = 0
@@ -213,7 +226,42 @@ public enum SecondEar {
                 diagonal = above
             }
         }
-        return row[new.count] * 4 >= old.count + new.count
+        return row[new.count]
+    }
+
+    /// A place, or the parts of it that are left when no word may get lost.
+    ///
+    /// In pieces the second one leaves small words out. It has "магазин" for
+    /// "и в магозин", and that is one place. Then each of its words, in order,
+    /// stands for the one word it sounds most like, and the others stay. Where
+    /// nearly all of the letters are there, no word is missing: the first had
+    /// written one word in two parts.
+    private static func withoutLosses(_ place: Step, of second: [PlainWord], in first: [PlainWord]) -> [Step] {
+        let old = first[place.old].map(\.letters), new = second[place.new].map(\.letters)
+        guard new.count < old.count,
+              Double(new.reduce(0) { $0 + $1.count }) < whole * Double(old.reduce(0) { $0 + $1.count })
+        else { return [place] }
+
+        // best[i][j]: how well the first j new words stand for j of the first
+        // i old ones. Below zero there is no way to do it.
+        var best = [[Double]](repeating: [0] + [Double](repeating: -1, count: new.count), count: old.count + 1)
+        for i in 1...old.count {
+            for j in 1...new.count {
+                best[i][j] = best[i - 1][j]
+                guard best[i - 1][j - 1] >= 0 else { continue }
+                let (word, candidate) = (old[i - 1], new[j - 1])
+                let alike = Double(shared(word, candidate)) / Double(max(word.count, candidate.count))
+                best[i][j] = max(best[i][j], best[i - 1][j - 1] + alike)
+            }
+        }
+        var parts: [Step] = []
+        var j = new.count
+        for i in (1...old.count).reversed() where j > 0 && best[i][j] != best[i - 1][j] {
+            let (word, candidate) = (place.old.lowerBound + i - 1, place.new.lowerBound + j - 1)
+            parts.append(Step(same: false, old: word..<word + 1, new: candidate..<candidate + 1))
+            j -= 1
+        }
+        return parts.reversed()
     }
 
     /// Whether two texts are nearly the same: at most three words in ten have

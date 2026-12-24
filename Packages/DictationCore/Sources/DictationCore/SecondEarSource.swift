@@ -16,9 +16,9 @@ public struct SecondEarSource: Sendable {
     /// What the person taught Ramble. These words are never respelled.
     let taught: [DictionaryReplacement]
     /// Whether a take longer than `longestTake` is heard as well: piece by piece,
-    /// as the first recognizer has cut it, while the person speaks. What it
-    /// hears in pieces may differ from one reading of it all, so this needs a
-    /// count of its own. A take up to that length is read whole, at the end.
+    /// as the first recognizer has cut it, while the person speaks. In pieces it
+    /// leaves words out, so there the rule keeps every word of the first one
+    /// (`respelled`). A take up to that length is read whole, at the end.
     public let hearsLongTakes: Bool
     /// The person writes "еще" and not "ещё" (`WritingHabits`).
     let leavesYoOut: Bool
@@ -123,9 +123,11 @@ public struct SecondEarSource: Sendable {
     /// The take with the second one's spelling, or nothing when it stays as it is.
     ///
     /// `afterDictionary` is what the pipeline made of the same text: a word it
-    /// put in is kept like a taught one.
+    /// put in is kept like a taught one. `samples` is how long the take is: a
+    /// long one was read in pieces.
     func respelled(
-        _ text: String, words: [ASRResult.Word], heard: String, language: SecondEar.Language, afterDictionary: String
+        _ text: String, words: [ASRResult.Word], heard: String, language: SecondEar.Language,
+        afterDictionary: String, samples: Int
     ) -> SecondEar.Outcome? {
         // Both are one letter to the rule. A taught name gets its ё back from
         // the dictionary, which reads the text after this.
@@ -140,7 +142,8 @@ public struct SecondEarSource: Sendable {
             pieces: words.map { .init(text: "\u{2581}" + $0.text, certainty: $0.confidence ?? 1) },
             other: other,
             language: language,
-            keeping: SecondEar.keeping(in: text, afterDictionary: afterDictionary, taught: taught)
+            keeping: SecondEar.keeping(in: text, afterDictionary: afterDictionary, taught: taught),
+            inPieces: samples > Self.longestTake
         )
         return outcome.changes.isEmpty ? nil : outcome
     }

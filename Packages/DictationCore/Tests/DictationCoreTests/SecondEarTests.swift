@@ -15,7 +15,8 @@ final class SecondEarTests: XCTestCase {
         sure: Double = 0.5,
         certain: [Int: Double] = [:],
         language: SecondEar.Language = .russian,
-        keeping: Set<Int> = []
+        keeping: Set<Int> = [],
+        inPieces: Bool = false
     ) -> SecondEar.Outcome {
         let written = text.split(separator: " ").map(String.init)
         return SecondEar.respell(
@@ -28,7 +29,8 @@ final class SecondEarTests: XCTestCase {
             },
             other: other,
             language: language,
-            keeping: keeping
+            keeping: keeping,
+            inPieces: inPieces
         )
     }
 
@@ -177,6 +179,37 @@ final class SecondEarTests: XCTestCase {
     func testHalfOfTheWordsIsEnoughToBeHeard() {
         XCTAssertEqual(text("дамик стоит", "домик стоит"), "домик стоит")
         XCTAssertEqual(text("дамик стаял там", "домик стоял там"), "дамик стаял там")
+    }
+
+    /// Read in pieces the second one leaves words out, read whole it hardly does.
+    func testATakeReadInPiecesLosesNoWord() {
+        func both(_ text: String, _ other: String) -> [String] {
+            [false, true].map { hear(text, other, inPieces: $0).text }
+        }
+        XCTAssertEqual(
+            both("мы идем и в магозин утром", "Мы идем магазин утром."),
+            ["мы идем магазин утром", "мы идем и в магазин утром"]
+        )
+        // Each word stands for the one it sounds most like, in their order.
+        XCTAssertEqual(
+            both("ну вот, и потом дамик стаял там весь год", "ну вот домик стоял там весь год"),
+            ["ну вот, домик стоял там весь год", "ну вот, и потом домик стоял там весь год"]
+        )
+        // One word written in two parts, and a place that grows, stay whole.
+        XCTAssertEqual(
+            both("иду в мага зин утром", "иду в магазин утром"), Array(repeating: "иду в магазин утром", count: 2)
+        )
+        XCTAssertEqual(
+            both("идем вмагазин утром", "идем в магазин утром"), Array(repeating: "идем в магазин утром", count: 2)
+        )
+    }
+
+    func testInPiecesAWordThatStaysKeepsItsTimeAndAKeptWordItsPlace() {
+        let outcome = hear("мы идем и в магозин утром", "мы идем магазин утром", inPieces: true)
+        XCTAssertEqual(outcome.changes, [.init(was: 4..<5, now: 4..<5)])
+        XCTAssertEqual(outcome.words.map(\.start), [0, 1, 2, 3, 4, 5])
+        let kept = hear("мы идем и в магозин утром", "мы идем магазин утром", keeping: [3], inPieces: true)
+        XCTAssertEqual(kept.text, "мы идем и в магозин утром")
     }
 
     func testWordsOnlyTheOtherHasAreDropped() {

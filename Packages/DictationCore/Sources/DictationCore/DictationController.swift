@@ -2288,7 +2288,7 @@ public final class DictationController {
             var changes = 0
             if let heard, let outcome = secondEar.respelled(
                 marked, words: effectiveWords, heard: heard, language: language,
-                afterDictionary: run.provenance.afterDictionary
+                afterDictionary: run.provenance.afterDictionary, samples: samples.count
             ) {
                 let respelled = await Self.processed(
                     outcome.text, words: outcome.words, by: activePipeline, scorer: scorer

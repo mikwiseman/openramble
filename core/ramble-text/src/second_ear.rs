@@ -16,6 +16,8 @@ use crate::dictionary::{is_inflectable, DictionaryReplacement, ENDINGS};
 const CERTAIN: f64 = 0.98;
 /// How many words a place may grow by.
 const GROWTH: usize = 2;
+/// From this share of the letters on, fewer words are the same words.
+const WHOLE: f64 = 0.9;
 /// How a recognizer marks the beginning of a word in its vocabulary.
 const WORD_START: char = '\u{2581}';
 
@@ -139,8 +141,8 @@ pub fn keeping(
 /// `words` is `text` cut at its white space, with times, or nothing. Words that
 /// are not the text change nothing: their times would be wrong. `pieces` is
 /// every token of the first recognizer in order, `other` what the second one
-/// wrote, `language` whose second one that was, and `kept` what [`keeping`]
-/// gave.
+/// wrote, `language` whose second one that was, `kept` what [`keeping`] gave,
+/// and `in_pieces` says whether the second one read the take piece by piece.
 pub fn respell(
     text: &str,
     words: &[TimedWord],
@@ -148,6 +150,7 @@ pub fn respell(
     other: &str,
     language: Language,
     kept: &BTreeSet<usize>,
+    in_pieces: bool,
 ) -> Outcome {
     let unchanged = |heard_other| Outcome {
         text: text.to_string(),
@@ -171,7 +174,7 @@ pub fn respell(
 
     let certainty = certainties(&first.words, pieces);
     let last = steps.len().saturating_sub(1);
-    let places: Vec<Step> = steps
+    let mut places: Vec<Step> = steps
         .into_iter()
         .enumerate()
         .filter(|(index, step)| {
@@ -194,6 +197,12 @@ pub fn respell(
         })
         .map(|(_, step)| step)
         .collect();
+    if in_pieces {
+        places = places
+            .into_iter()
+            .flat_map(|place| without_losses(place, &second.words, &first.words))
+            .collect();
+    }
     if places.is_empty() {
         return unchanged(true);
     }
@@ -204,6 +213,11 @@ pub fn respell(
 
 /// Whether half of the letters of both are the same letters in the same order.
 fn sound_alike(old: &[char], new: &[char]) -> bool {
+    shared_letters(old, new) * 4 >= old.len() + new.len()
+}
+
+/// How many letters both have in the same order.
+fn shared_letters(old: &[char], new: &[char]) -> usize {
     let mut row = vec![0usize; new.len() + 1];
     for letter in old {
         let mut diagonal = 0;
@@ -217,7 +231,54 @@ fn sound_alike(old: &[char], new: &[char]) -> bool {
             diagonal = above;
         }
     }
-    row[new.len()] * 4 >= old.len() + new.len()
+    row[new.len()]
+}
+
+/// A place, or the parts of it that are left when no word may get lost.
+///
+/// In pieces the second one leaves small words out. It has "магазин" for "и в
+/// магозин", and that is one place. Then each of its words, in order, stands
+/// for the one word it sounds most like, and the others stay. Where nearly all
+/// of the letters are there, no word is missing: the first had written one word
+/// in two parts.
+fn without_losses(place: Step, second: &[PlainWord], first: &[PlainWord]) -> Vec<Step> {
+    let (old, new) = (&first[place.old.clone()], &second[place.new.clone()]);
+    let letters = |words: &[PlainWord]| words.iter().map(|w| w.letters.len()).sum::<usize>() as f64;
+    if new.len() >= old.len() || letters(new) >= WHOLE * letters(old) {
+        return vec![place];
+    }
+
+    // best[i][j]: how well the first j new words stand for j of the first i
+    // old ones. Below zero there is no way to do it.
+    let mut none = vec![-1.0f64; new.len() + 1];
+    none[0] = 0.0;
+    let mut best = vec![none; old.len() + 1];
+    for i in 1..=old.len() {
+        for j in 1..=new.len() {
+            best[i][j] = best[i - 1][j];
+            if best[i - 1][j - 1] >= 0.0 {
+                let (word, candidate) = (&old[i - 1].letters, &new[j - 1].letters);
+                let alike =
+                    shared_letters(word, candidate) as f64 / word.len().max(candidate.len()) as f64;
+                best[i][j] = best[i][j].max(best[i - 1][j - 1] + alike);
+            }
+        }
+    }
+    let mut parts = Vec::new();
+    let mut j = new.len();
+    for i in (1..=old.len()).rev() {
+        if j > 0 && best[i][j] != best[i - 1][j] {
+            let (word, candidate) = (place.old.start + i - 1, place.new.start + j - 1);
+            parts.push(Step {
+                same: false,
+                old: word..word + 1,
+                new: candidate..candidate + 1,
+            });
+            j -= 1;
+        }
+    }
+    parts.reverse();
+    parts
 }
 
 /// Whether two texts are nearly the same: at most three words in ten have to
@@ -689,6 +750,10 @@ mod tests {
 
     /// A take in which every word is one piece, half a second long.
     fn hear(text: &str, other: &str, sure: f64, kept: &[usize]) -> Outcome {
+        hear_as(text, other, sure, kept, false)
+    }
+
+    fn hear_as(text: &str, other: &str, sure: f64, kept: &[usize], in_pieces: bool) -> Outcome {
         let written: Vec<&str> = text.split_whitespace().collect();
         let words: Vec<TimedWord> = written
             .iter()
@@ -710,6 +775,7 @@ mod tests {
             other,
             Language::Russian,
             &kept.iter().copied().collect(),
+            in_pieces,
         )
     }
 
@@ -808,6 +874,38 @@ mod tests {
         }
     }
 
+    /// Read in pieces the second one leaves words out, read whole it hardly does.
+    #[test]
+    fn a_take_read_in_pieces_loses_no_word() {
+        let both = |text: &str, other: &str| {
+            [false, true].map(|in_pieces| hear_as(text, other, 0.5, &[], in_pieces).text)
+        };
+        assert_eq!(
+            both("мы идем и в магозин утром", "Мы идем магазин утром."),
+            ["мы идем магазин утром", "мы идем и в магазин утром"]
+        );
+        // Each word stands for the one it sounds most like, in their order.
+        assert_eq!(
+            both(
+                "ну вот, и потом дамик стаял там весь год",
+                "ну вот домик стоял там весь год"
+            ),
+            [
+                "ну вот, домик стоял там весь год",
+                "ну вот, и потом домик стоял там весь год"
+            ]
+        );
+        // One word written in two parts, and a place that grows, stay whole.
+        assert_eq!(
+            both("иду в мага зин утром", "иду в магазин утром"),
+            ["иду в магазин утром"; 2]
+        );
+        assert_eq!(
+            both("идем вмагазин утром", "идем в магазин утром"),
+            ["идем в магазин утром"; 2]
+        );
+    }
+
     #[test]
     fn a_word_the_first_was_certain_of_stays() {
         let hear = |sure| hear("мой дамик", "мой домик", sure, &[]).text;
@@ -831,6 +929,7 @@ mod tests {
                 "магазин открыт",
                 Language::Russian,
                 &BTreeSet::new(),
+                false,
             )
             .text
         };
@@ -853,6 +952,7 @@ mod tests {
                 "ее домик стоит",
                 Language::Russian,
                 &BTreeSet::new(),
+                false,
             )
             .text
         };
@@ -867,6 +967,7 @@ mod tests {
             "елка ей",
             Language::Russian,
             &BTreeSet::new(),
+            false,
         );
         assert_eq!(both.text, "ёлка ей");
         let bare = respell(
@@ -876,6 +977,7 @@ mod tests {
             "мой домик",
             Language::Russian,
             &BTreeSet::new(),
+            false,
         );
         assert_eq!(bare.text, "мой дамик");
     }
@@ -1111,6 +1213,7 @@ mod tests {
             "мой домик",
             Language::Russian,
             &BTreeSet::new(),
+            false,
         );
         assert_eq!(outcome.text, "мой дамик");
         assert!(!outcome.heard_other);
@@ -1242,7 +1345,15 @@ mod tests {
             .map(|_| {
                 let start = std::time::Instant::now();
                 let kept = keeping(&text, &text, &taught);
-                let outcome = respell(&text, &words, &pieces, &other, Language::Russian, &kept);
+                let outcome = respell(
+                    &text,
+                    &words,
+                    &pieces,
+                    &other,
+                    Language::Russian,
+                    &kept,
+                    true,
+                );
                 assert_eq!(outcome.changes.len(), 6);
                 start.elapsed()
             })
