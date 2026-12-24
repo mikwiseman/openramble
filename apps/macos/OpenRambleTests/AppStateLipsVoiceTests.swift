@@ -893,11 +893,6 @@ final class AppStateLipsVoiceTests: XCTestCase {
             boundingBox: Rect2D(x: 16, y: 12, width: 64, height: 72),
             leftEye: [Point2D(x: 34, y: 34), Point2D(x: 38, y: 34)],
             rightEye: [Point2D(x: 58, y: 34), Point2D(x: 62, y: 34)],
-            nose: [
-                Point2D(x: 48, y: 44), Point2D(x: 45, y: 48), Point2D(x: 46, y: 50),
-                Point2D(x: 47, y: 51), Point2D(x: 48, y: 51), Point2D(x: 49, y: 51),
-                Point2D(x: 50, y: 50),
-            ],
             outerLips: [
                 Point2D(x: 36, y: 62), Point2D(x: 44, y: 57), Point2D(x: 48, y: 56),
                 Point2D(x: 52, y: 57), Point2D(x: 60, y: 62), Point2D(x: 48, y: 68),
@@ -992,14 +987,13 @@ final class AppStateLipsVoiceTests: XCTestCase {
         }
         CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
 
-        let gray = try XCTUnwrap(GrayImage.fromPixelBuffer(pixelBuffer, orientation: .up))
+        let gray = try XCTUnwrap(GrayImage.fromPixelBuffer(pixelBuffer))
         XCTAssertEqual(gray.width, width)
         XCTAssertEqual(gray.height, height)
         // Exact BT.601 conversion in upright, non-mirrored coordinates:
         XCTAssertEqual(gray[0, 0], 152)
         XCTAssertEqual(gray[7, 0], 99)
         XCTAssertEqual(gray[0, 3], 94)
-        XCTAssertEqual(gray.oriented(.upMirrored)[0, 0], 99, ".up orientation must not mirror horizontally")
     }
 
     func testLipCameraThrottlePreserves30FPSAnd60FPSWebcamsAcross25HzGridAndDiscardsInactiveFrames() async throws {
