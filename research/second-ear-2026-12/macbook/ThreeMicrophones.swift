@@ -77,14 +77,17 @@ struct Item: Sendable {
         sentences.filter { $0.language == language }.prefix(count).map { Item(sentence: $0, kind: kind, way: .today) }
     }
 
-    /// In quiet: some sentences whispered, then six of them with the lips alone.
-    static let quiet = first(10, "en", .whispered) + first(3, "ru", .whispered) + first(6, "en", .lips)
+    /// In quiet: some sentences whispered, then the English ones with the lips alone.
+    static let quiet = first(4, "en", .whispered) + first(2, "ru", .whispered) + first(4, "en", .lips)
 
-    /// In noise: every sentence twice, once each way, directly after each other, so that voice, pace and noise are alike.
+    /// In noise: twelve English and eight Russian sentences, three and two in turn. Each is read twice, once each way,
+    /// directly after each other, so that voice, pace and noise are alike.
     /// By its place within its language, every other sentence begins with today's sound, and every other pair of sentences has Apple's cleaning off.
     static let loud: [Item] = {
+        let english = sentences.filter { $0.language == "en" }.suffix(12), russian = sentences.filter { $0.language == "ru" }.prefix(8)
+        let mixed = (0 ..< 4).flatMap { english.dropFirst($0 * 3).prefix(3) + russian.dropFirst($0 * 2).prefix(2) }
         var places: [String: Int] = [:]
-        return sentences.flatMap { sentence in
+        return mixed.flatMap { sentence in
             let place = places[sentence.language, default: 0]
             places[sentence.language] = place + 1
             let ways: [Way] = place % 2 == 0 ? [.today, .three] : [.three, .today]
@@ -93,14 +96,18 @@ struct Item: Sendable {
     }()
 
     /// For the camera, still in noise: a mouth that is covered, and a face that looks away.
-    static let camera = first(1, "en", .covered) + first(1, "ru", .covered) + [
-        Item(sentence: Sentence(id: "count-en", language: "en", text: "one two three four five six seven eight nine ten"), kind: .away, way: .today,
-             page: "Look away from the Mac, to the window, and count aloud from one to ten"),
+    static let camera = first(1, "en", .covered) + [
         Item(sentence: Sentence(id: "count-ru", language: "ru", text: "один два три четыре пять шесть семь восемь девять десять"), kind: .away, way: .today,
-             page: "Now look away again and count in Russian"),
+             page: "Look away from the Mac, to the window, and count aloud in Russian from one to ten"),
     ]
 
-    static let all = quiet + loud + camera
+    /// An extra round of four minutes after a session in which the noise was off for some sentences: only these, with the order and the cleaning
+    /// they had, and with that session's voice sample. The one of 24 December: ("2026-12-24-112542", ["08", "10", "12", "14", "16", "25", "26", "27", "28", "29", "30"]).
+    static let again: (session: String, sentences: Set<String>)? = nil
+
+    static let all = again.map { again in loud.filter { again.sentences.contains($0.sentence.id) } } ?? quiet + loud + camera
+    /// The first sentence in noise.
+    static let firstLoud = again == nil ? quiet.count : 0
 }
 
 // MARK: - The microphones
@@ -614,6 +621,10 @@ final class Walk {
     private(set) var noise: Double?
     /// The practice sentence stood too far over the noise.
     private(set) var tooQuiet = false
+    /// How often the sentence on the page was asked for again, because the noise was off.
+    private(set) var asked = 0
+    /// How loud the noise alone was, each way.
+    private var rooms: [Way: Double] = [:]
     let camera = Camera()
 
     private var session = Session(
@@ -656,8 +667,15 @@ final class Walk {
                 try await self.microphones.thereAndBack()
                 self.session.bypassed = self.microphones.canBypass
             case .camera:
-                self.step = .sample
-                try await self.listen(.today, film: nil)
+                guard let again = Item.again else {
+                    self.step = .sample
+                    try await self.listen(.today, film: nil)
+                    return
+                }
+                let before = self.folder.deletingLastPathComponent().appending(path: again.session)
+                try FileManager.default.copyItem(at: before.appending(path: self.session.sample), to: self.folder.appending(path: self.session.sample))
+                self.session.speechLevel = try JSONDecoder().decode(Session.self, from: Data(contentsOf: before.appending(path: "session.json"))).speechLevel
+                try await self.hearNoise()
             case .sample:
                 let (take, _) = try await self.taken()
                 guard take.whole else { throw Problem(words: "The microphone changed while you were reading. Please open this app again.") }
@@ -675,11 +693,18 @@ final class Walk {
                     try await self.read(index)
                     return
                 }
+                // A take counts only with the noise on. Asked for at most twice, in case the noise stays lower than it was.
+                let first = loudness(Array(take.channels[0].prefix(Int(0.8 * take.rate))), rate: take.rate, speechOnly: false)
+                if item.kind == .aloud, let room = self.rooms[item.way], first < room - 9, self.asked < 2 {
+                    self.asked += 1
+                    try await self.read(index)
+                    return
+                }
+                self.asked = 0
                 try self.keep(take, pictures, item, name: "\(item.sentence.id)-\(item.kind.rawValue)-\(item.way.rawValue)")
                 switch index + 1 {
-                case Item.quiet.count: try await self.hearNoise()
+                case Item.firstLoud: try await self.hearNoise()
                 case Item.all.count:
-                    try await self.hush(round: 2)
                     self.microphones.stop()
                     self.camera.stop()
                     self.step = .done
@@ -703,8 +728,8 @@ final class Walk {
                 if self.tooQuiet, self.tries < 4, !Microphones.pretend {
                     try await self.hearNoise()
                 } else {
-                    try await self.hush(round: 1)
-                    try await self.read(Item.quiet.count)
+                    try await self.hush()
+                    try await self.read(Item.firstLoud)
                 }
             case .hush:
                 break
@@ -761,25 +786,26 @@ final class Walk {
         return (take, try await camera.finish())
     }
 
-    /// Twenty seconds of the room each way, the person in the picture and silent. Apple's cleaning is off the first time only.
-    private func hush(round: Int) async throws {
+    /// Twelve seconds of the room each way, the person in the picture and silent.
+    private func hush() async throws {
         step = .hush
         for way in [Way.today, .three] {
-            let name = "room\(round == 1 ? "" : "2")-\(way.rawValue)"
-            var (take, pictures) = try await silence(way, bypass: round == 1, name)
+            let name = "room-\(way.rawValue)"
+            var (take, pictures) = try await silence(way, name)
             if !take.whole {
                 microphones.stop()
-                (take, pictures) = try await silence(way, bypass: round == 1, name)
+                (take, pictures) = try await silence(way, name)
             }
             guard take.whole else { throw Problem(words: "The microphone changed while it heard the room. Please open this app again.") }
-            let nothing = Sentence(id: "room\(round)", language: "", text: "")
-            try keep(take, pictures, Item(sentence: nothing, kind: .silent, way: way, round: round), name: name)
+            rooms[way] = loudness(take.channels[0], rate: take.rate, speechOnly: false)
+            let nothing = Sentence(id: "room1", language: "", text: "")
+            try keep(take, pictures, Item(sentence: nothing, kind: .silent, way: way), name: name)
         }
     }
 
-    private func silence(_ way: Way, bypass: Bool, _ name: String) async throws -> (Take, [Double]?) {
-        try await listen(way, bypass: bypass, film: "\(name).mov")
-        try await Task.sleep(for: .seconds(Microphones.pretend ? 1 : 19))
+    private func silence(_ way: Way, _ name: String) async throws -> (Take, [Double]?) {
+        try await listen(way, film: "\(name).mov")
+        try await Task.sleep(for: .seconds(Microphones.pretend ? 1 : 11))
         return try await taken()
     }
 
@@ -838,7 +864,9 @@ struct WalkView: View {
         switch walk.step {
         case .welcome:
             words("Three microphones and your lips", """
-                You read short sentences, first in quiet and then in loud noise, there each one twice. It takes about 15 minutes.
+                \(Item.again == nil
+                    ? "You read short sentences, first in quiet and then in loud noise, there each one twice. It takes about 7 minutes."
+                    : "A few sentences once more, each one twice, this time all in loud noise. It takes about 4 minutes.")
 
                 The Mac also films your face, to see if your lips can help Ramble hear. \
                 Sound and films stay on this Mac.
@@ -860,14 +888,15 @@ struct WalkView: View {
             VStack(alignment: .leading, spacing: 28) {
                 words(walk.tooQuiet ? "Still too quiet" : "Now the noise", """
                     Turn on people talking or songs, really loud, one or two metres away. \
-                    Two devices on two sides are best, for example your iPhone and a TV.
+                    Two devices on two sides are best, for example your iPhone and a TV. \
+                    Choose something that plays without a break for 10 minutes.
                     """)
                 meter
             }
         case .practice:
             reading("Even in all this noise you should understand every word I say.", "Read it aloud, over the noise", .secondary)
         case .hush:
-            words("Say nothing now", "Look at the screen with your mouth closed until the next page comes. It takes 45 seconds. Leave the noise on.")
+            words("Say nothing now", "Look at the screen with your mouth closed until the next page comes. It takes half a minute. Leave the noise on.")
         case .reading(let index):
             let item = Item.all[index]
             VStack(alignment: .leading, spacing: 36) {
@@ -878,6 +907,7 @@ struct WalkView: View {
                 case .lips: reading(item.sentence.text, "Only move your lips, without any voice", .purple)
                 case .covered: reading(item.sentence.text, "Hold a hand in front of your mouth and read it aloud", .purple)
                 case .away: reading(item.page ?? item.sentence.text, "No sentence this time", .purple)
+                case .aloud where walk.asked > 0: reading(item.sentence.text, "The noise has stopped. Turn it on again, loud. Then press R and read this", .red)
                 case .aloud where item.round == 2: reading(item.sentence.text, "Once more, the same way", .orange)
                 case .aloud, .silent: reading(item.sentence.text, "Read it aloud", .secondary)
                 }
