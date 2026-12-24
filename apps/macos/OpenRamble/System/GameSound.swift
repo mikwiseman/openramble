@@ -75,6 +75,8 @@ enum GameSound {
 /// Plays the mixed guest noise through the loudspeaker, or stands in for one
 /// in tests. Real output never queries audio hardware on the main thread.
 protocol GameNoiseOutput: AnyObject, Sendable {
+    /// Keep a device snapshot only while the game is on screen.
+    func observeOutput(_ visible: Bool)
     /// Watch from Begin, even while the microphone is still opening.
     func watchRoute(_ change: @escaping @MainActor @Sendable () -> Void)
     /// Open the device only once microphone access is settled.
@@ -119,9 +121,11 @@ final class GamePlayback: Sendable {
 
     private let ring = OSAllocatedUnfairLock(initialState: Ring())
 
+    let outputID: AudioDeviceID?
     let onChange: @MainActor @Sendable () -> Void
 
-    init(onChange: @escaping @MainActor @Sendable () -> Void = {}) {
+    init(outputID: AudioDeviceID? = nil, onChange: @escaping @MainActor @Sendable () -> Void = {}) {
+        self.outputID = outputID
         self.onChange = onChange
     }
 
@@ -245,6 +249,7 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
         var playback: GamePlayback?
         var speaker: (any GameSpeaker)?
         var crowd: FfiCrowd?
+        var hasSounded = false
         var blockFrames: UInt32 = 0
         var timer: DispatchSourceTimer?
         var loader: Task<Void, Never>?
@@ -259,6 +264,7 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
             speaker?.close()
             speaker = nil
             crowd = nil
+            hasSounded = false
         }
     }
 
@@ -289,6 +295,19 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
         )
     }
 
+    private static func defaultOutput() -> AudioDeviceID? {
+        var address = defaultOutputAddress
+        var id = AudioDeviceID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id
+        ) == noErr else { return nil }
+        return id
+    }
+
+    private let readOutput: @Sendable () -> AudioDeviceID?
+    private let lastOutput = OSAllocatedUnfairLock<AudioDeviceID?>(initialState: nil)
+    var knownOutput: AudioDeviceID? { lastOutput.withLock { $0 } }
     private let bundle: Bundle
     private let openSpeaker: @Sendable (GamePlayback, @escaping @Sendable () -> Void) -> (any GameSpeaker)?
     private let queue = DispatchQueue(label: "is.waiwai.dictation.game-sound", qos: .userInitiated)
@@ -298,12 +317,14 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
 
     init(
         bundle: Bundle = .app,
+        readOutput: @escaping @Sendable () -> AudioDeviceID? = GameSoundPlayer.defaultOutput,
         openSpeaker: @escaping @Sendable (GamePlayback, @escaping @Sendable () -> Void) -> (any GameSpeaker)? = {
             EngineSpeaker(playback: $0, onChange: $1)
         }
     ) {
         self.bundle = bundle
         self.openSpeaker = openSpeaker
+        self.readOutput = readOutput
     }
 
     deinit {
@@ -326,31 +347,78 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
         return max(0, Int((clamped * 1_000).rounded()))
     }
 
+    private func refreshOutput() {
+        let id = readOutput()
+        lastOutput.withLock { $0 = id }
+    }
+
+    private func checkOutput(_ playback: GamePlayback) -> Bool {
+        let id = readOutput()
+        guard current === playback, !playback.isSilent else { return false }
+        guard let id, id == playback.outputID else {
+            lastOutput.withLock { $0 = id }
+            routeChanged(playback)
+            return false
+        }
+        return true
+    }
+
+    func observeOutput(_ visible: Bool) {
+        if !visible { stop() }
+        Self.routes.async { [weak self, watch, lastOutput] in
+            if visible {
+                self?.installListener()
+            } else {
+                watch.close()
+                lastOutput.withLock { $0 = nil }
+            }
+        }
+    }
+
+    private func installListener() {
+        guard watch.listener == nil else { return }
+        let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            guard let self else { return }
+            if let playback = self.watch.playback { self.routeChanged(playback) }
+            self.refreshOutput()
+        }
+        var address = Self.defaultOutputAddress
+        guard AudioObjectAddPropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject), &address, Self.routes, listener
+        ) == noErr else { return }
+        watch.listener = listener
+        refreshOutput()
+    }
+
     func watchRoute(_ change: @escaping @MainActor @Sendable () -> Void) {
         stop()
-        let playback = GamePlayback(onChange: change)
+        // Never ask the hardware here. A Begin before the first snapshot
+        // gets the same silent pause as a change of device.
+        let playback = GamePlayback(outputID: knownOutput, onChange: change)
         active.withLock { $0 = playback }
-        Self.routes.async { [weak self, watch] in
-            guard self?.current === playback else { return }
-            watch.close()
-            let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-                self?.routeChanged(playback)
+        Self.routes.async { [weak self] in
+            guard let self, self.current === playback else { return }
+            self.installListener()
+            guard self.watch.listener != nil else {
+                self.routeChanged(playback)
+                return
             }
-            var address = Self.defaultOutputAddress
-            AudioObjectAddPropertyListenerBlock(
-                AudioObjectID(kAudioObjectSystemObject), &address, Self.routes, listener
-            )
-            watch.playback = playback
-            watch.listener = listener
+            if self.checkOutput(playback) { self.watch.playback = playback }
         }
+    }
+
+    /// Keep start and its first volume and guest changes in order behind the route check.
+    private func afterRouteCheck(_ work: @escaping @Sendable () -> Void) {
+        Self.routes.async { [queue] in queue.async(execute: work) }
     }
 
     func start(language: AppLanguage) {
         guard let playback = current else { return }
-        queue.async { [self] in
+        afterRouteCheck { [self] in
             guard current === playback else { return }
             state.close()
-            guard !playback.isSilent else { return }
+            guard !playback.isSilent, checkOutput(playback), playback.outputID != AudioDeviceID(kAudioObjectUnknown)
+            else { return }
             state.playback = playback
             let changed: @Sendable () -> Void = { [weak self] in self?.routeChanged(playback) }
             guard let speaker = openSpeaker(playback, changed) else { return }
@@ -394,7 +462,7 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
         }
         if removed {
             Self.routes.async { [watch] in
-                if watch.playback === playback { watch.close() }
+                if watch.playback === playback { watch.playback = nil }
             }
             queue.async { [state] in
                 if state.playback === playback { state.close() }
@@ -420,7 +488,7 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
 
     func setGuests(_ shares: [FfiGuestShare], seconds: Double) {
         guard let playback = current else { return }
-        queue.async { [state] in
+        afterRouteCheck { [state] in
             guard state.playback === playback, !playback.isSilent else { return }
             state.crowd?.guests(shares: shares, seconds: seconds)
         }
@@ -428,7 +496,7 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
 
     func setVolume(_ volume: Double, seconds: Double) {
         guard let playback = current else { return }
-        queue.async { [state] in
+        afterRouteCheck { [state] in
             guard state.playback === playback, !playback.isSilent else { return }
             let effective = Self.fadeSeconds(volume: volume, seconds: seconds, inFlight: playback.queued)
             state.crowd?.volume(volume: volume, seconds: effective)
@@ -446,6 +514,10 @@ final class GameSoundPlayer: GameNoiseOutput, @unchecked Sendable {
             var levels: [FfiGuest: Double] = [:]
             for guest in GameSound.guests {
                 levels[guest] = Double(crowd.loud(guest: guest))
+            }
+            if !state.hasSounded, noise.samples.contains(where: { $0 != 0 }) {
+                guard checkOutput(playback) else { return }
+                state.hasSounded = true
             }
             playback.submit(noise.samples, played: noise.played, levels: levels)
         }

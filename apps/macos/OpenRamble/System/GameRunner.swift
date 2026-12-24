@@ -11,8 +11,8 @@ protocol GameRecognizing: Sendable {
     /// `deviceUID` is the microphone UID that captured `samples`, resolved off
     /// the main actor when the microphone opened.
     func recognize(samples: [Float], withVoice: Bool, deviceUID: String?) async -> String?
-    /// Runs the app's text pipeline on recognized text for the end screen.
-    @MainActor func clean(_ raw: String) -> String
+    /// Snapshot the pipeline here. Both readings run on the writing queue.
+    @MainActor func cleaner() -> @Sendable (String) -> String
 }
 
 /// Resolved microphone device and its stable Voice Lock UID, computed off the
@@ -50,6 +50,7 @@ final class GameRunner: GameRunning {
         label: "is.waiwai.dictation.game-mic",
         qos: .userInitiated
     )
+    private nonisolated static let writingQueue = DispatchQueue(label: "is.waiwai.dictation.game-writing")
 
     let language: AppLanguage
     let stories: [FfiStory]
@@ -75,6 +76,8 @@ final class GameRunner: GameRunning {
     @ObservationIgnored private var captureTask: Task<Void, Never>?
     @ObservationIgnored private var stallTask: Task<Void, Never>?
     @ObservationIgnored private var writeTask: Task<Void, Never>?
+    @ObservationIgnored var scorePage: @Sendable (FfiGame, FfiGameEvent) -> [FfiGameEffect] = { $0.step(event: $1) }
+    @ObservationIgnored private var alignment: Alignment?
     @ObservationIgnored var onLeave: (() -> Void)?
 
     @ObservationIgnored private var game: FfiGame?
@@ -184,6 +187,11 @@ final class GameRunner: GameRunning {
 
     func say(_ wish: GameWish) {
         if isStarting, wish != .halt { return }
+        if alignment != nil, wish != .halt {
+            // Only the first choice on the displayed page can take effect.
+            if alignment?.wish == nil { alignment?.wish = wish }
+            return
+        }
         switch wish {
         case .again:
             guard let game else { return }
@@ -248,9 +256,14 @@ final class GameRunner: GameRunning {
         output.loud(guest)
     }
 
+    func observeOutput(_ visible: Bool) {
+        output.observeOutput(visible)
+    }
+
     // MARK: - Session lifecycle
 
     private func clearRunState() {
+        alignment = nil
         game = nil
         view = nil
         outcome = nil
@@ -272,7 +285,19 @@ final class GameRunner: GameRunning {
         stopMicrophone()
         currentWind = 0
         guard let game else { return }
-        if view?.scene != .paused, view?.scene != .over {
+        alignment?.wish = nil
+        if alignment != nil, let current = view, current.scene != .paused, current.scene != .over {
+            // The core is locked. Cut capture and show Pause now, then give
+            // the core its halt before another frame or Continue.
+            alignment?.halt = true
+            recordingPage = nil
+            openPage = PageAudio()
+            view = FfiGameView(
+                scene: .paused, page: current.page, of: current.of, guests: current.guests,
+                isNoisy: false, inked: 0, hint: nil, wind: 0, lines: current.lines
+            )
+            if !immediate { output.setVolume(0, seconds: 0.3) }
+        } else if view?.scene != .paused, view?.scene != .over {
             apply(game.step(event: .halt))
             refreshView()
         }
@@ -328,6 +353,7 @@ final class GameRunner: GameRunning {
                         self.haltWithProblem(Self.stoppedFailureMessage(failure))
                     }
                 }
+                await self?.waitForAlignment()
                 guard !Task.isCancelled, self?.input === input else { return }
                 guard self?.isMicrophoneFree() == true else {
                     self?.interrupt()
@@ -337,6 +363,7 @@ final class GameRunner: GameRunning {
                 input.listen(continuation, output: output)
                 self?.opened(input, uid: uid, resuming: resuming)
                 for await event in stream {
+                    await self?.waitForAlignment()
                     guard !Task.isCancelled, self?.input === input else { break }
                     self?.handle(event)
                 }
@@ -382,6 +409,8 @@ final class GameRunner: GameRunning {
         input?.close()
         input = nil
         captureTask?.cancel()
+        alignment?.capture?.resume()
+        alignment?.capture = nil
         captureTask = nil
         stallTask?.cancel()
         stallTask = nil
@@ -435,7 +464,7 @@ final class GameRunner: GameRunning {
 
     /// Borrow just one piece across an await. Leaving drops the rest of the
     /// queue, including the unvisited part of the page being written.
-    private func write(run: UInt64, withVoice: Bool) async -> String? {
+    private func write(run: UInt64, withVoice: Bool) async -> [String]? {
         var index = 0
         var words: [String] = []
         while runID == run, let samples = pendingWrites.first?.audio.piece(index) {
@@ -446,34 +475,69 @@ final class GameRunner: GameRunning {
             index += 1
         }
         guard runID == run, index > 0 else { return nil }
-        return words.joined(separator: " ")
+        return words
+    }
+
+    /// All calls on one game share a lock. Let the stream buffer frames
+    /// while the writer holds it. Stopping also wakes the one reader.
+    private struct Alignment {
+        var capture: CheckedContinuation<Void, Never>?
+        var wish: GameWish?
+        var halt = false
+    }
+
+    private func waitForAlignment() async {
+        while alignment != nil, !Task.isCancelled {
+            await withCheckedContinuation { alignment?.capture = $0 }
+        }
+    }
+
+    private func onWritingQueue<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { done in
+            Self.writingQueue.async { done.resume(returning: work()) }
+        }
     }
 
     private func drainWrites(for run: UInt64) async {
         while runID == run, let page = pendingWrites.first?.page {
-            let text = await write(run: run, withVoice: true)
+            let words = await write(run: run, withVoice: true)
             guard runID == run, let game else { return }
             let goose = view?.lines[page].guests.last == .goose
-            var without: String?
-            if goose, text != nil {
+            var without: [String]?
+            if goose, words != nil {
                 without = await write(run: run, withVoice: false)
                 guard runID == run else { return }
             }
             // Both readings belong to the same write. Publish only after
             // returning the last piece and dropping the page itself.
             pendingWrites.removeFirst()
-            writing -= 1
-            apply(game.step(event: .written(page: UInt32(page), words: text)))
+            alignment = Alignment()
+            let (text, effects) = await onWritingQueue { [scorePage] in
+                let text = words?.joined(separator: " ")
+                return (text, scorePage(game, .written(page: UInt32(page), words: text)))
+            }
+            guard runID == run, let pending = alignment else { return }
+            alignment = nil
+            pending.capture?.resume()
+            apply(effects)
+            if pending.halt { apply(game.step(event: .halt)) }
             refreshView()
+            if let wish = pending.wish { say(wish) }
             if goose, let text, let bits = view?.lines[page].understood {
                 let score = bits.filter { $0 }.count
                 if score > (bestGoose?.understood ?? -1) {
-                    let texts = without.map {
-                        GooseTexts(withVoice: recognizer.clean(text), without: recognizer.clean($0))
+                    var texts: GooseTexts?
+                    if let without {
+                        let clean = recognizer.cleaner()
+                        texts = await onWritingQueue {
+                            GooseTexts(withVoice: clean(text), without: clean(without.joined(separator: " ")))
+                        }
+                        guard runID == run else { return }
                     }
                     bestGoose = (score, texts)
                 }
             }
+            writing -= 1
         }
         if runID == run { writeTask = nil }
     }

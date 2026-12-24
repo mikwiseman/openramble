@@ -135,6 +135,62 @@ final class GameRunnerTests: XCTestCase {
         XCTAssertEqual(recognizer.cleanCalls, 0, "kept page writing must not pass through the pipeline")
     }
 
+    func testKeyAndNewRunDoNotWaitForPageAlignment() async throws {
+        let state = harness.makeState()
+        await state.refreshModelState()
+        installReadyVoice(on: state)
+        let mic = FakeGameMicrophone()
+        let output = FakeGameNoiseOutput()
+        let recognizer = ScriptedGameRecognizer()
+        state.makeGameMicrophone = { _ in mic }
+        state.makeGameOutput = { output }
+        state.makeGameRecognizer = { recognizer }
+        state.gameStreamStallTimeout = nil
+        let runner = try XCTUnwrap(state.game)
+        let page = runner.stories[0].pages[0]
+        recognizer.rawWithVoice = { _ in page }
+        let entered = OSAllocatedUnfairLock(initialState: false)
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let score = runner.scorePage
+        runner.scorePage = { game, event in
+            XCTAssertFalse(Thread.isMainThread)
+            let effects = score(game, event)
+            entered.withLock { $0 = true }
+            XCTAssertEqual(release.wait(timeout: .now() + 5), .success)
+            return effects
+        }
+        runner.begin()
+        try await wait { runner.view?.scene == .room }
+        try await emitFrames(42, amplitude: 0.001, to: mic, runner: runner)
+        try await emitFrames(Self.speechFramesNeeded(for: page), amplitude: 0.1, to: mic, runner: runner)
+        runner.say(.next)
+        try await wait { entered.withLock { $0 } }
+        XCTAssertEqual(runner.retainedAudioSampleCount, 0)
+        mic.emit(Self.frame(amplitude: 0.1))
+        harness.monitor.onPress?()
+        XCTAssertEqual(runner.view?.scene, .paused)
+        XCTAssertNil(runner.view?.lines.first?.understood, "the worker has not returned this score")
+        XCTAssertEqual(output.currentPlayed(), -120)
+        try await wait { state.dictationState == .listening }
+        harness.monitor.onRelease?()
+        try await wait { state.dictationState == .idle }
+        runner.leave()
+        runner.scorePage = score
+        recognizer.rawWithVoice = { _ in "" }
+        runner.begin()
+        try await wait { runner.view?.scene == .room }
+        release.signal()
+        try await emitFrames(42, amplitude: 0.001, to: mic, runner: runner)
+        try await emitFrames(Self.speechFramesNeeded(for: page), amplitude: 0.1, to: mic, runner: runner)
+        runner.say(.next)
+        try await wait { runner.view?.lines.first?.understood != nil }
+        XCTAssertEqual(runner.writing, 0)
+        XCTAssertEqual(runner.view?.lines.count, 1)
+        XCTAssertFalse(try XCTUnwrap(runner.view?.lines.first?.understood).contains(true))
+        runner.leave()
+    }
+
     func testFailedRecognitionSendsNilWordsAndContinues() async throws {
         let mic = FakeGameMicrophone()
         let output = FakeGameNoiseOutput()
@@ -284,7 +340,10 @@ final class GameRunnerTests: XCTestCase {
             return "goose fallback \(samples.count)"
         }
         recognizer.rawWithoutVoice = { _ in "honk honk stranger words" }
-        recognizer.cleanText = { "CLEAN:\($0)" }
+        recognizer.cleanText = {
+            XCTAssertFalse(Thread.isMainThread)
+            return "CLEAN:\($0)"
+        }
 
         let runner = GameRunner(
             language: .english,
@@ -901,6 +960,73 @@ final class GameRunnerTests: XCTestCase {
             }
             runner.leave()
         }
+    }
+
+    func testHardwarePressTakesTheGameGrantUnlessStopped() async throws {
+        var environment = makeEnvironment(mediaDriver: NoOpMediaTransportDriver())
+        let recognizer = ConditioningRecognizer()
+        environment.localTranscriber = recognizer
+        harness.permissions.microphoneGranted = false
+        let prompt = GamePermissionPrompt()
+        defer { prompt.grant() }
+        environment.requestMicrophoneAccess = { await prompt.ask() }
+        environment.targetApplicationSnapshot = { [inserter = harness.inserter] in inserter.frontmostApplication() }
+        let state = AppState(environment: environment)
+        await state.refreshModelState()
+        try await wait { state.isEngineReady && !state.isPreparingEngine }
+        installReadyVoice(on: state)
+        let mic = FakeGameMicrophone()
+        state.makeGameMicrophone = { _ in mic }
+        state.makeGameOutput = { FakeGameNoiseOutput() }
+        let runner = try XCTUnwrap(state.game)
+        let target = TargetApplication(bundleIdentifier: "example.first", processIdentifier: 42, localizedName: "First")
+        // Exercise the real gesture policy and app wiring without installing system monitors.
+        let keys = HardwareTriggerController(defaults: harness.defaults, isTrusted: { false })
+        keys.setMouseSideButtonsEnabled(true)
+        keys.setBluetoothClickerEnabled(true)
+        keys.onCommand = state.hardwareTriggers.onCommand
+        keys.isRecordingProvider = state.hardwareTriggers.isRecordingProvider
+        for handsFree in [false, true] {
+            let source: HardwareTriggerSource = handsFree
+                ? .bluetoothClicker(keyCode: 0x74) : .mouseSideButton(buttonNumber: 3)
+            let stop: HardwareTriggerEvent = handsFree
+                ? .down(source: source, timestamp: 2) : .up(source: source, timestamp: 2)
+            for (asks, stopped) in [(true, true), (true, false), (false, false)] {
+                let before = mic.startCount
+                let opening = Self.toneFrame(amplitude: handsFree ? 0.2 : 0.3, frameIndex: 0)
+                    + Self.toneFrame(amplitude: asks ? 0.2 : 0.3, frameIndex: 1)
+                await harness.capture.setBufferedSamples(opening)
+                harness.permissions.microphoneGranted = !asks
+                state.refreshPermissions()
+                runner.begin()
+                try await wait { asks ? prompt.isWaiting : runner.view?.scene == .room }
+                harness.inserter.frontmost = target
+                keys.process(.down(source: source, timestamp: 1), isRecording: keys.isRecordingProvider())
+                harness.inserter.frontmost = nil
+                XCTAssertEqual(runner.view?.scene, .paused)
+                XCTAssertTrue(keys.isRecordingProvider())
+                if !asks { XCTAssertEqual(state.dictationState, .preparing) }
+                if stopped { XCTAssertEqual(keys.process(stop, isRecording: keys.isRecordingProvider()), .stop) }
+                harness.permissions.microphoneGranted = true
+                prompt.grant()
+                try await wait { state.microphoneGranted }
+                if stopped {
+                    XCTAssertEqual(state.dictationState, .idle)
+                    XCTAssertFalse(state.gameCaptureActive)
+                } else {
+                    try await wait { state.dictationState == .listening }
+                    XCTAssertEqual(state.isHandsFreeActive, handsFree)
+                    XCTAssertEqual(state.controller?.takeTarget, target)
+                    keys.process(stop, isRecording: keys.isRecordingProvider())
+                    try await wait { state.dictationState == .idle }
+                    XCTAssertEqual(recognizer.lastSamples, opening)
+                }
+                XCTAssertEqual(mic.startCount, before + (asks ? 0 : 1))
+                runner.leave()
+            }
+        }
+        let starts = await harness.capture.startCount
+        XCTAssertEqual(starts, 4)
     }
 
     func testHeldKeyOnBeginBeforeThePermissionRead() async throws {
@@ -1736,9 +1862,78 @@ final class GameRunnerTests: XCTestCase {
         }
     }
 
+    func testUnreportedOutputChangeAtBeginOrBeforeFirstSoundRequiresContinue() async throws {
+        for duringOpen in [false, true] {
+            let speakers = FakeSpeakers()
+            let output = OSAllocatedUnfairLock(initialState: AudioDeviceID(1))
+            let check = DispatchSemaphore(value: 0)
+            let holdCheck = OSAllocatedUnfairLock(initialState: false)
+            let prompt = GamePermissionPrompt()
+            defer {
+                check.signal()
+                speakers.release()
+                prompt.grant()
+            }
+            let player = GameSoundPlayer(
+                readOutput: {
+                    XCTAssertFalse(Thread.isMainThread)
+                    if holdCheck.withLock({ $0 }) {
+                        XCTAssertEqual(check.wait(timeout: .now() + 5), .success)
+                    }
+                    return output.withLock { $0 }
+                },
+                openSpeaker: { speakers.open($0, onChange: $1) }
+            )
+            let mic = FakeGameMicrophone()
+            let runner = GameRunner(
+                language: .english, defaults: harness.defaults, makeMicrophone: { _ in mic },
+                output: player, recognizer: ScriptedGameRecognizer(),
+                requestMicrophoneAccess: {
+                    if duringOpen || player.knownOutput == 2 { return Task { true } }
+                    return Task { await prompt.ask() }
+                },
+                streamStallTimeout: nil
+            )
+            runner.observeOutput(true)
+            try await wait { player.knownOutput == 1 }
+            if duringOpen { speakers.holdNext() }
+            holdCheck.withLock { $0 = !duringOpen }
+            runner.begin()
+            if duringOpen {
+                try await wait { speakers.isOpening }
+                player.setGuests([FfiGuestShare(guest: .radio, share: 1)], seconds: 0)
+                player.setVolume(0.5, seconds: 0)
+            } else {
+                try await wait { prompt.isWaiting }
+            }
+            // No change callback. Neither the route listener nor the engine saw the unplug.
+            output.withLock { $0 = 2 }
+            holdCheck.withLock { $0 = false }
+            check.signal()
+            speakers.release()
+            try await wait { runner.view?.scene == .paused }
+            prompt.grant()
+            if !duringOpen { XCTAssertTrue(speakers.opened.isEmpty) }
+            XCTAssertEqual(player.currentPlayed(), -120)
+            try await wait { speakers.opened.allSatisfy { $0.isClosed } }
+            XCTAssertTrue(speakers.opened.allSatisfy { $0.loudest == 0 })
+            let before = speakers.opened.count
+            runner.say(.resume)
+            try await wait { runner.view?.scene == .room && speakers.opened.count == before + 1 }
+            player.setGuests([FfiGuestShare(guest: .radio, share: 1)], seconds: 0)
+            player.setVolume(0.5, seconds: 0)
+            try await wait { speakers.opened[before].loudest > 0 }
+            runner.leave()
+            runner.observeOutput(false)
+            try await wait { player.knownOutput == nil }
+        }
+    }
+
     func testRouteAlonePausesUntilContinue() async throws {
         let speakers = FakeSpeakers()
-        let player = GameSoundPlayer(openSpeaker: { speakers.open($0, onChange: $1) })
+        let player = GameSoundPlayer(readOutput: { 1 }, openSpeaker: { speakers.open($0, onChange: $1) })
+        player.observeOutput(true)
+        try await wait { player.knownOutput == 1 }
         let mic = FakeGameMicrophone()
         let runner = GameRunner(
             language: .english, defaults: harness.defaults, makeMicrophone: { _ in mic },
@@ -1766,7 +1961,9 @@ final class GameRunnerTests: XCTestCase {
     func testANewOutputDeviceStaysSilentAfterAHaltOrLeavingWhileItOpens() async throws {
         for leaves in [false, true] {
             let speakers = FakeSpeakers()
-            let player = GameSoundPlayer(openSpeaker: { speakers.open($0, onChange: $1) })
+            let player = GameSoundPlayer(readOutput: { 1 }, openSpeaker: { speakers.open($0, onChange: $1) })
+            player.observeOutput(true)
+            try await wait { player.knownOutput == 1 }
             player.watchRoute {}
             player.start(language: .english)
             player.setGuests([FfiGuestShare(guest: .radio, share: 1)], seconds: 0)
@@ -1804,7 +2001,9 @@ final class GameRunnerTests: XCTestCase {
     /// it. Going on opens it.
     func testAnOutputDeviceThatChangesDuringAFadeWaitsForTheNextStart() async throws {
         let speakers = FakeSpeakers()
-        let player = GameSoundPlayer(openSpeaker: { speakers.open($0, onChange: $1) })
+        let player = GameSoundPlayer(readOutput: { 1 }, openSpeaker: { speakers.open($0, onChange: $1) })
+        player.observeOutput(true)
+        try await wait { player.knownOutput == 1 }
         player.watchRoute {}
         player.start(language: .english)
         try await wait { speakers.opened.count == 1 }
@@ -2278,6 +2477,8 @@ private final class FakeGameNoiseOutput: GameNoiseOutput, @unchecked Sendable {
     private var route: (@MainActor @Sendable () -> Void)?
     var routeChange: (@MainActor @Sendable () -> Void)? { lock.withLock { route } }
 
+    func observeOutput(_ visible: Bool) {}
+
     func watchRoute(_ change: @escaping @MainActor @Sendable () -> Void) {
         lock.withLock { route = change }
     }
@@ -2351,6 +2552,8 @@ private final class ClockedFakeGameNoiseOutput: GameNoiseOutput, @unchecked Send
     var volumeCalls: [(volume: Double, seconds: Double)] { lock.withLock { _volumeCalls } }
     var pauseDelays: [Double] { lock.withLock { _pauseDelays } }
     var stopCount: Int { lock.withLock { _stopCount } }
+
+    func observeOutput(_ visible: Bool) {}
 
     func watchRoute(_ change: @escaping @MainActor @Sendable () -> Void) {}
 
@@ -2460,9 +2663,11 @@ private final class ScriptedGameRecognizer: GameRecognizing, @unchecked Sendable
     }
 
     @MainActor
-    func clean(_ raw: String) -> String {
-        lock.withLock { _cleanCalls += 1 }
-        return cleanText(raw)
+    func cleaner() -> @Sendable (String) -> String {
+        { [self, cleanText] raw in
+            lock.withLock { _cleanCalls += 1 }
+            return cleanText(raw)
+        }
     }
 }
 
@@ -2498,7 +2703,7 @@ private final class BlockingGameRecognizer: GameRecognizing, @unchecked Sendable
     }
 
     @MainActor
-    func clean(_ raw: String) -> String { raw }
+    func cleaner() -> @Sendable (String) -> String { { $0 } }
 }
 
 private final class SelectiveBlockingGameRecognizer: GameRecognizing, @unchecked Sendable {
@@ -2563,7 +2768,7 @@ private final class SelectiveBlockingGameRecognizer: GameRecognizing, @unchecked
     }
 
     @MainActor
-    func clean(_ raw: String) -> String { cleanText(raw) }
+    func cleaner() -> @Sendable (String) -> String { cleanText }
 }
 
 private final class ConditioningRecognizer: DictationRecognizing, @unchecked Sendable {
@@ -2749,5 +2954,5 @@ private final class AppStateTrackingRecognizer: GameRecognizing, @unchecked Send
     }
 
     @MainActor
-    func clean(_ raw: String) -> String { raw }
+    func cleaner() -> @Sendable (String) -> String { { $0 } }
 }

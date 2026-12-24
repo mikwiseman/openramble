@@ -1828,7 +1828,7 @@ public final class AppState {
     @ObservationIgnored private var gameRunner: GameRunner?
     @ObservationIgnored private var gamePermissionTask: Task<Bool, Never>?
     @ObservationIgnored private var gameGrantRevision = 0
-    private var pendingGamePress: (handsFree: Bool, target: TargetApplication?)?
+    private var pendingGamePress: (handsFree: Bool, hardware: Bool, target: TargetApplication?)?
 
     var gameCaptureActive: Bool {
         pendingGamePress != nil || dictationState != .idle || meetingState != .idle
@@ -3965,7 +3965,7 @@ public final class AppState {
         // Copied words have nothing left to press: the key dictates again.
         guard waitingWords?.isCopied != true else {
             waitingWords = nil
-            beginHoldToTalk()
+            beginKeyTake()
             return
         }
         waitingPresenter?.setKeyDown(true)
@@ -3978,7 +3978,7 @@ public final class AppState {
             self.waitingPresenter?.setKeyDown(false)
             // A hold is a new take. The waiting words are already in History.
             self.waitingWords = nil
-            self.beginHoldToTalk { target }
+            self.beginKeyTake { target }
         }
     }
 
@@ -4029,7 +4029,7 @@ public final class AppState {
                 // Every other ending says what happened, and the press goes
                 // with it, as it does after a dictation.
                 if landed, let press {
-                    self.beginHoldToTalk { press.target }
+                    self.beginKeyTake { press.target }
                     if press.released { self.controller?.stop() }
                 }
             }
@@ -4701,10 +4701,19 @@ public final class AppState {
         }
         hardwareTriggers.isRecordingProvider = { [weak self] in
             guard let self else { return false }
+            // Deliver a release or second click even before the grant arrives.
             return self.dictationState == .listening || self.dictationState == .preparing
+                || self.pendingGamePress?.hardware == true
         }
         hardwareTriggers.onCommand = { [weak self] command in
-            self?.handleHardwareTriggerCommand(command)
+            guard let self else { return }
+            if case let .start(handsFree) = command {
+                guard self.dictationState == .idle, !self.isRecoveryOperationActive else { return }
+                self.beginKeyTake(handsFree: handsFree, hardware: true)
+            } else {
+                if command == .stop, self.pendingGamePress?.hardware == true { self.pendingGamePress = nil }
+                self.handleHardwareTriggerCommand(command)
+            }
         }
         hotkeyMonitor.onPress = { [weak self] in
             guard let self else { return }
@@ -4727,11 +4736,11 @@ public final class AppState {
                 self.keyWentDownOverWaitingWords()
                 return
             }
-            self.beginHoldToTalk()
+            self.beginKeyTake()
         }
         hotkeyMonitor.onRelease = { [weak self] in
             guard let self else { return }
-            if self.pendingGamePress?.handsFree == false { self.pendingGamePress = nil }
+            if let press = self.pendingGamePress, !press.hardware, !press.handsFree { self.pendingGamePress = nil }
             guard self.pressDuringRecovery == nil else {
                 // Replayed with its press, so a tap stays a tap and no key
                 // that is up keeps the microphone on.
@@ -4765,16 +4774,7 @@ public final class AppState {
                 //wouldn't have started anyway, because this one hasn't finished yet.
                 self.controller?.promoteToHandsFree()
             case .idle:
-                if self.deferForGamePermission(handsFree: true) { return }
-                guard self.explainIfNotReady() else {
-                    self.gameRunner?.interrupt()
-                    return
-                }
-                self.controller?.begin(
-                    handsFree: true,
-                    isEnabled: self.isDictationReady,
-                    isModelReady: self.modelState.isReady
-                )
+                self.beginKeyTake(handsFree: true)
             case .transcribing, .inserting:
                 // The first click may have begun the next take already.
                 self.controller?.promoteToHandsFree()
@@ -4814,15 +4814,27 @@ public final class AppState {
         }
     }
 
-    /// The dictation key is down: start a take that lasts while it is held.
-    private func beginHoldToTalk(destination: (() -> TargetApplication?)? = nil) {
-        if deferForGamePermission(handsFree: false, destination: destination) { return }
+    /// Every dictation key can take the game's pending permission request.
+    /// Otherwise launch capture first. The preparing callback cuts the game.
+    private func beginKeyTake(
+        handsFree: Bool = false, hardware: Bool = false, destination: (() -> TargetApplication?)? = nil
+    ) {
+        if !microphoneGranted, gamePermissionTask != nil, accessibilityGranted, dictationState == .idle {
+            // Only a keyboard double tap promotes a pending hold. Keep its destination.
+            if let press = pendingGamePress {
+                if !press.hardware, !hardware, handsFree { pendingGamePress?.handsFree = true }
+                return
+            }
+            pendingGamePress = (handsFree, hardware, (destination ?? targetApplicationSnapshot)())
+            gameRunner?.interrupt()
+            return
+        }
         guard explainIfNotReady() else {
             gameRunner?.interrupt()
             return
         }
         controller?.begin(
-            handsFree: false,
+            handsFree: handsFree,
             isEnabled: isDictationReady,
             isModelReady: modelState.isReady,
             destination: destination
@@ -7883,25 +7895,11 @@ public final class AppState {
         return runner
     }
 
-    /// Only a missing OS grant can defer a press. A release or abort before
-    /// the answer must never open a microphone later.
-    private func deferForGamePermission(
-        handsFree: Bool, destination: (() -> TargetApplication?)? = nil
-    ) -> Bool {
-        guard !microphoneGranted, gamePermissionTask != nil, accessibilityGranted,
-              dictationState == .idle else { return false }
-        // A double tap promotes the first press, including its original destination.
-        let target = pendingGamePress.map { $0.target } ?? (destination ?? targetApplicationSnapshot)()
-        pendingGamePress = (handsFree, target)
-        gameRunner?.interrupt()
-        return true
-    }
-
     private func finishGamePress() {
         guard let press = pendingGamePress else { return }
         pendingGamePress = nil
         // A quick key-up can still be waiting for the double-tap window to close.
-        if !press.handsFree, let keys = hotkeyMonitor as? GlobalHotkeyMonitor,
+        if !press.hardware, !press.handsFree, let keys = hotkeyMonitor as? GlobalHotkeyMonitor,
            !CGEventSource.keyState(.combinedSessionState, key: keys.hotkey.keyCode) { return }
         guard dictationState == .idle, explainIfNotReady() else { return }
         controller?.begin(
@@ -8050,9 +8048,8 @@ public final class AppState {
         }
     }
 
-    /// Runs the app's text pipeline for the end-of-story goose comparison.
-    fileprivate func cleanGameText(_ raw: String) -> String {
-        makePipeline(for: ApplicationCategory.unknown).run(raw).output.text
+    fileprivate func gamePipeline() -> any TextProcessing {
+        makePipeline(for: ApplicationCategory.unknown)
     }
 
     /// Builds `SpeakerConditioning` for the game using the known voice profile
@@ -9367,8 +9364,9 @@ private final class AppGameRecognizer: GameRecognizing, @unchecked Sendable {
     }
 
     @MainActor
-    func clean(_ raw: String) -> String {
-        state?.cleanGameText(raw) ?? raw
+    func cleaner() -> @Sendable (String) -> String {
+        let pipeline = state?.gamePipeline()
+        return { raw in pipeline?.run(raw).output.text ?? raw }
     }
 }
 
