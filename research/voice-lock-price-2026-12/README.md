@@ -135,6 +135,16 @@ The judge of the night counted the second form with limits of its own, fixed bef
 
 It held 4 of 507 takes in which a stranger talks over the owner, two of them nearly or fully right today, and 0 of the 1,491 others. No row fell by the judge's limits: a pass. But all three sets lean the same way under a talking stranger, so the price is real: about 1 such take of 125. The judge also read 232 clips of set D with a reader of its own and got the same words in all of them.
 
+**Very short answers and other languages**, looked at afterwards, on 720 more clips of the development split with the owner alone in them. The rule fires on 7, and today's lock already writes nothing in 6 of these.
+
+| | Clips | The rule fires | Written today, held with the rule |
+|---|---|---|---|
+| One short answer, 1.5 to 5 seconds, quiet or noisy | 320 | 2 | 0 |
+| Greek, quiet | 80 | 4 | 1 |
+| English mixed with Spanish, German, French, or Russian and Greek | 320 | 1 | 0 |
+
+The one new loss comes from a Common Voice account that seems to hold several people: two other speaker models hear somebody else than in the voice sample.
+
 ## 6. In the Mac app
 
 On an Apple silicon Mac, with the app's own code, its speaker model and Voice 5.1, 84 clips of set D from 12 people (24 December).
