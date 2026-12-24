@@ -114,6 +114,9 @@ struct VoiceRow: View {
         if knowledge == .all {
             ChangeWord(value: L10n.mac("Ramble knows it"), name: Setting.voice.title) {
                 Button(L10n.mac("Teach again…")) { window.go(to: .teachVoice) }
+                if let door = gameDoor {
+                    Button { window.go(to: .game) } label: { Text(verbatim: door) }
+                }
                 Divider()
                 forget
             }
@@ -124,6 +127,17 @@ struct VoiceRow: View {
 
     private var forget: some View {
         Button(L10n.mac("Forget my voice…"), role: .destructive) { asksToForget = true }
+    }
+
+    private var gameDoor: String? {
+        let language = L10n.shared.language
+        guard GameRules.mayPlay(
+            knowsVoice: state.knowsVoice,
+            voiceModelReady: state.diarizationModelState.isReady,
+            speechModelReady: state.modelState.isReady,
+            language: language
+        ), state.game != nil else { return nil }
+        return GameRules.doorLabel(language: language)
     }
 
     @ViewBuilder

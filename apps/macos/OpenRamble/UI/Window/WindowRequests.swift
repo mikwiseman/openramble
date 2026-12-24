@@ -35,8 +35,8 @@ extension WindowModel {
         case let .page(page): go(to: page)
         case let .settings(group): openSettings(group)
         case let .setting(setting): openSettings(setting.group, at: setting)
-        // A page without the button would leave the question unseen.
-        case .recordButton: if !page.hasRecordButton { leave() }
+        // A page without the button or its own sheet would leave the question unseen.
+        case .recordButton: if !page.showsRecordQuestion { leave() }
         }
     }
 }

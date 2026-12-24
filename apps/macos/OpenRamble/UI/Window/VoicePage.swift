@@ -13,6 +13,8 @@ struct VoicePage: View {
     let leave: () -> Void
     /// It was read already, and only the café is still to come.
     var isOver = false
+    /// Opens the game from the taught stage; `nil` inside first-run setup.
+    var openGame: (() -> Void)? = nil
 
     @State private var stage = VoiceStage.ready
     /// Words of the line that have been read.
@@ -125,6 +127,9 @@ struct VoicePage: View {
                     Button(player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) { player.toggle(visit.sound) }
                         .buttonStyle(.pill)
                 }
+                if let door = gameDoor, let openGame {
+                    Button(action: openGame) { Text(verbatim: door) }.buttonStyle(.pill)
+                }
                 Button(L10n.tr("Done"), action: finish)
                     .buttonStyle(.pill(.ink))
                     .keyboardShortcut(window.key(.defaultAction))
@@ -145,6 +150,18 @@ struct VoicePage: View {
         Button(L10n.tr("Not now"), action: leave)
             .buttonStyle(.pill(.quiet))
             .keyboardShortcut(window.key(.cancelAction))
+    }
+
+    private var gameDoor: String? {
+        guard openGame != nil else { return nil }
+        let language = L10n.shared.language
+        guard GameRules.mayPlay(
+            knowsVoice: state.knowsVoice,
+            voiceModelReady: state.diarizationModelState.isReady,
+            speechModelReady: state.modelState.isReady,
+            language: language
+        ), state.game != nil else { return nil }
+        return GameRules.doorLabel(language: language)
     }
 
     // MARK: What happens

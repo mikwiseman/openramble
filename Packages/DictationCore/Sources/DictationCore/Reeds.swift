@@ -8,9 +8,23 @@ import Foundation
 /// `design/motion/golden.json` holds both to the same numbers. A field is plain
 /// numbers: `step` moves it by a time and a loudness, `draw` paints it, and
 /// neither keeps a clock of its own.
-public struct ReedField {
+public struct ReedField: Sendable {
     public enum Size: String, Sendable { case stage, capsule, days }
     public enum Phase: String, Sendable { case listening, paused, writing, resting }
+
+    /// Which rows of reeds to paint: all of them, or only the far or near ones
+    /// when something stands inside the field.
+    public enum Layer: Sendable {
+        case all, far, near
+
+        func holds(_ depth: Int) -> Bool {
+            switch self {
+            case .all: true
+            case .far: depth < 2
+            case .near: depth >= 2
+            }
+        }
+    }
 
     /// Where a reed lies down as a word: its left end, its line and its length.
     public struct Place: Equatable, Sendable {
@@ -21,6 +35,8 @@ public struct ReedField {
         public let x, across: Double
         public let depth: Int
         public let length, width: Double
+        /// Shortens a reed where somebody stands on it, 0 to 1.
+        var scale = 1.0
         public let ear: Bool
         public let stiff, own: Double
         /// How far a day bends when nothing moves it.
@@ -32,7 +48,7 @@ public struct ReedField {
         public var place = Place(x: 0, y: 0, length: 0)
     }
 
-    struct Row {
+    struct Row: Sendable {
         var gap = 0.0, height = 0.0, width = 0.0
         let ink, stiff: Double
         var ears = 0.0
@@ -280,7 +296,7 @@ extension ReedField {
     }
 
     /// The wind on a field that hears nothing: a light gust every eight seconds.
-    static func breeze(at time: Double) -> Double { 0.34 * pow(max(0, sin(time * 0.8 - 0.6)), 6) }
+    public static func breeze(at time: Double) -> Double { 0.34 * pow(max(0, sin(time * 0.8 - 0.6)), 6) }
 
     /// A hand moves through the reeds at `x`, `speed` points a second: the reeds
     /// there give way.
@@ -291,6 +307,15 @@ extension ReedField {
             reeds[index].speed = min(9, max(-9, reeds[index].speed + push * exp(-near * near)))
         }
     }
+
+    /// Shortens reeds where somebody stands in the field, by a factor in 0...1.
+    public mutating func tread(_ scale: (Reed) -> Double) {
+        for index in reeds.indices { reeds[index].scale = clamped(scale(reeds[index])) }
+    }
+
+    /// Moves the sun directly to `down` (0 up, 1 set), for a field that begins
+    /// without a sun and later opens the microphone.
+    public mutating func setSun(down value: Double) { down = clamped(value) }
 
     /// The days have grown and no reed moves: nothing more has to be drawn.
     public var isStill: Bool { grown == 1 && reeds.allSatisfy { abs($0.speed) < 0.002 } }
@@ -357,18 +382,25 @@ extension ReedField {
     /// Paints the field into a context whose origin is the top left corner. For
     /// a field that moves `ReedPainter` is much faster.
     public func draw(in context: CGContext, paint: Paint) {
+        draw(in: context, paint: paint, layer: .all)
+    }
+
+    /// Paints only the given rows of reeds. The near layer never paints the sun.
+    public func draw(in context: CGContext, paint: Paint, layer: Layer) {
         let stage = size == .stage
         // The mist takes away from what is drawn, so where something else lies
         // under the field it needs a layer of its own, as large as the page.
         let misty = stage && lying < 1
         let isLayered = misty && !paint.isAlone
         if isLayered { context.beginTransparencyLayer(auxiliaryInfo: nil) }
-        if stage, let sun = paint.sun, let sunHigh = paint.sunHigh { drawSun(in: context, sun: sun, sunHigh: sunHigh) }
+        if stage, layer != .near, let sun = paint.sun, let sunHigh = paint.sunHigh {
+            drawSun(in: context, sun: sun, sunHigh: sunHigh)
+        }
         // Neighbours of one shade are filled together. Core Graphics goes over
         // the whole box around a shape, however little of it is filled: a shape
         // with reeds from one end of the page to the other costs a page.
         var tufts: [Tuft: CGMutablePath] = [:]
-        var depth = 0
+        var depth = -1
         func fill() {
             var shade = 0
             for (tuft, path) in tufts.sorted(by: { $0.key < $1.key }) {
@@ -381,7 +413,7 @@ extension ReedField {
             }
             tufts = [:]
         }
-        for (index, reed) in reeds.enumerated() {
+        for (index, reed) in reeds.enumerated() where layer.holds(reed.depth) {
             if reed.depth != depth { fill(); depth = reed.depth }
             add(reed, isChosen: index == chosen, to: &tufts)
         }
@@ -424,7 +456,9 @@ extension ReedField {
         // Each reed lies down in its turn, first to last, as writing does.
         let flat = eased(clamped(lying * 1.6 - reed.turn * 0.6))
         let lean = mix(reed.lean + (days ? (1 - up) * 0.6 : 0), .pi / 2, flat)
-        let long = mix(reed.length * up, reed.place.length, flat)
+        let length = reed.length * reed.scale
+        guard length > 0 || flat > 0 else { return nil }
+        let long = mix(length * up, reed.place.length, flat)
         let ground = height * (stage ? 1.01 : days ? 0.995 : 0.97)
         let foot = CGPoint(x: mix(reed.x, reed.place.x, flat), y: mix(ground, reed.place.y, flat))
         let low = mix(lean, lean * 0.22, 1 - flat)
@@ -438,7 +472,7 @@ extension ReedField {
         var ear: (CGPoint, Double, Double, Double)?
         if reed.ear, flat == 0 {
             let angle = Double(atan2(tip.y - belly.y, tip.x - belly.x))
-            let half = (6 + reed.length * 0.045) * up
+            let half = (6 + length * 0.045) * up
             let middle = CGPoint(x: tip.x - cos(angle) * half * 0.7, y: tip.y - sin(angle) * half * 0.7)
             ear = (middle, angle, half, reed.width * 0.85)
         }

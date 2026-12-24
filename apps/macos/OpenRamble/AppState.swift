@@ -563,7 +563,8 @@ public final class AppState {
             case .idle:
                 diagnostics.record(.dictationIdle)
                 evaluateVoiceUpgradeOffer()
-            case .preparing: diagnostics.record(.dictationPreparing)
+            case .preparing:
+                diagnostics.record(.dictationPreparing)
             case .listening:
                 startGPUKeepAwake()
                 diagnostics.record(.dictationListening)
@@ -661,7 +662,9 @@ public final class AppState {
     public var isCountingEnginePreparation: Bool { preparationTimer != nil }
     public private(set) var isEngineReady = false {
         didSet {
-            if oldValue != isEngineReady { diagnostics.record(isEngineReady ? .engineReady : .engineUnavailable) }
+            if oldValue != isEngineReady, !suppressDiagnosticsForGame {
+                diagnostics.record(isEngineReady ? .engineReady : .engineUnavailable)
+            }
             if isEngineReady { hasEngineBeenReady = true }
             let arbiter = engineArbiter
             let ready = isEngineReady
@@ -938,8 +941,13 @@ public final class AppState {
             guard oldValue != meetingState else { return }
             switch meetingState {
             case .idle: diagnostics.record(.recordingIdle)
-            case .starting: diagnostics.record(.recordingStarting)
-            case .recording: diagnostics.record(.recordingActive)
+            case .starting:
+                pendingGamePress = nil
+                gameRunner?.interrupt()
+                diagnostics.record(.recordingStarting)
+            case .recording:
+                gameRunner?.interrupt()
+                diagnostics.record(.recordingActive)
             case .paused: diagnostics.record(.recordingPaused)
             case .stopping: diagnostics.record(.recordingStopping)
             }
@@ -1296,6 +1304,7 @@ public final class AppState {
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
             } else {
+                gameRunner?.leave()
                 invalidateVoiceLockEnrollment()
             }
         }
@@ -1815,6 +1824,29 @@ public final class AppState {
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
     /// Turns sound into a voice in place of the speaker model. Only tests set it.
     @ObservationIgnored var voiceOfSound: (@Sendable ([Float]) async -> [Float]?)?
+    /// The game runner, built lazily while a door may be shown.
+    @ObservationIgnored private var gameRunner: GameRunner?
+    @ObservationIgnored private var gamePermissionTask: Task<Bool, Never>?
+    @ObservationIgnored private var gameGrantRevision = 0
+    private var pendingGamePress: (handsFree: Bool, target: TargetApplication?)?
+
+    var gameCaptureActive: Bool {
+        pendingGamePress != nil || dictationState != .idle || meetingState != .idle
+    }
+
+    /// Test seams for `GameRunner`, so tests never open a real microphone,
+    /// loudspeaker, or CoreML speaker model.
+    @ObservationIgnored var makeGameMicrophone: (@Sendable (AudioDeviceID?) -> any MeetingAudioSource)?
+    @ObservationIgnored var makeGameOutput: (@MainActor () -> any GameNoiseOutput)?
+    @ObservationIgnored var makeGameRecognizer: (@MainActor () -> any GameRecognizing)?
+    // Conditioning runs synchronously on its speaker actor. Never put page
+    // work ahead of the person's own voice check.
+    private let gameDiarizer = CoreMLSpeakerDiarizer()
+    @ObservationIgnored var gameSpeakerConditioning: (@Sendable ([Float]) async -> SpeakerConditioning?)?
+    @ObservationIgnored var gameStreamStallTimeout: Duration? = GameRunner.defaultStreamStallTimeout
+    /// Suspends while a game-only cold warm-up runs so no diagnostic entry is
+    /// written to the support log during the game.
+    @ObservationIgnored private var suppressDiagnosticsForGame = false
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
     /// The engine refused Hebrew files that passed verification. Kept until
@@ -2279,6 +2311,7 @@ public final class AppState {
                     }
                 },
                 {
+                    // Asked right before the microphone opens, off the main thread.
                     let explicitUID = defaults.string(forKey: Keys.inputDevice)
                         .flatMap { $0.isEmpty ? nil : $0 }
                     if let explicit = explicitUID.flatMap(inputDevice) {
@@ -2555,6 +2588,12 @@ public final class AppState {
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.onStateChange = { [weak self] state in
+                // Capture is already launched. Nothing on its way to the
+                // device depends on how long the game takes to close.
+                if state == .preparing {
+                    self?.gameRunner?.interrupt()
+                    if self?.pendingGamePress != nil { self?.pendingGamePress = nil }
+                }
                 // A take said while the one before it was written: the
                 // recognizer may have heard its first pieces already.
                 let followed = self?.controller?.followedAnotherTake == true
@@ -4056,6 +4095,17 @@ public final class AppState {
     /// Both subscriptions exist for the same reason: dictation should not
     /// stay on when there is nothing else to listen to.
     private func observeSystemEvents() {
+        // The fade must not wake with the computer. Silence the game inside
+        // the notification, before the normal sleep work is scheduled.
+        let sleepToken = workspaceNotifications.addObserver(
+            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.pendingGamePress = nil
+                self?.gameRunner?.interrupt()
+            }
+        }
+        systemObservers.append((workspaceNotifications, sleepToken))
         observe(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
         observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
@@ -4073,6 +4123,23 @@ public final class AppState {
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
         }
+        // Closing Ramble's own window halts any running game and forgets its sound.
+        let closeToken = notifications.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            // Read out here, so nothing of the notification crosses over.
+            let closing = notification.object as? NSWindow
+            MainActor.assumeIsolated {
+                let windowID = closing?.identifier?.rawValue
+                guard WindowRaiser.matches(windowIdentifier: windowID, sceneID: RambleWindow.windowID) else {
+                    return
+                }
+                self?.gameRunner?.leave()
+            }
+        }
+        systemObservers.append((notifications, closeToken))
         // A take is in the language of the keyboard, so a switch of keyboards
         // is a switch of models; see `HebrewModelRule`.
         for name in KeyboardLanguages.changes {
@@ -4286,6 +4353,7 @@ public final class AppState {
     /// is bounded because quitting must not hang on a wedged engine; a killed
     /// process at least fails the same way it does today rather than aborting.
     public func releaseEngineBeforeTermination(timeout: Duration = .seconds(3)) {
+        gameRunner?.leave()
         // An import under way stays marked as unfinished and is taken up at
         // the next launch. Its engine holds a model too, and ggml aborts at
         // exit over a model still loaded.
@@ -4643,6 +4711,7 @@ public final class AppState {
             // Nothing before `begin`: the microphone start is where the first
             // word lives. A cold engine reloads once the take is listening.
             guard !self.isRecoveryOperationActive else {
+                self.gameRunner?.interrupt()
                 // A paste of the last take may be waiting to be
                 // read: nothing appeared, so end the wait and say so now. Or
                 // the text has landed and only the restore floor is left:
@@ -4654,6 +4723,7 @@ public final class AppState {
             // Over waiting words the key does what the block says. Which of
             // tap and hold this is, its release decides.
             guard self.waitingWords == nil else {
+                self.gameRunner?.interrupt()
                 self.keyWentDownOverWaitingWords()
                 return
             }
@@ -4661,6 +4731,7 @@ public final class AppState {
         }
         hotkeyMonitor.onRelease = { [weak self] in
             guard let self else { return }
+            if self.pendingGamePress?.handsFree == false { self.pendingGamePress = nil }
             guard self.pressDuringRecovery == nil else {
                 // Replayed with its press, so a tap stays a tap and no key
                 // that is up keeps the microphone on.
@@ -4694,7 +4765,11 @@ public final class AppState {
                 //wouldn't have started anyway, because this one hasn't finished yet.
                 self.controller?.promoteToHandsFree()
             case .idle:
-                guard self.explainIfNotReady() else { return }
+                if self.deferForGamePermission(handsFree: true) { return }
+                guard self.explainIfNotReady() else {
+                    self.gameRunner?.interrupt()
+                    return
+                }
                 self.controller?.begin(
                     handsFree: true,
                     isEnabled: self.isDictationReady,
@@ -4706,9 +4781,11 @@ public final class AppState {
             }
         }
         hotkeyMonitor.onSingleTapWhileHandsFree = { [weak self] in
+            self?.pendingGamePress = nil
             self?.controller?.stopHandsFree()
         }
         hotkeyMonitor.onAbortShortcut = { [weak self] in
+            self?.pendingGamePress = nil
             // Hold turned out to be a shortcut (Ctrl+C over the selected key):
             // the recording ends quietly - without insertion, without messages and without sound
             // errors. The person pressed the shortcut, rather than dictated.
@@ -4724,6 +4801,7 @@ public final class AppState {
             }
         }
         hotkeyMonitor.onEscape = { [weak self] in
+            self?.pendingGamePress = nil
             // Escape cancels only the dictation in progress. The rest of the time it's
             // a regular key, and cannot be intercepted. Over waiting words it
             // is Later, where it can be heard at all: not while typing is
@@ -4738,7 +4816,11 @@ public final class AppState {
 
     /// The dictation key is down: start a take that lasts while it is held.
     private func beginHoldToTalk(destination: (() -> TargetApplication?)? = nil) {
-        guard explainIfNotReady() else { return }
+        if deferForGamePermission(handsFree: false, destination: destination) { return }
+        guard explainIfNotReady() else {
+            gameRunner?.interrupt()
+            return
+        }
         controller?.begin(
             handsFree: false,
             isEnabled: isDictationReady,
@@ -5135,6 +5217,8 @@ public final class AppState {
         switch systemAudioMode {
         case .enabled:
             guard defaults.bool(forKey: Self.systemAudioIntroShownKey) else {
+                // The keys may be pressed while the game's window draws nothing.
+                gameRunner?.interrupt()
                 isSystemAudioIntroPresented = true
                 return
             }
@@ -6728,11 +6812,17 @@ public final class AppState {
     private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool, microphoneRefused refused: Bool) {
         let previousAccessibility = accessibilityGranted
         let previousMicrophone = microphoneGranted
+        if previousMicrophone != microphone { gameGrantRevision &+= 1 }
+        if !accessibility, pendingGamePress != nil { pendingGamePress = nil }
+        if previousMicrophone, !microphone {
+            gameRunner?.haltWithProblem(L10n.tr("The microphone is off for Ramble."))
+        }
 
         // Check for changes: the interface is subscribed to these fields, and here
         // come both on a timer and with each opening of the settings.
         if accessibility != accessibilityGranted { accessibilityGranted = accessibility }
         if microphone != microphoneGranted { microphoneGranted = microphone }
+        if microphone, pendingGamePress != nil { finishGamePress() }
         if microphone, microphoneRefused { microphoneRefused = false }
         // Refused before this run, or in System Settings: macOS will not ask
         // again, so setup shows the switch instead of promising a question.
@@ -7651,6 +7741,8 @@ public final class AppState {
 
     /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
+        gameRunner?.leave()
+        gameRunner = nil
         stopVoiceLockTeaching()
         forgetLesson()
         voiceLockEnabled = false
@@ -7715,6 +7807,269 @@ public final class AppState {
     func forgetLesson() {
         lessonSound = nil
         cafeVisit = nil
+    }
+
+    /// Whether a door to "Reed aloud" may be shown: the voice is known and
+    /// readable, both models are ready, and the app speaks English or Russian.
+    var canPlayGame: Bool {
+        let language = L10n.shared.language
+        return knowsVoice
+            && voiceLockStore?.isUnreadable != true
+            && diarizationModelState.isReady
+            && modelState.isReady
+            && (language == .english || language == .russian)
+    }
+
+    /// The runner for "Reed aloud", present only while a door may be shown.
+    var game: GameRunner? {
+        let language = L10n.shared.language
+        guard canPlayGame else {
+            if let existing = gameRunner {
+                existing.leave()
+                gameRunner = nil
+            }
+            return nil
+        }
+        if let existing = gameRunner, existing.language == language {
+            return existing
+        }
+        gameRunner?.leave()
+        nonisolated(unsafe) let defaults = self.defaults
+        let inputDevice = self.inputDevice
+        let protectedInputDevice = self.protectedInputDevice
+        let activeInputDeviceUID = self.activeInputDeviceUID
+        let microphoneFactory = self.makeGameMicrophone
+        let runner = GameRunner(
+            language: language,
+            defaults: defaults,
+            resolveInput: {
+                let explicitUID = defaults.string(forKey: Keys.inputDevice)
+                    .flatMap { $0.isEmpty ? nil : $0 }
+                let deviceID = explicitUID.flatMap(inputDevice) ?? protectedInputDevice(AudioRoutingPolicy(
+                    protectBluetoothA2DP: !RetiredSwitch.protectBluetoothA2DP.isOff(in: defaults),
+                    preferExternalMicOverBuiltIn: true,
+                    pinnedInputDeviceID: explicitUID
+                ))
+                let uid = activeInputDeviceUID(deviceID)
+                return GameInputSelection(deviceID: deviceID, deviceUID: uid)
+            },
+            makeMicrophone: { deviceID in
+                if let microphoneFactory { return microphoneFactory(deviceID) }
+                return MicrophoneAudioSource(preferredInputDeviceID: deviceID)
+            },
+            output: makeGameOutput?() ?? GameSoundPlayer(),
+            recognizer: makeGameRecognizer?() ?? AppGameRecognizer(state: self),
+            requestMicrophoneAccess: { [weak self] in
+                self?.gameMicrophoneAccess() ?? Task { false }
+            },
+            microphoneBusyReason: { [weak self] in
+                guard let self else { return nil }
+                if self.dictationState != .idle {
+                    return L10n.tr("Dictation is in progress. Wait for it to finish.")
+                }
+                if self.meetingState != .idle || self.voiceLockTeachingSource != nil {
+                    return L10n.tr("A recording is already running.")
+                }
+                return nil
+            },
+            streamStallTimeout: gameStreamStallTimeout
+        )
+        gameRunner = runner
+        return runner
+    }
+
+    /// Only a missing OS grant can defer a press. A release or abort before
+    /// the answer must never open a microphone later.
+    private func deferForGamePermission(
+        handsFree: Bool, destination: (() -> TargetApplication?)? = nil
+    ) -> Bool {
+        guard !microphoneGranted, gamePermissionTask != nil, accessibilityGranted,
+              dictationState == .idle else { return false }
+        let target = (destination ?? targetApplicationSnapshot)()
+        pendingGamePress = (handsFree, target)
+        gameRunner?.interrupt()
+        return true
+    }
+
+    private func finishGamePress() {
+        guard let press = pendingGamePress else { return }
+        pendingGamePress = nil
+        guard dictationState == .idle, explainIfNotReady() else { return }
+        controller?.begin(
+            handsFree: press.handsFree, isEnabled: isDictationReady,
+            isModelReady: modelState.isReady, destination: { press.target }
+        )
+    }
+
+    /// The question belongs to the app. A key may cancel the game while the
+    /// answer is still on its way. Never query the permission daemon on main.
+    private func gameMicrophoneAccess() -> Task<Bool, Never> {
+        if let gamePermissionTask { return gamePermissionTask }
+        let revision = gameGrantRevision
+        let reader = permissions
+        let task = Task { @MainActor [weak self] in
+            let allowed = await withCheckedContinuation { done in
+                Self.permissionQueue.async { done.resume(returning: reader.microphoneGranted) }
+            }
+            guard let self else { return false }
+            defer { self.gamePermissionTask = nil }
+            var granted = allowed
+            if !granted, revision == self.gameGrantRevision,
+               self.gameRunner?.isStarting == true || self.pendingGamePress != nil {
+                granted = await self.requestMicrophoneAccess()
+            }
+            // The poll may have seen the grant, or a later revocation, first.
+            if revision != self.gameGrantRevision {
+                granted = self.microphoneGranted
+            } else if granted != self.microphoneGranted {
+                self.microphoneGranted = granted
+            }
+            if granted, self.microphoneRefused { self.microphoneRefused = false }
+            if self.pendingGamePress != nil {
+                self.finishGamePress()
+                return false
+            }
+            return granted
+        }
+        gamePermissionTask = task
+        return task
+    }
+
+    /// A load may outlive the window. The worker takes no page, and a
+    /// cancelled reader leaves the stream without waiting for the worker.
+    private func waitForGameEngine() async {
+        let (stream, signal) = AsyncStream<Void>.makeStream()
+        let worker = Task { @MainActor [weak self] in
+            defer { signal.finish() }
+            guard !Task.isCancelled else { return }
+            await self?.warmUpEngineSilentlyForGame()
+        }
+        defer { worker.cancel() }
+        for await _ in stream {}
+    }
+
+    /// Recognizes one piece of a game page over the same Voice Lock path as `cafe(around:)`,
+    /// returning the recognizer's own text before the pipeline.
+    ///
+    /// A dictation goes first. The page waits for its end before every step and
+    /// retries the interrupted piece without repeating the rest of the page.
+    func recognizeGamePage(
+        samples: [Float],
+        withVoice: Bool,
+        deviceUID: String?
+    ) async -> String? {
+        guard !samples.isEmpty else { return nil }
+        let arbiter = engineArbiter
+        let isCancelled = OSAllocatedUnfairLock(initialState: false)
+        return await withTaskCancellationHandler { () async -> String? in
+            var voice: SpeakerConditioning?
+            while await dictationHasEnded() {
+                guard let transcriber else { return nil }
+                if !isEngineReady {
+                    await waitForGameEngine()
+                    guard !Task.isCancelled, isEngineReady else { return nil }
+                    continue
+                }
+                // A shared inference warm-up cannot be interrupted once
+                // joined. Wait outside the engine while it is busy.
+                if await transcriber.isBusy {
+                    try? await Task.sleep(for: .milliseconds(25))
+                    continue
+                }
+                guard !Task.isCancelled else { return nil }
+                if arbiter.isDictationActiveNow { continue }
+                if withVoice, voice == nil {
+                    guard transcriber.hasSpeakerConditioning,
+                          let known = await prepareGameSpeakerConditioning(samples: samples, deviceUID: deviceUID)
+                    else { return nil }
+                    voice = known
+                    continue
+                }
+                do {
+                    let heard = try await transcriber.transcribeTimed(
+                        samples: samples,
+                        speakerConditioning: voice,
+                        marks: true,
+                        shouldYield: { arbiter.isDictationActiveNow || isCancelled.withLock { $0 } }
+                    )
+                    // What was written without the voice must not pass for
+                    // Voice Lock's.
+                    return withVoice && !heard.usedSpeakerConditioning ? nil : heard.text
+                } catch ASREngineError.cancelled {
+                    // A dictation went first, and may be over already.
+                } catch {
+                    return nil
+                }
+            }
+            return nil
+        } onCancel: {
+            isCancelled.withLock { $0 = true }
+        }
+    }
+
+    /// False once the page belongs to nobody. Looks again and again, because
+    /// the arbiter's own wait can't be cancelled and would keep the sound.
+    private func dictationHasEnded() async -> Bool {
+        while engineArbiter.isDictationActiveNow, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return !Task.isCancelled
+    }
+
+    /// Prepares a cold engine for the game without recording any entry to
+    /// `diagnostics` or `engineLog`, keeping the game's no-log promise intact.
+    private func warmUpEngineSilentlyForGame() async {
+        guard let transcriber, modelState.isReady, let activeModel else { return }
+        if let engineWarmupTask {
+            _ = await engineWarmupTask.value
+            return
+        }
+        let folder = activeModel.current
+        do {
+            try await transcriber.prepare(modelDirectory: folder)
+            guard await dictationHasEnded(), !isEngineReady else { return }
+            try await transcriber.warmUpInference()
+            guard !Task.isCancelled else { return }
+            suppressDiagnosticsForGame = true
+            isEngineReady = true
+            suppressDiagnosticsForGame = false
+            shouldStayUnloadedUntilUse = false
+            engineLoadFailure = nil
+            rescheduleIdleUnload()
+        } catch {
+            // Leave cold and return nil from `recognizeGamePage` without logging.
+        }
+    }
+
+    /// Runs the app's text pipeline for the end-of-story goose comparison.
+    fileprivate func cleanGameText(_ raw: String) -> String {
+        makePipeline(for: ApplicationCategory.unknown).run(raw).output.text
+    }
+
+    /// Builds `SpeakerConditioning` for the game using the known voice profile
+    /// for the microphone UID captured off-main when the game opened it.
+    private func prepareGameSpeakerConditioning(
+        samples: [Float],
+        deviceUID: String?
+    ) async -> SpeakerConditioning? {
+        if let override = gameSpeakerConditioning {
+            return await override(samples)
+        }
+        guard !samples.isEmpty,
+              diarizationModelState.isReady,
+              let modelDir = diarizationModelDirectory
+        else { return nil }
+        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+        guard let profile = VoiceLockReference.choose(
+            from: voiceLockProfiles,
+            key: key,
+            requiredSeconds: voiceLockGate.requiredEnrolledSeconds
+        ) else { return nil }
+        return await gameDiarizer.speakerConditioning(
+            samples: samples,
+            profile: profile,
+            modelDirectory: modelDir
+        )
     }
 
     public func resetVoiceLockTeachingUI() {
@@ -7802,6 +8157,7 @@ public final class AppState {
     /// `fresh` replaces a voice that is known, and only once the new one is
     /// complete: closing the page in the middle loses nothing.
     public func startVoiceLockTeaching(fresh: Bool = false) {
+        gameRunner?.say(.halt)
         stopVoiceLockTeaching()
         forgetLesson()
         isVoiceFromDictations = false
@@ -8983,6 +9339,27 @@ public final class AppState {
         }
 
         notify(DictationNotice(kind: .warning, message: problem.message))
+    }
+}
+
+/// Bridges `GameRunner`'s recognition needs onto `AppState`'s shared engine
+/// and text pipeline without touching History, statistics, or logs.
+private final class AppGameRecognizer: GameRecognizing, @unchecked Sendable {
+    private weak var state: AppState?
+
+    @MainActor
+    init(state: AppState) {
+        self.state = state
+    }
+
+    func recognize(samples: [Float], withVoice: Bool, deviceUID: String?) async -> String? {
+        guard let state = await MainActor.run(body: { self.state }) else { return nil }
+        return await state.recognizeGamePage(samples: samples, withVoice: withVoice, deviceUID: deviceUID)
+    }
+
+    @MainActor
+    func clean(_ raw: String) -> String {
+        state?.cleanGameText(raw) ?? raw
     }
 }
 
