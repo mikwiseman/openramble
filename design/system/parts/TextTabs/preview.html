@@ -1,0 +1,15 @@
+<!-- @dsCard group="The five moves" height=150 width=720 subtitle="Looked at another way: nothing is changed" -->
+<div class="window is-part" id="here"></div>
+<style>.words { font: var(--w-row); color: var(--secondary); margin: 16px 0 0; white-space: pre-line; }</style>
+<script>
+  const { TextTabs, make } = Ramble;
+  const shapes = { said: "So first buy the paint, then call the electrician, and after that measure the kitchen window again.", list: "• Buy the paint\n• Call the electrician\n• Measure the kitchen window again" };
+  let shape = "said";
+  function draw() {
+    here.replaceChildren(
+      TextTabs({ name: "How the words look", choice: shape, options: [{ id: "said", label: "As said" }, { id: "list", label: "List" }], choose: (id) => ((shape = id), draw()) }),
+      make("p", { className: "words" }, shapes[shape]),
+    );
+  }
+  draw();
+</script>
