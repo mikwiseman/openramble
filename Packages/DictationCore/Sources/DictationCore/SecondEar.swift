@@ -1,0 +1,500 @@
+import Foundation
+
+/// A second recognizer that may respell a word the first one was unsure of.
+///
+/// The first recognizer knows where the person speaks: it was taught their
+/// voice and leaves other people out. A stronger one, asked about the same
+/// sound, knows better which word it was, but it writes down everybody in the
+/// room. So the second may only answer for places the first has already
+/// written, and there only with a word that sounds alike: a mishearing sounds
+/// like the right word, a stranger's word does not.
+///
+/// The rule, place by place, over the words in small letters without marks:
+///
+/// - Both texts are laid side by side. The second is heard only if it has at
+///   least half of the first one's words, in the same order.
+/// - Words both have, and words only the first has, stay the first one's.
+///   Words only the second has are dropped.
+/// - Where the two differ, the second one's words are taken when the first was
+///   unsure, the letters are at least half alike, the place grows by two words
+///   at most, and the first did not write it in Latin letters: the second is
+///   the ear for Russian only.
+///
+/// **The numbers and the way the texts are laid side by side were measured
+/// together**, on rooms with other people in them. Another way to compare, or
+/// a rounder number, is another rule and wants its own measurement.
+///
+/// A word the person taught, and a word the dictionary would rewrite, is never
+/// respelled (`keeping`). It runs before the pipeline, so a name the second
+/// one writes still goes through the dictionary.
+public enum SecondEar {
+    /// From this certainty of its least certain piece on, a word stays.
+    private static let certain = 0.98
+    /// How many words a place may grow by.
+    private static let growth = 2
+
+    /// One token of the recognizer as it is in its vocabulary, "▁" where a word begins.
+    public struct Piece: Sendable, Equatable {
+        public let text: String
+        /// 0 to 1.
+        public let certainty: Double
+
+        public init(text: String, certainty: Double) {
+            self.text = text
+            self.certainty = certainty
+        }
+    }
+
+    /// One stretch of words that was written anew.
+    public struct Change: Sendable, Equatable {
+        /// Which of the words that came in.
+        public let was: Range<Int>
+        /// Which of the words that go out.
+        public let now: Range<Int>
+
+        public init(was: Range<Int>, now: Range<Int>) {
+            self.was = was
+            self.now = now
+        }
+    }
+
+    public struct Outcome: Sendable, Equatable {
+        /// The first one's text, byte for byte outside the changes.
+        public let text: String
+        /// The same words, with their times. Empty when none came in.
+        public let words: [ASRResult.Word]
+        public let changes: [Change]
+        /// Whether the two texts had enough in common to be compared.
+        public let heardOther: Bool
+
+        public init(text: String, words: [ASRResult.Word], changes: [Change], heardOther: Bool) {
+            self.text = text
+            self.words = words
+            self.changes = changes
+            self.heardOther = heardOther
+        }
+    }
+
+    /// Whether the second recognizer has anything to say about `text`.
+    ///
+    /// The measured rule asks it as soon as a Russian letter is there
+    /// (`hasRussianLetter`). It knows Russian only, and Bulgarian words that
+    /// sound like Russian ones were respelled as those, so a text in another
+    /// language with the same letters is left alone.
+    public static func asks(_ text: String) -> Bool {
+        hasRussianLetter(text) && !CyrillicLanguage.isNotRussian(text)
+    }
+
+    /// Who is asked in the rule as it was measured.
+    static func hasRussianLetter(_ text: String) -> Bool {
+        text.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter)
+    }
+
+    /// The words of `text` that must not change, counted among its plain words:
+    /// every taught entry that stands there, spoken or written, and every word
+    /// the dictionary steps rewrite.
+    ///
+    /// `afterDictionary` is what the pipeline made of the same text
+    /// (`PipelineProvenance.afterDictionary`). A command at the end is cut
+    /// there, so it is kept too.
+    public static func keeping(
+        in text: String,
+        afterDictionary: String,
+        taught: [DictionaryReplacement]
+    ) -> Set<Int> {
+        let words = plainWords(in: text).map(\.letters)
+        var kept = Set<Int>()
+        for step in steps(from: words, to: plainWords(in: afterDictionary).map(\.letters)) where !step.same {
+            kept.formUnion(step.old)
+        }
+        // A person may teach thousands of words and a take holds a few of them.
+        let openings = Set(words.map { Opening($0) })
+        for entry in taught {
+            for form in [entry.spoken, entry.written] where openings.contains(Opening(of: form)) {
+                for place in places(of: form, inflects: entry.inflects, in: words) { kept.formUnion(place) }
+            }
+        }
+        return kept
+    }
+
+    /// What the take says once the second recognizer has been asked.
+    ///
+    /// - Parameters:
+    ///   - words: `text` cut at its white space, with times, or nothing. Words
+    ///     that are not the text change nothing: their times would be wrong.
+    ///   - pieces: every token of the first recognizer, in order.
+    ///   - other: what the second one wrote.
+    ///   - keeping: what `keeping(in:afterDictionary:taught:)` gave.
+    public static func respell(
+        _ text: String,
+        words: [ASRResult.Word],
+        pieces: [Piece],
+        other: String,
+        keeping: Set<Int>
+    ) -> Outcome {
+        let runs = runs(in: text)
+        let spelled = words.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard words.isEmpty || spelled == runs.map({ String(text.unicodeScalars[$0]) }) else {
+            return Outcome(text: text, words: words, changes: [], heardOther: false)
+        }
+
+        let first = Written(text), second = Written(other)
+        let steps = steps(from: first.words.map(\.letters), to: second.words.map(\.letters))
+        let shared = steps.reduce(0) { $0 + ($1.same ? $1.old.count : 0) }
+        guard shared * 2 >= max(first.words.count, 1) else {
+            return Outcome(text: text, words: words, changes: [], heardOther: false)
+        }
+
+        let certainty = certainties(of: first.words, pieces: pieces)
+        let places = steps.filter { step in
+            !step.same && !step.old.isEmpty && !step.new.isEmpty
+                && step.new.count <= step.old.count + growth
+                && !step.old.contains(where: keeping.contains)
+                && step.old.contains { certainty[$0] < certain }
+                && soundsAlike(first.words[step.old].flatMap(\.letters), second.words[step.new].flatMap(\.letters))
+        }
+        guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
+        return write(places, of: second, into: first, runs: runs, words: words)
+    }
+
+    // MARK: - The rule
+
+    /// Whether half of the letters of both are the same letters in the same order.
+    private static func soundsAlike(_ old: [Unicode.Scalar], _ new: [Unicode.Scalar]) -> Bool {
+        guard !old.contains(where: { ("a"..."z").contains($0) }) else { return false }
+        var row = [Int](repeating: 0, count: new.count + 1)
+        for letter in old {
+            var diagonal = 0
+            for (index, candidate) in new.enumerated() {
+                let above = row[index + 1]
+                row[index + 1] = letter == candidate ? diagonal + 1 : max(above, row[index])
+                diagonal = above
+            }
+        }
+        return row[new.count] * 4 >= old.count + new.count
+    }
+
+    /// How sure the first recognizer was of each word: its least certain piece.
+    ///
+    /// The engine writes some letters by itself (ё, ς, ’), and then the pieces
+    /// do not spell the text. Those words are matched by their order, and a
+    /// word no piece stands for counts as certain.
+    private static func certainties(of words: [PlainWord], pieces: [Piece]) -> [Double] {
+        var spelled: [(text: String, certainty: Double)] = []
+        for piece in pieces {
+            if spelled.isEmpty || piece.text.hasPrefix("\u{2581}") {
+                spelled.append((String(piece.text.drop { $0 == "\u{2581}" }), piece.certainty))
+            } else {
+                spelled[spelled.count - 1].text += piece.text
+                spelled[spelled.count - 1].certainty = min(spelled[spelled.count - 1].certainty, piece.certainty)
+            }
+        }
+        let known = spelled.flatMap { word in plainWords(in: word.text).map { ($0.letters, word.certainty) } }
+
+        var result = [Double](repeating: 1, count: words.count)
+        for step in steps(from: known.map(\.0), to: words.map(\.letters)) where !step.old.isEmpty {
+            let least = known[step.old].map(\.1).min() ?? 1
+            for (offset, index) in step.new.enumerated() {
+                result[index] = step.same ? known[step.old.lowerBound + offset].1 : least
+            }
+        }
+        return result
+    }
+
+    // MARK: - Writing it down
+
+    /// Puts the second one's words into the first one's text, and gives every
+    /// new word its time.
+    ///
+    /// Marks around a place are the first one's. See `spelling` for the inside.
+    private static func write(
+        _ places: [Step],
+        of second: Written,
+        into first: Written,
+        runs: [Range<String.Index>],
+        words: [ASRResult.Word]
+    ) -> Outcome {
+        let scalars = first.text.unicodeScalars
+        var text = String.UnicodeScalarView()
+        var written: [ASRResult.Word] = []
+        var changes: [Change] = []
+        var copied = scalars.startIndex
+        /// Runs of the old text that are done, and of the new one.
+        var done = 0, count = 0
+
+        var next = 0
+        while next < places.count {
+            // The runs this place stands in, and every place after it that
+            // stands in the last of them as well: "северо-и-западный".
+            func run(of word: Int, from start: Int) -> Int {
+                runs[start...].firstIndex { $0.contains(first.words[word].range.lowerBound) } ?? start
+            }
+            let begin = run(of: places[next].old.lowerBound, from: done)
+            var end = begin
+            var stretch = String.UnicodeScalarView()
+            var cursor = runs[begin].lowerBound
+            while next < places.count, run(of: places[next].old.lowerBound, from: end) == end {
+                let old = places[next].old
+                stretch.append(contentsOf: scalars[cursor..<first.words[old.lowerBound].range.lowerBound])
+                stretch.append(contentsOf: spelling(of: places[next], second: second, first: first).unicodeScalars)
+                cursor = first.words[old.upperBound - 1].range.upperBound
+                end = run(of: old.upperBound - 1, from: end)
+                next += 1
+            }
+            stretch.append(contentsOf: scalars[cursor..<runs[end].upperBound])
+
+            text.append(contentsOf: scalars[copied..<runs[begin].lowerBound])
+            text.append(contentsOf: stretch)
+            copied = runs[end].upperBound
+
+            let fresh = stretch.split(whereSeparator: \.properties.isWhitespace).map { String($0) }
+            count += begin - done
+            changes.append(Change(was: begin..<end + 1, now: count..<count + fresh.count))
+            if !words.isEmpty {
+                written += words[done..<begin]
+                written += timed(fresh, over: words[begin...end])
+            }
+            count += fresh.count
+            done = end + 1
+        }
+        text.append(contentsOf: scalars[copied...])
+        if !words.isEmpty { written += words[done...] }
+        return Outcome(text: String(text), words: written, changes: changes, heardOther: true)
+    }
+
+    /// As many words as before keep their times. Otherwise they share the time
+    /// of the place in equal parts.
+    private static func timed(_ fresh: [String], over old: ArraySlice<ASRResult.Word>) -> [ASRResult.Word] {
+        if fresh.count == old.count {
+            return zip(fresh, old).map { ASRResult.Word(text: $0, start: $1.start, end: $1.end) }
+        }
+        guard let start = old.first?.start, let end = old.last?.end else { return [] }
+        let part = (end - start) / Double(fresh.count)
+        return fresh.enumerated().map { index, text in
+            ASRResult.Word(
+                text: text,
+                start: start + part * Double(index),
+                end: index + 1 == fresh.count ? end : start + part * Double(index + 1)
+            )
+        }
+    }
+
+    /// The words of a place as they are written.
+    ///
+    /// The second one spells: letters, hyphens, apostrophes. With as many words
+    /// as before, the marks between them stay the first one's. With another
+    /// number there is no telling which mark belongs where, so the inside is
+    /// the second one's as it stands.
+    private static func spelling(of place: Step, second: Written, first: Written) -> String {
+        let new = place.new.lowerBound, old = place.old.lowerBound
+        var result = capital(second, new, standingFor: first, old)
+        guard place.new.count == place.old.count else {
+            let rest = second.words[new].range.upperBound..<second.words[place.new.upperBound - 1].range.upperBound
+            return result + String(second.text.unicodeScalars[rest])
+        }
+        for offset in 1..<place.new.count {
+            let mark = first.gap(before: old + offset), spelled = second.gap(before: new + offset)
+            result += isSpelling(mark) && isSpelling(spelled) ? spelled : mark
+            result += capital(second, new + offset, standingFor: first, old + offset)
+        }
+        return result
+    }
+
+    /// White space, or a hyphen or an apostrophe that joins two words into one.
+    private static func isSpelling(_ gap: String) -> Bool {
+        gap.unicodeScalars.allSatisfy(\.properties.isWhitespace)
+            || gap.unicodeScalars.allSatisfy { ["-", "\u{2011}", "'", "\u{2019}"].contains($0) }
+    }
+
+    /// A word of the second one with the right first letter.
+    ///
+    /// The capital that begins a sentence belongs to the place, any other to
+    /// the word. So where either of the two begins a sentence, the first one's
+    /// word decides, and elsewhere the second one's stays as it is. A word with
+    /// more capitals ("МГУ") is never made small.
+    private static func capital(_ second: Written, _ new: Int, standingFor first: Written, _ old: Int) -> String {
+        let word = second.spelling(of: new)
+        guard first.startsSentence(old) || second.startsSentence(new),
+              let letter = word.unicodeScalars.first,
+              let model = first.spelling(of: old).unicodeScalars.first else { return word }
+        let rest = word.unicodeScalars.dropFirst()
+        if model.properties.isUppercase {
+            return letter.properties.uppercaseMapping + String(rest)
+        }
+        if model.properties.isLowercase, !rest.contains(where: \.properties.isUppercase) {
+            return letter.properties.lowercaseMapping + String(rest)
+        }
+        return word
+    }
+
+    // MARK: - Words
+
+    /// A word as the two texts are compared: small letters and digits, е for ё.
+    struct PlainWord {
+        let letters: [Unicode.Scalar]
+        /// Where it stands in its text, in Unicode scalars.
+        let range: Range<String.Index>
+    }
+
+    /// A text and its plain words.
+    private struct Written {
+        let text: String
+        let words: [PlainWord]
+
+        init(_ text: String) {
+            self.text = text
+            words = plainWords(in: text)
+        }
+
+        func spelling(of word: Int) -> String { String(text.unicodeScalars[words[word].range]) }
+
+        /// What stands between a word and the one before it.
+        func gap(before word: Int) -> String {
+            let start = word == 0 ? text.startIndex : words[word - 1].range.upperBound
+            return String(text.unicodeScalars[start..<words[word].range.lowerBound])
+        }
+
+        func startsSentence(_ word: Int) -> Bool {
+            word == 0 || gap(before: word).unicodeScalars.contains { [".", "!", "?", "\u{2026}", "\n"].contains($0) }
+        }
+    }
+
+    /// Letters and digits, whatever stands between them left out: "по-русски"
+    /// is two words here.
+    static func plainWords(in text: String) -> [PlainWord] {
+        let scalars = text.unicodeScalars
+        var words: [PlainWord] = []
+        var letters: [Unicode.Scalar] = []
+        var start = scalars.startIndex
+        var index = scalars.startIndex
+        while true {
+            let scalar = index < scalars.endIndex ? scalars[index] : nil
+            if let scalar, let small = small(scalar) {
+                if letters.isEmpty { start = index }
+                letters.append(contentsOf: small)
+            } else if !letters.isEmpty {
+                words.append(PlainWord(letters: letters, range: start..<index))
+                letters = []
+            }
+            guard scalar != nil else { return words }
+            index = scalars.index(after: index)
+        }
+    }
+
+    /// A letter or a digit in small, е for ё, and nothing for any other sign.
+    private static func small(_ scalar: Unicode.Scalar) -> String.UnicodeScalarView? {
+        // Most of a Russian text, without a look into the tables of Unicode.
+        if ("\u{0430}"..."\u{044F}").contains(scalar) { return String(scalar).unicodeScalars }
+        if scalar == "\u{0451}" || scalar == "\u{0401}" { return "\u{0435}".unicodeScalars }
+        guard scalar.properties.isAlphabetic || scalar.properties.numericType != nil else { return nil }
+        return scalar.properties.lowercaseMapping.unicodeScalars
+    }
+
+    /// The first two letters of a word. Every place a dictionary form stands in
+    /// begins with those of the form, with a case ending too.
+    private struct Opening: Hashable {
+        let first, second: Unicode.Scalar?
+
+        init(_ letters: [Unicode.Scalar]) {
+            first = letters.first
+            second = letters.dropFirst().first
+        }
+
+        /// The first word of `form`. It builds no string on the way: this is
+        /// what a long dictionary costs.
+        init(of form: String) {
+            var first, second: Unicode.Scalar?
+            for scalar in form.unicodeScalars {
+                guard let small = small(scalar) else {
+                    if first == nil { continue }
+                    break
+                }
+                for letter in small where second == nil {
+                    if first == nil { first = letter } else { second = letter }
+                }
+                if second != nil { break }
+            }
+            self.first = first
+            self.second = second
+        }
+    }
+
+    /// What stands between white space.
+    private static func runs(in text: String) -> [Range<String.Index>] {
+        text.unicodeScalars.split(whereSeparator: \.properties.isWhitespace).map { $0.startIndex..<$0.endIndex }
+    }
+
+    /// Where a dictionary form stands among `words`, with the case endings the
+    /// exact pass knows.
+    private static func places(of form: String, inflects: Bool, in words: [[Unicode.Scalar]]) -> [Range<Int>] {
+        let form = form.trimmingCharacters(in: .whitespaces)
+        let wanted = plainWords(in: form).map(\.letters)
+        guard let last = wanted.last, wanted.count <= words.count else { return [] }
+        let declines = inflects && DictionaryReplacements.isInflectable(form)
+        let stem = last.last == "\u{0439}" ? last.dropLast() : last[...]
+        return (0...words.count - wanted.count).compactMap { start in
+            let place = start..<start + wanted.count
+            guard words[place].dropLast().elementsEqual(wanted.dropLast()) else { return nil }
+            let word = words[place.upperBound - 1]
+            guard word == last || declines && word.starts(with: stem)
+                    && plainEndings.contains(Array(word.dropFirst(stem.count))) else { return nil }
+            return place
+        }
+    }
+
+    private static let plainEndings = Set(DictionaryReplacements.endings.map { Array($0.unicodeScalars) })
+
+    // MARK: - Side by side
+
+    /// A stretch of two word lists: the same words, or what each has instead.
+    struct Step: Equatable {
+        let same: Bool
+        let old: Range<Int>
+        let new: Range<Int>
+    }
+
+    /// Lays two word lists side by side: the longest run of words both have,
+    /// the earliest of several, then the same again on either side of it.
+    ///
+    /// This is not the shortest list of edits, and it must not become one: the
+    /// rule was measured with exactly these places.
+    static func steps(from old: [[Unicode.Scalar]], to new: [[Unicode.Scalar]]) -> [Step] {
+        var positions: [[Unicode.Scalar]: [Int]] = [:]
+        for (index, word) in new.enumerated() { positions[word, default: []].append(index) }
+
+        var shared: [(old: Int, new: Int, count: Int)] = []
+        var open = [(old: old.indices, new: new.indices)]
+        while let (left, right) = open.popLast() {
+            var best = (old: left.lowerBound, new: right.lowerBound, count: 0)
+            var ending: [Int: Int] = [:]
+            for index in left {
+                var longer: [Int: Int] = [:]
+                for position in positions[old[index]] ?? [] where right.contains(position) {
+                    let count = (ending[position - 1] ?? 0) + 1
+                    longer[position] = count
+                    if count > best.count { best = (index - count + 1, position - count + 1, count) }
+                }
+                ending = longer
+            }
+            guard best.count > 0 else { continue }
+            shared.append(best)
+            open.append((left.lowerBound..<best.old, right.lowerBound..<best.new))
+            open.append((best.old + best.count..<left.upperBound, best.new + best.count..<right.upperBound))
+        }
+        shared.sort { $0.old < $1.old }
+
+        var steps: [Step] = []
+        var i = 0, j = 0
+        for run in shared + [(old.count, new.count, 0)] {
+            if i < run.old || j < run.new { steps.append(Step(same: false, old: i..<run.old, new: j..<run.new)) }
+            (i, j) = (run.old + run.count, run.new + run.count)
+            guard run.count > 0 else { continue }
+            if let last = steps.last, last.same {
+                steps[steps.count - 1] = Step(same: true, old: last.old.lowerBound..<i, new: last.new.lowerBound..<j)
+            } else {
+                steps.append(Step(same: true, old: run.old..<i, new: run.new..<j))
+            }
+        }
+        return steps
+    }
+}

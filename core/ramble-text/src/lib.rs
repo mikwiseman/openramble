@@ -27,6 +27,7 @@ pub mod pronoun;
 pub mod punctuation;
 pub mod ru_address;
 pub mod ru_numbers;
+pub mod second_ear;
 pub mod shape;
 pub mod snippets;
 pub mod span;

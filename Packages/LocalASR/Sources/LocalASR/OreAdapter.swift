@@ -16,7 +16,7 @@ import ORE
 /// Aho-Corasick taught-word boosting across every platform; the ledger in
 /// `research/own-engine-2026-11/LEDGER.md` records the full parity and speed
 /// measurements.
-public actor OreAdapter: BatchASREngineAdapting {
+public actor OreAdapter: DirectedASREngineAdapting {
     public static var engineVersion: String { String(cString: ore_version()) }
     public static let requiredSampleRate = ParakeetInput.sampleRate
     /// Keep Voice 5.1 on the same greedy path as the released Apple apps.
@@ -534,12 +534,14 @@ public actor OreAdapter: BatchASREngineAdapting {
 
     /// `marks` false leaves out the pass that adds commas and full stops to
     /// spontaneous speech. It is told to the engine before every run, so a
-    /// take never inherits what a look asked for.
+    /// take never inherits what a look asked for. With `certainty` the timed
+    /// words say how sure the engine was of them.
     public func transcribe(
         batch: [[Float]],
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
+        certainty: Bool = false,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         try Task.checkCancellation()
@@ -552,6 +554,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             timestamps: timestamps,
             speakerConditioning: speakerConditioning,
             marks: marks,
+            certainty: certainty,
             cancellation: Cancellation(shouldYield: shouldYield)
         )
         try Task.checkCancellation()
@@ -563,6 +566,7 @@ public actor OreAdapter: BatchASREngineAdapting {
         timestamps: Bool,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
+        certainty: Bool = false,
         cancellation: Cancellation
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard let engine else { throw ASREngineError.modelsNotLoaded }
@@ -574,7 +578,7 @@ public actor OreAdapter: BatchASREngineAdapting {
                     let results = Self.recognize(
                         clips, on: engine, vocabulary: vocabulary, timestamps: timestamps,
                         speakerConditioning: speakerConditioning, marks: marks,
-                        cancellation: cancellation, queuedAt: started
+                        certainty: certainty, cancellation: cancellation, queuedAt: started
                     )
                     // Held to here: the pointers carry no ownership, and
                     // `unload()` must not free the session under a run.
@@ -591,7 +595,7 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// copied before the next run, which clears them.
     private static func recognize(
         _ clips: [[Float]], on engine: Engine, vocabulary: [String], timestamps: Bool,
-        speakerConditioning: SpeakerConditioning?, marks: Bool,
+        speakerConditioning: SpeakerConditioning?, marks: Bool, certainty: Bool,
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
         // A look that was called off on its way here leaves the session as the
@@ -681,7 +685,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             engine.lastSingleClip = clips.count == 1
             return .success(ASRResult(
                 text: String(cString: ore_text(session)).trimmingCharacters(in: .whitespacesAndNewlines),
-                words: timestamps ? words(of: session, duration: duration) : [],
+                words: timestamps ? words(of: session, duration: duration, certainty: certainty) : [],
                 audioDuration: duration,
                 processingDuration: elapsed,
                 engineDispatchDuration: max(0, queuedAt.duration(to: .now).seconds - elapsed),
@@ -693,14 +697,36 @@ public actor OreAdapter: BatchASREngineAdapting {
         }
     }
 
-    private static func words(of session: OpaquePointer, duration: Double) -> [ASRResult.Word] {
-        (0..<ore_word_count(session)).compactMap { index in
+    private static func words(of session: OpaquePointer, duration: Double, certainty: Bool) -> [ASRResult.Word] {
+        let count = ore_word_count(session)
+        let certainties = certainty ? certainties(of: session) : []
+        return (0..<count).compactMap { index in
             var word = ore_word()
             guard ore_word_at(session, index, &word) != 0, let text = word.text else { return nil }
             let start = min(duration, max(0, Double(word.t0_ms) / 1000))
             return ASRResult.Word(text: String(cString: text), start: start,
-                                  end: min(duration, max(start, Double(word.t1_ms) / 1000)))
+                                  end: min(duration, max(start, Double(word.t1_ms) / 1000)),
+                                  confidence: certainties.count == count ? certainties[Int(index)] : nil)
         }
+    }
+
+    /// How sure the engine was of each word: as sure as of its least certain
+    /// piece. As in the engine, the first piece begins a word, and so does
+    /// every piece with a space in front.
+    private static func certainties(of session: OpaquePointer) -> [Double] {
+        var words: [Double] = []
+        for index in 0..<ore_token_count(session) {
+            var token = ore_token()
+            guard ore_token_at(session, index, &token) != 0, let text = token.text else { return [] }
+            // To 6 places, as the rule of `SecondEar` was measured.
+            let certainty = (Double(token.confidence) * 1e6).rounded() / 1e6
+            if words.isEmpty || text.pointee == 0x20 {
+                words.append(certainty)
+            } else {
+                words[words.count - 1] = min(words[words.count - 1], certainty)
+            }
+        }
+        return words
     }
 
     /// The engine's abort callback reads only this synchronized state.

@@ -362,6 +362,10 @@ public final class DictationController {
     /// over whole-take `evaluateVoiceLock` when set; `.passThrough` leaves raw
     /// recognition byte-identical.
     public var filterVoiceLockWords: (@MainActor (_ words: [ASRResult.Word], _ samples: @Sendable () async -> [Float]?) async -> VoiceLockWordFilterResult)?
+    /// Who may respell the words the recognizer was unsure of, asked for every
+    /// take. `nil`, or returning it, leaves a take exactly as it was.
+    public var secondEar: (@MainActor () -> SecondEarSource?)?
+    public var onSecondEar: (@MainActor (SecondEarReport) -> Void)?
     /// What a take that reached `onTakeFinished` says as it ends.
     ///
     /// Called right after `onTakeFinished`, with the notice the take is about
@@ -1649,6 +1653,28 @@ public final class DictationController {
         }
     }
 
+    /// The text pipeline, off the main thread wherever it may take a while:
+    /// where names are compared with the sound, and in a long take, while the
+    /// window and the capsule have to answer.
+    private static func processed(
+        _ text: String, words: [ASRResult.Word], by pipeline: any TextProcessing, scorer: AcousticSpanScorer?
+    ) async -> TextPipeline.Run {
+        if let scorer, !words.isEmpty {
+            let timedWords = words.map {
+                TimedWordSpan(
+                    text: $0.text,
+                    startMs: Int64(($0.start * 1000.0).rounded()),
+                    endMs: Int64(($0.end * 1000.0).rounded())
+                )
+            }
+            return await Task.detached(priority: .userInitiated) {
+                pipeline.run(text, timedWords: timedWords, scoreSpan: scorer)
+            }.value
+        }
+        guard text.utf8.count > longText else { return pipeline.run(text) }
+        return await Task.detached(priority: .userInitiated) { pipeline.run(text) }.value
+    }
+
     private func finalize(session: DictationSessionID) async {
         let recording: CapturedRecording
         let freezeStarted = ContinuousClock.now
@@ -2152,6 +2178,8 @@ public final class DictationController {
         // nobody counted.
         var wordsLeftOut = recognized.usedSpeakerConditioning
         let voiceLockFiltered: Bool
+        // Words the filter took out must not come back through a second hearing.
+        var filterTookWords = false
         // When native TS-FastConformer in-encoder conditioning already ran on
         // this take, bypass post-hoc Viterbi word deletion so real-room owner
         // speech is preserved intact. Legacy v3/v4 models (and unenrolled v5
@@ -2204,6 +2232,7 @@ public final class DictationController {
                     effectiveText = keptText
                     effectiveWords = keptWords
                     wordsLeftOut = keptWords.count < recognized.words.count
+                    filterTookWords = wordsLeftOut
                 }
             }
         } else {
@@ -2227,24 +2256,34 @@ public final class DictationController {
         // whether the app the words are going to wants one.
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
-        let run: TextPipeline.Run
-        if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
-            let timedWords = effectiveWords.map {
-                TimedWordSpan(
-                    text: $0.text,
-                    startMs: Int64(($0.start * 1000.0).rounded()),
-                    endMs: Int64(($0.end * 1000.0).rounded())
+        let scorer = streamedSegmentCount == 0 && recognized.audioDuration <= 30.0 ? scoreSpan : nil
+        var run: TextPipeline.Run
+        if let secondEar = secondEar?(), let samples = bufferedSamples, !filterTookWords,
+           samples.count <= SecondEarSource.longestTake, SecondEar.asks(marked) {
+            let asked = monotonicNow()
+            async let answer = secondEar.heard(in: samples)
+            run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
+            let heard = await answer
+            var changes = 0
+            if let heard, let outcome = secondEar.respelled(
+                marked, words: effectiveWords, heard: heard, afterDictionary: run.provenance.afterDictionary
+            ) {
+                let respelled = await Self.processed(
+                    outcome.text, words: outcome.words, by: activePipeline, scorer: scorer
                 )
+                if SecondEarSource.mayReplace(run, of: marked, by: respelled) {
+                    run = respelled
+                    effectiveText = outcome.text
+                    effectiveWords = outcome.words
+                    changes = outcome.changes.count
+                }
             }
-            run = await Task.detached(priority: .userInitiated) {
-                activePipeline.run(marked, timedWords: timedWords, scoreSpan: scoreSpan)
-            }.value
-        } else if marked.utf8.count > Self.longText {
-            // The longer the take the longer this is, and meanwhile the window
-            // and the capsule have to answer.
-            run = await Task.detached(priority: .userInitiated) { activePipeline.run(marked) }.value
+            onSecondEar?(SecondEarReport(
+                audio: .seconds(Double(samples.count) / Double(Self.sampleRate)),
+                waited: asked.duration(to: monotonicNow()), answered: heard != nil, changes: changes
+            ))
         } else {
-            run = activePipeline.run(marked)
+            run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
         }
         // Meanwhile the take may have been cancelled, and what waits to change
         // the text may belong to the next one.
