@@ -19033,5 +19033,29 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Раздели 12 на 3, нет, 4."
+  },
+  {
+    "name": "bullet with a quantity",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "mode": "prose"
+  },
+  {
+    "name": "lowercase bullet with product name",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Вот задачи. bullet GitHub ревью.",
+    "mode": "prose"
+  },
+  {
+    "name": "a numbered English bullet stays prose",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Bullet 5 is wrong.",
+    "mode": "prose"
   }
 ]

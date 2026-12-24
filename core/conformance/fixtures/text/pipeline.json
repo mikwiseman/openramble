@@ -29184,5 +29184,55 @@
 
     ],
     "text" : "Раздели 12 на 3, нет, 4."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "mode" : "prose",
+    "name" : "bullet with a quantity",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- 5 яиц.\n- Молоко."
+  },
+  {
+    "afterDictionary" : "Вот задачи. bullet GitHub ревью.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот задачи. bullet GitHub ревью.",
+    "mode" : "prose",
+    "name" : "lowercase bullet with product name",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 20,
+        "kind" : "identifier",
+        "start" : 14,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "Вот задачи.\n- GitHub ревью."
+  },
+  {
+    "afterDictionary" : "Bullet 5 is wrong.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet 5 is wrong.",
+    "mode" : "prose",
+    "name" : "a numbered English bullet stays prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bullet 5 is wrong."
   }
 ]

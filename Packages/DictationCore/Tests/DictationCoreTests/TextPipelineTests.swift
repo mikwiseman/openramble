@@ -271,6 +271,13 @@ final class TextPipelineTests: XCTestCase {
         XCTAssertEqual(prose.process("Take the. bullet train.").text, "Take the bullet train.")
     }
 
+    func testLatinBulletBeforeAQuantityOrProductInRussian() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Вот список. Bullet 5 яиц. Bullet молоко.").text, "Вот список.\n- 5 яиц.\n- Молоко.")
+        XCTAssertEqual(prose.process("Вот задачи. bullet GitHub ревью.").text, "Вот задачи.\n- GitHub ревью.")
+        XCTAssertEqual(prose.process("Bullet 5 is wrong.").text, "Bullet 5 is wrong.")
+    }
+
     func testEmptyRecognitionProducesEmptyOutput() {
         let output = TextPipeline().process("   ")
 

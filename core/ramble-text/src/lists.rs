@@ -23,12 +23,20 @@ pub(crate) fn opens_latin_bullet(rest: &[char]) -> bool {
         [',' | ':' | ';' | '.', tail @ ..] => tail,
         _ => rest,
     };
-    rest.first().is_some_and(|c| c.is_whitespace())
-        && rest
-            .iter()
-            .copied()
-            .find(|c| !c.is_whitespace())
-            .is_some_and(is_russian_letter)
+    if !rest.first().is_some_and(|c| c.is_whitespace()) {
+        return false;
+    }
+    let mut words = rest.split(|c| c.is_whitespace()).filter(|w| !w.is_empty());
+    let Some(first) = words.next() else {
+        return false;
+    };
+    // A quantity or a product like GitHub can precede the Russian word.
+    // Require a capital after the first letter so "Bullet Journal" stays prose.
+    is_russian_letter(first[0])
+        || (first.iter().all(char::is_ascii_digit)
+            || first.iter().all(char::is_ascii_alphabetic)
+                && first[1..].iter().any(char::is_ascii_uppercase))
+            && words.next().is_some_and(|next| is_russian_letter(next[0]))
 }
 
 pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {

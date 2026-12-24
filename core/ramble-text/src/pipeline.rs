@@ -754,6 +754,28 @@ mod tests {
         );
     }
 
+    #[test]
+    fn latin_bullet_before_a_quantity_or_product_in_russian() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose
+                .process("Вот список. Bullet 5 яиц. Bullet молоко.")
+                .text,
+            "Вот список.\n- 5 яиц.\n- Молоко."
+        );
+        assert_eq!(
+            prose.process("Вот задачи. bullet GitHub ревью.").text,
+            "Вот задачи.\n- GitHub ревью."
+        );
+        assert_eq!(
+            prose.process("Bullet 5 is wrong.").text,
+            "Bullet 5 is wrong."
+        );
+    }
+
     /// In a terminal a hesitation or stutter right before "Send it." is gone
     /// once the text is clean, and what is left is "Send it." as its own final
     /// sentence: Return, not the words typed at the prompt.
