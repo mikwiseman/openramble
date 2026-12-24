@@ -500,7 +500,8 @@ enum ChangeOfMind {
     /// with its sign.
     private static func endsASum(before start: Int, in tokens: [Token]) -> Bool {
         func before(_ back: Int) -> String {
-            guard start >= back, tokens[start - back].trail.isEmpty else { return "" }
+            guard start >= back, tokens[start - back].trail.isEmpty,
+                  !tokens[(start - back + 1)..<start].contains(where: endsSentence) else { return "" }
             return tokens[start - back].word
         }
         func isNumber(_ word: String) -> Bool { signedDigits(word) != nil || isNumberWord(word) }
