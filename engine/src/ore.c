@@ -1277,7 +1277,11 @@ int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw
 // How much more silence may weigh before the words of an isolated fragment
 // fall silent. Asked at 2 nats, this path writes into 47 of 960 recordings of
 // everyday sounds where it wrote into 152, and 2 of 978 right short replies go.
-static const float ISOLATED_DOUBT = 2.0f;
+// The 4-bit file is less sure of what was said: there even 1 nat takes 4 of 686
+// right replies, so its fragments are not asked.
+static float isolated_doubt(const ore_model * m) {
+    return m->n_layers > 0 && m->blocks[0].ff1_l1.type == ORE_T_Q4_K ? 0.0f : 2.0f;
+}
 
 // Decode once without rescans or onset bias. Keep the fragment only if its
 // tokens have high confidence and hold under doubt. This is a conservative
@@ -1302,7 +1306,9 @@ static ore_status recover_isolated_window(ore_session * s, const float * samples
         if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
         return ORE_ERR_MEMORY;
     }
-    const int sure = ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw) ? ore_words_hold(s, ISOLATED_DOUBT) : 0;
+    const float doubt = isolated_doubt(s->m);
+    int         sure  = ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw);
+    if (sure && doubt > 0.0f) sure = ore_words_hold(s, doubt);
     s->t_decode += ore_now_ms() - td;
     if (sure < 0) return s->abort_fn && s->abort_fn(s->abort_user) ? ORE_ERR_ABORTED : ORE_ERR_MEMORY;
     const int ok = !sure ||
