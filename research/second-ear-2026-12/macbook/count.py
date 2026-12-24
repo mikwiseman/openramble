@@ -253,7 +253,9 @@ def main():
     sample = level(read(a.session / S["sample"])[0])
     owner, net = ear.voice(sample[: 20 * SR]), Net(a.net, sample) if a.net else None
     by, started = {}, time.time()
-    for r in S["rows"]: by.setdefault(r["id"], {})[r["way"]] = r
+    for r in S["rows"]:
+        if r.get("kind", "aloud") == "aloud": by.setdefault(r["id"], {})[r["way"]] = r
+    if S.get("version", 1) > 1: WAYS["apple"] = "Apple's path with its cleaning off, heard at the same moment as the three"
     more, rooms, gains = a.under is not None, {}, {}
     if more:
         for w in ("today", "three"):

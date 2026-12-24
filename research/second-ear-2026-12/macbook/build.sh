@@ -15,10 +15,11 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>is.waiwai.three-microphones-test</string>
 <key>CFBundleName</key><string>Three Microphones</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>2</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSCameraUsageDescription</key><string>It films your lips while you read. The films stay on this Mac.</string>
 <key>NSMicrophoneUsageDescription</key><string>It records the sentences you read. The recordings stay on this Mac.</string>
 </dict></plist>
 PLIST

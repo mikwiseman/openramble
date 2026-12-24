@@ -1,8 +1,9 @@
 // A small test app: the same sentences with today's sound and with the
-// MacBook's three microphones, in noise. It only records. count.py counts.
+// MacBook's three microphones, in noise, with the camera watching the lips.
+// It only records. count.py counts.
 //
 //   ./build.sh            builds "Three Microphones.app"
-//   THREE_PRETEND=1 …     walks through it without opening a microphone
+//   THREE_PRETEND=1 …     walks through it without microphone and camera
 //
 // Everything stays in ~/.openramble/three-mics/takes on this Mac. The app has
 // no network code.
@@ -45,7 +46,43 @@ let sentences: [Sentence] = [
     ("ru", "Моя мысль простая: человек говорит, а правильные слова сами появляются на экране."),
     ("en", "Take the old plan, make it half as long, and put the most important part first."),
     ("ru", "Посмотри, почему список прыгает, когда я вечером открываю новое окно."),
+    ("en", "Send the pictures to my brother and tell him that we will be a little late."),
+    ("en", "Nobody reads a long page, so please keep only the parts that people really need."),
+    ("en", "Before you start, look at the notes from last week and tell me what is missing."),
+    ("en", "The song in the video is too loud, and nobody can hear what she is saying."),
+    ("en", "Let's try both ways for a few days and then keep the one that feels better."),
+    ("en", "Put a small light next to the name, so people see that somebody is there."),
+    ("en", "He asked for a quiet table near the window, but the whole place was full."),
+    ("en", "Write down every question they had and answer the hard ones first."),
+    ("en", "The train leaves before breakfast, so we should pack our bags in the evening."),
+    ("en", "If you are not sure what I mean, ask me before you build the whole thing."),
 ].enumerated().map { Sentence(id: String(format: "%02d", $0.offset + 1), language: $0.element.0, text: $0.element.1) }
+
+enum Kind: String, Codable, Sendable {
+    case aloud, whispered, lips, silent
+}
+
+/// One sentence, read once.
+struct Item: Sendable {
+    var sentence: Sentence
+    var kind: Kind
+    var way: Way
+    var round: Int
+
+    /// In quiet: ten sentences whispered, then the same ten with the lips alone.
+    static let quiet: [Item] = [Kind.whispered, .lips].flatMap { kind in
+        sentences.filter { $0.language == "en" }.prefix(10).map { Item(sentence: $0, kind: kind, way: .today, round: 1) }
+    }
+
+    /// In noise: every sentence twice, once each way. Which way comes first changes from sentence to sentence.
+    static let loud: [Item] = (1 ... 2).flatMap { round in
+        sentences.enumerated().map { index, sentence in
+            Item(sentence: sentence, kind: .aloud, way: (index / 2 + round) % 2 == 0 ? .today : .three, round: round)
+        }
+    }
+
+    static let all = quiet + loud
+}
 
 // MARK: - The microphones
 
@@ -103,20 +140,24 @@ final class Heard: @unchecked Sendable {
     private let lock = NSLock()
     private var sounds: [[Float]] = []
     private var changed = false
+    private var began: Double?
 
     /// Also forgets how many channels there were: the next sound says it anew.
-    func clear() { lock.withLock { sounds = []; changed = false } }
+    func clear() { lock.withLock { sounds = []; changed = false; began = nil } }
     var all: [[Float]] { lock.withLock { sounds } }
     /// The number of channels changed on the way, and sound was left out.
     var broken: Bool { lock.withLock { changed } }
+    /// When the first sample was heard, in seconds of the Mac's own clock.
+    var start: Double? { lock.withLock { began } }
 
     /// Every channel of every stream of the device.
-    func add(_ list: UnsafePointer<AudioBufferList>) {
+    func add(_ list: UnsafePointer<AudioBufferList>, at time: UInt64) {
         let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list))
         lock.withLock {
             let count = buffers.reduce(0) { $0 + Int($1.mNumberChannels) }
             if sounds.isEmpty { sounds = Array(repeating: [], count: count) }
             guard sounds.count == count else { changed = true; return }
+            if began == nil { began = AVAudioTime.seconds(forHostTime: time) }
             var first = 0
             for buffer in buffers {
                 let channels = Int(buffer.mNumberChannels)
@@ -132,11 +173,12 @@ final class Heard: @unchecked Sendable {
     }
 
     /// The first channel of an engine's buffer.
-    func add(_ buffer: AVAudioPCMBuffer) {
+    func add(_ buffer: AVAudioPCMBuffer, at time: UInt64) {
         guard let data = buffer.floatChannelData else { return }
         let step = buffer.stride
         lock.withLock {
             if sounds.isEmpty { sounds = [[]] }
+            if began == nil { began = AVAudioTime.seconds(forHostTime: time) }
             for frame in 0 ..< Int(buffer.frameLength) { sounds[0].append(data[0][frame * step]) }
         }
     }
@@ -149,6 +191,8 @@ struct Take {
     var appleRate: Double
     /// All of it is there: one channel today, several with the three microphones.
     var whole: Bool
+    var start: Double?
+    var appleStart: Double?
 }
 
 @MainActor
@@ -199,7 +243,8 @@ final class Microphones {
         if Self.pretend { return pretended() }
         let channels = heard.all
         return Take(channels: channels, rate: rate, apple: way == .three ? apple.all.first ?? [] : [], appleRate: appleRate,
-                    whole: !heard.broken && !channels.isEmpty && (channels.count > 1) == (way == .three))
+                    whole: !heard.broken && !channels.isEmpty && (channels.count > 1) == (way == .three),
+                    start: heard.start, appleStart: apple.start)
     }
 
     func stop() {
@@ -225,8 +270,12 @@ final class Microphones {
         try engine.inputNode.setVoiceProcessingEnabled(true)
         engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
         let apple = apple
-        engine.inputNode.installTap(onBus: 0, bufferSize: 4_800, format: nil) { @Sendable buffer, _ in apple.add(buffer) }
+        engine.inputNode.installTap(onBus: 0, bufferSize: 4_800, format: nil) { @Sendable buffer, time in
+            apple.add(buffer, at: time.hostTime)
+        }
         engine.prepare()
+        // Apple's cleaning off: what is left may be today's sound, heard at the same moment as the three.
+        engine.inputNode.isVoiceProcessingBypassed = true
         try engine.start()
         appleRate = engine.inputNode.outputFormat(forBus: 0).sampleRate
     }
@@ -248,7 +297,7 @@ final class Microphones {
         rate = shape.mSampleRate
         let heard = heard
         var made: AudioDeviceIOProcID?
-        guard AudioDeviceCreateIOProcIDWithBlock(&made, device, nil, { @Sendable _, input, _, _, _ in heard.add(input) }) == noErr,
+        guard AudioDeviceCreateIOProcIDWithBlock(&made, device, nil, { @Sendable _, input, time, _, _ in heard.add(input, at: time.pointee.mHostTime) }) == noErr,
               let made, AudioDeviceStart(device, made) == noErr else {
             throw Problem(words: "Could not listen to the microphone.")
         }
@@ -260,6 +309,121 @@ final class Microphones {
         let noise = { (0 ..< frames).map { _ in Float.random(in: -0.01 ... 0.01) } }
         return Take(channels: (0 ..< (way == .three ? 3 : 1)).map { _ in noise() }, rate: rate, apple: way == .three ? noise() : [], appleRate: rate, whole: true)
     }
+}
+
+// MARK: - The camera
+
+/// Films one take at a time, and knows when each picture was taken.
+final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    let session = AVCaptureSession()
+    private let queue = DispatchQueue(label: "camera")
+    private let output = AVCaptureVideoDataOutput()
+    // Only on the queue.
+    private var writer: AVAssetWriter?
+    private var input: AVAssetWriterInput?
+    private var times: [Double] = []
+
+    func ready() async throws {
+        guard await AVCaptureDevice.requestAccess(for: .video) else {
+            throw Problem(words: "Please allow the camera in System Settings, Privacy & Security, Camera. Then open this app again.")
+        }
+        guard let camera = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified).devices.first else {
+            throw Problem(words: "This Mac has no built-in camera.")
+        }
+        // Nothing may bend or smear the mouth.
+        AVCaptureDevice.centerStageControlMode = .app
+        AVCaptureDevice.isCenterStageEnabled = false
+        guard !AVCaptureDevice.isPortraitEffectEnabled, !AVCaptureDevice.isStudioLightEnabled else {
+            throw Problem(words: "Please switch off Portrait and Studio Light in the green camera menu at the top of the screen. Then open this app again.")
+        }
+        session.beginConfiguration()
+        let eye = try AVCaptureDeviceInput(device: camera)
+        guard session.canAddInput(eye), session.canAddOutput(output) else { throw Problem(words: "The camera is not free.") }
+        session.addInput(eye)
+        session.addOutput(output)
+        if session.canSetSessionPreset(.hd1280x720) { session.sessionPreset = .hd1280x720 }
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        output.alwaysDiscardsLateVideoFrames = false
+        output.setSampleBufferDelegate(self, queue: queue)
+        if let line = output.connection(with: .video), line.isVideoMirroringSupported {
+            line.automaticallyAdjustsVideoMirroring = false
+            line.isVideoMirrored = false
+        }
+        session.commitConfiguration()
+        let rate = CMTime(value: 1, timescale: 30)
+        if camera.activeFormat.videoSupportedFrameRateRanges.contains(where: { $0.minFrameDuration <= rate && rate <= $0.maxFrameDuration }) {
+            try camera.lockForConfiguration()
+            camera.activeVideoMinFrameDuration = rate
+            camera.activeVideoMaxFrameDuration = rate
+            camera.unlockForConfiguration()
+        }
+        let session = session
+        await withCheckedContinuation { done in queue.async { session.startRunning(); done.resume() } }
+        guard session.isRunning else { throw Problem(words: "The camera did not start.") }
+    }
+
+    /// Starts a film, and throws away one that is still running.
+    func begin(_ url: URL) throws {
+        try queue.sync {
+            writer?.cancelWriting()
+            try? FileManager.default.removeItem(at: url)
+            let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+            let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+                AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 1280, AVVideoHeightKey: 720,
+                AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 12_000_000, AVVideoExpectedSourceFrameRateKey: 30],
+            ])
+            input.expectsMediaDataInRealTime = true
+            writer.add(input)
+            guard writer.startWriting() else { throw Problem(words: "The film could not be started.") }
+            (self.writer, self.input, times) = (writer, input, [])
+        }
+    }
+
+    /// Ends the film. The times of its pictures, in seconds of the Mac's own clock.
+    func finish() async throws -> [Double] {
+        let (writer, input, times) = queue.sync {
+            defer { (self.writer, self.input) = (nil, nil) }
+            return (self.writer, self.input, self.times)
+        }
+        guard let writer, let input, !times.isEmpty else { throw Problem(words: "The camera gave no pictures. Please open this app again.") }
+        input.markAsFinished()
+        await writer.finishWriting()
+        guard writer.status == .completed else { throw Problem(words: "The film could not be saved.") }
+        return times
+    }
+
+    func stop() {
+        queue.async { [self] in
+            writer?.cancelWriting()
+            (writer, input) = (nil, nil)
+            session.stopRunning()
+        }
+    }
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput picture: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let writer, let input else { return }
+        let time = CMSampleBufferGetPresentationTimeStamp(picture)
+        if times.isEmpty { writer.startSession(atSourceTime: time) }
+        guard input.isReadyForMoreMediaData, input.append(picture) else { return }
+        let clock = session.synchronizationClock ?? CMClockGetHostTimeClock()
+        times.append(CMSyncConvertTime(time, from: clock, to: CMClockGetHostTimeClock()).seconds)
+    }
+}
+
+struct Mirror: NSViewRepresentable {
+    let session: AVCaptureSession
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        let layer = AVCaptureVideoPreviewLayer(session: session)
+        layer.videoGravity = .resizeAspectFill
+        view.layer = layer
+        view.wantsLayer = true
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
 }
 
 // MARK: - Loudness and files
@@ -299,19 +463,30 @@ func write(_ channels: [[Float]], rate: Double, to url: URL) throws {
 
 struct Row: Codable {
     var id: String
+    var kind: Kind
     var language: String
     var text: String
     var way: Way
     var round: Int
     var file: String
+    /// When the first sample of the file was heard. All times are seconds of the Mac's own clock.
+    var start: Double?
+    /// Apple's sound with its cleaning switched off, heard at the same moment as the three microphones.
     var apple: String?
+    var appleStart: Double?
+    var film: String?
+    /// When each picture of the film was taken.
+    var pictures: [Double]?
 }
 
 struct Session: Codable {
+    var version = 2
     var pretend: Bool
     var system: String
     var sample: String
     var speechLevel: Double
+    /// The voice and the room of the practice sentence, both in noise.
+    var raisedLevel: Double
     var noiseLevel: Double
     var rows: [Row]
 }
@@ -323,32 +498,34 @@ struct Session: Codable {
 final class Walk {
     enum Step: Equatable {
         case welcome
+        case camera
         case sample
-        case noise
-        case hush
         case reading(Int)
+        case noise
+        case practice
+        case hush
         case done
         case problem(String)
-    }
-
-    /// Each sentence twice, once each way. Whoever comes first changes from sentence to sentence.
-    static let plan: [(sentence: Sentence, way: Way, round: Int)] = (1 ... 2).flatMap { round in
-        sentences.enumerated().map { index, sentence in
-            (sentence, (index / 2 + round) % 2 == 0 ? Way.today : .three, round)
-        }
     }
 
     private(set) var step = Step.welcome
     /// The microphones listen and the words can be read.
     private(set) var listening = false
     private(set) var noise: Double?
+    /// The practice sentence stood too far over the noise.
+    private(set) var tooQuiet = false
+    let camera = Camera()
+
     private var session = Session(
         pretend: Microphones.pretend, system: ProcessInfo.processInfo.operatingSystemVersionString,
-        sample: "sample.wav", speechLevel: 0, noiseLevel: 0, rows: []
+        sample: "sample.wav", speechLevel: 0, raisedLevel: 0, noiseLevel: 0, rows: []
     )
     private let microphones = Microphones()
     private let folder: URL
+    private var film: URL?
+    private var tries = 0
     private var busy = false
+    private var films: Bool { !Microphones.pretend }
 
     init() {
         let name = Date().formatted(.verbatim(
@@ -358,8 +535,8 @@ final class Walk {
         folder = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".openramble/three-mics/takes/\(name)")
     }
 
-    /// How much louder the voice is than the room, in dB.
-    var distance: Double? { noise.map { session.speechLevel - $0 } }
+    /// How far a voice raised against the noise will stand over it, in dB. People raise it by about eight.
+    var distance: Double? { noise.map { session.speechLevel + 8 - $0 } }
 
     /// The space bar.
     func next() {
@@ -368,48 +545,58 @@ final class Walk {
             switch self.step {
             case .welcome:
                 try await self.microphones.ready()
+                if self.films { try await self.camera.ready() }
                 try FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true)
-                self.step = .sample
+                self.step = .camera
                 // There and back once, so that a Mac that can't do it says so before anything is read.
                 try await self.microphones.turn(to: .three)
-                try await self.listen(.today)
+                try await self.microphones.turn(to: .today)
+            case .camera:
+                self.step = .sample
+                try await self.listen(.today, film: nil)
             case .sample:
-                let take = try await self.taken()
+                let (take, _) = try await self.taken()
                 guard take.whole else { throw Problem(words: "The microphone changed while you were reading. Please open this app again.") }
                 guard Double(take.channels.first?.count ?? 0) / take.rate > 8 || Microphones.pretend else {
                     throw Problem(words: "That was too short. Please open this app again and read the whole text.")
                 }
                 try write(take.channels, rate: take.rate, to: self.folder.appending(path: self.session.sample))
                 self.session.speechLevel = loudness(take.channels[0], rate: take.rate, speechOnly: true)
-                self.step = .noise
-                self.microphones.begin()
-                self.watchNoise()
-            case .noise:
-                guard let noise = self.noise else { return }
-                self.session.noiseLevel = noise
-                self.step = .hush
-                for way in [Way.today, .three] {
-                    try await self.microphones.turn(to: way)
-                    self.microphones.begin()
-                    try await Task.sleep(for: .seconds(5))
-                    let room = self.microphones.finish()
-                    guard room.whole else { throw Problem(words: "The microphone changed while it heard the room. Please open this app again.") }
-                    try write(room.channels, rate: room.rate, to: self.folder.appending(path: "room-\(way.rawValue).wav"))
-                }
                 try await self.read(0)
             case .reading(let index):
-                let take = try await self.taken()
+                let item = Item.all[index]
+                let (take, pictures) = try await self.taken()
                 guard take.whole else {
                     self.microphones.stop()
                     try await self.read(index)
                     return
                 }
-                try self.keep(take, Self.plan[index])
-                if index + 1 < Self.plan.count {
-                    try await self.read(index + 1)
-                } else {
+                try self.keep(take, pictures, item, name: "\(item.sentence.id)-\(item.kind.rawValue)-\(item.way.rawValue)")
+                switch index + 1 {
+                case Item.quiet.count: try await self.hearNoise()
+                case Item.all.count:
+                    try await self.hush(round: 2)
                     self.microphones.stop()
+                    self.camera.stop()
                     self.step = .done
+                default: try await self.read(index + 1)
+                }
+            case .noise:
+                guard self.noise != nil else { return }
+                self.step = .practice
+                try await self.listen(.today, film: nil)
+            case .practice:
+                let (take, _) = try await self.taken()
+                guard take.whole, let noise = self.noise else { throw Problem(words: "The microphone changed. Please open this app again.") }
+                self.session.raisedLevel = loudness(take.channels[0], rate: take.rate, speechOnly: true)
+                self.session.noiseLevel = noise
+                self.tries += 1
+                self.tooQuiet = self.session.raisedLevel - noise > 8
+                if self.tooQuiet, self.tries < 4, !Microphones.pretend {
+                    try await self.hearNoise()
+                } else {
+                    try await self.hush(round: 1)
+                    try await self.read(Item.quiet.count)
                 }
             case .hush:
                 break
@@ -422,7 +609,10 @@ final class Walk {
     /// The R key: the same sentence once more.
     func again() {
         guard case .reading = step, listening, !busy else { return }
-        microphones.begin()
+        run {
+            self.microphones.begin()
+            if let film = self.film { try self.camera.begin(film) }
+        }
     }
 
     private func run(_ work: @escaping @MainActor () async throws -> Void) {
@@ -431,6 +621,7 @@ final class Walk {
         Task {
             do { try await work() } catch {
                 microphones.stop()
+                camera.stop()
                 listening = false
                 step = .problem((error as? Problem)?.words ?? error.localizedDescription)
             }
@@ -441,40 +632,64 @@ final class Walk {
     private func read(_ index: Int) async throws {
         listening = false
         step = .reading(index)
-        try await listen(Self.plan[index].way)
+        let item = Item.all[index]
+        try await listen(item.way, film: "\(item.sentence.id)-\(item.kind.rawValue)-\(item.way.rawValue).mov")
     }
 
-    private func listen(_ way: Way) async throws {
+    private func listen(_ way: Way, film name: String?) async throws {
+        listening = false
         try await microphones.turn(to: way)
+        film = films ? name.map { folder.appending(path: $0) } : nil
+        if let film { try camera.begin(film) }
         microphones.begin()
-        // The room alone, before the first word.
-        try await Task.sleep(for: .milliseconds(400))
+        // The room and the closed mouth, before the first word.
+        try await Task.sleep(for: .milliseconds(900))
         listening = true
     }
 
-    private func taken() async throws -> Take {
+    private func taken() async throws -> (Take, [Double]?) {
         guard listening else { throw Problem(words: "The microphone was not ready.") }
-        try await Task.sleep(for: .milliseconds(250))
+        try await Task.sleep(for: .milliseconds(800))
         listening = false
-        return microphones.finish()
+        let take = microphones.finish()
+        guard film != nil else { return (take, nil) }
+        return (take, try await camera.finish())
     }
 
-    private func keep(_ take: Take, _ plan: (sentence: Sentence, way: Way, round: Int)) throws {
-        let name = "\(plan.sentence.id)-\(plan.way.rawValue)"
+    /// Twenty seconds of the room each way, the person in the picture and silent.
+    private func hush(round: Int) async throws {
+        step = .hush
+        for way in [Way.today, .three] {
+            let name = "room\(round == 1 ? "" : "2")-\(way.rawValue)"
+            try await listen(way, film: "\(name).mov")
+            try await Task.sleep(for: .seconds(Microphones.pretend ? 1 : 19))
+            let (take, pictures) = try await taken()
+            guard take.whole else { throw Problem(words: "The microphone changed while it heard the room. Please open this app again.") }
+            let nothing = Sentence(id: "room\(round)", language: "", text: "")
+            try keep(take, pictures, Item(sentence: nothing, kind: .silent, way: way, round: round), name: name)
+        }
+    }
+
+    private func keep(_ take: Take, _ pictures: [Double]?, _ item: Item, name: String) throws {
         try write(take.channels, rate: take.rate, to: folder.appending(path: "\(name).wav"))
-        var row = Row(id: plan.sentence.id, language: plan.sentence.language, text: plan.sentence.text,
-                      way: plan.way, round: plan.round, file: "\(name).wav")
+        var row = Row(id: item.sentence.id, kind: item.kind, language: item.sentence.language, text: item.sentence.text,
+                      way: item.way, round: item.round, file: "\(name).wav", start: take.start)
         if !take.apple.isEmpty {
             try write([take.apple], rate: take.appleRate, to: folder.appending(path: "\(name)-apple.wav"))
-            row.apple = "\(name)-apple.wav"
+            (row.apple, row.appleStart) = ("\(name)-apple.wav", take.appleStart)
         }
+        if let pictures { (row.film, row.pictures) = ("\(name).mov", pictures) }
         session.rows.append(row)
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         try encoder.encode(session).write(to: folder.appending(path: "session.json"), options: .atomic)
     }
 
-    private func watchNoise() {
+    private func hearNoise() async throws {
+        try await microphones.turn(to: .today)
+        noise = nil
+        step = .noise
+        microphones.begin()
         Task {
             while step == .noise {
                 try? await Task.sleep(for: .milliseconds(1_000))
@@ -509,33 +724,50 @@ struct WalkView: View {
     @ViewBuilder private var page: some View {
         switch walk.step {
         case .welcome:
-            words("Three microphones", """
-                You will read a short text in quiet, and then twenty sentences in noise, each of them twice. \
-                It takes about six minutes.
+            words("Three microphones and your lips", """
+                You read short sentences, first in quiet and then in loud noise. It takes about 13 minutes.
 
-                Sit where you usually sit, with no headphones and no call running. \
-                The recordings stay on this Mac.
+                The Mac also films your face, to see if your lips can help Ramble hear. \
+                Sound and films stay on this Mac.
+
+                Sit where you usually sit, with light on your face, no headphones and no call running.
                 """)
+        case .camera:
+            HStack(spacing: 36) {
+                Group {
+                    if Microphones.pretend { Color.gray } else { Mirror(session: walk.camera.session) }
+                }
+                .frame(width: 320, height: 180)
+                .clipShape(.rect(cornerRadius: 16))
+                words("Is your mouth in the picture?", "Then go on. The picture goes away now, and you just look at the sentences.")
+            }
         case .sample:
-            reading(voiceSample, note: "In quiet, in your normal voice")
+            reading(voiceSample, "Read it in your normal voice", .secondary)
         case .noise:
             VStack(alignment: .leading, spacing: 28) {
-                words("Now the noise", """
-                    Play the café sound on your iPhone, one or two metres away from you, not on this table. \
-                    Real people talking are even better.
+                words(walk.tooQuiet ? "Still too quiet" : "Now the noise", """
+                    Turn on people talking or songs, really loud, one or two metres away. \
+                    Two devices on two sides are best, for example your iPhone and a TV.
                     """)
                 meter
             }
+        case .practice:
+            reading("Even in all this noise you should understand every word I say.", "Read it aloud, over the noise", .secondary)
         case .hush:
-            words("Please say nothing", "For twelve seconds your Mac hears only the room.")
+            words("Say nothing now", "Look at the screen with your mouth closed until the next sentence comes. It takes 45 seconds. Leave the noise on.")
         case .reading(let index):
+            let item = Item.all[index]
             VStack(alignment: .leading, spacing: 36) {
-                ProgressView(value: Double(index), total: Double(Walk.plan.count))
-                    .accessibilityLabel("Sentence \(index + 1) of \(Walk.plan.count)")
-                reading(Walk.plan[index].sentence.text, note: nil)
+                ProgressView(value: Double(index), total: Double(Item.all.count))
+                    .accessibilityLabel("Sentence \(index + 1) of \(Item.all.count)")
+                switch item.kind {
+                case .whispered: reading(item.sentence.text, "Whisper it", .blue)
+                case .lips: reading(item.sentence.text, "Only move your lips, without any voice", .purple)
+                case .aloud, .silent: reading(item.sentence.text, "Read it aloud", .secondary)
+                }
             }
         case .done:
-            words("Thank you", "That was all. You can stop the noise now. Write “done” in the chat with Claude, and the counting starts.")
+            words("Thank you", "That was all. You can turn off the noise. Claude sees that you have finished and starts to count.")
         case .problem(let text):
             words("That did not work", text)
         }
@@ -561,16 +793,16 @@ struct WalkView: View {
     private var buttonName: String {
         switch walk.step {
         case .welcome: "Start"
-        case .sample, .reading: "I have read it"
-        case .noise, .hush: "Go on"
+        case .sample, .practice, .reading: "I have read it"
+        case .camera, .noise, .hush: "Go on"
         case .done, .problem: "Close"
         }
     }
 
     private var hint: String {
         switch walk.step {
-        case .sample: "Press the space bar when you have read it"
-        case .reading: "Space bar: next.  R: read it again"
+        case .sample, .practice: "Press the space bar when you have read it"
+        case .reading: "Space bar: next.  Need a break? Then press R before you go on"
         default: ""
         }
     }
@@ -579,7 +811,7 @@ struct WalkView: View {
         let distance = walk.distance
         let (text, colour): (String, Color) = switch distance {
         case nil: ("Listening to the room…", .secondary)
-        case let value? where value > 8: ("Too quiet. Please make it louder.", .orange)
+        case let value? where value > 7: ("Too quiet. Please make it louder.", .orange)
         case let value? where value < 0: ("Too loud. Please turn it down a little.", .orange)
         default: ("Good. Leave it like this.", .green)
         }
@@ -601,9 +833,9 @@ struct WalkView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func reading(_ text: String, note: String?) -> some View {
+    private func reading(_ text: String, _ how: String, _ colour: Color) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(walk.listening ? note ?? "Read it now" : "One moment…").font(.title3).foregroundStyle(.secondary)
+            Text(how).font(.title2.weight(.semibold)).foregroundStyle(colour)
             Text(text)
                 .font(.system(size: 32, weight: .medium))
                 .lineSpacing(8)
