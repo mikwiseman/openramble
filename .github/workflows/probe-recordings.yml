@@ -1,5 +1,6 @@
 name: Click through the recordings
 
+# For the final image of 0.68.0, from d83803d7.
 # Not to be merged. Everything that is done with a recording in the finished
 # window: opened, read, named, chosen with another, moved to the Trash.
 
