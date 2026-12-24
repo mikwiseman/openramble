@@ -38,14 +38,21 @@ The Russian trial uses it when it is told to, and otherwise does what it did:
 | `inPauses` | the whole take so far, in every pause, up to 30 s | the reading of the end, only earlier and with less quiet after the last word. Nearly always the same words, see below |
 | `inPieces` | every pause and every finished piece for itself | put together from pieces, so a take may be of any length. **Another text than the whole reading**, not to be used before it is counted |
 
-Both help only when the key goes up in a pause of a third of a second or more. In the middle of speech
-`inPauses` waits as long as today, and `inPieces` for the last piece alone.
+Both help only when the key goes up in a pause, about 0.4 seconds or more after the last word. If the
+person said more after the last pause, the reading from that pause is out of date: with `inPauses` the
+helper then reads the whole take anew and the wait is today's, with `inPieces` it reads the last piece.
+
+**What the helper hears after the last word:** 0.36 to 0.47 seconds of quiet. The app looks at the sound in
+blocks of 90 ms, and the fourth quiet block in a row starts the reading, which ends there. After the key
+it hears all the quiet up to the key.
 
 The price is reading more sound than was spoken. In the takes below a helper reads 1 time the take after
-the key, 3.3 times in `inPauses` and 3.0 times in `inPieces`. Voice 5.1 reads as much today.
+the key, 3.1 times in `inPauses` and 2.9 times in `inPieces`. Voice 5.1 reads as much today.
 
 `how_takes_end.py FOLDER` says what this is worth on a person's own recordings: how often the key goes up
-in a pause, and the wait and the sound read for each of the three ways. It prints no words and no names.
+in a pause that was read, how often after more words, and the wait and the sound read for each of the
+three ways. It prints no words and no names. Not run on real dictations yet; the takes below all end in a
+pause because they were made so, and say nothing about it.
 
 ## Whole or in pieces
 

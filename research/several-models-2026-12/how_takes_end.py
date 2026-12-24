@@ -3,7 +3,8 @@
 
 What a helper that listens early would save on real dictations. Every recording
 ends where the key went up, so the quiet at its end is the time the person let
-pass, and the pauses in it are the ones the app saw.
+pass, and the pauses in it are the ones the app saw. A reading from a pause counts
+only if nothing was said after it.
 
 Reads every 16 kHz WAV under FOLDER, runs the app's own cutting rule over it
 (SpeechSegmenter.swift: a look after 0.35 s of quiet, a cut after 0.7 s once 15 s
@@ -19,7 +20,8 @@ import sys
 import wave
 from pathlib import Path
 
-RATE, STEP, LOUD = 16_000, 512, int(0.02 * 32_768)
+# The app looks at the sound in blocks of 90 ms (CaptureBlock).
+RATE, STEP, LOUD = 16_000, 1_440, int(0.02 * 32_768)
 LOOK, CUT, RELAXED, PENDING, SHORTEST = (int(s * RATE) for s in (0.35, 0.7, 0.35, 15, 2))
 RELAX_AFTER, LONGEST, PAD = 30 * RATE, 30 * RATE, int(0.4 * RATE)
 
@@ -94,14 +96,17 @@ def main():
         so_far = sum(end for _, end, _ in looks if end <= LONGEST) + (0 if final else once)
         parts = sum(end - start for start, end, _ in looks + cuts) + (0 if final else left)
         waits = [1000 * (t - key) for t in (ready, after, in_pauses, in_pieces)]
-        rows.append((key, bool(final), waits, [n / RATE for n in (once, so_far, parts)]))
+        # A pause was read, and the person spoke on after it: that reading was for nothing.
+        rows.append((key, "pause" if final else "late" if looks else "none", waits, [n / RATE for n in (once, so_far, parts)]))
     if not rows:
         sys.exit(f"no 16 kHz WAV files of a second or more here ({other} others)")
 
     def line(name, some):
         if not some:
             return
-        print(f"{name:12} {len(some):6} {100 * sum(r[1] for r in some) / len(some):9.0f}%", end="")
+        print(f"{name:12} {len(some):6}  ", end="")
+        for end in ("pause", "late", "none"):
+            print(f" {100 * sum(r[1] == end for r in some) / len(some):6.0f}%", end="")
         for k in range(4):
             waits = sorted(r[2][k] for r in some)
             print(f"   {waits[len(waits) // 2]:5.0f} {waits[int(.9 * len(waits))]:5.0f}", end="")
@@ -110,7 +115,9 @@ def main():
 
     print(f"{len(rows)} recordings, {sum(r[0] for r in rows) / 3600:.1f} hours, {other} files left out")
     print("The wait after the key in ms, middle and slowest tenth; the sound the helper reads, as times the take.")
-    print(f"{'length':12} {'takes':>6} {'in a pause':>10}   {'no helper':>11}   {'at the end':>11}"
+    print("The key goes up: in a pause that was read; after more words, so that the last pause was read for")
+    print("nothing and the helper starts anew; or in a take without a pause that could be read.")
+    print(f"{'length':12} {'takes':>6}   {'pause':>7} {'words':>7} {'none':>7}   {'no helper':>11}   {'at the end':>11}"
           f"   {'inPauses':>11}   {'inPieces':>11}   sound: end, pauses, pieces")
     for low, high in ((1, 5), (5, 10), (10, 20), (20, 30), (30, 60), (60, 10**9)):
         line(f"{low} to {high} s" if high < 10**9 else f"over {low} s", [r for r in rows if low <= r[0] < high])
