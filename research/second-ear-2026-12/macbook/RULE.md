@@ -58,3 +58,9 @@ The order was balanced, so the average is fair, but ten sentences each side are 
 changes within each language, and:
 
 - **A win must stand in both groups**: fewer wrong words than today's sound where today's sound was read first, and where it was read second. A win in only one of them is called open, whatever the average says.
+
+## Added 24 December, 08:21 UTC, before the second reading: a shorter session
+
+Thirteen minutes were too long for the reader. The second session has twenty sentences, twelve English and eight Russian, each read twice directly after each other, and one silence of
+twelve seconds each way. Apple's cleaning is on in ten of them and off in ten. Nothing else in the rule changes. With twenty sentences only a large gain can be proven: if the three
+have at least 25% fewer wrong words, but the interval touches zero or one order says otherwise, the answer is "not sure", not "no". Fewer than 10% fewer is a no.
