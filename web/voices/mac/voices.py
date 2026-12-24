@@ -14,7 +14,8 @@ to install, and it calls nobody. What lies in the folder, ~/Ramble Voices:
     recordings/017/ID.wav      one recording as the microphone gave it
     recordings/017/ID.json     what was read, language, device, loudness, noise
 
-A person is a number, and the name stands only in signed/. A file is taken in
+A person is a number, and the name stands only in signed/. A guest, whom nobody
+invited, has no name, and their recordings say "guest". A file is taken in
 as a whole and then removed from where it lay. If something in it is damaged,
 the rest is kept, the file stays, and you are told what to ask for. A note in
 which somebody takes the consent back is a file too, and is carried out here.
@@ -39,6 +40,8 @@ UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 LARGEST_SOUND = 200 << 20
 """The app cuts a talk after five minutes: 29 MB, and 130 MB with three microphones."""
 LARGEST_LETTER = 32 << 20
+LARGEST_FILE = 1 << 30
+"""The app puts 300 MB into one file. Strangers send files too, and one could unpack without end."""
 
 
 def now():
@@ -63,6 +66,8 @@ class Parcel:
         self.files = {}
         if self.zip:
             self.files = {one.filename.rsplit("/", 1)[-1]: one for one in self.zip.infolist()}
+            if sum(one.file_size for one in self.files.values()) > LARGEST_FILE:
+                raise Unreadable("it is far larger than the app makes them")
         else:
             # Unpacking makes one folder, and some programs put it into another.
             letter = next(iter([*path.glob("voices.json"), *path.glob("*/voices.json")]), None)
@@ -136,7 +141,7 @@ class Shelf:
 
     def name(self, number):
         papers = self.get("signed", number)
-        return papers[-1]["signed"]["name"] if papers else "?"
+        return papers[-1]["signed"].get("name", "a guest") if papers else "?"
 
     def takes(self, number):
         return [json.loads(one.read_text(encoding="utf-8")) for one in sorted((self.folder / "recordings" / number).glob("*.json"))]
@@ -161,19 +166,23 @@ class Shelf:
         if letter.get("try") and not is_try:
             raise Unreadable("it comes from a try, and its documents have blanks")
         try:
-            signed, takes, everything = letter["signed"], letter["takes"], letter["all"]
-            if not (signed["name"].isprintable() and signed["documents"] and all(UUID.fullmatch(one) for one in everything) and all(UUID.fullmatch(take["id"]) and take["seconds"] > 0 for take in takes)):
+            # Who was invited signed two papers with a name. A guest agreed to one page, without a name.
+            is_guest = "agreed" in letter
+            signed, takes, everything = letter["agreed" if is_guest else "signed"], letter["takes"], letter["all"]
+            is_right = signed["text"].strip() and signed["time"] if is_guest else signed["name"].isprintable() and signed["documents"]
+            if not (is_right and all(UUID.fullmatch(one) for one in everything) and all(UUID.fullmatch(take["id"]) and take["seconds"] > 0 for take in takes)):
                 raise ValueError
         except (AttributeError, KeyError, TypeError, ValueError):
             raise Unreadable("it is not signed, or its list is broken") from None
 
         notes = []
+        marks = {**({"guest": True} if is_guest else {}), **({"try": True} if letter.get("try") else {})}
         if not number:
             number = f"{int(max(self.numbers(), key=int, default=0)) + 1:03d}"
-            same = next((one for one in self.numbers() if self.name(one).casefold() == signed["name"].casefold()), None)
+            same = next((one for one in self.numbers() if not is_guest and self.name(one).casefold() == signed["name"].casefold()), None)
             if same:
                 notes.append(f"{same} has the same name. If it is the same person on another device, that is fine.")
-            about = {"person": letter["person"], "since": now(), "all": [], **({"try": True} if letter.get("try") else {})}
+            about = {"person": letter["person"], "since": now(), "all": [], **marks}
         else:
             about = self.get("people", number)
         self.put(self.folder / "people" / f"{number}.json", {**about, "all": sorted({*about["all"], *everything})})
@@ -193,11 +202,14 @@ class Shelf:
                 continue
             self.put(folder / f"{take['id']}.wav", sound)
             about = {name: value for name, value in take.items() if name not in ("bytes", "crc")}
-            self.put(folder / f"{take['id']}.json", {**about, "person": number, "received": now(), **({"try": True} if letter.get("try") else {})})
+            self.put(folder / f"{take['id']}.json", {**about, "person": number, "received": now(), **marks})
             fresh.append(take)
 
         minutes = sum(take["seconds"] for take in fresh) / 60
-        said = f"{number}, {signed['name']}: {len(fresh)} new recordings, {minutes:.1f} minutes." if fresh else f"{number}, {signed['name']}: nothing new, all of it was here."
+        name = self.name(number)
+        said = f"{number}, {name}: {len(fresh)} new recordings, {minutes:.1f} minutes." if fresh else f"{number}, {name}: nothing new, all of it was here."
+        if is_guest:
+            notes.append("Please listen before it teaches, and delete the letter that brought it: the page promised that.")
         if damaged:
             notes.append(f"{damaged} recordings in it are damaged, so the file stays where it is.")
         else:

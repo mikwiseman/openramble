@@ -2,7 +2,7 @@ import AppKit
 
 /// The Mac's share menu, with "Save the file" in it for whoever sends another way.
 @MainActor
-public final class ShareMenu: NSObject, NSSharingServicePickerDelegate, NSSharingServiceDelegate {
+public final class ShareMenu: NSObject, @preconcurrency NSSharingServicePickerDelegate, NSSharingServiceDelegate {
     private var answer: CheckedContinuation<String?, Never>?
     private var saveWords = ""
     private var picker: NSSharingServicePicker?

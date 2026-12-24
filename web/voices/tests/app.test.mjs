@@ -61,6 +61,23 @@ function ear(answer) {
   answer.on("close", () => clearInterval(every));
 }
 
+/** Puts the offer on the page as a game would, with the takes that are there. Runs in the browser. */
+async function offerHere(person) {
+  const [{ offer }, keep] = await Promise.all([import("./offer.js"), import("./keep.js")]);
+  const [texts, place] = await Promise.all(["texts/offer.json", "place.json"].map(async (path) => (await fetch(path)).json()));
+  offer({
+    texts, place, person, language: document.documentElement.lang, number: 1, before: [], takes: await keep.takes(), soundOf: keep.pieces,
+    shared: (takes) => Promise.all(takes.map((take) => keep.saveTake({ ...take, state: "sent" }))),
+    kept: () => { window.kept = true; },
+    show(look, { inside, acts = [] }) {
+      document.body.className = `window ${look}`;
+      document.getElementById("page").replaceChildren(...inside);
+      document.getElementById("foot").replaceChildren(...acts);
+      document.getElementById("corner").replaceChildren();
+    },
+  });
+}
+
 let people = 0;
 /** A person in front of the app, with a Mac of their own that takes in what they send. */
 async function visit({ path = "", ...traits } = {}) {
@@ -505,6 +522,33 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("Read");
     await anna.sees("Your Mac blocks the microphone.");
     await anna.leaves();
+  });
+
+  test("a guest shares with one tick, without a name, and the Mac marks it", { timeout: 60_000 }, async () => {
+    const guest = await visit();
+    await guest.signs(); // The door of this app. In Ramble the game stands there.
+    await guest.press("Read");
+    await guest.reads(2);
+    await guest.press("Finish");
+    await guest.kept();
+    await guest.page.evaluate(offerHere, crypto.randomUUID());
+    const yes = guest.page.getByRole("button", { name: "I agree and share" });
+    assert.ok(await yes.isDisabled(), "nobody agrees by accident");
+    await guest.page.getByRole("checkbox").check();
+    await guest.page.locator(".signs .is-ink:enabled").waitFor();
+    const file = await guest.saves("I agree and share");
+    await guest.sees(`Attach ${file} to a letter to a@b.example.`);
+    assert.match(await guest.page.getByRole("link", { name: "Open a letter" }).getAttribute("href"), /^mailto:a@b\.example\?subject=/);
+    assert.match(guest.receives().stdout, /^001, a guest: 2 new recordings/);
+    const [take] = await guest.box();
+    assert.ok(take.guest);
+    const [paper] = await guest.papers();
+    assert.match(paper.signed.text, /Sentences from the game: 2\./);
+    assert.match(paper.signed.text, /I'm 18 or older/);
+    assert.ok(!/[{}]/.test(paper.signed.text) && !JSON.stringify(paper).includes("Anna"));
+    await guest.press("Done");
+    assert.equal(await guest.page.evaluate(() => window.kept), true);
+    await guest.leaves();
   });
 
   test("the play page only plays", { timeout: 30_000 }, async () => {

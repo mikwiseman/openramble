@@ -95,6 +95,7 @@ can't be put back. Beside it lies a JSON file:
 | `app`, `device`, `model` | web or mac, and which Mac |
 | `rate`, `channels`, `bits`, `seconds` | how the sound is written |
 | `time`, `consent` | when, and which version of the papers was signed |
+| `guest` | true when nobody invited this person: the Mac adds it |
 
 Singing is also a voice, so every recording says what was on. For a talk `text` is
 the topic and not what was said.
@@ -169,6 +170,48 @@ This is what was read in the laws in December 2026, not a lawyer's advice.
   used to find out who somebody is. If that ever changes, it needs another consent.
 
 The paper gives 30 days for deleting everything, the backup disk included.
+
+## Somebody whom nobody invited
+
+A game that teaches a person's own Ramble can offer at its end to share what was
+read. That is `offer.js`: one page, one tick, one button, and "Keep it to myself"
+beside it. Its words are in `texts/offer.json`. The game calls it with its takes
+and says what happens afterwards:
+
+```js
+offer({ takes, texts, language, place, person, number, before, soundOf, show, shared, kept });
+```
+
+`person` is a number made only for sharing and used for nothing else. The file has
+`agreed`, the whole page as it was read, in place of `signed`. The Mac takes it in
+as "a guest", marks every recording with `guest`, and asks to listen before it
+teaches, because anybody can send a file.
+
+- **What may be shared** (`shareable()`): sentences of the app, read in quiet or
+  against sounds that this app plays itself. Not a talk, where people tell private
+  things, and nothing with a room full of others or with somebody's own music:
+  those people didn't agree, and the music isn't ours.
+- **No name.** The recording doesn't need one, so nobody asks. Taking it back works
+  with the app's note or with a letter that names the file.
+- **It has to be free.** A yes that is paid for with points, or a game that stops
+  without it, is no consent (GDPR, article 7(4)). So sharing gives nothing in the
+  game, and the no is as large as the yes.
+- **Adults only.** In Europe the age for a consent of one's own lies between 13 and
+  16, by country (GDPR, article 8). One rule for all is simpler.
+- **Voiceprint.** Teaching Voice Lock measures what is special about a voice.
+  Illinois wants a written notice and a signed release for that (740 ILCS 14), an
+  electronic signature is enough, and people there sue by themselves. So the page
+  uses the word, says for how long, and leaves out Illinois.
+- **Russia** is left out as long as the first copy isn't stored there, see above.
+- **Three years**, where the papers for invited people say ten: a guest can't be
+  asked again.
+- **From outside the EU** a representative in the EU is needed to offer this to
+  people there, except for rare processing with little risk (GDPR, article 27).
+
+Mail carries it: 20 MB is what every large service takes, and a file grows by a
+third on its way, so `LETTER` is 14 MB, more than two minutes of reading. "Take it
+back" has to be where the game is, before the offer is shown to anybody. It isn't
+there yet.
 
 ## Later
 
