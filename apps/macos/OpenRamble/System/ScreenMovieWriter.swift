@@ -48,6 +48,13 @@ final class ScreenMovieWriter: @unchecked Sendable {
     private var lastVideoTime = CMTime.invalid
     private var error: Error?
 
+    /// What the encoder had no room for yet. Of the pictures only the newest
+    /// matters, but it must not be lost: a screen that stands still sends no
+    /// other, and the film would go on showing what was there before it.
+    private var waitingPicture: (buffer: CVPixelBuffer, time: CMTime)?
+    /// Of the sound, all of it, in order.
+    private var waitingSound: [CMSampleBuffer] = []
+
     init(url: URL, width: Int, height: Int) throws {
         outputURL = url
         self.width = width
@@ -106,23 +113,44 @@ final class ScreenMovieWriter: @unchecked Sendable {
 
     var writerError: Error? { error ?? writer.error }
 
+    /// - Returns: whether the picture is in the film. One that isn't waits, for
+    ///   the next sound, a newer picture, or the end.
     @discardableResult
     func appendVideo(_ pixelBuffer: CVPixelBuffer, at presentationTime: CMTime) -> Bool {
-        guard !finished else { return false }
-        guard presentationTime.isValid else { return false }
-        let time: CMTime
-        if lastVideoTime.isValid, presentationTime <= lastVideoTime {
-            time = lastVideoTime + CMTime(value: 1, timescale: 30)
-        } else {
-            time = presentationTime
-        }
-        if !startIfNeeded(at: time) { return false }
-        guard videoInput.isReadyForMoreMediaData else { return false }
-        guard adaptor.append(pixelBuffer, withPresentationTime: time) else {
+        guard !finished, presentationTime.isValid, startIfNeeded() else { return false }
+        // The first picture opens the film. One that takes its place while it
+        // waits opens it too, instead of leaving a black beginning.
+        let opens = lastVideoTime.isValid ? nil : waitingPicture?.time
+        waitingPicture = (pixelBuffer, opens ?? presentationTime)
+        return writeWaitingPicture()
+    }
+
+    @discardableResult
+    private func writeWaitingPicture() -> Bool {
+        guard let waiting = waitingPicture, writer.status == .writing, videoInput.isReadyForMoreMediaData else { return false }
+        let time = lastVideoTime.isValid && waiting.time <= lastVideoTime
+            ? lastVideoTime + CMTime(value: 1, timescale: 30)
+            : waiting.time
+        waitingPicture = nil
+        guard adaptor.append(waiting.buffer, withPresentationTime: time) else {
             error = writer.error ?? ScreenRecordingError.writerFailed(L10n.tr("Could not write a screen frame"))
             return false
         }
         lastVideoTime = time
+        return true
+    }
+
+    /// - Returns: whether no sound is left waiting.
+    @discardableResult
+    private func writeWaitingSound() -> Bool {
+        while let sample = waitingSound.first {
+            guard writer.status == .writing, audioInput.isReadyForMoreMediaData else { return false }
+            waitingSound.removeFirst()
+            guard audioInput.append(sample) else {
+                error = writer.error ?? ScreenRecordingError.writerFailed(L10n.tr("Could not write audio"))
+                return false
+            }
+        }
         return true
     }
 
@@ -143,14 +171,15 @@ final class ScreenMovieWriter: @unchecked Sendable {
                                                  frameCount: count,
                                                  startFrame: startFrame,
                                                  format: audioFormat) else { return false }
-        let timestamp = CMTime(value: CMTimeValue(max(0, startFrame)), timescale: 16_000)
-        if !startIfNeeded(at: timestamp) { return false }
-        guard audioInput.isReadyForMoreMediaData else { return false }
-        guard audioInput.append(sample) else {
-            error = writer.error ?? ScreenRecordingError.writerFailed(L10n.tr("Could not write audio"))
+        // A film that has failed takes nothing more, so nothing piles up.
+        guard startIfNeeded() else {
+            waitingSound = []
             return false
         }
-        return true
+        waitingSound.append(sample)
+        let written = writeWaitingSound()
+        writeWaitingPicture()
+        return written
     }
 
     func finish() async throws {
@@ -163,7 +192,11 @@ final class ScreenMovieWriter: @unchecked Sendable {
             writer.cancelWriting()
             throw writerError ?? ScreenRecordingError.writerFailed(L10n.tr("The recording has no frames"))
         }
+        await write(until: { self.waitingPicture == nil })
+        // A finished track takes nothing more, and asking it to is a crash.
+        waitingPicture = nil
         videoInput.markAsFinished()
+        await write(until: { self.waitingSound.isEmpty })
         audioInput.markAsFinished()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             writer.finishWriting { [weak self] in
@@ -177,13 +210,23 @@ final class ScreenMovieWriter: @unchecked Sendable {
         }
     }
 
+    /// Gives the encoder the rest, a second at most.
+    private func write(until done: () -> Bool) async {
+        for _ in 0..<100 {
+            writeWaitingSound()
+            writeWaitingPicture()
+            guard !done(), writer.status == .writing else { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
     func cancel() {
         guard !finished else { return }
         finished = true
         writer.cancelWriting()
     }
 
-    private func startIfNeeded(at time: CMTime) -> Bool {
+    private func startIfNeeded() -> Bool {
         if started { return writer.status == .writing }
         guard writer.startWriting() else {
             error = writer.error ?? ScreenRecordingError.writerFailed(L10n.tr("Could not start recording"))

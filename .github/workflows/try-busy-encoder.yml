@@ -1,0 +1,68 @@
+# Temporary, for one branch: why a film once took over 5 s to open in a test,
+# with the repaired writer and with the one of main, by turns.
+name: Try the busy encoder
+on:
+  push:
+    branches: [claude/project-thread-g8efai]
+    paths: ['apps/macos/**', 'Packages/**', '.github/workflows/try-busy-encoder.yml']
+permissions:
+  contents: read
+concurrency:
+  group: try-encoder-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 80
+    env:
+      FLAGS: -project OpenRamble.xcodeproj -scheme OpenRamble -destination platform=macOS,arch=x86_64 CODE_SIGNING_ALLOWED=NO
+      SOME: -only-testing:OpenRambleTests/ScreenMovieWriterTests -only-testing:OpenRambleTests/FilmPicturesTests -only-testing:OpenRambleTests/RecordingPlayerTests -only-testing:OpenRambleTests/AppStateScreenRecordingTests
+      ONE: -only-testing:OpenRambleTests/RecordingPlayerTests/testAFilmOpensAtThePlaceThatWasAskedFor
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+          cache-on-failure: true
+      - env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
+      - name: Clocks in the test and the player, then both builds
+        run: |
+          python3 - <<'P'
+          def change(path, pairs):
+              s = open(path).read()
+              for a, b in pairs:
+                  assert s.count(a) == 1, (path, a, s.count(a))
+                  s = s.replace(a, b)
+              open(path, 'w').write(s)
+          change('apps/macos/OpenRambleTests/RecordingPlayerTests.swift', [
+              ('_ time: Duration = .seconds(5), until', '_ time: Duration = .seconds(90), until'),
+              ('        let film = try await Self.film(in: directory)\n',
+               '        let t0 = ContinuousClock.now\n        let film = try await Self.film(in: directory)\n        print("CLOCK made", ContinuousClock.now - t0)\n'),
+              ('        player.seek(to: 1.25)\n        XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.001)\n        try await wait',
+               '        print("CLOCK loaded", ContinuousClock.now - t0)\n        player.seek(to: 1.25)\n        XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.001)\n        try await wait(until: { player.duration < 2.5 })\n        print("CLOCK length known", ContinuousClock.now - t0, player.duration)\n        try await wait'),
+              ('        XCTAssertEqual(player.duration, 2, accuracy: 0.1, "the film is open")\n',
+               '        print("CLOCK open", ContinuousClock.now - t0)\n        XCTAssertEqual(player.duration, 2, accuracy: 0.1, "the film is open")\n'),
+          ])
+          P
+          cd apps/macos
+          "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
+          cp OpenRamble/System/ScreenMovieWriter.swift "$RUNNER_TEMP/new.swift"
+          xcodebuild $FLAGS -derivedDataPath "$RUNNER_TEMP/new" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep "error: " "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
+          git show origin/main:apps/macos/OpenRamble/System/ScreenMovieWriter.swift > OpenRamble/System/ScreenMovieWriter.swift
+          xcodebuild $FLAGS -derivedDataPath "$RUNNER_TEMP/old" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep "error: " "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
+          cp "$RUNNER_TEMP/new.swift" OpenRamble/System/ScreenMovieWriter.swift
+      - name: By turns
+        run: |
+          cd apps/macos
+          go() { echo "== $1, round $2"; shift_to="$1"; what="$3"
+            xcodebuild $FLAGS -derivedDataPath "$RUNNER_TEMP/$shift_to" $what test-without-building > "$RUNNER_TEMP/$shift_to-$2.log" 2>&1 || true
+            grep -hE "^CLOCK|error: -\[|Test Case.*failed|AFilmOpens.*passed|Executed .* tests" "$RUNNER_TEMP/$shift_to-$2.log" | awk '!seen[$0]++'; }
+          go old 1 "$SOME"
+          go new 1 "$SOME"
+          for round in 2 3 4 5 6; do go new $round "$ONE"; go old $round "$ONE"; done
+          go new 7 "$SOME"
+          go old 7 "$SOME"
