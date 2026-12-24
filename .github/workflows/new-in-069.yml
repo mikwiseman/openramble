@@ -100,7 +100,7 @@ jobs:
           [[ $(sw_vers -productVersion) == 15.* ]] && rm -f "$home/ramble-stats.json"
           # Fourteen dictations get a real voice, always the same one.
           cat > voices.py <<'Y'
-          import json, os, subprocess, sys, glob
+          import json, os, subprocess, sys, glob, wave
           home = sys.argv[1]
           lists = [p for p in glob.glob(home + "/**/*.json", recursive=True) if "audioFileName" in open(p, encoding="utf8", errors="ignore").read()]
           print("lists", lists)
@@ -119,7 +119,12 @@ jobs:
                   name = entry.get("audioFileName") if isinstance(entry, dict) else None
                   if not name or not name.endswith(".wav") or done >= 14: continue
                   for at in glob.glob(home + "/**/" + name, recursive=True):
-                      subprocess.run(["say", "-v", "Samantha", "-r", str(165 + done), "-o", at, "--file-format=WAVE", "--data-format=LEI16@16000", lines[done % 7]], check=True)
+                      # `say` puts a block of filling before the sound. Ramble's own recorder writes the
+                      # plain header of 44 bytes, and only such a sound is ever packed.
+                      subprocess.run(["say", "-v", "Samantha", "-r", str(165 + done), "-o", "said.wav", "--file-format=WAVE", "--data-format=LEI16@16000", lines[done % 7]], check=True)
+                      with wave.open("said.wav") as said, wave.open(at, "wb") as plain:
+                          plain.setparams(said.getparams()); plain.writeframes(said.readframes(said.getnframes()))
+                      assert os.path.getsize(at) == 44 + len(wave.open(at).readframes(1 << 30))
                       done += 1
           print("voices", done)
           Y
@@ -138,7 +143,7 @@ jobs:
           open $app --args ${settings[@]+"${settings[@]}"}; sleep 8; open $app; sleep 6
           ask 'set frontmost to true'; ask 'set position of window 1 to {0, 30}'; ask 'set size of window 1 to {1000, 700}'; sleep 2
           photo home
-          on "Settings"; sleep 2; on "Dictation"; sleep 1; list settings-dictation; photo settings-dictation
+          on "Settings"; sleep 3; list settings-dictation; photo settings-dictation
           on "Teach"; sleep 3; photo teach; list teach; sleep 30; photo teach-later; list teach-later
           keys 'key code 53'
           for turn in 1 2 3 4 5 6 7 8; do sleep 30; count "after $((turn * 30)) s and more"; done
