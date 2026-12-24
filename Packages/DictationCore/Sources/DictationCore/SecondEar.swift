@@ -222,6 +222,9 @@ public enum SecondEar {
         listener: Listener? = nil
     ) -> Outcome {
         let runs = runs(in: text)
+        // The engine times a mark it doesn't write, a dash between two words:
+        // that word is empty and stands nowhere in the text.
+        let words = words.filter { !$0.text.unicodeScalars.allSatisfy(\.properties.isWhitespace) }
         let spelled = words.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
         guard words.isEmpty || spelled == runs.map({ String(text.unicodeScalars[$0]) }) else {
             return Outcome(text: text, words: words, changes: [], heardOther: false)
