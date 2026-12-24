@@ -211,7 +211,7 @@ UniFFI	dev	BI	uni ffi	юниффи	bindings|ffi|kotlin|rust|swift
 Vercel	cloud	BI		версел	deploy|edge|frontend|nextjs|preview
 vLLM	ai	BI	v l l m|v llm	вллм	gpu|inference|model|serving
 VoiceInk	audio	BI	voice ink	войсинк	dictation|mac|parakeet
-VSCode	dev	BI	v s code|vs code	вс код|вскод	cursor|editor|extension|ide
+VS Code	dev	BI	v s code|vscode	вс код|вскод	cursor|editor|extension|ide
 Vue.js	web	BI	vue js	вью	component|frontend|nuxt
 WaiWai	product	BI	wai wai	вай вай|вайвай	company|openramble|wiseman
 WebAssembly	lang	BI	web assembly	вебассембли	browser|runtime|rust|wasm

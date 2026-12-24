@@ -80,6 +80,8 @@
 "Hear you" = "Et teid kuulda";
 "Type for you" = "Et teie eest kirjutada";
 "Know the words" = "Et sõnadest aru saada";
+"Know your voice" = "Et teie häält tunda";
+"Optional. In a loud room Ramble then hears only you." = "Pole kohustuslik. Lärmakas ruumis kuuleb Ramble siis ainult teid.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Lõpetamiseks vajutage klahvi %@. Escape tühistab dikteerimise.";
@@ -254,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Loe uuesti";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble tunneb teie häält. Kohvikus, kus võõras teie kõrval räägib, kirjutab see nii:";
+"Without your voice it would write this:" = "Ilma teie hääleta kirjutaks see nii:";
+"Without your voice it would write nothing." = "Ilma teie hääleta ei kirjutaks see midagi.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Tehtud selles Macis sellest, mida te äsja lugesite. See kaob, kui lehelt lahkute.";
+"Try it in a café" = "Proovige kohvikus";
 
 /* SettingsRecordings */
 "None yet" = "Pole veel ühtki";
@@ -307,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble tunneb teie häält. Ka lärmakas ruumis kuuleb ta nüüd ainult teid.";
+"Learned from your latest dictations on this Mac." = "Õpitud teie viimastest dikteerimistest selles Macis.";
+"Read it aloud instead" = "Loe hoopis ette";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lugege see valjusti ette, nii nagu tavaliselt räägite. Piisab ühest korrast ja selleks kulub umbes 15 sekundit.";
 
 /* HomeRules */

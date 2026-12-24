@@ -2,8 +2,11 @@
 // VoiceRules.swift on the Mac: the app says what it heard, `hear` keeps what
 // follows from it, and `stageOf` and `leadOf` say what the page shows.
 
-/** What is read aloud, one after another. */
-export const LINES = ["teach.line1", "teach.line2", "teach.line3", "teach.line4"];
+/**
+ * What is read aloud, one after another. The first two are written in the
+ * café. The model knows all their words; it was never taught the name Ramble.
+ */
+export const LINES = ["teach.line3", "teach.line4", "teach.line1", "teach.line2"];
 /** So much sound is taken from the microphone at once and judged. */
 export const SECONDS_FOR_LINE = 3.5;
 /** Under this it is the room and not a voice. */
@@ -92,14 +95,31 @@ export function stageOf(lesson, { modelReady, isComing, isKnown }) {
 /** The microphone is open. Red is shown only then. */
 export const isListening = (stage) => stage === "listening";
 
+/**
+ * What was just read can be heard once more in a café, with a stranger beside
+ * the person, to see what the voice is good for. It needs the speech model,
+ * and a language that this one understands.
+ */
+export const canVisitCafe = ({ stage, wasRead, canWrite, language }) => stage === "taught" && wasRead && canWrite && language !== "he";
+
+/**
+ * What stands under the café's own text: the sentence over it and the text
+ * written without the voice. Nothing where that is word for word the same.
+ */
+export function withoutVoice({ withVoice, without }) {
+  const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
+  if (!words(without)) return { id: "cafe.nothing", text: "" };
+  return words(without) === words(withVoice) ? null : { id: "cafe.without", text: without };
+}
+
 /** The sentence over the line: what to do, what went wrong, or that it is done. */
-export function leadOf(stage, lesson) {
+export function leadOf(stage, lesson, cafe = null) {
   if (stage === "stopped") return lesson.problem;
   if (stage === "listening" && lesson.advice) return { id: ADVICE[lesson.advice] };
-  return { id: stage === "taught" ? "teach.known" : "teach.lead" };
+  return { id: stage !== "taught" ? "teach.lead" : cafe ? "cafe.lead" : "teach.known" };
 }
 /** Every sentence that can stand there while it goes on: the page keeps room for the longest, so nothing under it moves. */
-export const LEADS = ["teach.lead", "teach.known", ...Object.values(ADVICE)];
+export const LEADS = ["teach.lead", "teach.known", "cafe.lead", ...Object.values(ADVICE)];
 
 /**
  * What a screen reader is told, and only with the microphone closed: what is

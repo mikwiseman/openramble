@@ -119,6 +119,17 @@ impl Waiting {
         }
     }
 
+    /// These words and those of the next dictation, which could not land
+    /// either. They leave the block together, in the order they were said.
+    pub fn joined_by(self, next: Waiting) -> Self {
+        Waiting {
+            words: format!("{} {}", self.words, next.words),
+            copied: false,
+            job: next.job,
+            kept_nowhere_else: true,
+        }
+    }
+
     /// Where a session that cannot type into other windows leaves the words:
     /// on the clipboard when the copy worked, on the block when it did not.
     pub fn after_copy(copied: bool, words: String, kept_nowhere_else: bool) -> Self {
@@ -331,6 +342,20 @@ impl Block {
         }
     }
 
+    /// Somebody spoke and no word came of it. It can be the take, and it can be
+    /// a damaged model, which hears nothing and reports no error.
+    pub fn leaves_the_model_in_doubt(&self) -> bool {
+        matches!(
+            self,
+            Block::Ending {
+                ending: Ending::NothingRecognized
+                    | Ending::NothingRecognizedHeld
+                    | Ending::Failed
+                    | Ending::FailedHeld
+            }
+        )
+    }
+
     /// What this state turns into on its own, and after how long.
     pub fn follows(&self) -> Option<(Duration, Block)> {
         match self {
@@ -530,6 +555,22 @@ mod tests {
             job: KeyJob::Paste,
             kept_nowhere_else: false,
         }
+    }
+
+    /// A damaged model writes nothing and reports nothing. Silence and a
+    /// stranger's words say nothing about it.
+    #[test]
+    fn only_a_dictation_without_words_leaves_the_model_in_doubt() {
+        let doubt = |ending| Block::Ending { ending }.leaves_the_model_in_doubt();
+        assert!(doubt(Ending::NothingRecognized));
+        assert!(doubt(Ending::NothingRecognizedHeld));
+        assert!(doubt(Ending::Failed));
+        assert!(doubt(Ending::FailedHeld));
+        assert!(!doubt(Ending::OnlySilence));
+        assert!(!doubt(Ending::VoiceLocked));
+        assert!(!doubt(Ending::NoMicrophone));
+        assert!(!Block::Hidden.leaves_the_model_in_doubt());
+        assert!(!Block::take(Mark::Closed, Duration::from_secs(1)).leaves_the_model_in_doubt());
     }
 
     /// The first run's try-out shows the take live, and learns nothing of

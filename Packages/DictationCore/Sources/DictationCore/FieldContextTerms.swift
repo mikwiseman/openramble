@@ -283,9 +283,16 @@ public enum CodingAgentPathResolver {
             byExtAndNormalizedStem: byExtAndNormalizedStem
         )
 
-        // Pass 2: written filenames or unique path suffixes (e.g. "billing.ts", "billing/billing.ts")
-        return resolveWrittenFilenameMentions(
+        // Pass 2: a name of several words whose last one has the extension
+        // (e.g. "field context terms.swift")
+        let afterSplitNames = resolveSplitNameMentions(
             in: afterSpokenDot,
+            byExtAndNormalizedStem: byExtAndNormalizedStem
+        )
+
+        // Pass 3: written filenames or unique path suffixes (e.g. "billing.ts", "billing/billing.ts")
+        return resolveWrittenFilenameMentions(
+            in: afterSplitNames,
             filePaths: filePaths,
             exactPathByLower: exactPathByLower,
             byBasename: byBasename
@@ -381,6 +388,36 @@ public enum CodingAgentPathResolver {
         }
 
         return output.joined()
+    }
+
+    /// The recognizer and `SpokenMarks` write "app state dot swift" as "app
+    /// state.swift". Up to four words are one name, the longest that is a file.
+    private static func resolveSplitNameMentions(
+        in text: String,
+        byExtAndNormalizedStem: [String: [String]]
+    ) -> String {
+        var pieces = splitPreservingWhitespace(text)
+        let words = pieces.indices.filter { !pieces[$0].allSatisfy(\.isWhitespace) }
+        for last in words.indices.dropFirst() {
+            let (lead, core, trailing) = peelPunctuation(pieces[words[last]])
+            let parts = core.lowercased().split(separator: ".", omittingEmptySubsequences: false)
+            guard lead.isEmpty, parts.count == 2, !core.contains("/"), !core.contains("@") else { continue }
+            var stem = normalizeStem(String(parts[0]))
+            var found: (start: Int, text: String)?
+            for start in stride(from: last - 1, through: max(0, last - 3), by: -1) {
+                let (opening, word, closing) = peelPunctuation(pieces[words[start]])
+                guard closing.isEmpty, !word.isEmpty, !word.contains(where: { "@/.".contains($0) }) else { break }
+                stem = normalizeStem(word) + stem
+                if let matches = byExtAndNormalizedStem["\(parts[1])|\(stem)"], matches.count == 1 {
+                    found = (start, "\(opening)@\(matches[0])\(trailing)")
+                }
+                if !opening.isEmpty { break }
+            }
+            guard let found else { continue }
+            pieces[words[found.start]] = found.text
+            for index in (words[found.start] + 1)...words[last] { pieces[index] = "" }
+        }
+        return pieces.joined()
     }
 
     private static func resolveWrittenFilenameMentions(

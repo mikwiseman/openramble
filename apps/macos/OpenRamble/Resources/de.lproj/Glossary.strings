@@ -80,6 +80,8 @@
 "Hear you" = "Dich hören";
 "Type for you" = "Für dich tippen";
 "Know the words" = "Die Wörter kennen";
+"Know your voice" = "Deine Stimme kennen";
+"Optional. In a loud room Ramble then hears only you." = "Optional. In einem lauten Raum hört Ramble dann nur dich.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Drücke %@, wenn du fertig bist. Escape bricht das Diktat ab.";
@@ -254,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Noch einmal vorlesen";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble kennt deine Stimme. Im Café, wenn neben dir jemand Fremdes redet, schreibt es das:";
+"Without your voice it would write this:" = "Ohne deine Stimme würde es das schreiben:";
+"Without your voice it would write nothing." = "Ohne deine Stimme würde es nichts schreiben.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Auf diesem Mac aus dem gemacht, was du gerade gelesen hast. Es verschwindet, wenn du diese Seite verlässt.";
+"Try it in a café" = "Im Café ausprobieren";
 
 /* SettingsRecordings */
 "None yet" = "Noch keine";
@@ -307,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble kennt deine Stimme. In einem lauten Raum hört es jetzt nur dich.";
+"Learned from your latest dictations on this Mac." = "Gelernt aus deinen letzten Diktaten auf diesem Mac.";
+"Read it aloud instead" = "Lieber vorlesen";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lies das laut vor, so wie du sonst auch sprichst. Es dauert etwa 15 Sekunden, nur einmal.";
 
 /* HomeRules */

@@ -80,6 +80,7 @@ pub fn place_of(command: &str) -> Place {
         | "reset_voice_lock"
         | "start_voice_lock_teaching"
         | "stop_voice_lock_teaching"
+        | "forget_lesson"
         | "install_speaker_model" => Place::Line(Line::Sound),
 
         "library_record" | "add_moment_flag" => Place::Line(Line::Recorder),
@@ -89,7 +90,7 @@ pub fn place_of(command: &str) -> Place {
         "voice_of" => Place::Line(Line::Voices),
 
         "microphone" | "microphones" | "microphone_name" | "voice_lock_status" | "platform_surface"
-        | "retry_dictation" | "play_recording" | "play_dictation" | "pause_recording"
+        | "retry_dictation" | "lesson_in_a_cafe" | "play_recording" | "play_dictation" | "pause_recording"
         | "recording_loudness" | "delete_meeting" | "flag_meeting" | "fix_word" | "save_picture" => Place::Own,
 
         _ => Place::Line(Line::Files),

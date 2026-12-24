@@ -2183,6 +2183,17 @@ private final class RecordingStreamHealthMonitor: @unchecked Sendable {
     }
 }
 
+/// `MicrophoneWake` for one opened microphone: its callbacks may overlap.
+private final class InputWake: @unchecked Sendable {
+    private let lock = NSLock()
+    private var wake = MicrophoneWake()
+
+    /// True once: when the microphone hears.
+    func hear(_ samples: [Float]) -> Bool {
+        lock.withLock { wake.hear(samples) }
+    }
+}
+
 private enum InputReopenReason: Sendable {
     case formatChange
     case stallRecovery
@@ -2778,6 +2789,12 @@ public actor MicrophoneCapture: AudioCapturing {
     /// the continuation would freeze the start of the dictation.
     private var firstFrameWaiters: [CheckedContinuation<Bool, Never>] = []
 
+    /// The microphone of the current take hears the room (`MicrophoneWake`).
+    private var isAwake = false
+    /// `waitUntilAwake()`, answered like the first frame: by the microphone or
+    /// by the end of the recording.
+    private var awakeWaiters: [CheckedContinuation<Bool, Never>] = []
+
     /// The recording broke right during the speech.
     ///
     /// You can’t remain silent until it stops: the disk space has run out, otherwise
@@ -2893,7 +2910,23 @@ public actor MicrophoneCapture: AudioCapturing {
         }
     }
 
+    public func waitUntilAwake() async -> Bool {
+        if isAwake { return true }
+        guard microphone != nil || pendingStart != nil else { return false }
+        return await withCheckedContinuation { continuation in
+            awakeWaiters.append(continuation)
+        }
+    }
+
+    private func answerAwakeWaiters(_ awake: Bool) {
+        let waiting = awakeWaiters
+        awakeWaiters = []
+        for waiter in waiting { waiter.resume(returning: awake) }
+    }
+
     private func wakeFirstFrameWaiters(arrived: Bool) {
+        // Without a frame it is the recording that ended, for everybody.
+        if !arrived { answerAwakeWaiters(false) }
         guard !firstFrameWaiters.isEmpty else { return }
         let waiting = firstFrameWaiters
         firstFrameWaiters = []
@@ -2983,6 +3016,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let acceptedAt = ContinuousClock.now
         startedAt = acceptedAt
         firstBufferAt = nil
+        isAwake = false
         legacyBufferedSamples = nil
 
         let url = directory.appending(
@@ -3039,6 +3073,7 @@ public actor MicrophoneCapture: AudioCapturing {
         // which only opening it can tell, and that happens on the start lane.
         let makeHandler: @Sendable (AVAudioConverter?) -> CaptureHandler = { [weak self] converter in
             let input = pcm.installInput()
+            let wake = InputWake()
             return { [weak self] buffer, when in
                 let sampleTime = when.isSampleTimeValid ? when.sampleTime : nil
                 guard let frame = pcm.beginFrame(sampleTime: sampleTime, input: input) else { return }
@@ -3056,6 +3091,9 @@ public actor MicrophoneCapture: AudioCapturing {
                         guard !heard.isEmpty else { return heard }
                         let at = ContinuousClock.now
                         streamHealth.observe(samples: heard, at: at)
+                        if wake.hear(heard) {
+                            Task { [weak self] in await self?.markAwake(sessionID: sessionID) }
+                        }
                         let samples = pauseGate.admit(heard)
                         guard !samples.isEmpty else { return samples }
                         let append = diskAttachment.append(
@@ -3669,6 +3707,14 @@ public actor MicrophoneCapture: AudioCapturing {
             // the first word would disappear into silence.
             wakeFirstFrameWaiters(arrived: true)
         }
+    }
+
+    private func markAwake(sessionID: UUID) {
+        guard activeContext?.id == sessionID || pendingStart?.context.id == sessionID else {
+            return
+        }
+        isAwake = true
+        answerAwakeWaiters(true)
     }
 
     public func stopRecording() async throws -> (url: URL, duration: TimeInterval) {

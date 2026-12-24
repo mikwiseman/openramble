@@ -27,7 +27,7 @@
 
 use crate::letters::lowercase;
 use crate::span::{self, SpanKind};
-use crate::{ru_address, ru_numbers};
+use crate::{en_numbers, ru_address, ru_numbers, spoken_marks};
 
 /// Top-level domains common enough to be dictated. Ones that are also file
 /// extensions ("md", "py", "sh", "rs", "zip", "mov") are left out.
@@ -60,6 +60,51 @@ const NOT_NAMES: &[&str] = &[
     "off", "back", "now", "later", "once", "again", "least", "most",
 ];
 
+/// Domains that are only for mail: whoever stands before "at" is the name in
+/// an address, also where the sentence has no word about mail.
+const MAIL_DOMAINS: &[&str] = &[
+    "gmail.com",
+    "googlemail.com",
+    "outlook.com",
+    "hotmail.com",
+    "yahoo.com",
+    "icloud.com",
+    "proton.me",
+    "protonmail.com",
+    "mail.ru",
+    "yandex.ru",
+];
+
+/// What a person has at a mail domain, besides a name.
+const MAIL_THINGS: &[&str] = &[
+    "account",
+    "accounts",
+    "email",
+    "e-mail",
+    "emails",
+    "mail",
+    "address",
+    "addresses",
+    "inbox",
+    "mailbox",
+    "login",
+    "registered",
+    "username",
+    "working",
+    "works",
+    "looking",
+    "look",
+    "available",
+    "people",
+];
+
+/// Words that go on with the sentence after a dash that is meant.
+#[rustfmt::skip]
+const AFTER_A_DASH: &[&str] = &[
+    "a", "an", "and", "are", "but", "for", "he", "i", "if", "in", "is", "it", "it's", "not", "on", "or", "she", "so",
+    "that", "the", "then", "there", "they", "this", "to", "we", "what", "which", "with", "you",
+];
+
 const TRAILING_PUNCTUATION: &[char] = &[',', '.', ';', ':', '!', '?', '…'];
 const SENTENCE_ENDING: &[char] = &['.', '!', '?', '…'];
 
@@ -68,6 +113,8 @@ fn joiner(word: &str) -> Option<&'static str> {
     match word {
         "underscore" => Some("_"),
         "dot" => Some("."),
+        "dash" | "hyphen" => Some("-"),
+        "plus" => Some("+"),
         _ => None,
     }
 }
@@ -76,20 +123,51 @@ fn joiner(word: &str) -> Option<&'static str> {
 /// (`ru_address`), every spoken e-mail address and link in `text` as it is
 /// written, then every Russian number said in words in digits (`ru_numbers`).
 pub fn write(said: &str) -> String {
-    let text = &ru_address::write(said);
+    let text = &ru_address::write(&spoken_marks::join(said));
     let mut pieces = Pieces::new(text);
     let addressed = pieces.write_addresses();
     let linked = pieces.write_links();
-    if addressed || linked {
+    let numbered = if addressed || linked {
         ru_numbers::write(&pieces.rendered())
     } else {
         ru_numbers::write(text)
+    };
+    let written = en_numbers::write(&numbered);
+    // "Localhost colon three thousand" has its port only now.
+    if written.contains(" colon ") && written != numbered {
+        let mut pieces = Pieces::new(&written);
+        if pieces.write_links() {
+            return pieces.rendered();
+        }
     }
+    written
+}
+
+/// What stands before the name of a site.
+const SITE_BEFORE: &[&str] = &["at", "visit", "open", "to", "on", "from", "www"];
+
+/// Where "my dash garden dash shop.com" begins, whose last part is at `end`,
+/// if one of `before` leads to it: a dash also goes on with a sentence.
+pub(crate) fn start_of_dashed(items: &[Piece], end: usize, before: &[&str]) -> Option<usize> {
+    let is_bare = |index: usize| !items[index].locked && items[index].tail().is_empty();
+    let mut start = end;
+    while start >= 2
+        && matches!(items[start - 1].word().as_str(), "dash" | "hyphen")
+        && is_bare(start - 1)
+        && is_bare(start - 2)
+        && is_segment(items[start - 2].core())
+        && !AFTER_A_DASH.contains(&items[start - 2].word().as_str())
+    {
+        start -= 2;
+    }
+    let is_led_to = start >= 1 && is_bare(start - 1);
+    (start < end && is_led_to && before.contains(&items[start - 1].word().as_str()))
+        .then_some(start)
 }
 
 /// A domain: labels of letters, digits and hyphens joined by full stops, the
 /// last one a common top-level domain.
-fn is_domain(text: &str) -> bool {
+pub(crate) fn is_domain(text: &str) -> bool {
     let labels: Vec<&str> = text.split('.').collect();
     labels.len() >= 2
         && TOP_LEVEL_DOMAINS.contains(&labels[labels.len() - 1].to_lowercase().as_str())
@@ -265,16 +343,52 @@ impl Pieces {
             if !is_mailbox(before) || joiner(&before.to_lowercase()).is_some() {
                 break;
             }
+            // "John plus Anna at gmail.com" are two people.
+            if join == "+" && !before.contains(['.', '_', '-']) {
+                break;
+            }
             name = format!("{before}{join}{name}");
             start -= 2;
         }
+        // "My email is john. Smith at example.com": a pause inside the name.
+        if start == index - 1
+            && start >= 2
+            && !self.items[start - 1].locked
+            && self.items[start - 1].tail() == "."
+            && self.items[start].text.starts_with(char::is_uppercase)
+            && is_mailbox(self.items[start - 1].core())
+            && !NOT_NAMES.contains(&self.word_at(start - 1).as_str())
+            && self.is_named_in_mail(start - 1)
+        {
+            name = format!("{}.{name}", self.items[start - 1].core());
+            start -= 1;
+        }
+        // "My address is j smith at example.com": a letter for the first name.
+        let initial = (start == index - 1 && start >= 2 && self.is_bare(start - 1))
+            .then(|| self.word_at(start - 1))
+            .filter(|letter| letter.len() == 1 && !matches!(letter.as_str(), "a" | "i"))
+            .filter(|letter| letter.chars().all(|c| c.is_ascii_alphabetic()));
+        if let Some(letter) = initial.filter(|_| self.is_named_in_mail(start - 1)) {
+            name = format!("{letter}{name}");
+            start -= 1;
+        }
         let written = name
             .chars()
-            .any(|c| c == '.' || c == '_' || c.is_ascii_digit());
-        if !written && !self.is_named_in_mail(start) {
+            .any(|c| matches!(c, '.' | '_' | '+') || c.is_ascii_digit())
+            || (name.contains('-') && !AFTER_A_DASH.contains(&self.word_at(start).as_str()));
+        let is_mail = MAIL_DOMAINS.contains(&domain.to_lowercase().as_str())
+            && !NOT_NAMES.contains(&name.to_lowercase().as_str())
+            && !MAIL_THINGS.contains(&name.to_lowercase().as_str());
+        // "Write to info at acme.com and put press at acme.com in copy".
+        let is_known = self.items[..start].iter().any(|item| {
+            item.word()
+                .strip_suffix(&domain.to_lowercase())
+                .is_some_and(|rest| rest.ends_with('@'))
+        }) && !NOT_NAMES.contains(&name.to_lowercase().as_str());
+        if !written && !is_mail && !is_known && !self.is_named_in_mail(start) {
             return None;
         }
-        Some((start, end, format!("{name}@{domain}")))
+        Some((start, end, format!("{name}@{domain}").to_lowercase()))
     }
 
     /// A plain word as an address's name: after "to", "is", "cc" or a comma,
@@ -357,6 +471,8 @@ impl Pieces {
             host_end = end;
             host = text;
         }
+        // The dictionary writes "GitHub"; the host of a link is small.
+        host.make_ascii_lowercase();
         let mut start = index;
         let mut link = host.clone();
         // "https colon slash slash example.com"
@@ -399,21 +515,45 @@ impl Pieces {
                 link = format!("{link}/@{}", self.items[end + 3].core());
                 end += 3;
             } else if is_segment(self.items[end + 2].core()) {
-                link = format!("{link}/{}", self.items[end + 2].core());
-                end += 2;
-                // "payment underscore intents"
+                // "docs.python.org slash three", "slash four five one two"
+                let (last, segment) = spoken_marks::number_in_a_name(&self.items, end + 2);
+                if segment.is_empty() {
+                    break;
+                }
+                link = format!("{link}/{segment}");
+                end = last;
+                // "payment underscore intents", "maria dash lopez"
                 while self.is_bare(end)
                     && self.is_bare(end + 1)
-                    && self.word_at(end + 1) == "underscore"
                     && end + 2 < self.items.len()
                     && !self.items[end + 2].locked
                     && is_segment(self.items[end + 2].core())
                 {
-                    link = format!("{link}_{}", self.items[end + 2].core());
+                    let mark = match self.word_at(end + 1).as_str() {
+                        "underscore" => "_",
+                        "dash" | "hyphen"
+                            if !AFTER_A_DASH.contains(&self.word_at(end + 2).as_str()) =>
+                        {
+                            "-"
+                        }
+                        _ => break,
+                    };
+                    link = format!("{link}{mark}{}", self.items[end + 2].core());
                     end += 2;
                 }
             } else {
                 break;
+            }
+        }
+        // "at my dash school.edu slash register"
+        if start == index {
+            if let Some(first) = start_of_dashed(&self.items, index, SITE_BEFORE) {
+                start = first;
+                let parts: Vec<String> = (first..index)
+                    .step_by(2)
+                    .map(|at| self.word_at(at))
+                    .collect();
+                link = format!("{}-{link}", parts.join("-"));
             }
         }
         (end > host_end || start < index).then_some((start, end, link))
@@ -444,8 +584,68 @@ mod tests {
                 "Email maria@outlook.com and ask about the venue.",
             ),
             (
+                "Send a copy to me and Maria at outlook. Dot com.",
+                "Send a copy to me and maria@outlook.com.",
+            ),
+            (
+                "Write to John.Smith at example dot com.",
+                "Write to john.smith@example.com.",
+            ),
+            (
+                "My email is john. Smith at example.com.",
+                "My email is john.smith@example.com.",
+            ),
+            (
                 "Go to github.com slash openramble slash releases.",
                 "Go to github.com/openramble/releases.",
+            ),
+            (
+                "Open localhost colon three thousand now.",
+                "Open localhost:3000 now.",
+            ),
+            (
+                "Her page is linkedin.com slash in slash maria dash lopez.",
+                "Her page is linkedin.com/in/maria-lopez.",
+            ),
+            (
+                "Sign up at my dash school.edu slash register.",
+                "Sign up at my-school.edu/register.",
+            ),
+            (
+                "I like our page dash example.com slash help has it.",
+                "I like our page dash example.com/help has it.",
+            ),
+            (
+                "Order it from my dash garden dash shop.com, please.",
+                "Order it from my-garden-shop.com, please.",
+            ),
+            (
+                "Copy them, that's design dash team at fernhill.org.",
+                "Copy them, that's design-team@fernhill.org.",
+            ),
+            (
+                "My work address is j smith at northwind.co.uk.",
+                "My work address is jsmith@northwind.co.uk.",
+            ),
+            (
+                "Write to peter dash brown at company.co. Uk",
+                "Write to peter-brown@company.co.uk",
+            ),
+            (
+                "Use Robert.green plus news at gmail.com.",
+                "Use robert.green+news@gmail.com.",
+            ),
+            (
+                "Write to info at acme.com and put press at acme.com in copy.",
+                "Write to info@acme.com and put press@acme.com in copy.",
+            ),
+            (
+                "Read docs.python.org slash three.",
+                "Read docs.python.org/3.",
+            ),
+            (
+                "It is at airbnb.com slash rooms slash four five one two.",
+                "It is at airbnb.com/rooms/4512.",
             ),
             (
                 "Open localhost colon 8080 slash admin.",
@@ -454,6 +654,14 @@ mod tests {
             (
                 "The link is https colon slash slash openramble.app slash download.",
                 "The link is https://openramble.app/download.",
+            ),
+            (
+                "Paste https. Colon slash, slash ramble. Dot. Is.",
+                "Paste https://ramble.is.",
+            ),
+            (
+                "Open local host, colon 3000 slash api.",
+                "Open localhost:3000/api.",
             ),
             (
                 "Our blog moved to medium.com slash at waiwai.",
@@ -468,6 +676,8 @@ mod tests {
     #[test]
     fn keeps_what_is_not_an_address_or_link() {
         for text in [
+            "The best tool dash example.com",
+            "We made a dash home at example.com.",
             "I bought it at amazon.com last week.",
             "Sign up at example.com and send me the link.",
             "Send it to me at example.com.",

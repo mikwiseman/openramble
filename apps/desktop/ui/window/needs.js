@@ -73,7 +73,7 @@ export function needCard(frame, need) {
     model() {
       if (need.state === "coming") return download();
       const isMissing = need.state === "missing";
-      show(words(isMissing ? say.say("home.needsModel") : line(app.model.detail)), note(size()), acts(act(isMissing ? "voice.download" : "voice.retry", startDownload)));
+      show(words(isMissing ? say.say("home.needsModel") : line(app.model.detail)), note(size()), acts(act("voice.download", startDownload)));
     },
     newerModel() {
       if (need.state === "coming") return download();

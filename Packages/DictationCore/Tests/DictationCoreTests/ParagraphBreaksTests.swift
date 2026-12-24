@@ -51,6 +51,20 @@ final class ParagraphBreaksTests: XCTestCase {
         XCTAssertEqual(ParagraphBreaks.mark(text, words: timings), text)
     }
 
+    /// A year takes about 1.4 s to say. With 0.9 s of silence after it the
+    /// paragraph goes on; with 2 s a new one starts.
+    func testAFigureTakesLongerToSayThanToWrite() {
+        for (next, separator) in [(2.3, " "), (3.4, "\u{2029}")] {
+            let timings = words([
+                ("2026.", 0.0, next), ("After", next, next + 0.3), ("that.", next + 0.3, next + 0.6),
+            ])
+            XCTAssertEqual(
+                ParagraphBreaks.mark("2026. After that.", words: timings),
+                "2026.\(separator)After that."
+            )
+        }
+    }
+
     func testNothingFollowsTheLastWord() {
         let text = "We ship."
         XCTAssertEqual(

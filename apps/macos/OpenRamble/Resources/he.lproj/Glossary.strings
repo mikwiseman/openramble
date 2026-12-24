@@ -80,6 +80,8 @@
 "Hear you" = "לשמוע אותך";
 "Type for you" = "להקליד בשבילך";
 "Know the words" = "להכיר את המילים";
+"Know your voice" = "להכיר את הקול שלך";
+"Optional. In a loud room Ramble then hears only you." = "לא חובה. כך Ramble שומע רק אותך גם בחדר רועש.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "בסיום לוחצים על %@. Escape מבטל את ההכתבה.";
@@ -254,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "לקרוא שוב";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble מכיר את הקול שלך. בבית קפה, כשאדם זר מדבר לידך, הוא כותב את זה:";
+"Without your voice it would write this:" = "בלי הקול שלך הוא היה כותב את זה:";
+"Without your voice it would write nothing." = "בלי הקול שלך הוא לא היה כותב כלום.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "נוצר ב-Mac הזה ממה שקראת עכשיו. זה נעלם ביציאה מהעמוד הזה.";
+"Try it in a café" = "לנסות בבית קפה";
 
 /* SettingsRecordings */
 "None yet" = "עדיין אין";
@@ -307,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble מכיר את הקול שלך. בחדר רועש הוא שומע עכשיו רק אותך.";
+"Learned from your latest dictations on this Mac." = "נלמד מההכתבות האחרונות שלך ב-Mac הזה.";
+"Read it aloud instead" = "לקרוא בקול במקום זאת";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "קוראים את זה בקול, כמו בדיבור רגיל. זה לוקח בערך 15 שניות, פעם אחת בלבד.";
 
 /* HomeRules */

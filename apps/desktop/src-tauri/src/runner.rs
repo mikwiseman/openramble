@@ -13,15 +13,23 @@
 //! Two quick presses let go of the key and keep listening: hands-free. So a
 //! tap waits out the moment in which a second one could follow before its take
 //! is dropped. A hold is over when the key comes up, with no wait.
+//!
+//! The next take can be said while the last one is still written down: the
+//! microphone opens at the press and closes at the release, and the words come
+//! after, in a line, each into the window its own key went down in. The block
+//! belongs to the take that records. How the one before it ended is said when
+//! nobody speaks any more.
 
 use crate::adapters::capture::MAXIMUM_TAKE_SECONDS;
 use crate::adapters::hotkey::Hotkey;
 use crate::adapters::inject::{self, Target};
-use crate::dictation::Dictation;
+use crate::dictation::{Dictation, Ended};
 use crate::session::{Outcome, Refusal};
 use crate::take::{Block, Mark, TakeBlock, TAP_LIMIT};
 use ramble_core::session::DurationPolicy;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::mpsc::{channel, SendError, Sender};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 pub struct Runner {
@@ -29,7 +37,8 @@ pub struct Runner {
     block: Arc<TakeBlock>,
     hotkey: Mutex<Hotkey>,
     key: Mutex<Key>,
-    /// Held by whoever is starting, finishing or dropping a take.
+    /// Held by whoever is starting, ending or dropping a take. Not while its
+    /// words are written: the next press does not wait for them.
     ///
     /// A hold over waiting words starts its take from a timer, not from the
     /// key's own thread, so a release can arrive while the microphone is
@@ -37,6 +46,31 @@ pub struct Runner {
     /// microphone to stop, and the one that opened a moment later would stay
     /// live with nothing left to close it. One at a time rules that out.
     take: Mutex<()>,
+    /// Who writes down the dictations that are over, one after another. Until
+    /// there is somebody, the thread of the key does it.
+    writer: OnceLock<Sender<Over>>,
+    after: Mutex<After>,
+    all_written: Condvar,
+}
+
+/// A dictation whose key is up, on its way to its words.
+struct Over {
+    ended: Ended,
+    /// How long the microphone was open.
+    recorded: Option<Duration>,
+    /// Its microphone was unplugged.
+    is_lost: bool,
+}
+
+/// What comes after a take.
+#[derive(Default)]
+struct After {
+    /// The dictations that are over and not written down yet.
+    unwritten: usize,
+    /// How long the last one was.
+    recorded: Duration,
+    /// How one of them ended, to be said once the block is free.
+    owed: Option<Block>,
 }
 
 /// Where the key is in its gesture.
@@ -71,6 +105,12 @@ impl Key {
             ..Key::default()
         };
     }
+
+    /// A hands-free take ends in whatever window is in front. The words go to
+    /// the one where it began, and to this one only if it began in none.
+    fn aim(&mut self, front: Option<Target>) {
+        self.target = self.target.take().or(front);
+    }
 }
 
 /// How much longer than the double-tap window a tap waits: the second press is
@@ -85,7 +125,28 @@ impl Runner {
             hotkey: Mutex::new(hotkey),
             key: Mutex::new(Key::default()),
             take: Mutex::new(()),
+            writer: OnceLock::new(),
+            after: Mutex::default(),
+            all_written: Condvar::new(),
         })
+    }
+
+    /// Have the dictations written down beside the thread of the key, which can
+    /// start the next take meanwhile.
+    pub fn write_beside(self: &Arc<Self>) {
+        let (line, overs) = channel();
+        if self.writer.set(line).is_err() {
+            return;
+        }
+        let this = Arc::downgrade(self);
+        std::thread::spawn(move || {
+            for over in overs {
+                let Some(this) = this.upgrade() else { return };
+                let written = this.write_down(over);
+                let _take = this.take();
+                this.say(written);
+            }
+        });
     }
 
     pub fn hotkey(&self) -> Hotkey {
@@ -132,7 +193,10 @@ impl Runner {
         // thread may be about to leave some.
         let _take = self.take();
         self.key().target = target;
-        match self.dictation.waiting() {
+        // Words that came to wait while the next dictation was said or written
+        // have not been seen yet, so this press is not about them.
+        let is_seen = self.after().unwritten == 0 || self.block.current().shows_words();
+        match self.dictation.waiting().filter(|_| is_seen) {
             // Copied words have nothing left to press: the key dictates again.
             Some(waiting) if waiting.copied => {
                 if !second_tap {
@@ -249,15 +313,14 @@ impl Runner {
                 key.hands_free && key.recording_since == Some(since)
             };
             if is_the_same {
-                this.key().target = inject::target();
+                this.key().aim(inject::target());
                 this.finish_take();
             }
         });
         true
     }
 
-    /// The press that ends a hands-free take. The words go where the person is
-    /// now, which need not be where they began.
+    /// The press that ends a hands-free take.
     pub fn stop_hands_free(&self, target: Option<Target>) {
         let _take = self.take();
         {
@@ -265,23 +328,24 @@ impl Runner {
             if !key.hands_free {
                 return;
             }
-            key.target = target;
+            key.aim(target);
         }
         self.finish_take();
     }
 
-    /// When the dictation that ended after `began` had its words out. Without
-    /// words that is now.
-    pub fn finished_since(&self, began: Instant) -> Instant {
-        let landed_at = self.dictation.landed_at().filter(|at| *at >= began);
-        landed_at.unwrap_or_else(Instant::now)
-    }
-
-    /// The app leaves with the microphone open: what was said so far is kept.
+    /// The app leaves with the microphone open: what was said so far is kept, and
+    /// the words that are on their way arrive.
     pub fn keep_running_take(&self) {
-        let _take = self.take();
-        self.key().clear();
-        self.dictation.keep_running_take();
+        {
+            let _take = self.take();
+            self.key().clear();
+            self.dictation.keep_running_take();
+        }
+        drop(
+            self.all_written
+                .wait_while(self.after(), |after| after.unwritten > 0)
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        );
     }
 
     /// End the take when its microphone is unplugged, as if the key came up:
@@ -296,16 +360,16 @@ impl Runner {
                 if key.recording_since != Some(since) {
                     return;
                 }
-                // Nobody holds the key: the words go where the person is now.
                 if key.hands_free {
-                    key.target = inject::target();
+                    key.aim(inject::target());
                 }
             }
             this.finish_take();
         });
     }
 
-    /// The take is over: turn it into words. Called with the take held.
+    /// The take is over: close the microphone, and have it turned into words.
+    /// Called with the take held.
     fn finish_take(&self) {
         let (was_tap, pressed_at, recorded, target) = {
             let mut key = self.key();
@@ -322,24 +386,72 @@ impl Runner {
             self.act_at(target);
             return;
         }
+        // A release with no press of its own, such as the second tap of a
+        // double tap, ends nothing, so it leaves the block as it is.
+        let Some(pressed_at) = pressed_at else {
+            return;
+        };
         if let Some(recorded) = recorded {
             // The clock stops where the microphone did.
             self.block.show(Block::take(Mark::Closed, recorded));
         }
         let is_lost = self.dictation.microphone_is_lost();
-        let held = pressed_at.map(|at| at.elapsed()).unwrap_or_default();
-        let outcome = heard(self.dictation.finish(held, target), recorded);
-        report(&outcome);
-        // A release with no press of its own, such as the second tap of a
-        // double tap, ends nothing, so it leaves the block as it is.
-        if pressed_at.is_some() {
-            let block = Block::after(&outcome, self.dictation.waiting(), self.hotkey());
-            self.block.show(if is_lost {
-                block.without_its_microphone()
-            } else {
-                block
-            });
+        let over = Over {
+            ended: self.dictation.end(pressed_at.elapsed(), target),
+            recorded,
+            is_lost,
+        };
+        {
+            let mut after = self.after();
+            after.unwritten += 1;
+            after.recorded = recorded.unwrap_or_default();
         }
+        let left = match self.writer.get() {
+            Some(line) => line.send(over).err().map(|SendError(over)| over),
+            None => Some(over),
+        };
+        if let Some(over) = left {
+            let written = self.write_down(over);
+            self.say(written);
+        }
+    }
+
+    /// Turn it into words, and put them where they belong. Returns what the block
+    /// has to say about it.
+    fn write_down(&self, over: Over) -> Block {
+        let writing = AssertUnwindSafe(|| self.dictation.write(over.ended));
+        // Its sound is on the disk until it has words, so the next start finds
+        // it, and the dictations after it are written all the same.
+        let outcome = catch_unwind(writing)
+            .unwrap_or_else(|_| Outcome::Failed("The dictation could not be written down.".into()));
+        let outcome = heard(outcome, over.recorded);
+        report(&outcome);
+        let ending = Block::after(&outcome, None, self.hotkey());
+        if over.is_lost {
+            ending.without_its_microphone()
+        } else {
+            ending
+        }
+    }
+
+    /// A dictation is written down: say how it ended. Called with the take held.
+    ///
+    /// The block belongs to a take that records, and to the next dictation in the
+    /// line. Whatever is to be said then waits for them.
+    fn say(&self, ending: Block) {
+        {
+            let mut after = self.after();
+            after.unwritten -= 1;
+            if ending != Block::Hidden {
+                after.owed = Some(ending);
+            }
+            if after.unwritten > 0 || self.key().recording_since.is_some() {
+                self.all_written.notify_all();
+                return;
+            }
+        }
+        self.show_what_is_left();
+        self.all_written.notify_all();
     }
 
     /// The hold turned out to be a shortcut: drop the recording without
@@ -444,8 +556,30 @@ impl Runner {
         }
     }
 
+    /// The take that recorded is gone without a word. What the block shows then:
+    /// words that wait, a dictation that is still written down, or how it ended.
     fn show_what_is_left(&self) {
-        self.show_waiting(false);
+        let left = {
+            let mut after = self.after();
+            if after.unwritten > 0 {
+                Some(Block::take(Mark::Working, after.recorded))
+            } else {
+                after.owed.take()
+            }
+        };
+        match left {
+            // Words that wait come first: they are what the person is afraid of
+            // losing.
+            _ if self.dictation.waiting().is_some() => self.show_waiting(false),
+            Some(left) => self.block.show(left),
+            None => self.block.show(Block::Hidden),
+        }
+    }
+
+    fn after(&self) -> MutexGuard<'_, After> {
+        self.after
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn take(&self) -> MutexGuard<'_, ()> {
@@ -712,6 +846,24 @@ mod tests {
         assert!(runner.key().recording_since.is_none());
     }
 
+    /// Begun in the chat, ended while reading in the browser: the words are
+    /// for the chat.
+    #[test]
+    fn hands_free_words_go_to_the_window_where_the_take_began() {
+        let app = |target: &Option<Target>| target.as_ref()?.app_id().map(str::to_string);
+        let mut key = Key {
+            target: Some(Target::for_app_id("chat")),
+            ..Key::default()
+        };
+        key.aim(Some(Target::for_app_id("browser")));
+        assert_eq!(app(&key.target).as_deref(), Some("chat"));
+
+        // It began on the empty desktop.
+        key.target = None;
+        key.aim(Some(Target::for_app_id("browser")));
+        assert_eq!(app(&key.target).as_deref(), Some("browser"));
+    }
+
     /// Unplugged while the key is held or hands-free: the take ends there, says
     /// so, and the release that comes later changes nothing.
     #[test]
@@ -879,5 +1031,281 @@ mod tests {
         );
         runner.key_up(Duration::ZERO);
         assert_eq!(dictation.waiting().expect("kept").words, "Ship it Friday.");
+    }
+
+    // MARK: the next take while the last one is written down
+
+    /// What was pasted, and into which window, by every test of this kind. Each
+    /// has words of its own.
+    static PASTED: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
+
+    fn note_paste(words: &str, target: Option<Target>) -> Result<(), InjectError> {
+        if target.is_none() {
+            return Err(InjectError::NoTarget);
+        }
+        let window = target.as_ref().and_then(Target::app_id).map(str::to_string);
+        let mut pasted = PASTED.lock().unwrap_or_else(|error| error.into_inner());
+        pasted.push((words.trim().into(), window));
+        Ok(())
+    }
+
+    fn pasted(name: &str) -> Vec<(String, String)> {
+        let pasted = PASTED.lock().unwrap_or_else(|error| error.into_inner());
+        let of_this = pasted.iter().filter(|(words, _)| words.contains(name));
+        of_this
+            .map(|(words, window)| (words.clone(), window.clone().unwrap_or_default()))
+            .collect()
+    }
+
+    /// A runner with a microphone that hears one second at a time and a
+    /// recognizer that writes nothing before it is let.
+    struct Desk {
+        root: std::path::PathBuf,
+        runner: Arc<Runner>,
+        dictation: Arc<Dictation>,
+        drawn: Arc<Mutex<Vec<Block>>>,
+        opened: Arc<Mutex<usize>>,
+        let_write: std::sync::mpsc::Sender<()>,
+    }
+
+    /// `says` is what the first take, the second and so on come to.
+    fn desk(says: &'static [&'static str]) -> Desk {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static DESKS: AtomicU32 = AtomicU32::new(0);
+        let number = DESKS.fetch_add(1, Ordering::Relaxed);
+        let root = format!("openramble-queue-{}-{number}", std::process::id());
+        let root = std::env::temp_dir().join(root);
+        let _ = std::fs::remove_dir_all(&root);
+        let mut dictation = Dictation::for_tests_in(
+            root.clone(),
+            Delivery {
+                paste: note_paste,
+                copy: pastes,
+                types_for_you: true,
+            },
+        );
+        let opened = Arc::new(Mutex::new(0));
+        let (let_write, may_write) = channel::<()>();
+        let (opens, may_write) = (Arc::clone(&opened), Mutex::new(may_write));
+        dictation.stand_in = Some(crate::dictation::StandIn {
+            // How loud it is tells which take it was.
+            hears: Box::new(move || {
+                let mut opens = opens.lock().unwrap();
+                *opens += 1;
+                Capture::that_heard(&[0.1 * *opens as f32; 16_000])
+            }),
+            writes: Box::new(move |sound| {
+                let _ = may_write.lock().unwrap().recv();
+                says[(sound[0] * 10.0).round() as usize - 1].into()
+            }),
+        });
+        let dictation = Arc::new(dictation);
+        let drawn = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&drawn);
+        let block = TakeBlock::new(move |block| sink.lock().unwrap().push(block.clone()));
+        let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
+        runner.write_beside();
+        Desk {
+            root,
+            runner,
+            dictation,
+            drawn,
+            opened,
+            let_write,
+        }
+    }
+
+    impl Drop for Desk {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+
+    impl Desk {
+        fn press(&self, window: &str) {
+            let target = Some(Target::for_app_id(window));
+            self.runner.key_down(false, target, Instant::now());
+        }
+
+        fn release(&self) {
+            self.runner.key_up(Duration::ZERO);
+        }
+
+        fn say(&self, window: &str) {
+            self.press(window);
+            self.release();
+        }
+
+        fn opened(&self) -> usize {
+            *self.opened.lock().unwrap()
+        }
+
+        fn write_one(&self) {
+            self.let_write.send(()).unwrap();
+        }
+
+        fn is_marked(&self, wanted: Mark) -> bool {
+            matches!(self.runner.block(), Block::Take { mark, .. } if mark == wanted)
+        }
+
+        fn all_is_written(&self) -> bool {
+            self.runner.after().unwritten == 0
+        }
+    }
+
+    /// The person goes on talking before the words of the last dictation are
+    /// there. The microphone opens at the press, and both land, in order and
+    /// each where its key went down.
+    #[test]
+    fn the_next_take_is_heard_while_the_last_one_is_written() {
+        let desk = desk(&["Heron one.", "Heron two.", "Heron three."]);
+        desk.say("Letter");
+        assert!(!desk.is_marked(Mark::Recording));
+
+        desk.press("Chat");
+        assert_eq!(desk.opened(), 2, "nobody waits for the first one's words");
+        assert!(desk.is_marked(Mark::Recording));
+        assert!(pasted("Heron").is_empty());
+
+        // The first one lands while the second is said, and its end changes
+        // nothing on the block.
+        desk.write_one();
+        until("the first words", || desk.all_is_written());
+        assert_eq!(pasted("Heron"), [("Heron one.".into(), "Letter".into())]);
+        assert!(desk.is_marked(Mark::Recording));
+
+        // And a third one while the second waits for its turn.
+        desk.release();
+        desk.say("Notes");
+        assert_eq!(desk.opened(), 3);
+        desk.write_one();
+        desk.write_one();
+        until("all words", || desk.runner.block() == Block::Hidden);
+        let landed = [("one", "Letter"), ("two", "Chat"), ("three", "Notes")]
+            .map(|(words, window)| (format!("Heron {words}."), window.to_string()));
+        assert_eq!(pasted("Heron"), landed);
+    }
+
+    /// Ctrl+C with the dictation key, or a tap: the second take is dropped, and
+    /// the first one is none of its business.
+    #[test]
+    fn dropping_the_next_take_leaves_the_last_one_alone() {
+        for (is_tap, says, name) in [
+            (false, &["Otter one."][..], "Otter"),
+            (true, &["Badger one."][..], "Badger"),
+        ] {
+            let desk = desk(says);
+            desk.say("Letter");
+            desk.press("Letter");
+            assert_eq!(desk.opened(), 2);
+            if is_tap {
+                desk.runner.key_up(WINDOW);
+                until("the tap to end", || desk.is_marked(Mark::Working));
+            } else {
+                desk.runner.shortcut();
+            }
+            assert!(desk.is_marked(Mark::Working), "the first is still written");
+            assert!(desk.runner.key().recording_since.is_none());
+            desk.write_one();
+            until("the first words", || desk.runner.block() == Block::Hidden);
+            assert_eq!(pasted(name).len(), 1);
+        }
+    }
+
+    /// Two quick presses while the last one is written: hands-free, as ever.
+    #[test]
+    fn the_next_take_can_go_hands_free() {
+        let desk = desk(&["Marten one.", "Marten two."]);
+        desk.say("Letter");
+        desk.press("Letter");
+        desk.runner.key_up(Duration::from_secs(5));
+        desk.runner.key_down(true, None, Instant::now());
+        assert!(desk.runner.is_hands_free());
+        desk.write_one();
+        until("the first words", || desk.all_is_written());
+        assert!(is_hands_free_block(&desk.runner.block()));
+        let letter = Some(Target::for_app_id("Letter"));
+        desk.runner.stop_hands_free(letter);
+        desk.write_one();
+        until("all words", || desk.runner.block() == Block::Hidden);
+        assert_eq!(pasted("Marten")[1], ("Marten two.".into(), "Letter".into()));
+    }
+
+    /// The first words cannot land. The block belongs to the voice that is heard
+    /// now, and shows them right after.
+    #[test]
+    fn words_that_wait_are_shown_when_the_next_take_is_over() {
+        let desk = desk(&["Falcon one.", "Falcon two.", "Falcon three."]);
+        desk.runner.key_down(false, None, Instant::now());
+        desk.release();
+        desk.press("Letter");
+        desk.write_one();
+        until("the first one to wait", || desk.all_is_written());
+        assert_eq!(desk.dictation.waiting().unwrap().words, "Falcon one.");
+        assert!(desk.is_marked(Mark::Recording));
+        desk.release();
+
+        // Nobody has seen them yet, so another press is another take.
+        desk.press("Letter");
+        assert_eq!(desk.opened(), 3);
+        desk.release();
+        desk.write_one();
+        desk.write_one();
+        until("them to be shown", || desk.runner.block().shows_words());
+        assert_eq!(desk.dictation.waiting().unwrap().words, "Falcon one.");
+        assert_eq!(pasted("Falcon").len(), 2);
+
+        // And now the key is about them.
+        desk.press("Letter");
+        assert!(key_is_drawn_down(&desk.runner.block()));
+        desk.release();
+        assert_eq!(pasted("Falcon").len(), 3);
+        assert_eq!(desk.opened(), 3);
+    }
+
+    /// The first one came to nothing, which is said, only not over the voice
+    /// that is heard now.
+    #[test]
+    fn how_a_take_ended_is_said_when_the_next_one_is_over() {
+        let nothing = Block::Ending {
+            ending: Ending::NothingRecognized,
+        };
+        let desk = desk(&["", "Plover two."]);
+        desk.say("Letter");
+        desk.press("Letter");
+        desk.write_one();
+        until("the first one", || desk.all_is_written());
+        assert!(desk.is_marked(Mark::Recording));
+        desk.release();
+        assert!(!desk.drawn.lock().unwrap().contains(&nothing));
+        desk.write_one();
+        until("it to be said", || desk.runner.block() == nothing);
+        assert_eq!(pasted("Plover").len(), 1);
+    }
+
+    /// Ramble quits while words are on their way: they arrive first.
+    #[test]
+    fn quitting_waits_for_the_words_that_are_on_their_way() {
+        let desk = desk(&["Curlew one."]);
+        desk.say("Letter");
+        let runner = Arc::clone(&desk.runner);
+        let quitting = std::thread::spawn(move || runner.keep_running_take());
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(!quitting.is_finished());
+        desk.write_one();
+        quitting.join().unwrap();
+        assert_eq!(pasted("Curlew").len(), 1);
+    }
+
+    /// The release of the second tap of a double tap and other strays: they are
+    /// no dictation, and must not keep the block from leaving.
+    #[test]
+    fn a_stray_release_does_not_stand_in_the_line() {
+        let desk = desk(&["Siskin one."]);
+        desk.say("Letter");
+        desk.release();
+        desk.write_one();
+        until("the words", || desk.runner.block() == Block::Hidden);
+        assert!(desk.all_is_written());
     }
 }

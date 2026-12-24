@@ -21,6 +21,9 @@
 /* It gives way in a low window, so the line and its buttons have room. */
 .lesson .reed-foot { height: clamp(140px, calc(100vh - 380px), 380px); }
 .is-narrow .lesson .reed-foot { height: clamp(120px, calc(100vh - 420px), 380px); }
+/* The café has two texts and its buttons: the reeds make room for them. */
+.lesson:has(.cafe-with) .reed-foot { height: clamp(72px, calc(100vh - 530px), 380px); }
+.is-narrow .lesson:has(.cafe-with) .reed-foot { height: clamp(56px, calc(100vh - 640px), 380px); }
 .lesson .column { padding-bottom: 16px; }
 .lesson-lead, .steady:has(.lesson-lead) { margin: 0; font: var(--w-lead); color: var(--secondary); text-wrap: pretty; }
 /* Where it needs less room than others it stands close to the line. */
@@ -31,6 +34,12 @@
 .is-narrow .lesson :is(.lesson-line, .steady:has(.lesson-line)) { font-size: 1.875rem; }
 .lesson-line span { transition: color var(--quick); }
 .is-unread { color: var(--caption); }
+.cafe:not(:empty) { margin-top: 20px; }
+.cafe p { margin: 0; max-width: 760px; text-wrap: pretty; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; animation: come var(--move) var(--out); }
+.cafe .cafe-with { font: var(--w-words); letter-spacing: -.005em; }
+.is-narrow .cafe .cafe-with { font: var(--w-long); }
+.cafe .cafe-over { margin-top: 20px; font: var(--w-small); color: var(--caption); }
+.cafe .cafe-without { margin-top: 4px; font: var(--w-text); color: var(--secondary); }
 .lesson-model { display: flex; flex-direction: column; gap: 4px; font: var(--w-small); color: var(--secondary); }
 .lesson-model:not(:empty) { margin-top: 24px; }
 .lesson-model strong { font: var(--w-text); font-weight: 500; color: var(--ink); }

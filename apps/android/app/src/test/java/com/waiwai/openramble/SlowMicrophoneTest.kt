@@ -7,6 +7,7 @@ import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.KeyboardField
+import com.waiwai.openramble.model.MicrophoneBreak
 import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.VoiceLockTeachingPhase
@@ -42,13 +43,16 @@ class SlowMicrophoneTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    /** Every time it is open it hears two seconds. It opens and closes when the test lets it. */
+    /** Every time it is open it hears two seconds, or [hears]. It opens and closes when the test lets it. */
     private class Microphone : AudioRecorder() {
         val opening = Gate()
         val closing = Gate()
 
         @Volatile
         var works = true
+
+        @Volatile
+        var hears = 2
 
         @Volatile
         var opened = 0
@@ -69,14 +73,18 @@ class SlowMicrophoneTest {
         @Volatile
         override var brokenOff: CaptureEnd? = null
 
+        /** A call has it, for so long. */
+        @Volatile
+        override var awayMs = 0L
+
         override fun start(destination: File, append: Boolean, onFrame: ((FloatArray) -> Unit)?) {
             if (isRecording) wrong = "opened twice"
             opening.pass()
             check(works) { "another app has it" }
             val before = if (append) WavFile.readAsFloats(destination).size else 0
-            WavFile.writePcm16(destination, ShortArray(before + 2 * WavFile.SAMPLE_RATE) { 1_000 })
+            WavFile.writePcm16(destination, ShortArray(before + hears * WavFile.SAMPLE_RATE) { 1_000 })
             file = destination
-            durationSeconds = before / WavFile.SAMPLE_RATE + 2.0
+            durationSeconds = before / WavFile.SAMPLE_RATE + hears.toDouble()
             brokenOff = null
             opened++
             isRecording = true
@@ -335,7 +343,72 @@ class SlowMicrophoneTest {
     }
 
     @Test
-    fun aCallEndsTheRecordingAndSaysSo() {
+    fun aShortCallPausesTheRecordingWhichGoesOnByItself() {
+        val app = app()
+        onMain { app.startRecording() }
+        until("open") { app.sound.value.elapsedSec == 2.0 && app.sound.value.isOpen }
+        microphone.awayMs = MicrophoneBreak.LIMIT_MS - 1
+        until("it is seen") { app.ui.value.paused && !app.sound.value.isOpen }
+        assertTrue("the recording stays", app.ui.value.isRecording && microphone.isRecording)
+        assertNull("nothing is said", app.ui.value.notice)
+
+        onMain { app.resumeRecording(); app.pauseRecording() }
+        assertEquals("nobody can take it from a call", failed, app.ui.value.notice)
+        assertTrue(app.ui.value.paused && microphone.isRecording)
+
+        microphone.awayMs = 0L
+        until("it goes on") { !app.ui.value.paused && app.sound.value.isOpen }
+        onMain { app.stopAndTranscribe() }
+        until("written") { app.texts() == listOf("Said.") && app.isDone() }
+        assertEquals("it was never closed", 1, microphone.opened)
+        assertEquals(1, sounds().size)
+    }
+
+    @Test
+    fun aLongCallEndsTheRecordingAndSaysSo() {
+        val app = app()
+        onMain { app.startRecording() }
+        until("open") { app.sound.value.elapsedSec == 2.0 }
+        microphone.awayMs = 1L
+        until("it waits") { app.ui.value.paused }
+        microphone.awayMs = MicrophoneBreak.LIMIT_MS
+        until("written") { app.texts() == listOf("Said.") && app.isDone() }
+        assertEquals(Notice.Error("sentence ${R.string.notice_microphone_stopped}"), app.ui.value.notice)
+        microphone.awayMs = 0L
+        settle()
+        assertFalse("it does not listen again after the call", app.ui.value.isRecording || app.ui.value.paused || microphone.isRecording)
+    }
+
+    @Test
+    fun aPausedRecordingCanBeEndedOrDiscardedDuringACall() {
+        val app = app()
+        for (end in listOf(DictationController::stopAndTranscribe, DictationController::discardRecording)) {
+            onMain { app.startRecording() }
+            until("open") { app.sound.value.isOpen }
+            microphone.awayMs = 1L
+            until("it waits") { app.ui.value.paused }
+            onMain { end(app) }
+            until("it is over") { app.isDone() && !app.ui.value.paused }
+            microphone.awayMs = 0L
+        }
+        settle()
+        assertEquals(listOf("Said."), app.texts())
+        assertEquals(Notice.DiscardUndo, app.ui.value.notice)
+        assertFalse(microphone.isRecording)
+    }
+
+    @Test
+    fun aRecordingBegunDuringACallDoesNotWaitForItsEnd() {
+        val app = app()
+        microphone.hears = 0
+        microphone.awayMs = 1L
+        onMain { app.startRecording() }
+        until("it is said") { app.ui.value.notice == failed && app.isDone() }
+        assertTrue(app.store.takes.value.isEmpty() && sounds().isEmpty())
+    }
+
+    @Test
+    fun aMicrophoneThatIsGoneEndsTheRecordingAndSaysSo() {
         val app = app()
         onMain { app.startRecording() }
         until("open") { app.sound.value.elapsedSec == 2.0 }

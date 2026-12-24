@@ -219,6 +219,26 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         short.setEnabled(false)
     }
 
+    /// Once a name stood in two dictations, the next one spells it the same way.
+    /// A deleted history is a forgotten name.
+    func testANameKeepsTheSpellingItHadInTheHistory() async {
+        let state = harness.makeState()
+        func written() -> String { state.makePipeline(for: nil).run("сборка упала в битрайз").output.text }
+        func entry(_ text: String) -> HistoryEntry { HistoryEntry(date: Date(), text: text, audioFileName: nil) }
+
+        state.history = [entry("Открой Bitrise сейчас.")]
+        await state.ownNamesFound()
+        XCTAssertTrue(written().contains("битрайз"), written())
+
+        state.history.insert(entry("Упал Bitrise ночью."), at: 0)
+        await state.ownNamesFound()
+        XCTAssertTrue(written().contains("в Bitrise"), written())
+
+        state.history = []
+        await state.ownNamesFound()
+        XCTAssertTrue(written().contains("битрайз"), written())
+    }
+
     // MARK: - 4. #6 Zero-Config Git Repo Context (@file + Spoken Shell Idioms)
 
     /// Three switches left Settings after 0.65. Whoever had turned one off

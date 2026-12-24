@@ -27,6 +27,14 @@ public enum SoundPacking {
         (sound as NSString).deletingPathExtension + suffix
     }
 
+    /// The names under which a sound can lie, the given one first: packed or
+    /// not, it is one sound, and what is done to it is done to both files.
+    public static func names(for sound: String) -> [String] {
+        if sound.hasSuffix(".wav") { return [sound, name(for: sound)] }
+        if sound.hasSuffix(suffix) { return [sound, (sound as NSString).deletingPathExtension + ".wav"] }
+        return [sound]
+    }
+
     private static let chunk: AVAudioFrameCount = 1 << 14
     /// A block of Apple's FLAC encoder: 0.29 s of a dictation.
     private static let block: AVAudioFramePosition = 4_608
@@ -56,6 +64,36 @@ public enum SoundPacking {
         try files.setAttributes(dates, ofItemAtPath: draft.path)
         try? files.removeItem(at: destination)
         try files.moveItem(at: draft, to: destination)
+    }
+
+    /// Which of two files to believe when the plain sound still lies beside
+    /// the packed one that a list names.
+    public enum Leftover: Sendable {
+        /// The packed one holds every sample. The plain one can go.
+        case spare
+        /// The packed one is missing or damaged. The plain one is the sound.
+        case needed
+        /// The plain one is damaged, or holds less. Both stay.
+        case unclear
+    }
+
+    /// Blocking, like `pack`: it reads both files to the end.
+    public static func leftover(_ sound: URL, beside packed: URL) -> Leftover {
+        guard let plain = try? open(sound), (try? isWhole(plain)) == true else { return .unclear }
+        if (try? isSame(sound, packed)) == true { return .spare }
+        let other = (try? open(packed))?.length ?? 0
+        return plain.length >= other ? .needed : .unclear
+    }
+
+    /// The one of the two files that can go, once a list is saved that names
+    /// `named`. It may have changed since the files were compared.
+    public static func surplus(_ sound: String, _ leftover: Leftover, named: Set<String>) -> String? {
+        let packed = name(for: sound)
+        switch leftover {
+        case .spare: return named.contains(packed) && !named.contains(sound) ? sound : nil
+        case .needed: return named.contains(sound) && !named.contains(packed) ? packed : nil
+        case .unclear: return nil
+        }
     }
 
     /// The same sound as a plain WAV file.
@@ -116,15 +154,20 @@ public enum SoundPacking {
         Int(buffer.frameLength) * Int(buffer.format.channelCount) * 2
     }
 
+    /// Plain 16-bit sound, as long as its file: it neither says less than it
+    /// holds nor more.
+    private static func isWhole(_ sound: AVAudioFile) throws -> Bool {
+        let kind = sound.fileFormat.streamDescription.pointee
+        let bytes = try sound.url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        return kind.mFormatID == kAudioFormatLinearPCM && kind.mBitsPerChannel == 16 && sound.length > 0
+            && Int(sound.length) * Int(sound.processingFormat.channelCount) * 2 == bytes - headerBytes
+    }
+
     /// The file is closed, and with it whole, when this returns.
     private static func write(_ sound: URL, to draft: URL) throws {
         let input = try open(sound)
         let format = input.processingFormat
-        let kind = input.fileFormat.streamDescription.pointee
-        let bytes = try sound.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard kind.mFormatID == kAudioFormatLinearPCM, kind.mBitsPerChannel == 16, input.length > 0,
-              Int(input.length) * Int(format.channelCount) * 2 == bytes - headerBytes,
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk)
+        guard try isWhole(input), let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk)
         else { throw Failure.notWhole }
         guard input.length >= block else { throw Failure.tooShort }
 

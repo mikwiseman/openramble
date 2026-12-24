@@ -80,6 +80,8 @@
 "Hear you" = "Να σας ακούει";
 "Type for you" = "Να γράφει για εσάς";
 "Know the words" = "Να ξέρει τις λέξεις";
+"Know your voice" = "Να γνωρίζει τη φωνή σας";
+"Optional. In a loud room Ramble then hears only you." = "Προαιρετικό. Έτσι, σε θορυβώδη χώρο το Ramble ακούει μόνο εσάς.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Πατήστε το %@ όταν τελειώσετε. Με Escape η υπαγόρευση ακυρώνεται.";
@@ -254,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Ανάγνωση ξανά";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Το Ramble ξέρει τη φωνή σας. Σε μια καφετέρια, με έναν άγνωστο να μιλά δίπλα σας, γράφει αυτό:";
+"Without your voice it would write this:" = "Χωρίς τη φωνή σας θα έγραφε αυτό:";
+"Without your voice it would write nothing." = "Χωρίς τη φωνή σας δεν θα έγραφε τίποτα.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Φτιάχτηκε σε αυτό το Mac από όσα μόλις διαβάσατε. Χάνεται όταν φύγετε από τη σελίδα.";
+"Try it in a café" = "Δοκιμή σε καφετέρια";
 
 /* SettingsRecordings */
 "None yet" = "Καμία ακόμη";
@@ -307,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Το Ramble ξέρει τη φωνή σας. Σε θορυβώδη χώρο ακούει πλέον μόνο εσάς.";
+"Learned from your latest dictations on this Mac." = "Την έμαθε από τις τελευταίες υπαγορεύσεις σας σε αυτό το Mac.";
+"Read it aloud instead" = "Ανάγνωση δυνατά, αντί γι’ αυτό";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Διαβάστε το δυνατά, όπως μιλάτε συνήθως. Παίρνει περίπου 15 δευτερόλεπτα, μία φορά μόνο.";
 
 /* HomeRules */

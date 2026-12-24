@@ -83,7 +83,7 @@ fn write_signs(items: &mut Vec<Piece>) -> bool {
             !piece.locked
                 && piece.tail().is_empty()
                 && !next.locked
-                && is_plain_number(next.core())
+                && (is_plain_number(next.core()) || is_phone(next.core()))
                 && !after_number
         }) {
             let text = format!("{sign}{}", next.text);
@@ -111,6 +111,16 @@ fn is_plain_number(core: &str) -> bool {
         && number
             .chars()
             .all(|c| c.is_ascii_digit() || c == ',' || c == '.')
+}
+
+/// "7 912 345 67 89", "7-812-321-4560".
+fn is_phone(core: &str) -> bool {
+    core.starts_with(|c: char| c.is_ascii_digit())
+        && core.ends_with(|c: char| c.is_ascii_digit())
+        && core
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, ' ' | '-'))
+        && core.chars().filter(char::is_ascii_digit).count() >= 10
 }
 
 // Words
@@ -464,6 +474,15 @@ const YEAR_WORDS: &[&str] = &["год", "года", "году", "годом", "�
 #[rustfmt::skip]
 const PARTS_OF_DAY: &[&str] = &["утра", "вечера", "ночи"];
 
+/// What has a number for its name: "глава три". The forms with "в" and "на"
+/// are left out: "в квартире пять" may count people.
+#[rustfmt::skip]
+const NUMBERED: &[&str] = &[
+    "глава", "главу", "страница", "страницу", "квартира", "квартиру", "подъезд", "корпус", "кабинет", "пункт", "шаг",
+    "слайд", "версия", "версию", "вариант", "серия", "серию", "сезон", "палата", "палату", "рисунок", "таблица",
+    "таблицу",
+];
+
 /// Words a time follows: "в 14:30", "к 9:30", "на 16:00".
 #[rustfmt::skip]
 const TIME_PREPOSITIONS: &[&str] = &[
@@ -516,6 +535,14 @@ fn fraction_digits(word: &str) -> Option<usize> {
 }
 
 #[rustfmt::skip]
+/// Names a version stands right after: "питон три двенадцать".
+const VERSIONED_NAMES: &[&str] = &[
+    "питон", "питона", "питоне", "пайтон", "пайтона", "пайтоне", "python", "нода", "ноду", "ноды", "node", "версия",
+    "версии", "версию", "java", "джава", "ios", "macos", "postgres", "постгрес", "gpt",
+];
+
+const PORT_WORDS: &[&str] = &["порт", "порту", "порта", "портом", "порте", "port"];
+
 const VERSION_WORDS: &[&str] = &["версия", "версии", "версию", "версией", "версий", "версиям"];
 
 fn is_in(list: &[&str], word: Option<&str>) -> bool {
@@ -702,11 +729,31 @@ impl Reader<'_> {
         let mut decided: HashMap<usize, Replacement> = HashMap::new();
         let mut used: HashSet<usize> = HashSet::new();
 
+        // Phone numbers and dates, whose parts a pause may part.
+        for index in 0..found.len() {
+            let Some((last, replacement)) = self
+                .phone(&found, index)
+                .or_else(|| self.short_date(&found, index))
+            else {
+                continue;
+            };
+            if used.contains(&index) {
+                continue;
+            }
+            decided.insert(index, replacement);
+            used.extend(index..=last);
+        }
+
         // Runs of numbers with nothing between them: a time, a range, a code.
         let mut run_start = 0;
         while run_start < found.len() {
+            if used.contains(&run_start) {
+                run_start += 1;
+                continue;
+            }
             let mut run_end = run_start;
             while run_end + 1 < found.len()
+                && !used.contains(&(run_end + 1))
                 && found[run_end + 1].start == found[run_end].end + 1
                 && self.is_open(found[run_end].end)
             {
@@ -921,6 +968,114 @@ impl Reader<'_> {
         result
     }
 
+    /// "восемь девятьсот шестнадцать, сто двадцать три, сорок пять, шестьдесят
+    /// семь" and "плюс семь девятьсот три …": eleven digits, whatever pauses
+    /// parted them. "Ноль один" is "01" here, "ноль-ноль" is "00".
+    fn phone(&self, found: &[Group], index: usize) -> Option<(usize, Replacement)> {
+        let first = &found[index];
+        let is_start = first.words == 1
+            && !first.ordinal
+            && (first.value == 8
+                || (first.value == 7
+                    && self.is_open(first.start - 1)
+                    && self.word(first.start - 1).as_deref() == Some("плюс")));
+        if !is_start {
+            return None;
+        }
+        let mut parts = vec![first.value.to_string()];
+        let mut last = index;
+        let mut end = first.end;
+        let mut after_zero = false;
+        while parts.concat().len() < 11 {
+            let is_near = self
+                .piece(end)
+                .is_some_and(|piece| matches!(piece.tail(), "" | ","));
+            if !is_near {
+                break;
+            }
+            if self.word(end + 1).as_deref() == Some("ноль-ноль") {
+                parts.push("00".to_string());
+                end += 1;
+                after_zero = false;
+                continue;
+            }
+            let Some(group) = found.get(last + 1).filter(|group| {
+                group.start == end + 1 && !group.ordinal && group.scales == 0 && group.value < 1_000
+            }) else {
+                break;
+            };
+            let is_digit = group.words == 1 && group.value < 10;
+            match parts.last_mut().filter(|_| after_zero && is_digit) {
+                Some(zero) => {
+                    zero.push_str(&group.value.to_string());
+                    after_zero = false;
+                }
+                None => {
+                    parts.push(group.value.to_string());
+                    after_zero = is_digit && group.value == 0;
+                }
+            }
+            last += 1;
+            end = group.end;
+        }
+        // "Семьсот тридцать три ноль восемь" is "700 33 08".
+        if parts.concat().len() == 9 && parts.len() > 2 && parts[2].len() == 3 {
+            let rest = parts[2].split_off(1);
+            if rest.starts_with('0') {
+                return None;
+            }
+            parts[2].push_str("00");
+            parts.insert(3, rest);
+        }
+        let is_phone = parts.concat().len() == 11
+            && parts[1].len() == 3
+            && parts[1].starts_with(['3', '4', '8', '9']);
+        let replacement = Replacement {
+            start: first.start,
+            end,
+            text: parts.join(" "),
+        };
+        is_phone.then_some((last, replacement))
+    }
+
+    /// "семнадцатого ноль четвёртого двадцать шестого" is "17.04.26".
+    fn short_date(&self, found: &[Group], index: usize) -> Option<(usize, Replacement)> {
+        let follows = |at: usize| {
+            found.get(at).filter(|group| {
+                group.start == found[at - 1].end + 1 && self.is_open(found[at - 1].end)
+            })
+        };
+        let day = &found[index];
+        let zero = follows(index + 1)?;
+        let month = follows(index + 2)?;
+        let is_date = day.ordinal
+            && (1..=31).contains(&day.value)
+            && zero.value == 0
+            && zero.words == 1
+            && month.ordinal
+            && (1..=9).contains(&month.value);
+        if !is_date {
+            return None;
+        }
+        let mut text = format!("{:02}.0{}", day.value, month.value);
+        let mut last = index + 2;
+        if let Some(year) = follows(index + 3).filter(|year| {
+            year.ordinal
+                && ((10..=99).contains(&year.value) || (1_900..2_100).contains(&year.value))
+        }) {
+            text = format!("{text}.{}", year.value);
+            last += 1;
+        }
+        Some((
+            last,
+            Replacement {
+                start: day.start,
+                end: found[last].end,
+                text,
+            },
+        ))
+    }
+
     fn literal(&self, group: &Group, text: String) -> Replacement {
         Replacement {
             start: group.start,
@@ -1019,6 +1174,23 @@ impl Reader<'_> {
             None
         };
         let counted = is_in(COUNTED_WORDS, after.as_deref());
+        // "с 10 ноль ноль": the recognizer wrote the hour.
+        if run.len() == 2
+            && before_open
+            && first.value == 0
+            && run.iter().all(|group| group.words == 1 && group.value < 10)
+            && self.is_open(first.start - 2)
+            && is_in(TIME_PREPOSITIONS, self.word(first.start - 2).as_deref())
+        {
+            let hour = before.clone().unwrap_or_default();
+            if hour.len() <= 2 && hour.parse::<u8>().is_ok_and(|hour| hour < 24) {
+                return Some(Replacement {
+                    start: first.start - 1,
+                    end: last.end,
+                    text: format!("{hour}:0{}", last.value),
+                });
+            }
+        }
         // "в четырнадцать тридцать", "на шестнадцать ноль ноль".
         if before_open
             && is_in(TIME_PREPOSITIONS, before.as_deref())
@@ -1035,6 +1207,18 @@ impl Reader<'_> {
                 && run[2].words == 1
             {
                 return Some(span(format!("{}:0{}", first.value, run[2].value)));
+            }
+        }
+        // "питон три двенадцать" is 3.12, "порт восемьдесят восемьдесят" 8080.
+        if run.len() == 2 && before_open && !counted {
+            if first.value < 10 && is_in(VERSIONED_NAMES, before.as_deref()) {
+                return Some(span(format!("{}.{}", first.value, run[1].value)));
+            }
+            if is_in(PORT_WORDS, before.as_deref())
+                && (10..=99).contains(&first.value)
+                && (10..=99).contains(&run[1].value)
+            {
+                return Some(span(format!("{}{}", first.value, run[1].value)));
             }
         }
         // "десять пятнадцать минут".
@@ -1071,6 +1255,34 @@ impl Reader<'_> {
 
     /// One number on its own.
     fn read_one(&self, group: &Group, index: usize, found: &[Group]) -> Option<Replacement> {
+        let before = self.word(group.start - 1);
+        let before_open = group.start > 0 && self.is_open(group.start - 1);
+        // "Опять двадцать пять" is a saying.
+        if before_open && group.value == 25 && before.as_deref() == Some("опять") {
+            return None;
+        }
+        // "с 10 тридцати до одиннадцати": the recognizer wrote half of a time.
+        let is_hour = before
+            .as_deref()
+            .is_some_and(|hour| hour.len() <= 2 && hour.parse::<u8>().is_ok_and(|hour| hour < 24));
+        if before_open
+            && is_hour
+            && !group.ordinal
+            && (10..=59).contains(&group.value)
+            && self.is_open(group.start - 2)
+            && is_in(TIME_PREPOSITIONS, self.word(group.start - 2).as_deref())
+            && (!self.is_open(group.end)
+                || is_in(
+                    &["до", "и", "утра", "вечера", "дня"],
+                    self.word(group.end + 1).as_deref(),
+                ))
+        {
+            return Some(Replacement {
+                start: group.start - 1,
+                end: group.end,
+                text: format!("{}:{}", before.unwrap_or_default(), group.value),
+            });
+        }
         if group.bare_scale_start && group.words == 1 {
             return None;
         }
@@ -1225,6 +1437,15 @@ impl Reader<'_> {
             && self.is_open(group.start - 1)
             && is_in(TIME_PREPOSITIONS, self.word(group.start - 1).as_deref())
         {
+            return Some(self.plain(group));
+        }
+        // "подъезд три, квартира пять", "глава два и".
+        let is_numbered = before_open
+            && is_in(NUMBERED, before.as_deref())
+            && group.words == 1
+            && !matches!(group.value, 0 | 1)
+            && (!self.is_open(group.end) || matches!(next, None | Some("и" | "в" | "на" | "до")));
+        if is_numbered {
             return Some(self.plain(group));
         }
         if group.value < 10 && !next_is_unit {
@@ -1445,6 +1666,14 @@ mod tests {
             ),
             ("Созвон завтра в девять утра.", "Созвон завтра в 9 утра."),
             ("Приходи к семи вечера.", "Приходи к 7 вечера."),
+            (
+                "Урок с 10 ноль ноль до одиннадцати тридцати.",
+                "Урок с 10:00 до 11:30.",
+            ),
+            (
+                "Я занят с 10 тридцати до одиннадцати пятнадцати.",
+                "Я занят с 10:30 до 11:15.",
+            ),
         ]);
     }
 
@@ -1452,6 +1681,8 @@ mod tests {
     fn writes_ranges_and_codes() {
         assert_writes(&[
             ("Подожди десять пятнадцать минут.", "Подожди 10–15 минут."),
+            ("Поставь питон три двенадцать.", "Поставь питон 3.12."),
+            ("Сервер на порту восемьдесят восемьдесят.", "Сервер на порту 8080."),
             (
                 "Мой номер восемь девятьсот шестнадцать сто двадцать три сорок пять шестьдесят семь.",
                 "Мой номер 8 916 123 45 67.",
@@ -1467,6 +1698,9 @@ mod tests {
     fn keeps_what_is_not_written_in_digits() {
         for text in [
             "Созвон завтра в девять.",
+            "Опять двадцать пять, всё сломалось.",
+            "У нас шесть, семь, восемь и девять.",
+            "Прочитал главу два раза.",
             "Уехал на два дня.",
             "Провёл там три ночи.",
             "Погибли два полицейских.",
@@ -1521,6 +1755,35 @@ mod tests {
             ("Третьего числа.", "3 числа."),
             ("На улице минус десять градусов.", "На улице -10 градусов."),
             ("Завтра плюс 5 и солнце.", "Завтра +5 и солнце."),
+            (
+                "Мой номер плюс семь девятьсот двенадцать триста сорок пять шестьдесят семь восемьдесят девять.",
+                "Мой номер +7 912 345 67 89.",
+            ),
+            ("Офис плюс 7-812-321-4560.", "Офис +7-812-321-4560."),
+            (
+                "Мой номер восемь девятьсот шестнадцать, сто двадцать три, сорок пять, шестьдесят семь.",
+                "Мой номер 8 916 123 45 67.",
+            ),
+            (
+                "Телефон плюс семь, девятьсот три пятьсот пятьдесят пять ноль один двадцать.",
+                "Телефон +7 903 555 01 20.",
+            ),
+            (
+                "Линия восемь восемьсот пятьсот пятьдесят ноль-ноль сорок.",
+                "Линия 8 800 550 00 40.",
+            ),
+            (
+                "Номер восемь девятьсот двадцать один семьсот тридцать три ноль восемь.",
+                "Номер 8 921 700 33 08.",
+            ),
+            (
+                "Договор от семнадцатого ноль четвёртого двадцать шестого.",
+                "Договор от 17.04.26.",
+            ),
+            (
+                "Дом сорок восемь, подъезд три, квартира пять.",
+                "Дом 48, подъезд 3, квартира 5.",
+            ),
             ("Скидка минус двадцать процентов.", "Скидка -20%."),
             (
                 "Пятнадцать минус тринадцать будет два.",
