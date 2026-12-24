@@ -37,7 +37,7 @@ struct HistoryLine: View {
         let _ = Drawn.count("time")
         return Text(meta)
             .typeset(Bauspiel.Typography.meta)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
     }
 
     @ViewBuilder private var flags: some View {

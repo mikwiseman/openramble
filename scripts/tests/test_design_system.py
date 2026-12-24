@@ -164,6 +164,31 @@ class DesignSystemTests(unittest.TestCase):
         self.assertIn('class="pill is-ink"', read("apps/desktop/ui/take.html"))
         self.assertIn('class="pill is-ink"', read("web/ramble/index.html"))
 
+    def test_iphone_uses_new_grey_palette(self):
+        old = re.compile(r"\b(?:Bauspiel\.(?:Palette|UIPalette)|Palette|WatchPalette)\.(page|card|soft|soft2|soft3|divider|grey)\b")
+        used_new = set()
+        new_re = re.compile(r"\b(?:Bauspiel\.(?:Palette|UIPalette)|Palette|WatchPalette)\.(ground|sheet|raised|well|wellHi|hairline|secondary)\b")
+        files = list((ROOT / "apps/ios").rglob("*.swift")) + [
+            ROOT / "design/Neutral.swift",
+            ROOT / "design/LinePlayer.swift",
+            ROOT / "design/ShapedText.swift",
+        ]
+        for path in sorted(files):
+            if path.name == "Tokens.swift":
+                continue
+            text = path.read_text(encoding="utf-8")
+            hit = old.search(text)
+            self.assertIsNone(hit, f"old grey {hit.group(0) if hit else ''} still used in {path.relative_to(ROOT)}")
+            used_new.update(new_re.findall(text))
+        for role in ("ground", "sheet", "raised", "well", "wellHi", "hairline", "secondary"):
+            self.assertIn(role, used_new, f"iPhone app should use {role}")
+        # Check WatchPalette hex constants stay pinned to design/tokens.json dark values.
+        tokens = json.loads(read("design/tokens.json"))
+        watch = read("apps/ios/Watch/Shared/WatchPalette.swift")
+        for token_name, const_name in (("ink", "inkHex"), ("caption", "captionHex"), ("raised", "raisedHex"), ("live", "liveHex")):
+            expected = tokens["colour"][token_name]["dark"].lstrip("#").upper()
+            self.assertIn(f"static let {const_name}: UInt32 = 0x{expected}", watch)
+
     def test_focus_ring_uses_tokens_everywhere(self):
         tokens = json.loads(read("design/tokens.json"))
         self.assertEqual(tokens["line"]["focusRing"]["value"], 2)

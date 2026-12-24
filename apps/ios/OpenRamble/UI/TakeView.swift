@@ -58,7 +58,7 @@ struct TakeView: View {
         } else {
             Text("Deleted")
                 .typeset(Bauspiel.Typography.title)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Bauspiel.Palette.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { NeutralSurface() }
         }
@@ -275,7 +275,7 @@ struct TakeView: View {
             .padding(.leading, 16)
             .padding(.trailing, 4)
             .frame(minHeight: Bauspiel.Size.control)
-            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+            .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             .padding(.horizontal, 12)
             .padding(.bottom, 4)
             .transition(.opacity)
@@ -508,7 +508,7 @@ struct TakeView: View {
                         if let draft = dictation.drafts[take.id], !draft.isEmpty {
                             Text(draft)
                                 .typeset(WordsSize.for(draft).role)
-                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -520,11 +520,11 @@ struct TakeView: View {
                 status {
                     Text("Your voice wasn’t heard")
                         .typeset(Bauspiel.Typography.heading)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                     if dictation.staysUntilClosed(take) {
                         Text("Here only until you close Ramble.")
                             .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button("Try again") { Task { await dictation.write(take.id) } }
@@ -535,10 +535,10 @@ struct TakeView: View {
                 status {
                     Text("No speech detected")
                         .typeset(Bauspiel.Typography.heading)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                     Text("No words were heard in this recording.")
                         .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                     continueButton(for: take)
                 }
             case let .failed(reason):
@@ -551,7 +551,7 @@ struct TakeView: View {
                     }
                     Text(reason)
                         .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Try again") { Task { await dictation.write(take.id) } }
                         .prominentGlassAction()
@@ -650,7 +650,7 @@ struct TakeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Notes")
                     .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(notes) { note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -658,7 +658,7 @@ struct TakeView: View {
                             Text(verbatim: MomentFlag.formatTimestamp(offset))
                                 .typeset(Bauspiel.Typography.meta)
                                 .monospacedDigit()
-                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
                         }
                         Text(note.text)
                             .typeset(Bauspiel.Typography.note)
@@ -865,7 +865,7 @@ private struct TakeFacts: View, Equatable {
                 }
             }
             .typeset(Bauspiel.Typography.meta)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .accessibilityLabel(facts.dotted)
         }
         .lineLimit(1)
@@ -923,7 +923,7 @@ private struct FlagChip: View {
                 .foregroundStyle(leads ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
-                .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.well, in: Capsule())
                 .frame(minHeight: Bauspiel.Size.target)
                 .contentShape(.rect)
         }
@@ -967,7 +967,7 @@ private struct ContinuationWritingReader: View {
                     if let draft, !draft.isEmpty {
                         Text(draft)
                             .typeset(role)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
                             .inItsOwnDirection(draft)
                     }
                 }
@@ -1418,7 +1418,7 @@ private struct WordFixSheet: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                     Text("Heard as \(item.spoken)")
                         .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                 }
                 Spacer(minLength: 8)
                 if hasAudio {
@@ -1434,7 +1434,7 @@ private struct WordFixSheet: View {
                 TextField(
                     "Preferred spelling",
                     text: $written,
-                    prompt: Text("Preferred spelling").foregroundStyle(Bauspiel.Palette.grey)
+                    prompt: Text("Preferred spelling").foregroundStyle(Bauspiel.Palette.secondary)
                 )
                 .focused($isFocused)
                 .autocorrectionDisabled()
@@ -1548,7 +1548,7 @@ private struct TakeSummarySheet: View {
     private func heading(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .typeset(Bauspiel.Typography.smallLabel)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .accessibilityAddTraits(.isHeader)
     }
 

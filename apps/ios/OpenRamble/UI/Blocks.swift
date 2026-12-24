@@ -38,11 +38,11 @@ struct InkButtonStyle: ButtonStyle {
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
-            .foregroundStyle(isEnabled ? Palette.onInk : Palette.grey)
+            .foregroundStyle(isEnabled ? Palette.onInk : Palette.secondary)
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
                    minHeight: wide ? Size.controlWide : Size.control)
-            .background(isEnabled ? (configuration.isPressed ? Palette.ink3 : Palette.ink) : Palette.soft, in: button)
+            .background(isEnabled ? (configuration.isPressed ? Palette.ink3 : Palette.ink) : Palette.well, in: button)
             .contentShape(button)
             .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
@@ -59,11 +59,11 @@ struct SoftButtonStyle: ButtonStyle {
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
-            .foregroundStyle(isEnabled ? Palette.ink : Palette.grey)
+            .foregroundStyle(isEnabled ? Palette.ink : Palette.secondary)
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
                    minHeight: wide ? Size.controlWide : Size.control)
-            .background(isEnabled && configuration.isPressed ? Palette.soft3 : Palette.soft, in: button)
+            .background(isEnabled && configuration.isPressed ? Palette.wellHi : Palette.well, in: button)
             .modifier(ContrastEdge(shape: button, shown: isEnabled))
             .contentShape(button)
             .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
@@ -80,10 +80,10 @@ struct QuietButtonStyle: ButtonStyle {
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
-            .foregroundStyle(isEnabled ? Palette.ink : Palette.grey)
+            .foregroundStyle(isEnabled ? Palette.ink : Palette.secondary)
             .padding(.horizontal, Size.quietPadding)
             .frame(minWidth: Size.target, minHeight: Size.control)
-            .background(configuration.isPressed ? Palette.soft2 : .clear, in: block)
+            .background(configuration.isPressed ? Palette.well : .clear, in: block)
             .contentShape(block)
             .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
@@ -95,9 +95,9 @@ struct IconBlockStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(isEnabled ? Palette.ink : Palette.grey)
+            .foregroundStyle(isEnabled ? Palette.ink : Palette.secondary)
             .frame(width: Size.iconBlock, height: Size.iconBlock)
-            .background(isEnabled ? (configuration.isPressed ? Palette.soft3 : Palette.soft) : .clear, in: block)
+            .background(isEnabled ? (configuration.isPressed ? Palette.wellHi : Palette.well) : .clear, in: block)
             .modifier(ContrastEdge(shape: block, shown: isEnabled))
             .frame(width: Size.target, height: Size.target)
             .contentShape(.rect)
@@ -173,11 +173,12 @@ private struct FloatingGlassCircleModifier: ViewModifier {
             content.glassEffect(.regular.interactive(), in: .circle)
         } else {
             content
-                .background(Palette.soft, in: Circle())
+                .background(Palette.raised, in: Circle())
                 .overlay {
-                    if highContrast {
-                        Circle().strokeBorder(Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-                    }
+                    Circle().strokeBorder(
+                        highContrast ? Palette.edge : Palette.hairline,
+                        lineWidth: highContrast ? Bauspiel.Line.contrastEdge : 1
+                    )
                 }
         }
     }
@@ -210,11 +211,12 @@ private struct FloatingGlassCapsuleModifier: ViewModifier {
             }
         } else {
             content
-                .background(Palette.soft, in: Capsule())
+                .background(Palette.raised, in: Capsule())
                 .overlay {
-                    if contrast == .increased {
-                        Capsule().strokeBorder(Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-                    }
+                    Capsule().strokeBorder(
+                        contrast == .increased ? Palette.edge : Palette.hairline,
+                        lineWidth: contrast == .increased ? Bauspiel.Line.contrastEdge : 1
+                    )
                 }
         }
     }
@@ -265,7 +267,7 @@ struct ProgressBlocks: View {
     var body: some View {
         ProgressView(value: min(1, max(0, fraction)))
             .progressViewStyle(.linear)
-            .tint(stalled ? Palette.grey : Palette.ink)
+            .tint(stalled ? Palette.secondary : Palette.ink)
             .frame(minWidth: 120, maxWidth: 240, minHeight: 16)
             .accessibilityLabel("Speech model")
     }
@@ -282,7 +284,7 @@ struct FieldBlock<Content: View>: View {
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, Size.fieldPadding)
             .frame(minHeight: Size.control)
-            .background(Palette.soft, in: block)
+            .background(Palette.well, in: block)
             .overlay {
                 block.strokeBorder(Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
                 if focused {
@@ -322,9 +324,9 @@ struct Switcher<Value: Hashable>: View {
                             if isChosen {
                                 let segment = RoundedRectangle(cornerRadius: Bauspiel.Radius.block - Size.trayInset)
                                 segment
-                                    .fill(Palette.card)
+                                    .fill(Palette.raised)
                                     .overlay {
-                                        segment.strokeBorder(Palette.divider, lineWidth: Bauspiel.Line.segmentEdge)
+                                        segment.strokeBorder(Palette.hairline, lineWidth: Bauspiel.Line.segmentEdge)
                                     }
                                     .modifier(ContrastEdge(shape: segment))
                                     .matchedGeometryEffect(id: "chosen", in: chosen)
@@ -340,7 +342,7 @@ struct Switcher<Value: Hashable>: View {
             }
         }
         .padding(.horizontal, Size.trayInset)
-        .background(Palette.soft, in: block)
+        .background(Palette.well, in: block)
         .modifier(ContrastEdge(shape: block))
         .animation(reduceMotion ? nil : Motion.slide, value: selection)
         .accessibilityElement(children: .contain)
@@ -352,7 +354,7 @@ struct Switcher<Value: Hashable>: View {
 struct RowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? Palette.soft2 : .clear, in: block)
+            .background(configuration.isPressed ? Palette.well : .clear, in: block)
             .contentShape(.rect)
             .animation(Motion.press, value: configuration.isPressed)
     }

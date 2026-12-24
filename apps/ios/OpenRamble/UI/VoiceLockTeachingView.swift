@@ -153,7 +153,7 @@ struct VoiceLockTeachingView: View {
                     } else if feedbackKey == nil {
                         Text("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
                             .typeset(Bauspiel.Typography.body)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
                     }
 
                     Text(Self.readAloudLines[promptIndex % Self.readAloudLines.count])
@@ -186,7 +186,7 @@ struct VoiceLockTeachingView: View {
                 if !microphone.isEmpty {
                     Text(verbatim: microphone)
                         .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                 }
             }
             .multilineTextAlignment(.center)

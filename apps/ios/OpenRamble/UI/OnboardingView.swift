@@ -109,7 +109,7 @@ struct IOSOnboardingFlowView: View {
             if step != .welcome {
                 Text(step.progressText)
                     .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .accessibilityLabel(step.progressAccessibilityLabel)
             }
 
@@ -185,7 +185,7 @@ struct IOSOnboardingFlowView: View {
 
             Text("Runs on this \(DeviceName.current). No connection needed.")
                 .typeset(Bauspiel.Typography.body)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: 520, alignment: .leading)
@@ -220,7 +220,7 @@ struct IOSOnboardingFlowView: View {
 
                     Text("Hold the red button and talk. Let go to pause, tap to stop.")
                         .typeset(Bauspiel.Typography.body)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.top, 12)
@@ -251,10 +251,10 @@ struct IOSOnboardingFlowView: View {
                                     .frame(maxWidth: 520, alignment: .leading)
                                     .inItsOwnDirection(text)
                                     .padding(16)
-                                    .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                    .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                            .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
+                                            .strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1)
                                     )
                             }
                         } else if let take = trialTake, take.hasWords {
@@ -268,15 +268,15 @@ struct IOSOnboardingFlowView: View {
                                     SignView(sign: .done, size: 14)
                                     Text("Done")
                                         .typeset(Bauspiel.Typography.meta)
-                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                        .foregroundStyle(Bauspiel.Palette.secondary)
                                 }
                             }
                             .padding(16)
                             .frame(maxWidth: 520, alignment: .leading)
-                            .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
+                                    .strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1)
                             )
                         }
 
@@ -304,7 +304,7 @@ struct IOSOnboardingFlowView: View {
             if let dl = downloadFooterLine {
                 Text(dl.text)
                     .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(dl.isError ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                    .foregroundStyle(dl.isError ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
             }
@@ -340,7 +340,7 @@ struct IOSOnboardingFlowView: View {
                 ) {
                     Text(note)
                         .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .multilineTextAlignment(.center)
                 }
             } else if step == .tryIt {
@@ -441,7 +441,7 @@ struct IOSFeatureGuideSheet: View {
                     .padding(.top, 8)
                     .padding(.bottom, 32)
             }
-            .background(Bauspiel.Palette.page)
+            .background(Bauspiel.Palette.sheet)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("How Ramble works")
@@ -533,7 +533,7 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "Clean-up") {
                 Text("When you speak English or Russian, rule-based clean-up drops hesitations, stutters, and spoken corrections while keeping your own wording.")
                     .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Switcher(
@@ -583,17 +583,17 @@ struct IOSFeatureGuideContent: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .typeset(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Bauspiel.Palette.secondary)
             Text(words)
                 .typeset(Bauspiel.Typography.body)
-                .foregroundStyle(showCleaned ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                .foregroundStyle(showCleaned ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .inItsOwnDirection(words)
         }
         .accessibilityElement(children: .combine)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
     }
 
     // MARK: - Topic 2: Any App
@@ -692,7 +692,7 @@ struct IOSKeyboardSetupCard: View {
 
             Text("Dictate and insert voice snippets inside Messages, Telegram, WhatsApp, Mail, Safari, and Notes.")
                 .typeset(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 12) {
@@ -708,7 +708,7 @@ struct IOSKeyboardSetupCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
 
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -726,7 +726,7 @@ struct IOSKeyboardSetupCard: View {
                 .typeset(Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .frame(width: 24, height: 24)
-                .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .background(Bauspiel.Palette.well, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
             Text(text)
                 .typeset(Bauspiel.Typography.body)
@@ -790,7 +790,7 @@ private struct IOSGuideRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(detail)
                 .typeset(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)

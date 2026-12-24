@@ -23,7 +23,7 @@ struct LinePlayer: View {
     /// Places that were flagged, 0 to 1.
     var marks: [Double] = []
     /// What the line stands on. Each mark has a little of it around itself.
-    var ground = Bauspiel.Palette.page
+    var ground = Bauspiel.Palette.sheet
     /// How much of the sound has been heard, 0 to 1, and `nil` while it is at
     /// rest. Asked once for every picture while it plays.
     var heard: @MainActor () -> Double? = { nil }
@@ -108,7 +108,7 @@ struct LinePlayer: View {
         TimelineView(.animation(paused: !isPlaying || hand != nil)) { _ in
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.divider)
+                    .fill(contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline)
                     .frame(height: contrast == .increased ? 1 : 0.5)
                 if let place = hand ?? heard() {
                     Capsule().fill(Bauspiel.Palette.ink).frame(width: max(2, room * min(1, max(0, place))), height: 2)

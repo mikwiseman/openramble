@@ -8,30 +8,51 @@ import xml.etree.ElementTree as ET
 TOKENS = json.loads((Path(__file__).resolve().parents[2] / "design/tokens.json").read_text())
 
 
+def parse_rgba(value):
+    if value.startswith("#"):
+        r, g, b = bytes.fromhex(value[1:])
+        return r, g, b, 1.0
+    m = re.fullmatch(r"rgba?\(\s*([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)\s*(?:,\s*([0-9.]+)\s*)?\)", value.strip())
+    assert m, f"unsupported colour {value}"
+    return int(m[1]), int(m[2]), int(m[3]), float(m[4]) if m[4] is not None else 1.0
+
+
+def blend(fg, bg):
+    fr, fg_, fb, fa = fg
+    br, bg_, bb, _ = bg
+    return (fr * fa + br * (1 - fa), fg_ * fa + bg_ * (1 - fa), fb * fa + bb * (1 - fa), 1.0)
+
+
 def luminance(value):
-    rgb = (x / 255 for x in bytes.fromhex(value[1:]))
-    linear = (x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in rgb)
+    rgb = parse_rgba(value)[:3] if isinstance(value, str) else value[:3]
+    linear = (x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .055) / 1.055) ** 2.4 for x in rgb)
     return sum(c * weight for c, weight in zip(linear, (.2126, .7152, .0722)))
 
 
 class PaperTests(unittest.TestCase):
     def test_contrast(self):
         for theme in ("light", "dark", "lightContrast", "darkContrast"):
-            def check(fg, bg, minimum=4.5):
-                def paint(name):
-                    role = TOKENS["colour"][name]
-                    return luminance(role.get(theme, role[theme.removesuffix("Contrast")]))
+            def rgba(name):
+                role = TOKENS["colour"][name]
+                return parse_rgba(role.get(theme, role[theme.removesuffix("Contrast")]))
 
-                lo, hi = sorted((paint(fg), paint(bg)))
+            def check(fg, bg, minimum=4.5):
+                lo, hi = sorted((luminance(rgba(fg)), luminance(bg if isinstance(bg, tuple) else rgba(bg))))
                 self.assertGreaterEqual((hi + .05) / (lo + .05), minimum, f"{theme} {fg} on {bg}")
 
-            for surface in ("page", "card", "soft"):
+            for surface in ("page", "card", "soft", "ground", "sheet", "raised"):
                 for label in ("ink", "secondary", "caption", "grey"):
                     check(label, surface)
                 check("live", surface, 3)
                 check("edge", surface, 3)
             for surface in ("soft2", "soft3"):
                 check("secondary", surface)
+            for base in ("ground", "sheet"):
+                for overlay in ("well", "wellHi"):
+                    composited = blend(rgba(overlay), rgba(base))
+                    check("ink", composited)
+                    check("secondary", composited)
+                    check("live", composited, 3)
             for fill in ("ink", "ink2", "ink3"):
                 check("onInk", fill)
             check("danger", "dangerTint")

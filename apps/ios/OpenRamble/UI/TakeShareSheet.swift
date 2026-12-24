@@ -51,7 +51,7 @@ struct TakeShareSheet: View {
                     if !facts.isEmpty {
                         Text(facts)
                             .typeset(Bauspiel.Typography.meta)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
                     }
 
                     if isLong {
@@ -62,7 +62,7 @@ struct TakeShareSheet: View {
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
-                                Bauspiel.Palette.soft,
+                                Bauspiel.Palette.well,
                                 in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
                             )
                     }
@@ -214,14 +214,14 @@ private struct ShareFormatBlock: View {
                         .foregroundStyle(primary ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
                     Text(subtitle)
                         .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(primary ? Bauspiel.Palette.onInk.opacity(0.75) : Bauspiel.Palette.grey)
+                        .foregroundStyle(primary ? Bauspiel.Palette.onInk.opacity(0.75) : Bauspiel.Palette.secondary)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                         .truncationMode(.middle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image("ic-forward-16")
                     .flipsForRightToLeftLayoutDirection(true)
-                    .foregroundStyle(primary ? Bauspiel.Palette.onInk.opacity(0.75) : Bauspiel.Palette.grey)
+                    .foregroundStyle(primary ? Bauspiel.Palette.onInk.opacity(0.75) : Bauspiel.Palette.secondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
@@ -243,7 +243,7 @@ private struct ShareRowBlockStyle: ButtonStyle {
         let fill: Color = if primary {
             configuration.isPressed ? Bauspiel.Palette.ink3 : Bauspiel.Palette.ink
         } else {
-            configuration.isPressed ? Bauspiel.Palette.soft3 : Bauspiel.Palette.soft
+            configuration.isPressed ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well
         }
         configuration.label
             .background(fill, in: shape)

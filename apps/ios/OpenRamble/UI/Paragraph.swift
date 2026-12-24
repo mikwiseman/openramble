@@ -271,10 +271,10 @@ struct ReaderLine: View, Equatable {
     /// One run for the ink and one for the grey. A link for every word is
     /// dear, so there are none while no word can be tapped.
     private var attributed: AttributedString {
-        guard tappable else { return run(0, inked, Bauspiel.Palette.ink) + run(inked, line.words.count, Bauspiel.Palette.grey) }
+        guard tappable else { return run(0, inked, Bauspiel.Palette.ink) + run(inked, line.words.count, Bauspiel.Palette.secondary) }
         var result = AttributedString()
         for offset in line.words.indices {
-            var word = run(offset, offset + 1, offset < inked ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+            var word = run(offset, offset + 1, offset < inked ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
             word.link = URL(string: "\(Self.scheme):\(line.first + offset)")
             result.append(word)
         }

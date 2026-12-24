@@ -45,7 +45,7 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Bauspiel.UIPalette.page
+        view.backgroundColor = Bauspiel.UIPalette.sheet
 
         let host = UIHostingController(rootView: ShareStatusView(
             status: status,
@@ -386,7 +386,7 @@ private struct ShareStatusView: View {
                 Button(action: onOpenApp) {
                     Text("Open in Ramble")
                         .typeset(Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .frame(minHeight: Bauspiel.Size.target)
                         .contentShape(.rect)
                 }
@@ -410,7 +410,7 @@ private struct ShareStatusView: View {
                 ScrollView {
                     Text(text)
                         .typeset(Bauspiel.Typography.words)
-                        .foregroundStyle(isEmptySpeech ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+                        .foregroundStyle(isEmptySpeech ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -433,7 +433,7 @@ private struct ShareStatusView: View {
                             .typeset(Bauspiel.Typography.label)
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .frame(maxWidth: .infinity, minHeight: Bauspiel.Size.control)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
+                            .background(Bauspiel.Palette.well, in: Capsule())
                     }
                     .buttonStyle(CapturePress())
                     .disabled(status.saved)

@@ -179,7 +179,7 @@ struct HistoryList: View, Equatable {
                     )
                     .equatable()
                     .listRowInsets(line.insets)
-                    .listRowBackground(line.id == selected ? Bauspiel.Palette.soft : Color.clear)
+                    .listRowBackground(line.id == selected ? Bauspiel.Palette.well : Color.clear)
                     .listRowSeparator(.hidden)
                 }
             }
@@ -203,7 +203,7 @@ struct HistoryList: View, Equatable {
                 .foregroundStyle(active ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 30)
-                .background(active ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                .background(active ? Bauspiel.Palette.ink : Bauspiel.Palette.well, in: Capsule())
                 .frame(minHeight: Bauspiel.Size.target)
                 .contentShape(.rect)
         }
