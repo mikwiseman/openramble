@@ -1,161 +1,30 @@
 name: Probe, the café on a Mac
-# Third try, on the joined branch of 0.69. Not to be merged: tests, photographs and tries the café after the lesson.
+# Not to be merged: the lesson, the café and the disk image in the real app, built by run 51540773736.
 on:
   push:
     branches: [claude/project-thread-fdu20i]
-    paths: [.github/workflows/cafe-mac.yml]
+    paths: [.github/workflows/cafe-mac.yml, probe/**]
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: cafe-mac
+  cancel-in-progress: true
 jobs:
-  mac:
+  walk:
     runs-on: macos-26-intel
-    timeout-minutes: 110
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          path: mine
-      - name: The joined branch of 0.69 with the repair
-        run: |
-          mv mine "$RUNNER_TEMP/mine"
-          git clone -q --filter=blob:none --no-checkout https://github.com/mikwiseman/openramble.git joined; mv joined/.git .; rmdir joined
-          git checkout -q cf28d20f; git apply --index "$RUNNER_TEMP/mine/probe/cafe-tests-compile.patch"; git status --short
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-      - name: Build the shared core for Swift
+      - name: Walk
         env:
-          FFI_PLATFORMS: macos
-        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
-      - name: Compile
-        id: compile
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
-          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination "platform=macOS,arch=$(uname -m)" \
-            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
-            || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
-          grep -E "warning:.*(Welcome|VoicePage|AppState|Cafe)" "$RUNNER_TEMP/build.log" | sort -u | head
-      - name: The tests
-        run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1); failed=0
-          set +e
-          RAMBLE_WINDOW_PICTURES="$RUNNER_TEMP/out" perl -e 'alarm 600; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.WindowPicturesTests/testTheCafeAfterTheLesson "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-300 | sort -u
-          for class in CafeTests WindowMomentsTests LocalizationTests WindowFirstRunTests AppStateEmptyTakeTests VoiceUpgradeOfferTests; do
-            echo "$class"; perl -e 'alarm 600; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$class "$x" > log.txt 2>&1 || failed=1
-            grep -E "error:|Executed|' failed" log.txt | cut -c1-300 | sort -u
-          done
-          exit $failed
-      - name: Teach the real app a voice and open the café
-        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: |
-          set +e; cd "$RUNNER_TEMP"; mkdir -p out
-          (brew install --cask blackhole-2ch; brew install switchaudio-osx) > brew.txt 2>&1 || tail -20 brew.txt
-          sudo killall coreaudiod; sleep 3
-          SwitchAudioSource -t input -s "BlackHole 2ch"; SwitchAudioSource -t output -s "BlackHole 2ch"
-          cat > press.swift <<'S'
-          import CoreGraphics
-          import Foundation
-          let words = CommandLine.arguments
-          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
-          for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-              CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
-              usleep(120_000)
-          }
-          S
-          cat > look.swift <<'S'
-          import AppKit
-          import ApplicationServices
-          // look PROCESS all | look PROCESS at NAME
-          let words = CommandLine.arguments
-          let app = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == words[1] || $0.localizedName == words[1] }
-          guard let app else { print("GONE"); exit(4) }
-          let root = AXUIElementCreateApplication(app.processIdentifier)
-          AXUIElementSetMessagingTimeout(root, 3)
-          func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
-              var found: CFTypeRef?
-              return AXUIElementCopyAttributeValue(element, name as CFString, &found) == .success ? found : nil
-          }
-          func text(_ element: AXUIElement, _ name: String) -> String { (value(element, name) as? String) ?? "" }
-          func frame(_ element: AXUIElement) -> CGRect {
-              var place = CGPoint.zero, size = CGSize.zero
-              if let found = value(element, kAXPositionAttribute) { AXValueGetValue(found as! AXValue, .cgPoint, &place) }
-              if let found = value(element, kAXSizeAttribute) { AXValueGetValue(found as! AXValue, .cgSize, &size) }
-              return CGRect(origin: place, size: size)
-          }
-          let wanted = words[2] == "at" ? words[3] : nil
-          var count = 0
-          func walk(_ element: AXUIElement, _ depth: Int) {
-              count += 1
-              guard count < 4000, depth < 40 else { return }
-              let role = text(element, kAXRoleAttribute)
-              if role == "AXMenuBar" { return }
-              let names = [text(element, kAXTitleAttribute), text(element, kAXDescriptionAttribute), text(element, kAXValueAttribute)].filter { !$0.isEmpty }
-              let place = frame(element)
-              if let wanted {
-                  if role != "AXStaticText", names.contains(where: { $0 == wanted || $0.hasPrefix(wanted + ",") }), place.width > 0 {
-                      print("\(Int(place.midX)) \(Int(place.midY))"); exit(0)
-                  }
-              } else if !names.isEmpty {
-                  print("\(role.dropFirst(2)) | \(names.joined(separator: " / ").prefix(400)) | \(Int(place.minX)) \(Int(place.minY)) \(Int(place.width)) \(Int(place.height))")
-              }
-              for child in (value(element, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(child, depth + 1) }
-          }
-          walk(root, 0)
-          if wanted != nil { exit(1) }
-          S
-          swiftc -o press press.swift & swiftc -o look look.swift & wait
-          curl -sL --max-time 240 https://www.openslr.org/resources/12/test-clean.tar.gz | tar xz "LibriSpeech/test-clean/1089" 2>/dev/null &
-
-          app=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRamble.app | head -1); id=is.waiwai.dictation
-          codesign --force --deep -s - "$app" 2>&1 | tail -1
-          begun=$(date +%s); at() { echo "$(( $(date +%s) - begun )) s  $*"; }
-          soon() { perl -e 'alarm shift; exec @ARGV' 15 "$@"; }
-          n=10; photo() { screencapture -x "out/$n-$1.png"; soon ./look $id all > "out/$n-$1.txt" 2>&1; at "photo $n $1"; n=$((n+1)); }
-          tap() { local p; p=$(soon ./look "${2:-$id}" at "$1"); if [[ -z "$p" || "$p" == *[A-Z]* ]]; then at "NO $1: $p"; return 1; fi; ./press $p; at "pressed $1"; }
-          seen() { soon ./look $id all > now.txt; grep -q "$1" now.txt; }
-          until_seen() { for i in $(seq 1 "$2"); do seen "$1" && { at "seen: $1"; return 0; }; sleep 1; done; at "NEVER: $1"; return 1; }
-          for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do
-            for service in kTCCServiceMicrophone kTCCServiceAccessibility; do
-              sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES('$service','$id',0,2,3,1,0)"
-            done
-          done
-          killall tccd; sleep 1
-          (soon open "$app" &); sleep 8; photo welcome
-          tap Download
-          until_seen "Teach, Know your voice" 60; photo offered; tap Teach; sleep 2; photo lesson
-          read_aloud() { for f in "$@"; do afplay "$f"; sleep 0.6; done; }
-          say -v Samantha -r 170 -o line3.aiff "Coffee machines, open offices and trains are all fine by me."
-          say -v Samantha -r 170 -o line4.aiff "I talk, Ramble types, and the room stays out of it."
-          say -v Samantha -r 170 -o line1.aiff "This is my voice on an ordinary day, at an ordinary pace."
-          say -v Samantha -r 170 -o line2.aiff "When someone else speaks, leave their words where they are."
-          tap Start; read_aloud line1.aiff line2.aiff line3.aiff line4.aiff line1.aiff line2.aiff & sleep 7; photo reading; wait %%
-          until_seen "Ramble knows your voice" 20; photo taught
-          tap Done; sleep 1; photo after-the-lesson
-          for i in $(seq 1 120); do seen "The speech model is here" && break; sleep 3; done; at "the model is here"
-          until_seen "Try it in a café" 60; photo offers-the-cafe; tap "Try it in a café"
-          until_seen "In a café" 120; photo cafe; grep StaticText now.txt
-          tap Play; sleep 2; photo playing; sleep 13; photo played
-          # The same with a person's voice.
-          i=0; for f in LibriSpeech/test-clean/1089/*/*.flac; do
-            d=$(afinfo "$f" | awk '/estimated duration/{print int($3)}'); [ "$d" -ge 3 ] && [ "$d" -le 6 ] && { cp "$f" "r$i.flac"; i=$((i+1)); }; [ $i -ge 7 ] && break; done
-          tap "Read it again"; sleep 0.5; read_aloud r*.flac
-          until_seen "In a café" 120; photo cafe-person; grep StaticText now.txt
-          tap Done; sleep 2; photo done
-          log show --last 12m --predicate 'process == "OpenRamble" AND messageType >= error' --style compact 2>/dev/null | cut -c1-200 | tail -20
-          true
+          cd "$RUNNER_TEMP"; gh run download 51540773736 --repo "$GITHUB_REPOSITORY" --name app --dir "$RUNNER_TEMP"
+          ditto -xk app.zip /Applications; ls -d /Applications/OpenRamble*
+          bash "$GITHUB_WORKSPACE/probe/walk-cafe.sh" "$(ls -d /Applications/OpenRamble*.app | head -1)" "$GITHUB_WORKSPACE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: cafe-mac
+          name: cafe-walk
           path: ${{ runner.temp }}/out
-      - name: The packages
-        if: always()
-        run: |
-          (cd Packages/DictationCore && swift test --filter "VoiceInACafe|VoiceLock" 2>&1 | grep -E "error:|Executed|failed" | sort -u)
-          (cd Packages/LocalASR && swift test --filter "ModelStore" 2>&1 | grep -E "error:|Executed|failed" | sort -u)
-      - name: All the tests of the Mac app
-        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: |
-          set +e; x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
-          perl -e 'alarm 1500; exec @ARGV' xcrun xctest "$x" > all.txt 2>&1; echo "ended with $?"
-          grep -E "error:|Executed|' failed" all.txt | cut -c1-300 | sort -u | tail -40
