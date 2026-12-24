@@ -220,9 +220,17 @@ def heard(ear, net, owner, today, three, apple=None):
     return out
 
 
-def louder(x, room, decibels, seed):
+def loudness(x, speech):
+    """dB between 200 and 4000 Hz, where words live: of the speech in a take (its louder moments), or of all of it."""
+    X = np.abs(spectrum(x)[int(200 * N / SR) : int(4000 * N / SR)]) ** 2
+    e = X.sum(0)
+    if speech: e = e[e > np.percentile(e, 95) / 30]
+    return 10 * np.log10(e.mean() + 1e-20)
+
+
+def louder(x, room, gain, seed):
     """The same take with more of its own room: the room recorded alone by the same microphones, looped, from a random place."""
-    if x is None or not decibels: return x
+    if x is None or room is None: return x
     room = room - room.mean(1, keepdims=True)
     start = int(np.random.default_rng(seed).integers(room.shape[1]))
     fade = SR // 10
@@ -230,16 +238,15 @@ def louder(x, room, decibels, seed):
     loop = room[:, fade:].copy()
     loop[:, -fade:] = loop[:, -fade:] * np.sqrt(1 - ramp) + room[:, :fade] * np.sqrt(ramp)
     long = np.tile(loop, (1, x.shape[1] // loop.shape[1] + 2))[:, start : start + x.shape[1]]
-    # The take holds the room once already, so this much more makes it `decibels` louder in all.
-    return (x + long * np.sqrt(10 ** (decibels / 10) - 1)).astype(np.float32)
+    return (x + long * 10 ** (gain / 20)).astype(np.float32)
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("session", type=Path)
     for name in ("engine", "model", "speaker", "net"): p.add_argument("--" + name, required=name != "net")
-    p.add_argument("--louder", type=float, default=0, help="the session's own room made this many dB louder")
-    p.add_argument("--times", type=int, default=1, help="with --louder: how many different pieces of the room for each sentence")
+    p.add_argument("--under", type=float, help="add the session's own room, this many dB under the voice, the same for both ways")
+    p.add_argument("--times", type=int, default=1, help="with --under: how many different pieces of the room for each sentence")
     a = p.parse_args()
     S = json.loads((a.session / "session.json").read_text())
     ear = Ear(a.engine, a.model, a.speaker)
@@ -247,17 +254,22 @@ def main():
     owner, net = ear.voice(sample[: 20 * SR]), Net(a.net, sample) if a.net else None
     by, started = {}, time.time()
     for r in S["rows"]: by.setdefault(r["id"], {})[r["way"]] = r
-    rooms = {w: read(a.session / f"room-{w}.wav") for w in ("today", "three")} if a.louder else {}
+    more, rooms, gains = a.under is not None, {}, {}
+    if more:
+        for w in ("today", "three"):
+            rooms[w] = read(a.session / f"room-{w}.wav")
+            voice = np.median([loudness(read(a.session / two[w]["file"])[0], True) for two in by.values() if w in two])
+            gains[w] = voice - a.under - loudness(rooms[w][0], False)
+        print("room made louder by", ", ".join(f"{w} {g:+.1f} dB" for w, g in gains.items()))
     rows = []
     for i, two in sorted(by.items()):
         if len(two) < 2: continue
         r, sounds = two["today"], {w: read(a.session / two[w]["file"]) for w in ("today", "three")}
-        apple = read(a.session / two["three"]["apple"]) if two["three"].get("apple") and not a.louder else None
-        for turn in range(a.times if a.louder else 1):
-            seed = [int(i), turn]
-            texts = heard(ear, net, owner, *(louder(sounds[w], rooms.get(w), a.louder, seed) for w in ("today", "three")), apple)
+        apple = read(a.session / two["three"]["apple"]) if two["three"].get("apple") and not more else None
+        for turn in range(a.times if more else 1):
+            texts = heard(ear, net, owner, *(louder(sounds[w], rooms.get(w), gains.get(w), [int(i), turn]) for w in ("today", "three")), apple)
             rows.append({"id": i, "language": r["language"], "ways": {w: {**t, "wrong": wrong(r["text"], t["text"], r["language"])} for w, t in texts.items()}})
-    (a.session / (f"texts-louder-{a.louder:g}.json" if a.louder else "texts.json")).write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    (a.session / (f"texts-under-{a.under:g}.json" if more else "texts.json")).write_text(json.dumps(rows, ensure_ascii=False, indent=1))
     print(f"voice {S['speechLevel']:.1f} dB, room {S['noiseLevel']:.1f} dB, {len(by)} sentences, {time.time() - started:.0f} s")
     rng = np.random.default_rng(0)
     for language in (None, "en", "ru"):

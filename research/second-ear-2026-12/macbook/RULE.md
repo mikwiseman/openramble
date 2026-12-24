@@ -20,3 +20,10 @@ the same sentences are counted again with the session's own room made louder: `r
 microphones in the same place, are looped and added (`--louder`), three different pieces for each sentence. The first of 6, 9, 12 and 15 dB at which today's sound has
 at least 8 wrong words of 100 is the one that is read against the rule. It is a weaker proof than a really louder room: the voice doesn't change, and the microphones' own
 hiss gets louder too, which hurts the three quiet channels more than today's sound.
+
+## Corrected 24 December, 07:19 UTC, before any louder count had printed a number
+
+The two room recordings caught different seconds of a song, and one of them a louder passage. Making both louder by the same number of dB would have given today's sound
+about 2.4 dB more noise than the three microphones. So the room is now set against the voice, the same for both ways (`--under`): the added room lies 12, 9, 6, 3 and 0 dB
+under the middle loudness of the voice in the twenty sentences of that way, between 200 and 4000 Hz. The first of these at which today's sound has at least 8 wrong
+words of 100 is read against the rule. The noise was music with singing from one small loudspeaker, which is a kind case for joined microphones. A cafe comes from all sides.
