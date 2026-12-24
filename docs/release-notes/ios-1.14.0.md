@@ -2,7 +2,7 @@
 
 It reads as if you had typed it.
 
-- Numbers and addresses the way you type them: 25%, $1,500, 6:30 p.m., anna_lee@gmail.com, PDF. One to nine stay words.
+- Numbers and addresses the way you type them: 25%, $1,500, 6:30 p.m., anna_lee@mail.com, PDF. One to nine stay words.
 - "Um", "uh uh", doubled small words and starts you gave up go. "I like it" stays.
 - Your questions end with a question mark more often.
 - When Ramble isn't sure what it heard, it listens again by itself and keeps the surest text.
