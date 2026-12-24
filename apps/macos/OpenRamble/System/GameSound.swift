@@ -144,6 +144,8 @@ final class GamePlayback: Sendable {
         ring.withLock { state in
             // Nothing queued yet means there is nothing to fade.
             state.deadline = state.count == 0 ? .now : min(state.deadline ?? end, end)
+            // The first guest may be queued behind a block of silence.
+            if state.blocks[state.head].played <= -120 { state.deadline = .now }
         }
     }
 

@@ -4980,6 +4980,7 @@ public final class AppState {
     /// then both writers share the same aligned audio timeline.
     public func startScreenRecording() {
         guard meetingState == .idle, let meetingStore else { return }
+        gameRunner?.interrupt()
         guard !screenDisplays.isEmpty, let displayID = screenRecordingOptions.displayID else {
             screenSetupIssue = .noDisplay
             return
@@ -5314,6 +5315,7 @@ public final class AppState {
 
     public func startRecording(includingSystemAudio: Bool, solo: Bool = false) {
         guard meetingState == .idle, let meetingStore else { return }
+        gameRunner?.interrupt()
         guard microphoneGranted else {
             notify(DictationNotice(kind: .warning, message: L10n.tr("Allow the microphone to record.")))
             requestMicrophone()
@@ -6795,11 +6797,13 @@ public final class AppState {
 
     private func pollPermissions() {
         let reader = permissions
-        Self.permissionQueue.async { [weak self] in
+        Self.permissionQueue.async { [weak self, awaitingGameGrant = gamePermissionTask != nil && !microphoneGranted] in
             let accessibility = reader.accessibilityGranted
             let microphone = reader.microphoneGranted
             let refused = !microphone && reader.microphoneRefused
             Task { @MainActor in
+                // A grant can land between the two microphone reads. Confirm a loss before ending the take.
+                if awaitingGameGrant, !microphone, self?.microphoneGranted == true { self?.pollPermissions(); return }
                 self?.applyPermissionSnapshot(
                     accessibility: accessibility,
                     microphone: microphone,
@@ -7874,6 +7878,7 @@ public final class AppState {
             },
             streamStallTimeout: gameStreamStallTimeout
         )
+        runner.onLeave = { [gameDiarizer] in Task { await gameDiarizer.unload() } }
         gameRunner = runner
         return runner
     }
@@ -7885,7 +7890,8 @@ public final class AppState {
     ) -> Bool {
         guard !microphoneGranted, gamePermissionTask != nil, accessibilityGranted,
               dictationState == .idle else { return false }
-        let target = (destination ?? targetApplicationSnapshot)()
+        // A double tap promotes the first press, including its original destination.
+        let target = pendingGamePress.map { $0.target } ?? (destination ?? targetApplicationSnapshot)()
         pendingGamePress = (handsFree, target)
         gameRunner?.interrupt()
         return true
@@ -7894,6 +7900,9 @@ public final class AppState {
     private func finishGamePress() {
         guard let press = pendingGamePress else { return }
         pendingGamePress = nil
+        // A quick key-up can still be waiting for the double-tap window to close.
+        if !press.handsFree, let keys = hotkeyMonitor as? GlobalHotkeyMonitor,
+           !CGEventSource.keyState(.combinedSessionState, key: keys.hotkey.keyCode) { return }
         guard dictationState == .idle, explainIfNotReady() else { return }
         controller?.begin(
             handsFree: press.handsFree, isEnabled: isDictationReady,
@@ -7939,12 +7948,12 @@ public final class AppState {
     /// cancelled reader leaves the stream without waiting for the worker.
     private func waitForGameEngine() async {
         let (stream, signal) = AsyncStream<Void>.makeStream()
-        let worker = Task { @MainActor [weak self] in
+        guard !Task.isCancelled else { return }
+        // The shared load survives cancellation. Let its owner arm idle unload.
+        Task { @MainActor [weak self] in
             defer { signal.finish() }
-            guard !Task.isCancelled else { return }
             await self?.warmUpEngineSilentlyForGame()
         }
-        defer { worker.cancel() }
         for await _ in stream {}
     }
 

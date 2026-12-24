@@ -1706,6 +1706,14 @@ final class GameRunnerTests: XCTestCase {
         XCTAssertEqual(playback.played, -120)
     }
 
+    func testHaltDoesNotStartAQueuedGuestBehindSilence() {
+        let playback = GamePlayback()
+        playback.submit([0], played: -120, levels: [:])
+        playback.submit([0.5], played: -6, levels: [.radio: 1])
+        playback.finish(after: 0.3)
+        XCTAssertTrue(playback.isSilent)
+    }
+
     func testQueuedBlocksAndLateProducerAreSilent() async throws {
         for hardCut in [true, false] {
             let playback = GamePlayback()

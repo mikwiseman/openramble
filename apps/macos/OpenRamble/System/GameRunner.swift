@@ -75,6 +75,7 @@ final class GameRunner: GameRunning {
     @ObservationIgnored private var captureTask: Task<Void, Never>?
     @ObservationIgnored private var stallTask: Task<Void, Never>?
     @ObservationIgnored private var writeTask: Task<Void, Never>?
+    @ObservationIgnored var onLeave: (() -> Void)?
 
     @ObservationIgnored private var game: FfiGame?
     @ObservationIgnored private var currentWind: Double = 0
@@ -235,6 +236,7 @@ final class GameRunner: GameRunning {
         writeTask?.cancel()
         writeTask = nil
         clearRunState()
+        onLeave?()
         story = Self.savedStoryIndex(in: defaults, key: storyKey, count: stories.count)
     }
 

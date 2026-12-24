@@ -124,6 +124,7 @@ struct RambleWindow: View {
                     isCaptureActive: { [state] in state.gameCaptureActive },
                     isSystemAudioIntroPresented: state.isSystemAudioIntroPresented
                 )
+                .onChange(of: state.voiceLockEnabled) { _, enabled in if !enabled { window.leave() } }
             } else {
                 Color.clear.onAppear(perform: window.leave)
             }
