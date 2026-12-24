@@ -103,6 +103,13 @@ void ore_session_set_token_reward(ore_session * session, float reward);
 // default. 0 leaves the text as the model wrote it, which is for measuring.
 void ore_session_set_marks(ore_session * session, int enabled);
 
+// English words in a Russian text come out in the letters people type them in:
+// "digital" and not "диджитал", but "деплой" and not "deploy". `table` says how
+// often people type a spelling (LocalASR/Resources/spelling.bin). It is not copied and
+// has to outlive the session. Returns 1, or 0 when it is no such table, and
+// then, or with NULL, words stay as the model wrote them. Off by default.
+int ore_session_set_spelling(ore_session * session, const void * table, size_t size);
+
 // `callback` is asked between steps of a recognition; a nonzero answer stops
 // it and ore_run returns ORE_ERR_ABORTED. Pass NULL to remove it.
 void ore_session_set_abort(ore_session * session, int (*callback)(void * user), void * user);

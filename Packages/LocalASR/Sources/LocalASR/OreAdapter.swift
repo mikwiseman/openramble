@@ -139,12 +139,16 @@ public actor OreAdapter: BatchASREngineAdapting {
         /// Optional mmap-backed CompactBPELM (`.orlm` v1) attached to `session`.
         /// Mutated only on `queue` and freed after detaching in `deinit`.
         var bpeLM: OpaquePointer?
+        /// How often people type a spelling. The session reads it in place.
+        private let spelling: UnsafeRawBufferPointer?
 
         init(model: OpaquePointer, session: OpaquePointer, control: SessionControl) {
             self.model = model
             self.session = session
             self.control = control
             self.hasSpeakerConditioning = ore_model_has_speaker_cond(model) != 0
+            self.spelling = OreAdapter.usualSpelling()
+            if let spelling { ore_session_set_spelling(session, spelling.baseAddress, spelling.count) }
             control.attach(self)
         }
 
@@ -156,7 +160,20 @@ public actor OreAdapter: BatchASREngineAdapting {
             if let bpeLM {
                 ore_bpe_lm_close(bpeLM)
             }
+            if let spelling { munmap(UnsafeMutableRawPointer(mutating: spelling.baseAddress), spelling.count) }
         }
+    }
+
+    /// Maps `spelling.bin`. `nil` when it cannot be read: then English words in
+    /// a Russian text stay as the model wrote them.
+    static func usualSpelling() -> UnsafeRawBufferPointer? {
+        guard let url = Bundle.module.url(forResource: "spelling", withExtension: "bin") else { return nil }
+        let file = open(url.path, O_RDONLY)
+        guard file >= 0 else { return nil }
+        defer { close(file) }
+        let size = Int(lseek(file, 0, SEEK_END))
+        guard size > 0, let start = mmap(nil, size, PROT_READ, MAP_PRIVATE, file, 0), start != MAP_FAILED else { return nil }
+        return UnsafeRawBufferPointer(start: start, count: size)
     }
 
     private var engine: Engine?

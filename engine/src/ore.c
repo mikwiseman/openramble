@@ -322,6 +322,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     // Every search and retry is over and these are the words that stay.
     const double t_marks = ore_now_ms();
     const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
+    ore_usual_spelling(s);
     ore_drop_stray_letters(s);
     ore_restore_marks(s, before == '.' || before == '?' || before == '!');
     s->t_decode += ore_now_ms() - t_marks;
@@ -732,6 +733,12 @@ void ore_session_set_token_reward(ore_session * s, float reward) {
 
 void ore_session_set_marks(ore_session * s, int enabled) {
     if (s) s->marks_off = !enabled;
+}
+
+int ore_session_set_spelling(ore_session * s, const void * table, size_t size) {
+    if (!s) return 0;
+    s->spelling = ore_spelling_valid((const uint8_t *) table, size) ? (const uint8_t *) table : NULL;
+    return s->spelling != NULL;
 }
 
 void ore_session_set_bpe_lm(ore_session * s, const ore_bpe_lm * lm, float weight, float token_bonus) {

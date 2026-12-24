@@ -63,6 +63,11 @@ struct RawTimings {
     decode_ms: f64,
 }
 
+/// How often people type a spelling, so that English words in a Russian text
+/// come out in the letters people type them in.
+static SPELLING: &[u8] =
+    include_bytes!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/spelling.bin");
+
 const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
@@ -109,6 +114,11 @@ extern "C" {
     fn ore_session_set_active_threads(session: *mut RawSession, threads: c_int);
     fn ore_session_trim(session: *mut RawSession);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_spelling(
+        session: *mut RawSession,
+        table: *const c_void,
+        size: usize,
+    ) -> c_int;
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_model_vad_threshold(model: *const RawModel) -> f32;
     fn ore_model_vad_frame_samples(model: *const RawModel) -> c_int;
@@ -578,6 +588,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOpen
         throw_runtime(&mut env, "not enough memory to start the recognizer");
         return 0;
     }
+    unsafe { ore_session_set_spelling(session, SPELLING.as_ptr().cast(), SPELLING.len()) };
 
     let abort_flag = Arc::new(AtomicBool::new(false));
     unsafe {

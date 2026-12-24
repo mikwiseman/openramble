@@ -37,6 +37,11 @@ struct RawWord {
     t1_ms: i64,
 }
 
+/// How often people type a spelling, so that English words in a Russian text
+/// come out in the letters people type them in.
+static SPELLING: &[u8] =
+    include_bytes!("../../../Packages/LocalASR/Sources/LocalASR/Resources/spelling.bin");
+
 const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
@@ -65,6 +70,11 @@ extern "C" {
     fn ore_session_set_blank_bias(session: *mut RawSession, bias: f32);
     fn ore_session_set_token_reward(session: *mut RawSession, reward: f32);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_spelling(
+        session: *mut RawSession,
+        table: *const c_void,
+        size: usize,
+    ) -> c_int;
     fn ore_bpe_lm_open(path: *const c_char, error: *mut *const c_char) -> *mut RawBpeLm;
     fn ore_bpe_lm_open_bytes(
         bytes: *const u8,
@@ -345,6 +355,11 @@ impl Recognizer {
         if session.is_null() {
             return Err("not enough memory to start the recognizer".into());
         }
+        // SAFETY: the session is open, and the table is there as long as the
+        // program.
+        let known =
+            unsafe { ore_session_set_spelling(session, SPELLING.as_ptr().cast(), SPELLING.len()) };
+        debug_assert_eq!(known, 1, "spelling.bin is damaged");
         Ok(Recognizer {
             model,
             session,

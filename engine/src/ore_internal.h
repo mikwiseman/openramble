@@ -170,6 +170,7 @@ typedef struct {
     float p;
     int   step;      // encoder frame it was emitted at
     int   duration;  // frames the model said it spans
+    float latin;     // nats that Latin letters were short of being written here, 0 = not known
 } ore_raw_token;
 
 struct ore_trie;
@@ -191,6 +192,7 @@ typedef struct {
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;
     int             other_from, other_to;  // raw[from, to) was heard in another encoding than last_proj
+    float           lean;  // added to the score of every piece in Latin letters, see the end of ore_decoder.c
 } ore_dec;
 
 typedef void (*ore_dump_fn)(void * user, const char * name, const float * data, int rows, int cols);
@@ -225,6 +227,7 @@ struct ore_session {
     float                     lm_weight;      // mass-preserving LM scale lambda in [0, 2] (0 = disabled)
     float                     lm_token_bonus; // optional additive nudge in [-4, 4]
     int    marks_off;          // 1 = leave text without marks as it is
+    const uint8_t * spelling;  // the caller's table, NULL = words stay as heard
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
@@ -277,6 +280,15 @@ void ore_drop_stray_letters(struct ore_session * s);
 // they are English and came without any. Never changes a word, its order or
 // its time. `opens_text`: what stands before these words ended a sentence.
 void ore_restore_marks(struct ore_session * s, int opens_text);
+
+// One more plain look at the cached frames, this time leaning to Latin letters
+// by `lean` nats. Replaces dec->raw. Returns 0 when out of memory or aborted.
+int ore_decode_leaning(struct ore_session * s, float lean);
+
+// Where the settled words of dec->raw have an English word in Russian letters,
+// writes it the way people type it, see the end of ore_decoder.c.
+void ore_usual_spelling(struct ore_session * s);
+int  ore_spelling_valid(const uint8_t * table, size_t size);
 
 // Retry only a speech-filled hole in the cached projection, between
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
