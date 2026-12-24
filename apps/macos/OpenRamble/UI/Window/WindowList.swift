@@ -214,6 +214,10 @@ struct WindowList: View {
             .onChange(of: window.page.open) { _, id in
                 if id != list.openedHere { show(id, reader) }
             }
+            // All that the search left out comes back above and below it.
+            .onChange(of: window.search.results == nil) { _, isOver in
+                if isOver { show(window.page.open, reader) }
+            }
         }
         .modifier(KeepsTheList(state: state, window: window, list: list))
         .modifier(WatchesClicks(row: { list.hovered }, clicked: clicked))
@@ -582,8 +586,7 @@ private struct TendsTheTable: View {
 ///
 /// Before macOS 27 it holds what is in sight where it is, also at its very top.
 /// The first words of a day then came in above the edge, with "Today" out of
-/// sight. A list that stands at its top stays there, unless what is chosen
-/// would leave the sight: a search that ends can put it far down.
+/// sight. A list that stands at its top stays there.
 private struct TableProbe: NSViewRepresentable {
     let parts: [ListPart.Kind]
     let hasFinds: Bool
@@ -651,9 +654,7 @@ private extension NSTableView {
     }
 
     func goBackToItsTop() {
-        guard !isAtItsTop, let list = enclosingScrollView, let sight = Range(rows(in: visibleRect)) else { return }
-        let end = list.contentView.bounds.height - list.contentInsets.top - list.contentInsets.bottom
-        guard !sight.contains(where: { isRowSelected($0) && rect(ofRow: $0).maxY > end }) else { return }
+        guard !isAtItsTop, let list = enclosingScrollView else { return }
         list.contentView.scroll(to: NSPoint(x: list.contentView.bounds.minX, y: -list.contentInsets.top))
         list.reflectScrolledClipView(list.contentView)
     }
