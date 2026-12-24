@@ -44,10 +44,12 @@ actor EndToEndModel {
             return .unavailable("\u{043D}\u{0435} \u{0447}\u{0438}\u{0442}\u{0430}\u{0435}\u{0442}\u{0441}\u{044F} \u{0432}\u{043A}\u{043E}\u{043C}\u{043F}\u{0438}\u{043B}\u{0438}\u{0440}\u{043E}\u{0432}\u{0430}\u{043D}\u{043D}\u{044B}\u{0439} \u{043C}\u{0430}\u{043D}\u{0438}\u{0444}\u{0435}\u{0441}\u{0442} \u{043C}\u{043E}\u{0434}\u{0435}\u{043B}\u{0438}: \(error)")
         }
 
-        // The installation root is taken in the same way as asr-bench takes it: otherwise tests
-        // we would look for the model in a place other than where it was placed.
-        let root = ProcessInfo.processInfo.environment["WAI_MODELS_ROOT"]
-            .map { URL(fileURLWithPath: $0, isDirectory: true) }
+        // asr-bench takes the same variable. Unlike there it has no default:
+        // the models of the installed Ramble are left alone.
+        guard let path = ProcessInfo.processInfo.environment["WAI_MODELS_ROOT"], !path.isEmpty else {
+            return .unavailable("set WAI_MODELS_ROOT to a folder of models, such as ~/.openramble/release-models")
+        }
+        let root = URL(fileURLWithPath: path, isDirectory: true)
 
         let layout: ModelInstallLayout
         do {
@@ -62,7 +64,7 @@ actor EndToEndModel {
                 """
                 The Parakeet model is not installed at \(layout.installedDirectory.path). \
                 Install it with: swift build --package-path Packages/LocalASR -c release --product asr-bench \
-                && ./Packages/LocalASR/.build/release/asr-bench install
+                && WAI_MODELS_ROOT="\(path)" ./Packages/LocalASR/.build/release/asr-bench install
                 """
             )
         }

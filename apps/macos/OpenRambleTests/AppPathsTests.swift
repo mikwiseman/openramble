@@ -1,4 +1,5 @@
 import DictationCore
+import LocalASR
 import XCTest
 
 final class AppPathsTests: XCTestCase {
@@ -39,14 +40,19 @@ final class AppPathsTests: XCTestCase {
         XCTAssertEqual(Set(directories.map(\.path)).count, 3)
     }
 
-    /// The command-line tool steps aside for dictation by probing this lock
-    /// under the real Application Support. The app must hold that same file.
-    func testTheStandardDictationLockIsTheOneTheCLIProbes() throws {
-        let probed = try FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-        ).appending(path: "OpenRamble/dictation-priority.lock")
-        XCTAssertEqual(try AppPaths.standard().dictationPriorityLock().path, probed.path)
+    /// The command-line tool steps aside for dictation by probing this lock,
+    /// so the app must hold that same file. Compared under a folder of the
+    /// test's own: the real one belongs to the installed Ramble.
+    func testTheDictationLockIsTheOneTheCLIProbes() throws {
+        XCTAssertEqual(try paths.dictationPriorityLock().path, DictationPriority.location(under: root).path)
         XCTAssertTrue(try paths.dictationPriorityLock().path.hasPrefix(paths.support().path))
+    }
+
+    /// Code that asks for the standard place during a test gets this run's own.
+    func testThisRunCannotReachTheInstalledRamble() throws {
+        let named = try XCTUnwrap(ProcessInfo.processInfo.environment["OPENRAMBLE_SUPPORT_ROOT"])
+        XCTAssertTrue(AppPaths.standard().diagnosticEvents.path.hasPrefix(named))
+        XCTAssertFalse(named.hasPrefix(URL.libraryDirectory.path))
     }
 
     func testLegacySupportDirectoryIsMigrated() throws {

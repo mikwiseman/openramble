@@ -3,6 +3,7 @@ import AppKit
 import DictationCore
 import Darwin
 import Foundation
+import LocalASR
 
 // MARK: - Active application snapshot
 
@@ -678,7 +679,8 @@ public struct AppPaths: Sendable {
     /// the file the command-line tool probes to step aside; under a test
     /// root it is the test's own, never the installed app's.
     public func dictationPriorityLock() throws -> URL {
-        try support().appending(path: "dictation-priority.lock")
+        _ = try support()
+        return DictationPriority.location(under: root)
     }
 
     /// The volume that was found while the sound is turned down for a
