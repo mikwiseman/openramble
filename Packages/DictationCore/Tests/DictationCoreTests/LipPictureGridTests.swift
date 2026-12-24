@@ -80,4 +80,44 @@ final class LipPictureGridTests: XCTestCase {
         XCTAssertEqual(grid?.count, 25)
         XCTAssertTrue(grid?.allSatisfy(\.seen) == true, "every 40 ms slot has a 30 fps frame within 17 ms")
     }
+
+    func testLowFPS12Point5CameraNeverDuplicatesPicturesIntoAdjacentSlots() {
+        let start = ContinuousClock.now
+        // 12.5 fps webcam: 1 frame every 80 ms at 40, 120, 200 ms across 6 slots (0.24 s = 3,840 samples).
+        let timed: [TimedLipPicture] = [
+            TimedLipPicture(capturedAt: start + .milliseconds(40), picture: makePicture(0.10)),
+            TimedLipPicture(capturedAt: start + .milliseconds(120), picture: makePicture(0.20)),
+            TimedLipPicture(capturedAt: start + .milliseconds(200), picture: makePicture(0.30)),
+        ]
+
+        let grid = LipPictureGrid.place(timed, audioStart: start, sampleCount: 3_840)
+        XCTAssertEqual(grid?.count, 6)
+        XCTAssertEqual(grid?.filter(\.seen).count, 3, "each picture may fill at most one 40 ms slot")
+        XCTAssertEqual(grid?[0].seen, true)
+        XCTAssertEqual(grid?[0].opening ?? -1, 0.10, accuracy: 1e-6)
+        XCTAssertEqual(grid?[1].seen, false, "unfilled gap between 12.5 fps frames must stay unseen")
+        XCTAssertEqual(grid?[2].seen, true)
+        XCTAssertEqual(grid?[2].opening ?? -1, 0.20, accuracy: 1e-6)
+        XCTAssertEqual(grid?[3].seen, false)
+        XCTAssertEqual(grid?[4].seen, true)
+        XCTAssertEqual(grid?[4].opening ?? -1, 0.30, accuracy: 1e-6)
+        XCTAssertEqual(grid?[5].seen, false)
+    }
+
+    func testDropped25FPSFrameWithElevenMillisecondPhaseStaysUnseen() {
+        let start = ContinuousClock.now
+        // 25 fps with +11 ms phase dropping frame 1 (31 ms, dropped 71 ms, 111 ms) across 3 slots (1,920 samples).
+        let timed: [TimedLipPicture] = [
+            TimedLipPicture(capturedAt: start + .milliseconds(31), picture: makePicture(0.15)),
+            TimedLipPicture(capturedAt: start + .milliseconds(111), picture: makePicture(0.35)),
+        ]
+
+        let grid = LipPictureGrid.place(timed, audioStart: start, sampleCount: 1_920)
+        XCTAssertEqual(grid?.count, 3)
+        XCTAssertEqual(grid?[0].seen, true)
+        XCTAssertEqual(grid?[0].opening ?? -1, 0.15, accuracy: 1e-6)
+        XCTAssertEqual(grid?[1].seen, false, "dropped frame 29 ms from previous picture must stay unseen")
+        XCTAssertEqual(grid?[2].seen, true)
+        XCTAssertEqual(grid?[2].opening ?? -1, 0.35, accuracy: 1e-6)
+    }
 }

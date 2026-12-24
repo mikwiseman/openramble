@@ -17,11 +17,10 @@ public struct TimedLipPicture: Sendable, Equatable {
 public enum LipPictureGrid {
     public static let framesPerSecond = 25
     public static let frameDurationSeconds = 1.0 / Double(framesPerSecond) // 0.04 s
-    /// Maximum distance from a 40 ms slot center (`(k + 0.5) * 0.04 s`) for a
-    /// picture to count for that slot. Leaves a genuinely dropped 25 fps frame
-    /// (40 ms away) as `.unseen` while absorbing ±10 ms camera jitter and
-    /// cleanly sampling 30 fps cameras.
-    public static let defaultMaxDistanceSeconds = 0.030
+    /// Half of one 40 ms slot (`0.020 s`), ensuring each camera picture fills
+    /// at most one 25 fps slot and dropped or low-fps frames stay `.unseen`
+    /// instead of duplicating a frozen mouth across adjacent slots.
+    public static let defaultMaxDistanceSeconds = 0.020
 
     /// Places `timedPictures` onto a 25 fps grid covering `sampleCount / 640`
     /// pictures starting at `audioStart`.
@@ -52,6 +51,7 @@ public enum LipPictureGrid {
 
         var grid = [LipPicture](repeating: .unseen, count: frameCount)
         var cursor = 0
+        var lastAssigned = -1
         let count = sortedOffsets.count
 
         for slot in 0..<frameCount {
@@ -61,17 +61,22 @@ public enum LipPictureGrid {
             }
 
             var bestIndex: Int?
-            var bestDistance = maxDistanceSeconds
-            for candidate in [cursor, cursor + 1] where candidate < count {
-                let distance = abs(sortedOffsets[candidate].offset - center)
-                if distance <= bestDistance {
-                    bestDistance = distance
-                    bestIndex = candidate
+            var bestDistance = maxDistanceSeconds + 1e-12
+            let firstCandidate = max(cursor, lastAssigned + 1)
+            let lastCandidate = min(count - 1, max(cursor + 1, lastAssigned + 1))
+            if firstCandidate <= lastCandidate {
+                for candidate in firstCandidate...lastCandidate {
+                    let distance = abs(sortedOffsets[candidate].offset - center)
+                    if distance < bestDistance {
+                        bestDistance = distance
+                        bestIndex = candidate
+                    }
                 }
             }
 
             if let bestIndex {
                 grid[slot] = sortedOffsets[bestIndex].picture
+                lastAssigned = bestIndex
             }
         }
         return grid
