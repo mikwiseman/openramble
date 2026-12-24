@@ -5,6 +5,7 @@ import io
 import json
 import tempfile
 import unittest
+import unittest.mock
 import uuid
 import wave
 import zipfile
@@ -162,6 +163,27 @@ class MacTests(unittest.TestCase):
         self.file("3")
         self.assertIn("deleted and not taken in", self.receive()[1])
         self.assertEqual((self.kept(anna), self.left()), ([], []))
+
+    def test_a_guest_has_no_name_and_is_marked(self):
+        page = {"version": "1", "language": "en", "text": "Share this recording?", "time": "2026-12-24T09:00:00Z"}
+        ids = self.file(signed=None, agreed=page)
+        code, said = self.receive()
+        self.assertEqual((code, self.kept(), self.left()), (0, ids, []))
+        self.assertIn("001, a guest: 1 new recordings", said)
+        self.assertIn("listen before it teaches", said)
+        self.assertTrue(json.loads((self.box / "recordings/001" / f"{ids[0]}.json").read_text())["guest"])
+        self.assertEqual(json.loads((self.box / "signed/001.json").read_text())[0]["signed"], page)
+        self.file("2", person=BORIS, signed=None, agreed={**page, "text": " "})
+        self.assertIn("not signed", self.receive()[1])
+        self.file("delete", takes=0, delete=True)
+        self.receive()
+        self.assertEqual(self.kept(), [])
+
+    def test_a_file_that_would_fill_the_disk_is_not_opened(self):
+        self.file()
+        with unittest.mock.patch.object(voices, "LARGEST_FILE", 1000):
+            self.assertIn("far larger", self.receive()[1])
+        self.assertEqual(self.kept(), [])
 
     def test_a_letter_is_as_good_as_the_note(self):
         self.file()

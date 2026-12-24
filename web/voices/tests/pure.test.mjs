@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { wav } from "../keep.js";
-import { crc32, fitting, zip } from "../parcel.js";
+import { agreement, crc32, fitting, shareable, zip } from "../parcel.js";
 import { FRAME, isGone, judge, mean, measure, trouble } from "../loud.js";
 import { PART, nameOf, round, topic } from "../plan.js";
 
@@ -13,6 +13,7 @@ const read = async (name) => JSON.parse(await readFile(new URL(`../texts/${name}
 const texts = { ru: { sentences: await read("sentences-ru"), topics: await read("topics-ru") }, en: { sentences: await read("sentences-en"), topics: await read("topics-en") } };
 const words = await read("words");
 const consent = await read("consent");
+const offered = await read("offer");
 
 test("a round is quiet, music, loud, and a talk, half in each language", () => {
   const steps = round({ texts, languages: ["ru", "en"], used: {} });
@@ -66,6 +67,26 @@ test("both languages say the same things, and every form of a number", () => {
     for (const id of counted) for (const form of forms) assert.ok(table[`${id}#${form}`], `${language} ${id}#${form}`);
   }
   assert.deepEqual(consent.ru.documents.map(({ id, parts }) => [id, parts.length]), consent.en.documents.map(({ id, parts }) => [id, parts.length]));
+});
+
+test("a guest's page says the same in both languages, and nothing is left open in it", () => {
+  const shape = (page) => Object.entries(page).map(([id, one]) => [id, Array.isArray(one) ? one.length : Object.keys(one).length * (typeof one === "object")]);
+  assert.deepEqual(shape(offered.ru), shape(offered.en));
+  for (const language of ["ru", "en"]) {
+    const text = agreement(offered[language], { who: "W", contact: "C", country: "L", count: 3 });
+    assert.ok(!/[{}[\]]/.test(text), text);
+    assert.ok(text.includes("18"));
+  }
+});
+
+test("a guest shares only what nobody else is heard in", () => {
+  const take = { kind: "read", state: "ready", noise: { kind: "none" } };
+  const others = [
+    { kind: "talk" }, { state: "open" }, { state: "sent" }, { cut: true },
+    { noise: { kind: "song", from: "other" } }, { noise: { kind: "cafe", from: "other" } },
+  ].map((change) => ({ ...take, ...change }));
+  const ours = { ...take, noise: { kind: "song", from: "this" } };
+  assert.deepEqual(shareable([take, ...others, ours]), [take, ours]);
 });
 
 const frames = (seconds, level) => Array(Math.round(seconds / FRAME)).fill(level);

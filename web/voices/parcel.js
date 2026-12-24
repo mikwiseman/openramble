@@ -8,6 +8,8 @@ import { isMacApp, share } from "./shell.js";
 
 /** More than this goes into a second file: messengers take 2 GB, and a phone has to hold it. */
 export const MOST = 300e6;
+/** What fits into one letter: a mail service takes 20 MB, and a file grows by a third on its way. */
+export const LETTER = 14e6;
 
 const TABLE = Uint32Array.from({ length: 256 }, (_, one) => {
   for (let bit = 0; bit < 8; bit += 1) one = one & 1 ? (one >>> 1) ^ 0xedb88320 : one >>> 1;
@@ -44,6 +46,22 @@ export function zip(files) {
   return new Blob([...inside, ...list, end], { type: "application/zip" });
 }
 
+/**
+ * The takes that a guest may share: sentences of the app, read in quiet or against
+ * the app's own sounds. In all others there may be somebody who didn't agree, or
+ * music that isn't ours.
+ */
+export const shareable = (takes) => takes.filter(({ kind, state, cut, noise }) => kind === "read" && state === "ready" && !cut && (noise.kind === "none" || noise.from === "this"));
+
+/** `text` with the names in it. */
+export const filled = (text, values) => text.replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
+
+/** All that a person agrees to, as they see it. This is what the file carries. */
+export function agreement(words, values) {
+  const parts = [...words.parts, [words.more, ""], ...words.details].map(([head, text]) => [head, text].filter(Boolean).join(". "));
+  return filled([words.title, words.lead, ...parts, words.tick, words.signs].join("\n\n"), values);
+}
+
 function file(person, word, letter, sounds = []) {
   const name = `ramble-voice-${person.slice(0, 4)}-${word}`;
   const written = new TextEncoder().encode(JSON.stringify({ version: 1, person, ...letter }, null, 1));
@@ -60,9 +78,10 @@ export function fitting(takes, most = MOST) {
 
 /**
  * A file with `takes`. It also names all recordings that ever left this device,
- * so that the other side notices when a file before this one got lost.
+ * so that the other side notices when a file before this one got lost. `signed`
+ * are the papers of somebody who was invited, `agreed` the page of offer.js.
  */
-export async function pack({ person, number, signed, isTry, takes, before, soundOf }) {
+export async function pack({ person, number, signed, agreed, isTry, takes, before, soundOf }) {
   const sounds = [];
   const about = [];
   for (const { state, sent, ...take } of takes) {
@@ -72,7 +91,7 @@ export async function pack({ person, number, signed, isTry, takes, before, sound
     about.push({ ...take, bytes: body.size, crc });
   }
   const all = [...new Set([...before, ...takes.map(({ id }) => id)])];
-  return file(person, number, { time: new Date().toISOString(), ...(isTry ? { try: true } : {}), signed, takes: about, all }, sounds);
+  return file(person, number, { time: new Date().toISOString(), ...(isTry ? { try: true } : {}), signed, agreed, takes: about, all }, sounds);
 }
 
 /** The note that asks the other side to delete everything of this person. */

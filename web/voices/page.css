@@ -61,10 +61,16 @@ body.reads main { align-content: start; padding-top: 8px; gap: 24px; }
 .sign-here span { position: absolute; inset: auto 0 12px; text-align: center; color: var(--secondary); font: var(--w-small); pointer-events: none; }
 .sign-here .pill { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; }
 .signature { display: block; width: 210px; aspect-ratio: 3; }
-.signs .pill.is-ink { min-height: 48px; justify-self: start; padding-inline: 28px; border-radius: 24px; font-size: 1rem; }
+.signs > .pill.is-ink { min-height: 48px; justify-self: start; padding-inline: 28px; border-radius: 24px; font-size: 1rem; }
+/* The offer to share: one tick, and the rest folded away. */
+.tick { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer; text-wrap: pretty; }
+.tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: var(--w-text); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+a.pill { text-decoration: none; }
+details section + section { margin-top: 14px; }
 hr { width: 100%; height: 1px; border: 0; background: var(--hairline); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
-.row .pill { min-height: 44px; }
+.row .pill { min-height: 48px; }
 
 .tab, .change { min-height: 44px; }
 .change { min-height: 0; }
