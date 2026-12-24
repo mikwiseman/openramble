@@ -348,10 +348,14 @@ int ore_scribe_metal_encode(ore_scribe * s, const float * flat, int T, const flo
                 }
             }
         }
+        // Also after one that failed: the others still read the file and write
+        // into the rooms, and the caller goes on with both.
+        int whole = 1;
         for (int i = 0; i < parts; ++i) {
             [sent[i] waitUntilCompleted];
-            if (sent[i].status != MTLCommandBufferStatusCompleted) return -1;
+            whole &= sent[i].status == MTLCommandBufferStatusCompleted;
         }
+        if (!whole) return -1;
         if (ore_scribe_stopped(s)) return 0;
         *sound = (const float *) [z->room[ROOM_SOUND] contents];
         return 1;

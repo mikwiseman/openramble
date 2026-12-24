@@ -65,7 +65,12 @@ state
 # The words stay in this shell's memory: the recordings may be a person's own.
 printf '%s\n' "${clips[@]:0:12}" > "$work/clips.txt"
 if on_graphics="$("$work/ore-cli" scribe "$2" "$work/clips.txt" 2>/dev/null)"; then
-  echo "tests of the writing network: $("$work/test-scribe" "$work/made-up.gguf" | tail -5)"
+  if tests="$("$work/test-scribe" "$work/made-up.gguf")"; then
+    echo "tests of the writing network: $(printf '%s\n' "$tests" | tail -5)"
+  else
+    printf 'tests of the writing network failed:\n%s\n' "$(printf '%s\n' "$tests" | tail -20)" >&2
+    exit 1
+  fi
   on_processor="$("$work/ore-cli" scribe "$2" "$work/clips.txt" --cpu)"
   awk -F'\t' '
     NR == FNR { text[$1] = $2; graphics += $3; next }

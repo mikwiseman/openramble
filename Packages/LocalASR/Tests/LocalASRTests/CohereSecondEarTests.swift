@@ -322,6 +322,109 @@ final class CohereSecondEarTests: XCTestCase {
         let again = await ear.read(try AudioFileReader().samples(from: XCTUnwrap(found[first.file])))
         XCTAssertTrue(again == firstText)
     }
+
+    /// Both readers on the same 24 clips, three times each, in changing order,
+    /// ours told Voice 5.1's words (`CLIP.wav<TAB>words`). Prints only the
+    /// middle and the slowest tenth of the waiting time, never any words.
+    func testLiveSpeedSideBySide() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard CohereSecondEar.isBuilt,
+              let file = environment["OPENRAMBLE_TEST_ENGLISH_EAR"],
+              let clips = environment["OPENRAMBLE_TEST_ENGLISH_CLIPS"],
+              let first = environment["OPENRAMBLE_TEST_ENGLISH_FIRST"] else {
+            throw XCTSkip("build it and set OPENRAMBLE_TEST_ENGLISH_EAR, _CLIPS and _FIRST")
+        }
+        let entries: [(file: String, first: String)] = try String(contentsOfFile: first, encoding: .utf8)
+            .split(whereSeparator: \.isNewline)
+            .compactMap { line in
+                let parts = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
+                guard let path = parts.first, !path.isEmpty else { return nil }
+                let words = parts.count > 1 ? String(parts[1]) : ""
+                return (String(path), words)
+            }
+        let count = min(24, entries.count)
+        guard count == 24 else {
+            XCTFail("need at least 24 clips, got \(entries.count)")
+            return
+        }
+        let chosen = (0..<count).map { entries[$0 * entries.count / count] }
+
+        var found: [String: URL] = [:]
+        for subpath in try FileManager.default.subpathsOfDirectory(atPath: clips).sorted() {
+            let url = URL(fileURLWithPath: clips).appending(path: subpath, directoryHint: .notDirectory)
+            found[subpath] = found[subpath] ?? url
+            found[url.lastPathComponent] = found[url.lastPathComponent] ?? url
+        }
+        let loaded: [(samples: [Float], first: String)] = try chosen.map { entry in
+            let name = URL(fileURLWithPath: entry.file).lastPathComponent
+            let url = try XCTUnwrap(found[entry.file] ?? found[name])
+            return (try AudioFileReader().samples(from: url), entry.first)
+        }
+
+        let modelURL = URL(fileURLWithPath: file)
+        let other = CohereSecondEar(file: modelURL, published: CohereSecondEar.published) { CohereEarReader($0) }
+        let ours = CohereSecondEar(file: modelURL, published: CohereSecondEar.published) { OreScribeReader($0) }
+        defer {
+            other.rest()
+            ours.rest()
+        }
+        let otherWhole = await prepare(other)
+        let oursWhole = await prepare(ours)
+        XCTAssertTrue(otherWhole)
+        XCTAssertTrue(oursWhole)
+
+        let orders = [
+            Array(0..<count),
+            Array((0..<count).reversed()),
+            Array(stride(from: 0, to: count, by: 2)) + Array(stride(from: 1, to: count, by: 2)),
+        ]
+        func milliseconds(_ duration: Duration) -> Double {
+            Double(duration.components.seconds) * 1000 + Double(duration.components.attoseconds) * 1e-15
+        }
+        func measure(_ read: () async -> String?) async -> Double {
+            let started = ContinuousClock.now
+            let heard = await read()
+            let waited = started.duration(to: .now)
+            XCTAssertNotNil(heard)
+            return milliseconds(waited)
+        }
+
+        var otherTimes: [Double] = []
+        var ourTimes: [Double] = []
+        for (round, order) in orders.enumerated() {
+            for (step, index) in order.enumerated() {
+                let clip = loaded[index]
+                if (round + step).isMultiple(of: 2) {
+                    let otherMs = await measure { await other.read(clip.samples) }
+                    otherTimes.append(otherMs)
+                    let ourMs = await measure { await ours.read(clip.samples, knowing: clip.first) }
+                    ourTimes.append(ourMs)
+                } else {
+                    let ourMs = await measure { await ours.read(clip.samples, knowing: clip.first) }
+                    ourTimes.append(ourMs)
+                    let otherMs = await measure { await other.read(clip.samples) }
+                    otherTimes.append(otherMs)
+                }
+            }
+        }
+        XCTAssertEqual(otherTimes.count, count * orders.count)
+        XCTAssertEqual(ourTimes.count, count * orders.count)
+
+        func summary(_ times: [Double]) -> (middle: Double, slowestTenth: Double) {
+            let sorted = times.sorted()
+            let n = sorted.count
+            let middle = (sorted[(n - 1) / 2] + sorted[n / 2]) / 2
+            let slowestTenth = sorted[(n * 9 + 9) / 10 - 1]
+            return (middle, slowestTenth)
+        }
+        let otherStats = summary(otherTimes)
+        let ourStats = summary(ourTimes)
+        let line = "second-ear-en speed (\(count) clips x \(orders.count)): " + String(
+            format: "transcribe.cpp middle=%.0f ms slowest-tenth=%.0f ms; own middle=%.0f ms slowest-tenth=%.0f ms",
+            otherStats.middle, otherStats.slowestTenth, ourStats.middle, ourStats.slowestTenth
+        )
+        print(line)
+    }
 }
 
 /// What the stand-in was asked, and what it does next.

@@ -9,8 +9,9 @@
 #   COHERE_EAR_JOBS=4                                     compiles that many files at once
 #
 # Without it everything still builds, tests and runs; Packages/CohereEar then
-# has only its stub, and the app doesn't offer the recognizer. So a release that
-# is meant to have it runs this script before anything that compiles Swift.
+# has only its stub, and the app reads the English helper with Ramble's own
+# engine (OreScribeReader) instead of transcribe.cpp. A release that wants
+# transcribe.cpp runs this script before anything that compiles Swift.
 #
 # The source is one released version, checked by its checksum, with the patches
 # in Packages/CohereEar/patches on it:

@@ -396,6 +396,11 @@ static void read_pieces(reader * r, ore_scribe_model * m) {
         m->piece_len[i] = r->bad ? 0 : (uint32_t) len;
     }
     if (!r->bad && !make_places(m)) r->oom = 1;
+    // The first look makes the file's list of languages. Afterwards readings only
+    // read it, so several sessions may use one model at once.
+    const char * first;
+    size_t       len;
+    ore_gguf_str_array_item(r->g, "stt.cohere_v2.prompt.languages", 0, &first, &len);
 }
 
 static void read_model(reader * r, ore_scribe_model * m) {
