@@ -1426,6 +1426,19 @@ final class LipReadingControllerTests: XCTestCase {
         }
     }
 
+    func testVoiceLockEnabledByTheInsertionObserverStillVetoesTheJoin() async {
+        let lock = Lock()
+        let take = makeBatTake(isVoiceLockOn: { lock.isOn })
+        take.controller.onStateChange = { state in
+            if state == .inserting { lock.isOn = true }
+        }
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        XCTAssertTrue(lock.isOn)
+        XCTAssertEqual(take.joiner.requests.count, 1)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat"])
+    }
+
     /// The join is ready before the final voice check suspends. At paste
     /// time it must still be allowed, current and in time.
     func testReadyJoinCanBeWithdrawnBeforePaste() async {

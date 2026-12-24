@@ -2553,6 +2553,10 @@ public final class DictationController {
             await finishWithoutInsertion(session: session)
             return
         }
+        // Publishing the state can synchronously change the lock or end the take.
+        state = .inserting
+        dismissOverlay(session: session)
+
         // Decide after the last wait. A new take, a cancelled camera, a
         // change to Voice Lock or the deadline can still veto a ready answer.
         if let byLips, let lips,
@@ -2640,13 +2644,6 @@ public final class DictationController {
         target: TargetApplication?,
         session: DictationSessionID
     ) async -> InsertionOutcome {
-        guard shouldContinue(session) else { return .abandoned }
-        state = .inserting
-        // Cmd+V is the meaningful completion feedback. Do not leave a redundant
-        // “Inserting” panel over the destination application while the inserter
-        // waits for it to read the paste and puts the clipboard back.
-        dismissOverlay(session: session)
-
         // Last point where cancellation is still possible. Then the event goes into
         // someone else's application and does not respond.
         guard shouldContinue(session) else {
