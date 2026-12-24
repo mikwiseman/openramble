@@ -49,6 +49,24 @@ final class OwnerVoiceTests: XCTestCase {
         XCTAssertNil(OwnerVoice.profile(from: takes, deviceUID: nil))
     }
 
+    /// Ten and ten: each would be enough alone, and whoever spoke last must not
+    /// win for that.
+    func testTwoPeopleWhoDictateAsOftenAsEachOtherTeachNothing() {
+        for last in [0, 1] {
+            let takes = (0..<20).map { take(($0 + last) % 2, $0) }
+            XCTAssertNil(OwnerVoice.profile(from: takes, deviceUID: nil))
+            let inTurn = (0..<20).map { take($0 < 10 ? last : 1 - last, $0) }
+            XCTAssertNil(OwnerVoice.profile(from: inTurn, deviceUID: nil))
+        }
+    }
+
+    /// Eleven of twenty are most of them.
+    func testOneTakeMoreThanTheOtherIsEnough() throws {
+        let takes = (0..<9).map { take(1, $0) } + (9..<20).map { take(0, $0) }
+        let profile = try XCTUnwrap(OwnerVoice.profile(from: takes, deviceUID: nil))
+        XCTAssertGreaterThan(likeness(profile, to: 0), 0.9)
+    }
+
     func testAFewTakesTeachNothing() {
         XCTAssertNil(OwnerVoice.profile(from: (0..<9).map { take(0, $0) }, deviceUID: nil))
         XCTAssertNil(OwnerVoice.profile(from: [], deviceUID: nil))

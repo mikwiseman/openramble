@@ -301,6 +301,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble tuntee äänesi. Meluisassa huoneessa se kuulee nyt vain sinut.";
+"Learned from your latest dictations on this Mac." = "Opittu viimeisimmistä saneluistasi tällä Macilla.";
+"Read it aloud instead" = "Lue mieluummin ääneen";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lue tämä ääneen niin kuin yleensä puhut. Se kestää noin 15 sekuntia, ja vain tämän kerran.";
 
 /* HomeRules */

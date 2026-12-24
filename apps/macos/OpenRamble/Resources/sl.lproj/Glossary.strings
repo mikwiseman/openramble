@@ -301,6 +301,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble pozna vaš glas. V hrupnem prostoru zdaj sliši samo vas.";
+"Learned from your latest dictations on this Mac." = "Naučeno iz vaših zadnjih narekov v tem Macu.";
+"Read it aloud instead" = "Raje preberi na glas";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Preberite to na glas, tako kot običajno govorite. Traja približno 15 sekund, samo enkrat.";
 
 /* HomeRules */

@@ -39,7 +39,7 @@ struct VoicePage: View {
         }
         .onChange(of: stage) { _, now in
             guard let said = now.announcement else { return }
-            SystemAccessibilityAnnouncer().announce(said, urgent: true)
+            SystemAccessibilityAnnouncer().announce([said, origin].compactMap(\.self).joined(separator: " "), urgent: true)
         }
     }
 
@@ -60,12 +60,22 @@ struct VoicePage: View {
         } else {
             buttons.padding(.top, 24)
         }
-        if stage == .ready {
-            Text(L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings."))
+        if let note = origin ?? (stage == .ready ? Self.promise : nil) {
+            Text(note)
                 .written(WindowType.small, Bauspiel.Palette.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
         }
+    }
+
+    private static var promise: String {
+        L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings.")
+    }
+
+    /// Nobody read anything aloud, so the page says where the voice is from.
+    private var origin: String? {
+        guard stage == .taught, state.isVoiceFromDictations else { return nil }
+        return L10n.mac("Learned from your latest dictations on this Mac.")
     }
 
     private var buttons: some View {
@@ -76,7 +86,10 @@ struct VoicePage: View {
                 notNow
                 Heard(seconds: enrolled)
             case .taught:
-                Button(L10n.mac("Read it again"), action: again).buttonStyle(.pill)
+                Button(
+                    origin == nil ? L10n.mac("Read it again") : L10n.mac("Read it aloud instead"), action: again
+                )
+                .buttonStyle(.pill)
                 Button(L10n.tr("Done"), action: finish)
                     .buttonStyle(.pill(.ink))
                     .keyboardShortcut(window.key(.defaultAction))

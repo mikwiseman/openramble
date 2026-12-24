@@ -719,6 +719,9 @@ public final class AppState {
     public internal(set) var voiceLockProfile: VoiceLockProfile?
     /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
     public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+    /// Learned just now from the dictations on this Mac, with nothing read
+    /// aloud: the page says so. It ends with the page.
+    private(set) var isVoiceFromDictations = false
 
     /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
     public enum VoiceLockTeachingFeedback: Sendable, Equatable {
@@ -7513,6 +7516,7 @@ public final class AppState {
         voiceLockTeachingSource?.stop()
         voiceLockTeachingSource = nil
         voiceLockTeachingState = .idle
+        isVoiceFromDictations = false
     }
 
     /// Learns the voice from the dictations this Mac already keeps, so that
@@ -7530,17 +7534,9 @@ public final class AppState {
         let voiceOf: @Sendable ([Float]) async -> [Float]? = voiceOfSound ?? { [speakerDiarizer] samples in
             await speakerDiarizer.voiceEmbedding(samples: samples, modelDirectory: modelDirectory)
         }
-        voiceLockTeachingTask = Task { @MainActor [weak self] in
-            let takes = await Task.detached(priority: .userInitiated) {
-                var takes: [OwnerVoiceTake] = []
-                for sound in sounds {
-                    guard let start = await Self.start(of: sound) else { continue }
-                    let stats = VoiceLockGate.analyzeAudio(samples: start)
-                    guard gate.isCleanEnrollmentCandidate(stats: stats), let voice = await voiceOf(start) else { continue }
-                    takes.append(OwnerVoiceTake(embedding: voice, stats: stats))
-                }
-                return takes
-            }.value
+        voiceLockTeachingTask = Task(priority: .userInitiated) { @MainActor [weak self] in
+            // Not a task of its own, so that ending this one ends the reading.
+            let takes = await Self.takes(of: sounds, gate: gate, voiceOf: voiceOf)
             // Start was pressed, or the page is closed.
             guard !Task.isCancelled, let self else { return }
             self.voiceLockTeachingTask = nil
@@ -7548,8 +7544,25 @@ public final class AppState {
                   let voice = OwnerVoice.profile(from: takes, gate: gate, deviceUID: deviceUID),
                   self.saveVoice(voice) else { return }
             self.voiceLockEnabled = true
+            self.isVoiceFromDictations = true
             self.voiceLockTeachingState = .completed
         }
+    }
+
+    /// The dictations as voices. Stops between two of them, and in the middle
+    /// of one, as soon as nobody waits for it any more.
+    private nonisolated static func takes(
+        of sounds: [URL], gate: VoiceLockGate, voiceOf: @Sendable ([Float]) async -> [Float]?
+    ) async -> [OwnerVoiceTake] {
+        var takes: [OwnerVoiceTake] = []
+        for sound in sounds {
+            guard !Task.isCancelled else { return [] }
+            guard let start = await Self.start(of: sound) else { continue }
+            let stats = VoiceLockGate.analyzeAudio(samples: start)
+            guard gate.isCleanEnrollmentCandidate(stats: stats), let voice = await voiceOf(start) else { continue }
+            takes.append(OwnerVoiceTake(embedding: voice, stats: stats))
+        }
+        return takes
     }
 
     /// The newest dictations with sound. One that Voice Lock cut words out of
@@ -7569,7 +7582,7 @@ public final class AppState {
         let enough = Int(OwnerVoice.secondsOfTake * 16_000)
         var samples: [Float] = []
         while samples.count < enough {
-            guard let more = try? await stream.read() else { return nil }
+            guard !Task.isCancelled, let more = try? await stream.read() else { return nil }
             if more.isEmpty { break }
             samples += more
         }
@@ -7583,6 +7596,7 @@ public final class AppState {
     /// complete: closing the page in the middle loses nothing.
     public func startVoiceLockTeaching(fresh: Bool = false) {
         stopVoiceLockTeaching()
+        isVoiceFromDictations = false
         voiceLockTeachingTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let auth = AVCaptureDevice.authorizationStatus(for: .audio)

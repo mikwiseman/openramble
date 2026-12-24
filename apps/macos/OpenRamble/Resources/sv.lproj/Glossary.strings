@@ -301,6 +301,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble känner igen din röst. I ett bullrigt rum hör den nu bara dig.";
+"Learned from your latest dictations on this Mac." = "Inlärd från dina senaste dikteringar på den här Macen.";
+"Read it aloud instead" = "Läs högt i stället";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Läs det här högt, så som du brukar prata. Det tar ungefär 15 sekunder, en enda gång.";
 
 /* HomeRules */

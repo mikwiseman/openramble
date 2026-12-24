@@ -301,6 +301,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble vă cunoaște vocea. Într-un loc zgomotos, vă aude acum doar pe dvs.";
+"Learned from your latest dictations on this Mac." = "Învățată din ultimele dvs. dictări de pe acest Mac.";
+"Read it aloud instead" = "Citiți mai bine cu voce tare";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Citiți cu voce tare, așa cum vorbiți de obicei. Durează circa 15 secunde, o singură dată.";
 
 /* HomeRules */

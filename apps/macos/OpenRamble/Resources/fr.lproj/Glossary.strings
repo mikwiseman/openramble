@@ -301,6 +301,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble connaît votre voix. Dans un endroit bruyant, il n’entend plus que vous.";
+"Learned from your latest dictations on this Mac." = "Apprise à partir de vos dernières dictées sur ce Mac.";
+"Read it aloud instead" = "Lire plutôt à voix haute";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lisez ceci à voix haute, comme vous parlez d’habitude. Environ 15 secondes, une seule fois.";
 
 /* HomeRules */
