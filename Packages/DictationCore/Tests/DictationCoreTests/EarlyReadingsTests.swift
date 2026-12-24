@@ -193,4 +193,30 @@ final class EarlyReadingsTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(20))
         XCTAssertEqual(ear.begun, [10])
     }
+
+    func testCancellingTheFirstPieceCannotStartTheNext() async {
+        // Either task can be cancelled first. Let the active one finish
+        // while its cancellation handler is still running.
+        for _ in 0..<8 {
+            let ear = Ear()
+            let next = DispatchSemaphore(value: 0)
+            let readings = EarlyReadings<Int>(beyond: 0, wants: { _ in true }) { samples, _ in
+                if samples.count == 7 {
+                    defer { next.signal() }
+                    return await ear.read(samples)
+                }
+                return await withTaskCancellationHandler {
+                    await ear.read(samples)
+                } onCancel: {
+                    Task { await ear.gate.open() }
+                    _ = next.wait(timeout: .now() + .milliseconds(20))
+                }
+            }
+            piece(readings, 0..<10)
+            piece(readings, 10..<17)
+            await until { ear.begun == [10] }
+            readings.cancel()
+            XCTAssertEqual(ear.begun, [10])
+        }
+    }
 }
