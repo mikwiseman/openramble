@@ -874,4 +874,53 @@ final class AppStateLipsVoiceTests: XCTestCase {
         XCTAssertEqual(gray[0, 3], 94)
         XCTAssertEqual(gray.oriented(.upMirrored)[0, 0], 99, ".up orientation must not mirror horizontally")
     }
+
+    func testLipCameraThrottlePreserves30FPSAnd60FPSWebcamsAcross25HzGridAndDiscardsInactiveFrames() async throws {
+        struct ConstantLipFaceFinder: LipFaceFinding {
+            func findLips(in pixelBuffer: CVPixelBuffer) -> LipPicture? {
+                LipPicture(
+                    seen: true,
+                    opening: 0.08,
+                    width: 0.35,
+                    mouthPixels: [UInt8](repeating: 120, count: LipVoiceWeights.mouthPixelCount)
+                )
+            }
+        }
+
+        var maybeBuffer: CVPixelBuffer?
+        XCTAssertEqual(
+            CVPixelBufferCreate(kCFAllocatorDefault, 8, 8, kCVPixelFormatType_32BGRA, nil, &maybeBuffer),
+            kCVReturnSuccess
+        )
+        let pixelBuffer = try XCTUnwrap(maybeBuffer)
+
+        for fps in [30.0, 60.0] {
+            let backend = FakeLipCameraBackend(authorized: true)
+            let capture = LipCameraCapture(faceFinder: ConstantLipFaceFinder(), backend: backend)
+            let session = DictationSessionID()
+            let start = ContinuousClock.now
+            capture.start(session: session)
+            try await waitUntil { backend.snapshot.startCount == 1 }
+
+            let totalFrames = Int(2.0 * fps)
+            for i in 0..<totalFrames {
+                let offsetMicros = Int((Double(i) * (1_000_000.0 / fps)).rounded())
+                capture.processPixelBuffer(pixelBuffer, capturedAt: start + .microseconds(offsetMicros))
+            }
+
+            let snapshot = capture.finish(session: session)
+            try await waitUntil { backend.snapshot.stopCount == 1 }
+
+            let grid = try XCTUnwrap(LipPictureGrid.place(snapshot.pictures, audioStart: start, sampleCount: 32_000))
+            XCTAssertEqual(grid.count, 50)
+            let seenCount = grid.filter(\.seen).count
+            XCTAssertGreaterThanOrEqual(seenCount, 48, "\(Int(fps)) fps camera must keep 25 Hz slots full (got \(seenCount)/50)")
+            let runs = LipSyncMetrics.faceSeenRuns(seen: grid.map(\.seen))
+            XCTAssertFalse(runs.isEmpty, "\(Int(fps)) fps camera must exceed the 85% seen-run threshold for calibration")
+
+            // Frames arriving after finish must be discarded silently.
+            capture.processPixelBuffer(pixelBuffer, capturedAt: start + .seconds(3))
+            XCTAssertEqual(capture.finish(session: session), .empty)
+        }
+    }
 }

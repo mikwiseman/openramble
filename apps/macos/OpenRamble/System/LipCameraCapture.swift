@@ -92,7 +92,9 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
 ///   same `ContinuousClock` timeline as microphone capture via the host clock.
 /// - Never prompts for camera permission (`start` checks `.authorized` only).
 public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    private static let minimumFrameIntervalSeconds = 0.036 // ~25 fps cap
+    // Keeps 24/25/29.97/30 fps intact (~5 ms jitter headroom below 33.3 ms)
+    // while throttling 50/60/120 fps cameras to 25-30 fps so 25 Hz slots stay full.
+    static let minimumFrameIntervalSeconds = 0.028
 
     private struct State {
         var activeSession: DictationSessionID?
@@ -177,6 +179,16 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
         from connection: AVCaptureConnection
     ) {
         let capturedAt = Self.continuousInstant(for: sampleBuffer)
+        guard let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+            return
+        }
+        processPixelBuffer(imageBuffer, capturedAt: capturedAt)
+    }
+
+    func processPixelBuffer(
+        _ imageBuffer: CVPixelBuffer,
+        capturedAt: ContinuousClock.Instant
+    ) {
         let activeSession: DictationSessionID? = lock.withLock {
             guard let active = state.activeSession else { return nil }
             if let last = state.lastProcessedAt {
@@ -189,10 +201,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
             state.lastProcessedAt = capturedAt
             return active
         }
-        guard let activeSession,
-              let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
-            return
-        }
+        guard let activeSession else { return }
 
         // Work on pictures as they arrive; never retain `imageBuffer` past this call.
         // Drain Objective-C Vision/CoreVideo temporaries on every single frame.
