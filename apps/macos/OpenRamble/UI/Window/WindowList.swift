@@ -33,6 +33,19 @@ final class ListModel {
         hoveredFind = nil
     }
 
+    /// How often the table let go of what is chosen.
+    private(set) var lapses = 0
+    func keepTheChoice() { lapses += 1 }
+
+    /// The rows of the table that are chosen, when it has `count` of them. What
+    /// a search finds elsewhere and the recording that runs stand above the lines.
+    func rows(of chosen: Set<UUID>, live: UUID?, among count: Int) -> IndexSet {
+        let first = count - lines.count
+        var rows = IndexSet(lines.indices.filter { lines[$0].item.map { chosen.contains($0.id) } ?? false }.map { first + $0 })
+        if let live, chosen.contains(live) { rows.insert(finds.isEmpty ? 0 : finds.count + 1) }
+        return rows
+    }
+
     /// The item the list itself opened: it is in sight already.
     @ObservationIgnored var openedHere: UUID?
 
@@ -185,14 +198,15 @@ struct WindowList: View {
             List(selection: Binding(get: { window.page.chosen }, set: { choose($0) })) {
                 ListRows(state: state, window: window, player: player, list: list)
             }
-            .listStyle(.sidebar)
+            // It looks as .sidebar does here. With that one macOS goes through all
+            // rows by itself, and a long list takes seconds to open.
+            .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
             // The table makes no row lower than 32 points, or 40 where the icons
-            // of sidebars are large in System Settings. A heading is 26. Before
-            // macOS 26 the table is left alone, see `isExact`.
-            .transformEnvironment(\.sidebarRowSize) { if ListHeading.isExact { $0 = .small } }
-            .background(TendsTheTable(state: state, list: list))
+            // of sidebars are large in System Settings. A heading is 26.
+            .environment(\.sidebarRowSize, .small)
+            .background(TendsTheTable(state: state, window: window, list: list))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
@@ -225,7 +239,12 @@ struct WindowList: View {
     }
 
     private func choose(_ ids: Set<UUID>) {
-        guard let page = ListIndex.page(choosing: ids, from: window.page) else { return }
+        guard let page = ListIndex.page(choosing: ids, from: window.page) else {
+            // A click under the rows, or one with ⌘ on the only chosen row, lets
+            // go of all in the table. The sheet keeps what is open.
+            if ids.isEmpty, !window.page.chosen.isEmpty { list.keepTheChoice() }
+            return
+        }
         window.go(to: page)
         list.openedHere = window.page.open
         list.openWhereItWasSaid(state, window, player)
@@ -505,13 +524,7 @@ private struct LineGround: View {
 }
 
 private struct ListHeading: View {
-    /// Whether it stands to the point where the design has it. macOS 15 needs
-    /// 19 seconds to open 5,000 dictations when the table is told to do that, and
-    /// one second when it is not. There a heading may be 2 to 6 points higher.
-    static let isExact = if #available(macOS 26, *) { true } else { false }
-    /// Without a word about it the table gives a row 4 points above and below.
-    static let room: EdgeInsets? = isExact ? EdgeInsets() : nil
-    private static let given: CGFloat = isExact ? 0 : 4
+    static let room = EdgeInsets()
 
     let title: String
     /// Every other one keeps a distance from the part above it.
@@ -522,8 +535,8 @@ private struct ListHeading: View {
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
-            .padding(.top, (isFirst ? 8 : 21) - Self.given)
-            .padding(.bottom, 2 - Self.given)
+            .padding(.top, isFirst ? 8 : 21)
+            .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -566,14 +579,18 @@ private struct ListEnd: View {
 /// list, so a part that comes or goes does not draw the list again.
 private struct TendsTheTable: View {
     var state: AppState
+    let window: WindowModel
     let list: ListModel
 
     var body: some View {
         TableProbe(
             parts: list.contents.parts.map(\.id),
             hasFinds: !list.finds.isEmpty,
-            isRecording: state.liveRecording != nil
-        )
+            isRecording: state.liveRecording != nil,
+            lapses: list.lapses
+        ) { count in
+            list.rows(of: window.page.chosen, live: state.liveRecording?.id, among: count)
+        }
     }
 }
 
@@ -587,16 +604,26 @@ private struct TendsTheTable: View {
 /// Before macOS 27 it holds what is in sight where it is, also at its very top.
 /// The first words of a day then came in above the edge, with "Today" out of
 /// sight. A list that stands at its top stays there.
+///
+/// And it lets go of its choice where the sheet keeps it: the next arrow would
+/// begin at the top. SwiftUI does not put it back, for it saw nothing change.
 private struct TableProbe: NSViewRepresentable {
     let parts: [ListPart.Kind]
     let hasFinds: Bool
     let isRecording: Bool
+    let lapses: Int
+    /// The rows that are chosen, of so many.
+    let chosen: (Int) -> IndexSet
 
     func makeNSView(context: Context) -> Probe { Probe() }
 
     func updateNSView(_ probe: Probe, context: Context) {
-        guard probe.shown.map(isTheSame) != true else { return }
+        let before = probe.shown
         probe.shown = self
+        if let before, before.lapses != lapses {
+            DispatchQueue.main.async { [weak probe] in probe?.chooseAgain() }
+        }
+        guard before.map(isTheSame) != true else { return }
         // The table has the new rows one turn later.
         let standing = probe.tables.filter(\.isAtItsTop)
         DispatchQueue.main.async { [weak probe] in
@@ -616,6 +643,13 @@ private struct TableProbe: NSViewRepresentable {
             super.viewDidMoveToWindow()
             DispatchQueue.main.async { [weak self] in
                 self?.tables.forEach { $0.selectionHighlightStyle = .none }
+            }
+        }
+
+        func chooseAgain() {
+            for table in tables where table.selectedRowIndexes.isEmpty {
+                guard let rows = shown?.chosen(table.numberOfRows), !rows.isEmpty else { continue }
+                table.selectRowIndexes(rows, byExtendingSelection: false)
             }
         }
 
