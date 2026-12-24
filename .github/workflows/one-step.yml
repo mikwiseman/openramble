@@ -1,5 +1,5 @@
 name: Probe, the Windows installer in one step
-# Second try. Not to be merged: opens the new installer on a real Windows as a person does.
+# Third try. Not to be merged: opens the new installer on a real Windows as a person does.
 on:
   push:
     branches: [claude/project-thread-fdu20i]
@@ -45,6 +45,7 @@ jobs:
             for ($i = 0; $clock.Elapsed.TotalSeconds -lt $seconds; $i++) {
               $now = (Get-Process | Where-Object MainWindowTitle | Where-Object Name -match 'ramble|new|old' | ForEach-Object { "$($_.Name): $($_.MainWindowTitle)" }) -join ' | '
               if ($now -ne $last) { At "windows: $now"; Photo ("$name-{0:d2}" -f $i); $last = $now }
+              if ($i % 8 -eq 0) { Photo ("$name-t{0:d2}" -f [int]$clock.Elapsed.TotalSeconds) }
               Start-Sleep -Milliseconds 150
             }
             Photo "$name-end"
@@ -53,7 +54,7 @@ jobs:
           function State($what) { "   $what | desktop $(Test-Path $links[0]) | start menu $(Test-Path $links[1]) | runs $(@(Get-Process openramble-desktop -ErrorAction Ignore).Count) | installed $(Test-Path "$env:LOCALAPPDATA/OpenRamble/openramble-desktop.exe")" }
           State 'before'
           '--- 1. first time, opened by hand'
-          Start-Process ./new.exe; Look first 12; State 'after the first install'
+          Start-Process ./new.exe; Look first 16; State 'after the first install'
           '--- 2. again while Ramble runs, the shortcut was thrown away'
           Remove-Item $links[0] -ErrorAction Ignore
           Start-Process ./new.exe; Look again 8; State 'while it asks'

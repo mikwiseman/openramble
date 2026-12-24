@@ -44,10 +44,25 @@ Var IsFirstInstall
 
 ; Finish had two ticks: a shortcut on the desktop, and open Ramble. A shortcut
 ; that somebody threw away does not come back with an update.
+;
+; The first window of a new installation can take seconds, while Windows gets
+; its web view ready. The progress stays until it is there, or 20 seconds, so
+; the screen is never empty between the two.
 !macro NSIS_HOOK_POSTINSTALL
   ${If} $OneStep = 1
     Call CreateOrUpdateDesktopShortcut
     StrCpy $PassiveMode 1
-    StrCpy $CMDLINE "$CMDLINE /R"
+    Call RunMainBinary
+    ${For} $R1 1 200
+      Sleep 100
+      FindWindow $R2 "" "Ramble"
+      ${If} $R2 <> 0
+        System::Call "user32::IsWindowVisible(p R2) i .R3"
+        ${If} $R3 <> 0
+          System::Call "user32::SetForegroundWindow(p R2)"
+          ${ExitFor}
+        ${EndIf}
+      ${EndIf}
+    ${Next}
   ${EndIf}
 !macroend

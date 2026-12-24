@@ -54,7 +54,7 @@ jobs:
           $kit = (Get-ChildItem 'C:/Program Files (x86)/Windows Kits/10/bin/*/x64/makeappx.exe' | Sort-Object FullName | Select-Object -Last 1).DirectoryName
           & "$kit/makeappx.exe" pack /d pack /p ramble.msix /o | Select-Object -Last 3
           $own = New-SelfSignedCertificate -Type Custom -Subject 'CN=Probe' -KeyUsage DigitalSignature -CertStoreLocation Cert:/CurrentUser/My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
-          Export-Certificate $own -FilePath own.cer | Out-Null; Import-Certificate own.cer -CertStoreLocation Cert:/LocalMachine/TrustedPeople | Out-Null
+          Export-Certificate -Cert $own -FilePath own.cer | Out-Null; Import-Certificate -FilePath own.cer -CertStoreLocation Cert:/LocalMachine/TrustedPeople | Out-Null
           & "$kit/signtool.exe" sign /fd SHA256 /sha1 $own.Thumbprint ramble.msix
           Get-Item ramble.msix | Format-List Name, Length
           $clock = [Diagnostics.Stopwatch]::StartNew(); Add-AppxPackage ramble.msix; "installed in $($clock.Elapsed.TotalSeconds) s"
@@ -77,7 +77,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          function Kept { foreach ($root in "$env:LOCALAPPDATA/OpenRamble", "$env:LOCALAPPDATA/is.waiwai.dictation.desktop") + @(Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object FullName) { if (Test-Path $root) { $files = Get-ChildItem $root -Recurse -File -Force -ErrorAction Ignore; "{0}: {1} files, {2:n0} MB" -f $root, @($files).Count, (($files | Measure-Object Length -Sum).Sum / 1MB) } } }
+          function Kept { foreach ($root in @("$env:LOCALAPPDATA/OpenRamble", "$env:LOCALAPPDATA/is.waiwai.dictation.desktop") + @(Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object FullName)) { if (Test-Path $root) { $files = Get-ChildItem $root -Recurse -File -Force -ErrorAction Ignore; "{0}: {1} files, {2:n0} MB" -f $root, @($files).Count, (($files | Measure-Object Length -Sum).Sum / 1MB) } } }
           Kept; Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object { Get-ChildItem "$_/LocalCache" -Recurse -Depth 3 -Directory | ForEach-Object FullName }
           Get-Process openramble-desktop -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 2
           Get-AppxPackage Probe.OpenRamble | Remove-AppxPackage; 'after it was removed:'; Kept
