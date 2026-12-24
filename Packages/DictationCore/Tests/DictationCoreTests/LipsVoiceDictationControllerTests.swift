@@ -31,9 +31,11 @@ final class LipsVoiceDictationControllerTests: XCTestCase {
         let words = [
             ASRResult.Word(text: "hello", start: 0.16, end: 0.64, confidence: 0.4),
             ASRResult.Word(text: "world", start: 0.64, end: 1.20, confidence: 0.4),
+            ASRResult.Word(text: "again", start: 1.20, end: 1.52, confidence: 0.4),
+            ASRResult.Word(text: "today", start: 1.52, end: 1.84, confidence: 0.4),
         ]
         let recognized = ASRResult(
-            text: "Hello, world!",
+            text: "Hello, world again today!",
             words: words,
             audioDuration: 2.0,
             processingDuration: 0.02,
@@ -71,7 +73,7 @@ final class LipsVoiceDictationControllerTests: XCTestCase {
         XCTAssertEqual(hookCalled.get(), true)
         XCTAssertEqual(secondEarAsked.get(), true, "returning nil must not block Second Ear")
         let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted, ["Hello, world!"])
+        XCTAssertEqual(inserted, ["Hello, world again today!"])
     }
 
     func testSubsetFromLipsHookDropsCutWordsAndBlocksSecondEarFromRestoringThem() async {
@@ -82,10 +84,11 @@ final class LipsVoiceDictationControllerTests: XCTestCase {
             ASRResult.Word(text: "Stranger", start: 0.08, end: 0.48, confidence: 0.4),
             ASRResult.Word(text: "Ship", start: 0.56, end: 0.96, confidence: 0.4),
             ASRResult.Word(text: "it", start: 0.96, end: 1.36, confidence: 0.4),
-            ASRResult.Word(text: "today.", start: 1.36, end: 1.76, confidence: 0.4),
+            ASRResult.Word(text: "today", start: 1.36, end: 1.60, confidence: 0.4),
+            ASRResult.Word(text: "please.", start: 1.60, end: 1.84, confidence: 0.4),
         ]
         let recognized = ASRResult(
-            text: "Stranger Ship it today.",
+            text: "Stranger Ship it today please.",
             words: words,
             audioDuration: 2.0,
             processingDuration: 0.02,
@@ -107,18 +110,18 @@ final class LipsVoiceDictationControllerTests: XCTestCase {
                 asksTheVoice: [],
                 readers: [.english: { _ in
                     secondEarAsked.set(true)
-                    return "Stranger Ship it today."
+                    return "Stranger Ship it today please."
                 }],
                 isEnglish: { _ in true }
             )
         }
-        controller.filterLipsVoiceWords = { _, _, _ in [1, 2, 3] }
+        controller.filterLipsVoiceWords = { _, _, _ in [1, 2, 3, 4] }
 
         await dictate(controller)
 
         XCTAssertNil(secondEarAsked.get(), "Second Ear must never run after lips cut words")
         let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted, ["Ship it today."])
+        XCTAssertEqual(inserted, ["Ship it today please."])
     }
 
     func testAllWordsCutRoutesToEndWordlessTakeWithLeftOutByLockAndHadWords() async {

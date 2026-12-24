@@ -2283,10 +2283,11 @@ public final class AppState {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
-        lipsVoiceEnabled = environment.defaults.object(forKey: Keys.lipsVoiceEnabled) as? Bool
+        let lipsOn = environment.defaults.object(forKey: Keys.lipsVoiceEnabled) as? Bool
             ?? SettingsDefaults.lipsVoiceEnabled
-        let initialLipsFDDTNeeded = lipsVoiceBuildEnabled && lipsVoiceEnabled
-        lipsFDDTNeeded.withLock { $0 = initialLipsFDDTNeeded }
+        lipsVoiceEnabled = lipsOn
+        let areLipsNeeded = environment.lipsVoiceBuildEnabled && lipsOn
+        lipsFDDTNeeded.withLock { $0 = areLipsNeeded }
         usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
             ?? SettingsDefaults.usesPersonalModel
         let loaded = replacementsStore.load()

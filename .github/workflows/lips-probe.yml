@@ -13,27 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  core:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - run: swift --version
-      - name: Build with warnings as errors
-        run: swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors
-      - name: The lips
-        run: swift test --skip-build --package-path Packages/DictationCore --filter 'Lip|FDDT'
-      - name: Everything
-        if: always()
-        run: swift test --skip-build --package-path Packages/DictationCore
-
   app:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
@@ -75,6 +57,12 @@ jobs:
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Release \
             -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build 2>&1 \
             | tee "$RUNNER_TEMP/release.log" | grep -E "error:|warning:.*(Lip|Vision|FDDT)|BUILD" | head -100
+      - name: The shared part, everything
+        if: always()
+        run: |
+          set -o pipefail
+          swift test --package-path Packages/DictationCore -Xswiftc -warnings-as-errors 2>&1 \
+            | tee "$RUNNER_TEMP/core.log" | grep -E "error:|Executed|failed" | head -100
       - uses: actions/upload-artifact@v4
         if: always()
         with:
