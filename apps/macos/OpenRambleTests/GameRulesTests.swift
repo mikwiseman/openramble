@@ -867,46 +867,43 @@ final class GamePageWiringTests: XCTestCase {
         // Clicking the door row opens .game without toggling Voice Lock.
         model.openSettings(.dictation)
         state.voiceLockEnabled = false
-        host.contentViewController = NSHostingController(
-            rootView: VoiceRow(state: state, window: model)
-                .padding(24)
-                .environment(\.windowShape, WindowShape(width: 1_080, isListHidden: nil, page: .settings))
-                .followingInterfaceLanguage()
-        )
+        func showOpenly(_ view: some View) {
+            host.contentViewController = NSHostingController(
+                rootView: view
+                    .padding(24)
+                    .environment(\.windowShape, WindowShape(width: 1_080, isListHidden: nil, page: .settings))
+                    .followingInterfaceLanguage()
+            )
+        }
+        func showSettingsRow() { showOpenly(VoiceRow(state: state, window: model)) }
+        showSettingsRow()
         try await wait("Settings voice menu button") { self.menuButton(Setting.voice.title) != nil }
 
-        GameDoorMenuProbe.begin()
-        defer { GameDoorMenuProbe.end() }
-        GameDoorMenuProbe.rows = nil
-        GameDoorMenuProbe.captured = nil
-        let voiceMenu = try XCTUnwrap(menuButton(Setting.voice.title))
-        XCTAssertEqual(AXUIElementPerformAction(voiceMenu.element, kAXPressAction as CFString), .success)
-        try await wait("Settings voice menu rows") { GameDoorMenuProbe.rows != nil }
-        let eligibleRows = try XCTUnwrap(GameDoorMenuProbe.rows)
-        let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Teach again…")))
-        let doorIndex = try XCTUnwrap(eligibleRows.firstIndex(of: "Out-read a goose"))
-        let forgetIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Forget my voice…")))
+        // The rows stand open here instead of in the menu.
+        showOpenly(VoiceMenuRows(state: state, window: model))
+        try await wait("Settings voice menu rows") { self.button("Out-read a goose") != nil }
+        let rows = found().filter { $0.role == kAXButtonRole }.map(\.name)
+        let teachIndex = try XCTUnwrap(rows.firstIndex(of: L10n.mac("Teach again…")))
+        let doorIndex = try XCTUnwrap(rows.firstIndex(of: "Out-read a goose"))
+        let forgetIndex = try XCTUnwrap(rows.firstIndex(of: L10n.mac("Forget my voice…")))
         XCTAssertLessThan(teachIndex, doorIndex)
         XCTAssertLessThan(doorIndex, forgetIndex)
-        let capturedMenu = try XCTUnwrap(GameDoorMenuProbe.captured)
-        capturedMenu.performActionForItem(at: doorIndex)
+        try pressButton("Out-read a goose")
         try await wait("Settings door opens game") { model.page == .game }
         XCTAssertFalse(state.voiceLockEnabled, "Settings door leaves Voice Lock choice unchanged")
 
         // Switching to an unsupported language hides Door 2 in Settings.
         L10n.shared.language = .german
-        try await wait("German settings voice menu button") { self.menuButton(Setting.voice.title) != nil }
-        GameDoorMenuProbe.rows = nil
-        GameDoorMenuProbe.captured = nil
-        let germanVoiceMenu = try XCTUnwrap(menuButton(Setting.voice.title))
-        XCTAssertEqual(AXUIElementPerformAction(germanVoiceMenu.element, kAXPressAction as CFString), .success)
-        try await wait("German voice menu rows") { GameDoorMenuProbe.rows != nil }
-        let germanRows = try XCTUnwrap(GameDoorMenuProbe.rows)
-        XCTAssertFalse(germanRows.contains("Out-read a goose"))
-        XCTAssertFalse(germanRows.contains("Перечитать гуся"))
+        try await wait("German voice menu rows") { self.button(L10n.mac("Teach again…")) != nil }
+        try await wait("no door in German") {
+            self.button("Out-read a goose") == nil && self.button("Перечитать гуся") == nil
+        }
+        XCTAssertNotNil(button(L10n.mac("Forget my voice…")))
 
         // Switching back to English restores Door 2, then forgetting the voice removes the known-voice menu.
         L10n.shared.language = .english
+        try await wait("Settings door comes back") { self.button("Out-read a goose") != nil }
+        showSettingsRow()
         try await wait("English settings voice menu button") { self.menuButton(Setting.voice.title) != nil }
         state.resetVoiceLockProfile()
         try await wait("Teach pill replaces voice menu after forgetting") {
@@ -1092,33 +1089,12 @@ private final class ObservableFakeGame: GameRunning {
     func loud(_ guest: FfiGuest) -> Double { guest == .goose ? 0.5 : 0 }
 }
 
-/// Captures popup menu titles without blocking the test runner in an AppKit menu loop.
-@MainActor
-private enum GameDoorMenuProbe {
-    static var rows: [String]?
-    static var captured: NSMenu?
+/// What the menu of "Your voice" holds, one row under the other.
+private struct VoiceMenuRows: View {
+    let state: AppState
+    let window: WindowModel
 
-    static func begin() { exchange() }
-    static func end() {
-        exchange()
-        rows = nil
-        captured = nil
-    }
-
-    private static func exchange() {
-        guard let own = class_getInstanceMethod(NSMenu.self, #selector(NSMenu.popUp(positioning:at:in:))),
-              let read = class_getInstanceMethod(NSMenu.self, #selector(NSMenu.captureGameDoorMenu(positioning:at:in:)))
-        else { return }
-        method_exchangeImplementations(own, read)
-    }
-}
-
-extension NSMenu {
-    @MainActor @objc fileprivate func captureGameDoorMenu(
-        positioning item: NSMenuItem?, at place: NSPoint, in view: NSView?
-    ) -> Bool {
-        GameDoorMenuProbe.rows = items.map(\.title)
-        GameDoorMenuProbe.captured = self
-        return false
+    var body: some View {
+        VStack { VoiceRow(state: state, window: window).knownVoiceRows }
     }
 }
