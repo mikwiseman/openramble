@@ -27,3 +27,25 @@ The two room recordings caught different seconds of a song, and one of them a lo
 about 2.4 dB more noise than the three microphones. So the room is now set against the voice, the same for both ways (`--under`): the added room lies 12, 9, 6, 3 and 0 dB
 under the middle loudness of the voice in the twenty sentences of that way, between 200 and 4000 Hz. The first of these at which today's sound has at least 8 wrong
 words of 100 is read against the rule. The noise was music with singing from one small loudspeaker, which is a kind case for joined microphones. A cafe comes from all sides.
+
+# The rule for the second reading
+
+Written 24 December 2026, 07:40 UTC, after the first result and before anybody read a sentence into version 2 of the app.
+
+The same person reads twenty English and ten Russian sentences in loud noise, each once with today's sound and once with the three microphones. The noise is what stands
+in the room; nothing is added on the computer unless this rule says so. In the three-microphone takes Apple's own path is heard at the same moment, with Apple's
+cleaning in one half of the sentences and without it in the other half.
+
+- **Worth counting** if today's sound gives at least 8 wrong words of 100. If not, `--under` as in the first reading, now with both silences of the session (`--times 4`).
+- **The row that decides** is now the one that could ship: joined with Voice Lock's marks, no outside network, with the check.
+- **It wins over today's sound** with at least 25% fewer wrong words, an interval over sentences below zero, and no more wrong words in either language alone.
+- **The same noise for both.** The two ways hear different moments. The count prints how far the voice stood over the room in each. If that differs by more than 2 dB in favour
+  of the three, `--even --times 4` makes the room of the better one louder until both stand alike, and that count decides.
+- **The simplest way that does it wins.** One of the three microphones alone is held against today's sound by the same rule. The three joined beat it only if they
+  have fewer wrong words with the interval below zero. If not, one plain microphone goes on, and joining waits for louder rooms.
+- **Apple's own cleaning** is held against the winner in the sentences that have both (about fifteen). If it has as many wrong words or fewer, the winner has not won: Apple's is simpler still.
+  If the winner has fewer but the interval touches zero, that stays open and is said.
+- **Why today's sound loses** is only explained, not decided, by Apple's path without cleaning: if it hears as badly as today's sound in the same moments in which
+  one plain microphone hears well, the loss is in what macOS does to the sound.
+- The network's rows (`--net`) are printed for comparison and decide nothing. The camera has its own rule, in its own test.
+- A win means: build it into Ramble beside today's sound, as something one can switch on, and try it in a real cafe and with other people. It doesn't mean: switch it on for everybody.

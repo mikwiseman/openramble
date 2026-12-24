@@ -199,11 +199,14 @@ WAYS = {
     "three": "three microphones joined with the network's marks, with the check",
     "three+lock": "three microphones joined with Voice Lock's marks, no network, with the check",
     "apple": "Apple's own voice processing",
+    "same": "Apple's path with its cleaning off, heard at the same moment as the three",
 }
+# Which way is held against which. The first is what every way has to beat; the others say if the simpler way is enough.
+AGAINST = [("three+lock", "one"), ("three+lock", "apple"), ("one", "apple"), ("one", "same")]
 
 
-def heard(ear, net, owner, today, three, apple=None):
-    """Every way's text for one sentence. today, three: [channels, samples] or None."""
+def heard(ear, net, owner, today, three, apple=None, bypassed=False):
+    """Every way's text for one sentence. today, three: [channels, samples] or None. bypassed: Apple's cleaning was off."""
     def say(x):
         x = level(x)
         return {"text": ear.text(x, owner), "like": float(ear.voice(x) @ owner)}
@@ -216,7 +219,7 @@ def heard(ear, net, owner, today, three, apple=None):
         X = spectrum(three[0])
         out["three+lock"] = checked(say(joined(three, lock_marks(ear.rows(level(three[0]), owner), X.shape[1], X.shape[0]))), out["one"])
         if net: out["three"] = checked(say(joined(three, net_marks(three[0], net(three[0])))), out["one"])
-    if apple is not None: out["apple"] = say(apple[0])
+    if apple is not None: out["same" if bypassed else "apple"] = say(apple[0])
     return out
 
 
@@ -226,6 +229,11 @@ def loudness(x, speech):
     e = X.sum(0)
     if speech: e = e[e > np.percentile(e, 95) / 30]
     return 10 * np.log10(e.mean() + 1e-20)
+
+
+def over(x):
+    """How far the voice stands over the room, in dB. The first 0.8 seconds of a take are the room alone."""
+    return loudness(x, True) - loudness(x[: int(0.8 * SR)], False)
 
 
 def louder(x, room, gain, seed):
@@ -247,7 +255,9 @@ def main():
     for name in ("engine", "model", "speaker", "net"): p.add_argument("--" + name, required=name != "net")
     p.add_argument("--under", type=float, help="add the session's own room, this many dB under the voice, the same for both ways")
     p.add_argument("--times", type=int, default=1, help="with --under: how many different pieces of the room for each sentence")
+    p.add_argument("--even", action="store_true", help="add room to the way in which the voice stood further over it, until both stand alike")
     a = p.parse_args()
+    if a.even and a.under is not None: p.error("--even or --under, not both")
     S = json.loads((a.session / "session.json").read_text())
     ear = Ear(a.engine, a.model, a.speaker)
     sample = level(read(a.session / S["sample"])[0])
@@ -255,44 +265,65 @@ def main():
     by, started = {}, time.time()
     for r in S["rows"]:
         if r.get("kind", "aloud") == "aloud": by.setdefault(r["id"], {})[r["way"]] = r
-    if S.get("version", 1) > 1: WAYS["apple"] = "Apple's path with its cleaning off, heard at the same moment as the three"
-    more, rooms, gains = a.under is not None, {}, {}
-    if more:
-        for w in ("today", "three"):
-            rooms[w] = read(a.session / f"room-{w}.wav")
-            voice = np.median([loudness(read(a.session / two[w]["file"])[0], True) for two in by.values() if w in two])
-            gains[w] = voice - a.under - loudness(rooms[w][0], False)
-        print("room made louder by", ", ".join(f"{w} {g:+.1f} dB" for w, g in gains.items()))
+    by = {i: two for i, two in by.items() if len(two) == 2}
+    takes = {w: [read(a.session / two[w]["file"])[0] for two in by.values()] for w in ("today", "three")}
+    stood = {w: float(np.median([over(x) for x in takes[w]])) for w in takes}
+    print("voice over room", ", ".join(f"{w} {v:.1f} dB" for w, v in stood.items()))
+    voice = {w: float(np.median([loudness(x, True) for x in takes[w]])) for w in takes}
+    # Version 1 heard the room alone once, version 2 before and after the reading.
+    rooms = {w: [read(f) for f in (a.session / f"room-{w}.wav", a.session / f"room2-{w}.wav") if f.exists()] for w in takes}
+    aim = dict.fromkeys(takes, None)
+    if a.under is not None: aim = {w: voice[w] - a.under for w in takes}
+    if a.even:
+        # The louder room to reach, less the room that is in the take already.
+        low = min(stood.values())
+        for w in takes:
+            missing = 10 ** (-low / 10) - 10 ** (-stood[w] / 10)
+            if missing > 1e-9: aim[w] = voice[w] + 10 * np.log10(missing)
+    gains = {w: [aim[w] - loudness(x[0], False) for x in rooms[w]] if aim[w] is not None else [] for w in takes}
+    more = any(gains.values())
+    if more: print("room added", "; ".join(f"{w} {', '.join(f'{g:+.1f}' for g in gains[w]) or 'none'} dB" for w in takes))
     rows = []
     for i, two in sorted(by.items()):
-        if len(two) < 2: continue
-        r, sounds = two["today"], {w: read(a.session / two[w]["file"]) for w in ("today", "three")}
+        r, sounds = two["today"], {w: read(a.session / two[w]["file"]) for w in takes}
         apple = read(a.session / two["three"]["apple"]) if two["three"].get("apple") and not more else None
         for turn in range(a.times if more else 1):
-            texts = heard(ear, net, owner, *(louder(sounds[w], rooms.get(w), gains.get(w), [int(i), turn]) for w in ("today", "three")), apple)
+            now = {w: louder(sounds[w], rooms[w][turn % len(rooms[w])], gains[w][turn % len(rooms[w])], [int(i), turn]) if gains[w] else sounds[w] for w in takes}
+            texts = heard(ear, net, owner, now["today"], now["three"], apple, two["three"].get("bypassed", False))
             rows.append({"id": i, "language": r["language"], "ways": {w: {**t, "wrong": wrong(r["text"], t["text"], r["language"])} for w, t in texts.items()}})
-    (a.session / (f"texts-under-{a.under:g}.json" if more else "texts.json")).write_text(json.dumps(rows, ensure_ascii=False, indent=1))
-    print(f"voice {S['speechLevel']:.1f} dB, room {S['noiseLevel']:.1f} dB, {len(by)} sentences, {time.time() - started:.0f} s")
-    rng = np.random.default_rng(0)
+    name = f"texts-under-{a.under:g}.json" if a.under is not None else "texts-even.json" if a.even else "texts.json"
+    (a.session / name).write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    print(f"{len(by)} sentences, {time.time() - started:.0f} s")
     for language in (None, "en", "ru"):
         some = [r for r in rows if language in (None, r["language"])]
         if not some: continue
-        total = sum(r["ways"]["today"]["wrong"][1] for r in some)
-        print(f"\n{language or 'both languages'}: {total} words")
-        names = sorted({r["id"] for r in some})
-        count = lambda way: np.array([sum(r["ways"][way]["wrong"][0] for r in some if r["id"] == i) for i in names])
-        base = count("today")
+        print(f"\n{language or 'both languages'}")
         for way, name in WAYS.items():
-            if way not in some[0]["ways"]: continue
-            errors = count(way)
-            span = ""
-            if way != "today":
-                span = f"  better in {(errors < base).sum()}, worse in {(errors > base).sum()}"
-                draws = rng.integers(0, len(names), (4000, len(names)))
-                before, after = base[draws].sum(1), errors[draws].sum(1)
-                change = 100 * (after[before > 0] / before[before > 0] - 1)
-                if base.sum(): span = f"  {100 * (errors.sum() / base.sum() - 1):+.0f}% ({np.percentile(change, 2.5):+.0f} to {np.percentile(change, 97.5):+.0f}),{span[1:]}"
-            print(f"  {100 * errors.sum() / total:5.1f} wrong of 100 ({errors.sum()} words)  {name}{span}")
+            if way == "today": print(f"  {share(some, way)}  {name}")
+            elif any(way in r["ways"] for r in some): print(f"  {share(some, way)}  {name}: {against(some, way, 'today')}")
+        for way, base in AGAINST:
+            if not any({way, base} <= r["ways"].keys() for r in some): continue
+            print(f"      {way} against {base}: {against(some, way, base)}")
+
+
+def share(rows, way):
+    """Wrong words of a way, over the sentences it has."""
+    counts = np.array([r["ways"][way]["wrong"] for r in rows if way in r["ways"]]).sum(0)
+    return f"{100 * counts[0] / counts[1]:5.1f} wrong of 100 ({counts[0]} of {counts[1]} words)"
+
+
+def against(rows, way, base):
+    """One way held against another, only over the sentences both have, with the range that chance leaves (whole sentences drawn again)."""
+    rows = [r for r in rows if {way, base} <= r["ways"].keys()]
+    names = sorted({r["id"] for r in rows})
+    before, after = (np.array([sum(r["ways"][w]["wrong"][0] for r in rows if r["id"] == i) for i in names]) for w in (base, way))
+    text = f"{after.sum()} against {before.sum()} in {len(names)} sentences"
+    if before.sum():
+        draws = np.random.default_rng(0).integers(0, len(names), (4000, len(names)))
+        b, c = before[draws].sum(1), after[draws].sum(1)
+        change = 100 * (c[b > 0] / b[b > 0] - 1)
+        text += f", {100 * (after.sum() / before.sum() - 1):+.0f}% ({np.percentile(change, 2.5):+.0f} to {np.percentile(change, 97.5):+.0f})"
+    return f"{text}, better in {(after < before).sum()}, worse in {(after > before).sum()}"
 
 
 if __name__ == "__main__":
