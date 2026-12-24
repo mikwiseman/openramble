@@ -37,6 +37,8 @@ import kotlin.concurrent.thread
 class Nearby(
     bonjour: (Lines) -> Bonjour,
     private val tell: (DeviceEvent) -> Unit,
+    /** Where the others come in. A test puts its own in, on 127.0.0.1 alone. */
+    private val door: ServerSocket = ServerSocket(0),
 ) : Network {
     /** Finds the others. A test puts its own in, because Bonjour needs a phone. */
     interface Bonjour {
@@ -70,7 +72,6 @@ class Nearby(
         @Volatile var isOver = false
     }
 
-    private val door = ServerSocket(0)
     private val calls = ConcurrentHashMap<Long, Line>()
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
     private val addresses = ConcurrentHashMap<String, List<InetSocketAddress>>()
@@ -176,7 +177,7 @@ class Nearby(
                     val from = DataInputStream(socket.getInputStream().buffered())
                     // What one frame comes to is done before the next one is read.
                     while (true) {
-                        val frame = readFrame(from, line.longest)
+                        val frame = readFrame(from) { line.longest }
                         if (line.isOver) break
                         tell(DeviceEvent.Heard(call, frame))
                     }
@@ -238,9 +239,12 @@ class Nearby(
         fun framed(frame: ByteArray): ByteArray =
             java.nio.ByteBuffer.allocate(4 + frame.size).putInt(frame.size).put(frame).array()
 
-        fun readFrame(from: DataInputStream, longest: Int): ByteArray {
+        fun readFrame(from: DataInputStream, longest: Int) = readFrame(from) { longest }
+
+        /** The most bytes are asked for when a frame is there: until it was called, nobody has said how many. */
+        private fun readFrame(from: DataInputStream, longest: () -> Int): ByteArray {
             val length = from.readInt()
-            if (length < 0 || length > longest) throw IOException("a frame that is too long")
+            if (length < 0 || length > longest()) throw IOException("a frame that is too long")
             // Grows as the bytes come, so a length alone takes no memory.
             val frame = java.io.ByteArrayOutputStream()
             val piece = ByteArray(16 * 1024)
