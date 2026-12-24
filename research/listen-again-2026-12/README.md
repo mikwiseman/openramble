@@ -12,6 +12,8 @@ the model file is the same.
 2. The second listen gets the sound 7% slower, the third gets it as from a shorter throat (the mel filters sit 6% higher).
 3. The surest text stays. A text loses 0.2 times the part of its words that the other two heard otherwise.
 4. Every listen takes as long as the first. If two more do not fit into the time the app allows (300 ms), one does or none.
+5. On the Mac no clock decides about a file. Thirty seconds of it take 134 ms, so two more listens are right at the limit, and a busy Mac wrote other words from the
+   same file. Now the graphics processor hears every unsure piece of a file again, and an Intel Mac never does (`OreAdapter.listeningAgain`).
 
 Only for dictations that the engine reads in one piece. Live words while someone still speaks are heard once.
 
