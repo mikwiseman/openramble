@@ -10,9 +10,11 @@
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
 // receives every intermediate tensor of a run as raw little-endian floats;
 // ORE_SPELLING or --spelling PATH gives the table of usual spellings;
+// --taught PATH is a person's dictionary, "what comes out<TAB>how they write it" a line;
 // ORE_OWNER_WAV and ORE_SPEAKER_WEIGHTS enable Target-Speaker conditioning.
 #include "ore.h"
 #include "tools.h"
+#include <limits.h>
 
 // Declared by the library for its tools.
 ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
@@ -51,18 +53,50 @@ static int load_vocabulary(ore_session * s, const char * path) {
     return ore_session_set_vocabulary(s, terms, n) == ORE_OK;
 }
 
+// A whole file with a zero behind it, NULL when it cannot be read.
+static char * read_whole(const char * path, size_t * size) {
+    FILE * f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    const long n     = ftell(f);
+    char *     bytes = n >= 0 ? (char *) malloc((size_t) n + 1) : NULL;
+    rewind(f);
+    if (bytes && fread(bytes, 1, (size_t) n, f) != (size_t) n) {
+        free(bytes);
+        bytes = NULL;
+    }
+    fclose(f);
+    if (bytes) bytes[n] = 0;
+    *size = bytes ? (size_t) n : 0;
+    return bytes;
+}
+
 // The session reads the table where it is, so it stays until the program ends.
 static int load_spelling(ore_session * s, const char * path) {
     static char * table;
-    FILE *        f = fopen(path, "rb");
-    if (!f) return 0;
-    fseek(f, 0, SEEK_END);
-    const long size = ftell(f);
-    rewind(f);
-    if (size > 0) table = (char *) malloc((size_t) size);
-    const int read = table && fread(table, 1, (size_t) size, f) == (size_t) size;
-    fclose(f);
-    return read && ore_session_set_spelling(s, table, (size_t) size);
+    size_t        size = 0;
+    table              = read_whole(path, &size);
+    return table && ore_session_set_spelling(s, table, size);
+}
+
+static int load_taught(ore_session * s, const char * path) {
+    size_t size = 0, n = 1;
+    char * text = read_whole(path, &size);
+    if (!text) return 0;
+    for (size_t i = 0; i < size; ++i) n += text[i] == '\t' || text[i] == '\r' || text[i] == '\n';
+    if (n > INT_MAX || n > SIZE_MAX / sizeof(ore_taught_form)) {
+        free(text);
+        return 0;
+    }
+    ore_taught_form * forms = (ore_taught_form *) malloc(sizeof(*forms) * n);
+    int               count = 0;
+    for (char * form = strtok(text, "\t\r\n"); forms && form; form = strtok(NULL, "\t\r\n")) {
+        forms[count++] = (ore_taught_form) { form, 1 };
+    }
+    const int ok = forms && ore_session_set_taught(s, forms, count) == ORE_OK;
+    free(forms);
+    free(text);
+    return ok;
 }
 
 static int enroll_owner_wav(ore_speaker * spk, const char * owner_wav, float out_emb[ORE_SPEAKER_DIM]) {
@@ -113,6 +147,7 @@ int main(int argc, char ** argv) {
     const char * lm_weight_arg    = getenv("ORE_LM_WEIGHT");
     const char * lm_bonus_arg     = getenv("ORE_LM_BONUS");
     const char * spelling_path    = getenv("ORE_SPELLING");
+    const char * taught_path      = NULL;
     char *       languages        = NULL;
     int          marks            = 1;
     if (owner_wav && !*owner_wav) owner_wav = NULL;
@@ -149,6 +184,8 @@ int main(int argc, char ** argv) {
             lm_bonus_arg = argv[++i];
         } else if (strcmp(argv[i], "--spelling") == 0 && i + 1 < argc) {
             spelling_path = argv[++i];
+        } else if (strcmp(argv[i], "--taught") == 0 && i + 1 < argc) {
+            taught_path = argv[++i];
         } else if (strcmp(argv[i], "--languages") == 0 && i + 1 < argc) {
             languages = argv[++i];
         } else if (strcmp(argv[i], "--no-marks") == 0) {
@@ -163,7 +200,7 @@ int main(int argc, char ** argv) {
         fprintf(stderr,
                 "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...] "
                 "[--beam N] [--blank-bias F] [--token-reward F] [--lm PATH] [--lm-weight F] [--lm-bonus F] "
-                "[--spelling PATH] [--languages en,ru] [--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
+                "[--spelling PATH] [--taught PATH] [--languages en,ru] [--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
         free(pos);
         return 2;
     }
@@ -194,8 +231,11 @@ int main(int argc, char ** argv) {
         free(pos);
         return 1;
     }
-    if (spelling_path && !load_spelling(s, spelling_path)) {
-        fprintf(stderr, "cannot read %s\n", spelling_path);
+    const char * unread = spelling_path && !load_spelling(s, spelling_path) ? spelling_path
+                          : taught_path && !load_taught(s, taught_path)     ? taught_path
+                                                                            : NULL;
+    if (unread) {
+        fprintf(stderr, "cannot read the spelling table or taught forms\n");
         ore_session_close(s);
         ore_model_close(m);
         free(pos);
