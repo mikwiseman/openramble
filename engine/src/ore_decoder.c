@@ -2274,8 +2274,9 @@ static int language_has(const language_letters * language, uint32_t cp) {
 int ore_letters_set(struct ore_session * s, const char * const * codes, int n) {
     const struct ore_model * m = s->m;
     free(s->letters);
-    s->letters      = NULL;
-    s->letters_mine = 0;
+    s->letters        = NULL;
+    s->letters_mine   = 0;
+    s->letters_slavic = 0;
     enum { MAX_LANGUAGES = 16 };
     const language_letters * mine[MAX_LANGUAGES];
     if (!codes || n <= 0 || n > MAX_LANGUAGES) return 1;
@@ -2289,6 +2290,7 @@ int ore_letters_set(struct ore_session * s, const char * const * codes, int n) {
         }
         if (!mine[i]) return 1;
         alphabets |= mine[i]->alphabet;
+        s->letters_slavic |= strstr("pl cs sk sl hr", mine[i]->code) != NULL;
     }
     uint8_t * letters = (uint8_t *) calloc((size_t) m->n_token_cls, 1);
     if (!letters) return 0;
@@ -2686,7 +2688,9 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 // Longer takes stay as they are. So does a reading in an alphabet the person has
 // no keyboard for, and one spelled as another language of the same alphabet
 // spells: they speak a language the keyboards don't tell about. "Антонімы" is
-// spelled in no language, "Вірю" is Ukrainian.
+// spelled in no language, "Вірю" is Ukrainian. And a reading in a-z stays with a
+// person who writes a Slavic language that way: Polish "nie" and Russian "не"
+// sound the same, and 6 of 253 short Polish takes went over to Russian.
 #define ORE_LETTERS_MAX_WORDS       4
 #define ORE_LETTERS_ALPHABET_MARGIN 4.0    // nats, for the person's other alphabet
 #define ORE_LETTERS_STRANGE_MARGIN  2.0    // nats, against a letter that isn't theirs
@@ -2733,9 +2737,9 @@ static int keep_persons_letters(struct ore_session * s, const float * proj, int 
     for (int i = 0; i < d->n_raw; ++i) words += ore_piece_starts_word(s->m, d->raw[i].id);
     const uint8_t written  = letters_written(s);
     const uint8_t alphabet = written & (uint8_t) ~ORE_LETTERS_FOREIGN;
-    const uint8_t others   = s->letters_mine & (uint8_t) ~ORE_LETTERS_LATIN;
-    const int     strange  = (written & ORE_LETTERS_FOREIGN) != 0 && !spelled_in_one_language(s);
     const int     latin    = alphabet == ORE_LETTERS_LATIN;
+    const uint8_t others   = latin && s->letters_slavic ? 0 : s->letters_mine & (uint8_t) ~ORE_LETTERS_LATIN;
+    const int     strange  = (written & ORE_LETTERS_FOREIGN) != 0 && !spelled_in_one_language(s);
     if (words > ORE_LETTERS_MAX_WORDS || !alphabet || (alphabet & ~s->letters_mine)) return 1;
     if (!strange && !(latin && others)) return 1;
 

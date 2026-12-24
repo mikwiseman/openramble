@@ -66,7 +66,8 @@ ore_status ore_session_set_vocabulary(ore_session * session, const char * const 
 // One to four words that came out as no language spells, or in a-z when one of
 // theirs has another alphabet, are read again in their letters, and that
 // reading stays when it is nearly as likely. More words are not touched, nor is
-// a word of another language with the same alphabet. NULL or 0 clears the list.
+// a word of another language with the same alphabet. With Polish, Czech, Slovak,
+// Slovenian or Croatian in the list, a-z stays a-z. NULL or 0 clears the list.
 // A language the engine has no letters for turns this off, because its speaker
 // would be read as somebody else.
 ore_status ore_session_set_languages(ore_session * session, const char * const * codes, int n);

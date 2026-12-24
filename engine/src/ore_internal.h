@@ -259,6 +259,7 @@ struct ore_session {
     const ore_mel * other_mel;       // the filters in use when they are not the model's own
     uint8_t * letters;         // [n_token_cls] ORE_LETTERS_* of each piece, NULL when no languages are known
     uint8_t   letters_mine;    // the ORE_LETTERS_* alphabets the person's languages are written in
+    uint8_t   letters_slavic;  // 1 = one of them is a Slavic language written in a-z
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds

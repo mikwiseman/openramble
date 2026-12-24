@@ -1525,11 +1525,12 @@ static void test_languages(void) {
     s.n_threads  = 1;
     s.beam_width = 1;
 
-    enum { NONE, EN, EN_RU, EN_HE_RU, EN_JA_RU, EN_EL, N_SETS };
+    enum { NONE, EN, EN_RU, EN_HE_RU, EN_JA_RU, EN_EL, EN_PL_RU, N_SETS };
     const char * const languages[N_SETS][3] = {
         { NULL }, { "en" }, { "en-US", "ru_RU" }, { "en", "he", "ru" }, { "en", "ja", "ru" }, { "en", "el" },
+        { "en", "pl", "ru" },
     };
-    const int n_languages[N_SETS] = { 0, 1, 2, 3, 3, 2 };
+    const int n_languages[N_SETS] = { 0, 1, 2, 3, 3, 2, 3 };
     const struct {
         const char * what;
         int          set, words, first, second;
@@ -1538,6 +1539,7 @@ static void test_languages(void) {
     } cases[] = {
         { "without languages nothing changes", NONE, 1, DVA, DVA_RU, 1.0f, DVA },
         { "a Russian word in a-z goes back to Cyrillic", EN_RU, 1, DVA, DVA_RU, 3.9f, DVA_RU },
+        { "a word in a-z stays with a person who writes Polish", EN_PL_RU, 1, DVA, DVA_RU, 1.0f, DVA },
         { "a clearly English word stays", EN_RU, 1, DVA, DVA_RU, 4.1f, DVA },
         { "the leads of the words add up", EN_RU, 2, DVA, DVA_RU, 2.1f, DVA },
         { "without a Cyrillic keyboard a-z stays", EN, 1, DVA, DVA_RU, 1.0f, DVA },
