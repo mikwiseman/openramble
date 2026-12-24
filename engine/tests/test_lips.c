@@ -308,7 +308,7 @@ static bytes serialize_vocab(const net * w, const char * arch, int include_vocab
             else snprintf(tok, sizeof(tok), "\xE2\x96\x81w%d", i);
             put_str(&b, tok);
         }
-        static const char * const spm_p[5] = { "<unk>", "<s>", "</s>", "\xE2\x96\x81cat", "s" };
+        static const char * const spm_p[5] = { "<unk>", "<s>", "</s>", ("\xE2\x96\x81" "cat"), "s" };
         static const float        spm_s[5] = { 0.0f, 0.0f, 0.0f, -2.25f, -3.5f };
         static const uint32_t     spm_t[5] = { 2u, 3u, 3u, 1u, 1u };
         put_str(&b, "flare.spm.pieces");
@@ -1174,7 +1174,7 @@ static void check_embedded_vocab(void) {
         float    sc = 0.0f;
         uint32_t ty = 0u;
         CHECK(ore_lips_model_spm_piece(mf, 3, buf, sizeof(buf), &sc, &ty) == 6 &&
-                  strcmp(buf, "\xE2\x96\x81cat") == 0 && sc == -2.25f && ty == 1u,
+                  strcmp(buf, "\xE2\x96\x81" "cat") == 0 && sc == -2.25f && ty == 1u,
               "vocab: spm[3] mismatch");
         CHECK(ore_lips_model_spm_piece(mf, 4, buf, sizeof(buf), &sc, &ty) == 1 &&
                   strcmp(buf, "s") == 0 && sc == -3.5f && ty == 1u,
