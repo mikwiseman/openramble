@@ -70,12 +70,48 @@ final class HeardNamesTests: XCTestCase {
         XCTAssertEqual(spell(["Granola", "Peterson", "Kowalski"], text), text)
     }
 
-    func testAnEntryWithItsOwnRussianSpellingIsLeftToIt() {
+    /// The recognizer writes a name it does not know in another way each time,
+    /// so one taught spelling has to catch the others.
+    func testATaughtRussianSpellingCatchesTheOthers() {
         let dictionary = [
             DictionaryReplacement(spoken: "Raycast", written: "Raycast"),
             DictionaryReplacement(spoken: "райкаст", written: "Raycast"),
+            DictionaryReplacement(spoken: "молти", written: "Molti"),
         ]
-        XCTAssertEqual(HeardNames.apply(dictionary, to: "рейкост", protecting: []), "рейкост")
+        for (heard, expected) in [
+            ("Открой рейкост.", "Открой Raycast."),
+            ("Почини сборку моллти.", "Почини сборку Molti."),
+            ("Напиши в молте.", "Напиши в Molti."),
+        ] { XCTAssertEqual(HeardNames.apply(dictionary, to: heard, protecting: []), expected) }
+    }
+
+    /// What somebody wrote down is what the name sounds like, not its letters.
+    func testATaughtRussianSpellingIsMeantAsItStands() {
+        let dictionary = [
+            DictionaryReplacement(spoken: "свифт лай", written: "SwiftLie"),
+            // Taught to count only as it stands.
+            DictionaryReplacement(spoken: "молти", written: "Molti", allowsPhoneticMatching: false),
+        ]
+        for text in ["Сатира Свифта смешная.", "Напиши про моллти."] {
+            XCTAssertEqual(HeardNames.apply(dictionary, to: text, protecting: []), text)
+        }
+    }
+
+    func testANameGluedToItsPrepositionIsHeard() {
+        XCTAssertEqual(spell(["Raycast"], "Прорейкаст пока ни слова."), "Про Raycast пока ни слова.")
+        XCTAssertEqual(spell(["Bitrise"], "Настройки длябитрайз лежат тут."), "Настройки для Bitrise лежат тут.")
+        let text = "Приношенье, пронизан и продрейф."
+        XCTAssertEqual(spell(["Notion", "Raycast", "Drive"], text), text)
+    }
+
+    func testAnotherWordOrPersonIsNotTheName() {
+        for (name, text) in [
+            ("Gradle", "Он взял кредл."), ("Zendesk", "Купи флешку Сандиск."), ("Claude", "Клод Моне писал пруды."),
+            ("Claude", "Включи фильм с Жан-Клодом."), ("Claude", "Клаудия и Клаудию, обои клеют."),
+        ] { XCTAssertEqual(spell([name], text), text) }
+        XCTAssertEqual(spell(["Claudia"], "Клаудия дома."), "Claudia дома.")
+        XCTAssertEqual(spell(["Gradle"], "Сборка в градле."), "Сборка в Gradle.")
+        XCTAssertEqual(spell(["Claude"], "Спроси у клода."), "Спроси у Claude.")
     }
 
     func testWordsAndShortNamesAreNotNames() {

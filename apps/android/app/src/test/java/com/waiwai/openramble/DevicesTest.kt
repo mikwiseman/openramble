@@ -12,7 +12,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -91,16 +90,7 @@ class DevicesTest {
     private fun door() = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
 
     @Before
-    fun loadsTheLibraryOfThisComputer() {
-        val library = File("../native/target/debug").listFiles { file -> file.name in LIBRARIES }.orEmpty().firstOrNull()
-        assumeTrue("cargo build in apps/android/native first", library != null)
-        System.load(library!!.absolutePath)
-        // The app loads it by name, which only a phone can.
-        Class.forName("com.waiwai.openramble.engine.NativeBridge").getDeclaredField("loaded").apply {
-            isAccessible = true
-            setBoolean(null, true)
-        }
-    }
+    fun loadsTheLibraryOfThisComputer() = HostLibrary.load()
 
     private fun until(what: String, isSo: () -> Boolean) {
         val end = System.nanoTime() + 10_000_000_000
@@ -333,9 +323,5 @@ class DevicesTest {
         assertEquals(130L, both.words)
         assertEquals(listOf(10L, 120L), both.days.takeLast(2))
         assertEquals(one, one + RambleStats())
-    }
-
-    private companion object {
-        val LIBRARIES = listOf("libopenramble_android.so", "libopenramble_android.dylib")
     }
 }
