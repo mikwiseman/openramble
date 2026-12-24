@@ -5,7 +5,7 @@ import PackageDescription
 // app and only on Apple silicon.
 //
 // A package of its own, because the app must not depend on MLX: it builds with
-// an older Swift, runs on Intel Macs too, and a fault or 2 GB of memory in here
+// an older Swift, runs on Intel Macs too, and a fault or 4 GB of memory in here
 // end with the helper and never touch a dictation. The app starts it, hands it
 // a `LessonJob` and reads `LessonMessage`s; both are in `Packages/VoiceLessons`.
 //

@@ -41,7 +41,7 @@ struct LessonLines {
 
 /// `ramble-lessons`, the program beside the app that does the learning.
 ///
-/// A process of its own: it takes 2 GB of memory while it works, and whatever
+/// A process of its own: it takes 4 GB of memory while it works, and whatever
 /// goes wrong in it never touches a dictation. It runs at the lowest priority,
 /// and the kernel holds it still while the person needs the Mac for Ramble.
 @MainActor

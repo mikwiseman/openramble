@@ -410,7 +410,9 @@ brings next to nothing, and with *low-8* six of the owner's 400 clips more are e
 on that Mac, so that only the way differs. Read once in the app's engine on the test-only takes that Whisper large-v3 has written down (122 English, 42 Russian); Apple's texts are not used any more. By
 that judge the installed version has 23.9% fewer wrong words in English and 1.5 of 100 fewer in Russian.
 
-Read at 04:45, both versions beside 5.1 in one reading, wrong words:
+Read at 04:45, both versions beside 5.1 in one reading, wrong words. **These totals are too kind to the lessons:** at 05:45 it turned out that the program that read them, and the readings before it (16.1% on 268 takes,
+23.9% above), had been built from the engine of 22 December (583c83df). Since then the engine takes out single letters nobody said and keeps numbers together, which a lesson had learned too. On E4 the old engine shows 17.2%
+fewer wrong words, today's 12.6%. The takes were not read again.
 
 | | words | 5.1 | installed, three passes | ten passes |
 |---|---|---|---|---|

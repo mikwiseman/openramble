@@ -14,14 +14,14 @@ engine stay the second way, if lessons prove useful and the size or the upkeep o
 | Build | Swift 6.3; [`swift build` cannot make the Metal library, `xcodebuild` can](https://github.com/ml-explore/mlx-swift#xcodebuild), and our DMG is made from an Xcode archive |
 | Size | not measured; [a report of 2024](https://github.com/ml-explore/mlx-swift/issues/116) has 7.4 MB for the Metal part and 26 MB of code for two kinds of processor |
 
-Why a helper and not a part of the app: its 2 GB of memory come back when it ends, a fault in it ends the helper and not a dictation, and it can be stopped at once when a key goes down.
+Why a helper and not a part of the app: its 4 GB of memory come back when it ends, a fault in it ends the helper and not a dictation, and it can be stopped at once when a key goes down.
 Both use the same graphics processor either way, so a lesson has to pause between two clips while someone dictates.
 
 **What our own rules ask for.** MLX Swift compiles code for sockets, which only its distributed mode uses. The helper must be built without it and go through `check-network-surface.sh`
 as a binary, or the promise about the network is not checked any more. `build-dmg.sh` and the smoke test refuse a program without an Intel half: a stub or a written exception is needed. Kept
 lessons need a paragraph on privacy in the README before they land.
 
-**Who can't learn.** Intel Macs, whichever way. A Mac with 8 GB should take 5 to 15 minutes for half an hour of lessons (`mlx/README.md`); nobody has tried.
+**Who can't learn.** Intel Macs, whichever way. The first whole lesson by the finished helper, on 24 December 2026 on an M4 Pro: 17 minutes and 4.3 GB at its peak (voices 3.0, teacher 4.1, lesson 9.4, test 0.4 minutes). A Mac with 8 GB will take much longer; nobody has tried.
 
 ## Gradients in our own engine
 

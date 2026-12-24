@@ -103,7 +103,7 @@ the public privacy description in `README.md` if this boundary ever changes.
   dependencies, tested on Linux too.
 - `Packages/LessonHelper` is `ramble-lessons`, which gives the lesson: MLX
   Swift, Swift 6.3, Apple silicon only, and a process of its own, so that a
-  fault or its 2 GB of memory never touch a dictation. It takes its job on
+  fault or its 4 GB of memory never touch a dictation. It takes its job on
   standard input and answers on standard output. The app does not depend on it
   and offers lessons only if it finds it in `Contents/MacOS`.
   `./scripts/build-lesson-helper.sh` builds it, `scripts/build-dmg.sh` puts it
