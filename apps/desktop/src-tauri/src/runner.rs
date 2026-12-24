@@ -105,6 +105,12 @@ impl Key {
             ..Key::default()
         };
     }
+
+    /// A hands-free take ends in whatever window is in front. The words go to
+    /// the one where it began, and to this one only if it began in none.
+    fn aim(&mut self, front: Option<Target>) {
+        self.target = self.target.take().or(front);
+    }
 }
 
 /// How much longer than the double-tap window a tap waits: the second press is
@@ -302,15 +308,14 @@ impl Runner {
                 key.hands_free && key.recording_since == Some(since)
             };
             if is_the_same {
-                this.key().target = inject::target();
+                this.key().aim(inject::target());
                 this.finish_take();
             }
         });
         true
     }
 
-    /// The press that ends a hands-free take. The words go where the person is
-    /// now, which need not be where they began.
+    /// The press that ends a hands-free take.
     pub fn stop_hands_free(&self, target: Option<Target>) {
         let _take = self.take();
         {
@@ -318,7 +323,7 @@ impl Runner {
             if !key.hands_free {
                 return;
             }
-            key.target = target;
+            key.aim(target);
         }
         self.finish_take();
     }
@@ -350,9 +355,8 @@ impl Runner {
                 if key.recording_since != Some(since) {
                     return;
                 }
-                // Nobody holds the key: the words go where the person is now.
                 if key.hands_free {
-                    key.target = inject::target();
+                    key.aim(inject::target());
                 }
             }
             this.finish_take();
@@ -835,6 +839,24 @@ mod tests {
         assert!(!runner.is_hands_free());
         assert_eq!(runner.block(), Block::Hidden);
         assert!(runner.key().recording_since.is_none());
+    }
+
+    /// Begun in the chat, ended while reading in the browser: the words are
+    /// for the chat.
+    #[test]
+    fn hands_free_words_go_to_the_window_where_the_take_began() {
+        let app = |target: &Option<Target>| target.as_ref()?.app_id().map(str::to_string);
+        let mut key = Key {
+            target: Some(Target::for_app_id("chat")),
+            ..Key::default()
+        };
+        key.aim(Some(Target::for_app_id("browser")));
+        assert_eq!(app(&key.target).as_deref(), Some("chat"));
+
+        // It began on the empty desktop.
+        key.target = None;
+        key.aim(Some(Target::for_app_id("browser")));
+        assert_eq!(app(&key.target).as_deref(), Some("browser"));
     }
 
     /// Unplugged while the key is held or hands-free: the take ends there, says
