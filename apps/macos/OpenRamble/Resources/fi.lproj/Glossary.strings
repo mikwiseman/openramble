@@ -222,6 +222,12 @@
 "Ramble hears" = "Ramble kuulee";
 "My voice" = "Oma ääni";
 "Where the words show" = "Missä sanat näkyvät";
+"Size of the listening window" = "Saneluikkunan koko";
+"Normal" = "Normaali";
+"Small" = "Pieni";
+"Tiny" = "Pikkuruinen";
+"Like this" = "Näin";
+"It still grows when something needs you" = "Kasvaa silti, kun jokin vaatii huomiota";
 "Finish when I stop talking" = "Lopeta, kun lakkaan puhumasta";
 "Pause music while I talk" = "Keskeytä musiikki, kun puhun";
 "Write in the app I started in" = "Kirjoita appiin, jossa aloitin";

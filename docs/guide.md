@@ -16,6 +16,8 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation.
 
+While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the listening window** in Settings, on the Mac, Windows and Linux. **Small** is the moving reeds alone. **Tiny** is hardly larger than a word. It still grows when something needs you, such as a microphone that was unplugged.
+
 On Windows and Linux you can also choose the microphone, in Settings or in the menu of the tray icon. If it is not plugged in, the system's own microphone hears until it is back.
 
 Inside Windows App or Microsoft Remote Desktop on the Mac, a paste from another app arrives as a bare "v", so Ramble types the text there letter by letter. Set that app's Keyboard Mode to Unicode, so that it carries every language.

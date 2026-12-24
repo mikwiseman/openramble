@@ -222,6 +222,12 @@
 "Ramble hears" = "Kire figyel a Ramble";
 "My voice" = "A hangom";
 "Where the words show" = "Hol jelenjenek meg a szavak";
+"Size of the listening window" = "A diktálóablak mérete";
+"Normal" = "Normál";
+"Small" = "Kicsi";
+"Tiny" = "Apró";
+"Like this" = "Így";
+"It still grows when something needs you" = "Így is megnő, ha valami figyelmet kér";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
 "Write in the app I started in" = "Írás abba az alkalmazásba, ahol elkezdtem";

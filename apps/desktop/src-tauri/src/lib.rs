@@ -308,6 +308,7 @@ pub fn run() {
             commands::take_block_later,
             commands::set_tone_profile,
             commands::set_media_auto_pause,
+            commands::set_window_size,
             commands::search_everything,
             commands::numbers,
             commands::devices,

@@ -642,6 +642,7 @@ mod tests {
         ("try.sentencePhrase", "he"),
         ("window.home", "it nl"),
         ("window.pause", "da de fr"),
+        ("windowSize.normal", "da de es pt sv"),
     ];
 
     /// A string added in English and copied into the other tables passes for

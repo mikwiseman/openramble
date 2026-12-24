@@ -222,6 +222,12 @@
 "Ramble hears" = "Ramble kuuleb";
 "My voice" = "Minu hääl";
 "Where the words show" = "Kus sõnu näidata";
+"Size of the listening window" = "Dikteerimisakna suurus";
+"Normal" = "Tavaline";
+"Small" = "Väike";
+"Tiny" = "Pisike";
+"Like this" = "Niimoodi";
+"It still grows when something needs you" = "Kasvab ikka, kui miski vajab tähelepanu";
 "Finish when I stop talking" = "Lõpeta, kui ma enam ei räägi";
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";
 "Write in the app I started in" = "Kirjuta rakendusse, kus alustasin";

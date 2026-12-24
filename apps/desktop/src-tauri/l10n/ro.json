@@ -273,6 +273,8 @@
   "settings.voiceComing": "Se descarcă cele necesare pentru a deosebi vocile",
   "settings.voiceKnown": "Ramble o cunoaște",
   "settings.voiceNeedsModel": "Pentru a deosebi vocile mai trebuie o mică descărcare",
+  "settings.windowSize": "Dimensiunea ferestrei de dictare",
+  "settings.windowSizeNote": "Tot se mărește când ceva cere atenție",
   "setup.keyStep1": "Salvați ce lucrați și ieșiți din sesiune.",
   "setup.keyStep2": "Pe ecranul de conectare, deschideți meniul de sesiuni. Pe multe desktopuri este un buton cu o rotiță dințată.",
   "setup.keyStep3": "Alegeți o sesiune care are „Xorg” sau „X11” în nume, apoi conectați-vă.",
@@ -333,6 +335,7 @@
   "take.paste": "Lipiți",
   "take.pasted": "Lipit",
   "take.paused": "În pauză",
+  "take.sample": "Așa",
   "take.showAll": "Afișați tot",
   "take.starting": "Se pornește microfonul",
   "take.truncated": "Oprit la 10 minute. S-a scris ce ați spus.",
@@ -478,6 +481,9 @@
   "window.stop": "Încheie înregistrarea și o păstrează",
   "window.undo": "Anulați",
   "window.whatToRecord": "Ce se înregistrează",
+  "windowSize.normal": "Normală",
+  "windowSize.small": "Mică",
+  "windowSize.tiny": "Minusculă",
   "wizard.back": "Înapoi",
   "wizard.done": "Gata"
 }

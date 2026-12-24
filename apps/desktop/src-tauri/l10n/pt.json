@@ -273,6 +273,8 @@
   "settings.voiceComing": "Baixando o necessário para distinguir vozes",
   "settings.voiceKnown": "O Ramble já conhece",
   "settings.voiceNeedsModel": "Para distinguir vozes, falta mais um pequeno download",
+  "settings.windowSize": "Tamanho da janela de ditado",
+  "settings.windowSizeNote": "Ainda cresce quando algo precisa de atenção",
   "setup.keyStep1": "Salve seu trabalho e encerre a sessão.",
   "setup.keyStep2": "Na tela de login, abra o menu de sessões. Em muitas áreas de trabalho, é um botão com uma engrenagem.",
   "setup.keyStep3": "Escolha uma sessão com “Xorg” ou “X11” no nome e inicie a sessão.",
@@ -333,6 +335,7 @@
   "take.paste": "Colar",
   "take.pasted": "Colado",
   "take.paused": "Em pausa",
+  "take.sample": "Assim",
   "take.showAll": "Mostrar tudo",
   "take.starting": "Ativando o microfone",
   "take.truncated": "Parou em 10 minutos. O que você disse está escrito.",
@@ -478,6 +481,9 @@
   "window.stop": "Termina e salva a gravação",
   "window.undo": "Desfazer",
   "window.whatToRecord": "O que gravar",
+  "windowSize.normal": "Normal",
+  "windowSize.small": "Pequeno",
+  "windowSize.tiny": "Minúsculo",
   "wizard.back": "Voltar",
   "wizard.done": "Concluído"
 }

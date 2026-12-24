@@ -172,6 +172,11 @@ impl Runner {
         self.block.current()
     }
 
+    /// The block shows itself, because its size was changed.
+    pub fn show_sample(&self) {
+        self.block.show_sample();
+    }
+
     /// The dictation key went down.
     ///
     /// `second_tap` is a press inside the double-tap window: the take the first
@@ -295,7 +300,7 @@ impl Runner {
             since
         };
         self.block
-            .show(Block::take(Mark::HandsFree, since.elapsed()));
+            .show(Block::hands_free(since.elapsed(), self.hotkey()));
         // Nobody holds the key, so the limit of a take has to end it. What was
         // heard is typed, as after a hold that long.
         let limit = Duration::from_secs(MAXIMUM_TAKE_SECONDS as u64) + TAP_SLACK;

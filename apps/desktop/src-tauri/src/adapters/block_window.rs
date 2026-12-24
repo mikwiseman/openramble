@@ -9,7 +9,9 @@
 //! solid fill. Nothing here imitates Liquid Glass.
 
 use crate::dictation::Dictation;
+use crate::preferences::WindowSize;
 use crate::take::Block;
+use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -23,6 +25,25 @@ pub const EVENT: &str = "take-block";
 
 /// How loud the microphone is, from 0 to 1, while it is open.
 pub const LEVEL: &str = "take-level";
+
+/// What the page is told: the block, and how large the person wants it while
+/// they speak.
+#[derive(Clone, Serialize)]
+pub struct Shown {
+    #[serde(flatten)]
+    block: Block,
+    size: WindowSize,
+}
+
+impl Shown {
+    pub fn new(app: &tauri::AppHandle, block: Block) -> Self {
+        let size = app
+            .try_state::<Arc<Dictation>>()
+            .map(|dictation| dictation.preferences().get().window_size)
+            .unwrap_or_default();
+        Shown { block, size }
+    }
+}
 
 /// Which corner of the screen the block is held to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -137,7 +158,7 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
         let _ = app.run_on_main_thread(move || {
             if let Some(window) = main_app.get_webview_window(LABEL) {
                 let _ = window.set_ignore_cursor_events(true);
-                let _ = window.emit_to(LABEL, EVENT, &Block::Hidden);
+                let _ = window.emit_to(LABEL, EVENT, Shown::new(&main_app, Block::Hidden));
             }
         });
         let delayed_app = app.clone();
@@ -165,7 +186,7 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
             let _ = window.set_ignore_cursor_events(!block.takes_clicks());
             // Dictated words stay out of screenshots and screen shares.
             let _ = window.set_content_protected(block.shows_words());
-            let _ = window.emit_to(LABEL, EVENT, &block);
+            let _ = window.emit_to(LABEL, EVENT, Shown::new(&main_app, block));
         }
     });
     if start_level {
@@ -277,6 +298,19 @@ fn physical(length: f64, scale: f64) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// take.html reads the block and the size from one object.
+    #[test]
+    fn the_page_is_told_the_block_and_its_size_together() {
+        let shown = Shown {
+            block: Block::Sample,
+            size: WindowSize::Tiny,
+        };
+        assert_eq!(
+            serde_json::to_value(shown).unwrap(),
+            serde_json::json!({ "kind": "sample", "size": "tiny" })
+        );
+    }
 
     /// A page is in a window of its name, whatever kind of target it says it is.
     #[test]

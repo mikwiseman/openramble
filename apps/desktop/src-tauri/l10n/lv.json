@@ -273,6 +273,8 @@
   "settings.voiceComing": "Lejupielādē balsu atšķiršanas modeli",
   "settings.voiceKnown": "Ramble to pazīst",
   "settings.voiceNeedsModel": "Lai atšķirtu balsis, vajadzīga vēl viena neliela lejupielāde",
+  "settings.windowSize": "Diktēšanas loga izmērs",
+  "settings.windowSizeNote": "Tik un tā palielinās, kad kaut kam vajag uzmanību",
   "setup.keyStep1": "Saglabājiet darbu un izejiet no sistēmas.",
   "setup.keyStep2": "Pieteikšanās ekrānā atveriet sesiju izvēlni. Daudzās darbvirsmās tā ir poga ar zobratu.",
   "setup.keyStep3": "Izvēlieties sesiju, kuras nosaukumā ir „Xorg” vai „X11”, un piesakieties.",
@@ -333,6 +335,7 @@
   "take.paste": "Ielīmēt",
   "take.pasted": "Ielīmēts",
   "take.paused": "Pauzēts",
+  "take.sample": "Šādi",
   "take.showAll": "Rādīt visu",
   "take.starting": "Ieslēdz mikrofonu",
   "take.truncated": "Apturēts pēc 10 minūtēm. Uzrakstīts tas, ko pateicāt.",
@@ -478,6 +481,9 @@
   "window.stop": "Pabeidz ierakstu un saglabā to",
   "window.undo": "Atsaukt",
   "window.whatToRecord": "Ko ierakstīt",
+  "windowSize.normal": "Parasts",
+  "windowSize.small": "Mazs",
+  "windowSize.tiny": "Pavisam mazs",
   "wizard.back": "Atpakaļ",
   "wizard.done": "Gatavs"
 }

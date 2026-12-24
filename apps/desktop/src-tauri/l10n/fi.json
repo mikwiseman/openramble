@@ -271,6 +271,8 @@
   "settings.voiceComing": "Ladataan äänten erottelua",
   "settings.voiceKnown": "Ramble tuntee sen",
   "settings.voiceNeedsModel": "Äänten erottelu tarvitsee vielä yhden pienen latauksen",
+  "settings.windowSize": "Saneluikkunan koko",
+  "settings.windowSizeNote": "Kasvaa silti, kun jokin vaatii huomiota",
   "setup.keyStep1": "Tallenna työsi ja kirjaudu ulos.",
   "setup.keyStep2": "Avaa kirjautumisnäytöllä istuntovalikko. Monella työpöydällä se on rataspainike.",
   "setup.keyStep3": "Valitse istunto, jonka nimessä on ”Xorg” tai ”X11”, ja kirjaudu sisään.",
@@ -330,6 +332,7 @@
   "take.paste": "Liitä",
   "take.pasted": "Liitetty",
   "take.paused": "Keskeytetty",
+  "take.sample": "Näin",
   "take.showAll": "Näytä kaikki",
   "take.starting": "Käynnistetään mikrofonia",
   "take.truncated": "Pysähtyi 10 minuutin kohdalla. Sanomasi kirjoitettiin.",
@@ -474,6 +477,9 @@
   "window.stop": "Lopettaa tallennuksen ja säilyttää tallenteen",
   "window.undo": "Kumoa",
   "window.whatToRecord": "Mitä tallennetaan",
+  "windowSize.normal": "Normaali",
+  "windowSize.small": "Pieni",
+  "windowSize.tiny": "Pikkuruinen",
   "wizard.back": "Takaisin",
   "wizard.done": "Valmis"
 }

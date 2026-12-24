@@ -271,6 +271,8 @@
   "settings.voiceComing": "A hangokat megkülönböztető modell letöltése",
   "settings.voiceKnown": "A Ramble ismeri",
   "settings.voiceNeedsModel": "A hangok megkülönböztetéséhez még egy kis letöltés kell",
+  "settings.windowSize": "A diktálóablak mérete",
+  "settings.windowSizeNote": "Így is megnő, ha valami figyelmet kér",
   "setup.keyStep1": "Mentse a munkáját, és jelentkezzen ki.",
   "setup.keyStep2": "A bejelentkezési képernyőn nyissa meg a munkamenet-menüt. Sok asztali környezetben ez egy fogaskerék gomb.",
   "setup.keyStep3": "Válasszon egy olyan munkamenetet, amelynek a nevében szerepel az „Xorg” vagy az „X11”, majd jelentkezzen be.",
@@ -330,6 +332,7 @@
   "take.paste": "Beillesztés",
   "take.pasted": "Beillesztve",
   "take.paused": "Szüneteltetve",
+  "take.sample": "Így",
   "take.showAll": "Összes megjelenítése",
   "take.starting": "Mikrofon bekapcsolása",
   "take.truncated": "10 percnél leállt. Beírta, amit addig mondott.",
@@ -474,6 +477,9 @@
   "window.stop": "Befejezi és megtartja a felvételt",
   "window.undo": "Visszavonás",
   "window.whatToRecord": "Mi legyen a felvételen",
+  "windowSize.normal": "Normál",
+  "windowSize.small": "Kicsi",
+  "windowSize.tiny": "Apró",
   "wizard.back": "Vissza",
   "wizard.done": "Kész"
 }

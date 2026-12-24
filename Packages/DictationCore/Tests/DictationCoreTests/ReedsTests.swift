@@ -50,6 +50,16 @@ final class ReedsTests: XCTestCase {
         }
     }
 
+    /// The listening window comes smaller, too: its reeds are fewer, and every
+    /// one still has a word to lie down as.
+    func testTheFieldsOfTheSmallerWindowsStillWriteALine() {
+        for (width, height) in [(56.0, 22.0), (32 / 0.6, 13 / 0.6)] {
+            let field = ReedField.planted(width: width, height: height, size: .capsule, seed: 3)
+            XCTAssertGreaterThanOrEqual(field.reeds.count, 8)
+            XCTAssertGreaterThanOrEqual(Set(field.reeds.map(\.place.x)).count, 3, "a line has a few words")
+        }
+    }
+
     func testTheSameFieldGrowsAsOnTheOtherPlatforms() throws {
         let golden = try golden()
         XCTAssertEqual(golden.fields.count, 3)

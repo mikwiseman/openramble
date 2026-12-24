@@ -222,6 +222,12 @@
 "Ramble hears" = "Ramble слышит";
 "My voice" = "Мой голос";
 "Where the words show" = "Где показывать слова";
+"Size of the listening window" = "Размер окна диктовки";
+"Normal" = "Обычный";
+"Small" = "Маленький";
+"Tiny" = "Крошечный";
+"Like this" = "Вот так";
+"It still grows when something needs you" = "Всё равно вырастет, если что-то потребует внимания";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Pause music while I talk" = "Ставить музыку на паузу, пока я говорю";
 "Write in the app I started in" = "Писать в то приложение, где началась диктовка";

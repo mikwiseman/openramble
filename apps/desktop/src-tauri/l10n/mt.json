@@ -277,6 +277,8 @@
   "settings.voiceComing": "Qed jitniżżel il-mudell li jiddistingwi l-vuċijiet",
   "settings.voiceKnown": "Ramble jafu",
   "settings.voiceNeedsModel": "Biex jiddistingwi l-vuċijiet jeħtieġ jitniżżel mudell żgħir ieħor",
+  "settings.windowSize": "Daqs tat-tieqa tad-dettatura",
+  "settings.windowSizeNote": "Xorta jikber meta xi ħaġa teħtieġ l-attenzjoni",
   "setup.keyStep1": "Issejvja x-xogħol tiegħek u oħroġ mis-sessjoni.",
   "setup.keyStep2": "Fl-iskrin tad-dħul, iftaħ il-menu tas-sessjonijiet. F’ħafna desktops, hija buttuna b’ingranaġġ.",
   "setup.keyStep3": "Agħżel sessjoni li f’isimha hemm “Xorg” jew “X11”, imbagħad idħol.",
@@ -339,6 +341,7 @@
   "take.paste": "Waħħal",
   "take.pasted": "Imwaħħal",
   "take.paused": "Fil-pawża",
+  "take.sample": "Hekk",
   "take.showAll": "Uri kollox",
   "take.starting": "Qed jinxtegħel il-mikrofonu",
   "take.truncated": "Waqfet wara 10 minuti. Inkiteb dak li għidt.",
@@ -486,6 +489,9 @@
   "window.stop": "Itemm ir-reġistrazzjoni u jżommha",
   "window.undo": "Annulla",
   "window.whatToRecord": "X’tirreġistra",
+  "windowSize.normal": "Normali",
+  "windowSize.small": "Żgħir",
+  "windowSize.tiny": "Ċkejken ħafna",
   "wizard.back": "Lura",
   "wizard.done": "Lest"
 }

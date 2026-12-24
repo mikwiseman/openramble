@@ -222,6 +222,12 @@
 "Ramble hears" = "Ramble entend";
 "My voice" = "Ma voix";
 "Where the words show" = "Où s’affichent les mots";
+"Size of the listening window" = "Taille de la fenêtre de dictée";
+"Normal" = "Normale";
+"Small" = "Petite";
+"Tiny" = "Minuscule";
+"Like this" = "Comme ça";
+"It still grows when something needs you" = "S’agrandit quand même si quelque chose demande de l’attention";
 "Finish when I stop talking" = "Terminer quand j’arrête de parler";
 "Pause music while I talk" = "Suspendre la musique pendant que je parle";
 "Write in the app I started in" = "Écrire dans l’app où j’ai commencé";

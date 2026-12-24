@@ -75,7 +75,8 @@
 //                                    nothingToInsert, nothingRecognized,
 //                                    nothingRecognizedHeld, onlySilence,
 //                                    truncated, noMicrophone, microphonePermission,
-//                                    waiting, waitingCopied, waitingUnkept
+//                                    waiting, waitingCopied, waitingUnkept, sample
+//             &size=tiny             how large it is: normal (default), small, tiny
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
 // in `__preview.emit("take-phase", "listening")`. `__preview.asked` counts the
@@ -209,6 +210,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     keepDictations: asked.has("never") ? "never" : "forever",
     toneProfile: "auto",
     mediaAutoPause: false,
+    windowSize: "normal",
   };
 
   // The dictation key: its code in the app, and what a key event calls it.
@@ -228,7 +230,8 @@ function standIn(languages, tables, manifestTotalBytes) {
   const blocks = {
     starting: { kind: "take", mark: "starting", elapsedMs: 0 },
     recording: { kind: "take", mark: "recording", elapsedMs: 7250 },
-    handsFree: { kind: "take", mark: "handsFree", elapsedMs: 7250 },
+    handsFree: { kind: "take", mark: "handsFree", elapsedMs: 7250, key },
+    sample: { kind: "sample" },
     closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
     working: { kind: "take", mark: "working", elapsedMs: 7250 },
     waiting: waiting(),
@@ -249,7 +252,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   setInterval(() => emit("take-level", voice()), 66);
   const block = () => {
     const name = asked.get("block") || "recording";
-    return blocks[name] ?? { kind: "ending", ending: name };
+    return { ...(blocks[name] ?? { kind: "ending", ending: name }), size: asked.get("size") || "normal" };
   };
 
   let atLogin = false;
@@ -732,10 +735,14 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     take_block: block,
     take_block_fits: (size) => void (window.__preview.fits = size),
-    take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),
-    take_block_later: () => emit("take-block", { kind: "hidden" }),
+    take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted", size: "normal" }),
+    take_block_later: () => emit("take-block", { kind: "hidden", size: "normal" }),
     set_tone_profile: ({ profile }) => {
       prefs = { ...prefs, toneProfile: profile };
+      return { ...prefs };
+    },
+    set_window_size: ({ size }) => {
+      prefs = { ...prefs, windowSize: size };
       return { ...prefs };
     },
     set_media_auto_pause: ({ enabled }) => {

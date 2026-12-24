@@ -271,6 +271,8 @@
   "settings.voiceComing": "Laadin alla hääli eristavat mudelit",
   "settings.voiceKnown": "Ramble tunneb seda",
   "settings.voiceNeedsModel": "Häälte eristamiseks on vaja veel üht väikest allalaadimist",
+  "settings.windowSize": "Dikteerimisakna suurus",
+  "settings.windowSizeNote": "Kasvab ikka, kui miski vajab tähelepanu",
   "setup.keyStep1": "Salvestage oma töö ja logige välja.",
   "setup.keyStep2": "Avage sisselogimiskuval seansside menüü. Paljudel töölaudadel on see hammasrattaga nupp.",
   "setup.keyStep3": "Valige seanss, mille nimes on „Xorg“ või „X11“, ja logige sisse.",
@@ -330,6 +332,7 @@
   "take.paste": "Kleebi",
   "take.pasted": "Kleebitud",
   "take.paused": "Pausil",
+  "take.sample": "Niimoodi",
   "take.showAll": "Näita kõike",
   "take.starting": "Mikrofoni sisselülitamine",
   "take.truncated": "Peatus 10 minuti juures. Öeldu pandi kirja.",
@@ -474,6 +477,9 @@
   "window.stop": "Lõpetab salvestamise ja säilitab salvestise",
   "window.undo": "Võta tagasi",
   "window.whatToRecord": "Mida salvestada",
+  "windowSize.normal": "Tavaline",
+  "windowSize.small": "Väike",
+  "windowSize.tiny": "Pisike",
   "wizard.back": "Tagasi",
   "wizard.done": "Valmis"
 }
