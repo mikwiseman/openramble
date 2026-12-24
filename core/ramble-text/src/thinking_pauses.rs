@@ -227,11 +227,19 @@ impl Pauses {
         {
             return None;
         }
+        if self.heard.is_empty() {
+            return None;
+        }
+        let kept =
+            crate::clean::correction_prefix(words.iter().map(|w| bare(&w.text).to_lowercase()));
         let answers: Vec<(usize, Answer)> = self
             .heard
             .iter()
             .filter_map(|known| {
                 let next = word_after((known.quiet.start + known.quiet.end) / 2, words)?;
+                if next <= kept {
+                    return None;
+                }
                 let (before, after) = (&words[next - 1].text, &words[next].text);
                 Some((next, answer(&known.words, before, after)?))
             })
@@ -413,13 +421,15 @@ fn listen(range: Range<usize>, doubts: &[Doubt], sound: Sound<'_>, start: i64) -
 
 // What the second listen says
 
-/// The words around `middle`, which are all an answer needs.
+/// Use the pair straddling the shortened pause. If even the first word
+/// starts late, the first pair is the only one the old window could offer.
 fn around(middle: i64, words: &[TimedWordSpan]) -> &[TimedWordSpan] {
     match words
         .iter()
         .position(|word| word.start_ms >= middle - EARLY)
     {
-        Some(next) => &words[next.saturating_sub(2)..words.len().min(next + 2)],
+        Some(0) => &words[..words.len().min(2)],
+        Some(next) => &words[next - 1..=next],
         None => &[],
     }
 }
@@ -625,6 +635,20 @@ mod tests {
     }
 
     #[test]
+    fn capitalized_openers_with_commas_keep_their_stop() {
+        let samples = sound(&[1.0, -2.0, 1.0]);
+        for opener in ["Первое,", "Затем,"] {
+            let take = [
+                ("План", 100),
+                ("готов.", 500),
+                (opener, 3_100),
+                ("позвонить.", 3_600),
+            ];
+            assert!(doubted(&take, &samples).is_empty(), "{opener}");
+        }
+    }
+
+    #[test]
     fn a_pause_is_shortened_and_near_ones_are_heard_at_once() {
         let near = words(&[
             ("Мы", 100),
@@ -760,6 +784,60 @@ mod tests {
         assert_eq!(settled, "Мы долго хотели поехать туда летом.");
         // Another text than the words is nobody's sentence.
         assert!(pauses.settled("Мы хотели.", &whole).is_none());
+    }
+
+    #[test]
+    fn taking_back_a_sentence_cannot_cross_a_stop_that_was_heard_first() {
+        let mut pauses = Pauses::default();
+        let take = words(&[
+            ("Встреча", 100),
+            ("в", 500),
+            ("десять.", 800),
+            ("Договор", 3_100),
+            ("готов.", 3_500),
+            ("Удали", 4_000),
+            ("последнее.", 4_500),
+        ]);
+        let text = "Встреча в десять. Договор готов. Удали последнее.";
+        for listen in pauses.left(&take, heard(&sound(&[1.0, -2.0, 2.0]))) {
+            pauses.keep(&listen, &words(&[("десять,", 800), ("договор", 1_600)]));
+        }
+        let settled = pauses.settled(text, &take);
+        let written = settled.as_ref().map_or(text, |(s, _)| s.as_str());
+        assert_eq!(written, text);
+        assert_eq!(
+            crate::TextPipeline::default().process(written).text,
+            "Встреча в 10."
+        );
+    }
+
+    #[test]
+    fn the_pair_at_the_pause_decides_even_when_the_previous_pair_fits() {
+        let mut pauses = Pauses::default();
+        let take = words(&[
+            ("Проверка", 100),
+            ("проекта.", 500),
+            ("Проект", 3_100),
+            ("готов.", 3_600),
+        ]);
+        let again = words(&[
+            ("Проверка", 100),
+            ("проекта.", 500),
+            ("Проект", 1_600),
+            ("готов.", 2_100),
+        ]);
+        for listen in pauses.left(&take, heard(&sound(&[1.0, -2.0, 1.0]))) {
+            pauses.keep(&listen, &again);
+        }
+        assert!(pauses
+            .settled("Проверка проекта. Проект готов.", &take)
+            .is_none());
+    }
+
+    #[test]
+    fn a_late_first_word_still_has_its_pair_at_a_cut() {
+        let again = words(&[("хотели", 6_500), ("поехать", 7_600), ("туда", 8_500)]);
+        assert_eq!(around(6_250, &again), &again[..2]);
     }
 
     #[test]

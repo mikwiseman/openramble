@@ -325,7 +325,7 @@ struct HomeView: View {
     }
 
     private var history: some View {
-        SearchedHistory(finder: finder, covered: hidden, select: { select($0, word: $1) }) {
+        SearchedHistory(finder: finder, today: today, covered: hidden, select: { select($0, word: $1) }) {
             let shown = self.shown
             if shown.lines.isEmpty {
                 if wide {
@@ -441,13 +441,14 @@ private struct SearchesHistory: ViewModifier {
 /// History, or what is found in it as soon as there is something to look for.
 private struct SearchedHistory<Content: View>: View {
     let finder: RecallSearch
+    let today: Today
     let covered: Bool
     let select: (Take.ID, Int?) -> Void
     @ViewBuilder let history: Content
 
     var body: some View {
         if !finder.isBlank && !covered {
-            SearchResults(finder: finder, select: select).equatable()
+            SearchResults(finder: finder, today: today, select: select).equatable()
         } else {
             history
         }
@@ -818,16 +819,26 @@ struct DayHeading: View {
 /// draws nothing.
 struct SearchResults: View, Equatable {
     let finder: RecallSearch
+    let today: Today
     let select: (Take.ID, Int?) -> Void
     @Environment(TakeStore.self) private var store
 
-    nonisolated static func == (one: Self, other: Self) -> Bool { one.finder === other.finder }
+    nonisolated static func == (one: Self, other: Self) -> Bool {
+        one.finder === other.finder && one.today == other.today
+    }
 
     var body: some View {
+        let _ = Drawn.count("search")
         ScrollView {
             // `nil` until the first answer.
             if let results = finder.results {
-                if results.isEmpty { nothing } else { list(results) }
+                if results.isEmpty {
+                    nothing
+                } else {
+                    FoundList(
+                        exact: present(results.exact), related: present(results.related), today: today, select: select
+                    ).equatable()
+                }
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -848,26 +859,37 @@ struct SearchResults: View, Equatable {
         .padding(.top, 32)
     }
 
-    /// One look through the list for all that was found. What was deleted since
-    /// is not shown.
+    /// The store knows each take's place. A deleted take disappears even
+    /// before the next answer arrives.
     private func present(_ matches: [RecallMatch]) -> [FoundTake] {
-        guard !matches.isEmpty else { return [] }
-        let ids = Set(matches.map(\.id))
-        let takes = Dictionary(store.takes.filter { ids.contains($0.id) }.map { ($0.id, $0) }) { first, _ in first }
-        return matches.compactMap { match in takes[match.id].map { FoundTake(match: match, take: $0) } }
+        matches.compactMap { match in store.take(match.id).map { FoundTake(match: match, take: $0) } }
+    }
+}
+
+/// Both the store and the answer can change. Compare what is on the
+/// page before making new captions and tap actions for the rows.
+private struct FoundList: View, Equatable {
+    let exact: [FoundTake]
+    let related: [FoundTake]
+    let today: Today
+    let select: (Take.ID, Int?) -> Void
+
+    nonisolated static func == (one: Self, other: Self) -> Bool {
+        one.today == other.today && one.exact == other.exact && one.related == other.related
     }
 
-    private func list(_ results: RecallResults) -> some View {
+    var body: some View {
+        let _ = Drawn.count("matches")
         LazyVStack(alignment: .leading, spacing: 4) {
-            ForEach(present(results.exact)) { row($0) }
-            if !results.related.isEmpty {
+            ForEach(exact) { row($0) }
+            if !related.isEmpty {
                 Text("Similar")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .padding(.horizontal, 16)
-                    .padding(.top, results.exact.isEmpty ? 0 : 20)
+                    .padding(.top, exact.isEmpty ? 0 : 20)
                     .accessibilityAddTraits(.isHeader)
-                ForEach(present(results.related)) { row($0) }
+                ForEach(related) { row($0) }
             }
         }
         .padding(.horizontal, 4)
@@ -875,12 +897,14 @@ struct SearchResults: View, Equatable {
     }
 
     private func row(_ found: FoundTake) -> some View {
-        FoundRow(caption: Self.caption(found.take), passage: found.match.passage) {
+        FoundRow(caption: SearchResults.caption(found.take), passage: found.match.passage) {
             select(found.id, found.match.passage.wordsBefore)
         }
         .equatable()
     }
+}
 
+extension SearchResults {
     /// "monday · 9:41 · 12 s": a found take is not under its day's heading.
     static func caption(_ take: Take) -> String {
         let day = TakeList.title(for: Calendar.current.startOfDay(for: take.recordedAt))
@@ -922,10 +946,15 @@ struct SearchResults: View, Equatable {
     }
 }
 
-private struct FoundTake: Identifiable {
+private struct FoundTake: Identifiable, Equatable {
     let match: RecallMatch
     let take: Take
     var id: Take.ID { match.id }
+
+    static func == (one: Self, other: Self) -> Bool {
+        one.match == other.match && one.take.recordedAt == other.take.recordedAt
+            && one.take.duration == other.take.duration
+    }
 }
 
 /// One dictation that was found. Drawn again when its words or its caption are

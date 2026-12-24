@@ -18,6 +18,9 @@ private struct TestSpeakers: SoundVolumeDriving {
     }
 
     func volume(of device: String) -> Double? { current }
+    func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? {
+        (position * 100 - 100, -100)
+    }
     func volume(at decibels: Double, of device: String) -> Double? { decibels / 100 + 1 }
     func setVolume(_ volume: Double, of device: String) { level.withLock { $0 = volume } }
 }

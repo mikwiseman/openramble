@@ -94,6 +94,12 @@ enum VoiceRoute {
     Review,
 }
 
+enum NameCheck {
+    OnTake,
+    AfterPause,
+    TextOnly,
+}
+
 /// The model the Mac ships, OpenRamble Voice v5 in Q8_0.
 const MAC_MANIFEST: &str =
     include_str!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json");
@@ -1281,6 +1287,9 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
+        if let Some(stream) = &stream {
+            stream.key_up();
+        }
         let sound = capture.map(|capture| {
             let rate = capture.sample_rate();
             let device_uid = capture.device_uid().map(str::to_string);
@@ -1373,6 +1382,7 @@ impl Dictation {
         // for History. It is made meanwhile: a long one takes a while, and the
         // words must not wait for it.
         let now = Watch::default();
+        let key_up = active_stream.as_ref().map(StreamedTake::key_up);
         let pauses = active_stream.as_ref().map(StreamedTake::pauses);
         let has_listened = || {
             let heard = pauses.as_ref().and_then(|pauses| pauses.lock().ok());
@@ -1440,16 +1450,49 @@ impl Dictation {
                 std::mem::take(&mut *held)
             })
             .unwrap_or_default();
-        let (text, timed_words) =
-            settle_pauses(&mut pauses, recognized, &samples, |stretch, watch| {
-                self.recognize_for_dictation(stretch, device_uid.as_deref(), false, watch)
-                    .ok()
-                    .map(|answer| answer.recognized)
-            });
+        let engine = Arc::clone(&self.engine);
+        let vocabulary = Arc::clone(&self.vocabulary);
+        let voice_lock = Arc::clone(&self.voice_lock);
+        let device = device_uid.clone();
+        // A take heard only after release spent no time waiting for pauses.
+        let start = key_up
+            .filter(|_| pauses.has_listened())
+            .unwrap_or_else(std::time::Instant::now);
+        let (text, timed_words) = settle_pauses(
+            &mut pauses,
+            recognized,
+            &samples,
+            start,
+            move |stretch, watch| {
+                let directory = engine
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .as_ref()?
+                    .0
+                    .clone();
+                Self::recognize_slot(
+                    &engine,
+                    &vocabulary,
+                    &directory,
+                    stretch,
+                    Some((&voice_lock, device.as_deref())),
+                    false,
+                    watch,
+                )
+                .ok()
+                .map(|answer| answer.recognized)
+            },
+        );
         self.process_and_deliver_recognized(
             text,
             timed_words,
-            !used_streamed && !pauses.has_listened(),
+            if pauses.has_listened() {
+                NameCheck::AfterPause
+            } else if used_streamed {
+                NameCheck::TextOnly
+            } else {
+                NameCheck::OnTake
+            },
             route,
             &samples,
             device_uid.as_deref(),
@@ -1626,7 +1669,7 @@ impl Dictation {
         &self,
         raw_text: String,
         timed_words: Vec<TimedWordSpan>,
-        allow_acoustic_rescore: bool,
+        name_check: NameCheck,
         route: VoiceRoute,
         samples: &[f32],
         device_uid: Option<&str>,
@@ -1641,13 +1684,17 @@ impl Dictation {
         // A long pause after a sentence marks a paragraph; the pipeline decides
         // whether the app the words are going to wants one.
         let marked = paragraphs::mark(&effective_text, &effective_words);
-        let output = if !allow_acoustic_rescore || effective_words.is_empty() {
-            pipeline.process(&marked)
-        } else {
-            let scorer = |candidate: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
-                self.score_span(candidate, start_ms, end_ms)
-            };
-            pipeline.process_with_acoustic(&marked, &effective_words, Some(&scorer))
+        let output = match name_check {
+            NameCheck::OnTake if !effective_words.is_empty() => {
+                let scorer = |candidate: &str, start_ms: i64, end_ms: i64| {
+                    self.score_span(candidate, start_ms, end_ms)
+                };
+                pipeline.process_with_acoustic(&marked, &effective_words, Some(&scorer))
+            }
+            NameCheck::AfterPause => {
+                pipeline.process_with_acoustic(&marked, &effective_words, None)
+            }
+            _ => pipeline.process(&marked),
         };
 
         let effects = self.go_on_writing(Event::Transcribed {
@@ -2472,6 +2519,9 @@ impl Dictation {
         let mut slot = engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if watch.stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
+            return Err(EngineError::Cancelled);
+        }
         let loaded = Self::loaded(&mut slot, directory)?;
         let _ = loaded.set_vocabulary(&vocab);
         // Only a dictation brings a voice to look for, and only a dictation is
@@ -3076,7 +3126,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                true,
+                NameCheck::OnTake,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -3094,7 +3144,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                true,
+                NameCheck::OnTake,
                 VoiceRoute::Review,
                 &samples,
                 None,
@@ -3258,7 +3308,7 @@ pub(crate) mod tests {
         dictation.process_and_deliver_recognized(
             "Ship it Friday.".into(),
             vec![],
-            true,
+            NameCheck::OnTake,
             VoiceRoute::Conditioned,
             &[0.25; 16_000],
             None,
@@ -3288,7 +3338,7 @@ pub(crate) mod tests {
             let outcome = dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 route,
                 &sound,
                 None,
@@ -3410,7 +3460,7 @@ pub(crate) mod tests {
         dictation.process_and_deliver_recognized(
             "Bring the contract.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &[0.25; 32_000],
             None,
@@ -3488,7 +3538,7 @@ pub(crate) mod tests {
         let outcome = dictation.process_and_deliver_recognized(
             "Ship it Friday.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &sound,
             None,
@@ -3642,7 +3692,7 @@ pub(crate) mod tests {
             let outcome = dictation.process_and_deliver_recognized(
                 String::new(),
                 vec![],
-                true,
+                NameCheck::OnTake,
                 VoiceRoute::WordFilter,
                 sound,
                 None,
@@ -3822,7 +3872,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &sound,
                 None,
@@ -3915,7 +3965,7 @@ pub(crate) mod tests {
         let outcome = dictation.process_and_deliver_recognized(
             "Ship it Friday.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &[0.25; 16_000],
             None,
@@ -4307,7 +4357,7 @@ pub(crate) mod tests {
                 start_ms: 0,
                 end_ms: 500,
             }],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &stranger_audio,
             Some("mic-A"),
@@ -4328,7 +4378,7 @@ pub(crate) mod tests {
         let held = review.process_and_deliver_recognized(
             "Keep the middle and the end.".into(),
             vec![],
-            true,
+            NameCheck::OnTake,
             VoiceRoute::Review,
             &stranger_audio,
             Some("mic-A"),
@@ -4360,7 +4410,7 @@ pub(crate) mod tests {
                 start_ms: 0,
                 end_ms: 500,
             }],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::WordFilter,
             &stranger_audio,
             Some("mic-A"),
@@ -4371,6 +4421,41 @@ pub(crate) mod tests {
         assert_eq!(suppressed, Outcome::VoiceLocked);
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_second_listen_cannot_turn_a_word_into_an_unverified_name() {
+        let root = fresh_root("pause-name");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.pipeline.lock().unwrap().replacements =
+            vec![ramble_text::dictionary::DictionaryReplacement::new(
+                "1", "Raycast", "Raycast",
+            )];
+        let text = "Мы хотели открыть рейкост.";
+        let words = text
+            .split_whitespace()
+            .enumerate()
+            .map(|(i, word)| TimedWordSpan {
+                text: word.into(),
+                start_ms: i as i64 * 300,
+                end_ms: (i as i64 + 1) * 300,
+            })
+            .collect();
+        let outcome = dictation.process_and_deliver_recognized(
+            text.into(),
+            words,
+            NameCheck::AfterPause,
+            VoiceRoute::Conditioned,
+            &[0.1; 32_000],
+            None,
+            false,
+            None,
+            &mut None,
+        );
+        assert_eq!(outcome, Outcome::Inserted);
+        let rows = dictation.history().load();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(rows[0].text, text);
     }
 
     #[test]
@@ -4393,7 +4478,7 @@ pub(crate) mod tests {
         let outcome = dictation.process_and_deliver_recognized(
             "Sounds good to me.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &samples,
             None,
@@ -4441,7 +4526,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Sounds good to me.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4458,7 +4543,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "hello world. second sentence.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4478,7 +4563,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "cargo test\n--all-targets.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4498,7 +4583,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "um, raw AS spoken.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4534,7 +4619,7 @@ pub(crate) mod tests {
                         end_ms: start_ms + 300,
                     })
                     .to_vec(),
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &[0.1; 16_000],
                 None,

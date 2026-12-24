@@ -96,7 +96,7 @@ struct SharedCorePipeline: TextProcessing {
             ownNames: context.ownNames
         )
         let result: FfiTextResult
-        if let scoreSpan, !timedWords.isEmpty {
+        if !timedWords.isEmpty {
             result = processTextWithAcousticAndTone(
                 recognized: recognized,
                 replacements: ffiReplacements,
@@ -109,7 +109,7 @@ struct SharedCorePipeline: TextProcessing {
                 timedWords: timedWords.map {
                     FfiTimedWordSpan(text: $0.text, startMs: $0.startMs, endMs: $0.endMs)
                 },
-                scorer: ClosureAcousticSpanScorer(scoreSpan),
+                scorer: scoreSpan.map(ClosureAcousticSpanScorer.init),
                 toneProfile: ffiToneProfile
             )
         } else {

@@ -115,6 +115,7 @@ final class AcousticVerifier {
     }
 
     private let scorer: AcousticSpanScorer?
+    private let lostSound: Bool
     private let tokens: [TimedToken]
     private let config: AcousticVerificationConfig
     private var checksUsed = 0
@@ -126,6 +127,7 @@ final class AcousticVerifier {
         config: AcousticVerificationConfig = .default
     ) {
         self.scorer = scorer
+        lostSound = !timedWords.isEmpty && scorer == nil
         self.config = config
         if scorer != nil {
             var flat: [TimedToken] = []
@@ -168,21 +170,21 @@ final class AcousticVerifier {
         return bestSpan
     }
 
-    /// Returns `true` when the replacement is acoustically supported (or when
-    /// acoustic scoring is unavailable for this clip/span).
+    /// A displaced take cannot support a new spelling. Text-only processing
+    /// and a missing score for an individual span retain their usual fallback.
     func accepts(
         raw: String,
         candidate: String,
         heardWords: [String],
         approxIndex: Int
     ) -> Bool {
-        guard let scorer, !tokens.isEmpty else { return true }
         // Pure capitalization changes on identical letters ("cursor" -> "Cursor",
         // "codex" -> "Codex") carry no acoustic distinction; the context gate and
         // short-name safety rule decide capitalization directly.
         if raw.lowercased() == candidate.lowercased() {
             return true
         }
+        guard let scorer, !tokens.isEmpty else { return !lostSound }
         guard let (startMs, endMs) = locateSpan(heardWords: heardWords, approxIndex: approxIndex) else {
             return true
         }

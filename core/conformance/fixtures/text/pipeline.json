@@ -28891,5 +28891,618 @@
 
     ],
     "text" : "🙂 До дома и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Встреча в десять. Договор готов. Удали последнее.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встреча в десять. Договор готов. Удали последнее.",
+    "name" : "a second listen cannot extend a take-back",
+    "pause" : {
+      "again" : "десять, договор",
+      "againStarts" : [
+        800,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        800,
+        3100,
+        3500,
+        4000,
+        4500
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча в 10."
+  },
+  {
+    "afterDictionary" : "Удали последнее. Мы хотели поехать туда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Удали последнее. Мы хотели. Поехать туда.",
+    "name" : "a false stop after a take-back still goes",
+    "pause" : {
+      "again" : "хотели поехать",
+      "againStarts" : [
+        700,
+        1600
+      ],
+      "starts" : [
+        0,
+        200,
+        400,
+        700,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели поехать туда."
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Можно идти. Забудь это. Сотри эм последнее.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Можно идти. Забудь это. Сотри эм последнее.",
+    "name" : "successive take-backs with a hesitation",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3300,
+        3500,
+        3700,
+        3900,
+        4100,
+        4300,
+        4500,
+        4700
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План готов."
+  },
+  {
+    "afterDictionary" : "План готов. Первое, позвонить.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Первое, позвонить.",
+    "name" : "a capitalized list opener keeps its stop at a pause",
+    "pause" : {
+      "again" : "готов первое,",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План готов. Первое, позвонить."
+  },
+  {
+    "afterDictionary" : "Проверка проекта. Проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot take its stop",
+    "pause" : {
+      "again" : "Проверка проекта. Проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта. Проект готов."
+  },
+  {
+    "afterDictionary" : "Проверка проекта проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot hide a join",
+    "pause" : {
+      "again" : "Проверка. проекта проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта проект готов."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. enter.",
+    "name" : "lowercase enter after a Russian stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Вот список. bullet купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. bullet купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase Latin list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "Вот список. булет купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. булет купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase single-l list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "We should enter the room.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "We should. enter the room.",
+    "name" : "ordinary English enter still joins",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We should enter the room."
+  },
+  {
+    "afterDictionary" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "name" : "move an appointment at twelve",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси встречу в 12 на 6."
+  },
+  {
+    "afterDictionary" : "Переставь задачу 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Переставь задачу 12 на 5, нет, 6.",
+    "name" : "move a numbered task",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Переставь задачу 12 на 6."
+  },
+  {
+    "afterDictionary" : "Подели счёт на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Подели счёт на 3, нет, 4.",
+    "name" : "split a bill",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Подели счёт на 4."
+  },
+  {
+    "afterDictionary" : "Раздели 12 на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Раздели 12 на 3, нет, 4.",
+    "name" : "a division and its result stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Раздели 12 на 3, нет, 4."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "mode" : "prose",
+    "name" : "bullet with a quantity",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- 5 яиц.\n- Молоко."
+  },
+  {
+    "afterDictionary" : "Вот задачи. bullet GitHub ревью.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот задачи. bullet GitHub ревью.",
+    "mode" : "prose",
+    "name" : "lowercase bullet with product name",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 20,
+        "kind" : "identifier",
+        "start" : 14,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "Вот задачи.\n- GitHub ревью."
+  },
+  {
+    "afterDictionary" : "Bullet 5 is wrong.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet 5 is wrong.",
+    "mode" : "prose",
+    "name" : "a numbered English bullet stays prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bullet 5 is wrong."
+  },
+  {
+    "afterDictionary" : "Мы хотели открыть рейкост.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Мы хотели. Открыть рейкост.",
+    "name" : "a second listen leaves an unverified name alone",
+    "pause" : {
+      "again" : "хотели открыть",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели открыть рейкост."
+  },
+  {
+    "afterDictionary" : "Мы хотели. Поехать туда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы хотели. Поехать туда.",
+    "name" : "an empty second reading leaves the original stop",
+    "pause" : {
+      "again" : "",
+      "againStarts" : [
+
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели. Поехать туда."
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Удали последнее. Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Удали последнее. Мой GitHub.",
+    "name" : "a surviving sentence keeps the CamelCase brand protected",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ]
+    },
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 22,
+        "kind" : "identifier",
+        "start" : 16,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "План готов. Мой GitHub."
+  },
+  {
+    "afterDictionary" : "Мой GitHub и моя подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой GitHub и моя подпись.",
+    "name" : "a protected brand beside an independent shortcut",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 10,
+        "kind" : "identifier",
+        "start" : 4,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "Мой GitHub и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Договор подписан. Удали последнее. Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Договор подписан. Удали последнее. Мой GitHub.",
+    "name" : "a whole GitHub shortcut left after a take-back expands only once",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "моя подпись"
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Удали последнее. Мой email.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Удали последнее. Мой email.",
+    "name" : "a spelled shortcut after a paused take-back expands only once",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ]
+    },
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "План готов. моя подпись."
+  },
+  {
+    "afterDictionary" : "Мой email и моя подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой email и моя подпись.",
+    "name" : "a spelled shortcut beside its spoken expansion",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "моя подпись и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой GitHub.",
+    "name" : "an explicit mixed script shortcut wins over a spelling",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "АЛЬТЕРНАТИВА",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "ПРОФИЛЬ",
+        "trigger" : "мой GitHub"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "ПРОФИЛЬ"
+  },
+  {
+    "afterDictionary" : "Мой email.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой email.",
+    "name" : "a Latin spelling cannot choose between two Russian shortcuts",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ЛИЧНЫЙ",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "РАБОЧИЙ",
+        "trigger" : "мой емейл"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Мой email."
   }
 ]

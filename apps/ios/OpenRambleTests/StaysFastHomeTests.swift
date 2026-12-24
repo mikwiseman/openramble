@@ -17,8 +17,10 @@ final class StaysFastHomeTests: XCTestCase {
     /// and as long as it does it hears the system and draws too.
     private static weak var closed: UIView?
 
-    override func tearDown() async throws {
-        Self.closed = stage?.find(UICollectionView.self)?.window?.rootViewController?.view
+    override func tearDown() async throws { close() }
+
+    private func close() {
+        Self.closed = stage?.find(UIScrollView.self)?.window?.rootViewController?.view
         stage?.close()
         library?.clean()
         (library, rig, stage) = (nil, nil, nil)
@@ -37,13 +39,46 @@ final class StaysFastHomeTests: XCTestCase {
     }
 
     /// Waits until the page has drawn nothing for a moment.
-    private func rest(atLeast least: TimeInterval = 0) {
+    private func rest(atLeast least: TimeInterval = 0, atMost limit: TimeInterval = 20) {
         let began = Date.now
         var last = Drawn.counts, since = began
         Stage.run(until: {
             if Drawn.counts != last { (last, since) = (Drawn.counts, .now) }
             return Date.now.timeIntervalSince(since) > 0.4 && Date.now.timeIntervalSince(began) > least
-        })
+        }, limit)
+    }
+
+    /// On a first page the system may still be learning how to compare
+    /// these views. Change a take below the screen until the parent draws
+    /// and its unchanged rows stand still. The test opens its own page.
+    private func learnToCompare(searching: Bool = false) throws {
+        defer { close() }
+        try open(60, searching: searching)
+        var other = try XCTUnwrap(rig.store.takes.first { !$0.text.contains("river") })
+        let end = Date.now.addingTimeInterval(10)
+        func changeBelow(_ parent: String, keeping row: String) {
+            guard drawn(row) > 0 else { return XCTFail("No \(row) rows on the first page to compare") }
+            while Date.now < end {
+                other.duration += 61
+                Drawn.startOver()
+                rig.store.update(other)
+                stage.draw()
+                rest(atMost: end.timeIntervalSinceNow)
+                if Date.now >= end { break }
+                if drawn(parent) > 0 && drawn(row) == 0 && drawn("matches") == 0 { return }
+            }
+            XCTFail("Could not learn to compare \(row) rows in 10 seconds. Last change drew \(Drawn.counts)")
+        }
+        changeBelow("history", keeping: "row")
+        if searching && Date.now < end {
+            try searchField().insertText("river")
+            Stage.run(until: { drawn("found") > 0 }, end.timeIntervalSinceNow)
+            changeBelow("search", keeping: "found")
+        }
+    }
+
+    private func searchField() throws -> UITextField {
+        try XCTUnwrap(stage.find(UITextField.self), "no search field on the page")
     }
 
     /// Does something to the page and counts what it draws because of it, until
@@ -89,6 +124,7 @@ final class StaysFastHomeTests: XCTestCase {
     }
 
     func testAChangedDictationIsDrawnAndItsNeighboursAreNot() throws {
+        try learnToCompare()
         try open(60)
         var last = try XCTUnwrap(rig.store.takes.last)
         last.duration += 61
@@ -98,6 +134,7 @@ final class StaysFastHomeTests: XCTestCase {
     }
 
     func testAChangeFarBelowDrawsNoRow() throws {
+        try learnToCompare()
         try open(600)
         var first = rig.store.takes[0]
         first.duration += 61
@@ -107,6 +144,7 @@ final class StaysFastHomeTests: XCTestCase {
     }
 
     func testADeletedDictationLeavesTheListAndTheOthersStand() throws {
+        try learnToCompare()
         try open(60)
         let before = try lines()
         // Not the newest: the one after it would be set larger.
@@ -121,6 +159,7 @@ final class StaysFastHomeTests: XCTestCase {
     // MARK: - Days
 
     func testTheDaysAreWorkedOutOnlyWhenTheListChanges() throws {
+        try learnToCompare()
         try open(60)
         XCTAssertEqual(drawn("days"), 1)
         after { rig.dictation.coverHistoryText.toggle() }
@@ -177,6 +216,7 @@ final class StaysFastHomeTests: XCTestCase {
     func testTheDaysAreCutAnewInAnotherTimeZone() throws {
         let home = NSTimeZone.default
         defer { NSTimeZone.default = home }
+        try learnToCompare()
         try open(60)
         func theSystemSays() {
             NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
@@ -328,8 +368,9 @@ final class StaysFastHomeTests: XCTestCase {
     // MARK: - Search
 
     func testALetterInTheSearchFieldDrawsNeitherThePageNorItsRows() throws {
+        try learnToCompare(searching: true)
         try open(600, searching: true)
-        let field = try XCTUnwrap(stage.find(UITextField.self), "no search field on the page")
+        let field = try searchField()
         for typed in ["r", "ri", "riv", "rive", "river"] {
             after(shows: typed == "river" ? "found" : nil) { field.insertText(String(typed.suffix(1))) }
             XCTAssertEqual(drawn("home"), 0, "the page is not worked out for a letter")
@@ -345,13 +386,17 @@ final class StaysFastHomeTests: XCTestCase {
     }
 
     func testAChangeElsewhereDoesNotDrawWhatWasFound() throws {
+        try learnToCompare(searching: true)
         try open(600, searching: true)
-        let field = try XCTUnwrap(stage.find(UITextField.self), "no search field on the page")
+        let field = try searchField()
         after(shows: "found") { field.insertText("river") }
         XCTAssertGreaterThan(drawn("found"), 0)
+        XCTAssertGreaterThan(drawn("matches"), 0)
         var other = try XCTUnwrap(rig.store.takes.first { !$0.text.contains("river") })
         other.duration += 61
         after { rig.store.update(other) }
+        XCTAssertGreaterThan(drawn("search"), 0, "the search saw the edit")
+        XCTAssertEqual(drawn("matches"), 0, "the same matches need no new captions or actions")
         XCTAssertEqual(drawn("found"), 0, "drawn: \(Drawn.counts)")
         var shown = try XCTUnwrap(rig.store.takes.last { $0.text.contains("river") })
         shown.duration += 61

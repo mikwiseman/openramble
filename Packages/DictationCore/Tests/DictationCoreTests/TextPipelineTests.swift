@@ -259,6 +259,25 @@ final class TextPipelineTests: XCTestCase {
         }
     }
 
+    func testLowercaseCommandsKeepTheirStop() {
+        let terminal = TextPipeline(allowPressReturnCommand: true)
+        XCTAssertEqual(terminal.process("Проверь тесты. enter."), .init(text: "Проверь тесты.", command: .pressReturn))
+        XCTAssertNil(terminal.process("The key is this one. enter.").command)
+        XCTAssertEqual(terminal.process("Нажми. enter в окне.").text, "Нажми enter в окне.")
+        let prose = TextPipeline(mode: .prose)
+        for cue in ["bullet", "булет"] {
+            XCTAssertEqual(prose.process("Вот список. \(cue) купить молоко.").text, "Вот список.\n- Купить молоко.")
+        }
+        XCTAssertEqual(prose.process("Take the. bullet train.").text, "Take the bullet train.")
+    }
+
+    func testLatinBulletBeforeAQuantityOrProductInRussian() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Вот список. Bullet 5 яиц. Bullet молоко.").text, "Вот список.\n- 5 яиц.\n- Молоко.")
+        XCTAssertEqual(prose.process("Вот задачи. bullet GitHub ревью.").text, "Вот задачи.\n- GitHub ревью.")
+        XCTAssertEqual(prose.process("Bullet 5 is wrong.").text, "Bullet 5 is wrong.")
+    }
+
     func testEmptyRecognitionProducesEmptyOutput() {
         let output = TextPipeline().process("   ")
 

@@ -312,12 +312,16 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         pending?.cancel()
     }
 
+    /// Stop waiting for pauses on the same clock even if capture has yet to close.
+    func keyUp() { pauses.keyUp() }
+
     /// Wait for everything submitted so far, and say how it went.
     ///
     /// After this returns, no further submission is accepted — the take is
     /// over, and a segment arriving late would append text after the tail the
     /// caller is about to add.
     public func finish() async -> Outcome {
+        keyUp()
         // Scoped rather than lock/unlock around the await: `NSLock.lock()` is
         // unavailable from an async context, and holding a lock across a
         // suspension is what it is protecting against.
