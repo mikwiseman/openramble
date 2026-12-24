@@ -137,6 +137,8 @@ run_shared_core() {
   # twice is what makes them drift.
   ./scripts/generate-tokens.py --check > /dev/null \
     || fail "The visual tokens no longer match design/tokens.json; run scripts/generate-tokens.py."
+  python3 scripts/tests/test_design_system.py 2> /dev/null \
+    || fail "design/system no longer says what the code does; run scripts/tests/test_design_system.py."
 
   # The bridge the macOS migration crosses. Built here so an API change Swift
   # cannot call fails now rather than at migration time.

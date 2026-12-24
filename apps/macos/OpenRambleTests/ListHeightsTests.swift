@@ -60,6 +60,7 @@ final class ListHeightsTests: XCTestCase {
     /// points from the part above. The table would make no row lower than 32, or
     /// 40 for a person who has large icons in sidebars.
     func testAHeadingIsNoHigherThanItsWords() async throws {
+        guard #available(macOS 26, *) else { throw XCTSkip("The table keeps its least height there, 28 to 32 points.") }
         let state = harness.makeState()
         state.history = said(2, daysAgo: 0) + said(1, daysAgo: 1)
         for icons in [SidebarRowSize.small, .medium, .large] {

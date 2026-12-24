@@ -1,0 +1,11 @@
+<!-- @dsCard group="The voice" height=320 width=720 subtitle="The voice is the wind. The sun is up while the microphone is open" -->
+<div class="window is-part" id="here"></div>
+<style>.tabs { margin-top: 16px; }</style>
+<script>
+  const { Reeds, TextTabs } = Ramble;
+  const reeds = Reeds({});
+  let phase = "listening";
+  const options = [{ id: "resting", label: "Resting" }, { id: "listening", label: "Listening" }, { id: "paused", label: "Paused" }, { id: "writing", label: "Writing" }];
+  const tabs = () => TextTabs({ name: "What the microphone does", options, choice: phase, choose: (id) => (reeds.setPhase((phase = id)), here.lastChild.replaceWith(tabs())) });
+  here.append(reeds, tabs());
+</script>

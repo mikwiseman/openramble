@@ -1,0 +1,46 @@
+<!-- @dsCard height=320 width=960 -->
+<style>
+  body { margin: 0; background: var(--sheet); }
+  .cover { position: relative; width: 960px; height: 320px; overflow: hidden; background: var(--sheet); }
+  .cover svg { position: absolute; inset: 0; }
+  .says { position: absolute; left: 32px; bottom: 32px; width: 440px; }
+  .name { font: 500 112px/.95 var(--text); letter-spacing: -.045em; color: var(--ink); margin-left: -6px; }
+  .line { font: 400 14px/20px var(--text); color: var(--secondary); margin-top: 16px; }
+  .is-ground-colour { fill: var(--ground); }
+  .raised { fill: var(--raised); }
+  .is-well { fill: var(--well); }
+  .ink { fill: var(--ink); }
+  .dot { fill: var(--brand-dot); }
+  .letter { fill: var(--brand-letter); }
+  .high { stop-color: var(--brand-tile-start); }
+  .low { stop-color: var(--brand-tile-end); }
+  .round-row { rx: var(--row-round); }
+  .round-pill { rx: var(--pill-round); }
+  .round-sheet { rx: var(--sheet-round); }
+</style>
+<div class="cover">
+  <!--
+    Blocks: the window itself, in the colours of the app's tile. ground, 480 wide; raised and well, rows of 36; ink, a pill of 44; brand-tile, the sheet; brand-dot, the open microphone.
+    Arrangement: the list at the left, Record at its foot, one sheet at the right, window-margin 8 from the edge.
+    Pattern: the reeds. "What moves means something: the reeds are the voice, the sun is the open microphone." They are the near row of the app's own field, half a second into a sentence.
+    Scales: grid 4, window-margin 8, row-round 12, sheet-round 20, pill-round 22.
+  -->
+  <svg width="960" height="320" viewBox="0 0 960 320" role="img" aria-label="The window of Ramble in shapes: a list, a sheet, and reeds before a red sun">
+    <defs>
+      <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop class="high" offset="0"/><stop class="low" offset="1"/></linearGradient>
+      <clipPath id="on-the-sheet"><rect class="round-sheet" x="608" y="8" width="344" height="304"/></clipPath>
+    </defs>
+    <rect class="is-ground-colour" x="480" y="0" width="480" height="320"/>
+    <rect class="raised round-row" x="488" y="8" width="112" height="36"/>
+    <rect class="is-well round-row" x="488" y="52" width="80" height="36"/>
+    <rect class="is-well round-row" x="488" y="96" width="96" height="36"/>
+    <rect class="ink round-pill" x="488" y="268" width="112" height="44"/>
+    <circle class="dot" cx="512" cy="290" r="8"/>
+    <rect class="round-sheet" x="608" y="8" width="344" height="304" fill="url(#tile)"/>
+    <g clip-path="url(#on-the-sheet)">
+      <circle class="dot" cx="780" cy="164" r="56"/>
+      <path class="letter" transform="translate(608 72)" d="<!-- reeds -->"/>
+    </g>
+  </svg>
+  <div class="says"><div class="name">Ramble</div><div class="line">Hold a key, talk, let go, and the words are there.</div></div>
+</div>

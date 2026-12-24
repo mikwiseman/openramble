@@ -1,0 +1,7 @@
+<!-- @dsCard group="Settings" height=90 width=720 subtitle="A picture of the key, in a sentence" -->
+<div class="window is-part" id="here"></div>
+<style>p { margin: 0; font: var(--w-lead); color: var(--secondary); }</style>
+<script>
+  const { KeyCap, make } = Ramble;
+  here.append(make("p", {}, "Hold ", KeyCap("right Ctrl"), " and speak. Press ", KeyCap("Esc"), " to throw it away."));
+</script>
