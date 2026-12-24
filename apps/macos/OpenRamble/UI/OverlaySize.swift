@@ -44,8 +44,8 @@ public enum DictationOverlaySize: String, CaseIterable, Identifiable, Sendable {
     var reeds: Reeds {
         switch self {
         case .normal: Reeds(size: ReedsView.small)
-        case .small: Reeds(size: CGSize(width: 56, height: 22), sides: 14)
-        case .tiny: Reeds(size: CGSize(width: 32, height: 13), sides: 6, zoom: 0.6)
+        case .small: Reeds(size: CGSize(width: 56, height: 22), sides: 14, written: 0.5)
+        case .tiny: Reeds(size: CGSize(width: 32, height: 13), sides: 6, zoom: 0.6, written: 0.5)
         }
     }
 
@@ -58,6 +58,9 @@ public enum DictationOverlaySize: String, CaseIterable, Identifiable, Sendable {
         /// The tiny field is the same one, seen from further away: with reeds
         /// as wide as elsewhere it would have room for six.
         var zoom = 1.0
+        /// How dark the lines of writing are. No word stands beside them here to
+        /// say that Ramble writes.
+        var written = 0.1
 
         var width: CGFloat { size.width + sides * 2 }
     }

@@ -970,6 +970,23 @@ final class VoiceLockTests: XCTestCase {
         }
     }
 
+    /// Whoever pauses for long inside every piece reads on, until half the
+    /// lesson is voice.
+    func testLongPausesAreNotAWholeVoice() throws {
+        let sound = voicedSpeechSignal(durationSeconds: 1.5) + [Float](repeating: 0, count: 9 * 16_000)
+        let heard = VoiceLockGate.analyzeAudio(samples: sound)
+        XCTAssertGreaterThanOrEqual(heard.voicedSeconds, 1.5)
+        XCTAssertLessThan(heard.voicedSeconds, 2)
+        var voice: VoiceLockProfile?
+        for piece in 1...4 {
+            voice = try VoiceLockGate().enrollChecked(
+                profile: voice, embedding: [Float](repeating: 1, count: VoiceLockGate.embeddingDimension),
+                stats: heard.readAloud(seconds: 10.5), activeDeviceUID: nil
+            ).get()
+            XCTAssertEqual(voice?.isReady, piece == 4)
+        }
+    }
+
     /// A click now and then never becomes a voice, and is not kept for ever.
     func testWhoeverStoppedReadingBeginsAnew() {
         var piece = VoiceLockLessonPiece()

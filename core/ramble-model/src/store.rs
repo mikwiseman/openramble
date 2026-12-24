@@ -494,7 +494,11 @@ mod tests {
         store.promote(&stage(&store, "a", FILES)).unwrap();
         let model = store.layout.engine_directory().join("model.gguf");
         let right = fs::read(&model).unwrap();
+        let written = fs::metadata(&model).unwrap().modified().unwrap();
         fs::write(&model, vec![0; right.len()]).unwrap();
+        let file = fs::File::options().write(true).open(&model).unwrap();
+        file.set_modified(written).unwrap();
+        drop(file);
         assert_eq!(store.state(), ModelState::Ready, "the size tells nothing");
 
         assert!(!store.is_whole());

@@ -432,7 +432,8 @@ public struct AppEnvironment {
     public static func system() -> AppEnvironment {
         let transcriber = LocalTranscriber()
         let restoreReporter = ClipboardRestoreReporter()
-        let activeApplication = ActiveApplicationSnapshot()
+        let visit = WritingVisit()
+        let activeApplication = ActiveApplicationSnapshot(visit: visit)
         let sharedMicrophoneFeed = SharedMicrophoneFeed()
         return AppEnvironment(
             defaults: .standard,
@@ -453,7 +454,7 @@ public struct AppEnvironment {
             soundVolumeDriver: SystemSoundVolumeDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
-            inserter: TextInserter(restoreReporter: restoreReporter),
+            inserter: TextInserter(restoreReporter: restoreReporter, visit: visit),
             targetApplicationSnapshot: { activeApplication.current() },
             overlay: DictationOverlay(),
             makeSounds: { SystemSounds(enabled: $0) },

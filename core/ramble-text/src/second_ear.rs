@@ -14,6 +14,8 @@ use crate::dictionary::{is_inflectable, DictionaryReplacement, ENDINGS};
 
 /// From this certainty of its least certain piece on, a word stays.
 const CERTAIN: f64 = 0.98;
+/// What means something by itself, unlike a comma or a hyphen.
+const SIGNS: &str = "%$€£₽¥°№#@&+=_/\\*~^<>|";
 /// How many words a place may grow by.
 const GROWTH: usize = 2;
 /// From this share of the letters on, fewer words are the same words.
@@ -237,6 +239,12 @@ pub fn respell(
             if language == Language::Russian && old.iter().any(char::is_ascii_lowercase) {
                 return false;
             }
+            let new = joined(&second.words[step.new.clone()]);
+            if language == Language::English
+                && (first.has_number_or_sign(&step.old) || second.has_number_or_sign(&step.new))
+            {
+                return false;
+            }
             if let Some(listener) = listener {
                 return listener.hears(step, &second, &first, &runs, words, reach(language));
             }
@@ -245,7 +253,7 @@ pub fn respell(
             }
             // At either end of a take somebody else may have been heard.
             let is_inside = *index > 0 && *index < last;
-            is_near && is_inside || sound_alike(&old, &joined(&second.words[step.new.clone()]))
+            is_near && is_inside || sound_alike(&old, &new)
         })
         .map(|(_, step)| step)
         .collect();
@@ -756,6 +764,23 @@ impl<'a> Written<'a> {
             self.words[word - 1].range.end
         };
         &self.text[start..self.words[word].range.start]
+    }
+
+    /// A digit in these words, or a sign in them or right beside them: "62%",
+    /// "$5", "AT&T", "C++", "first_name".
+    fn has_number_or_sign(&self, place: &Range<usize>) -> bool {
+        let words = &self.words[place.clone()];
+        let (Some(first), Some(last)) = (words.first(), words.last()) else {
+            return false;
+        };
+        let (before, rest) = self.text.split_at(first.range.start);
+        let (inside, behind) = rest.split_at(last.range.end - first.range.start);
+        let before = before.rsplit(char::is_whitespace).next().unwrap_or("");
+        let behind = behind.split(char::is_whitespace).next().unwrap_or("");
+        inside.contains(|c: char| c.is_ascii_digit())
+            || [before, inside, behind]
+                .iter()
+                .any(|part| part.contains(|c| SIGNS.contains(c)))
     }
 
     fn starts_sentence(&self, word: usize) -> bool {

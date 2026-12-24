@@ -93,11 +93,15 @@ public struct FileTranscriber: Sendable {
     ) async throws -> FileTranscript {
         try await transcriber.withPreparedModel { generation in
             let chunks = try await FileAudioChunks(url: file, seconds: segmentSeconds)
-            return try await transcribe(chunks: chunks, generation: generation, progress: progress)
+            return try await transcribe(
+                chunks: chunks, generation: generation, isDictation: false, progress: progress
+            )
         }
     }
 
-    func transcribe(chunks: FileAudioChunks, generation: Int,
+    /// `isDictation` says whether somebody waits for the words. A file reads
+    /// the same however busy the Mac is (`OreAdapter.listeningAgain`).
+    func transcribe(chunks: FileAudioChunks, generation: Int, isDictation: Bool,
                     speakerConditioning: SpeakerConditioning? = nil,
                     quiet: QuietTake? = nil,
                     progress: @Sendable (Double, Double) -> Void = { _, _ in },
@@ -116,7 +120,9 @@ public struct FileTranscriber: Sendable {
             async let following = chunks.next()
             let chunkCond = speakerConditioning?.sliced(startSample: chunk.startFrame, endSample: chunk.endFrame)
             let samples = quiet?.raised(chunk.samples) ?? chunk.samples
-            let result = try await decode(samples, generation: generation, speakerConditioning: chunkCond)
+            let result = try await decode(
+                samples, generation: generation, isDictation: isDictation, speakerConditioning: chunkCond
+            )
             decodedChunks += 1
             allConditioned = allConditioned && result.usedSpeakerConditioning
             let beforeCount = joiner.words.count
@@ -151,6 +157,7 @@ public struct FileTranscriber: Sendable {
     private func decode(
         _ samples: [Float],
         generation: Int,
+        isDictation: Bool,
         speakerConditioning: SpeakerConditioning? = nil
     ) async throws -> ASRResult {
         while true {
@@ -160,6 +167,7 @@ public struct FileTranscriber: Sendable {
                 samples,
                 generation: generation,
                 speakerConditioning: speakerConditioning,
+                isDictation: isDictation,
                 shouldYield: { (try? priority?.isActive()) ?? false }
             )
             guard results.count == 1, let result = results.first else {

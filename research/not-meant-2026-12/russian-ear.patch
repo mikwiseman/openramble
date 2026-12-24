@@ -1,0 +1,554 @@
+diff --git a/engine/src/ore_decoder.c b/engine/src/ore_decoder.c
+index b9f9127d..ff93916c 100644
+--- a/engine/src/ore_decoder.c
++++ b/engine/src/ore_decoder.c
+@@ -3322,12 +3322,13 @@ typedef struct {
+     uint8_t go;           // 1 = crossed out
+     uint8_t asked;        // the row may say so: not a hum, and its frames are known
+     uint8_t cyrillic;     // begins with a Russian letter
++    uint8_t says;         // has letters or digits, not only marks
+     uint8_t stay;         // never crossed out
+     uint8_t capital;      // begins with a large letter
+     uint8_t sentence;     // the first word of a sentence
+     uint8_t amount;       // a number, or a word of how much or how long
+     uint8_t value;        // an amount, a name or a day: what people correct out loud
+-    char    text[24];     // small letters, for telling a repeat
++    char    text[32];     // small letters, for telling a repeat; empty when it is long
+ } meant_word;
+ 
+ // Whether `w` stands in a list of words with a space between them.
+@@ -3380,8 +3381,8 @@ static int a_day(const char * w) {
+     return 0;
+ }
+ 
+-// How sure the frames of these tokens are that the word was not meant.
+-static float not_meant(const struct ore_session * s, const ore_word_row * row, const ore_raw_token * raw, int first, int mark) {
++// What a row says over the frames of these tokens.
++static float over_frames(const struct ore_session * s, const ore_word_row * row, const ore_raw_token * raw, int first, int mark) {
+     const int             JH = s->m->joint_hidden, T = s->dec.last_T;
+     const int             from = ORE_MIN(raw[first].step, T - 1);
+     const int             to   = ORE_MIN(ORE_MAX(raw[mark - 1].step + raw[mark - 1].duration, from + 1), T);
+@@ -3393,9 +3394,91 @@ static float not_meant(const struct ore_session * s, const ore_word_row * row, c
+     return sum * row->scale / (float) (to - from) + row->bias;
+ }
+ 
+-static int find_words_said(const struct ore_session * s, const ore_raw_token * raw, int n_raw, int opens_text,
+-                           meant_word * words) {
++#define ORE_TAIL_FRAMES 12  // frames after a word that are looked at
++
++// What a row says over the joint network's hidden layer right after the word whose
++// last piece is `tail`. The newest prediction must be the one after that word.
++static float right_after(const struct ore_session * s, const ore_word_row * row, const ore_raw_token * tail, int next_step) {
++    const int     JH = s->m->joint_hidden, T = s->dec.last_T;
++    const int     from = ORE_MAX(ORE_MIN(tail->step + tail->duration - 1, T - 1), 0);
++    const int     to   = ORE_MAX(ORE_MIN(ORE_MIN(next_step, T - 1), from + ORE_TAIL_FRAMES), from);
++    const float * pred = s->dec.pred_proj.p;
++    float         sum  = 0.f;
++    for (int t = from; t <= to; ++t) {
++        const float * frame = s->dec.last_proj + (size_t) t * JH;
++        for (int i = 0; i < JH; ++i) {
++            const float both = frame[i] + pred[i];
++            if (both > 0.f) sum += both * (float) row->weight[i];
++        }
++    }
++    return sum * row->scale / (float) (to - from + 1) + row->bias;
++}
++
++// The place of `w` in a list of words with a space between them, -1 when it isn't there.
++static int place_in(const char * w, const char * list) {
++    const size_t n = strlen(w);
++    for (int place = 0; n > 0 && *list; ++place) {
++        const size_t len = strcspn(list, " ");
++        if (len == n && memcmp(list, w, n) == 0) return place;
++        list += len + (list[len] == ' ');
++    }
++    return -1;
++}
++
++// Two words that are one filler: half of it reads worse than all of it.
++static int one_filler(const char * a, const char * b) {
++    static const char * const k_pairs[][2] = { { "в", "общем" }, { "как", "бы" }, { "так", "сказать" }, { "скажем", "так" } };
++    for (size_t i = 0; i < sizeof(k_pairs) / sizeof(k_pairs[0]); ++i) {
++        if (strcmp(a, k_pairs[i][0]) == 0 && strcmp(b, k_pairs[i][1]) == 0) return 1;
++    }
++    return 0;
++}
++
++// Marks the Russian words that were not meant. It goes over the take word by word, and
++// what is heard at one word also counts for its neighbours. "Ну" and "вот" are not on
++// the list, because the text steps know them from their commas, and "да?" asks.
++static void hear_russian(struct ore_session * s, const ore_russian_ear * ear, meant_word * words, int n) {
++    const struct ore_model * m   = s->m;
++    ore_dec *                d   = &s->dec;
++    const ore_raw_token *    raw = d->raw;
++    float *                  sum = (float *) calloc((size_t) n, sizeof(float));
++    if (!sum || !ensure_decode_buffers(s)) {
++        free(sum);
++        return;
++    }
++    const size_t hc  = (size_t) 2 * m->pred_layers * m->pred_hidden;
++    float *      cur = d->state.p, *nxt = cur + hc;
++    memset(cur, 0, sizeof(float) * hc);
++    predictor_step(s, cur, -1, nxt, d->pred_proj.p, d->x.p, d->gates.p, d->recur.p);
++    for (int k = 0; k < n; ++k) {
++        const meant_word * w = &words[k];
++        for (int i = w->first; i < w->mark; ++i) feed_token(s, &cur, &nxt, raw[i].id);
++        if (w->says) {
++            const ore_raw_token * tail = &raw[w->mark - 1];
++            const int             next = k + 1 < n ? raw[words[k + 1].first].step : d->last_T;
++            sum[k] += over_frames(s, &ear->frames, raw, w->first, w->mark) + right_after(s, &ear->after, tail, next);
++            if (k > 0) sum[k - 1] += over_frames(s, &ear->next_frames, raw, w->first, w->mark);
++            if (k + 1 < n) sum[k + 1] += right_after(s, &ear->after_last, tail, next);
++        }
++        for (int i = w->mark; i < w->end; ++i) feed_token(s, &cur, &nxt, raw[i].id);
++    }
++    for (int k = 0; k < n; ++k) {
++        const int place = words[k].asked && words[k].last != '?' ? place_in(words[k].text, ear->words) : -1;
++        if (place >= 0) words[k].go = sum[k] + ear->says[place] + ear->bias > ear->sure;
++    }
++    for (int k = 0; k + 1 < n; ++k) {
++        if (words[k].go != words[k + 1].go && one_filler(words[k].text, words[k + 1].text) && words[k].asked &&
++            words[k + 1].asked && words[k + 1].last != '?') {
++            words[k].go = words[k + 1].go = 1;
++        }
++    }
++    free(sum);
++}
++
++static int find_words_said(struct ore_session * s, int opens_text, meant_word * words) {
+     const struct ore_model * m      = s->m;
++    const ore_raw_token *    raw    = s->dec.raw;
++    const int                n_raw  = s->dec.n_raw;
+     int                      n      = 0;
+     int                      opens  = opens_text;
+     int                      english = 0, different = 0, russian = 0;
+@@ -3425,6 +3508,7 @@ static int find_words_said(const struct ore_session * s, const ore_raw_token * r
+         buf[len] = 0;
+         char * word = buf;
+         while (*word == ' ') ++word;
++        w->says  = w->mark > 0;
+         if (!w->mark) {
+             // Marks or a dash on their own belong to the word before.
+             w->mark = w->first;
+@@ -3461,13 +3545,13 @@ static int find_words_said(const struct ore_session * s, const ore_raw_token * r
+     }
+     // Each row knows the language of its lessons and no other: in French the English
+     // one takes "faire" out of "pour ce faire".
+-    const ore_word_row * latin    = different >= 2 && english * 12 >= n ? m->not_meant : NULL;
+-    const ore_word_row * cyrillic = russian > 0 && russian * 12 >= n ? m->not_meant_russian : NULL;
+-    for (int i = 0; i < n; ++i) {
+-        meant_word *         w   = &words[i];
+-        const ore_word_row * row = w->cyrillic ? cyrillic : latin;
+-        w->go = w->asked && row && not_meant(s, row, raw, w->first, w->mark) > row->sure;
++    if (m->not_meant && different >= 2 && english * 12 >= n) {
++        for (int i = 0; i < n; ++i) {
++            meant_word * w = &words[i];
++            w->go          = w->asked && !w->cyrillic && over_frames(s, m->not_meant, raw, w->first, w->mark) > m->not_meant->sure;
++        }
+     }
++    if (m->not_meant_russian && russian > 0 && russian * 12 >= n) hear_russian(s, m->not_meant_russian, words, n);
+     // "It takes like 10 minutes" is a guess, and without the "like" a fact.
+     for (int i = 0; i + 1 < n; ++i) {
+         const int a = i + 2 < n && (strcmp(words[i + 1].text, "a") == 0 || strcmp(words[i + 1].text, "an") == 0);
+@@ -3528,7 +3612,7 @@ void ore_cross_out(struct ore_session * s, int opens_text) {
+     meant_word *    words = (meant_word *) malloc(sizeof(*words) * (size_t) n_raw);
+     ore_raw_token * out   = NULL;  // room for eight pieces for every capital
+     piece_map       pm;
+-    const int       n    = words ? find_words_said(s, raw, n_raw, opens_text, words) : 0;
++    const int       n    = words ? find_words_said(s, opens_text, words) : 0;
+     for (int a = 0, b; a < n; a = b) {
+         b = a + 1;
+         if (!words[a].go) continue;
+@@ -3626,8 +3710,6 @@ done:
+ // The row belongs to one voice. The row, its threshold and the numbers come from
+ // research/asking-2026-12.
+ 
+-#define ORE_ASKING_TAIL 12  // frames after the word that are looked at
+-
+ typedef struct {
+     int     first, mark, end;  // its tokens; its closing commas and full stops begin at `mark`
+     float   score;             // how sure the row is that a question ends here
+@@ -3665,25 +3747,6 @@ static int is_greek(const struct ore_model * m, int id) {
+     return 0;
+ }
+ 
+-// How sure the row is that a question ends with the word whose last piece is `tail`.
+-// The newest prediction must be the one after that word.
+-static float asks(const struct ore_session * s, const ore_raw_token * tail, int next_step) {
+-    const ore_word_row * row = s->m->asks;
+-    const int            JH = s->m->joint_hidden, T = s->dec.last_T;
+-    const int            from = ORE_MAX(ORE_MIN(tail->step + tail->duration - 1, T - 1), 0);
+-    const int            to   = ORE_MAX(ORE_MIN(ORE_MIN(next_step, T - 1), from + ORE_ASKING_TAIL), from);
+-    const float *        pred = s->dec.pred_proj.p;
+-    float                sum  = 0.f;
+-    for (int t = from; t <= to; ++t) {
+-        const float * frame = s->dec.last_proj + (size_t) t * JH;
+-        for (int i = 0; i < JH; ++i) {
+-            const float both = frame[i] + pred[i];
+-            if (both > 0.f) sum += both * (float) row->weight[i];
+-        }
+-    }
+-    return sum * row->scale / (float) (to - from + 1) + row->bias;
+-}
+-
+ void ore_hear_questions(struct ore_session * s) {
+     const struct ore_model * m = s->m;
+     ore_dec *                d = &s->dec;
+@@ -3722,7 +3785,7 @@ void ore_hear_questions(struct ore_session * s) {
+         word_said(m, raw, n_raw, w->first, w->mark, said[0]);
+         const int read = read_by_its_mark(said[1], said[0], w->mark < w->end && raw[w->mark].id == comma);
+         if (!is_mark(last) && known && !read && !is_greek(m, tail->id)) {
+-            w->score = asks(s, tail, i < n_raw ? raw[i].step : d->last_T);
++            w->score = right_after(s, m->asks, tail, i < n_raw ? raw[i].step : d->last_T);
+         }
+         for (int k = w->mark; k < i; ++k) {
+             feed_token(s, &cur, &nxt, raw[k].id);
+diff --git a/engine/src/ore_internal.h b/engine/src/ore_internal.h
+index f7cfd180..78102858 100644
+--- a/engine/src/ore_internal.h
++++ b/engine/src/ore_internal.h
+@@ -76,6 +76,16 @@ typedef struct {
+     float          sure;    // above it the answer is yes
+ } ore_word_row;
+ 
++// The same question in Russian, where a word's own frames don't tell enough: the
++// words on both sides are heard too, and every word it may take out brings a number.
++typedef struct {
++    ore_word_row  frames, after;            // over the word's frames, and right after it
++    ore_word_row  next_frames, after_last;  // over the next word's, and right after the word before
++    const char *  words;                    // the only ones it takes out, a space between them
++    const float * says;                     // [words]
++    float         bias, sure;
++} ore_russian_ear;
++
+ // A decoder matrix: zero-copy Q8_0 in the mapped model file when available
+ // (4x smaller, fits in cache, zero load copy), else expanded FP32.
+ typedef struct {
+@@ -116,7 +126,7 @@ struct ore_model {
+     ore_vocab   vocab;
+     // Rows for one voice, NULL with every other model.
+     const ore_word_row * not_meant;          // the word was not meant, for English
+-    const ore_word_row * not_meant_russian;
++    const ore_russian_ear * not_meant_russian;
+     const ore_word_row * asks;               // a question ends with the word
+     // The speech-detection head and the long-audio settings (Parakeet Ultra).
+     int     has_vad, vad_hidden, vad_kernel;
+diff --git a/engine/src/ore_model.c b/engine/src/ore_model.c
+index e9dedb7e..aa4d54d4 100644
+--- a/engine/src/ore_model.c
++++ b/engine/src/ore_model.c
+@@ -3,6 +3,7 @@
+ // is refused by name rather than run wrong.
+ #include "ore_internal.h"
+ #include "ore_asks_v51.h"
++#include "ore_not_meant_russian_v51.h"
+ #include "ore_not_meant_v51.h"
+ 
+ #include <stdio.h>
+@@ -688,8 +689,9 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
+         }
+     }
+     if (key_is(g, "general.name", "OpenRamble Voice v5.1") && m->joint_hidden == 640) {
+-        m->not_meant = &k_not_meant_v51;
+-        m->asks      = &k_asks_v51;
++        m->not_meant         = &k_not_meant_v51;
++        m->not_meant_russian = &k_not_meant_russian_v51;
++        m->asks              = &k_asks_v51;
+     }
+     e = "the tokenizer is missing or damaged";
+     if (!load_vocab(m) || m->vocab.n_tokens < pred_vocab - 1) goto fail;
+diff --git a/engine/src/ore_not_meant_russian_v51.h b/engine/src/ore_not_meant_russian_v51.h
+new file mode 100644
+index 00000000..f9904225
+--- /dev/null
++++ b/engine/src/ore_not_meant_russian_v51.h
+@@ -0,0 +1,174 @@
++// Made by research/not-meant-2026-12/teach_russian.py, do not edit. Lessons: 60,043
++// words of 305 people in Russian videos (YODAS2, CC BY) that an editor (Claude Opus
++// 5.6) kept or crossed out, and 4,917 words read aloud (Russian LibriSpeech), all kept.
++#ifndef ORE_NOT_MEANT_RUSSIAN_V51_H
++#define ORE_NOT_MEANT_RUSSIAN_V51_H
++
++#include "ore_internal.h"
++
++static const int8_t k_not_meant_russian_frames[640] = {
++    -6, -73, -42, -40, 13, -4, 33, 103, -98, -51, -35, -26, -29, -48, -40, 26, 26, -77, -47, 10,
++    8, 12, -24, -6, -2, 19, -14, -65, -6, 24, -29, -28, -30, 24, 45, 15, 39, 68, 35, 30,
++    36, 11, -23, 15, 38, -25, 16, -10, 63, 27, 7, -49, -26, -1, -13, 11, 19, -5, 24, -31,
++    -19, -7, -39, -87, 78, 11, 74, -27, 1, -42, 38, 25, 7, -33, -63, -38, -6, 1, -28, 11,
++    1, 40, 7, -32, 28, -55, 45, -23, -34, -23, -1, 10, 10, 13, 12, -12, -12, 10, -62, -80,
++    -10, -27, 99, -18, 41, 12, 9, 10, 31, -65, 6, -16, 33, 10, 29, -7, -66, 1, -11, -23,
++    39, -5, 43, 18, 38, -10, -5, -26, 5, 11, 39, 19, 44, -3, 21, -2, -9, 44, -20, -14,
++    -45, -43, 10, 12, -27, -34, -42, 3, 3, -16, -52, -5, 4, 18, 9, -66, -32, -25, 12, -68,
++    38, -49, -8, -43, -7, 33, -31, 0, 20, -26, -19, 75, 3, -81, 16, -20, -3, -9, -12, 37,
++    -16, -12, -25, -1, -19, -21, -14, 62, -32, -9, 25, 24, 32, 65, -1, 60, 32, 32, 23, 34,
++    33, 10, -11, 69, 19, 19, -5, -25, 17, -15, 20, -3, -50, -10, -3, -22, 19, 11, -22, -9,
++    5, 22, -1, 57, -19, 16, -30, -42, -38, 18, -66, 1, -41, 23, -14, -60, 22, -31, -10, -9,
++    43, 27, 24, -44, 2, 14, -18, -11, -6, 9, 40, 36, 15, 29, 25, -3, 19, -6, -1, 8,
++    -6, -38, 41, 10, -42, -27, 3, -7, 34, -27, 10, 39, -6, 23, -63, 17, 24, -7, 86, 68,
++    -61, -18, -31, 13, 48, 22, -21, -9, 2, 76, -66, 37, -11, 14, -3, 0, 1, -59, 20, 10,
++    -27, 26, -2, -37, -32, 14, -5, -2, -13, -9, -49, 31, 49, 9, -13, -20, 18, -2, -42, 19,
++    48, 29, 54, -2, 3, 15, 15, 79, 3, -1, 10, -55, 2, 24, 21, 6, 15, -14, -31, 10,
++    19, -25, 55, -47, -57, -9, -1, -18, 12, -35, 17, -1, -17, -7, 41, 4, -127, 38, 73, -46,
++    62, 47, 13, -15, 22, -31, -42, -7, -63, 8, 64, 26, -31, -20, 28, 6, -62, -16, -50, -60,
++    -29, -4, 37, 22, 31, -26, -2, -21, -77, 17, 2, -29, -16, 27, -1, -3, 9, 64, -40, 24,
++    52, -5, 32, -7, -56, 29, 32, 29, 26, 1, 4, 32, 8, -3, 6, -2, 21, 49, 42, 19,
++    4, -10, 42, 43, 3, -4, -39, 5, -58, -1, -21, -9, -3, 44, -7, 35, 25, -78, -51, -27,
++    55, -4, -32, 20, 0, -3, -8, 13, -16, -17, -21, 39, 38, -21, 12, -20, 43, -13, -24, 1,
++    2, -3, 6, 13, -9, 29, 58, -6, -21, -8, -3, 18, -18, 47, 2, 8, -4, 2, -31, -80,
++    -43, 30, -32, 20, 11, 51, -30, 1, -16, -31, -4, -19, 12, -36, 0, 52, 32, 15, -34, -3,
++    19, 28, 74, -27, -15, 9, 4, 16, 9, 14, 4, -19, -61, -13, 32, 2, 37, -26, 43, -9,
++    -25, -20, 15, -36, 33, -26, -2, -26, 61, 21, 0, 16, 42, -20, 1, 35, 17, 11, -32, -45,
++    74, 18, -33, 1, -25, -8, -52, 32, 3, 26, -13, 0, -1, -66, 18, -14, 12, -12, -34, 27,
++    4, -14, -26, 17, 92, 6, -14, 11, 50, 40, -18, -29, 22, -5, -43, -15, -16, -10, 5, -35,
++    36, -13, -99, -63, -9, -13, -11, 30, -2, -28, 0, 63, 15, -26, -34, 32, -3, -31, 9, -33,
++    32, -26, 67, -31, 16, 18, 10, -11, 0, -25, 54, 1, -11, -29, 12, -50, 2, 61, -6, -4,
++    -6, 8, 15, 33, -88, -38, 24, -35, 22, 69, -55, 23, -4, -10, -14, -46, 15, -10, 4, -3,
++};
++
++static const int8_t k_not_meant_russian_after[640] = {
++    -5, 8, -11, 1, -9, 3, -5, -2, 18, -6, -6, 6, 14, 8, 9, 5, 4, 0, 4, 0,
++    0, 8, 2, 5, -1, 6, 6, 10, 10, -12, -5, -1, -10, 6, 12, -7, -16, -10, -2, 22,
++    -3, 0, 3, -5, 2, 4, 4, 4, 2, 19, 16, -13, -14, -5, -8, -18, 17, -8, 1, -15,
++    6, -1, -20, 4, -13, -5, 0, 11, -13, -6, -4, -4, 2, -4, -7, -14, 11, 9, 8, 3,
++    4, -4, 1, 10, -1, 2, -5, 6, 6, 10, 0, 3, -3, -7, 8, 2, -6, 3, -8, 19,
++    -11, -106, 7, -2, -6, -1, -6, -1, 5, 6, -3, 10, 7, 13, -6, 0, 1, 0, -1, 1,
++    1, -3, -11, 1, 3, -7, -2, 0, -2, -4, 1, 13, -5, 9, -3, -6, -6, 17, 5, 6,
++    7, 2, -17, -1, 2, -16, -1, 0, -3, -7, 5, -1, -1, -2, -4, -13, -12, 4, 1, 8,
++    -3, 9, 1, 10, -3, -6, 15, 2, -3, -6, -1, -2, -6, 5, 4, 7, -5, 9, 11, -5,
++    5, 6, -2, 9, -17, 3, -3, -6, -1, -6, -4, 2, 3, 8, -19, -7, 0, -12, 1, 22,
++    5, -10, -2, -11, -2, 5, 3, -2, -4, -12, 8, -4, -7, -12, -6, 5, -4, 4, 5, 0,
++    5, 7, 7, -4, -6, -1, -1, 24, 2, 1, -1, -8, 1, -5, -10, 12, 0, 6, 7, 2,
++    -9, 9, -2, 6, 1, 3, -4, 1, -2, -7, 14, -12, -5, 2, -3, 1, 10, -3, -1, -2,
++    0, 2, -11, 50, -7, -3, 1, -15, 9, 13, -5, -5, -6, 1, -11, -2, -17, -6, -9, 4,
++    -7, 13, 0, -3, 2, 3, -8, 12, 5, -4, 0, 6, 4, 19, -4, 12, -1, -8, -3, 3,
++    5, -127, -14, -6, 0, 15, -14, -1, 3, 70, 2, -7, -5, 4, -43, 7, -5, -5, 5, -5,
++    7, 14, 1, -5, -9, -8, 13, 9, 1, -11, 2, -2, 2, 5, 0, 1, -2, 6, -3, -5,
++    16, -1, -14, 7, -1, -5, 1, -6, -3, -12, -3, -3, -1, 0, -10, -16, -1, 5, -11, 10,
++    1, 1, 17, 0, -5, 2, 14, -4, 1, -8, -2, -9, 2, 6, 13, -7, 0, -5, 8, -1,
++    -4, 1, -3, -2, 4, 6, -1, 2, 20, 11, 5, 5, 5, -1, -6, -12, 20, -38, 52, 3,
++    -1, 18, 53, -4, 0, -6, -3, -13, -3, -6, 6, 11, -71, 7, -2, 6, -1, 3, 1, -13,
++    1, -2, -2, 8, 0, -1, 8, 0, 7, 1, 5, -15, 1, 2, 12, 8, 2, 34, 2, 3,
++    3, -11, -6, 14, 2, 5, 7, -5, -5, 9, -2, -3, 9, 1, 11, 10, -9, -2, 22, -2,
++    0, -1, 16, -7, 24, -4, -6, 3, 10, -2, 2, 0, -1, 8, -120, 12, -3, 7, 119, -4,
++    -5, -4, 4, 12, -4, -5, -1, -11, -1, 1, -3, -4, 2, 2, -11, -7, -2, 29, 15, 9,
++    10, -1, 2, -3, 7, -6, 6, -6, 13, -7, 4, 7, -1, -7, -42, 19, 9, -4, -7, 3,
++    10, 21, -10, 2, 6, -1, -12, 3, 1, -1, 1, -6, 6, 4, -2, 7, -11, 1, 12, 1,
++    22, -8, -1, -8, -14, -5, 0, 9, -1, 1, -4, 31, -1, -6, -2, -8, -10, 7, -1, 8,
++    8, 0, -2, 3, 0, -7, -2, -5, 3, -18, -2, 10, -6, -7, 7, -4, 3, 4, -3, 5,
++    4, -1, 0, -11, -9, -4, -11, 10, -2, -10, 2, 8, 9, 10, -4, 5, 5, -12, 6, -2,
++    -4, 0, -13, -7, 0, 6, 4, -2, -6, -3, 0, -2, -3, 3, -4, -4, -19, -60, -1, -26,
++    24, 9, 1, -3, -1, -3, -4, 1, 6, -9, -11, -17, 3, 1, 8, 1, -2, 1, -9, -4,
++};
++
++static const int8_t k_not_meant_russian_next_frames[640] = {
++    -5, 56, 2, 48, 15, -39, 51, -1, 14, -47, 8, 8, -111, -65, -51, 74, 16, 18, -36, 60,
++    23, 48, 17, -28, -5, 45, -34, -55, -103, 30, 42, -21, -26, 35, -4, -55, 55, 15, -13, -15,
++    12, -24, -5, 5, -39, 5, -50, 34, -31, -4, -44, -35, 11, 32, -102, 35, -28, 47, -2, 72,
++    20, -17, -16, -34, 1, -4, 86, -62, -36, -80, 54, -6, 94, -23, 1, -1, -40, 38, 45, 16,
++    -1, 64, 18, -17, -57, 72, 40, 53, 50, -1, 15, 30, -5, 16, -14, 18, 28, -8, -1, -95,
++    -87, -32, 49, -53, 30, -4, -18, 20, -12, 0, 30, -76, 39, 3, 2, -12, -87, 82, -6, -16,
++    -3, 24, 100, -53, 5, -61, -6, 11, 8, -4, -20, -68, -25, -48, 43, 15, -13, -37, 8, -44,
++    -121, -57, 55, 67, 40, 50, -45, -23, -34, -25, 33, -29, -22, 5, 5, -16, 51, 37, 6, -79,
++    10, -41, -22, 21, -23, -44, -18, -36, 13, 36, -10, -56, 26, 16, 23, 37, -19, -21, -59, 27,
++    -6, 43, -14, 36, 70, -19, -5, -3, 1, -35, -47, -5, -1, 40, 12, -4, 56, -3, -22, -18,
++    -62, 24, -5, -70, 69, -65, -25, 9, 35, -89, 44, -21, 51, 31, 7, -5, 16, 2, 28, -17,
++    -31, 15, -33, 25, -21, 24, -83, -23, -38, -12, -92, -11, 21, -65, 7, -25, -14, -21, -34, 1,
++    81, -2, 26, 9, -23, -48, -37, 77, -2, -22, 55, 33, 47, 17, 10, -18, -27, -27, -2, 76,
++    -5, 6, 2, -20, 36, 4, -11, 27, -18, -72, 16, -17, -35, -57, -39, -23, 3, 14, 16, -7,
++    70, -39, -22, 18, 106, -12, -40, 44, 16, -39, -10, 10, 9, -17, 36, 15, -37, -67, 79, 41,
++    20, 35, 70, 86, 24, 71, -19, 7, 32, -5, -61, -25, 14, -9, -37, 18, 36, 23, -9, -30,
++    -52, -7, 51, -13, 39, 34, 99, 29, -65, -30, 55, -74, -48, 29, -50, 15, 33, -16, -19, 17,
++    56, -30, 56, -6, 22, -22, 29, -21, 9, 45, 4, -3, 0, -65, 19, 48, 26, 14, 13, -47,
++    11, 33, -36, 29, -13, 8, 41, 45, 35, 68, -87, 52, 11, 12, -40, -5, -100, -42, 18, -61,
++    7, -1, -22, 7, -53, 1, -21, -11, -66, 15, -28, 0, -42, -5, -7, 9, -6, -18, 22, 23,
++    20, 67, -27, -25, 39, 69, -24, -8, 20, -52, -17, -15, -32, -84, -7, -25, -5, -14, 2, 13,
++    32, -19, 93, 28, -31, 19, -46, -16, -57, -4, -83, -22, 12, -17, 14, 7, 56, -68, 46, -51,
++    5, 5, -27, -18, 74, -3, -52, -14, -21, -22, -1, 20, 37, 11, -59, -13, -2, -20, 3, 46,
++    50, -4, 23, 32, -16, -6, 63, -77, 37, 127, 39, 1, -36, -29, 17, 66, 17, -3, -34, -52,
++    56, 21, -28, -18, -111, -25, -11, 5, 14, 8, 40, -35, 43, -24, -5, 27, 10, -8, -46, 11,
++    5, -26, 36, -37, -6, -26, 66, 13, 23, 63, 14, -5, -30, -34, -35, 72, 30, -10, 62, -66,
++    -96, 9, 23, 21, 112, -44, -1, -63, 45, 36, 28, 27, -97, 39, -35, 66, 50, 4, -42, 1,
++    13, 33, 44, -45, -23, 12, 11, 28, 66, -58, -6, -14, -4, 23, -18, 23, -49, 3, -5, -118,
++    -57, -16, -40, 55, 57, -37, 0, -25, 33, 43, -45, 12, 5, 36, 42, -17, 78, -20, 10, 14,
++    6, -28, 9, 6, 42, -3, -21, -24, -9, -4, -77, 49, -4, -99, -7, 37, -31, -27, -34, 32,
++    -1, 22, -41, -55, 59, -51, -41, 15, 91, 4, 120, 13, 23, 33, -7, 68, -29, 111, -14, 84,
++    -24, 28, 28, -29, -10, 33, 2, 10, 48, -30, 20, -18, -32, 29, 45, 27, 20, -13, 54, 1,
++};
++
++static const int8_t k_not_meant_russian_after_last[640] = {
++    1, -1, -22, 0, -1, 4, -13, -19, -1, -7, 4, -7, 7, 0, -8, 5, 1, 2, 3, 2,
++    -9, -1, -1, 2, -1, 1, 3, 2, 14, 14, -9, -2, -7, 6, 6, -1, 4, -11, 2, 20,
++    0, -2, -5, -3, 5, -2, -7, -1, 4, -4, 3, -9, -13, -2, -5, -2, 2, 8, 0, -8,
++    11, -3, -16, 1, -1, -1, -6, -6, 0, -12, 3, -2, 1, 1, 0, -4, 9, 5, 3, -5,
++    0, -6, 2, 2, -1, -3, 2, 7, 4, -5, -1, -1, -2, -15, 2, 1, 0, -4, 4, 19,
++    2, 23, 6, 6, -9, -1, -1, 1, -5, 0, 10, 1, 1, 8, 10, 0, -1, 2, -12, -3,
++    -1, 4, 0, -6, 5, -8, 4, -7, 4, 6, 0, 0, -3, 0, -13, -8, 4, -5, 3, -9,
++    -3, 8, -5, -9, 1, -7, -2, 9, 2, 9, -13, 0, -7, -3, -8, -2, -5, -3, -3, 2,
++    0, -5, 0, -7, 3, 1, -13, -2, 0, 5, 0, 17, 13, 6, 3, 7, -16, 4, 0, 7,
++    -3, 3, 6, 2, 5, 0, 6, 3, 4, -16, 2, -2, -2, 7, 7, -8, -8, -1, 3, 3,
++    -4, -5, 0, -2, -2, -1, -3, 4, 4, -16, 1, 6, -4, 8, -3, -1, 10, 0, -7, 1,
++    3, -11, -1, -4, -2, 1, 6, 4, -3, 3, -5, -3, -6, -7, 2, -7, 2, -2, 3, 1,
++    -3, 12, 1, -2, -3, 2, 1, 6, -2, -1, -3, -2, -4, 4, 2, -1, -2, 5, 5, -4,
++    -1, 1, -19, 52, -1, 3, -4, -6, 6, 2, 3, 5, -13, -10, -11, -10, 19, 5, 5, 3,
++    5, 5, 1, -4, -3, -2, -1, 4, 0, 2, 9, 2, -3, -5, -11, 3, -2, -11, -4, 3,
++    -1, -61, -3, 1, 12, 5, -17, 1, -2, 16, -9, -4, -3, -1, 127, -7, -4, 8, -1, -4,
++    1, 5, -5, -3, 1, -9, -3, -1, -6, -3, 1, 3, -2, 0, -3, 6, 1, 2, 8, 14,
++    -5, -9, 0, -2, -7, -9, 6, 2, -4, 8, -3, 11, -11, 1, 6, -4, 10, 1, -7, -7,
++    -3, 13, -13, -3, -2, 5, 2, 2, -6, -3, -1, 1, -6, -3, 3, 7, -14, -2, 7, -2,
++    -5, 2, -14, -8, -10, -7, 0, -4, -5, 3, 1, -11, 4, 5, -2, 1, 12, 3, -54, 5,
++    0, 1, -5, 0, -5, -1, -3, 6, 2, -4, 6, -2, 16, -3, 2, -6, 4, -6, 0, -2,
++    2, -6, 17, 6, 4, 1, -4, 0, 1, 3, -3, 26, 7, 0, -11, 1, 4, -13, 1, 2,
++    1, -6, -2, 12, -3, -1, 4, 12, 0, 3, -6, 3, 6, 2, 6, -7, 11, -7, -21, -1,
++    5, -1, -1, 3, 11, -5, -5, 6, 33, -15, -3, 0, -5, 4, 12, -8, -2, -2, -47, 1,
++    3, -2, -6, -3, 4, 1, 3, 5, 1, 7, 9, 3, 4, -6, -6, 6, 2, 12, 11, 2,
++    1, -17, 0, -4, -2, -5, 8, 1, -2, 4, 2, 0, -1, 2, 9, 5, -3, -18, 4, 3,
++    -5, 20, -5, 0, 10, -1, -10, -11, -2, -5, 5, 1, 1, 1, 1, -5, 4, -3, 2, 2,
++    6, 2, -10, 1, -3, -8, 2, -6, 1, -5, -2, -17, -1, 0, 2, -2, -5, -9, 9, 4,
++    7, -6, -2, 0, 2, 6, 0, -1, -2, 2, 12, 8, -4, 2, 1, 3, 0, -2, 3, -1,
++    1, 1, 5, -9, -2, 3, 1, 3, 5, 1, -2, 11, 3, 2, -6, 11, 5, 8, 3, 2,
++    -10, 3, -3, 0, 4, -10, -1, -1, 4, -7, 0, -6, 7, -10, -9, 5, -17, -12, 0, 35,
++    4, 1, 6, -3, -1, -5, 2, 3, 2, 3, -14, 2, 5, 0, -4, 4, 4, 1, 10, -4,
++};
++
++static const float k_not_meant_russian_says[58] = {
++    0.9580f, 0.2211f, 0.3565f, -0.0543f, 0.0780f, 0.1771f, 0.0623f, -0.0509f, 0.4919f, 0.0251f,
++    0.0613f, 0.0374f, 1.1802f, 1.4733f, -0.1182f, 0.0149f, 0.0029f, 0.7549f, 1.5071f, -0.0500f,
++    0.0071f, 0.0624f, 0.3169f, 0.2709f, 0.3696f, -0.0795f, -0.3984f, 1.3266f, 0.1978f, 0.9030f,
++    0.0175f, 0.7554f, -0.0045f, 0.1300f, 0.1329f, 0.6289f, -0.0115f, -0.0102f, -0.0036f, 0.3847f,
++    -0.1544f, -0.1972f, -0.1321f, -0.0812f, -0.0521f, 0.1291f, -0.2752f, 0.7466f, -0.2871f, -0.1369f,
++    -0.0301f, 0.0444f, 0.1672f, -0.0847f, 0.7584f, 0.0475f, 0.1105f, -0.3631f,
++};
++
++static const ore_russian_ear k_not_meant_russian_v51 = {
++    .frames = { k_not_meant_russian_frames, 0.0022894141f, 0.f, 0.f },
++    .after = { k_not_meant_russian_after, 0.011126842f, 0.f, 0.f },
++    .next_frames = { k_not_meant_russian_next_frames, 0.0011114417f, 0.f, 0.f },
++    .after_last = { k_not_meant_russian_after_last, 0.013482899f, 0.f, 0.f },
++    .words =
++        "там да так как в бы это то значит есть не я "
++        "короче общем и а что знаете собственно у все мы знаю сказать "
++        "типа на принципе понимаете по скажем соответственно смотрите с вы просто получается "
++        "он она если говоря уже говорит но мне вообще нас может знаешь "
++        "быть даже его ты допустим же точнее давайте когда например",
++    .says = k_not_meant_russian_says,
++    .bias = -1.02785f,
++    .sure = 0.4375f,
++};
++
++#endif  // ORE_NOT_MEANT_RUSSIAN_V51_H
+diff --git a/engine/tests/selftest.c b/engine/tests/selftest.c
+index dffeca35..8c13390c 100644
+--- a/engine/tests/selftest.c
++++ b/engine/tests/selftest.c
+@@ -2740,6 +2740,12 @@ static void test_crossing_out(void) {
+ #undef FIRST_WAS_NOT_MEANT
+ 
+     // Each row speaks the language of its lessons.
++    static const int8_t          none[MK_J] = { 0 };
++    static const float           says[1]    = { 0.0f };
++    static const ore_russian_ear ear        = {
++        .frames = { weight, 0.01f, 0.0f, 0.0f }, .after = { none }, .next_frames = { none }, .after_last = { none },
++        .words = "ты", .says = says, .bias = -0.5f, .sure = 0.0f,
++    };
+     static const struct {
+         int          ids[5];
+         const char * go;
+@@ -2756,7 +2762,7 @@ static void test_crossing_out(void) {
+     for (size_t k = 0; k < sizeof(tongues) / sizeof(tongues[0]); ++k) {
+         const int n           = (int) strlen(tongues[k].go);
+         c.m.not_meant         = tongues[k].russian ? NULL : &row;
+-        c.m.not_meant_russian = tongues[k].russian ? &row : NULL;
++        c.m.not_meant_russian = tongues[k].russian ? &ear : NULL;
+         marks_say(&c, tongues[k].ids, n);
+         for (int i = 0; i < n; ++i) {
+             for (int t = 0; t < 2; ++t) c.frames[i * MK_STEP + t][SAYS] = tongues[k].go[i] == 'x' ? 1.0f : 0.0f;
+@@ -2767,6 +2773,80 @@ static void test_crossing_out(void) {
+     marks_free(&c);
+ }
+ 
++// Russian words the speaker did not mean: a list of words, and an ear that also hears their neighbours.
++static void test_crossing_out_russian(void) {
++    enum { TY, TY_, VOT, VOT_, NU, DA, KAK, BY, SO, STOL, NE, WE, COMMA, STOP, ASK };
++    static const char * pieces[MK_NT] = {
++        "\xE2\x96\x81ты", "\xE2\x96\x81Ты", "\xE2\x96\x81вот", "\xE2\x96\x81Вот", "\xE2\x96\x81ну",
++        "\xE2\x96\x81да", "\xE2\x96\x81как", "\xE2\x96\x81бы", "\xE2\x96\x81соответственно", "\xE2\x96\x81стол",
++        "\xE2\x96\x81не", "\xE2\x96\x81we", ",", ".", "?",
++        "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "<blank>",
++    };
++    // One value of a frame for each row: the word, right after it, the next word, right after the word before.
++    enum { OWN = MK_J - 1, AFTER = MK_J - 2, NEXT = MK_J - 3, LAST = MK_NT };
++    static int8_t own[MK_J], after[MK_J], next[MK_J], last[MK_J];
++    own[OWN] = after[AFTER] = next[NEXT] = last[LAST] = 100;
++    static const float           says[6] = { 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f };  // "да" needs more than the others
++    static const ore_russian_ear ear     = {
++        .frames = { own, 0.01f, 0.0f, 0.0f }, .after = { after, 0.01f, 0.0f, 0.0f },
++        .next_frames = { next, 0.01f, 0.0f, 0.0f }, .after_last = { last, 0.01f, 0.0f, 0.0f },
++        .words = "вот да как бы соответственно не", .says = says, .bias = -0.5f, .sure = 0.0f,
++    };
++    static marks_case c;
++    marks_model(&c, pieces, -1);
++    c.m.not_meant_russian = &ear;
++    ore_session_set_crossing_out(&c.s, 1);
++    // `go` has a letter for every token: x = its frames, a = right after it, n = the next word's frames say it
++    // of the word before, l = right after it they say it of the next one, 2 = x and a.
++    static const struct {
++        int          ids[8];
++        const char * go;
++        const char * text;
++    } takes[] = {
++        { { TY_, VOT, STOL, STOP }, ".x..", " Ты стол." },
++        { { TY_, VOT, STOL, STOP }, "....", " Ты вот стол." },
++        { { TY_, COMMA, SO, COMMA, STOL, STOP }, "..x...", " Ты, стол." },
++        // Only the listed words: "ну" belongs to the text steps.
++        { { TY_, NU, STOL, STOP }, ".xx.", " Ты ну стол." },
++        // The neighbours count too.
++        { { TY_, VOT, STOL, STOP }, ".a..", " Ты стол." },
++        { { TY_, VOT, STOL, STOP }, "..n.", " Ты стол." },
++        { { TY_, VOT, STOL, STOP }, "l...", " Ты стол." },
++        // Some words need more than others, and "да?" asks.
++        { { TY_, DA, STOL, STOP }, ".x..", " Ты да стол." },
++        { { TY_, DA, STOL, STOP }, ".2..", " Ты стол." },
++        { { TY_, STOL, COMMA, DA, ASK }, "...2.", " Ты стол, да?" },
++        // Two words that are one filler go together, and each goes alone.
++        { { TY_, KAK, BY, STOL, STOP }, ".x...", " Ты стол." },
++        { { TY_, KAK, BY, STOL, STOP }, "..x..", " Ты стол." },
++        { { TY_, KAK, STOL, STOP }, ".x..", " Ты стол." },
++        // A "не" stays, and an English word in a Russian take has no row.
++        { { TY_, NE, STOL, STOP }, ".x..", " Ты не стол." },
++        { { TY_, WE, STOL, STOP }, ".x..", " Ты we стол." },
++        // The next sentence opens with a capital. A take that could be Bulgarian is left alone.
++        { { VOT_, COMMA, TY, STOL, STOP }, "x....", " Ты стол." },
++        { { VOT_, COMMA, DA, STOL, STOP }, "x....", " Вот, да стол." },
++    };
++    for (size_t k = 0; k < sizeof(takes) / sizeof(takes[0]); ++k) {
++        const int n = (int) strlen(takes[k].go);
++        marks_say(&c, takes[k].ids, n);
++        for (int i = 0; i < n; ++i) {
++            const char go = takes[k].go[i];
++            for (int t = 0; t < 2; ++t) {
++                c.frames[i * MK_STEP + t][OWN]  = go == 'x' || go == '2' ? 1.0f : 0.0f;
++                c.frames[i * MK_STEP + t][NEXT] = go == 'n' ? 1.0f : 0.0f;
++            }
++            for (int t = 1; t < MK_STEP; ++t) {
++                c.frames[i * MK_STEP + t][AFTER] = go == 'a' || go == '2' ? 1.0f : 0.0f;
++                c.frames[i * MK_STEP + t][LAST]  = go == 'l' ? 1.0f : 0.0f;
++            }
++        }
++        ore_cross_out(&c.s, 1);
++        MARKS_ARE(takes[k].text, "a Russian word that was not meant");
++    }
++    marks_free(&c);
++}
++
+ // Question marks the model left out: one value of the frames at the end of a word says so here.
+ static void test_asking(void) {
+     enum { WE, WE_, WAIT, THE, KIT, COMMA, STOP, ASK, BANG, YOU, YOU_, S_, F_, NAI, KNOW, SCRATCH, THAT };
+@@ -5083,6 +5163,7 @@ int main(int argc, char ** argv) {
+     test_vad_api();
+     test_stray_letters();
+     test_crossing_out();
++    test_crossing_out_russian();
+     test_asking();
+     test_listening_again();
+     test_speaker();

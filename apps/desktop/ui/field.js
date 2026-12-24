@@ -70,13 +70,15 @@ let most = Infinity;
  * With `hears` false it is only a picture: no sun, because the sun says that
  * the microphone is open, and a light breeze in place of a voice.
  * `sides` are points left free at either side, where a bent reed reaches, and
- * with a `zoom` below 1 the same field is seen from further away.
+ * with a `zoom` below 1 the same field is seen from further away. `written` is
+ * how dark the lines of writing are.
  */
 export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
   const context = canvas.getContext("2d");
   let field = null;
   let sides = 0;
   let zoom = 1;
+  let written = 0.1;
   let phase = "resting";
   let isLive = false;
   let level = 0;
@@ -98,6 +100,7 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
       context.translate(sides, 0);
       context.scale(zoom, zoom);
       field = field ? replant(field, { width, height, seed }) : plant({ width, height, size, seed });
+      field.written = written;
     }
     return true;
   }
@@ -177,10 +180,10 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
       if (next !== "listening") level = 0;
       move();
     },
-    /** Room beside the field, and how far away it is seen from. The page gives the canvas its size. */
+    /** Room beside the field, how far away it is seen from, and how dark its writing is. The page gives the canvas its size. */
     look(next) {
-      if (next.sides === sides && next.zoom === zoom) return;
-      ({ sides, zoom } = next);
+      if (next.sides === sides && next.zoom === zoom && next.written === written) return;
+      ({ sides, zoom, written } = next);
       field = null; // planted anew: one of the same size would keep the last way of looking at it
       if (phase !== "resting") move();
     },

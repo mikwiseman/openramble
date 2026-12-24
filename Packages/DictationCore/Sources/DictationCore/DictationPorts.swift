@@ -576,6 +576,10 @@ public protocol TextInserting: Sendable {
     /// paste nobody read by then throws `pasteNotRead`, so it is said out loud.
     func endTheReadWait()
 
+    /// Somebody who has just clicked may be in another window than the system
+    /// says. Wait until it has caught up: nothing at all without a click.
+    func waitOutAClick() async
+
     /// How much longer than a paste this insertion may take. A paste is one
     /// press whatever its length; where a text has to be typed, every letter
     /// takes its time, and a long one must not be cut off as stuck.
@@ -590,6 +594,8 @@ extension TextInserting {
     }
 
     public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {}
+
+    public func waitOutAClick() async {}
 
     /// Inserters that do not wait for a read have nothing to end.
     public func endTheReadWait() {}
@@ -618,6 +624,10 @@ public struct TargetApplication: Sendable, Equatable {
     /// front with another one. `hasOriginalFocus` says whether the keyboard
     /// came back with it.
     public var raiseWindow: (@Sendable () async -> Void)?
+    /// The place the person really was in at the press, if the system said so
+    /// only after it. The press reads what the system has told so far, and
+    /// that is a moment behind somebody who has just changed applications.
+    public var reportedLate: (@Sendable () -> TargetApplication?)?
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.processIdentifier == rhs.processIdentifier &&

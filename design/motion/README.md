@@ -8,7 +8,7 @@ The recording animation, the same on every platform. Your voice is wind over a f
 | You speak | The reeds bend, from the first to the last. The louder, the deeper. A reed that leans turns its face to the light, so a gust is a bright wave. |
 | Nobody speaks | The reeds breathe. Noise that never stops, such as a fan, does not bend them. |
 | Pause | The sun goes down and the field turns pale. |
-| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. |
+| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. The lines are quiet, a tenth of the ink, beside a word that says what happens. In the small and the tiny window no word does, so there they have half of it. |
 
 ## Rules
 
