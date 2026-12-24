@@ -996,28 +996,18 @@ struct Reader<Footer: View>: View {
     @ViewBuilder let footer: () -> Footer
     let hear: (Int) -> Void
 
+    @State private var setting = PageSetting()
+
     var body: some View {
-        // A long paragraph has to know how wide its lines are.
+        // A paragraph has to know how wide its lines are.
         GeometryReader { page in
             ScrollViewReader { proxy in
                 ScrollView {
-                    // Not lazy: a lazy page guesses how high the paragraphs are
-                    // that it has not drawn. After long ones it went far from
-                    // the word it was sent to, or to where nothing is.
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(lines) { line in
-                            if line.words.isEmpty {
-                                // The air between two paragraphs.
-                                Color.clear.frame(height: role.lineHeight * 0.75)
-                            } else {
-                                Paragraph(
-                                    line: line, width: page.size.width - 2 * TakeView.margin,
-                                    player: player, hasSound: hasSound
-                                )
-                                .equatable()
-                                .id(line.id)
-                            }
-                        }
+                        WordsOnPage(
+                            setting: setting, lines: lines, width: page.size.width - 2 * TakeView.margin,
+                            screen: page.size.height, air: role.lineHeight * 0.75, player: player, hasSound: hasSound
+                        )
                         footer()
                             .padding(.top, 16)
                     }
@@ -1027,14 +1017,27 @@ struct Reader<Footer: View>: View {
                     .padding(.top, 16)
                     .padding(.bottom, 32)
                 }
+                .onScrollGeometryChange(for: Sight.self, of: Sight.init) { setting.look(from: $1.top, screen: $1.height) }
                 .environment(\.openURL, OpenURLAction { url in
                     guard let word = ReaderLine.word(in: url) else { return .systemAction }
                     hear(word)
                     return .handled
                 })
-                .task(id: lines.isEmpty) { open(with: proxy) }
-                .modifier(FollowsTheVoice(player: player, lines: lines, page: proxy))
+                .task(id: setting.isWhole) { if setting.isWhole { open(with: proxy) } }
+                .modifier(FollowsTheVoice(player: player, lines: setting.isWhole ? lines : [], setting: setting, page: proxy))
             }
+        }
+    }
+
+    /// What is seen of the page. Told every few lines, not every point.
+    private struct Sight: Equatable {
+        private static var step: CGFloat { 48 }
+        let top: CGFloat
+        let height: CGFloat
+
+        init(_ page: ScrollGeometry) {
+            top = (page.contentOffset.y / Self.step).rounded(.down) * Self.step
+            height = page.containerSize.height + Self.step
         }
     }
 
@@ -1048,10 +1051,65 @@ struct Reader<Footer: View>: View {
     }
 }
 
-/// The page follows the voice from line to line.
+/// The paragraphs of a page, each in its place, and drawn where the page is seen.
+private struct WordsOnPage: View {
+    let setting: PageSetting
+    let lines: [Reading.Line]
+    let width: CGFloat
+    let screen: CGFloat
+    /// Between two paragraphs.
+    let air: CGFloat
+    let player: AudioPlayer
+    let hasSound: Bool
+    /// A width too small for a page which stayed is the page's own.
+    @State private var narrowAt: CGFloat?
+    @Environment(\.font) private var font
+    @Environment(\.fontResolutionContext) private var fontContext
+    @Environment(\.lineSpacing) private var lineSpacing
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.displayScale) private var scale
+
+    private struct Text: Equatable {
+        let lines: [Reading.Line]
+        let style: PageSetting.Style
+    }
+
+    var body: some View {
+        if width < Paragraph.leastWidth, narrowAt != width {
+            Color.clear.onAppear { narrowAt = width }
+        } else {
+            let style = PageSetting.Style(
+                font: (font ?? .body).resolve(in: fontContext).ctFont, lineSpacing: lineSpacing, width: width,
+                direction: direction, scale: scale
+            )
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(setting.paragraphs) { paragraph in
+                    if paragraph.strips.isEmpty {
+                        Color.clear.frame(height: air)
+                    } else {
+                        Paragraph(
+                            line: paragraph.line, width: width, player: player, hasSound: hasSound,
+                            page: setting, strips: paragraph.strips
+                        )
+                        .equatable()
+                        .id(paragraph.id)
+                    }
+                }
+                Color.clear.frame(height: setting.rest)
+            }
+            .onChange(of: Text(lines: lines, style: style), initial: true) { _, text in
+                setting.set(text.lines, text.style, air: air, screen: screen)
+            }
+        }
+    }
+}
+
+/// The page follows the voice from line to line. Where the voice went far, the
+/// page is there at once.
 private struct FollowsTheVoice: ViewModifier {
     let player: AudioPlayer
     let lines: [Reading.Line]
+    let setting: PageSetting
     let page: ScrollViewProxy
     /// The paragraph the voice was in last. After a corrected word the times
     /// are looked for anew, and for that moment nobody knows where it is.
@@ -1063,7 +1121,7 @@ private struct FollowsTheVoice: ViewModifier {
             .onChange(of: line(holding: player.spoken)) { _, current in
                 guard let current, current != last else { return }
                 last = current
-                withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
+                withAnimation(reduceMotion || setting.isFar(current) ? nil : Bauspiel.Motion.move) {
                     page.scrollTo(current, anchor: .center)
                 }
             }
