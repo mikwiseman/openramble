@@ -69,3 +69,23 @@ have at least 25% fewer wrong words, but the interval touches zero or one order 
 
 The reader wasn't sure for a moment if the noise should be on. A sentence counts only if the noise was on in both readings: the room in the 0.8 seconds before the first word may lie
 at most 10 dB under the room heard alone in the same way. Pairs that don't reach this are left out whole, and the count names them.
+
+# The rule for the reading without a reader
+
+Written 24 December 2026, 09:33 UTC, after "not sure" and before any of it was played in a real room.
+
+A person reads a sentence differently each time, and the noise is never the same twice. So two phones play instead (`played/make.py`): one in front of the Mac speaks, one
+or two others across the room play a cafe that repeats itself every ten seconds. Every sentence comes twice, so both ways hear the very same sound. Six English and six Russian
+speakers with four sentences each, all written without a mistake by Voice 5.1 in quiet. Each person's voice sample is played in quiet and heard with today's sound.
+
+- **Counted** with `count.py --hearings 4`, Voice Lock on. Chance is told by drawing people again, not sentences.
+- **Worth counting** if at least 8 people and 32 sentences are left and today's sound gives at least 8 wrong words of 100.
+- **The row that decides** is the one that could ship: three joined with Voice Lock's marks, with the check.
+- **Works**: at least 25% fewer wrong words than today's sound, the interval below zero, no more wrong words in either language alone, and fewer than one of the three
+  microphones alone with the interval below zero. Together with the second reading, which leans the same way, that is enough to build it into Ramble as something one can switch on.
+- **Doesn't work**: less than 10% fewer. Everything between is **not sure**.
+- What it can't say: how it is with a real mouth (the first two readings stand for that), in a cafe where noise comes from all sides (one or two phones are a kind case for joined
+  microphones), or on another MacBook.
+
+Tried before on a pretend room in the computer (one phone at 50 cm, noise from one place, all three microphones alike, today's sound the same as one of them): 17.1 to 3.9 wrong
+words of 100, 48 of 48 sentences found and cut rightly. That shows that the scripts work, and says nothing about the MacBook.

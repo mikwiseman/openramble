@@ -367,8 +367,24 @@ final class Microphones {
         proc = made
     }
 
+    /// A sound file in place of the microphone, heard as if it had begun with the app.
+    private static let pretendSound: (sound: [Float], rate: Double, from: Date)? = {
+        guard let path = ProcessInfo.processInfo.environment["THREE_PRETEND_SOUND"],
+              let file = try? AVAudioFile(forReading: URL(filePath: path)),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil, let data = buffer.floatChannelData else { return nil }
+        return (Array(UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))), file.processingFormat.sampleRate, Date())
+    }()
+
     private func pretended() -> Take {
         let long = Date().timeIntervalSince(began)
+        if let (sound, rate, from) = Self.pretendSound {
+            let first = min(max(Int(began.timeIntervalSince(from) * rate), 0), sound.count)
+            let piece = Array(sound[first ..< min(first + Int(long * rate), sound.count)])
+            let start = CMClockGetHostTimeClock().time.seconds - long
+            return Take(channels: Array(repeating: piece, count: way == .three ? 3 : 1), rate: rate, apple: way == .three ? piece : [], appleRate: rate, whole: !piece.isEmpty,
+                        bypassed: way == .three ? bypassed : nil, start: start, appleStart: way == .three ? start : nil)
+        }
         let start = CMClockGetHostTimeClock().time.seconds - long
         let frames = Int(long * rate)
         let noise = { (0 ..< frames).map { _ in Float.random(in: -0.01 ... 0.01) } }
@@ -992,12 +1008,19 @@ struct WalkView: View {
     }
 }
 
-@main
-struct ThreeMicrophonesApp: App {
+private struct WalkPage: View {
     @State private var walk = Walk()
 
+    var body: some View { WalkView(walk: walk) }
+}
+
+@main
+struct ThreeMicrophonesApp: App {
     var body: some Scene {
-        Window("Three Microphones", id: "walk") { WalkView(walk: walk) }
-            .windowResizability(.contentMinSize)
+        Window("Three Microphones", id: "walk") {
+            // With a plan in the app nobody reads: two phones play and the Mac listens (Played.swift).
+            if let plan = Plan.bundled { ListeningPage(plan: plan) } else { WalkPage() }
+        }
+        .windowResizability(.contentMinSize)
     }
 }

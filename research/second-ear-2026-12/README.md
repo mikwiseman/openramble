@@ -269,7 +269,8 @@ rule written before (`macbook/RULE.md`). Wrong words of 100, Voice Lock on, the 
   (-50%, -78 to -15), Russian 20.6 to 17.8. The counted hearing was the worst of the eight for the three. Both readings together: 10.8 to 6.3 (-42%, -67 to -7).
 - Russian: in three of the eight sentences the noise happened to be 2 to 8 dB stronger in the microphones' reading. In the first reading Russian gained most. So this is more likely chance than language.
 - With its cleaning off Apple's path is the first raw microphone, sample for sample. It says nothing about today's sound.
-- What would settle it: the very same sound for both ways. Two loudspeakers can do that, one with voices and one with a room, both repeating themselves while the Mac changes the way.
+- What would settle it: the very same sound for both ways. `macbook/played/make.py` makes it for two phones, one that speaks and one that plays a cafe, and `macbook/Played.swift`
+  listens to it in 24 minutes without anybody reading. Rule: the last part of `macbook/RULE.md`. Not played in a real room yet.
 
 ## Against the rule written before the first result
 

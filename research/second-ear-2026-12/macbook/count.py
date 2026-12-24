@@ -265,16 +265,18 @@ def main():
     for name in ("engine", "model", "speaker", "net"): p.add_argument("--" + name, required=name != "net")
     p.add_argument("--under", type=float, help="add the session's own room, this many dB under the voice, the same for both ways")
     p.add_argument("--times", type=int, default=1, help="with --under: how many different pieces of the room for each sentence")
+    p.add_argument("--hearings", type=int, default=1, help="hear every take so many times, each time 10 ms later: one hearing is partly luck")
     a = p.parse_args()
     S = json.loads((a.session / "session.json").read_text())
     ear = Ear(a.engine, a.model, a.speaker)
-    sample = level(read(a.session / S["sample"])[0])
-    owner, net = ear.voice(sample[: 20 * SR]), Net(a.net, sample) if a.net else None
+    # In a session played from phones every person has their own voice sample.
+    samples = {f: level(read(a.session / f)[0]) for f in {r.get("sample", S["sample"]) for r in S["rows"]}}
+    voices = {f: (ear.voice(x[: 20 * SR]), Net(a.net, x) if a.net else None) for f, x in samples.items()}
     by, started = {}, time.time()
     for r in S["rows"]:
         if r.get("kind", "aloud") == "aloud": by.setdefault(r["id"], {})[r["way"]] = r
     by = {i: two for i, two in by.items() if len(two) == 2}
-    if S.get("version", 1) > 1: by = without_quiet(a.session, by)
+    if S.get("version", 1) == 2: by = without_quiet(a.session, by)
     # Each sentence was read twice, and people read the second time quieter and faster. Which way came first is part of the result.
     first = {i: min(two, key=lambda w: S["rows"].index(two[w])) for i, two in by.items()}
     takes = {w: [read(a.session / two[w]["file"])[0] for two in by.values()] for w in ("today", "three")}
@@ -291,11 +293,13 @@ def main():
     rows = []
     for i, two in sorted(by.items()):
         r, sounds = two["today"], {w: read(a.session / two[w]["file"]) for w in takes}
+        owner, net = voices[r.get("sample", S["sample"])]
         apple = read(a.session / two["three"]["apple"]) if two["three"].get("apple") and not more else None
-        for turn in range(a.times if more else 1):
+        for turn in range(a.times if more else a.hearings):
+            cut = 0 if more else turn * SR // 100
             now = {w: louder(sounds[w], rooms[w][turn % len(rooms[w])], gains[w][turn % len(rooms[w])], [int(i), turn]) if gains[w] else sounds[w] for w in takes}
-            texts = heard(ear, net, owner, now["today"], now["three"], apple, two["three"].get("bypassed", False))
-            rows.append({"id": i, "language": r["language"], "ways": {w: {**t, "wrong": wrong(r["text"], t["text"], r["language"])} for w, t in texts.items()}})
+            texts = heard(ear, net, owner, now["today"][:, cut:], now["three"][:, cut:], None if apple is None else apple[:, cut:], two["three"].get("bypassed", False))
+            rows.append({"id": i, "who": r.get("who", i), "language": r["language"], "ways": {w: {**t, "wrong": wrong(r["text"], t["text"], r["language"])} for w, t in texts.items()}})
     name = f"texts-under-{a.under:g}.json" if a.under is not None else "texts.json"
     (a.session / name).write_text(json.dumps(rows, ensure_ascii=False, indent=1))
     print(f"{len(by)} sentences, {time.time() - started:.0f} s")
@@ -322,14 +326,16 @@ def share(rows, way):
 
 
 def against(rows, way, base):
-    """One way held against another, only over the sentences both have, with the range that chance leaves (whole sentences drawn again)."""
+    """One way held against another, only over the sentences both have, with the range that chance leaves: sentences drawn again, or people, if there are several."""
     rows = [r for r in rows if {way, base} <= r["ways"].keys()]
     names = sorted({r["id"] for r in rows})
     before, after = (np.array([sum(r["ways"][w]["wrong"][0] for r in rows if r["id"] == i) for i in names]) for w in (base, way))
     text = f"{after.sum()} against {before.sum()} in {len(names)} sentences"
     if before.sum():
-        draws = np.random.default_rng(0).integers(0, len(names), (4000, len(names)))
-        b, c = before[draws].sum(1), after[draws].sum(1)
+        who = [next(r.get("who", i) for r in rows if r["id"] == i) for i in names]
+        groups = np.array([[name == w for name in who] for w in sorted(set(who))], int)
+        draws = np.random.default_rng(0).integers(0, len(groups), (4000, len(groups)))
+        b, c = (groups @ before)[draws].sum(1), (groups @ after)[draws].sum(1)
         change = 100 * (c[b > 0] / b[b > 0] - 1)
         text += f", {100 * (after.sum() / before.sum() - 1):+.0f}% ({np.percentile(change, 2.5):+.0f} to {np.percentile(change, 97.5):+.0f})"
     return f"{text}, better in {(after < before).sum()}, worse in {(after > before).sum()}"

@@ -1,0 +1,313 @@
+// The test in which nobody reads: one phone in front of the Mac speaks, another across the room plays noise, and the Mac
+// listens to every sentence twice, once each way. Both times it is the very same sound (see played/make.py).
+// It only records. played/session.py and count.py count.
+//
+//   ./build.sh OUT played/plan.json     builds "Three Microphones Alone.app"
+//   THREE_PRETEND=1 THREE_PRETEND_SOUND=mix.wav THREE_PRETEND_BLOCKS=1 …
+//                                       hears a file instead of the microphone, and stops after one person
+import Accelerate
+import AVFoundation
+import SwiftUI
+
+/// The times of plan.json, in seconds. Everything of one person is counted from the beginning of their block.
+struct Plan: Decodable, Sendable {
+    let block, mark, sample, sampleMost, firstSlot, slot: Double
+    let slots: Int
+    let blocks: [Person]
+
+    struct Person: Decodable, Sendable { let who: String }
+
+    static let bundled: Plan? = Bundle.main.url(forResource: "plan", withExtension: "json")
+        .flatMap { try? JSONDecoder().decode(Plan.self, from: Data(contentsOf: $0)) }
+
+    var minutes: Int { Int((Double(blocks.count) * block / 60).rounded(.up)) + 1 }
+}
+
+/// The short rising tone before each person.
+enum Mark {
+    static let rate = 16_000.0
+    private static let sound: [Float] = (0 ..< 8_000).map { index in
+        let time = Double(index) / rate, long = 0.5, low = 700.0, high = 4_500.0
+        let phase = 2 * .pi * low * long / log(high / low) * (pow(high / low, time / long) - 1)
+        return Float(cos(phase) * pow(0.5 - 0.5 * cos(2 * .pi * Double(index) / 7_999), 0.25))
+    }
+
+    /// Where the tone begins, in seconds from the first sample, if it is there.
+    static func find(in heard: [Float], rate from: Double) -> Double? {
+        let step = Int(from / rate)
+        guard step > 0, heard.count / step > 2 * sound.count else { return nil }
+        let small = (0 ..< heard.count / step).map { index in
+            heard[(index * step) ..< ((index + 1) * step)].reduce(0, +) / Float(step)
+        }
+        let alike = vDSP.absolute(vDSP.correlate(small, withKernel: sound))
+        let (place, peak) = vDSP.indexOfMaximum(alike)
+        let usual = stride(from: 0, to: alike.count, by: 7).map { alike[$0] }.sorted()
+        guard peak > threshold * usual[usual.count / 2] else { return nil }
+        return Double(place) / rate
+    }
+
+    /// How far the tone must stand over everything else.
+    private static let threshold: Float = 600
+}
+
+/// One piece of sound as it was recorded. played/session.py finds out what was said in it.
+struct Piece: Codable {
+    var block: Int
+    /// Nothing for the voice sample.
+    var slot: Int?
+    var way: Way
+    var file: String
+    /// Seconds of the Mac's own clock: the beginning of the person's block, and the first sample.
+    var blockStart: Double
+    var start: Double?
+    var bypassed: Bool?
+}
+
+struct PlayedSession: Codable {
+    var version = 3
+    var pretend = Microphones.pretend
+    var system = ProcessInfo.processInfo.operatingSystemVersionString
+    var pieces: [Piece] = []
+}
+
+@MainActor
+@Observable
+final class Listening {
+    enum Step: Equatable {
+        case welcome
+        case loudness
+        case person(Int)
+        case done
+        case problem(String)
+    }
+
+    private(set) var step = Step.welcome
+    /// How far the voices stand over the noise, in dB.
+    private(set) var distance: Double?
+    private(set) var noiseIsMissing = false
+    private(set) var finished = 0
+
+    private let plan: Plan
+    private let microphones = Microphones()
+    private let folder: URL
+    private var session = PlayedSession()
+    private var work: Task<Void, Never>?
+    private var awake: (any NSObjectProtocol)?
+
+    init(plan: Plan) {
+        self.plan = plan
+        let name = Date().formatted(.verbatim(
+            "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)-played",
+            locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)
+        ))
+        folder = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".openramble/three-mics/takes/\(name)")
+    }
+
+    var total: Int { ProcessInfo.processInfo.environment["THREE_PRETEND_BLOCKS"].flatMap(Int.init) ?? plan.blocks.count }
+
+    func start() {
+        guard work == nil else { return }
+        awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Listening to the test")
+        work = Task {
+            do {
+                try await microphones.ready()
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                try await microphones.thereAndBack()
+                step = .loudness
+                try await listen()
+            } catch is CancellationError {} catch {
+                step = .problem((error as? Problem)?.words ?? error.localizedDescription)
+            }
+            if case .problem = step {} else { step = .done }
+            microphones.stop()
+            awake.map(ProcessInfo.processInfo.endActivity)
+        }
+    }
+
+    /// What is finished counts, also when it is stopped early.
+    func stop() { work?.cancel() }
+
+    private var now: Double { CMClockGetHostTimeClock().time.seconds }
+
+    private func wait(until time: Double) async throws {
+        let left = time - now
+        if left > 0 { try await Task.sleep(for: .seconds(left)) } else { try Task.checkCancellation() }
+    }
+
+    private func listen() async throws {
+        var first: Double?
+        while finished < total {
+            let begin = try await nextPerson()
+            let origin = first ?? begin
+            first = origin
+            let block = Int(((begin - origin) / plan.block).rounded())
+            guard block < plan.blocks.count else { return }
+            step = .person(block)
+            try await hear(block, from: begin)
+            finished += 1
+            if block == plan.blocks.count - 1 { return }
+        }
+    }
+
+    /// Listens as today until the tone comes, and says when the person's block began.
+    private func nextPerson() async throws -> Double {
+        let began = now
+        var levels: [Double] = []
+        try await microphones.turn(to: .today)
+        microphones.begin()
+        var kept: [Float] = [], keptFrom = 0.0
+        while now - began < 2 * plan.block {
+            try await Task.sleep(for: .seconds(1))
+            let take = microphones.finish()
+            microphones.begin()
+            guard take.whole, let start = take.start, let sound = take.channels.first else { continue }
+            // Two seconds are looked at together, so that the tone is never cut in half.
+            if !kept.isEmpty, let place = Mark.find(in: kept + sound, rate: take.rate) {
+                let before = Double(kept.count) / take.rate
+                return (place < before ? keptFrom + place : start + place - before) - plan.mark
+            }
+            (kept, keptFrom) = (sound, start)
+            if step == .loudness {
+                levels = (levels + [loudness(sound, rate: take.rate, speechOnly: false)]).suffix(20)
+                distance = Self.distance(levels)
+            }
+        }
+        throw Problem(words: "I didn't hear the voices for a while. Please open this app again and start both phones from the beginning.")
+    }
+
+    /// In half of the twenty seconds a voice speaks, in the other half there is only noise.
+    static func distance(_ levels: [Double]) -> Double? {
+        guard levels.count == 20 else { return nil }
+        let sorted = levels.sorted()
+        let noise = pow(10, sorted[4] / 10), both = pow(10, sorted[14] / 10)
+        return 10 * log10(max(both - noise, noise / 1_000) / noise)
+    }
+
+    private func hear(_ block: Int, from begin: Double) async throws {
+        var pieces: [Piece] = []
+        func keep(_ slot: Int?, _ way: Way) throws -> Double {
+            let take = microphones.finish()
+            guard take.whole, let sound = take.channels.first else { return -140 }
+            let name = String(format: "%02d", block + 1) + (slot.map { "-\($0)-\(way.rawValue).wav" } ?? "-sample.wav")
+            try write(take.channels, rate: take.rate, to: folder.appending(path: name))
+            pieces.append(Piece(block: block, slot: slot, way: way, file: name, blockStart: begin, start: take.start, bypassed: take.bypassed))
+            return loudness(Array(sound.prefix(Int(0.8 * take.rate))), rate: take.rate, speechOnly: false)
+        }
+        microphones.begin()
+        try await wait(until: begin + plan.sample + plan.sampleMost + 0.5)
+        let quiet = try keep(nil, .today)
+        for slot in 0 ..< plan.slots {
+            let from = begin + plan.firstSlot + Double(slot) * plan.slot
+            try await wait(until: from - 0.2)
+            // Which way hears a sentence first changes from sentence to sentence and from person to person.
+            let way: Way = (block + slot / 2 + slot) % 2 == 0 ? .today : .three
+            try await microphones.turn(to: way)
+            microphones.begin()
+            try await wait(until: from + plan.slot - 0.2)
+            let room = try keep(slot, way)
+            noiseIsMissing = way == .today && room < quiet + 6 || way == .three && noiseIsMissing
+        }
+        session.pieces += pieces
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        try encoder.encode(session).write(to: folder.appending(path: "pieces.json"), options: .atomic)
+    }
+}
+
+struct ListeningPage: View {
+    @State private var listening: Listening
+    private let plan: Plan
+
+    init(plan: Plan) {
+        self.plan = plan
+        _listening = State(initialValue: Listening(plan: plan))
+    }
+
+    var body: some View { ListeningView(listening: listening, plan: plan) }
+}
+
+struct ListeningView: View {
+    let listening: Listening
+    let plan: Plan
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            Spacer(minLength: 0)
+            page
+            Spacer(minLength: 0)
+            button
+        }
+        .frame(maxWidth: 720, alignment: .leading)
+        .padding(48)
+        .frame(minWidth: 860, minHeight: 540)
+        .background(Color(nsColor: .textBackgroundColor))
+    }
+
+    @ViewBuilder private var page: some View {
+        switch listening.step {
+        case .welcome:
+            words("The Mac listens alone", """
+                Nobody has to read. It takes \(plan.minutes) minutes.
+
+                1. Put your iPhone where your head usually is, about 50 cm from the Mac, its lower edge towards the Mac. It plays "voices".
+                2. Put a second phone, tablet or speaker 2 metres away, turned to a wall. It plays "noise". Two of them on two sides are even better.
+                3. Press Start here, then start all sounds, at most 3 seconds apart.
+
+                The recordings stay on this Mac.
+                """)
+        case .loudness:
+            words("Set the loudness", "Both at about the loudness of people talking. You have one minute, then it goes on by itself.")
+            meter
+        case .person(let index):
+            words("Listening", "You can leave the room. Please keep it quiet and don't use this Mac.")
+            ProgressView(value: Double(index), total: Double(plan.blocks.count))
+                .accessibilityLabel("Person \(index + 1) of \(plan.blocks.count)")
+            if listening.noiseIsMissing {
+                Text("I don't hear the noise. Is the second phone still playing?").font(.title2).foregroundStyle(.red)
+            }
+        case .done:
+            words("Thank you", "\(listening.finished) of \(plan.blocks.count) voices are saved on this Mac. You can stop both sounds.")
+        case .problem(let text):
+            words("That did not work", text)
+        }
+    }
+
+    @ViewBuilder private var button: some View {
+        switch listening.step {
+        case .welcome: big("Start", listening.start)
+        case .loudness, .person: big("Stop", listening.stop)
+        case .done, .problem: big("Close") { NSApplication.shared.terminate(nil) }
+        }
+    }
+
+    private func big(_ name: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(name).frame(minWidth: 120) }
+            .controlSize(.extraLarge)
+            .buttonStyle(.borderedProminent)
+    }
+
+    private var meter: some View {
+        let distance = listening.distance
+        let (text, colour): (String, Color) = switch distance {
+        case nil: ("Listening…", .secondary)
+        case let value? where value > 8: ("Make the noise louder, or the voices quieter.", .orange)
+        case let value? where value < 3: ("Make the noise quieter, or the voices louder.", .orange)
+        default: ("Good. Leave it like this.", .green)
+        }
+        return VStack(alignment: .leading, spacing: 12) {
+            Gauge(value: min(max(((distance ?? -9) + 9) / 24, 0), 1)) { EmptyView() }
+                .gaugeStyle(.accessoryLinearCapacity)
+                .tint(colour)
+                .accessibilityLabel("Voices over noise")
+            Text(text).font(.title2).foregroundStyle(distance == nil ? .secondary : .primary)
+        }
+    }
+
+    private func words(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title).font(.system(size: 40, weight: .semibold))
+            Text(text).font(.title2).lineSpacing(5).foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
