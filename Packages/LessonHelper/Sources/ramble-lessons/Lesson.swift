@@ -49,9 +49,10 @@ struct Lesson {
         defer { personal.discard() }
         try ModelFold.write(numbers, from: URL(fileURLWithPath: job.model), to: personal.candidate)
 
-        let (isBetter, sum) = try test(tests, pack.tests, plain: ear, new: Ear(personal.candidate))
-        let result = LessonResult(taught: taught, tested: tested, words: sum.words, plain: sum.plain, before: sum.before, after: sum.after)
-        guard isBetter else { return .notBetter(result) }
+        let (against, sum) = try test(tests, pack.tests, plain: ear, new: Ear(personal.candidate))
+        let result = LessonResult(
+            taught: taught, tested: tested, words: sum.words, plain: sum.plain, before: sum.before, after: sum.after, against: against)
+        guard against == nil else { return .notBetter(result) }
         try personal.keep(base: job.modelSum)
         return .better(result)
     }
@@ -146,10 +147,10 @@ struct Lesson {
 
     // MARK: Test
 
-    /// Whether the new version is better on what taught nothing, and as good as before with Voice Lock on.
+    /// What speaks against the new version, on what taught nothing and with Voice Lock on.
     private func test(
         _ tests: [Piece], _ company: [CompanyPack.Clip], plain: Ear, new: Ear
-    ) throws -> (isBetter: Bool, sum: LessonVerdict.Piece) {
+    ) throws -> (against: LessonVerdict.Against?, sum: LessonVerdict.Piece) {
         // A version that can't be opened is no rival.
         let current = job.current.flatMap { try? Ear(URL(fileURLWithPath: $0)) }
         let count = Double(tests.count + company.count)
@@ -172,6 +173,6 @@ struct Lesson {
             lockNew.count(try new.write(clip.sound, lock: clip.lock), isEmpty: clip.isEmpty)
             step()
         }
-        return (LessonVerdict.isBetter(pieces, runsAway: runsAway, plain: lockPlain, after: lockNew), LessonVerdict.sum(pieces))
+        return (LessonVerdict.against(pieces, runsAway: runsAway, plain: lockPlain, after: lockNew), LessonVerdict.sum(pieces))
     }
 }

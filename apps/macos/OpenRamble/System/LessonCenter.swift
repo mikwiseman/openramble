@@ -372,6 +372,7 @@ final class LessonCenter {
         EngineNotes.note(
             "lesson: \(Int(result.taught)) min taught, \(Int(result.tested)) min tested, \(result.words) words, "
                 + "wrong \(result.plain) → \(result.before) → \(result.after)"
+                + (result.against.map { ", \($0.rawValue)" } ?? "")
         )
     }
 

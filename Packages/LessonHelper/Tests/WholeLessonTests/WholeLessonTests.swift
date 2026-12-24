@@ -50,6 +50,7 @@ struct WholeLessonTests {
         #expect(steps == LessonMessage.Step.allCases)
         // So few words prove nothing, and a version that proves nothing must be gone.
         guard case let .notBetter(result) = outcome else { return #expect(Bool(false), "\(outcome)") }
+        #expect(result.against == .fewWords)
         #expect(result.words > 20 && result.before == result.plain && result.plain < result.words / 2 && result.after < result.words / 2)
         #expect(try FileManager.default.contentsOfDirectory(atPath: job.personal).isEmpty)
     }

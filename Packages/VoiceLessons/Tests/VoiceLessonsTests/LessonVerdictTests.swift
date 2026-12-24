@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import VoiceLessons
 
@@ -8,43 +9,50 @@ import Testing
         (0..<40).map { .init(words: 25, plain: 3, before: before, after: after($0)) }
     }
 
-    func isBetter(_ pieces: [LessonVerdict.Piece], runsAway: Bool = false, after: LessonVerdict.Lock? = nil) -> Bool {
-        LessonVerdict.isBetter(pieces, runsAway: runsAway, plain: calm, after: after ?? calm)
+    func against(_ pieces: [LessonVerdict.Piece], runsAway: Bool = false, after: LessonVerdict.Lock? = nil) -> LessonVerdict.Against? {
+        LessonVerdict.against(pieces, runsAway: runsAway, plain: calm, after: after ?? calm)
     }
 
     @Test("Clearly fewer mistakes")
     func better() {
-        #expect(isBetter(pieces { $0 % 3 == 0 ? 2 : 3 }))
+        #expect(against(pieces { $0 % 3 == 0 ? 2 : 3 }) == nil)
     }
 
     @Test("Not what is only a little luck, nor the same, nor worse")
     func notBetter() {
-        #expect(!isBetter(pieces { $0 == 0 ? 2 : 3 }))
-        #expect(!isBetter(pieces { $0 % 2 == 0 ? 2 : $0 == 1 ? 3 : 4 }))
-        #expect(!isBetter(pieces { _ in 3 }))
-        #expect(!isBetter(pieces { _ in 4 }))
+        #expect(against(pieces { $0 == 0 ? 2 : 3 }) == .chance)
+        #expect(against(pieces { $0 % 2 == 0 ? 2 : $0 == 1 ? 3 : 4 }) == .chance)
+        #expect(against(pieces { _ in 3 }) == .noFewer)
+        #expect(against(pieces { _ in 4 }) == .noFewer)
     }
 
     @Test("Not if last night's version was better")
     func lastNight() {
-        #expect(!isBetter(pieces({ $0 % 3 == 0 ? 2 : 3 }, before: 2)))
+        #expect(against(pieces({ $0 % 3 == 0 ? 2 : 3 }, before: 2)) == .noFewer)
     }
 
     @Test("Not on a few sentences")
     func few() {
-        #expect(!isBetter(Array(pieces { _ in 0 }.prefix(10))))
+        #expect(against(Array(pieces { _ in 0 }.prefix(10))) == .fewWords)
     }
 
     @Test("Never at the price of Voice Lock, or with a text that runs away")
     func lock() {
         let good = pieces { $0 % 3 == 0 ? 2 : 3 }
-        #expect(!isBetter(good, runsAway: true))
-        #expect(!isBetter(good, after: .init(strangers: 40, silenced: 2, clips: 200)))
-        #expect(!isBetter(good, after: .init(strangers: 20, silenced: 8, clips: 200)))
-        #expect(isBetter(good, after: .init(strangers: 24, silenced: 4, clips: 200)))
+        #expect(against(good, runsAway: true) == .runsAway)
+        #expect(against(good, after: .init(strangers: 40, silenced: 2, clips: 200)) == .voiceLock)
+        #expect(against(good, after: .init(strangers: 20, silenced: 8, clips: 200)) == .voiceLock)
+        #expect(against(good, after: .init(strangers: 24, silenced: 4, clips: 200)) == nil)
         #expect(LessonVerdict.runsAway(String(repeating: "da ", count: 90), beside: "da da"))
         #expect(!LessonVerdict.runsAway(String(repeating: "da ", count: 50), beside: "da da"))
     }
+}
+
+@Test("What an earlier version of the app wrote down is still read")
+func resultWithoutAReason() throws {
+    let old = Data(#"{"taught":20,"tested":4,"words":1000,"plain":70,"before":70,"after":71}"#.utf8)
+    let result = try JSONDecoder().decode(LessonResult.self, from: old)
+    #expect(result.after == 71 && result.against == nil)
 }
 
 @Suite("Whether the person is alone") struct LessonVoiceTests {

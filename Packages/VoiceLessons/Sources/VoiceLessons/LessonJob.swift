@@ -106,14 +106,19 @@ public struct LessonResult: Codable, Equatable, Sendable {
     public var plain: Int
     public var before: Int
     public var after: Int
+    /// Why the new one is gone again.
+    public var against: LessonVerdict.Against?
 
-    public init(taught: Double, tested: Double, words: Int, plain: Int, before: Int, after: Int) {
+    public init(
+        taught: Double, tested: Double, words: Int, plain: Int, before: Int, after: Int, against: LessonVerdict.Against? = nil
+    ) {
         self.taught = taught
         self.tested = tested
         self.words = words
         self.plain = plain
         self.before = before
         self.after = after
+        self.against = against
     }
 
     /// How many of 100 mistakes of the shipped model are gone. Below zero if there are more.

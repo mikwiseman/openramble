@@ -51,10 +51,29 @@ public enum LessonVerdict {
         }
     }
 
+    /// What speaks against a new version, for the technical log.
+    public enum Against: String, Codable, Sendable {
+        /// Too few words were tested.
+        case fewWords
+        /// A text of it went on much longer than what was said.
+        case runsAway
+        /// Not fewer mistakes than the shipped model, or more than the version in use.
+        case noFewer
+        /// Voice Lock lets more strangers through, or silences the owner.
+        case voiceLock
+        /// Fewer mistakes, but other dictations could have shown the opposite.
+        case chance
+    }
+
+    /// `nil` if the new version is better.
+    ///
     /// - Parameter runsAway: a text of the new version went on much longer than the teacher's.
-    public static func isBetter(_ pieces: [Piece], runsAway: Bool, plain: Lock, after: Lock) -> Bool {
+    public static func against(_ pieces: [Piece], runsAway: Bool, plain: Lock, after: Lock) -> Against? {
         let sum = sum(pieces)
-        guard sum.words >= words, !runsAway, sum.after < sum.plain, sum.after <= sum.before, holds(plain, after) else { return false }
+        if sum.words < words { return .fewWords }
+        if runsAway { return .runsAway }
+        if sum.after >= sum.plain || sum.after > sum.before { return .noFewer }
+        if !holds(plain, after) { return .voiceLock }
         // Would it also be better with other dictations of the same person?
         var chance = SplitMix(seed: 1), better = 0
         for _ in 0..<draws {
@@ -65,7 +84,7 @@ public enum LessonVerdict {
             }
             if change < 0 { better += 1 }
         }
-        return Double(better) >= sure * Double(draws)
+        return Double(better) >= sure * Double(draws) ? nil : .chance
     }
 
     /// Voice Lock is as good as before, up to what chance does with so few clips.
