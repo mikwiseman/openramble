@@ -283,13 +283,20 @@ public struct FDDTPiece: Sendable, Equatable {
 public enum FDDTJoiner {
     public static let samplesPerStep = 1280
 
+    /// Rounds to the nearest 80 ms step boundary (`±40 ms` max seam error) so
+    /// non-1280-aligned cuts do not shift pieces up to −80 ms early or
+    /// overwrite the previous piece's final step.
+    private static func stepIndex(forSample sample: Int) -> Int {
+        max(0, (sample + samplesPerStep / 2) / samplesPerStep)
+    }
+
     /// Drops the leading context steps when a piece was re-read with preceding
     /// audio prepended.
     public static func sliceForRetry(
         _ steps: [VoiceConditioningStep?],
         contextSamples: Int
     ) -> [VoiceConditioningStep?] {
-        let dropCount = max(0, contextSamples / samplesPerStep)
+        let dropCount = stepIndex(forSample: contextSamples)
         guard dropCount < steps.count else { return [] }
         return Array(steps.dropFirst(dropCount))
     }
@@ -298,22 +305,31 @@ public enum FDDTJoiner {
     /// piece carries any FDDT step; otherwise uncovered steps remain `nil`.
     public static func join(pieces: [FDDTPiece], totalSamples: Int) -> [VoiceConditioningStep?] {
         var hasAnyStep = false
-        var maxStepEnd = max(0, totalSamples / samplesPerStep)
+        var maxStepEnd = stepIndex(forSample: totalSamples)
         for piece in pieces {
             guard !piece.steps.isEmpty else { continue }
-            let base = max(0, piece.startSample / samplesPerStep)
-            if piece.steps.contains(where: { $0 != nil }) {
+            let base = stepIndex(forSample: piece.startSample)
+            let spanLimit = piece.sampleCount > 0
+                ? min(piece.steps.count, max(0, stepIndex(forSample: piece.startSample + piece.sampleCount) - base))
+                : piece.steps.count
+            guard spanLimit > 0 else { continue }
+            if piece.steps.prefix(spanLimit).contains(where: { $0 != nil }) {
                 hasAnyStep = true
             }
-            maxStepEnd = max(maxStepEnd, base + piece.steps.count)
+            maxStepEnd = max(maxStepEnd, base + spanLimit)
         }
         guard hasAnyStep, maxStepEnd > 0 else { return [] }
 
         var joined = [VoiceConditioningStep?](repeating: nil, count: maxStepEnd)
         for piece in pieces {
             guard !piece.steps.isEmpty else { continue }
-            let base = max(0, piece.startSample / samplesPerStep)
-            for (localIndex, step) in piece.steps.enumerated() where step != nil {
+            let base = stepIndex(forSample: piece.startSample)
+            let spanLimit = piece.sampleCount > 0
+                ? min(piece.steps.count, max(0, stepIndex(forSample: piece.startSample + piece.sampleCount) - base))
+                : piece.steps.count
+            guard spanLimit > 0 else { continue }
+            for localIndex in 0..<spanLimit {
+                guard let step = piece.steps[localIndex] else { continue }
                 let target = base + localIndex
                 if target < joined.count {
                     joined[target] = step
