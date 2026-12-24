@@ -266,6 +266,8 @@
   "settings.pauseMusic": "Začasno ustavi glasbo, ko govorim",
   "settings.privacy": "Zasebnost",
   "settings.privacyNote": "Govor se prepoznava v tem računalniku. Ramble se poveže z internetom samo za prenos govornega modela.",
+  "settings.quieterSound": "Zmanjšaj glasnost, ko govorim",
+  "settings.quieterSoundNote": "Ne v slušalkah in nikoli med klicem",
   "settings.quit": "Končaj",
   "settings.showMe": "Pokaži mi",
   "settings.teachAgain": "Nauči znova …",

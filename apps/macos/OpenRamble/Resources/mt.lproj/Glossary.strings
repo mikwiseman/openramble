@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Xorta jikber meta xi ħaġa teħtieġ l-attenzjoni";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
 "Pause music while I talk" = "Ippawża l-mużika waqt li nitkellem";
+"Turn sound down while I talk" = "Baxxi l-ħoss waqt li nitkellem";
+"Not in headphones, and never in a call" = "Mhux fil-headphones, u qatt waqt telefonata";
 "Write in the app I started in" = "Ikteb fl-app li bdejt fiha";
 "Space after each dictation" = "Spazju wara kull dettatura";
 "Sound when words did not land" = "Ħoss meta l-kliem ma jasalx f’postu";

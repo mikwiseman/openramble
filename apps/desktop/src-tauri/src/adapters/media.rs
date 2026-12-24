@@ -1,4 +1,5 @@
-//! Platform-safe media auto-pause during dictation.
+//! Platform-safe media auto-pause during dictation, and the thread on which the
+//! computer's own sound is turned down (`volume.rs`).
 //!
 //! Only pauses media players that are actively playing when recording begins,
 //! and resumes only those exact players when the take ends or is cancelled.
@@ -9,32 +10,38 @@
 //! None of it runs on the dictation key's own path. A player can take its time
 //! to answer, or never answer, and the person is already talking.
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+use super::volume::{QuieterSound, SystemVolume};
 
 /// How long one question to the players may take.
 #[cfg(target_os = "linux")]
-const PATIENCE: std::time::Duration = std::time::Duration::from_millis(500);
+pub(super) const PATIENCE: Duration = Duration::from_millis(500);
 
 /// Whether this computer lets the app pause what is playing: Linux, with
 /// `playerctl` installed. The switch is not offered anywhere else.
 pub fn can_pause() -> bool {
-    cfg!(target_os = "linux")
-        && std::env::var_os("PATH").is_some_and(|path| {
-            std::env::split_paths(&path).any(|folder| folder.join("playerctl").is_file())
-        })
+    cfg!(target_os = "linux") && has_program("playerctl")
+}
+
+pub(super) fn has_program(name: &str) -> bool {
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|folder| folder.join(name).is_file()))
 }
 
 /// What a command printed, or `None` if it could not start or was still
 /// running after `limit`; then it is stopped.
 #[cfg(any(target_os = "linux", all(test, unix)))]
-fn run_within(
+pub(super) fn run_within(
     command: &mut std::process::Command,
-    limit: std::time::Duration,
+    limit: Duration,
 ) -> Option<std::process::Output> {
     use std::process::Stdio;
-    use std::time::{Duration, Instant};
+    use std::time::Instant;
 
     let mut child = command
         .stdin(Stdio::null())
@@ -163,10 +170,16 @@ impl MediaBackend for NoopMediaBackend {
     fn resume_players(&self, _players: &[String]) {}
 }
 
+/// What a dictation wants done about the sound around it.
+#[derive(Debug, Clone, Copy)]
+pub struct Wishes {
+    pub pause: bool,
+    pub quieter: bool,
+}
+
 enum Job {
-    Pause,
-    Resume,
-    #[cfg(test)]
+    Start(Wishes),
+    End,
     Say(Sender<()>),
 }
 
@@ -174,9 +187,12 @@ enum Job {
 /// and each pause is resumed at most once across finish, cancel, or failure.
 ///
 /// One thread does it all, in the order it was asked, so a take that ends
-/// while the players are still being paused resumes them right after.
+/// while the players are still being paused resumes them right after. The same
+/// goes for the volume.
 pub struct MediaPauseController {
     backend: Arc<dyn MediaBackend>,
+    /// The volume of the computer's sound, until the thread takes it.
+    volume: Mutex<Option<QuieterSound>>,
     /// A take is recording, and wants quiet.
     wanted: Arc<AtomicBool>,
     /// The thread's queue, once a take has needed it.
@@ -184,8 +200,11 @@ pub struct MediaPauseController {
 }
 
 impl MediaPauseController {
-    pub fn system() -> Self {
-        Self::with_backend(Arc::new(SystemMediaBackend))
+    /// `volume_note` is where the volume that was found is kept until the sound
+    /// is back.
+    pub fn system(volume_note: PathBuf) -> Self {
+        let volume = QuieterSound::open(Arc::new(SystemVolume), volume_note);
+        Self::with_volume(Arc::new(SystemMediaBackend), Some(volume))
     }
 
     #[cfg(test)]
@@ -193,26 +212,58 @@ impl MediaPauseController {
         Self::with_backend(Arc::new(NoopMediaBackend))
     }
 
+    #[cfg(test)]
     pub fn with_backend(backend: Arc<dyn MediaBackend>) -> Self {
+        Self::with_volume(backend, None)
+    }
+
+    fn with_volume(backend: Arc<dyn MediaBackend>, volume: Option<QuieterSound>) -> Self {
         Self {
             backend,
+            volume: Mutex::new(volume),
             wanted: Arc::new(AtomicBool::new(false)),
             jobs: Mutex::new(None),
         }
     }
 
     /// Called once dictation is recording. Returns at once.
-    pub fn on_recording_start(&self, enabled: bool) {
-        if !enabled {
+    pub fn on_recording_start(&self, wishes: Wishes) {
+        if !wishes.pause && !wishes.quieter {
             return;
         }
         self.wanted.store(true, Ordering::SeqCst);
+        self.ask(Job::Start(wishes));
+    }
+
+    /// Called once as the app starts: a run that ended in the middle of a
+    /// dictation may have left the computer quiet. Returns at once.
+    pub fn on_launch(&self) {
+        let was_left_down = self.volume().as_ref().is_some_and(QuieterSound::is_down);
+        if was_left_down {
+            self.ask(Job::End);
+        }
+    }
+
+    /// Called as the app quits, which can be in the middle of a dictation. The
+    /// thread ends with the app, so this waits for it, but not for long.
+    pub fn on_quit(&self) {
+        self.on_recording_end();
+        // Without a thread nothing was paused and nothing turned down.
+        let Some(jobs) = self.jobs().clone() else {
+            return;
+        };
+        let (done, wait) = channel();
+        let _ = jobs.send(Job::Say(done));
+        let _ = wait.recv_timeout(Duration::from_secs(1));
+    }
+
+    fn ask(&self, job: Job) {
         let mut jobs = self.jobs();
         if jobs.is_none() {
             *jobs = self.worker();
         }
         if let Some(jobs) = jobs.as_ref() {
-            let _ = jobs.send(Job::Pause);
+            let _ = jobs.send(job);
         }
     }
 
@@ -220,7 +271,7 @@ impl MediaPauseController {
     pub fn on_recording_end(&self) {
         self.wanted.store(false, Ordering::SeqCst);
         if let Some(jobs) = self.jobs().as_ref() {
-            let _ = jobs.send(Job::Resume);
+            let _ = jobs.send(Job::End);
         }
     }
 
@@ -228,6 +279,7 @@ impl MediaPauseController {
         let (jobs, queue) = channel();
         let backend = Arc::clone(&self.backend);
         let wanted = Arc::clone(&self.wanted);
+        let mut volume = self.volume().take();
         std::thread::Builder::new()
             .name("openramble-media".into())
             .spawn(move || {
@@ -235,16 +287,23 @@ impl MediaPauseController {
                 for job in queue {
                     match job {
                         // A take over before its turn came has nothing to quiet.
-                        Job::Pause if paused.is_empty() && wanted.load(Ordering::SeqCst) => {
-                            paused = backend.pause_playing();
+                        Job::Start(_) if !wanted.load(Ordering::SeqCst) => {}
+                        Job::Start(wishes) => {
+                            if wishes.pause && paused.is_empty() {
+                                paused = backend.pause_playing();
+                            }
+                            if let Some(volume) = volume.as_mut().filter(|_| wishes.quieter) {
+                                volume.turn_down();
+                            }
                         }
-                        Job::Pause => {}
-                        Job::Resume => {
+                        Job::End => {
+                            if let Some(volume) = &mut volume {
+                                volume.give_back();
+                            }
                             if !paused.is_empty() {
                                 backend.resume_players(&std::mem::take(&mut paused));
                             }
                         }
-                        #[cfg(test)]
                         Job::Say(done) => {
                             let _ = done.send(());
                         }
@@ -253,6 +312,12 @@ impl MediaPauseController {
             })
             .ok()
             .map(|_| jobs)
+    }
+
+    fn volume(&self) -> MutexGuard<'_, Option<QuieterSound>> {
+        self.volume
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn jobs(&self) -> MutexGuard<'_, Option<Sender<Job>>> {
@@ -275,6 +340,11 @@ impl MediaPauseController {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const PAUSE: Wishes = Wishes {
+        pause: true,
+        quieter: false,
+    };
 
     struct RecordingBackend {
         playing: Mutex<Vec<String>>,
@@ -323,15 +393,18 @@ mpv\tplaying\n\
         let controller = MediaPauseController::with_backend(Arc::clone(&backend) as _);
 
         // Disabled -> never touches backend.
-        controller.on_recording_start(false);
+        controller.on_recording_start(Wishes {
+            pause: false,
+            quieter: false,
+        });
         controller.on_recording_end();
         controller.settle();
         assert_eq!(*backend.pause_calls.lock().unwrap(), 0);
         assert!(backend.resumed.lock().unwrap().is_empty());
 
         // Enabled -> pauses once, resumes exact player once, second end is no-op.
-        controller.on_recording_start(true);
-        controller.on_recording_start(true);
+        controller.on_recording_start(PAUSE);
+        controller.on_recording_start(PAUSE);
         controller.settle();
         assert_eq!(*backend.pause_calls.lock().unwrap(), 1);
         controller.on_recording_end();
@@ -348,7 +421,7 @@ mpv\tplaying\n\
         let backend = Arc::new(RecordingBackend::new(&[]));
         let controller = MediaPauseController::with_backend(Arc::clone(&backend) as _);
 
-        controller.on_recording_start(true);
+        controller.on_recording_start(PAUSE);
         controller.settle();
         controller.on_recording_end();
         controller.settle();
@@ -387,7 +460,7 @@ mpv\tplaying\n\
 
         // Both return while the player has not answered: were either to wait
         // for it, this test would never get to the answer below.
-        controller.on_recording_start(true);
+        controller.on_recording_start(PAUSE);
         was_asked.recv().unwrap();
         controller.on_recording_end();
         assert!(backend.resumed.lock().unwrap().is_empty());
@@ -398,6 +471,73 @@ mpv\tplaying\n\
             *backend.resumed.lock().unwrap(),
             vec![vec!["spotify".to_string()]]
         );
+    }
+
+    /// Only a dictation that wants it quieter turns the sound down, and quitting
+    /// in the middle of one gives it back.
+    #[test]
+    fn the_volume_goes_down_and_comes_back_with_the_take() {
+        use crate::adapters::volume::{Output, VolumeBackend};
+        use ramble_core::quieter::PlayingSound;
+
+        struct Loudspeakers(Mutex<f64>);
+        impl VolumeBackend for Loudspeakers {
+            fn output(&self) -> Option<Output> {
+                let volume = *self.0.lock().unwrap();
+                Some(Output {
+                    device: "speakers".into(),
+                    sound: PlayingSound {
+                        is_aloud: true,
+                        is_playing: true,
+                        is_in_call: false,
+                        volume,
+                        softest: -65.0,
+                    },
+                    volume: vec![volume],
+                })
+            }
+            fn softer(&self, volume: &[f64], decibels: f64) -> Vec<f64> {
+                vec![volume[0] - decibels]
+            }
+            fn volume(&self, _: &str) -> Option<Vec<f64>> {
+                Some(vec![*self.0.lock().unwrap()])
+            }
+            fn set_volume(&self, _: &str, volume: &[f64]) {
+                *self.0.lock().unwrap() = volume[0];
+            }
+        }
+
+        let name = format!("openramble-media-volume-{}.json", std::process::id());
+        let note = std::env::temp_dir().join(name);
+        let speakers = Arc::new(Loudspeakers(Mutex::new(-5.0)));
+        let level = || *speakers.0.lock().unwrap();
+        let open = || {
+            let volume = QuieterSound::open(Arc::clone(&speakers) as _, note.clone());
+            MediaPauseController::with_volume(Arc::new(NoopMediaBackend), Some(volume))
+        };
+        let controller = open();
+
+        controller.on_recording_start(PAUSE);
+        controller.settle();
+        assert_eq!(level(), -5.0);
+        controller.on_recording_start(Wishes {
+            pause: false,
+            quieter: true,
+        });
+        controller.settle();
+        assert!(level() < -5.0 && note.exists());
+        // This one crashed, and the next start finds what it left.
+        let controller = open();
+        controller.on_launch();
+        controller.settle();
+        assert_eq!(level(), -5.0);
+        controller.on_recording_start(Wishes {
+            pause: false,
+            quieter: true,
+        });
+        controller.on_quit();
+        assert_eq!(level(), -5.0);
+        assert!(!note.exists());
     }
 
     #[cfg(unix)]

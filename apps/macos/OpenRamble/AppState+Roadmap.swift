@@ -5,6 +5,15 @@ import LocalASR
 
 extension AppState {
 
+    /// The microphone is open, so the Mac's own sound is in its way. A recording
+    /// of that sound would get quieter with it, so then it is left alone.
+    func turnSoundDown() {
+        guard quieterSound, !isRecordingInProgress else { return }
+        quieterSoundController.dictationStarted(
+            isMusicPaused: mediaPlaybackController.didPauseMediaForCurrentSession
+        )
+    }
+
     // MARK: - #2 Infinite Unkillable Ramble (Pause + Crash Recovery)
 
     /// Intercepts Spacebar during hands-free dictation to pause/resume cleanly without
@@ -660,6 +669,7 @@ enum RetiredStyles {
 }
 
 enum RoadmapKeys {
+    static let quieterSound = "quieterSound"
     static let autoPauseMedia = "autoPauseMedia"
     static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"

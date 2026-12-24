@@ -264,6 +264,8 @@
   "settings.pauseMusic": "Pausar a música enquanto falo",
   "settings.privacy": "Privacidade",
   "settings.privacyNote": "A fala é reconhecida neste computador. O Ramble só usa a internet para baixar o modelo de fala.",
+  "settings.quieterSound": "Baixar o som enquanto falo",
+  "settings.quieterSoundNote": "Não em fones de ouvido, e nunca em uma chamada",
   "settings.quit": "Sair",
   "settings.showMe": "Quero ver",
   "settings.teachAgain": "Ensinar de novo…",

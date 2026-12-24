@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Kasvab ikka, kui miski vajab tähelepanu";
 "Finish when I stop talking" = "Lõpeta, kui ma enam ei räägi";
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";
+"Turn sound down while I talk" = "Keera heli vaiksemaks minu rääkimise ajaks";
+"Not in headphones, and never in a call" = "Mitte kõrvaklappides ega kunagi kõne ajal";
 "Write in the app I started in" = "Kirjuta rakendusse, kus alustasin";
 "Space after each dictation" = "Tühik iga dikteerimise järel";
 "Sound when words did not land" = "Heli, kui sõnad ei jõudnud kohale";

@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Sæt musik på pause, mens jeg taler",
   "settings.privacy": "Privatliv",
   "settings.privacyNote": "Tale genkendes på denne computer. Ramble bruger kun internettet til at hente talemodellen.",
+  "settings.quieterSound": "Skru ned for lyden, mens jeg taler",
+  "settings.quieterSoundNote": "Ikke i hovedtelefoner og aldrig under et opkald",
   "settings.quit": "Afslut",
   "settings.showMe": "Vis mig det",
   "settings.teachAgain": "Oplær igen…",

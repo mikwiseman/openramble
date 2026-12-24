@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Pausa musik medan jag pratar",
   "settings.privacy": "Integritet",
   "settings.privacyNote": "Talet känns igen på den här datorn. Ramble använder internet bara för att hämta talmodellen.",
+  "settings.quieterSound": "Sänk ljudet medan jag pratar",
+  "settings.quieterSoundNote": "Inte i hörlurar och aldrig under ett samtal",
   "settings.quit": "Avsluta",
   "settings.showMe": "Visa mig",
   "settings.teachAgain": "Lär in igen…",

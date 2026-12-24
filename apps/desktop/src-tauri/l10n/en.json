@@ -272,6 +272,8 @@
   "settings.pauseMusic": "Pause music while I talk",
   "settings.privacy": "Privacy",
   "settings.privacyNote": "Speech is recognized on this computer. Ramble goes online only to download the speech model.",
+  "settings.quieterSound": "Turn sound down while I talk",
+  "settings.quieterSoundNote": "Not in headphones, and never in a call",
   "settings.quit": "Quit",
   "settings.showMe": "Show me",
   "settings.teachAgain": "Teach again…",

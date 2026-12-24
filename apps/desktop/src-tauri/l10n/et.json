@@ -262,6 +262,8 @@
   "settings.pauseMusic": "Peata muusika minu rääkimise ajaks",
   "settings.privacy": "Privaatsus",
   "settings.privacyNote": "Kõne tuvastatakse selles arvutis. Ramble kasutab internetti ainult kõnemudeli allalaadimiseks.",
+  "settings.quieterSound": "Keera heli vaiksemaks minu rääkimise ajaks",
+  "settings.quieterSoundNote": "Mitte kõrvaklappides ega kunagi kõne ajal",
   "settings.quit": "Sulge",
   "settings.showMe": "Näita",
   "settings.teachAgain": "Õpeta uuesti…",
