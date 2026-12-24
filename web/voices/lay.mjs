@@ -1,9 +1,11 @@
 // lay.mjs OUT [PLACE.json] - lays out the app: its own files, the look it
 // shares with the desktop app, and place.json, which says where it stands.
 //
-// PLACE.json: { "ru": { "who", "contact", "country" }, "en": { ... } }. Without
-// it the app is a try: the consent shows what is still missing, and every file
-// says that it comes from a try.
+// PLACE.json: { "ru": { "who", "name", "contact", "country" }, "en": { ... } }.
+// `who` is the company with its full name and address, `name` its short one, and
+// `country` is where the recordings lie, as it is said: "in France", "во Франции".
+// Without PLACE.json the app is a try: the consent shows what is still missing,
+// and every file says that it comes from a try. "try": true in it says so too.
 
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -26,7 +28,7 @@ export async function lay(out, place) {
   const facts = place ?? { try: true };
   if (place) {
     // Nobody signs a paper with a hole in it.
-    for (const language of ["ru", "en"]) for (const name of ["who", "contact", "country"]) if (!place[language]?.[name]) throw new Error(`the consent needs ${language}.${name}`);
+    for (const language of ["ru", "en"]) for (const name of ["who", "name", "contact", "country"]) if (!place[language]?.[name]) throw new Error(`the consent needs ${language}.${name}`);
   }
   await writeFile(join(out, "place.json"), JSON.stringify(facts));
 }

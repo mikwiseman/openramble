@@ -21,7 +21,7 @@ const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const MAC = at("../mac/voices.py");
 const KINDS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg" };
-const PLACE = { ru: { who: "Проба", contact: "a@b.example", country: "Нигде" }, en: { who: "Test Person", contact: "a@b.example", country: "Nowhere" } };
+const PLACE = { ru: { who: "Проба, Улица 1", name: "Проба", contact: "a@b.example", country: "в Нигдении" }, en: { who: "Test, 1 Street", name: "Test", contact: "a@b.example", country: "in Nowhere" } };
 
 let work, home, server, browser;
 
@@ -227,7 +227,7 @@ describe("the app", { concurrency: 5 }, () => {
     assert.equal(status, 0);
     const [paper] = await anna.papers();
     assert.deepEqual(paper.signed.documents.map(({ id }) => id), ["data", "use"]);
-    assert.match(paper.signed.documents[0].text, /I give this consent to Test Person\./);
+    assert.match(paper.signed.documents[0].text, /I give this consent to Test, 1 Street\./);
     assert.match(paper.signed.documents[1].signature, /^M\d+ \d+L/);
     const takes = (await anna.box()).sort((one, two) => one.game.page - two.game.page);
     assert.deepEqual(takes.map(({ noise }) => noise.kind), ["none", "none", "song", "song", "cafe", "cafe", "talk", "talk", "band", "band", "goose", "goose"]);
@@ -612,7 +612,8 @@ describe("the app", { concurrency: 5 }, () => {
     await mik.press("My voice");
     await mik.press("Send");
     await mik.sees("Before you send it, please sign.");
-    assert.equal(await mik.page.locator(".is-blank").count(), 3);
+    const { blank } = JSON.parse(await readFile(new URL("../texts/consent.json", import.meta.url), "utf8")).en;
+    assert.deepEqual(new Set(await mik.page.locator(".is-blank").allTextContents()), new Set(Object.values(blank)));
     await mik.signs("Mik");
     await mik.saves();
     assert.match(mik.receives().stdout, /its documents have blanks/);
