@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   look:
@@ -16,26 +17,14 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Build the shared core for Swift, for this kind of processor only
-        env:
-          FFI_PLATFORMS: macos
-        run: |
-          python3 - <<'P'
-          import platform
-          host = 'aarch64' if platform.machine() == 'arm64' else 'x86_64'
-          other = {'aarch64': 'x86_64', 'x86_64': 'aarch64'}[host]
-          text = open('scripts/build-ffi.sh').read()
-          for old, new in [('(aarch64-apple-darwin x86_64-apple-darwin)', f'({host}-apple-darwin)'), (f'    "target/{other}-apple-darwin/release/$LIB" \\\n', '')]:
-              assert text.count(old) == 1, old
-              text = text.replace(old, new)
-          open('scripts/build-ffi.sh', 'w').write(text)
-          P
-          ./scripts/build-ffi.sh > "$RUNNER_TEMP/ffi.log" 2>&1 || { tail -40 "$RUNNER_TEMP/ffi.log"; exit 1; }
-          ditto -ck --keepParent Packages/RambleCoreFFI "$RUNNER_TEMP/ffi.zip"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ffi
-          path: ${{ runner.temp }}/ffi.zip
+          run-id: 51532006845
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ffi
+      - name: The shared core of the last probe
+        run: ditto -xk "$RUNNER_TEMP/ffi/ffi.zip" Packages/; ls Packages/RambleCoreFFI
       - name: Compile
         run: |
           sw_vers; cat .github/probe.swift >> apps/macos/OpenRambleTests/OverlayModelTests.swift
