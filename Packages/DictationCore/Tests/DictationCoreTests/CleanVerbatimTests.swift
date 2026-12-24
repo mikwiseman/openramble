@@ -288,6 +288,40 @@ final class CleanVerbatimTests: XCTestCase {
         XCTAssertEqual(CleanVerbatim.clean("Это сделал он, он сам признался."), "Это сделал он, он сам признался.")
     }
 
+    /// Small words whose double is a slip in English, and the same words where
+    /// both copies are meant. Chosen on twenty meetings of the AMI corpus, where
+    /// every repeat is marked by hand, and checked on twenty others.
+    func testKeepsOneCopyOfAnEnglishWordSaidTwice() {
+        let cases = [
+            ("And and then we tested it.", "And then we tested it."),
+            ("That's what what I meant.", "That's what I meant."),
+            ("They ship on Monday or or on Tuesday.", "They ship on Monday or on Tuesday."),
+            ("I know how how they did it.", "I know how they did it."),
+            ("Take the file from from the server.", "Take the file from the server."),
+            ("So my my feeling is that we wait.", "So my feeling is that we wait."),
+            ("Let’s let’s try it again.", "Let’s try it again."),
+            ("If you you need more, call me.", "If you need more, call me."),
+            ("It it works because it it has to.", "It works because it has to."),
+        ]
+        for (input, expected) in cases {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+        }
+        for text in [
+            "I'll tell you you can go home.",
+            "When I saw it it was too late.",
+            "If you start using it it says hello.",
+            "My my how you have grown.",
+            "The keyword from from the query is missing.",
+            "Write or or and in the filter.",
+            "What it is is a test.",
+            "I log in in the morning.",
+            "I am not not happy.",
+            "Tu as as et roi.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text, text)
+        }
+    }
+
     // MARK: - Words broken off
 
     /// A word that broke off before it was said whole, and the hesitations
@@ -299,6 +333,11 @@ final class CleanVerbatimTests: XCTestCase {
             ("Uh uh uh, the design is ready.", "The design is ready."),
             ("We could uh um uh uh ship the build.", "We could ship the build."),
             ("The uh uh uh the design is ready.", "The design is ready."),
+            ("I asked them and uh uh they won't.", "I asked them and they won't."),
+            ("The buttons are uh uh soft rubber, I think.", "The buttons are soft rubber, I think."),
+            ("Because um it was late.", "Because it was late."),
+            ("Um so we're ready.", "So we're ready."),
+            ("I've been there two days um last year.", "I've been there two days last year."),
             ("Well th that was the idea.", "Well that was the idea."),
             ("th th there are some", "there are some"),
             ("Th there are some left.", "There are some left."),
@@ -345,7 +384,11 @@ final class CleanVerbatimTests: XCTestCase {
     func testKeepsLettersThatAreMeant() {
         for text in [
             "Uh uh, I don't think so.",
-            "I asked them and uh uh they won't.",
+            "I asked them and, uh uh, they won't.",
+            "He said uh uh to that.",
+            "They want this? I think uh uh.",
+            "Das Meeting ist um drei.",
+            "Die WHO tagt um drei.",
             "I think uh uh uh huh means yes.",
             "Take vitamin c cream with you.",
             "Go with plan b build and the rest.",

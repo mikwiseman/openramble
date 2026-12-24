@@ -28,8 +28,9 @@
 //!    next to a letter's name ("эс", "бэ"), after "буква", or set against
 //!    another letter ("пишется э, а не е"). "mmm" goes only when punctuation sets it apart
 //!    on both sides, and never in a date format. Acronyms and
-//!    "uh huh", "uh oh", "mm hmm" and "um hmm" are words, and "uh uh" is
-//!    "no", while "uh" three times is a hesitation in an English take. "mm" is
+//!    "uh huh", "uh oh", "mm hmm" and "um hmm" are words, and "uh uh" is "no"
+//!    where it stands for itself, while inside a phrase, or "uh" three times,
+//!    is a hesitation in an English take. "mm" is
 //!    millimetres; in an English take it goes only where a clause opens and no
 //!    unit can stand ("Mm, I agree", "Mm so for example", "But, mm, we could").
 //!    The comma after a hesitation goes with it; the one before stays unless
@@ -54,7 +55,9 @@
 //!    бы", "в общем", "короче" only where commas set them apart.
 //! 3. **Stutters.** A short function word said twice in a row, from a list of
 //!    words whose doubles are never grammatical ("the the", "я я", "I, I",
-//!    "it's it's"), and a restart of up to four words, with a comma between the copies or
+//!    "it's it's"), in English also "and and then" and "what what I mean" but
+//!    not "use and and or", and "you you" where a clause opens but not "tell
+//!    you you can"; and a restart of up to four words, with a comma between the copies or
 //!    none ("we need to we need to finish"). Without a comma the first copy
 //!    stops where a phrase cannot end, is three words long, or opens the
 //!    sentence with a subject or a question; "again and again and again" and
@@ -178,10 +181,87 @@ const UM_IS_A_WORD_MARKERS: &[&str] = &[
 const UM_IS_A_WORD_LETTERS: &[char] = &['ä', 'ö', 'ü', 'ß', 'ã', 'õ'];
 
 /// Words no other language the model speaks writes. One of them makes a take
-/// English, where "um" is never a word.
+/// English, where "um" is never a word. ("need" and "said" are Estonian, "want"
+/// Dutch, "from" Swedish, "have" and "and" Danish, "gonna" Italian, "much"
+/// Polish, and WHO meets in German, so they are not here.)
 pub(crate) const ENGLISH_MARKERS: &[&str] = &[
-    "the", "you", "your", "that", "this", "with", "what", "would", "should", "could", "they",
-    "about", "think", "know", "there", "their", "it's", "don't", "i'm", "let's",
+    "the",
+    "you",
+    "your",
+    "that",
+    "this",
+    "with",
+    "what",
+    "would",
+    "should",
+    "could",
+    "they",
+    "about",
+    "think",
+    "know",
+    "there",
+    "their",
+    "it's",
+    "don't",
+    "i'm",
+    "let's",
+    "we're",
+    "we've",
+    "we'll",
+    "i've",
+    "i'll",
+    "i'd",
+    "you're",
+    "you've",
+    "they're",
+    "that's",
+    "there's",
+    "he's",
+    "she's",
+    "what's",
+    "can't",
+    "won't",
+    "didn't",
+    "doesn't",
+    "isn't",
+    "wasn't",
+    "because",
+    "which",
+    "when",
+    "where",
+    "why",
+    "how",
+    "our",
+    "them",
+    "those",
+    "then",
+    "than",
+    "were",
+    "does",
+    "really",
+    "very",
+    "another",
+    "every",
+    "always",
+    "already",
+    "again",
+    "before",
+    "any",
+    "anything",
+    "something",
+    "everything",
+    "other",
+    "going",
+    "got",
+    "she",
+    "maybe",
+    "probably",
+    "actually",
+    "yeah",
+    "people",
+    "different",
+    "right",
+    "three",
 ];
 
 /// Words that cannot end a phrase, so a comma after one before a hesitation
@@ -663,6 +743,22 @@ const RUN_ON_STUTTER_WORDS: &[&str] = &[
     "to", "a", "an", "if", "just", "because", "like", "this", "этот", "эта", "эти", "это",
 ];
 const ENGLISH_STUTTER_WORDS: &[&str] = &["to", "a", "an", "if", "just", "because", "like"];
+
+/// English words whose double, running on into the sentence, was a slip every
+/// time in twenty hand-marked meetings ("and and then", "what what I mean").
+/// Not here, because their doubles are also grammar or meant: "that that",
+/// "is is", "log in in the morning", "very very", "for for", "not not".
+const ENGLISH_RUN_ON_STUTTER_WORDS: &[&str] = &[
+    "and", "or", "what", "how", "then", "about", "which", "some", "my", "than", "why", "would",
+    "from", "as", "through", "any", "let's",
+];
+
+/// The ones that are also words of code: "use and and or".
+const CODE_WORDS: &[&str] = &["and", "or", "then", "from", "as", "any"];
+
+/// "you you" and "it it" are grammar after a verb ("I'll tell you you can",
+/// "when I saw it it was late"), so they go only where a clause opens.
+const CLAUSE_OPENING_STUTTER_WORDS: &[&str] = &["you", "it"];
 
 /// Russian letter names: "эс эм эс" is spelled, not hesitated.
 const LETTER_NAMES: &[&str] = &[
@@ -2623,8 +2719,20 @@ impl<'a> Tokens<'a> {
         }
     }
 
+    /// Whether "you" or "it" at `index` does something and has nothing done to
+    /// it: a clause opens, or a comma or a joining word stands before it.
+    fn is_a_subject(&self, index: usize) -> bool {
+        self.clause_opens(index) || {
+            let before = &self.items[index - 1];
+            before.punctuation() == ","
+                || (before.punctuation().is_empty()
+                    && SUBJECT_LEADS.contains(&before.word().as_str()))
+        }
+    }
+
     /// Where a run of bare hesitations starting at `index` ends, when it has
-    /// "uh" three times: one "uh uh" can be "no", three are a pause.
+    /// "uh" three times, or twice inside a phrase: "uh uh" that stands for
+    /// itself can be "no".
     fn long_hesitation_end(&self, index: usize) -> Option<usize> {
         if index > 0 {
             let previous = self.items[index - 1].word();
@@ -2636,6 +2744,7 @@ impl<'a> Tokens<'a> {
         }
         let mut end = None;
         let mut said = 0;
+        let mut meets_uh_huh = false;
         for at in index..self.items.len() {
             let token = &self.items[at];
             let word = token.word();
@@ -2649,6 +2758,7 @@ impl<'a> Tokens<'a> {
                     .word_at(Some(at + 1))
                     .is_some_and(|next| INTERJECTION_TAILS.contains(&next.as_str()))
             {
+                meets_uh_huh = true;
                 break;
             }
             end = Some(at);
@@ -2657,7 +2767,13 @@ impl<'a> Tokens<'a> {
                 break;
             }
         }
-        end.filter(|_| said >= 3)
+        // "Uh uh, don't merge that."
+        let stands_apart = meets_uh_huh
+            || self.opens_sentence(index)
+            || self.items[index - 1].ends_with_comma()
+            || HESITATION_SOUNDS.contains(&self.items[index - 1].word().as_str())
+            || end.is_some_and(|end| self.ends_sentence(end));
+        end.filter(|_| said >= 3 || said == 2 && !stands_apart)
     }
 
     fn remove_fillers(&mut self) -> bool {
@@ -3438,6 +3554,25 @@ impl<'a> Tokens<'a> {
                 return current.punctuation().is_empty()
                     && (!ENGLISH_STUTTER_WORDS.contains(&word.as_str())
                         || self.reads_as_english());
+            }
+            let written = word.replace('\u{2019}', "'");
+            if ENGLISH_RUN_ON_STUTTER_WORDS.contains(&written.as_str()) {
+                // "Use and and or" and "the keyword from from" name the word.
+                let named = CODE_WORDS.contains(&word.as_str())
+                    && (self.speaks_of_letters()
+                        || self
+                            .word_at(Some(index + 1))
+                            .is_some_and(|next| ["and", "or", "not"].contains(&next.as_str())));
+                // "My my" opening a sentence is said in wonder.
+                return current.punctuation().is_empty()
+                    && !named
+                    && !(word == "my" && self.opens_sentence(index - 1))
+                    && self.reads_as_english();
+            }
+            if CLAUSE_OPENING_STUTTER_WORDS.contains(&word.as_str()) {
+                return current.punctuation().is_empty()
+                    && self.is_a_subject(index - 1)
+                    && self.reads_as_english();
             }
             return STUTTER_WORDS.contains(&word.as_str());
         }
@@ -4541,6 +4676,53 @@ mod tests {
         }
     }
 
+    /// The same cases as `testKeepsOneCopyOfAnEnglishWordSaidTwice`.
+    #[test]
+    fn keeps_one_copy_of_an_english_word_said_twice() {
+        for (input, expected) in [
+            ("And and then we tested it.", "And then we tested it."),
+            ("That's what what I meant.", "That's what I meant."),
+            (
+                "They ship on Monday or or on Tuesday.",
+                "They ship on Monday or on Tuesday.",
+            ),
+            ("I know how how they did it.", "I know how they did it."),
+            (
+                "Take the file from from the server.",
+                "Take the file from the server.",
+            ),
+            (
+                "So my my feeling is that we wait.",
+                "So my feeling is that we wait.",
+            ),
+            ("Let’s let’s try it again.", "Let’s try it again."),
+            (
+                "If you you need more, call me.",
+                "If you need more, call me.",
+            ),
+            (
+                "It it works because it it has to.",
+                "It works because it has to.",
+            ),
+        ] {
+            assert_eq!(plain(input), expected, "input: {input:?}");
+        }
+        for text in [
+            "I'll tell you you can go home.",
+            "When I saw it it was too late.",
+            "If you start using it it says hello.",
+            "My my how you have grown.",
+            "The keyword from from the query is missing.",
+            "Write or or and in the filter.",
+            "What it is is a test.",
+            "I log in in the morning.",
+            "I am not not happy.",
+            "Tu as as et roi.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
     /// The same cases as `testRemovesAWordThatBrokeOff`.
     #[test]
     fn removes_a_word_that_broke_off() {
@@ -4555,6 +4737,20 @@ mod tests {
                 "We could ship the build.",
             ),
             ("The uh uh uh the design is ready.", "The design is ready."),
+            (
+                "I asked them and uh uh they won't.",
+                "I asked them and they won't.",
+            ),
+            (
+                "The buttons are uh uh soft rubber, I think.",
+                "The buttons are soft rubber, I think.",
+            ),
+            ("Because um it was late.", "Because it was late."),
+            ("Um so we're ready.", "So we're ready."),
+            (
+                "I've been there two days um last year.",
+                "I've been there two days last year.",
+            ),
             ("Well th that was the idea.", "Well that was the idea."),
             ("th th there are some", "there are some"),
             ("Th there are some left.", "There are some left."),
@@ -4630,7 +4826,11 @@ mod tests {
     fn keeps_letters_that_are_meant() {
         for text in [
             "Uh uh, I don't think so.",
-            "I asked them and uh uh they won't.",
+            "I asked them and, uh uh, they won't.",
+            "He said uh uh to that.",
+            "They want this? I think uh uh.",
+            "Das Meeting ist um drei.",
+            "Die WHO tagt um drei.",
             "I think uh uh uh huh means yes.",
             "Take vitamin c cream with you.",
             "Go with plan b build and the rest.",

@@ -38,8 +38,9 @@ import Foundation
 ///    "буква", or set against another letter ("пишется э, а не е"). "mmm" goes only when
 ///    punctuation sets it apart on both sides, and never in a date format.
 ///    An all-caps token is an acronym; "uh huh", "uh oh", "mm hmm" and
-///    "um hmm" are words, and "uh uh" is "no", while "uh" three times is a
-///    hesitation in an English take. "mm" is millimetres; in an English take
+///    "um hmm" are words, and "uh uh" is "no" where it stands for itself,
+///    while inside a phrase, or "uh" three times, is a hesitation in an
+///    English take. "mm" is millimetres; in an English take
 ///    it goes only where a clause opens and no unit can stand ("Mm, I
 ///    agree", "Mm so for example", "But, mm, we could"). The
 ///    comma after a hesitation goes with it; the one before stays, because the
@@ -69,7 +70,9 @@ import Foundation
 ///    медленно", never "два типа", "сделай короче", "Ну, конечно").
 /// 3. **Stutters.** A short function word said twice in a row, from a list of
 ///    words whose doubles are never grammatical ("the the", "я я", "I, I",
-///    "it's it's"), and a restart of up to four words, with a comma between the copies
+///    "it's it's"), in English also "and and then" and "what what I mean" but
+///    not "use and and or", and "you you" where a clause opens but not "tell
+///    you you can"; and a restart of up to four words, with a comma between the copies
 ///    ("we need to, we need to finish", "I think we, we should") or none
 ///    ("we need to we need to finish"). Without a comma the first copy stops
 ///    where a phrase cannot end, is three words long, or opens the sentence
@@ -215,11 +218,18 @@ enum CleanVerbatim {
     static let umIsAWordLetters: Set<Character> = ["ä", "ö", "ü", "ß", "ã", "õ"]
 
     /// Words no other language the model speaks writes. One of them makes a
-    /// take English, where "um" is never a word. ("need" is Estonian, "want"
-    /// Dutch, "from" Swedish, so they are not here.)
+    /// take English, where "um" is never a word. ("need" and "said" are
+    /// Estonian, "want" Dutch, "from" Swedish, "have" and "and" Danish, "gonna"
+    /// Italian, "much" Polish, and WHO meets in German, so they are not here.)
     static let englishMarkers: Set<String> = [
-        "the", "you", "your", "that", "this", "with", "what", "would", "should", "could",
-        "they", "about", "think", "know", "there", "their", "it's", "don't", "i'm", "let's",
+        "the", "you", "your", "that", "this", "with", "what", "would", "should", "could", "they",
+        "about", "think", "know", "there", "their", "it's", "don't", "i'm", "let's", "we're",
+        "we've", "we'll", "i've", "i'll", "i'd", "you're", "you've", "they're", "that's", "there's",
+        "he's", "she's", "what's", "can't", "won't", "didn't", "doesn't", "isn't", "wasn't",
+        "because", "which", "when", "where", "why", "how", "our", "them", "those", "then", "than",
+        "were", "does", "really", "very", "another", "every", "always", "already", "again",
+        "before", "any", "anything", "something", "everything", "other", "going", "got", "she",
+        "maybe", "probably", "actually", "yeah", "people", "different", "right", "three",
     ]
 
     /// Words that cannot end a phrase, so a comma after one before a
@@ -389,6 +399,22 @@ enum CleanVerbatim {
         "to", "a", "an", "if", "just", "because", "like", "this", "этот", "эта", "эти", "это",
     ]
     static let englishStutterWords: Set<String> = ["to", "a", "an", "if", "just", "because", "like"]
+
+    /// English words whose double, running on into the sentence, was a slip
+    /// every time in twenty hand-marked meetings ("and and then", "what what I
+    /// mean"). Not here, because their doubles are also grammar or meant: "that
+    /// that", "is is", "log in in the morning", "very very", "for for", "not not".
+    static let englishRunOnStutterWords: Set<String> = [
+        "and", "or", "what", "how", "then", "about", "which", "some", "my", "than", "why", "would",
+        "from", "as", "through", "any", "let's",
+    ]
+
+    /// The ones that are also words of code: "use and and or".
+    static let codeWords: Set<String> = ["and", "or", "then", "from", "as", "any"]
+
+    /// "you you" and "it it" are grammar after a verb ("I'll tell you you can",
+    /// "when I saw it it was late"), so they go only where a clause opens.
+    static let clauseOpeningStutterWords: Set<String> = ["you", "it"]
 
     /// Russian letter names: "эс эм эс" is spelled, not hesitated.
     static let letterNames: Set<String> = [
@@ -1095,23 +1121,40 @@ extension CleanVerbatim {
                     && !(items[index - 1].word == "but" && index >= 3 && items[index - 3].word == "not"))
         }
 
+        /// Whether "you" or "it" at `index` does something and has nothing done
+        /// to it: a clause opens, or a comma or a joining word stands before it.
+        private func isASubject(at index: Int) -> Bool {
+            if clauseOpens(at: index) { return true }
+            let before = items[index - 1]
+            return before.punctuation == ","
+                || (before.punctuation.isEmpty && CleanVerbatim.subjectLeads.contains(before.word))
+        }
+
         /// Where a run of bare hesitations starting at `index` ends, when it
-        /// has "uh" three times: one "uh uh" can be "no", three are a pause.
+        /// has "uh" three times, or twice inside a phrase: "uh uh" that stands
+        /// for itself can be "no".
         private func longHesitationEnd(at index: Int) -> Int? {
             guard index == 0 || !(["nuh", "goes"].contains(items[index - 1].word)
                 || CleanVerbatim.speechVerbs.contains(items[index - 1].word))
             else { return nil }
-            var end = index - 1, said = 0
+            var end = index - 1, said = 0, meetsUhHuh = false
             while end + 1 < items.count, !isKept(items[end + 1]),
                   CleanVerbatim.hesitationSounds.contains(items[end + 1].word) {
                 // The last one can be half of "uh huh".
                 if items[end + 1].punctuation.isEmpty, let next = word(at: end + 2),
-                   CleanVerbatim.interjectionTails.contains(next) { break }
+                   CleanVerbatim.interjectionTails.contains(next) {
+                    meetsUhHuh = true
+                    break
+                }
                 end += 1
                 if items[end].word == "uh" { said += 1 }
                 if !items[end].punctuation.isEmpty { break }
             }
-            return said >= 3 ? end : nil
+            if said >= 3 { return end }
+            // "Uh uh, don't merge that."
+            let standsApart = meetsUhHuh || opensSentence(at: index) || items[index - 1].endsWithComma
+                || CleanVerbatim.hesitationSounds.contains(items[index - 1].word) || endsSentence(at: end)
+            return said == 2 && !standsApart ? end : nil
         }
 
         /// A capitalized word just before, in the middle of a sentence: a German
@@ -2086,6 +2129,17 @@ extension CleanVerbatim {
                 if CleanVerbatim.runOnStutterWords.contains(word) {
                     return current.punctuation.isEmpty
                         && (!CleanVerbatim.englishStutterWords.contains(word) || readsAsEnglish)
+                }
+                if CleanVerbatim.englishRunOnStutterWords.contains(word.replacingOccurrences(of: "\u{2019}", with: "'")) {
+                    // "Use and and or" and "the keyword from from" name the word.
+                    let named = CleanVerbatim.codeWords.contains(word)
+                        && (speaksOfLetters || ["and", "or", "not"].contains(self.word(at: index + 1)))
+                    // "My my" opening a sentence is said in wonder.
+                    return current.punctuation.isEmpty && !named
+                        && !(word == "my" && opensSentence(at: index - 1)) && readsAsEnglish
+                }
+                if CleanVerbatim.clauseOpeningStutterWords.contains(word) {
+                    return current.punctuation.isEmpty && isASubject(at: index - 1) && readsAsEnglish
                 }
                 return CleanVerbatim.stutterWords.contains(word)
             }
