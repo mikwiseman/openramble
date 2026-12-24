@@ -141,11 +141,27 @@ each dictation, and no memory that could be told apart.
 **Only what is on the screen counts.** Chrome puts the lines below the edge of the window on the edge, one point thin, so at first the names of the whole long page filled the list and pushed out those a person sees.
 What is thinner than four points is left out now.
 
+## With 0.69
+
+0.69 hears a dictation three times when it is unsure, leaves out what was not meant, and writes more forms. So the 1,063 recordings of the third exam were read again on 24 December, today's app of 0.69 beside the same app with
+the names of the window. They are used up, so this shows only whether the gain is still there. The rule was written before: more names right in both languages, no more wrong words, and not more names nobody said than before.
+
+| 100 names in the window | names right, 0.69 | with the window | 95% interval of the gain | wrong words of 100 | names nobody said, before | now |
+| --- | --- | --- | --- | --- | --- | --- |
+| English, 463 | 532 of 680 | 575 | 31 to 55 | 7.27 to 6.92 | 1 | 2 |
+| Russian, 600 | 515 of 838 | 569 | 39 to 70 | 29.66 to 28.19 | 4 | 3 |
+
+The gain is still there: 97 names more, before 102, and 0.69 alone already writes 13 more. The last line of the rule holds in Russian and not in English. The new one is "Garden Denver", which became "Jurgen Denver": the first
+hearing keeps "Garden", and one of the two later ones takes the name from the window. Each hearing is one more chance for a wrong name. Five in all, as before.
+
+A stricter limit for lists of more than 64 entries was tried the same day (a listed name may lie 5.5 below what the engine hears without the list, not 7.5). On these recordings it takes away three of the five and costs two of
+the 97: English 574 with 1 name nobody said, Russian 568 with 1, and that one is the right bank in another case ("Росбанк" for "Росбанка"). But the limit was chosen on recordings of this very set. On fresh Russian calls it took
+away 7 of 17, not enough. So it is no part of this change yet.
+
 ## What is not known yet
 
 - Real windows of real people. All windows here are made up or put together from names.
 - Slack, Notion and other apps built with Electron with their real pages.
-- The counts above were taken before Ramble began to find names by their sound (pull request 302). The two together are not counted yet.
 - A dictation begun while the one before is still written gets its names later, when its turn comes. The recognizer has heard its beginning without them, and only the text steps can use them there.
 
 ## The neighbours of the idea
