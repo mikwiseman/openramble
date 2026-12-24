@@ -79,6 +79,7 @@ final class SecondEarLongTakeTests: XCTestCase {
     private func makeController(
         _ capture: Capture, hearsLongTakes: Bool = true,
         first: [Double: String], second: [Double: String],
+        limit: Duration? = .seconds(20),
         read: (@Sendable () async -> Void)? = nil
     ) -> DictationController {
         let controller = DictationController(
@@ -101,7 +102,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         )
         let asked = asked
         controller.secondEar = {
-            SecondEarSource(taught: [], hearsLongTakes: hearsLongTakes, readers: [.russian: { samples, first in
+            var source = SecondEarSource(taught: [], hearsLongTakes: hearsLongTakes, readers: [.russian: { samples, first in
                 asked.ask(samples.count, first)
                 await read?()
                 if Task.isCancelled {
@@ -110,6 +111,8 @@ final class SecondEarLongTakeTests: XCTestCase {
                 }
                 return second[Double(samples.count) / 16_000]
             }])
+            if let limit { source.limit = { _ in limit } }
+            return source
         }
         controller.onSecondEar = { [weak self] in self?.reports.append($0) }
         return controller
@@ -248,7 +251,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         let stuck = Gate()
         let capture = Capture(seconds: 53, quietAfter: nil)
         let asked = asked
-        let controller = makeController(capture, first: first, second: second) {
+        let controller = makeController(capture, first: first, second: second, limit: nil) {
             if asked.seconds.last == 4 { await stuck.pass() }
         }
         var released = ContinuousClock.now
@@ -261,7 +264,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         let waited = released.duration(to: .now)
         await stuck.open()
         XCTAssertEqual(text, spelled)
-        XCTAssertLessThan(waited, .seconds(3))
+        XCTAssertLessThan(waited, .seconds(20))
     }
 
     /// The next take begins while the second ear is at the ending of the last

@@ -48,6 +48,9 @@ final class SecondEars {
         }
     }
     @ObservationIgnored var memory = ProcessInfo.processInfo.physicalMemory
+    /// Longer than people wait for it (`SecondEarSource.limit`): for tests, which
+    /// run on busy Macs.
+    @ObservationIgnored var limit: Duration?
     /// The texts of the last dictations, and languages such as "ru-RU" of this
     /// Mac and its keyboards.
     @ObservationIgnored var person: () -> (dictations: [String], languages: [String]) = { ([], []) }
