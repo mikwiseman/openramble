@@ -166,7 +166,26 @@ First form, set A's quiet takes changed on purpose (`tools/elsewhere.py`), 160 o
 
 On this cloud computer, one thread, a take of about 8 seconds: 0.8 s for the likeness, 2.6 s for one reading. A second reading would have added those 2.6 s. The rule adds none.
 
-## 9. What was not checked
+## 9. Whole sentences in long takes
+
+Another test had seen whole sentences missing with the lock on, the more the longer the take, in recordings joined from single ones. So here are takes of 10 to 30 seconds of one person alone, read with the lock off and on (24 December; the rule was written first). A lost stretch is four or more words in a row that stand in the first text and have nothing in their place in the second.
+
+| | People | Takes | Lost stretch | Where the same person speaks |
+|---|---|---|---|---|
+| Unbroken, Russian books (LibriVox) | 49 | 250 | 1 | 1 |
+| Unbroken, Russian talks (mTEDx) | 16 | 215 | 12 | 1 |
+| Unbroken, English talks (TED) | 18 | 130 | 0 | |
+| Joined from short pieces of the books | 28 | 60 | 0 | |
+| Joined from Common Voice recordings of one account | 113 | 160 | 0 | |
+| **The same 160 with a voice sample of 4 to 6 seconds** | 113 | 160 | **6** | 5 |
+
+With the sample the apps ask for, 12 seconds of voice, the lock loses nothing worth naming: 2 of 595 unbroken takes, and as many the other way round. Eleven of the losses in the talks are a second voice in one talk. The joints aren't the reason either. The short sample is: the same takes, only the sample changes. The apps don't let the lock work with so little.
+
+The rule of section 4 isn't stricter here. It holds three of the 595, all of that second voice, and today's lock writes nothing in them either.
+
+This is read and prepared speech, no real dictation.
+
+## 10. What was not checked
 
 - The other half of the sealed quiet Russian.
 - Beam search, which Windows, Linux and the server use. The rule looks only at the sound, so it holds the same takes there, but how many strangers are written may differ.
