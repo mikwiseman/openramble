@@ -1,0 +1,15 @@
+[package]
+name = "music-on-reader"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ramble-engine = { path = "../../../core/ramble-engine" }
+ramble-audio = { path = "../../../core/ramble-audio" }
+serde_json = "1"
+
+[profile.release]
+debug = 0
+
+[workspace]
