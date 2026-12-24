@@ -259,6 +259,9 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         await pauses.settled(result, samples: samples)
     }
 
+    /// Whether a pause was heard a second time, see `PauseListener`.
+    var hasListenedToPauses: Bool { pauses.hasListened }
+
     private var isAbandoned: Bool { lock.withLock { failure != nil || cancelled } }
 
     private func append(

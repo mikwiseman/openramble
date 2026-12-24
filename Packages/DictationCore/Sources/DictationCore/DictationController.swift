@@ -2232,7 +2232,8 @@ public final class DictationController {
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
         let run: TextPipeline.Run
-        if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
+        if let scoreSpan, streamedSegmentCount == 0, streamedSegments?.hasListenedToPauses != true,
+           !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
             let timedWords = effectiveWords.map {
                 TimedWordSpan(
                     text: $0.text,

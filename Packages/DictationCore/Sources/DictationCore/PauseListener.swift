@@ -32,6 +32,12 @@ final class PauseListener: @unchecked Sendable {
     /// The last recognized piece, for the pause between it and the next.
     private var last: Piece?
     private var processing: TimeInterval = 0
+    private var hasBegun = false
+
+    /// Whether the engine heard anything for this take but the take itself.
+    /// Then its last run is no longer the take, and it cannot be asked how a
+    /// word of it sounded.
+    var hasListened: Bool { lock.withLock { hasBegun } }
 
     init(transcribe: @escaping @Sendable ([Float]) async throws -> ASRResult) {
         self.transcribe = transcribe
@@ -94,6 +100,8 @@ final class PauseListener: @unchecked Sendable {
     /// Hears one stretch and keeps what stands at its pauses. False when the
     /// recognizer failed or was stopped: the take itself has its words already.
     private func hear(_ listen: ThinkingPauses.Listen, in piece: Piece) async -> Bool {
+        // Before the engine has it: a listen that ran out of time counts too.
+        lock.withLock { hasBegun = true }
         guard let result = try? await transcribe(listen.samples) else { return false }
         lock.withLock {
             processing += result.processingDuration
