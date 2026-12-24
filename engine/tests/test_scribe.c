@@ -676,6 +676,7 @@ static float * make_clip(int n) {
 static double distance(const float * a, const double * b, size_t n) {
     double worst = 0, sum = 0;
     for (size_t i = 0; i < n; ++i) {
+        if (a[i] != a[i]) return INFINITY;
         worst = fmax(worst, fabs(a[i] - b[i]));
         sum += b[i] * b[i];
     }
@@ -744,7 +745,7 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                 if (!s) continue;
                 CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK, "%s, %s: a reading fails", what, tables[k]);
                 const size_t  N     = (size_t) T * (size_t) w->w_width;
-                const float * sound = s->buf[SB_SOUND].p;
+                const float * sound = s->sound;
                 const int     took  = m->n_prompt + 1 + s->timings.pieces;
                 if (!first) {
                     const double off = distance(sound, want, N);
@@ -790,6 +791,25 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                 ore_scribe_close(s);
             }
         }
+#if ORE_SCRIBE_METAL
+        ore_scribe * s = ore_scribe_open(m, 2);
+        if (s && ore_scribe_uses_gpu(s)) {
+            const size_t N = (size_t) T * (size_t) w->w_width;
+            CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK, "%s: the graphics processor fails", what);
+            const double off = distance(s->sound, want, N);
+            CHECK(off < 0.02, "%s, Metal, %d samples: %.5f from the definition", what, n, off);
+            float * once = (float *) malloc(N * sizeof(float));
+            memcpy(once, s->sound, N * sizeof(float));
+            CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK && memcmp(once, s->sound, N * sizeof(float)) == 0,
+                  "%s: a second reading on the graphics processor differs", what);
+            free(once);
+            ore_scribe_set_gpu_enabled(s, 0);
+            CHECK(!ore_scribe_uses_gpu(s) && ore_scribe_run(s, clip, n, "en") == ORE_OK &&
+                      memcmp(first, s->sound, N * sizeof(float)) == 0,
+                  "%s: turned off, the graphics processor is still used", what);
+        }
+        ore_scribe_close(s);
+#endif
         free(first);
         free(want);
         free(clip);
@@ -856,7 +876,7 @@ static void check_arguments(const char * path, const network * w) {
     for (int i = 0; i < 16000; ++i) odd[i] = NAN;
     CHECK(ore_scribe_run(s, odd, 16000, "en") == ORE_OK && !*ore_scribe_text(s), "samples that are no numbers");
     free(odd);
-    CHECK(!*ore_scribe_text(NULL), "NULL");
+    CHECK(!*ore_scribe_text(NULL) && !ore_scribe_uses_gpu(NULL), "NULL");
     ore_scribe_trim(NULL);
     ore_scribe_close(NULL);
     ore_scribe_model_close(NULL);
@@ -864,27 +884,31 @@ static void check_arguments(const char * path, const network * w) {
     ore_scribe_model_close(m);
 }
 
-// Stopped at every place it asks.
+// Stopped at every place it asks, on both processors where there are two.
 static void check_stops(const char * path, const network * w) {
     ore_scribe_model * m    = open_network(path, w, "stops");
     float *            clip = make_clip(CLIP);
     ore_scribe *       s    = ore_scribe_open(m, 2);
-    CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a reading fails");
-    char whole[4096];
-    snprintf(whole, sizeof(whole), "%s", ore_scribe_text(s));
-    CHECK(*whole, "a reading writes nothing");
-    const int pieces = s->timings.pieces;
-    ore_scribe_set_abort(s, stop_now, NULL);
-    int places = 0;
-    for (stop_at = 0;; ++stop_at) {
-        times_asked           = 0;
-        const ore_status done = ore_scribe_run(s, clip, CLIP, "en");
-        if (done == ORE_OK) break;
-        ++places;
-        CHECK(done == ORE_ERR_ABORTED && !*ore_scribe_text(s), "stopped at %d: status %d or some text", stop_at, done);
+    for (int gpu = ore_scribe_uses_gpu(s); gpu >= 0; --gpu) {
+        ore_scribe_set_gpu_enabled(s, gpu);
+        ore_scribe_set_abort(s, NULL, NULL);
+        CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a reading fails");
+        char whole[4096];
+        snprintf(whole, sizeof(whole), "%s", ore_scribe_text(s));
+        CHECK(gpu || *whole, "a reading writes nothing");
+        const int pieces = s->timings.pieces;
+        ore_scribe_set_abort(s, stop_now, NULL);
+        int places = 0;
+        for (stop_at = 0;; ++stop_at) {
+            times_asked           = 0;
+            const ore_status done = ore_scribe_run(s, clip, CLIP, "en");
+            if (done == ORE_OK) break;
+            ++places;
+            CHECK(done == ORE_ERR_ABORTED && !*ore_scribe_text(s), "stopped at %d: status %d or some text", stop_at, done);
+        }
+        CHECK(places >= 1 + (gpu ? 1 : w->layers) + pieces, "a reading of %d pieces asks only %d times whether to stop", pieces, places);
+        CHECK(strcmp(whole, ore_scribe_text(s)) == 0, "other words after readings that were stopped");
     }
-    CHECK(places >= 1 + w->layers + pieces, "a reading of %d pieces asks only %d times whether to stop", pieces, places);
-    CHECK(strcmp(whole, ore_scribe_text(s)) == 0, "other words after readings that were stopped");
     ore_scribe_close(s);
     free(clip);
     ore_scribe_model_close(m);
@@ -909,30 +933,40 @@ static void check_memory(const char * path, const network * w) {
     CHECK(n >= 6, "opening allocates only %ld times", n);
     refuse_at            = -1;
     ore_scribe_model * m = ore_scribe_model_open(path, NULL);
-    ore_scribe *       s = ore_scribe_open(m, 3);
-    CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a reading fails");
-    char text[4096];
-    snprintf(text, sizeof(text), "%s", ore_scribe_text(s));
-    ore_scribe_trim(s);  // starts again from nothing
-    CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && strcmp(text, ore_scribe_text(s)) == 0, "other words after a trim");
-    ore_scribe_close(s);
-    for (refuse_at = 0, n = 0;; ++refuse_at, ++n) {
-        asked = 0;
-        s     = ore_scribe_open(m, 3);
-        if (!s) continue;
-        const ore_status st = ore_scribe_run(s, clip, CLIP, "en");
-        if (st == ORE_OK) break;
-        CHECK(st == ORE_ERR_MEMORY && !*ore_scribe_text(s), "allocation %ld: status %d or some text", refuse_at, st);
-        const long at = refuse_at;
-        refuse_at     = -1;
-        CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && strcmp(text, ore_scribe_text(s)) == 0,
-              "allocation %ld: the next reading fails too", at);
-        refuse_at = at;
+    for (refuse_at = 0;; ++refuse_at) {
+        asked          = 0;
+        ore_scribe * s = ore_scribe_open_kernels(m, 3, NULL);
         ore_scribe_close(s);
+        if (s) break;
+    }
+    CHECK(refuse_at >= 1, "a session allocates nothing");
+    refuse_at      = -1;
+    ore_scribe * s = ore_scribe_open(m, 3);
+    for (int gpu = ore_scribe_uses_gpu(s); gpu >= 0; --gpu) {
+        ore_scribe_set_gpu_enabled(s, gpu);
+        CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a reading fails");
+        char text[4096];
+        snprintf(text, sizeof(text), "%s", ore_scribe_text(s));
+        for (long at = 0;; ++at) {
+            ore_scribe_trim(s);  // starts again from nothing
+            free(s->text);
+            s->text     = NULL;
+            s->text_cap = 0;
+            asked       = 0;
+            refuse_at   = at;
+            const ore_status st = ore_scribe_run(s, clip, CLIP, "en");
+            refuse_at           = -1;
+            if (st == ORE_OK) {
+                CHECK(strcmp(text, ore_scribe_text(s)) == 0, "other words after a trim");
+                CHECK(at >= 15, "a reading allocates only %ld times", at);
+                break;
+            }
+            CHECK(st == ORE_ERR_MEMORY && !*ore_scribe_text(s), "allocation %ld: status %d or some text", at, st);
+            CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && strcmp(text, ore_scribe_text(s)) == 0,
+                  "allocation %ld: the next reading fails too", at);
+        }
     }
     ore_scribe_close(s);
-    CHECK(n >= 20, "a reading allocates only %ld times", n);
-    refuse_at = -1;
     ore_scribe_model_close(m);
     free(clip);
 }
@@ -978,7 +1012,7 @@ static void check_damage(const char * path, network * w) {
         write_file(path, file.p, file.n);
         file.p[at]           = was;
         ore_scribe_model * m = ore_scribe_model_open(path, NULL);
-        ore_scribe *       s = m ? ore_scribe_open(m, 1) : NULL;
+        ore_scribe *       s = m ? ore_scribe_open_kernels(m, 1, NULL) : NULL;
         if (s) {
             const ore_status st = ore_scribe_run(s, clip, 1600, "en");
             CHECK(st == ORE_OK || st == ORE_ERR_INVALID || st == ORE_ERR_MEMORY, "a damaged file gives status %d", st);

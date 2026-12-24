@@ -44,8 +44,8 @@ endif()
 
 if(ORE_METAL)
     enable_language(OBJC)
-    list(APPEND ORE_SOURCES src/ore_metal.m src/ore_ear_metal.m)
-    set_source_files_properties(src/ore_metal.m src/ore_ear_metal.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    list(APPEND ORE_SOURCES src/ore_metal.m src/ore_ear_metal.m src/ore_scribe_metal.m)
+    set_source_files_properties(src/ore_metal.m src/ore_ear_metal.m src/ore_scribe_metal.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
 add_library(ore STATIC ${ORE_SOURCES})

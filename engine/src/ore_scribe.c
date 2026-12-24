@@ -633,8 +633,7 @@ static void turn(float * q, const float * c, int head) {
     }
 }
 
-// [n][head]: cosines, then sines, of the places from `first` on.
-static void make_turns(float * out, int first, int n, int head, double base) {
+void ore_scribe_make_turns(float * out, int first, int n, int head, double base) {
     for (int t = 0; t < n; ++t) {
         for (int i = 0; i < head / 2; ++i) {
             const double a                        = (first + t) * pow(base, -2.0 * i / head);
@@ -725,8 +724,8 @@ static void job_sound(void * v, int begin, int end, int th) {
     }
 }
 
-// Samples to frames of 80 ms. Returns how many, 0 when there is nothing to
-// read or no memory.
+// Samples to frames of 80 ms, [T][channels * bands]. Returns how many, 0 when
+// there is nothing to read or no memory.
 static int front_end(ore_scribe * s, const float * samples, int n, float ** out) {
     const ore_scribe_model * m = s->m;
     const int                L = n / SCRIBE_HOP;
@@ -735,7 +734,6 @@ static int front_end(ore_scribe * s, const float * samples, int n, float ** out)
     const size_t  c = (size_t) m->ch, flat = c * (size_t) m->bands;
     float *       mel = need(s, &s->buf[SB_MEL], (size_t) SCRIBE_MELS * (size_t) frames);
     sound         j   = { s, mel, frames, L, T1, T2, T, need(s, &s->buf[SB_FLAT], (size_t) T * flat) };
-    float *       x   = need(s, &s->buf[SB_X], (size_t) T * (size_t) m->width);
     // Frames a chunk needs of the two steps before it.
     const size_t  n2 = (2 * SCRIBE_CHUNK + 1) * (SCRIBE_MELS / 4), n1 = (4 * SCRIBE_CHUNK + 3) * (SCRIBE_MELS / 2);
     for (int t = 0; t < s->threads; ++t) {
@@ -753,9 +751,7 @@ static int front_end(ore_scribe * s, const float * samples, int n, float ** out)
         return 0;
     }
     ore_parallel_for(s->pool, (T + SCRIBE_CHUNK - 1) / SCRIBE_CHUNK, 1, job_sound, &j);
-    multiply_lin(s, &m->front_out, j.flat, flat, T, x);
-    if (s->oom) return 0;
-    *out = x;
+    *out = j.flat;
     return T;
 }
 
@@ -920,9 +916,9 @@ static void convolve(layer_job * j) {
 
 int ore_scribe_stopped(const ore_scribe * s) { return s->abort_fn && s->abort_fn(s->abort_user); }
 
-// x: [T][width] from the front end, changed on the way. 1 on success, 0 when
-// stopped or out of memory. The result is [T][w_width] in SB_SOUND.
-static int encode(ore_scribe * s, float * x, int T, const float ** out) {
+// The front end's frames to what the clip sounds like, [T][w_width]. 1 on
+// success, 0 when stopped or out of memory.
+static int encode(ore_scribe * s, const float * flat, int T, const float ** out) {
     const ore_scribe_model * m = s->m;
     const size_t             P = (size_t) T, d = (size_t) m->width, a = (size_t) m->head * (size_t) m->heads;
     size_t                   wide = 0;
@@ -931,7 +927,7 @@ static int encode(ore_scribe * s, float * x, int T, const float ** out) {
     memset(&j, 0, sizeof(j));
     j.s  = s;
     j.T  = T;
-    j.x  = x;
+    j.x  = need(s, &s->buf[SB_X], P * d);
     j.n  = need(s, &s->buf[SB_N], P * d);
     j.h  = need(s, &s->buf[SB_H], P * ORE_MAX(2 * ORE_MAX(wide, d), 3 * a));
     j.y  = need(s, &s->buf[SB_Y], P * d);
@@ -945,8 +941,10 @@ static int encode(ore_scribe * s, float * x, int T, const float ** out) {
         need(s, &s->ts[t].packed, (size_t) ore_frame_blocks(T) * ORE_FB * (size_t) ORE_MAX(T, m->head));
     }
     if (s->oom) return 0;
-    make_turns(turns, 0, T, m->head, m->turn_base);
+    ore_scribe_make_turns(turns, 0, T, m->head, m->turn_base);
     j.turns = turns;
+    multiply_lin(s, &m->front_out, flat, (size_t) m->front_out.w.dims[0], T, j.x);
+    if (s->oom) return 0;
     for (int i = 0; i < m->n_layers; ++i) {
         if (ore_scribe_stopped(s)) return 0;
         j.l = &m->layers[i];
@@ -1038,7 +1036,7 @@ static void write_step(ore_scribe * s, writing * w, int piece, int at, float * s
     const ore_scribe_model * m = s->m;
     const int                d = m->w_width, n = m->w_head, a = n * m->w_heads, kv = n * m->w_kv;
     piece_vector(m, piece, w->x);
-    make_turns(w->turns, at, 1, n, m->w_turn_base);
+    ore_scribe_make_turns(w->turns, at, 1, n, m->w_turn_base);
     for (int i = 0; i < m->n_writers && !s->oom; ++i) {
         const scribe_writer * l      = &m->writers[i];
         float *               self_k = w->self_k + (size_t) i * (size_t) m->longest * (size_t) kv;
@@ -1249,11 +1247,19 @@ ore_scribe * ore_scribe_open_kernels(const ore_scribe_model * m, int threads, co
         free(s);
         return NULL;
     }
-    s->threads = ore_pool_threads(s->pool);
+    s->threads     = ore_pool_threads(s->pool);
+    s->gpu_enabled = 1;
     return s;
 }
 
-ore_scribe * ore_scribe_open(const ore_scribe_model * m, int threads) { return ore_scribe_open_kernels(m, threads, NULL); }
+ore_scribe * ore_scribe_open(const ore_scribe_model * m, int threads) {
+    ore_scribe * s = ore_scribe_open_kernels(m, threads, NULL);
+#if ORE_SCRIBE_METAL
+    // The shaders are compiled here, not in the first reading.
+    if (s) s->metal = ore_scribe_metal_open(m);
+#endif
+    return s;
+}
 
 void ore_scribe_trim(ore_scribe * s) {
     if (!s) return;
@@ -1275,11 +1281,19 @@ void ore_scribe_trim(ore_scribe * s) {
     }
     ore_qact_free(&s->q8k);
     ore_qact_free(&s->q80);
+    s->sound  = NULL;
+    s->frames = 0;
+#if ORE_SCRIBE_METAL
+    ore_scribe_metal_trim(s->metal);
+#endif
 }
 
 void ore_scribe_close(ore_scribe * s) {
     if (!s) return;
     ore_scribe_trim(s);
+#if ORE_SCRIBE_METAL
+    ore_scribe_metal_close(s->metal);
+#endif
     ore_pool_free(s->pool);
     free(s->text);
     free(s);
@@ -1291,10 +1305,28 @@ void ore_scribe_set_abort(ore_scribe * s, int (*callback)(void * user), void * u
     s->abort_user = user;
 }
 
+void ore_scribe_set_gpu_enabled(ore_scribe * s, int enabled) {
+    if (s) s->gpu_enabled = enabled != 0;
+}
+
+int ore_scribe_uses_gpu(const ore_scribe * s) { return s && s->metal && s->gpu_enabled; }
+
+static int run_encoder(ore_scribe * s, const float * flat, int T) {
+#if ORE_SCRIBE_METAL
+    if (ore_scribe_uses_gpu(s)) {
+        const int rc = ore_scribe_metal_encode(s, flat, T, &s->sound);
+        if (rc >= 0) return rc;
+    }
+#endif
+    return encode(s, flat, T, &s->sound);
+}
+
 ore_status ore_scribe_run(ore_scribe * s, const float * samples, int n_samples, const char * language) {
     if (!s || n_samples < 0 || n_samples > SCRIBE_MAX_SAMPLES || (!samples && n_samples > 0)) return ORE_ERR_INVALID;
     s->oom      = 0;
     s->text_len = 0;
+    s->sound    = NULL;
+    s->frames   = 0;
     if (s->text) s->text[0] = 0;
     memset(&s->timings, 0, sizeof(s->timings));
     const int spoken = language_piece(s->m, language);
@@ -1302,18 +1334,18 @@ ore_status ore_scribe_run(ore_scribe * s, const float * samples, int n_samples, 
     if (ore_scribe_stopped(s)) return ORE_ERR_ABORTED;
 
     const double  t0    = ore_now_ms();
-    float *       x     = NULL;
-    const float * sound = NULL;
-    const int     T     = front_end(s, samples, n_samples, &x);
+    float *       flat  = NULL;
+    const int     T     = front_end(s, samples, n_samples, &flat);
     const double  t1    = ore_now_ms();
     s->timings.sound_ms = t1 - t0;
     if (s->oom) return ORE_ERR_MEMORY;
     if (T == 0) return ORE_OK;
-    int ok                = encode(s, x, T, &sound);
+    int ok                = run_encoder(s, flat, T);
+    s->frames             = ok ? T : 0;
     const double t2       = ore_now_ms();
     s->timings.encoder_ms = t2 - t1;
     if (ok) {
-        ok                  = write_words(s, sound, T, spoken);
+        ok                  = write_words(s, s->sound, T, spoken);
         s->timings.words_ms = ore_now_ms() - t2;
     }
     if (ok) return ORE_OK;

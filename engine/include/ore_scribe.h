@@ -55,6 +55,12 @@ void         ore_scribe_close(ore_scribe * scribe);
 // nonzero stops it and ore_scribe_run returns ORE_ERR_ABORTED. NULL removes it.
 void ore_scribe_set_abort(ore_scribe * scribe, int (*callback)(void * user), void * user);
 
+// Apple silicon Macs compute the encoder on the graphics processor, with the
+// weights read straight from the mapped file, everything else on the processor.
+// Off for comparisons.
+void ore_scribe_set_gpu_enabled(ore_scribe * scribe, int enabled);
+int  ore_scribe_uses_gpu(const ore_scribe * scribe);
+
 // Reads up to 35 seconds of mono 16 kHz samples in [-1, 1]; what is longer the
 // caller cuts. `language` as above, or NULL when nobody knows it. A clip too
 // short to hold a word gives ORE_OK and no text. So does one it can't stop

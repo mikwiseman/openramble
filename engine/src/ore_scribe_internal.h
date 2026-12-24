@@ -6,6 +6,14 @@
 #include "../include/ore_scribe.h"
 #include "ore_internal.h"
 #include "ore_mel.h"
+#include "ore_metal.h"
+
+// The iPhone has no such network, so its Metal part is the Mac's alone.
+#if ORE_HAS_METAL && !ORE_IOS
+#define ORE_SCRIBE_METAL 1
+#else
+#define ORE_SCRIBE_METAL 0
+#endif
 
 enum {
     SCRIBE_MAX_LAYERS  = 64,    // of the encoder
@@ -94,6 +102,8 @@ enum {
     SB_COUNT
 };
 
+typedef struct ore_scribe_metal ore_scribe_metal;
+
 struct ore_scribe {
     const ore_scribe_model * m;
     const ore_kernels *      k;
@@ -107,6 +117,10 @@ struct ore_scribe {
     int                      oom;
     int (*abort_fn)(void *);
     void *                   abort_user;
+    ore_scribe_metal *       metal;
+    int                      gpu_enabled;
+    const float *            sound;                      // what the encoder heard, [frames][w_width]
+    int                      frames;
     int                      pieces[SCRIBE_MAX_PIECES];  // of the last reading
     char *                   text;
     size_t                   text_len, text_cap;
@@ -116,5 +130,19 @@ struct ore_scribe {
 // A session on a named kernel table, for the tests; NULL picks.
 ore_scribe * ore_scribe_open_kernels(const ore_scribe_model * model, int threads, const char * kernels);
 int          ore_scribe_stopped(const ore_scribe * s);
+
+// [n][head]: cosines, then sines, of the places from `first` on.
+void ore_scribe_make_turns(float * out, int first, int n, int head, double base);
+
+#if ORE_SCRIBE_METAL
+// NULL when this Mac has no graphics processor that can do it.
+ore_scribe_metal * ore_scribe_metal_open(const ore_scribe_model * m);
+void               ore_scribe_metal_close(ore_scribe_metal * z);
+void               ore_scribe_metal_trim(ore_scribe_metal * z);
+// flat: [T][channels * bands] from the front end. 1 on success, *sound then
+// points to [T][w_width] floats that stay until the next reading; 0 when
+// stopped; -1 when the graphics processor failed and the processor should do it.
+int ore_scribe_metal_encode(ore_scribe * s, const float * flat, int T, const float ** sound);
+#endif
 
 #endif  // ORE_SCRIBE_INTERNAL_H
