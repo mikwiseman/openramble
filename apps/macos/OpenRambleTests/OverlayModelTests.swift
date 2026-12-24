@@ -262,6 +262,85 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.cues, 2, "unlocking is not news; the take ending is")
     }
 
+    // MARK: - Size
+
+    private func drawn() -> CGSize {
+        NSHostingView(rootView: OverlayView(model: model)).fittingSize
+    }
+
+    func testASmallerWindowIsAsLargeAsItsReedsAndGrowsForANotice() {
+        for (size, take) in [
+            (DictationOverlaySize.small, CGSize(width: 84, height: 32)), (.tiny, CGSize(width: 44, height: 18)),
+        ] {
+            model.size = size
+            XCTAssertEqual(drawn(), take, "the room is held before the first take")
+            for state in [DictationState.preparing, .listening, .transcribing] {
+                model.show(state, elapsed: 75)
+                XCTAssertEqual(drawn(), take, "\(size), \(state)")
+            }
+            model.showNotice(DictationNotice(kind: .warning, message: "Another voice"))
+            XCTAssertGreaterThanOrEqual(drawn().height, Bauspiel.Size.capsuleHeight)
+            model.show(.listening, elapsed: 0)
+            XCTAssertEqual(drawn(), take)
+            model.hide()
+        }
+    }
+
+    func testTheSmallWindowMakesRoomForTheKeyThatFinishes() {
+        model.size = .small
+        model.show(.listening, elapsed: 0)
+        model.setHandsFree(finishKey: "Right Command")
+        XCTAssertGreaterThan(drawn().width, 84)
+        XCTAssertEqual(drawn().height, 32)
+
+        model.size = .tiny
+        XCTAssertEqual(drawn(), CGSize(width: 44, height: 18))
+    }
+
+    func testASampleShowsTheSizeAndLeavesByItself() async throws {
+        model.size = .tiny
+        model.showSample(for: .milliseconds(80))
+
+        XCTAssertTrue(model.isVisible)
+        XCTAssertEqual(drawn(), CGSize(width: 44, height: 18))
+        XCTAssertEqual(announcer.cues, 0, "no microphone was opened")
+        XCTAssertEqual(announcer.messages, [])
+
+        try await waitUntil { !self.model.isVisible }
+        XCTAssertFalse(model.isSample)
+        XCTAssertEqual(visibility, [true, false])
+    }
+
+    func testATakeEndsTheSample() async throws {
+        model.showSample(for: .milliseconds(80))
+        model.show(.listening, elapsed: 0)
+
+        XCTAssertFalse(model.isSample)
+        XCTAssertEqual(model.content.mark, .recording)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(model.isVisible, "the end of the sample has nothing to say to the take")
+        XCTAssertEqual(visibility, [true])
+    }
+
+    func testASampleNeverCoversWhatTheWindowSays() {
+        model.show(.listening, elapsed: 0)
+        model.showSample()
+        XCTAssertFalse(model.isSample)
+        model.hide()
+
+        model.showNotice(DictationNotice(kind: .warning, message: "Text saved."))
+        model.showSample()
+        XCTAssertFalse(model.isSample)
+        XCTAssertNotNil(model.notice)
+        model.show(.listening, elapsed: 0)
+        model.hide()
+
+        model.setWaiting(WaitingWords(words: "Tuesday at ten.", cause: .targetChanged))
+        model.showSample()
+        XCTAssertFalse(model.isSample)
+        XCTAssertNotNil(model.content.waiting)
+    }
+
     // MARK: - One shape per take
 
     /// Preparing, listening and transcribing share one capsule.

@@ -142,6 +142,8 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     var onPost: (@Sendable () -> Void)?
     /// Runs on each modifier poll, between the clipboard write and ⌘V.
     var onHeldModifiers: (@Sendable () -> Void)?
+    /// Bringing an application forward puts it in front, as the system does.
+    var activatePutsInFront = false
 
     let log: CallLog
 
@@ -184,6 +186,7 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
 
     func activate(_ target: TargetApplication) async -> Bool {
         log.record("activate")
+        if activatePutsInFront { setFrontmost(target) }
         return withLock { activateResult }
     }
 
@@ -348,6 +351,26 @@ actor FakeCapture: AudioCapturing {
         let held = heldStarts
         heldStarts = []
         for start in held { start.resume() }
+    }
+
+    /// The same for the moment after: the microphone runs and hears nothing.
+    private var isHoldingWake = false
+    private var heldWakes: [CheckedContinuation<Void, Never>] = []
+
+    func holdWake() { isHoldingWake = true }
+
+    func releaseWake() {
+        isHoldingWake = false
+        let held = heldWakes
+        heldWakes = []
+        for wake in held { wake.resume() }
+    }
+
+    func waitUntilAwake() async -> Bool {
+        if isHoldingWake {
+            await withCheckedContinuation { heldWakes.append($0) }
+        }
+        return true
     }
 
     func startRecording(session: DictationSessionID, disposition: RecordingDisposition) async throws -> URL {
@@ -765,6 +788,7 @@ final class AppHarness {
         // screen and Core Audio work; a test records what would be shown.
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
+        state.doubtsItsModel = false
         // No page of a test reaches the tester's Downloads or browser.
         state.pagesFolder = root
         state.openPage = { [weak self] page in self?.openedPages.append(page) }

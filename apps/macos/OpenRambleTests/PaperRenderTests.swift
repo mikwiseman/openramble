@@ -71,6 +71,28 @@ final class PaperRenderTests: XCTestCase {
             try capsule("unsaved")
             overlay.setWaiting(WaitingWords(words: sentence, cause: .noTextField, isCopied: true))
             try capsule("copied")
+
+            for size in DictationOverlaySize.allCases {
+                let overlay = OverlayModel(announcer: FakeAnnouncer())
+                overlay.size = size
+                func capsule(_ name: String) throws {
+                    let view = OverlayView(model: overlay).padding(24).background(Bauspiel.Palette.soft)
+                    try render(view, scheme: scheme, url: directory.appending(path: "\(size)-\(name)-\(theme).png"))
+                }
+                overlay.showSample()
+                try capsule("sample")
+                overlay.show(.listening, elapsed: 1)
+                overlay.updateInputLevel(1)
+                try capsule("listening")
+                overlay.setHandsFree(finishKey: "Right Command")
+                try capsule("hands-free")
+                overlay.setLivePreview(sentence)
+                try capsule("preview")
+                overlay.setLivePreview(nil)
+                overlay.setHandsFree(finishKey: nil)
+                overlay.show(.transcribing, elapsed: 17)
+                try capsule("writing")
+            }
         }
     }
 

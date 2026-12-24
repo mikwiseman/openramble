@@ -488,6 +488,12 @@ STAGING="$DMG_DIR/staging"
 mkdir -p "$STAGING"
 cp -R "$APP_PATH" "$STAGING/"
 ln -s /Applications "$STAGING/Applications"
+# How its window looks: the app, an arrow, Applications. Made by lay-out-dmg.py.
+if [[ -f apps/macos/DiskImage/DS_Store ]]; then
+  mkdir "$STAGING/.background"
+  cp apps/macos/DiskImage/background.png "$STAGING/.background/"
+  cp apps/macos/DiskImage/DS_Store "$STAGING/.DS_Store"
+fi
 
 # PlistBuddy, not defaults: defaults silently crashed along the way, and the fallback
 # signed the image with someone else's version - release v0.1.0 with application 0.2.0 inside.

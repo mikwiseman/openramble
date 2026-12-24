@@ -80,6 +80,8 @@
 "Hear you" = "Høre dig";
 "Type for you" = "Skrive for dig";
 "Know the words" = "Kende ordene";
+"Know your voice" = "Kende din stemme";
+"Optional. In a loud room Ramble then hears only you." = "Valgfrit. I et støjende rum hører Ramble så kun dig.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Tryk på %@, når du er færdig. Escape annullerer dikteringen.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble hører";
 "My voice" = "Min stemme";
 "Where the words show" = "Hvor ordene vises";
+"Size of the listening window" = "Dikteringsvinduets størrelse";
+"Normal" = "Normal";
+"Small" = "Lille";
+"Tiny" = "Bittelille";
+"Like this" = "Sådan her";
+"It still grows when something needs you" = "Det vokser stadig, når noget kræver opmærksomhed";
 "Finish when I stop talking" = "Afslut, når jeg holder op med at tale";
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";
 "Write in the app I started in" = "Skriv i den app, jeg startede i";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Læs igen";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble kender din stemme. På en café, hvor en fremmed taler ved siden af dig, skriver den dette:";
+"Without your voice it would write this:" = "Uden din stemme ville den skrive dette:";
+"Without your voice it would write nothing." = "Uden din stemme ville den ikke skrive noget.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Lavet på denne Mac af det, du lige har læst. Det forsvinder, når du forlader siden.";
+"Try it in a café" = "Prøv det på en café";
 
 /* SettingsRecordings */
 "None yet" = "Ingen endnu";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble kender din stemme. I et støjende rum hører den nu kun dig.";
+"Learned from your latest dictations on this Mac." = "Lært af dine seneste dikteringer på denne Mac.";
+"Read it aloud instead" = "Læs højt i stedet";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Læs dette højt, sådan som du plejer at tale. Det tager omkring 15 sekunder, kun denne ene gang.";
 
 /* HomeRules */

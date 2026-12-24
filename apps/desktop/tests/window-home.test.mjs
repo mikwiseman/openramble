@@ -205,10 +205,10 @@ test("a download that stops arriving says so", { skip }, async () => {
   await says(page, ".need-far", "MB, waiting for the network");
 });
 
-test("a damaged model says what is wrong with it", { skip }, async () => {
+test("a damaged model says so and offers the download", { skip }, async () => {
   const page = await open("model=damaged");
-  await says(page, ".home-need", "The speech model is damaged");
-  await says(page, ".home-need", "Try again");
+  await says(page, ".home-need", "The speech model is damaged. Download it again.");
+  assert.equal(await page.textContent(".home-need button"), "Download");
 });
 
 test("a newer model can wait", { skip }, async () => {

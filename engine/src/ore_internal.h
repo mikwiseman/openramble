@@ -67,6 +67,15 @@ typedef struct {
     int *        sorted;
 } ore_vocab;
 
+// One row of weights that says something about a word: over its frames after
+// joint.enc for ore_cross_out, over the hidden layer of the joint network at its
+// end for ore_hear_questions.
+typedef struct {
+    const int8_t * weight;  // [joint_hidden]
+    float          scale, bias;
+    float          sure;    // above it the answer is yes
+} ore_word_row;
+
 // A decoder matrix: zero-copy Q8_0 in the mapped model file when available
 // (4x smaller, fits in cache, zero load copy), else expanded FP32.
 typedef struct {
@@ -105,6 +114,10 @@ struct ore_model {
     ore_dec_mat out_w;          // [joint_n][joint_hidden]
     float *     out_b;
     ore_vocab   vocab;
+    // Rows for one voice, NULL with every other model.
+    const ore_word_row * not_meant;          // the word was not meant, for English
+    const ore_word_row * not_meant_russian;
+    const ore_word_row * asks;               // a question ends with the word
     // The speech-detection head and the long-audio settings (Parakeet Ultra).
     int     has_vad, vad_hidden, vad_kernel;
     const float * vad_proj_w;  // [H][d_model], in the model file
@@ -190,6 +203,7 @@ typedef struct {
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;
+    double          last_stretch;  // how much longer than the clip those frames are, 0 = not at all
     int             other_from, other_to;  // raw[from, to) was heard in another encoding than last_proj
 } ore_dec;
 
@@ -225,6 +239,12 @@ struct ore_session {
     float                     lm_weight;      // mass-preserving LM scale lambda in [0, 2] (0 = disabled)
     float                     lm_token_bonus; // optional additive nudge in [-4, 4]
     int    marks_off;          // 1 = leave text without marks as it is
+    int    crossing_out;       // 1 = words that were not meant go
+    int    listening_ms;       // time a person may wait for listening again, 0 = never, below 0 = any
+    int    nobody_waits;       // 1 = the person still speaks
+    double awaited_at;         // when that ended
+    ore_mel         shorter_throat;  // filters for one of these listens, made on first use
+    const ore_mel * other_mel;       // the filters in use when they are not the model's own
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
@@ -278,10 +298,34 @@ void ore_drop_stray_letters(struct ore_session * s);
 // its time. `opens_text`: what stands before these words ended a sentence.
 void ore_restore_marks(struct ore_session * s, int opens_text);
 
+// Takes out the words of dec->raw that were not meant: a filler, a repeat, a
+// start the person gave up. `opens_text` as above.
+void ore_cross_out(struct ore_session * s, int opens_text);
+
+// Writes the question marks into dec->raw that the voice asked for and the model
+// left out, where there is no mark, a comma or a full stop.
+void ore_hear_questions(struct ore_session * s);
+
+// Listening again: the sound at 107/100 of its length (the caller frees it), and
+// which of n texts to keep, from how sure the model was of each, their words and
+// the part of the words that differs between text i and text j, at i * n + j. A
+// text that the others contradict has to be surer, and one without words never
+// wins over the first.
+float * ore_slower(const float * x, int n, int * out_n);
+int     ore_surest(const double * sure, const int * n_words, const double * apart, int n);
+
+// Whether the few words in dec->raw survive a look in which silence weighs
+// `doubt` more. Leaves them as they are. -1 when out of memory or aborted.
+int ore_words_hold(struct ore_session * s, float doubt);
+
 // Retry only a speech-filled hole in the cached projection, between
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
-int ore_decode_gap(struct ore_session * s, int begin, int end);
-int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset);
+int ore_decode_gap(struct ore_session * s, int begin, int end, float first_blank_bias);
+int ore_read_passage(struct ore_session * s, int begin, int end);
+int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset,
+                   int push);
+int ore_clear_voice(const float * piece, int n_samples, int begin, int end, int sample_rate);
+int ore_passage_edge(int split, int n_tokens, double offset_ms, int n_samples, int sample_rate);
 // Hears a take again whose last words came in one burst. Rejected, it leaves
 // the words and the encoder's frames as they were.
 int ore_retry_tail(struct ore_session * s, const float * samples, int n, int original_frames, int * accepted);
@@ -347,6 +391,7 @@ int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int
 // and strong per-token confidence (geometric mean >= 0.8).
 int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int frames);
 int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw, int n_raw);
+int ore_drop_timeless_tail(const struct ore_model * m, ore_raw_token * raw, int n_raw);
 
 // Builds the prefix-trie automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.

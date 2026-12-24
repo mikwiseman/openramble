@@ -80,6 +80,8 @@
 "Hear you" = "Слышать вас";
 "Type for you" = "Печатать за вас";
 "Know the words" = "Знать слова";
+"Know your voice" = "Знать ваш голос";
+"Optional. In a loud room Ramble then hears only you." = "Необязательно. Тогда в шумной комнате Ramble будет слышать только вас.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Закончили? Нажмите %@. Escape отменит диктовку.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble слышит";
 "My voice" = "Мой голос";
 "Where the words show" = "Где показывать слова";
+"Size of the listening window" = "Размер окна диктовки";
+"Normal" = "Обычный";
+"Small" = "Маленький";
+"Tiny" = "Крошечный";
+"Like this" = "Вот так";
+"It still grows when something needs you" = "Всё равно вырастет, если что-то потребует внимания";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Pause music while I talk" = "Ставить музыку на паузу, пока я говорю";
 "Write in the app I started in" = "Писать в то приложение, где началась диктовка";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Прочитать ещё раз";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble знает ваш голос. В кафе, где рядом говорит незнакомец, он запишет вот что:";
+"Without your voice it would write this:" = "Не зная вашего голоса, он записал бы вот что:";
+"Without your voice it would write nothing." = "Не зная вашего голоса, он не записал бы ничего.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Сделано на этом Mac из того, что вы только что прочитали. Исчезнет, когда вы закроете эту страницу.";
+"Try it in a café" = "Проверить в кафе";
 
 /* SettingsRecordings */
 "None yet" = "Пока нет";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble знает ваш голос. Теперь и в шумной комнате он слышит только вас.";
+"Learned from your latest dictations on this Mac." = "Голос взят из ваших последних диктовок на этом Mac.";
+"Read it aloud instead" = "Лучше прочитать вслух";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Прочитайте это вслух, как вы обычно говорите. Около 15 секунд, один раз.";
 
 /* HomeRules */

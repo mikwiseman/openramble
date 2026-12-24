@@ -64,8 +64,9 @@ final class TakeStore {
 
     func audioURL(for take: Take) -> URL? {
         guard let name = take.audioFileName else { return nil }
-        // The second name for a take from before its sound was packed.
-        for name in [name, SoundPacking.name(for: name)] {
+        // The second name for a take from before its sound was packed, or for
+        // one whose packed sound is gone while the plain one is here.
+        for name in SoundPacking.names(for: name) {
             let url = audioFolder.appending(path: name)
             if FileManager.default.fileExists(atPath: url.path) { return url }
         }
@@ -226,7 +227,7 @@ final class TakeStore {
 
     private func removeFiles(for take: Take) {
         if let name = take.audioFileName {
-            for name in Set([name, SoundPacking.name(for: name)]) { removeSound(name) }
+            for name in SoundPacking.names(for: name) { removeSound(name) }
         }
         if let pending = take.pendingContinuation?.audioFileName {
             try? FileManager.default.removeItem(at: audioFolder.appending(path: pending))
@@ -244,7 +245,7 @@ final class TakeStore {
     /// less than half the space, sample for sample the same. The old file goes
     /// once the list names the new one. It ends early when `mayGoOn` says so.
     func packSounds(now: Date = .now, while mayGoOn: () -> Bool = { true }) async {
-        forgetPackingLeftovers()
+        await settleLeftovers()
         let cutoff = now.addingTimeInterval(-86_400)
         var waiting = takes.filter { Self.isAtRest($0) && $0.agesFrom < cutoff }.compactMap(\.audioFileName)
             .filter { $0.hasSuffix(".wav") && !soundsLeftAlone.contains($0) }
@@ -286,15 +287,36 @@ final class TakeStore {
         for name in names.flatMap({ [$0, SoundPacking.name(for: $0)] }) where !named.contains(name) { removeSound(name) }
     }
 
-    /// What is left when the app ends in the middle: an old file beside the
-    /// packed one that the list names, or a half-written one.
-    private func forgetPackingLeftovers() {
+    /// Clears up what is left when the app ends in the middle of packing. An
+    /// old file goes only when the packed one holds every sample of it. When
+    /// that one is missing or damaged, the list names the old one again.
+    private func settleLeftovers() async {
         guard !isUnread, saveFailure == nil else { return }
+        let here = Set(names(in: audioFolder)), folder = audioFolder
+        for name in here where name.hasSuffix(SoundPacking.draftSuffix) { removeSound(name) }
+        let plain = takes.compactMap(\.audioFileName).filter { $0.hasSuffix(SoundPacking.suffix) }
+            .flatMap { SoundPacking.names(for: $0).dropFirst() }.filter(here.contains)
+        guard !plain.isEmpty else { return }
+        let leftovers = await Task.detached(priority: .utility) {
+            Dictionary(plain.map { name in
+                (name, SoundPacking.leftover(
+                    folder.appending(path: name), beside: folder.appending(path: SoundPacking.name(for: name))
+                ))
+            }, uniquingKeysWith: { first, _ in first })
+        }.value
+
+        let again = Dictionary(leftovers.filter { $0.value == .needed }.keys.map { (SoundPacking.name(for: $0), $0) },
+                               uniquingKeysWith: { first, _ in first })
+        update(takes.compactMap { take in
+            guard let name = take.audioFileName, let plain = again[name], Self.isAtRest(take) else { return nil }
+            var take = take
+            take.audioFileName = plain
+            return take
+        })
+        guard saveFailure == nil else { return }
         let named = Set(takes.compactMap(\.audioFileName))
-        for name in names(in: audioFolder)
-        where name.hasSuffix(SoundPacking.draftSuffix)
-            || (name.hasSuffix(".wav") && !named.contains(name) && named.contains(SoundPacking.name(for: name))) {
-            removeSound(name)
+        for (name, leftover) in leftovers {
+            if let gone = SoundPacking.surplus(name, leftover, named: named) { removeSound(gone) }
         }
     }
 
@@ -369,8 +391,9 @@ final class TakeStore {
     private func unnamedSounds() -> [Take] {
         var named = Set(takes.flatMap { [$0.audioFileName, $0.pendingContinuation?.audioFileName] }.compactMap { $0 }
             .map(SoundPacking.name(for:)))
-        // One that is here in both forms is one dictation.
-        return names(in: audioFolder).filter { named.insert(SoundPacking.name(for: $0)).inserted }.compactMap { name in
+        // One that is here in both forms is one dictation, and the plain file,
+        // which comes first in this order, is what was recorded.
+        return names(in: audioFolder).sorted(by: >).filter { named.insert(SoundPacking.name(for: $0)).inserted }.compactMap { name in
             let file = audioFolder.appending(path: name)
             guard let id = UUID(uuidString: String(file.deletingPathExtension().lastPathComponent.suffix(36))) else { return nil }
             let made = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.creationDate] as? Date

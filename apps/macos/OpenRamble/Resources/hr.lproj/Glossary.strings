@@ -80,6 +80,8 @@
 "Hear you" = "Da vas čuje";
 "Type for you" = "Da tipka umjesto vas";
 "Know the words" = "Da zna riječi";
+"Know your voice" = "Da poznaje vaš glas";
+"Optional. In a loud room Ramble then hears only you." = "Nije obavezno. U bučnoj prostoriji Ramble tada čuje samo vas.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad završite, pritisnite %@. Escape otkazuje diktat.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble čuje";
 "My voice" = "Moj glas";
 "Where the words show" = "Gdje prikazati riječi";
+"Size of the listening window" = "Veličina prozora pri diktiranju";
+"Normal" = "Normalna";
+"Small" = "Mala";
+"Tiny" = "Sićušna";
+"Like this" = "Ovako";
+"It still grows when something needs you" = "Ipak se poveća kad nešto traži pažnju";
 "Finish when I stop talking" = "Završi kad prestanem govoriti";
 "Pause music while I talk" = "Pauziraj glazbu dok govorim";
 "Write in the app I started in" = "Piši u aplikaciju u kojoj počnem";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Pročitaj ponovno";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble poznaje vaš glas. U kafiću, dok pokraj vas govori stranac, zapisuje ovo:";
+"Without your voice it would write this:" = "Bez vašeg glasa zapisao bi ovo:";
+"Without your voice it would write nothing." = "Bez vašeg glasa ne bi zapisao ništa.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Napravljeno na ovom Macu od onoga što je upravo pročitano. Nestaje kad napustite ovu stranicu.";
+"Try it in a café" = "Isprobajte u kafiću";
 
 /* SettingsRecordings */
 "None yet" = "Još nijedan";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble poznaje vaš glas. U bučnoj prostoriji sada čuje samo vas.";
+"Learned from your latest dictations on this Mac." = "Naučeno iz vaših posljednjih diktata na ovom Macu.";
+"Read it aloud instead" = "Radije pročitaj naglas";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Pročitajte ovo naglas, onako kako inače govorite. Traje oko 15 sekundi, samo jednom.";
 
 /* HomeRules */

@@ -80,6 +80,8 @@
 "Hear you" = "Să vă audă";
 "Type for you" = "Să scrie în aplicații";
 "Know the words" = "Să știe cuvintele";
+"Know your voice" = "Să vă cunoască vocea";
+"Optional. In a loud room Ramble then hears only you." = "Opțional. Astfel, într-un loc zgomotos, Ramble vă aude doar pe dvs.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Apăsați %@ când ați terminat. Escape anulează dictarea.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble aude";
 "My voice" = "Vocea mea";
 "Where the words show" = "Unde apar cuvintele";
+"Size of the listening window" = "Dimensiunea ferestrei de dictare";
+"Normal" = "Normală";
+"Small" = "Mică";
+"Tiny" = "Minusculă";
+"Like this" = "Așa";
+"It still grows when something needs you" = "Tot se mărește când ceva cere atenție";
 "Finish when I stop talking" = "Încheiați când nu mai vorbesc";
 "Pause music while I talk" = "Puneți muzica pe pauză cât vorbesc";
 "Write in the app I started in" = "Scrieți în aplicația în care am început";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Citiți din nou";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble vă cunoaște vocea. Într-o cafenea, cu un străin care vorbește lângă dvs., scrie asta:";
+"Without your voice it would write this:" = "Fără vocea dvs. ar scrie asta:";
+"Without your voice it would write nothing." = "Fără vocea dvs. n-ar scrie nimic.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Făcut pe acest Mac din ce tocmai ați citit. Dispare când părăsiți această pagină.";
+"Try it in a café" = "Încercați într-o cafenea";
 
 /* SettingsRecordings */
 "None yet" = "Niciuna încă";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble vă cunoaște vocea. Într-un loc zgomotos, vă aude acum doar pe dvs.";
+"Learned from your latest dictations on this Mac." = "Învățată din ultimele dvs. dictări de pe acest Mac.";
+"Read it aloud instead" = "Citiți mai bine cu voce tare";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Citiți cu voce tare, așa cum vorbiți de obicei. Durează circa 15 secunde, o singură dată.";
 
 /* HomeRules */

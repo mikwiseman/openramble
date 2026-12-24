@@ -94,6 +94,8 @@ if [[ -f "$ARTIFACT" && "$ARTIFACT" == *.dmg ]]; then
   while IFS= read -r entry; do
     case "$(basename "$entry")" in
       "$(basename "${APP_CANDIDATES[0]}")"|Applications) ;;
+      # How the window of the image looks: scripts/lay-out-dmg.py.
+      .background|.DS_Store) ;;
       *)
         echo "Unexpected top-level DMG entry: $(basename "$entry")" >&2
         exit 1

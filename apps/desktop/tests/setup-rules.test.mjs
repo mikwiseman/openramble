@@ -4,7 +4,7 @@
 //   node --test apps/desktop/tests/setup-rules.test.mjs
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as dictionary from "../ui/window/dictionary-rules.mjs";
 import * as voice from "../ui/window/voice-rules.mjs";
@@ -97,6 +97,14 @@ test("what the page of the voice shows before a start", () => {
 test("every sentence over the line has its room", () => {
   for (const advice of Object.keys(voice.ADVICE)) assert.ok(voice.LEADS.includes(voice.leadOf("listening", { advice }).id));
   for (const stage of ["ready", "starting", "listening", "taught", "getting", "needsModel"]) assert.ok(voice.LEADS.includes(voice.leadOf(stage, { advice: null }).id));
+});
+
+test("the café shows lines without a name that the model was never taught", () => {
+  assert.deepEqual([...voice.LINES].sort(), ["teach.line1", "teach.line2", "teach.line3", "teach.line4"]);
+  for (const name of readdirSync(l10n).filter((name) => name.endsWith(".json") && name !== "notes.json")) {
+    const table = JSON.parse(readFileSync(new URL(name, l10n), "utf8"));
+    for (const line of voice.LINES.slice(0, 2)) assert.doesNotMatch(table[line], /Ramble/, name);
+  }
 });
 
 test("a line is cut between words, and nothing of it is lost", () => {
@@ -272,4 +280,18 @@ test("a search looks through both sides, without capitals and accents", () => {
 test("what comes back does not write over what was taught meanwhile", () => {
   const gone = [{ spoken: "century", written: "Sentry" }, { spoken: "fig ma", written: "Figma" }];
   assert.deepEqual(dictionary.missing(gone, [{ spoken: "Century", written: "Centaury" }]), [gone[1]]);
+});
+
+test("the café is for a voice that was just read, a model that is there, and a language it writes", () => {
+  const visit = { stage: "taught", wasRead: true, canWrite: true, language: "de" };
+  assert.ok(voice.canVisitCafe(visit));
+  // Taught another day, still reading, still downloading, and Hebrew, which it does not write.
+  for (const other of [{ wasRead: false }, { stage: "listening" }, { canWrite: false }, { language: "he" }]) assert.ok(!voice.canVisitCafe({ ...visit, ...other }));
+  const under = (without) => voice.withoutVoice({ withVoice: "One might, with less reason than now.", without })?.id;
+  assert.equal(under("One might be late."), "cafe.without");
+  assert.equal(under(" "), "cafe.nothing");
+  assert.equal(under("one might with less reason than now"), undefined, "the same words are not said twice");
+  const lesson = voice.fresh({ enrolledSeconds: 0 });
+  assert.equal(voice.leadOf("taught", lesson).id, "teach.known");
+  assert.equal(voice.leadOf("taught", lesson, { withVoice: "", without: "" }).id, "cafe.lead");
 });

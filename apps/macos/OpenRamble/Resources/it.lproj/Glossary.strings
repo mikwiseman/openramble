@@ -80,6 +80,8 @@
 "Hear you" = "Sentirti";
 "Type for you" = "Scrivere per te";
 "Know the words" = "Conoscere le parole";
+"Know your voice" = "Conoscere la tua voce";
+"Optional. In a loud room Ramble then hears only you." = "Facoltativo. Così, in un posto rumoroso, Ramble sente solo te.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Premi %@ quando hai finito. Esc annulla la dettatura.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble sente";
 "My voice" = "La mia voce";
 "Where the words show" = "Dove appaiono le parole";
+"Size of the listening window" = "Dimensione della finestra di dettatura";
+"Normal" = "Normale";
+"Small" = "Piccola";
+"Tiny" = "Minuscola";
+"Like this" = "Così";
+"It still grows when something needs you" = "Cresce comunque quando qualcosa richiede attenzione";
 "Finish when I stop talking" = "Termina quando smetto di parlare";
 "Pause music while I talk" = "Metti in pausa la musica mentre parlo";
 "Write in the app I started in" = "Scrivi nell'app in cui ho iniziato";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Rileggi";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble conosce la tua voce. In un bar, con uno sconosciuto che parla accanto a te, scrive questo:";
+"Without your voice it would write this:" = "Senza la tua voce scriverebbe questo:";
+"Without your voice it would write nothing." = "Senza la tua voce non scriverebbe nulla.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Fatto su questo Mac con quello che hai appena letto. Sparisce quando lasci questa pagina.";
+"Try it in a café" = "Prova in un bar";
 
 /* SettingsRecordings */
 "None yet" = "Ancora nessuna";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble conosce la tua voce. Ora, in un posto rumoroso, sente solo te.";
+"Learned from your latest dictations on this Mac." = "Imparata dalle tue ultime dettature su questo Mac.";
+"Read it aloud instead" = "Leggi invece ad alta voce";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Leggi questo ad alta voce, come parli di solito. Ci vogliono circa 15 secondi, una volta sola.";
 
 /* HomeRules */

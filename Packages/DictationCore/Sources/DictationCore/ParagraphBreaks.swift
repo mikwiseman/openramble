@@ -56,9 +56,12 @@ public enum ParagraphBreaks {
     }
 
     /// How long a word takes to say, generously: a quarter second plus 70 ms
-    /// a letter.
+    /// a letter. A digit counts as four letters, because a figure is short to
+    /// write and long to say: in real talk half of the four-digit ones took
+    /// over 1.3 seconds.
     static func spokenLength(of word: String) -> TimeInterval {
-        0.25 + 0.07 * Double(word.filter(\.isLetter).count)
+        let digits = word.filter { ("0"..."9").contains($0) }.count
+        return 0.25 + 0.07 * Double(word.filter(\.isLetter).count + 4 * digits)
     }
 
     private static func endsSentence(_ token: String) -> Bool {
