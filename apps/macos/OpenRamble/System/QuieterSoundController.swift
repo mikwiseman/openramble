@@ -135,13 +135,14 @@ public final class QuieterSoundController: @unchecked Sendable {
         driver.setVolume(quieter, of: output.device)
         if let now = driver.volume(of: output.device), now != turned.before {
             held?.deviceTook(now)
-            return
+            // Neither the old level nor the request: this is the device's own step.
+            if Float(now) != Float(quieter) { return }
         }
         for ms in [50, 150, 320] {
             let sample = DispatchWorkItem { [weak self] in
-                guard let self, self.held?.observed == nil,
+                guard let self, self.held != nil,
                       let now = self.driver.volume(of: turned.device) else { return }
-                self.held?.deviceTook(now, immediately: false)
+                self.held?.deviceSettled(at: now)
             }
             samples.append(sample)
             queue.asyncAfter(deadline: .now() + .milliseconds(ms), execute: sample)

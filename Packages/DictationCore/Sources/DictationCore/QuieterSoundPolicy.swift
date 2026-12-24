@@ -71,6 +71,15 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
         observed = volume
     }
 
+    /// Some devices repeat the request first and show their own step a moment
+    /// later. A first reading that is just the request may be corrected once.
+    public mutating func deviceSettled(at volume: Double) {
+        let first = observed
+        if let during, let first, Float(first) == Float(during) { observed = nil }
+        deviceTook(volume, immediately: false)
+        observed = observed ?? first
+    }
+
     /// Once seen, even the smallest change belongs to the person.
     public func isUntouched(at volume: Double) -> Bool {
         volume == (observed ?? during)

@@ -197,6 +197,24 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertEqual(driver.volumes["speakers"], 13.0 / 16)
     }
 
+    func testADeviceThatFirstRepeatsTheRequestGetsItsVolumeBack() {
+        for hand in [nil, 0.655] as [Double?] {
+            let driver = FakeVolume()
+            // Asked for 0.65, it says 0.65 once and 0.652 from then on.
+            driver.manualLevel = 0.652
+            let controller = makeController(driver)
+            controller.dictationStarted(isMusicPaused: false)
+            let settled = expectation(description: "the readings after the write")
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(500)) { settled.fulfill() }
+            wait(for: [settled], timeout: 5)
+            controller.settleForTests()
+            if let hand { driver.volumes["speakers"] = hand }
+            end(controller)
+            XCTAssertEqual(driver.volumes["speakers"], hand ?? 0.8)
+            XCTAssertFalse(isNoteThere)
+        }
+    }
+
     func testRandomScalarStepsAndDecibelStepsOnACurvedControl() throws {
         for _ in 0..<200 {
             for curved in [false, true] {
