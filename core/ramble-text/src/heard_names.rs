@@ -10,7 +10,8 @@
 //!
 //! Two things keep ordinary Russian safe: only a word Russian does not have is
 //! ever touched ([`RussianWords`]), and an entry with a Russian spelling of its
-//! own is left out, because what somebody wrote down is better than a guess.
+//! own is compared with that, because what somebody wrote down is better than a
+//! guess. It has to be closer than a guess would.
 //! A brand is no such word, however often it is said: "яндекс" is Yandex for a
 //! person who taught Yandex ([`RussianBrands`]).
 
@@ -33,6 +34,9 @@ const MINIMUM_BRAND_LETTERS: usize = 4;
 
 /// The most a match may cost, in hundredths, for each letter of the name.
 const LIMIT_PER_LETTER: usize = 8;
+
+/// The same for a name whose Russian spelling is known.
+const LIMIT_PER_SPELLED_LETTER: usize = 5;
 
 /// A name may come out as two words ("код мэджик"); three are speech.
 const MAXIMUM_WINDOW: usize = 2;
@@ -106,17 +110,27 @@ pub(crate) fn apply_with_verifier(
                 (has_hyphens && size == 1 && open(words[start]))
                     .then(|| lookup_part(&characters, words[start], &names, &own))?
             };
+            let glued = || {
+                let letters = odd[start].as_ref().filter(|_| size == 1)?;
+                lookup_after_preposition(words[start], letters, &names, &own)
+            };
+            let mut space = "";
             let found = lookup(start, size, &words, &odd, &characters, &names)
                 .or_else(|| lookup(start, size, &words, &odd, &characters, &own))
                 .or_else(numbered);
             let written = match found {
                 Some(written) => written,
-                None => match part() {
-                    Some((range, written)) => {
+                None => match (part(), glued()) {
+                    (Some((range, written)), _) => {
                         whole = range;
                         written
                     }
-                    None => continue,
+                    (None, Some((range, written))) => {
+                        whole = range;
+                        space = " ";
+                        written
+                    }
+                    (None, None) => continue,
                 },
             };
             let raw: String = characters[whole.0..whole.1].iter().collect();
@@ -126,6 +140,7 @@ pub(crate) fn apply_with_verifier(
                 .collect();
             if verifier.accepts(&raw, written, &heard, start) {
                 result.extend(&characters[cursor..whole.0]);
+                result.push_str(space);
                 result.push_str(written);
                 cursor = whole.1;
                 start += size;
@@ -148,6 +163,8 @@ struct Name<'a> {
     number: Option<&'a str>,
     /// Without a capital it is a word, so only a brand can be meant: "ivi".
     has_capital: bool,
+    /// The most a match may cost.
+    limit: usize,
 }
 
 impl<'a> Name<'a> {
@@ -157,21 +174,37 @@ impl<'a> Name<'a> {
             .filter(u8::is_ascii_alphabetic)
             .map(|letter| letter.to_ascii_lowercase())
             .collect();
+        let sound = SpokenLatin::new(letters);
+        let limit = LIMIT_PER_LETTER * sound.count();
+        Self::sounding(written, sound, limit)
+    }
+
+    /// `spelling`: how the name is written in small Russian letters.
+    fn spelled(written: &'a str, spelling: &[char]) -> Self {
+        let sound = SpokenLatin::spelled(spelling);
+        let limit = LIMIT_PER_SPELLED_LETTER * sound.count();
+        Self::sounding(written, sound, limit)
+    }
+
+    fn sounding(written: &'a str, sound: SpokenLatin, limit: usize) -> Self {
         let digits = written.trim_end_matches(|c: char| c.is_ascii_digit()).len();
         Self {
             written,
-            sound: SpokenLatin::new(letters),
+            sound,
+            limit,
             number: Some(&written[digits..]).filter(|number| !number.is_empty()),
             has_capital: written.chars().any(|c| c.is_ascii_uppercase()),
         }
     }
 
-    fn limit(&self) -> usize {
-        LIMIT_PER_LETTER * self.sound.count()
+    /// Whether one word without a number may be this name.
+    fn is_plain(&self, is_brand: bool) -> bool {
+        self.number.is_none()
+            && (is_brand || self.has_capital && self.sound.count() >= MINIMUM_LETTERS)
     }
 
     fn is_heard_in(&self, word: &[char]) -> bool {
-        self.sound.cost(word, self.limit()).is_some()
+        self.sound.cost(word, self.limit).is_some()
     }
 }
 
@@ -209,14 +242,22 @@ impl Hearing {
     }
 }
 
-/// Latin names without a Russian spelling anywhere in the dictionary.
+/// The Latin names of the dictionary, by the Russian spellings it has for them,
+/// or by the way Latin letters are read where it has none.
 fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
     let is_cyrillic = |c: char| ('\u{0400}'..='\u{04FF}').contains(&c);
-    let spelled: HashSet<String> = replacements
+    let mut spellings: HashMap<String, Vec<Vec<char>>> = HashMap::new();
+    for entry in replacements
         .iter()
         .filter(|entry| entry.spoken.chars().any(is_cyrillic))
-        .map(|entry| entry.written.to_lowercase())
-        .collect();
+    {
+        let known = spellings.entry(entry.written.to_lowercase()).or_default();
+        // One that may only be matched as it stands says nothing about sounds.
+        if entry.allows_phonetic_matching {
+            let spoken: Vec<char> = entry.spoken.chars().filter(|&c| c != ' ').collect();
+            known.extend(russian_letters(&spoken));
+        }
+    }
     let mut seen: HashSet<&str> = HashSet::new();
     let mut found = Vec::new();
     for entry in replacements {
@@ -226,16 +267,20 @@ fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
             .trim_end_matches(|c: char| c.is_ascii_digit())
             .chars()
             .all(|c| c.is_ascii_alphabetic() || c == ' ' || c == '-');
-        if !entry.allows_phonetic_matching
-            || !is_name
-            || spelled.contains(&written.to_lowercase())
-            || !seen.insert(written)
-        {
+        if !entry.allows_phonetic_matching || !is_name || !seen.insert(written) {
+            continue;
+        }
+        if let Some(spelled) = spellings.get(&written.to_lowercase()) {
+            // The number in such a name is spelled in its own ways.
+            if !written.ends_with(|c: char| c.is_ascii_digit()) {
+                let long = spelled.iter().filter(|word| word.len() >= MINIMUM_LETTERS);
+                found.extend(long.map(|word| Name::spelled(written, word)));
+            }
             continue;
         }
         let name = Name::new(written);
         if name.sound.count() >= MINIMUM_BRAND_LETTERS
-            || RussianBrands::known().contains(&name.sound.letters())
+            || RussianBrands::known().contains(&name.sound.letters)
         {
             found.push(name);
         }
@@ -306,13 +351,48 @@ fn lookup<'a>(
         heard.extend(letters);
     }
     let is_brand = size == 1 && RussianBrands::known().contains(&heard);
+    if let Some(&(lo, hi)) = words.get(start + 1).filter(|_| is_brand) {
+        if is_a_person(&heard, &characters[lo..hi]) {
+            return None;
+        }
+    }
     if heard.len() < MINIMUM_LETTERS && !is_brand {
         return None;
     }
-    nearest(&heard, names, |name| {
-        name.number.is_none()
-            && (is_brand || name.has_capital && name.sound.count() >= MINIMUM_LETTERS)
-    })
+    nearest(&heard, names, false, |name| name.is_plain(is_brand))
+}
+
+/// "Клод Моне" is a painter, and "Жан-Клод" is no machine either, whoever
+/// taught Claude.
+fn is_a_person(heard: &[char], next: &[char]) -> bool {
+    is_claude(heard)
+        && [
+            "моне",
+            "дебюсси",
+            "шеннон",
+            "шеннона",
+            "шеннону",
+            "шенноном",
+            "шенноне",
+            "шаброль",
+            "лелуш",
+            "лоррен",
+            "леви-стросс",
+            "леви",
+        ]
+        .contains(&lowercase(&next.iter().collect::<String>()).as_str())
+}
+
+fn is_claude(heard: &[char]) -> bool {
+    heard.starts_with(&['к', 'л', 'о', 'д'])
+}
+
+/// "Клаудия" is a woman, and "клеют" is what people do with wallpaper. Both
+/// sound like Claude in one of its cases.
+fn is_never_claude(heard: &[char], name: &Name) -> bool {
+    name.sound.letters.iter().copied().eq("claude".chars())
+        && (heard.starts_with(&['к', 'л', 'а', 'у', 'д', 'и'])
+            || heard.iter().copied().eq("клеют".chars()))
 }
 
 /// A name with a number: "теле2", "теле 2", "теле два". `first` and `last` are
@@ -344,7 +424,7 @@ fn lookup_numbered<'a>(
         return None;
     }
     let heard = russian_letters(letters).filter(|letters| is_odd(letters))?;
-    nearest(&heard, names, |name| {
+    nearest(&heard, names, false, |name| {
         name.number == Some(&number)
             && name.has_capital
             && name.sound.count() >= MINIMUM_BRAND_LETTERS
@@ -397,15 +477,45 @@ fn lookup_part<'a>(
         if heard.len() < MINIMUM_LETTERS && !is_brand {
             continue;
         }
-        let fits = |name: &Name| {
-            name.number.is_none()
-                && (is_brand || name.has_capital && name.sound.count() >= MINIMUM_LETTERS)
-        };
-        if let Some(written) = nearest(&heard, names, fits).or_else(|| nearest(&heard, own, fits)) {
+        let person: String = characters[word.0..word.1].iter().take(4).collect();
+        if is_claude(&heard) && lowercase(&person) == "жан-" {
+            continue;
+        }
+        let fits = |name: &Name| name.is_plain(is_brand);
+        if let Some(written) =
+            nearest(&heard, names, false, fits).or_else(|| nearest(&heard, own, false, fits))
+        {
             return Some((range, written));
         }
     }
     None
+}
+
+/// The recognizer sometimes joins a name it doesn't know to the word before it:
+/// "прорейкаст" for "про Raycast". The other prepositions are how many Russian
+/// words begin ("приношенье").
+const PREPOSITIONS: [[char; 3]; 2] = [['п', 'р', 'о'], ['д', 'л', 'я']];
+
+/// The name behind a preposition. It has to fit twice as closely as a word that
+/// stands alone.
+fn lookup_after_preposition<'a>(
+    word: Range,
+    letters: &[char],
+    names: &[Name<'a>],
+    own: &[Name<'a>],
+) -> Option<(Range, &'a str)> {
+    if letters.len() != word.1 - word.0 {
+        return None;
+    }
+    let heard = PREPOSITIONS
+        .iter()
+        .find_map(|preposition| letters.strip_prefix(preposition))?;
+    if heard.len() < MINIMUM_LETTERS || RussianWords::common().contains(heard) {
+        return None;
+    }
+    let fits = |name: &Name| name.is_plain(false);
+    let written = nearest(heard, names, true, fits).or_else(|| nearest(heard, own, true, fits))?;
+    Some(((word.1 - heard.len(), word.1), written))
 }
 
 /// Whether Russian doesn't have this word, or it is a brand.
@@ -418,12 +528,17 @@ fn is_odd(letters: &[char]) -> bool {
 fn nearest<'a>(
     heard: &[char],
     names: &[Name<'a>],
+    closely: bool,
     fits: impl Fn(&Name) -> bool,
 ) -> Option<&'a str> {
     let mut best: Option<(usize, &Name<'a>)> = None;
     let mut tied = false;
-    for name in names.iter().filter(|name| fits(name)) {
-        let Some(cost) = name.sound.cost(heard, name.limit()) else {
+    for name in names
+        .iter()
+        .filter(|name| fits(name) && !is_never_claude(heard, name))
+    {
+        let limit = if closely { name.limit / 2 } else { name.limit };
+        let Some(cost) = name.sound.cost(heard, limit) else {
             continue;
         };
         // The nearer name wins, judged for each letter; two equally near are a
@@ -436,7 +551,7 @@ fn nearest<'a>(
                 if left < right {
                     best = Some((cost, name));
                     tied = false;
-                } else if left == right {
+                } else if left == right && name.written != current.written {
                     tied = true;
                 }
             }
@@ -543,25 +658,45 @@ struct Reading {
 
 /// How far a Russian spelling is from the way a Latin name is read aloud.
 struct SpokenLatin {
-    latin: Vec<u8>,
+    /// The letters of the name. As `RussianBrands` lists a short one: "vk".
+    letters: Vec<char>,
     /// What may be read at each letter, worked out once for the whole text.
     options: Vec<Vec<Reading>>,
+    /// The price of each letter when it was not heard.
+    silent: Vec<usize>,
+    ends_in_a: bool,
 }
 
 impl SpokenLatin {
     /// `latin`: a name in small Latin letters.
     fn new(latin: Vec<u8>) -> Self {
-        let options = (0..latin.len()).map(|at| readings(&latin, at)).collect();
-        Self { latin, options }
+        Self {
+            letters: latin.iter().map(|&letter| letter.into()).collect(),
+            options: (0..latin.len()).map(|at| readings(&latin, at)).collect(),
+            silent: (0..latin.len()).map(|at| silent(&latin, at)).collect(),
+            ends_in_a: latin.last() == Some(&b'a'),
+        }
+    }
+
+    /// `spelling`: a name in small Russian letters, which are read as they stand.
+    fn spelled(spelling: &[char]) -> Self {
+        let letters = sounding(spelling);
+        let read = |&letter: &char| {
+            vec![Reading {
+                length: 1,
+                russian: vec![vec![letter]],
+            }]
+        };
+        Self {
+            options: letters.iter().map(read).collect(),
+            silent: (0..letters.len()).map(|at| added(&letters, at)).collect(),
+            ends_in_a: letters.last() == Some(&'а'),
+            letters,
+        }
     }
 
     fn count(&self) -> usize {
-        self.latin.len()
-    }
-
-    /// As `RussianBrands` lists a short name: "vk".
-    fn letters(&self) -> Vec<char> {
-        self.latin.iter().map(|&letter| letter.into()).collect()
+        self.letters.len()
     }
 
     /// The cheapest reading of the name as `heard`, with or without a case
@@ -581,7 +716,7 @@ impl SpokenLatin {
             }
         }
         // A name in "-a" changes its last letter: "йота", "йоту", "йотой".
-        if self.latin.last() == Some(&b'a') && limit >= ENDING_COST {
+        if self.ends_in_a && limit >= ENDING_COST {
             let whole = in_first_case(heard, 3)
                 .filter_map(|bare| self.distance(&bare, limit - ENDING_COST))
                 .min()
@@ -592,13 +727,8 @@ impl SpokenLatin {
     }
 
     fn distance(&self, heard: &[char], limit: usize) -> Option<usize> {
-        // The soft and hard signs have no sound of their own.
-        let word: Vec<char> = heard
-            .iter()
-            .copied()
-            .filter(|c| !matches!(c, 'ь' | 'ъ'))
-            .collect();
-        let count = self.latin.len();
+        let word = sounding(heard);
+        let count = self.count();
         if count.abs_diff(word.len()) > (count / 2).max(3) {
             return None;
         }
@@ -624,17 +754,24 @@ impl SpokenLatin {
                 if row == count {
                     continue;
                 }
-                let price = here + self.silent(row);
+                let price = here + self.silent[row];
                 relax(&mut table, (row + 1) * width + column, price);
                 for option in &self.options[row] {
                     for reading in &option.russian {
                         if column + reading.len() > word.len() {
                             continue;
                         }
+                        let start = if row == 0 && column == 0 {
+                            wrong_start(reading[0], word[0])
+                        } else {
+                            0
+                        };
                         let price = reading
                             .iter()
                             .zip(&word[column..])
-                            .fold(here, |sum, (&one, &other)| sum + difference(one, other));
+                            .fold(here + start, |sum, (&one, &other)| {
+                                sum + difference(one, other)
+                            });
                         relax(
                             &mut table,
                             (row + option.length) * width + column + reading.len(),
@@ -646,21 +783,45 @@ impl SpokenLatin {
         }
         table.last().copied().filter(|&total| total <= limit)
     }
+}
 
-    /// The price of a Latin letter that was not heard.
-    fn silent(&self, index: usize) -> usize {
-        let letter = self.latin[index];
-        if index > 0 && self.latin[index - 1] == letter {
-            return 0;
-        }
-        if letter == b'e' && index == self.latin.len() - 1 {
-            return 0;
-        }
-        if b"aeiouyh".contains(&letter) {
-            50
-        } else {
-            100
-        }
+/// The soft and hard signs have no sound of their own.
+fn sounding(word: &[char]) -> Vec<char> {
+    let is_heard = |letter: &char| !matches!(letter, 'ь' | 'ъ');
+    word.iter().copied().filter(is_heard).collect()
+}
+
+/// The price of a Latin letter that was not heard.
+fn silent(latin: &[u8], index: usize) -> usize {
+    let letter = latin[index];
+    if index > 0 && latin[index - 1] == letter {
+        return 0;
+    }
+    if letter == b'e' && index == latin.len() - 1 {
+        return 0;
+    }
+    if b"aeiouyh".contains(&letter) {
+        50
+    } else {
+        100
+    }
+}
+
+/// A name that begins with another voice is another word: "кредл" is not
+/// Gradle. Inside a word the voice is often misheard.
+fn wrong_start(one: char, other: char) -> usize {
+    let voices = [
+        ('б', 'п'),
+        ('в', 'ф'),
+        ('г', 'к'),
+        ('д', 'т'),
+        ('ж', 'ш'),
+        ('з', 'с'),
+    ];
+    if voices.contains(&(one.min(other), one.max(other))) {
+        40
+    } else {
+        0
     }
 }
 
@@ -1046,6 +1207,54 @@ mod tests {
             ),
             "Telegram-звонок, Yandex-поиск, по-русски."
         );
+    }
+
+    #[test]
+    fn a_taught_russian_spelling_catches_the_others() {
+        let entry = |spoken: &str, written: &str| DictionaryReplacement::new("", spoken, written);
+        let dictionary = [
+            entry("Raycast", "Raycast"),
+            entry("райкаст", "Raycast"),
+            entry("молти", "Molti"),
+            entry("свифт лай", "SwiftLie"),
+        ];
+        for (text, expected) in [
+            ("Открой рейкост.", "Открой Raycast."),
+            ("Почини сборку моллти.", "Почини сборку Molti."),
+            ("Сатира Свифта смешная.", "Сатира Свифта смешная."),
+        ] {
+            assert_eq!(apply(&dictionary, &[], text, &[]), expected);
+        }
+        // Taught to count only as it stands.
+        let mut strict = entry("молти", "Molti");
+        strict.allows_phonetic_matching = false;
+        assert_eq!(apply(&[strict], &[], "моллти", &[]), "моллти");
+    }
+
+    #[test]
+    fn a_name_glued_to_its_preposition_is_heard() {
+        assert_eq!(
+            spell(&["Raycast"], "Прорейкаст пока ни слова."),
+            "Про Raycast пока ни слова."
+        );
+        let text = "Приношенье, пронизан и продрейф.";
+        assert_eq!(spell(&["Notion", "Raycast", "Drive"], text), text);
+    }
+
+    #[test]
+    fn another_word_or_person_is_not_the_name() {
+        for (name, text) in [
+            ("Gradle", "Он взял кредл."),
+            ("Zendesk", "Купи флешку Сандиск."),
+            ("Claude", "Клод Моне писал пруды."),
+            ("Claude", "Включи фильм с Жан-Клодом."),
+            ("Claude", "Клаудия и Клаудию, обои клеют."),
+        ] {
+            assert_eq!(spell(&[name], text), text);
+        }
+        assert_eq!(spell(&["Claudia"], "Клаудия дома."), "Claudia дома.");
+        assert_eq!(spell(&["Gradle"], "Сборка в градле."), "Сборка в Gradle.");
+        assert_eq!(spell(&["Claude"], "Спроси у клода."), "Спроси у Claude.");
     }
 
     #[test]

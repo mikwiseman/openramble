@@ -14,7 +14,9 @@ use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
 use crate::said::{Lengths, Look};
 use crate::session::{heard_nothing, heard_only_silence, Outcome, Refusal};
-use crate::stream::{finish_streamed, Answer, Heard, LiveWords, Shown, StreamedTake};
+use crate::stream::{
+    finish_streamed, settle_pauses, timed, Answer, Heard, LiveWords, Shown, StreamedTake,
+};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
@@ -1371,14 +1373,23 @@ impl Dictation {
         // for History. It is made meanwhile: a long one takes a while, and the
         // words must not wait for it.
         let now = Watch::default();
+        let pauses = active_stream.as_ref().map(StreamedTake::pauses);
+        let has_listened = || {
+            let heard = pauses.as_ref().and_then(|pauses| pauses.lock().ok());
+            heard.is_some_and(|pauses| pauses.has_listened())
+        };
         let (streamed_recognized, samples) = std::thread::scope(|scope| {
             let whole = scope.spawn(|| ramble_audio::resample(&raw_samples, rate));
             let streamed = active_stream.and_then(|stream| {
                 let mut outcome = stream.finish(&raw_samples);
                 let is_silent = |after| self.is_silent_after(&raw_samples, rate, after);
                 let whole = outcome.whole_take(is_silent);
-                if let Some(whole) = whole.filter(|whole| self.is_last_heard(whole.run)) {
-                    return Some((whole.recognized, false, whole.review && !truncated));
+                // After a second listen at a pause the engine has other sound,
+                // and nobody asks it about these words.
+                let listened = has_listened();
+                if let Some(whole) = whole.filter(|whole| listened || self.is_last_heard(whole.run))
+                {
+                    return Some((whole.recognized, listened, whole.review && !truncated));
                 }
                 finish_streamed(outcome, &raw_samples, rate, is_silent, |tail| {
                     let resampled =
@@ -1421,19 +1432,24 @@ impl Dictation {
         } else {
             VoiceRoute::WordFilter
         };
-        let timed_words: Vec<TimedWordSpan> = recognized
-            .words
-            .into_iter()
-            .map(|w| TimedWordSpan {
-                text: w.text,
-                start_ms: i64::from(w.start_ms),
-                end_ms: i64::from(w.end_ms),
+        let mut pauses = pauses
+            .map(|pauses| {
+                let mut held = pauses
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                std::mem::take(&mut *held)
             })
-            .collect();
+            .unwrap_or_default();
+        let (text, timed_words) =
+            settle_pauses(&mut pauses, recognized, &samples, |stretch, watch| {
+                self.recognize_for_dictation(stretch, device_uid.as_deref(), false, watch)
+                    .ok()
+                    .map(|answer| answer.recognized)
+            });
         self.process_and_deliver_recognized(
-            recognized.text,
+            text,
             timed_words,
-            !used_streamed,
+            !used_streamed && !pauses.has_listened(),
             route,
             &samples,
             device_uid.as_deref(),
@@ -1488,15 +1504,7 @@ impl Dictation {
         } else {
             VoiceRoute::WordFilter
         };
-        let timed_words: Vec<TimedWordSpan> = recognized
-            .words
-            .into_iter()
-            .map(|w| TimedWordSpan {
-                text: w.text,
-                start_ms: i64::from(w.start_ms),
-                end_ms: i64::from(w.end_ms),
-            })
-            .collect();
+        let timed_words = timed(&recognized.words);
         let (text, timed_words, suppressed) =
             self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
         let marked = paragraphs::mark(&text, &timed_words);

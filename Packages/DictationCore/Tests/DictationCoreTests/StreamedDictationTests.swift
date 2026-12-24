@@ -273,6 +273,62 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(inserted.first, "One whole take.")
     }
 
+    /// The engine can only say how a word sounded in the last thing it heard.
+    /// After a second listen at a pause that is another stretch of sound, so
+    /// nobody may ask it about the words of the take any more.
+    func testNobodyAsksHowAWordSoundedAfterASecondListen() async {
+        func dictate(stop: String, next: String) async -> (inserted: [String], decodes: Int, questions: Int) {
+            let loud = [Float](repeating: 0.5, count: 2 * 16_000)
+            let samples = loud + [Float](repeating: 0.001, count: 24_000) + loud
+            let capture = StreamingCapture(samples: samples, segments: [])
+            let inserter = FakeInserter()
+            let decodes = UncheckedBox(0)
+            let questions = UncheckedBox(0)
+            let whole: [ASRResult.Word] = [
+                .init(text: "Мы", start: 0.1, end: 0.4), .init(text: "хотели" + stop, start: 1.0, end: 1.6),
+                .init(text: next, start: 3.6, end: 4.0), .init(text: "рейкост.", start: 4.2, end: 4.9),
+            ]
+            let again: [ASRResult.Word] = [
+                .init(text: "хотели", start: 1.0, end: 1.6), .init(text: "открыть", start: 2.6, end: 3.0),
+            ]
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+                transcribeSamples: { heard in
+                    decodes.value += 1
+                    let words = decodes.value == 1 ? whole : again
+                    return ASRResult(
+                        text: words.map(\.text).joined(separator: " "), words: words,
+                        audioDuration: Double(heard.count) / 16_000, processingDuration: 0.01
+                    )
+                },
+                readSamples: { _ in samples },
+                inserter: inserter,
+                overlay: FakeOverlay(),
+                sounds: FakeSounds(),
+                pipeline: { _ in
+                    TextPipeline(replacements: [DictionaryReplacement(spoken: "Raycast", written: "Raycast")])
+                },
+                scoreSpan: { text, _, _ in
+                    questions.value += 1
+                    return text == "Raycast" ? -0.5 : -0.6
+                }
+            )
+            await run(controller)
+            return (await inserter.insertedTexts, decodes.value, questions.value)
+        }
+
+        let paused = await dictate(stop: ".", next: "Открыть")
+        XCTAssertEqual(paused.inserted, ["Мы хотели открыть Raycast."])
+        XCTAssertEqual(paused.decodes, 2)
+        XCTAssertEqual(paused.questions, 0)
+
+        let fluent = await dictate(stop: "", next: "открыть")
+        XCTAssertEqual(fluent.inserted, ["Мы хотели открыть Raycast."])
+        XCTAssertEqual(fluent.decodes, 1)
+        XCTAssertGreaterThan(fluent.questions, 0)
+    }
+
     /// A take short enough to need no cut is the ordinary path, not a
     /// fallback. It used to be journaled as `noSegments` on 234 of 273 takes in
     /// a week, which buried the one fallback worth reading: a failed segment.

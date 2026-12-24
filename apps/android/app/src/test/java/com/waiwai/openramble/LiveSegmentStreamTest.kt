@@ -7,6 +7,7 @@ import com.waiwai.openramble.engine.Pause
 import com.waiwai.openramble.engine.RecognizeResult
 import com.waiwai.openramble.model.LiveSegmentStream
 import com.waiwai.openramble.model.StreamedResult
+import com.waiwai.openramble.model.ThinkingPauses
 import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -67,14 +68,39 @@ class LiveSegmentStreamTest {
         }
     }
 
+    /** One second is to be heard again for every piece. */
+    private class Pauses : ThinkingPauses {
+        /** Where each piece began, how long it is, and whether it is kept. */
+        val pieces = CopyOnWriteArrayList<Triple<Int, Int, Boolean>>()
+        val waiting = CopyOnWriteArrayList<FloatArray>()
+        val answers = CopyOnWriteArrayList<List<NativeTimedWord>?>()
+        var isClosed = false
+
+        override fun hear(words: List<NativeTimedWord>, samples: FloatArray, base: Int, isKept: Boolean) {
+            pieces += Triple(base / RATE, samples.size / RATE, isKept)
+            waiting += FloatArray(RATE)
+        }
+
+        override fun next(): FloatArray? = waiting.firstOrNull()
+        override fun heard(words: List<NativeTimedWord>?) {
+            waiting.removeAt(0)
+            answers += words
+        }
+        override fun settled(text: String, words: List<NativeTimedWord>) = null
+        override fun close() {
+            isClosed = true
+        }
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engine = Engine()
     private var decision: Decision? = null
     private var isClosed = false
     private var stream = stream()
 
-    private fun stream(restAfterDraft: Long = 4) =
-        LiveSegmentStream(scope, engine, { _, _ -> decision.also { decision = null } }, { isClosed = true }, restAfterDraft)
+    private fun stream(restAfterDraft: Long = 4, pauses: ThinkingPauses? = null) = LiveSegmentStream(
+        scope, engine, { _, _ -> decision.also { decision = null } }, { isClosed = true }, restAfterDraft, pauses,
+    )
 
     @After
     fun end() = scope.cancel()
@@ -323,6 +349,65 @@ class LiveSegmentStreamTest {
         assertTrue("it is needed", engine.calledOff.isEmpty())
         stream.cancel()
         assertEquals("what runs, and the phrase", 2, engine.calledOff.size)
+    }
+
+    @Test
+    fun pausesAreHeardAgainWhileTheRecordingGoesOn() {
+        val pauses = Pauses()
+        stream = stream(pauses = pauses)
+        hear(16, Pause.PHRASE_ENDS)
+        until("the phrase, and its pause") { pauses.answers.size == 1 }
+        hear(5, Pause.MAY_BE_THE_END)
+        until("the end, and its pause") { pauses.answers.size == 2 }
+        val streamed = finish()
+        assertEquals(listOf(Triple(0, 16, true), Triple(16, 5, false)), pauses.pieces)
+        assertEquals(listOf(16 * RATE, RATE, 5 * RATE, RATE), engine.asked)
+        assertEquals("a second listen brings no words", listOf("16 s"), streamed.texts)
+        assertEquals(pauses, streamed.pauses)
+        assertFalse("whoever has the words closes it", pauses.isClosed)
+    }
+
+    @Test
+    fun theEndDoesNotWaitForAPauseAndThePauseIsNotLost() {
+        val pauses = Pauses()
+        stream = stream(pauses = pauses)
+        hear(16, Pause.PHRASE_ENDS)
+        until("the phrase") { pauses.pieces.size == 1 && pauses.answers.size == 1 }
+        engine.waitsFor = CompletableDeferred()
+        hear(17, Pause.PHRASE_ENDS)
+        until("the second phrase runs") { engine.asked.size == 3 }
+        val phrase = engine.waitsFor!!
+        engine.waitsFor = CompletableDeferred()
+        phrase.complete(Unit)
+        until("its pause runs") { engine.asked.size == 4 }
+        val end = scope.async { stream.finish() }
+        until("it is called off") { engine.calledOff.size == 1 }
+        engine.waitsFor!!.complete(Unit)
+        val streamed = runBlocking { withTimeout(10_000) { end.await() } }
+        assertEquals(listOf("16 s", "17 s"), streamed.texts)
+        assertFalse(streamed.failed)
+        assertEquals("it is still to be heard", 1, pauses.waiting.size)
+    }
+
+    @Test
+    fun whatWasSaidComesBeforeAPause() {
+        val pauses = Pauses()
+        stream = stream(pauses = pauses)
+        engine.waitsFor = CompletableDeferred()
+        hear(16, Pause.PHRASE_ENDS)
+        until("the first runs") { engine.asked.size == 1 }
+        hear(17, Pause.PHRASE_ENDS)
+        engine.waitsFor!!.complete(Unit)
+        until("both pauses") { pauses.answers.size == 2 }
+        assertEquals(listOf(16 * RATE, 17 * RATE, RATE, RATE), engine.asked)
+    }
+
+    @Test
+    fun aRecordingThatIsThrownAwayForgetsItsPauses() {
+        val pauses = Pauses()
+        stream = stream(pauses = pauses)
+        stream.cancel()
+        assertTrue(pauses.isClosed)
     }
 
     private companion object {

@@ -5,6 +5,7 @@
 //! shared library (`libopenramble_android.so`). No network.
 
 mod devices;
+mod pauses;
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
