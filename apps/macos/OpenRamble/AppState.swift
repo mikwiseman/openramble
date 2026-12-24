@@ -4196,6 +4196,7 @@ public final class AppState {
     /// Restarting tracking is the only thing that erases the memory of the started gesture.
     private func handleWake() {
         diagnostics.record(.systemWoke)
+        quieterSoundController.macWoke()
         hotkeyMonitor.stop()
         lastTakeShortcutMonitor?.stop()
         recordingShortcutMonitor?.stop()

@@ -12,6 +12,10 @@ final class QuieterSoundTests: XCTestCase {
         var isMusicPaused: Bool?
         /// The steps that the device has.
         var step = 0.0
+        /// How often it will not do what it is told.
+        var refusals = 0
+        var missedReads = 0
+        var onRestore: (() -> Void)?
 
         func output(isMusicPaused: Bool) -> SoundOutput? {
             self.isMusicPaused = isMusicPaused
@@ -21,9 +25,20 @@ final class QuieterSoundTests: XCTestCase {
                 ))
             }
         }
-        func volume(of device: String) -> Double? { volumes[device] }
+        func volume(of device: String) -> Double? {
+            if missedReads > 0 {
+                missedReads -= 1
+                return nil
+            }
+            return volumes[device]
+        }
         func volume(at decibels: Double, of _: String) -> Double? { decibels / 100 + 1 }
         func setVolume(_ volume: Double, of device: String) {
+            guard refusals == 0 else {
+                refusals -= 1
+                return
+            }
+            if volume == 0.8 { onRestore?() }
             volumes[device] = step > 0 ? (volume / step).rounded() * step : volume
         }
     }
@@ -129,6 +144,70 @@ final class QuieterSoundTests: XCTestCase {
         next.settleForTests()
         XCTAssertEqual(driver.volumes["speakers"], 0.8)
         XCTAssertFalse(isNoteThere)
+    }
+
+    /// A device can refuse its old volume, or be gone just then. No dictation
+    /// comes after this one, so nothing else would bring the sound back.
+    func testAWayBackThatFailsIsTriedAgain() {
+        for isGone in [false, true] {
+            let driver = FakeVolume()
+            let controller = makeController(driver)
+            controller.dictationStarted(isMusicPaused: false)
+            controller.settleForTests()
+            if isGone { driver.missedReads = 1 } else { driver.refusals = 1 }
+            let restored = expectation(description: "retry without another take")
+            driver.onRestore = { [note = note!] in
+                XCTAssertTrue(FileManager.default.fileExists(atPath: note.path))
+                restored.fulfill()
+            }
+            controller.dictationEnded()
+            wait(for: [restored], timeout: 2)
+            controller.settleForTests()
+            XCTAssertEqual(driver.volumes["speakers"], 0.8, "gone: \(isGone)")
+            XCTAssertFalse(isNoteThere)
+        }
+    }
+
+    func testWakeOnlyBringsForwardAnOutstandingRestore() throws {
+        let driver = FakeVolume()
+        let controller = makeController(driver, delay: .seconds(60))
+        controller.dictationStarted(isMusicPaused: false)
+        controller.macWoke()
+        controller.settleForTests()
+        XCTAssertEqual(try XCTUnwrap(driver.volumes["speakers"]), 0.65, accuracy: 0.001)
+        controller.dictationEnded()
+        controller.macWoke()
+        controller.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    /// An app that quits has no time to try again. The next launch does it.
+    func testAWayBackThatFailedAtQuittingIsLeftToTheNextLaunch() {
+        let driver = FakeVolume()
+        let quits = makeController(driver)
+        quits.dictationStarted(isMusicPaused: false)
+        quits.settleForTests()
+        driver.refusals = 1
+        quits.appQuits()
+        XCTAssertTrue(isNoteThere)
+
+        let next = makeController(driver)
+        next.appLaunched()
+        next.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testAWriteThatHasNotReachedTheOldLevelIsNotConfirmation() {
+        let driver = FakeVolume()
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        driver.step = 1.0 / 16
+        controller.appQuits()
+        XCTAssertEqual(driver.volumes["speakers"], 13.0 / 16)
+        XCTAssertTrue(isNoteThere)
     }
 
     /// Music that was just paused goes on sending silence. A browser does not.

@@ -77,9 +77,14 @@ public final class QuieterSoundController: @unchecked Sendable {
     public func dictationEnded() {
         queue.async { [self] in
             guard held != nil, comingBack == nil else { return }
-            let work = DispatchWorkItem { [self] in giveBack() }
-            comingBack = work
-            queue.asyncAfter(deadline: .now() + delay, execute: work)
+            giveBackLater(after: delay)
+        }
+    }
+
+    /// A retry may still have most of its delay left after sleep.
+    func macWoke() {
+        queue.async { [self] in
+            if comingBack != nil { giveBack() }
         }
     }
 
@@ -87,7 +92,7 @@ public final class QuieterSoundController: @unchecked Sendable {
     public func appQuits() {
         let done = DispatchSemaphore(value: 0)
         queue.async { [self] in
-            giveBack()
+            giveBack(retry: false)
             done.signal()
         }
         _ = done.wait(timeout: .now() + .seconds(1))
@@ -118,14 +123,38 @@ public final class QuieterSoundController: @unchecked Sendable {
         held = turned
     }
 
-    private func giveBack() {
+    private func giveBackLater(after wait: DispatchTimeInterval, attempt: Int = 0) {
+        let work = DispatchWorkItem { [weak self] in self?.giveBack(attempt: attempt) }
+        comingBack = work
+        queue.asyncAfter(deadline: .now() + wait, execute: work)
+    }
+
+    /// The note stays until the volume is seen to be back. A device can refuse,
+    /// or be gone just now, and then it is asked again.
+    private func giveBack(attempt: Int = 0, retry: Bool = true) {
         comingBack?.cancel()
         comingBack = nil
-        // A device that is gone is asked again at the next dictation or launch.
-        guard let held, let now = driver.volume(of: held.device) else { return }
-        if held.isUntouched(at: now) { driver.setVolume(held.before, of: held.device) }
+        guard let held else { return }
+        guard putBack(held) else {
+            if retry {
+                let waits = [250, 1_000, 2_000, 5_000, 15_000, 30_000]
+                let wait = waits[min(attempt, waits.count - 1)]
+                giveBackLater(after: .milliseconds(wait), attempt: attempt + 1)
+            }
+            return
+        }
         self.held = nil
         if let note { try? FileManager.default.removeItem(at: note) }
+    }
+
+    /// Returns whether the volume is where it was found, or where the person
+    /// has moved it since.
+    private func putBack(_ held: TurnedDownVolume) -> Bool {
+        guard let now = driver.volume(of: held.device) else { return false }
+        guard held.isUntouched(at: now) else { return true }
+        driver.setVolume(held.before, of: held.device)
+        guard let after = driver.volume(of: held.device) else { return false }
+        return abs(after - held.before) < 0.005
     }
 
     @discardableResult
