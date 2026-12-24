@@ -59,12 +59,16 @@ state() {
 sysctl -n machdep.cpu.brand_string hw.memsize
 sw_vers -productVersion
 state
-"$work/team-bench" "$1" "${clips[@]}" "${helpers[@]}"
+"$work/team-bench" "$1" "${clips[@]}" "${helpers[@]}" | tee "$work/bench.txt"
 state
 
 # The words stay in this shell's memory: the recordings may be a person's own.
 printf '%s\n' "${clips[@]:0:12}" > "$work/clips.txt"
-if on_graphics="$("$work/ore-cli" scribe "$2" "$work/clips.txt" 2>/dev/null)"; then
+if on_graphics="$("$work/ore-cli" scribe "$2" "$work/clips.txt" 2>"$work/why")"; then
+  grep -q "^open.ear.*graphics$" "$work/bench.txt" || {
+    echo "the graphics chip was not used: nothing to compare" >&2
+    exit 1
+  }
   if tests="$("$work/test-scribe" "$work/made-up.gguf")"; then
     echo "tests of the writing network: $(printf '%s\n' "$tests" | tail -5)"
   else
@@ -74,9 +78,14 @@ if on_graphics="$("$work/ore-cli" scribe "$2" "$work/clips.txt" 2>/dev/null)"; t
   on_processor="$("$work/ore-cli" scribe "$2" "$work/clips.txt" --cpu)"
   awk -F'\t' '
     NR == FNR { text[$1] = $2; graphics += $3; next }
-    { count++; same += text[$1] == $2; processor += $3 }
+    { count++; same += $2 != "" && text[$1] == $2; processor += $3 }
     END { printf "graphics chip and processor: the same words in %d of %d clips, %.0f and %.0f ms a clip\n",
                  same, count, graphics / count, processor / count }
   ' <(printf '%s\n' "$on_graphics") <(printf '%s\n' "$on_processor")
+elif ! grep -q '^cannot open' "$work/why"; then
+  count() { grep -c "$1" "$work/why" || true; }
+  echo "not compared: $(count '^cannot read') clips could not be read (35 seconds at most)," \
+    "the graphics chip failed in $(count '^the graphics')" >&2
+  exit 1
 fi
 echo "done; $work can be deleted"

@@ -89,6 +89,7 @@ typedef struct {
     double words_ms;
     int    pieces;      // written, the end not counted
     int    rounds;      // it took to write them
+    int    graphics;    // 1 when the encoder ran on the graphics processor to the end
 } ore_scribe_timings;
 
 void ore_scribe_last_timings(const ore_scribe * scribe, ore_scribe_timings * out);

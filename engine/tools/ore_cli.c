@@ -115,7 +115,10 @@ static int scribe_clip(ore_scribe * s, char * path) {
     if (ok) printf("%s\t%s\t%.0f\t%.0f\t%d\t%d\n", name ? name + 1 : path, ore_scribe_text(s), now_ms() - t0, took.words_ms, took.pieces, took.rounds);
     else fprintf(stderr, "cannot read %s\n", path);
     free(pcm);
-    return ok;
+    // The words are the processor's then, and so is the time.
+    const int failed = ok && ore_scribe_uses_gpu(s) && took.encoder_ms > 0 && !took.graphics;
+    if (failed) fprintf(stderr, "the graphics processor failed in %s\n", path);
+    return ok && !failed;
 }
 
 static int scribe(const char * model, char * path, int cpu) {

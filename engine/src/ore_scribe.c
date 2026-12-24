@@ -1489,7 +1489,11 @@ static int run_encoder(ore_scribe * s, const float * flat, int T) {
 #if ORE_SCRIBE_METAL
     if (ore_scribe_uses_gpu(s)) {
         const int rc = ore_scribe_metal_encode(s, flat, T, &s->sound);
+        s->timings.graphics = rc > 0;
         if (rc >= 0) return rc;
+        // Its queue may refuse all that follows, so the next reading has a new one.
+        ore_scribe_metal_close(s->metal);
+        s->metal = ore_scribe_metal_open(s->m);
     }
 #endif
     return encode(s, flat, T, &s->sound);

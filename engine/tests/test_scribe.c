@@ -707,7 +707,7 @@ enum { CLIP = 21440 };
 // writes for a clip becomes the one that says so. 0 when it wrote no word before.
 static int make_it_end(const char * path, network * w) {
     ore_scribe_model * m    = open_network(path, w, "a first look");
-    ore_scribe *       s    = ore_scribe_open(m, 1);
+    ore_scribe *       s    = ore_scribe_open_kernels(m, 1, NULL);
     float *            clip = make_clip(CLIP);
     CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a first look fails");
     const int from = m->n_prompt + 1;
@@ -838,9 +838,11 @@ static void check_network(const char * path, uint32_t type, int other, const cha
         }
 #if ORE_SCRIBE_METAL
         ore_scribe * s = ore_scribe_open(m, 2);
+        if (!s || !ore_scribe_uses_gpu(s)) printf("%s: the graphics processor was NOT tried\n", what);
         if (s && ore_scribe_uses_gpu(s)) {
             const size_t N = (size_t) T * (size_t) w->w_width;
-            CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK, "%s: the graphics processor fails", what);
+            CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK && s->timings.graphics,
+                  "%s: the graphics processor fails", what);
             const double off = distance(s->sound, want, N);
             CHECK(off < 0.02, "%s, Metal, %d samples: %.5f from the definition", what, n, off);
             float * once = (float *) malloc(N * sizeof(float));

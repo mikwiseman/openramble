@@ -264,10 +264,10 @@ final class CohereSecondEarTests: XCTestCase {
             XCTAssertEqual(heard, told, reading.file)
             let expected = reading.text.split(separator: " ")
             words += expected.count
-            others += try XCTUnwrap(heard).split(separator: " ").difference(from: expected).insertions.count
+            others += try XCTUnwrap(heard).split(separator: " ").difference(from: expected).count
         }
         XCTAssertGreaterThan(words, 0)
-        XCTAssertLessThanOrEqual(others * 50, words)
+        XCTAssertLessThanOrEqual(others * 25, words)
         let tooShort = await ear.read([Float](repeating: 0.1, count: 100))
         XCTAssertEqual(tooShort, "")
         let tooLong = await ear.read([Float](repeating: 0.1, count: 36 * 16_000))
@@ -385,7 +385,7 @@ final class CohereSecondEarTests: XCTestCase {
             let started = ContinuousClock.now
             let heard = await read()
             let waited = started.duration(to: .now)
-            XCTAssertNotNil(heard)
+            XCTAssertFalse((heard ?? "").isEmpty, "a clip gave no words, so its time says nothing")
             return milliseconds(waited)
         }
 
