@@ -169,9 +169,9 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(outcome.text, "мой дамик")
     }
 
-    /// The texts are compared without their marks, so a number from the second
-    /// one would lose its percent sign or its hyphen.
-    func testEnglishNumbersStayTheFirstOnes() {
+    /// The texts are compared without their marks, so a number or a name
+    /// from the second one would lose its percent sign, its hyphen, its "&".
+    func testEnglishNumbersAndSignsStayTheFirstOnes() {
         func outcome(_ text: String, _ other: String) -> String {
             let pieces = text.split(separator: " ").map { SecondEar.Piece(text: "\u{2581}" + $0, certainty: 0.5) }
             return SecondEar.respell(text, words: [], pieces: pieces, other: other, language: .english, keeping: []).text
@@ -180,6 +180,12 @@ final class SecondEarTests: XCTestCase {
             ("The rate went up to sixty-two percent in the last year.", "The rate went up to 62% in the last year."),
             ("Please send part NW-4-4729 to the office today.", "Please send part NW-44729 to the office today."),
             ("It costs $1,500 a month for all of us here.", "It costs 1500 dollars a month for all of us here."),
+            ("It was €35 for each of us in the old town.", "It was 35 euros for each of us in the old town."),
+            ("On December 24th we go home to the big house.", "On December 24 we go home to the big house."),
+            ("We met in the spring of '99 in the old town.", "We met in the spring of 1999 in the old town."),
+            ("Write to version 2.4.1 of the app next week, please.", "Write to version 241 of the app next week, please."),
+            ("The people at AT&T said that they will call back.", "The people at ATT said that they will call back."),
+            ("Write to anna_lee@gmail.com about the big house.", "Write to annalee@gmail.com about the big house."),
         ] {
             XCTAssertEqual(outcome(text, other), text)
         }

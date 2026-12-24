@@ -26,9 +26,9 @@ import Foundation
 ///   Russian knows no other language.
 /// - English: where the two texts as a whole are nearly the same, both heard
 ///   the same person, and a word inside the take need not sound alike. A place
-///   with a digit in either text stays: the texts are compared without their
-///   marks, so "sixty-two percent" would become "62", and "NW-4-4729" one
-///   number.
+///   with a number or a sign in either text stays: the texts are compared
+///   without their marks, so "sixty-two percent" would become "62",
+///   "NW-4-4729" one number, and "AT&T" "ATT".
 ///
 /// - Of a take it read in pieces, the first one's words also stay where the
 ///   second left some out (`withoutLosses`).
@@ -50,6 +50,8 @@ import Foundation
 public enum SecondEar {
     /// From this certainty of its least certain piece on, a word stays.
     private static let certain = 0.98
+    /// What means something by itself, unlike a comma or a hyphen.
+    private static let signs = Set("%$€£₽¥°№#@&+=_/\\*~^<>|".unicodeScalars)
     /// How many words a place may grow by.
     private static let growth = 2
     /// From this share of the letters on, fewer words are the same words.
@@ -250,9 +252,7 @@ public enum SecondEar {
             let old = first.words[step.old].flatMap(\.letters)
             if language == .russian, old.contains(where: { ("a"..."z").contains($0) }) { return false }
             if language == .english,
-               (old + second.words[step.new].flatMap(\.letters)).contains(where: { ("0"..."9").contains($0) }) {
-                return false
-            }
+               first.hasNumberOrSign(step.old) || second.hasNumberOrSign(step.new) { return false }
             if let listener {
                 return hears(
                     step, by: listener, of: second, in: first, runs: runs, words: words, reach: reach(language)
@@ -639,6 +639,18 @@ public enum SecondEar {
         func gap(before word: Int) -> String {
             let start = word == 0 ? text.startIndex : words[word - 1].range.upperBound
             return String(text.unicodeScalars[start..<words[word].range.lowerBound])
+        }
+
+        /// A digit in these words, or a sign in them or right beside them:
+        /// "62%", "$5", "AT&T", "C++", "first_name".
+        func hasNumberOrSign(_ place: Range<Int>) -> Bool {
+            guard let begin = words[place].first?.range.lowerBound, let end = words[place].last?.range.upperBound else { return false }
+            let scalars = text.unicodeScalars
+            if scalars[begin..<end].contains(where: { ("0"..."9").contains($0) }) { return true }
+            let before = scalars[..<begin].reversed().prefix { !$0.properties.isWhitespace }
+            let behind = scalars[end...].prefix { !$0.properties.isWhitespace }
+            return before.contains(where: signs.contains) || scalars[begin..<end].contains(where: signs.contains)
+                || behind.contains(where: signs.contains)
         }
 
         func startsSentence(_ word: Int) -> Bool {
