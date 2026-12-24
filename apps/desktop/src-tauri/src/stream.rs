@@ -536,7 +536,7 @@ pub fn settle_pauses(
         });
     }
     pauses
-        .settled(&recognized.text, &words, take)
+        .settled(&recognized.text, &words)
         .unwrap_or((recognized.text, words))
 }
 

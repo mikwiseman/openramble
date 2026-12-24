@@ -95,6 +95,15 @@ enum ThinkingPauses {
             && !FalseStops.opensItsOwnSentence(words[index...].prefix(3).map { Substring($0.text) })
     }
 
+    /// The word after a pause with its middle at `middle`, if the stop before
+    /// it could be wrong.
+    static func word(after middle: TimeInterval, in words: [ASRResult.Word]) -> Int? {
+        guard let next = words.firstIndex(where: { $0.start + early >= middle }), next > 0,
+              mayBeFalse(words, before: next)
+        else { return nil }
+        return next
+    }
+
     // MARK: - What to hear again
 
     /// The stretches around `doubts`. Pauses near each other are heard at once.

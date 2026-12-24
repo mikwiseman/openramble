@@ -5,10 +5,10 @@ import Foundation
 /// Most of it happens while the person still speaks, right after the piece
 /// with the pause was recognized. What is left when the key comes up gets a
 /// short time and no more: a wrong stop is a smaller harm than a wait.
-final class PauseListener: @unchecked Sendable {
+public final class PauseListener: @unchecked Sendable {
     /// How long a finished take may wait for the pauses nobody has heard yet.
     /// One stretch takes about a tenth of a second.
-    static let patience: Duration = .milliseconds(400)
+    public static let patience: Duration = .milliseconds(400)
     /// With less sound than this after a pause the answer is not final.
     private static let enoughAfter = ThinkingPauses.seconds(3)
 
@@ -24,6 +24,7 @@ final class PauseListener: @unchecked Sendable {
         let base: Int
         let samples: [Float]
         let words: [ASRResult.Word]
+        var peak = SpeechSegmenter.Parameters.defaultSpeechPeak
     }
 
     private let transcribe: @Sendable ([Float]) async throws -> ASRResult
@@ -39,62 +40,85 @@ final class PauseListener: @unchecked Sendable {
     /// word of it sounded.
     var hasListened: Bool { lock.withLock { hasBegun } }
 
-    init(transcribe: @escaping @Sendable ([Float]) async throws -> ASRResult) {
+    public init(transcribe: @escaping @Sendable ([Float]) async throws -> ASRResult) {
         self.transcribe = transcribe
     }
 
     /// Listens to the pauses in a piece of the running take and to the one
-    /// before it. `isKept` is false for a piece that may still grow.
-    func listen(
+    /// before it. `isKept` is false for a piece that may still grow. Speech
+    /// reaches `peak`, which is lower for a quiet voice.
+    public func listen(
         to result: ASRResult, samples: [Float], baseOffset: Int, isKept: Bool,
-        goesOn: @Sendable () -> Bool
+        peak: Float = SpeechSegmenter.Parameters.defaultSpeechPeak, goesOn: @Sendable () -> Bool
     ) async {
+        let new = Piece(base: baseOffset, samples: samples, words: result.words, peak: peak)
         let piece = lock.withLock {
-            defer { if isKept { last = Piece(base: baseOffset, samples: samples, words: result.words) } }
-            return Self.joined(last, with: Piece(base: baseOffset, samples: samples, words: result.words))
+            defer { if isKept { last = new } }
+            return Self.joined(last, with: new)
         }
-        let doubts = ThinkingPauses.doubts(in: piece.words, samples: piece.samples).filter { doubt in
+        let doubts = ThinkingPauses.doubts(in: piece.words, samples: piece.samples, peak: peak).filter { doubt in
             let after = piece.samples.count - doubt.quiet.upperBound
             // The next piece brings more of what follows.
             if isKept, after < Self.enoughAfter { return false }
             guard let known = known(doubt.quiet.moved(by: piece.base)) else { return true }
             return known.after < Self.enoughAfter && after >= Self.enoughAfter
         }
-        for listen in ThinkingPauses.listens(for: doubts, words: piece.words, samples: piece.samples) {
+        for listen in ThinkingPauses.listens(for: doubts, words: piece.words, samples: piece.samples, peak: peak) {
             guard goesOn(), !Task.isCancelled, await hear(listen, in: piece) else { return }
         }
     }
 
     /// The finished take without the stops that no second listen wrote.
+    /// `samples` is the whole take.
     func settled(_ result: ASRResult, samples: [Float]) async -> ASRResult {
-        let written = result.text.split(whereSeparator: \.isWhitespace)
-        guard written.count == result.words.count, zip(written, result.words).allSatisfy({ $0 == $1.text }) else {
-            return result
-        }
-        let doubts = ThinkingPauses.doubts(in: result.words, samples: samples)
-        guard !doubts.isEmpty else { return result }
         let before = lock.withLock { processing }
-        let take = Piece(base: 0, samples: samples, words: result.words)
-        let listens = ThinkingPauses.listens(
-            for: doubts.filter { known($0.quiet) == nil }, words: result.words, samples: samples
-        )
-        if !listens.isEmpty {
-            try? await withTranscriptionDeadline(Self.patience) { [self] in
-                for listen in listens {
-                    guard !Task.isCancelled, await hear(listen, in: take) else { return }
-                }
-            }
+        await listenToTheRest(of: Piece(base: 0, samples: samples, words: result.words))
+        return settled(result, waitedFurther: lock.withLock { processing } - before)
+    }
+
+    /// Listens to what nobody has heard yet in the end of a take whose pieces
+    /// are gone: `tail`, with the kept piece before it, or only that piece.
+    public func listenToTheEnd(
+        _ tail: ASRResult?, samples: [Float], baseOffset: Int,
+        peak: Float = SpeechSegmenter.Parameters.defaultSpeechPeak
+    ) async {
+        let last = lock.withLock { self.last }
+        let end = tail.map {
+            Self.joined(last, with: Piece(base: baseOffset, samples: samples, words: $0.words, peak: peak))
         }
+        if let piece = end ?? last { await listenToTheRest(of: piece) }
+    }
+
+    /// `result` without the stops that no second listen wrote.
+    public func settled(_ result: ASRResult) -> ASRResult { settled(result, waitedFurther: 0) }
+
+    private func settled(_ result: ASRResult, waitedFurther seconds: TimeInterval) -> ASRResult {
+        let words = result.words
+        let written = result.text.split(whereSeparator: \.isWhitespace)
+        guard written.count == words.count, zip(written, words).allSatisfy({ $0 == $1.text }) else { return result }
         var answers: [Int: ThinkingPauses.Answer] = [:]
-        for doubt in doubts {
-            guard let known = known(doubt.quiet) else { continue }
-            answers[doubt.word] = ThinkingPauses.answer(
-                known.words, between: result.words[doubt.word - 1].text, and: result.words[doubt.word].text
-            )
+        for known in lock.withLock({ heard }) {
+            let middle = ThinkingPauses.time(known.quiet.lowerBound + known.quiet.count / 2)
+            guard let next = ThinkingPauses.word(after: middle, in: words) else { continue }
+            answers[next] = ThinkingPauses.answer(known.words, between: words[next - 1].text, and: words[next].text)
         }
         guard !answers.isEmpty else { return result }
-        let words = ThinkingPauses.applying(answers, to: result.words)
-        return result.rewritten(words, waitedFurther: lock.withLock { processing } - before)
+        return result.rewritten(ThinkingPauses.applying(answers, to: words), waitedFurther: seconds)
+    }
+
+    /// Hears the pauses of `piece` that nobody has heard yet, for a short time.
+    private func listenToTheRest(of piece: Piece) async {
+        let doubts = ThinkingPauses.doubts(in: piece.words, samples: piece.samples, peak: piece.peak)
+            .filter { known($0.quiet.moved(by: piece.base)) == nil }
+        guard !doubts.isEmpty else { return }
+        let listens = ThinkingPauses.listens(
+            for: doubts, words: piece.words, samples: piece.samples, peak: piece.peak
+        )
+        try? await withTranscriptionDeadline(Self.patience) { [self] in
+            for listen in listens {
+                guard !Task.isCancelled, await hear(listen, in: piece) else { return }
+            }
+        }
     }
 
     /// Hears one stretch and keeps what stands at its pauses. False when the
@@ -132,7 +156,8 @@ final class PauseListener: @unchecked Sendable {
             base: last.base + from,
             samples: last.samples[from...] + piece.samples,
             words: last.words.filter { $0.start >= start }.map { $0.moved(by: -start) }
-                + piece.words.map { $0.moved(by: shift) }
+                + piece.words.map { $0.moved(by: shift) },
+            peak: piece.peak
         )
     }
 }

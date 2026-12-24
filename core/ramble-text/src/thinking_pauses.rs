@@ -208,21 +208,20 @@ impl Pauses {
         &self,
         text: &str,
         words: &[TimedWordSpan],
-        take: Sound<'_>,
     ) -> Option<(String, Vec<TimedWordSpan>)> {
-        if self.heard.is_empty()
-            || !text
-                .split_whitespace()
-                .eq(words.iter().map(|word| word.text.as_str()))
+        if !text
+            .split_whitespace()
+            .eq(words.iter().map(|word| word.text.as_str()))
         {
             return None;
         }
-        let answers: Vec<(usize, Answer)> = doubts(words, take)
+        let answers: Vec<(usize, Answer)> = self
+            .heard
             .iter()
-            .filter_map(|doubt| {
-                let known = self.known(&in_take(&doubt.quiet, take, 0))?;
-                let (before, after) = (&words[doubt.word - 1].text, &words[doubt.word].text);
-                Some((doubt.word, answer(&known.words, before, after)?))
+            .filter_map(|known| {
+                let next = word_after((known.quiet.start + known.quiet.end) / 2, words)?;
+                let (before, after) = (&words[next - 1].text, &words[next].text);
+                Some((next, answer(&known.words, before, after)?))
             })
             .collect();
         if answers.is_empty() {
@@ -301,6 +300,15 @@ fn may_be_false(words: &[TimedWordSpan], index: usize) -> bool {
         && !false_stops::opens_its_own_sentence(
             words[index..].iter().take(3).map(|word| word.text.as_str()),
         )
+}
+
+/// The word after a pause with its middle at `middle`, if the stop before it
+/// could be wrong.
+fn word_after(middle: i64, words: &[TimedWordSpan]) -> Option<usize> {
+    words
+        .iter()
+        .position(|word| word.start_ms + EARLY >= middle)
+        .filter(|&next| next > 0 && may_be_false(words, next))
 }
 
 // What to hear again
@@ -736,10 +744,10 @@ mod tests {
         let take = sound(&[7.0, -2.0, 6.0]);
         assert!(pauses.left(&whole, heard(&take)).is_empty());
         let text = "Мы долго хотели. Поехать туда летом.";
-        let (settled, _) = pauses.settled(text, &whole, heard(&take)).unwrap();
+        let (settled, _) = pauses.settled(text, &whole).unwrap();
         assert_eq!(settled, "Мы долго хотели поехать туда летом.");
         // Another text than the words is nobody's sentence.
-        assert!(pauses.settled("Мы хотели.", &whole, heard(&take)).is_none());
+        assert!(pauses.settled("Мы хотели.", &whole).is_none());
     }
 
     #[test]
@@ -748,9 +756,7 @@ mod tests {
         let samples = sound(&[1.0, -2.0, 1.0]);
         let pauses = Pauses::default();
         assert_eq!(pauses.left(&list, heard(&samples)).len(), 1);
-        assert!(pauses
-            .settled("Мы хотели. Поехать", &list, heard(&samples))
-            .is_none());
+        assert!(pauses.settled("Мы хотели. Поехать", &list).is_none());
         assert!(pauses.left(&[], heard(&[])).is_empty());
     }
 }
