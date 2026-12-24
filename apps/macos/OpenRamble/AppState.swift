@@ -4231,6 +4231,9 @@ public final class AppState {
             observe(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
                 $0.isScreenLocked = false
             }
+            observe(notifications, NSApplication.willTerminateNotification) {
+                $0.cancelLipCameraCapture()
+            }
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()

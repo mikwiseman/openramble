@@ -4,6 +4,7 @@ import CoreVideo
 import DictationCore
 import Foundation
 import os
+import SwiftUI
 import XCTest
 
 private struct StubLipFaceFinder: LipFaceFinding {
@@ -397,12 +398,33 @@ final class AppStateLipsVoiceTests: XCTestCase {
         try await waitUntil { state.meetingState == .idle }
         try await cancelDictationToIdle()
 
-        // 6. App quit path (`applicationWillTerminate` -> `cancelLipCameraCapture()`) cancels active lip camera.
+        // 6. App quit (`NSApplication.willTerminateNotification`) cancels active lip camera.
         try await beginListening()
         let cancelsBeforeQuit = harness.lipCamera.cancelCount
-        state.cancelLipCameraCapture()
-        XCTAssertGreaterThan(harness.lipCamera.cancelCount, cancelsBeforeQuit)
+        harness.notifications.post(name: NSApplication.willTerminateNotification, object: nil)
+        try await waitUntil { self.harness.lipCamera.cancelCount > cancelsBeforeQuit }
         try await cancelDictationToIdle()
+    }
+
+    func testAppStateDeinitCancelsActiveLipCamera() async throws {
+        var state: AppState? = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state?.lipsVoiceEnabled = true
+
+        await harness.capture.setBufferedSamples([Float](repeating: 0.25, count: 32_000))
+        state?.controller?.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        try await waitUntil { state?.dictationState == .listening }
+        XCTAssertEqual(harness.lipCamera.startCount, 1)
+        let cancelsBeforeDeinit = harness.lipCamera.cancelCount
+
+        final class WeakStateBox {
+            weak var value: AppState?
+            init(_ value: AppState?) { self.value = value }
+        }
+        let weakState = WeakStateBox(state)
+        state = nil
+        XCTAssertNil(state)
+        try await waitUntil { weakState.value == nil && self.harness.lipCamera.cancelCount > cancelsBeforeDeinit }
     }
 
     func testLipCameraCaptureStaleFinishDoesNotStopNewerSessionAndDeinitStopsRunningSession() async throws {
@@ -736,25 +758,51 @@ final class AppStateLipsVoiceTests: XCTestCase {
         XCTAssertTrue(state.shouldStartLipCamera)
     }
 
-    func testMyLipsSettingCannotBeChangedDuringActiveDictation() async throws {
+    func testLipsRowDisablesToggleDuringDictationAndHidesWhenIneligible() async throws {
         let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
         defer { harness.tearDown() }
         state.lipsVoiceEnabled = true
 
-        XCTAssertTrue(LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle))
+        let row = LipsRow(state: state)
+        XCTAssertFalse(row.isDisabled)
+        XCTAssertGreaterThan(NSHostingView(rootView: row.fixedSize()).fittingSize.height, 0)
+        XCTAssertEqual(
+            row.hint,
+            L10n.mac("The camera is on while you dictate, to tell your voice from others. No picture is kept.")
+        )
 
+        // While idle, LipsRow's toggle binding mutates state.lipsVoiceEnabled.
+        row.toggleBinding.wrappedValue = false
+        XCTAssertFalse(state.lipsVoiceEnabled)
+        row.toggleBinding.wrappedValue = true
+        XCTAssertTrue(state.lipsVoiceEnabled)
+
+        // While dictating, LipsRow disables itself and ignores toggle writes.
         await harness.capture.setBufferedSamples([Float](repeating: 0.25, count: 32_000))
         state.controller?.begin(handsFree: true, isEnabled: true, isModelReady: true)
         try await waitUntil { state.dictationState == .listening }
 
-        XCTAssertFalse(
-            LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle),
-            "My lips switch must be disabled while dictation is running"
-        )
+        XCTAssertTrue(row.isDisabled, "LipsRow must be disabled while dictation is running")
+        row.toggleBinding.wrappedValue = false
+        XCTAssertTrue(state.lipsVoiceEnabled, "LipsRow must reject toggle changes during active dictation")
 
         state.controller?.cancel()
         try await waitUntil { state.dictationState == .idle }
-        XCTAssertTrue(LipVoiceFeatureGate.canChangeSetting(isDictationIdle: state.dictationState == .idle))
+        XCTAssertFalse(row.isDisabled)
+        row.toggleBinding.wrappedValue = false
+        XCTAssertFalse(state.lipsVoiceEnabled)
+
+        // When denied while enabled, LipsRow switches to the System Settings hint.
+        harness.screenCameraPermission = .denied
+        state.lipsVoiceEnabled = true
+        XCTAssertEqual(
+            row.hint,
+            L10n.mac("Ramble may not use the camera. Allow it in System Settings.")
+        )
+
+        // When ineligible (Voice Lock off), LipsRow renders nothing.
+        state.voiceLockEnabled = false
+        XCTAssertEqual(NSHostingView(rootView: row.fixedSize()).fittingSize.height, 0)
     }
 
     func testVisionFaceCutsMouthMatcherFrameBridgesToLipPictureWith252GreyPixels() throws {
@@ -1076,8 +1124,8 @@ final class AppStateLipsVoiceTests: XCTestCase {
 
         XCTAssertEqual(
             devState.systemObserverCount - releaseState.systemObserverCount,
-            2,
-            "release build must not register the two com.apple.screenIsLocked/Unlocked observers"
+            3,
+            "release build must not register lips screen-lock/unlock/termination observers"
         )
         XCTAssertFalse(releaseState.hasLipCameraCapture, "release build must never construct LipCameraCapture")
         XCTAssertFalse(devState.hasLipCameraCapture, "dev build with My lips off must not construct LipCameraCapture on launch")
