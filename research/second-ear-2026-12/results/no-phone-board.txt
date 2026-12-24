@@ -1,0 +1,20 @@
+b-cafe lock 1 en net safe  12.34 -> 10.88 gap -1.46 [-2.78,-0.11] fewer 12% [1,22] better/worse 41/15 of 160, 48 people, 2812 words
+b-cafe lock 1 en net       12.34 -> 11.10 gap -1.24 [-3.29,+0.91] fewer 10% [-9,25] better/worse 52/23 of 160, 48 people, 2812 words
+b-cafe lock 1 ru net safe  23.98 -> 20.22 gap -3.76 [-5.94,-1.76] fewer 16% [8,24] better/worse 53/23 of 160, 110 people, 1647 words
+b-cafe lock 1 ru net       23.98 -> 24.10 gap +0.12 [-3.31,+5.11] fewer -1% [-24,13] better/worse 56/36 of 160, 110 people, 1647 words
+b-cafe lock 0 en net safe  13.87 -> 10.67 gap -3.20 [-4.83,-1.77] fewer 23% [16,30] better/worse 48/15 of 160, 48 people, 2812 words
+b-cafe lock 0 en net       13.87 -> 9.74 gap -4.13 [-6.26,-2.05] fewer 30% [18,40] better/worse 66/19 of 160, 48 people, 2812 words
+b-cafe lock 0 ru net safe  23.01 -> 19.73 gap -3.28 [-5.86,-0.66] fewer 14% [3,25] better/worse 53/23 of 160, 110 people, 1647 words
+b-cafe lock 0 ru net       23.01 -> 20.89 gap -2.13 [-5.37,+2.00] fewer 9% [-9,23] better/worse 56/28 of 160, 110 people, 1647 words
+b-quiet lock 1 en net safe  2.46 -> 2.46 gap +0.00 [+0.00,+0.00] fewer 0% [0,0] better/worse 0/0 of 80, 40 people, 1382 words
+b-quiet lock 1 en net       2.46 -> 2.60 gap +0.14 [+0.00,+0.40] fewer -6% [-16,0] better/worse 0/2 of 80, 40 people, 1382 words
+b-quiet lock 1 ru net safe  6.02 -> 6.15 gap +0.13 [+0.00,+0.47] fewer -2% [-11,0] better/worse 0/1 of 80, 63 people, 797 words
+b-quiet lock 1 ru net       6.02 -> 6.15 gap +0.13 [+0.00,+0.47] fewer -2% [-11,0] better/worse 0/1 of 80, 63 people, 797 words
+b-quiet lock 0 en net safe  2.60 -> 2.68 gap +0.07 [+0.00,+0.26] fewer -3% [-11,0] better/worse 0/1 of 80, 40 people, 1382 words
+b-quiet lock 0 en net       2.60 -> 2.68 gap +0.07 [+0.00,+0.26] fewer -3% [-11,0] better/worse 0/1 of 80, 40 people, 1382 words
+b-quiet lock 0 ru net safe  5.27 -> 5.90 gap +0.63 [+0.09,+1.48] fewer -12% [-43,-1] better/worse 0/4 of 80, 63 people, 797 words
+b-quiet lock 0 ru net       5.27 -> 6.02 gap +0.75 [-0.15,+1.97] fewer -14% [-64,3] better/worse 1/6 of 80, 63 people, 797 words
+b-over lock 1 en net safe  13.07 -> 4.59 gap -8.48 [-13.36,-4.33] fewer 65% [54,76] better/worse 31/3 of 80, 38 people, 1438 words
+b-over lock 1 en net       13.07 -> 4.52 gap -8.55 [-13.44,-4.39] fewer 65% [55,76] better/worse 32/3 of 80, 38 people, 1438 words
+b-over lock 1 ru net safe  19.53 -> 11.00 gap -8.53 [-11.61,-4.59] fewer 44% [27,57] better/worse 33/6 of 80, 61 people, 809 words
+b-over lock 1 ru net       19.53 -> 10.88 gap -8.65 [-11.85,-4.78] fewer 44% [28,57] better/worse 34/6 of 80, 61 people, 809 words
