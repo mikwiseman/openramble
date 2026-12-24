@@ -336,7 +336,7 @@ index e5002310..40686dfc 100644
      }
  
 diff --git a/apps/android/app/src/test/java/com/waiwai/openramble/ModelUpgradeFallbackTest.kt b/apps/android/app/src/test/java/com/waiwai/openramble/ModelUpgradeFallbackTest.kt
-index 24e48d75..65a3d2b6 100644
+index 24e48d75..999b7bdf 100644
 --- a/apps/android/app/src/test/java/com/waiwai/openramble/ModelUpgradeFallbackTest.kt
 +++ b/apps/android/app/src/test/java/com/waiwai/openramble/ModelUpgradeFallbackTest.kt
 @@ -49,6 +49,9 @@ class ModelUpgradeFallbackTest {
@@ -407,6 +407,15 @@ index 24e48d75..65a3d2b6 100644
      @Test
      fun stableBuildCanUseAnOfflineCandidateUntilTheDefaultOpens() = runTest {
          val previous = installSparseModel(folder.root, candidateV52)
+@@ -162,7 +192,7 @@ class ModelUpgradeFallbackTest {
+         assertEquals(ModelPhase.Ready(v51File), setup.phase.value)
+         assertEquals(v51Manifest, setup.activeManifest.value)
+         assertTrue(setup.upgradeAvailable.value)
+-        assertEquals("v5", setup.activeManifest.value.version)
++        assertEquals("v5.1", setup.activeManifest.value.version)
+ 
+         setup.refresh()
+ 
 diff --git a/apps/cli/src/model.rs b/apps/cli/src/model.rs
 index 09982938..ad5b219b 100644
 --- a/apps/cli/src/model.rs

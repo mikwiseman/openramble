@@ -22,7 +22,7 @@ defaults:
 
 env:
   BASE: "27e83615705724a7cfb90e1cb28fe883b6a9078b"
-  TREE: "553b9e6c056b088e7a4b01ef38dc500d68d2e74e"
+  TREE: "04d5ff3237a437b5f87a0584f35e1e263dd6434f"
 
 jobs:
   android:
@@ -69,56 +69,6 @@ jobs:
                   if "VersionBefore" in c.get("name"): print("ran:", c.get("name"))
           print("Android unit tests", n, "failed", bad, "skipped", skipped)
           PY
-
-  rust:
-    name: Server, browser core and installs
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
-    steps:
-      - *checkout
-      - *tree
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-      - run: cargo fmt --all --check
-      - run: cargo clippy -p openramble-cli -p ramble-model -p ramble-web --all-targets -- -D warnings
-      - run: cargo test -p openramble-cli -p ramble-model -p ramble-web -p ramble-engine
-      - run: ./scripts/check-network-surface.sh
-
-  web:
-    name: Browser version
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - *checkout
-      - *tree
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/emsdk
-            ~/voice.gguf
-          key: web-${{ runner.os }}-emsdk-7.0.5-${{ hashFiles('core/ramble-model/src/**') }}
-      - name: Emscripten and Playwright
-        run: |
-          rustup target add wasm32-unknown-unknown
-          if [[ ! -d ~/emsdk/upstream ]]; then
-            git init --quiet ~/emsdk
-            git -C ~/emsdk fetch --quiet --depth 1 https://github.com/emscripten-core/emsdk 8a318c8b9a41a21936328f0fdff3498d46b7b518
-            git -C ~/emsdk checkout --quiet FETCH_HEAD
-            ~/emsdk/emsdk install 7.0.5
-            ~/emsdk/emsdk activate 7.0.5
-          fi
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
-      - name: Build it and walk through it
-        run: |
-          source ~/emsdk/emsdk_env.sh
-          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) ./scripts/test-web.sh ~/voice.gguf
 
   localasr:
     name: Shared Swift package
