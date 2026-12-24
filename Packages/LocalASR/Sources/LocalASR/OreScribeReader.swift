@@ -24,8 +24,15 @@ final class OreScribeReader: CohereReader {
         ore_scribe_model_close(model)
     }
 
-    /// Up to 35 seconds; there is nothing to say about a longer one.
     func read(_ samples: [Float], until stop: CohereSecondEar.Stop) -> CohereReading {
+        read(samples, expecting: nil, until: stop)
+    }
+
+    /// Up to 35 seconds; there is nothing to say about a longer one. With the
+    /// first recognizer's words of the same sound in `expected` it writes the
+    /// same text, only sooner.
+    func read(_ samples: [Float], expecting expected: String?, until stop: CohereSecondEar.Stop) -> CohereReading {
+        ore_scribe_expect(scribe, expected)
         ore_scribe_set_abort(scribe, { stop in
             guard let stop else { return 0 }
             return Unmanaged<CohereSecondEar.Stop>.fromOpaque(stop).takeUnretainedValue().isAsked ? 1 : 0

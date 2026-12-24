@@ -102,7 +102,7 @@ download for either. Both programs read the same 86 clips, made of FLEURS Englis
 
 | clips | words | transcribe.cpp, wrong of 100 | our engine, wrong of 100 |
 |---|---:|---:|---:|
-| 40 quiet | 809 | 3.09 | 3.21 |
+| 40 quiet | 809 | 3.09 | 3.09 |
 | 40 with people talking, 3 dB under the voice | 839 | 13.59 | 13.47 |
 | 6 joined ones of 30 to 34 s | 386 | 6.48 | 6.22 |
 
@@ -113,7 +113,13 @@ own small changes and say nothing about which is better.
 - The encoder also runs on the Mac's graphics chip, in half precision, and the part that writes on the
   processor. No Mac has run it yet. On Linux an imitation of that chip runs the same shaders and the same
   code around them: all tests pass, and the real network writes the same words as on the processor.
-- On four slow cloud cores 7 seconds of speech take 2.7 s, which is why it needs the graphics chip.
+- On four slow cloud cores 7 seconds of speech take about 2 s, which is why it needs the graphics chip.
+- The part that writes doesn't start from nothing. It is told what Voice 5.1 heard, takes up to 16 pieces of
+  words of that at once and keeps those it would have written itself. Where it disagrees it writes its own
+  piece and looks for the place where the two texts meet again. In the quiet clips that is 209 rounds instead
+  of 1,241, with people talking 310 instead of 1,195. A round of 16 costs as much as two of one, so on a
+  processor the writing takes about half the time (7 clips, 1.0 s instead of 2.1). The text is the same, and
+  the test holds the network's scores to the last bit, whatever it is told.
 - It holds about 65 MB beside the mapped file on a processor.
 - `test_scribe` found two faults the clips had hidden: with one thread, work meant for small parts got all
   of a clip at once.

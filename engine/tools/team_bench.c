@@ -5,8 +5,9 @@
 //
 // VOICE is the recognizer the person dictates with. EAR and --third are its
 // helpers: a network of ore_ear.h or ore_scribe.h, or another recognizer, which
-// stands in for a helper the engine can't run yet. Every take is made of the clips, joined with a little
-// quiet. Prints, for each length of a take:
+// stands in for a helper the engine can't run yet. A helper that starts after
+// VOICE and can use its words gets them. Every take is made of the clips, joined
+// with a little quiet. Prints, for each length of a take:
 //
 //   how long the person waits, from the key going up to the last model's words:
 //     alone         VOICE only, as the app is today
@@ -326,6 +327,7 @@ static double key_up(reader * r, int count, int way, const clip * take, int rest
         ask(&r[0], take->pcm, n);
         wait_for(&r[0]);
         for (int i = 1; i < count && way != ALONE; ++i) {
+            if (way != LAST_PIECE_ONLY) ore_scribe_expect(r[i].scribe, ore_text(r[0].session));
             if (way == LAST_PIECE_ONLY) {
                 ask(&r[i], take->pcm + (n - last), last);
             } else {
@@ -445,13 +447,19 @@ int main(int argc, char ** argv) {
         for (int l = 0; l < n_lengths && r[i].scribe; ++l) {
             const clip         t = take_of(clips, n_clips, 0, lengths[l]);
             ore_scribe_timings p;
-            for (int k = 0; k < 2; ++k) {
-                ask(&r[i], t.pcm, (int) t.n);
-                wait_for(&r[i]);
+            ask(&r[0], t.pcm, (int) t.n);
+            wait_for(&r[0]);
+            for (int told = 0; told < 2; ++told) {
+                for (int k = 0; k < 2; ++k) {
+                    if (told) ore_scribe_expect(r[i].scribe, ore_text(r[0].session));
+                    ask(&r[i], t.pcm, (int) t.n);
+                    wait_for(&r[i]);
+                }
+                ore_scribe_last_timings(r[i].scribe, &p);
+                printf("parts\t%s\t%d s\tsound %.0f ms\tencoder %.0f ms\twords %.0f ms\t%d pieces in %d rounds%s\n",
+                       r[i].name, lengths[l], p.sound_ms, p.encoder_ms, p.words_ms, p.pieces, p.rounds,
+                       told ? ", knowing the recognizer's text" : "");
             }
-            ore_scribe_last_timings(r[i].scribe, &p);
-            printf("parts\t%s\t%d s\tsound %.0f ms\tencoder %.0f ms\twords %.0f ms\t%d pieces\n", r[i].name, lengths[l],
-                   p.sound_ms, p.encoder_ms, p.words_ms, p.pieces);
             free(t.pcm);
         }
     }

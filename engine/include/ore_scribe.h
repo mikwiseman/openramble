@@ -61,6 +61,12 @@ void ore_scribe_set_abort(ore_scribe * scribe, int (*callback)(void * user), voi
 void ore_scribe_set_gpu_enabled(ore_scribe * scribe, int enabled);
 int  ore_scribe_uses_gpu(const ore_scribe * scribe);
 
+// What the next reading will probably find, such as the recognizer's text. The
+// reading then checks many pieces of words at once instead of writing one after
+// another. It writes the same text without this and with a wrong guess, only
+// later. For one reading; NULL takes it back.
+void ore_scribe_expect(ore_scribe * scribe, const char * text);
+
 // Reads up to 35 seconds of mono 16 kHz samples in [-1, 1]; what is longer the
 // caller cuts. `language` as above, or NULL when nobody knows it. A clip too
 // short to hold a word gives ORE_OK and no text. So does one it can't stop
@@ -82,6 +88,7 @@ typedef struct {
     double encoder_ms;
     double words_ms;
     int    pieces;      // written, the end not counted
+    int    rounds;      // it took to write them
 } ore_scribe_timings;
 
 void ore_scribe_last_timings(const ore_scribe * scribe, ore_scribe_timings * out);

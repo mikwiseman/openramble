@@ -23,7 +23,10 @@ enum {
     SCRIBE_MAX_HEAD    = 256,
     SCRIBE_MAX_PROMPT  = 8,
     SCRIBE_MAX_PIECES  = 512,   // written for one clip, the prompt among them
+    SCRIBE_AT_ONCE     = ORE_FB,  // pieces the decoder takes together at most: a product of as many costs little more
 };
+
+enum { PIECE_LETTERS = 1, PIECE_UNKNOWN = 2, PIECE_CONTROL = 3, PIECE_BYTE = 6 };
 
 // y = w x + b
 typedef struct {
@@ -87,7 +90,9 @@ struct ore_scribe_model {
     uint32_t      any_language;
     const char ** piece;
     uint32_t *    piece_len;
-    uint32_t *    piece_kind;  // 1 an ordinary piece, 2 unknown, 3 control, 6 a byte
+    uint32_t *    piece_kind;
+    uint32_t *    places;      // a table by letters: a piece's number and one, 0 where there is none
+    uint32_t      n_places;    // a power of two
 };
 
 typedef struct {
@@ -122,6 +127,9 @@ struct ore_scribe {
     const float *            sound;                      // what the encoder heard, [frames][w_width]
     int                      frames;
     int                      pieces[SCRIBE_MAX_PIECES];  // of the last reading
+    int                      guess[SCRIBE_MAX_PIECES];   // for the next one
+    int                      n_guess;
+    const float *            last_scores;                // what may come after the last piece, [n_words]
     char *                   text;
     size_t                   text_len, text_cap;
     ore_scribe_timings       timings;

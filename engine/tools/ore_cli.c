@@ -6,8 +6,10 @@
 //                                                  one WAV path per line (or CLIP.wav<TAB>OWNER.wav);
 //                                                  prints name, text, tokens, confidences
 //   ore-cli scribe MODEL.gguf CLIP.wav|LIST.txt [--cpu]
-//                                                  English with a network of ore_scribe.h;
-//                                                  prints name, text, milliseconds
+//                                                  English with a network of ore_scribe.h, one WAV
+//                                                  path per line (or CLIP.wav<TAB>what is expected);
+//                                                  prints name, text, milliseconds, of them for the
+//                                                  words, pieces, rounds
 //
 // Environment, for testing: ORE_KERNELS names a kernel table ("generic");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
@@ -99,19 +101,24 @@ static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const flo
     return ok;
 }
 
-static int scribe_clip(ore_scribe * s, const char * path) {
+static int scribe_clip(ore_scribe * s, char * path) {
+    char * expected = strchr(path, '\t');
+    if (expected) *expected++ = 0;
+    ore_scribe_expect(s, expected);
     long         n    = 0;
     float *      pcm  = wav_read(path, &n);
     const char * name = strrchr(path, '/');
     const double t0   = now_ms();
     const int    ok   = pcm && n <= 35 * 16000 && ore_scribe_run(s, pcm, (int) n, "en") == ORE_OK;
-    if (ok) printf("%s\t%s\t%.0f\n", name ? name + 1 : path, ore_scribe_text(s), now_ms() - t0);
+    ore_scribe_timings took;
+    ore_scribe_last_timings(s, &took);
+    if (ok) printf("%s\t%s\t%.0f\t%.0f\t%d\t%d\n", name ? name + 1 : path, ore_scribe_text(s), now_ms() - t0, took.words_ms, took.pieces, took.rounds);
     else fprintf(stderr, "cannot read %s\n", path);
     free(pcm);
     return ok;
 }
 
-static int scribe(const char * model, const char * path, int cpu) {
+static int scribe(const char * model, char * path, int cpu) {
     const char *       err = NULL;
     ore_scribe_model * m   = ore_scribe_model_open(model, &err);
     ore_scribe *       s   = ore_scribe_open(m, 0);

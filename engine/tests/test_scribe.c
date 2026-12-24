@@ -704,29 +704,73 @@ static ore_scribe_model * open_network(const char * path, const network * w, con
 enum { CLIP = 21440 };
 
 // A made-up network hardly ever says that it is done. The last new piece it
-// writes for a clip becomes the one that says so.
-static void make_it_end(const char * path, network * w) {
+// writes for a clip becomes the one that says so. 0 when it wrote no word before.
+static int make_it_end(const char * path, network * w) {
     ore_scribe_model * m    = open_network(path, w, "a first look");
     ore_scribe *       s    = ore_scribe_open(m, 1);
     float *            clip = make_clip(CLIP);
     CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a first look fails");
     const int from = m->n_prompt + 1;
-    for (int i = from + s->timings.pieces - 1; i > from; --i) {
+    int       ended = 0;
+    for (int i = from + s->timings.pieces - 1; i > from && !ended; --i) {
         int before = 0, words = 0;
         for (int k = 0; k < i; ++k) before |= s->pieces[k] == s->pieces[i];
         for (int k = from; k < i; ++k) words |= piece_type(s->pieces[k]) == 1;
         if (before || !words) continue;
         w->end = s->pieces[i];
-        break;
+        ended  = 1;
     }
     free(clip);
     ore_scribe_close(s);
     ore_scribe_model_close(m);
+    return ended;
+}
+
+static network * make_writing_network(const char * path, uint32_t type, int other) {
+    network * w = make_network(type, other);
+    for (int tries = 0; !make_it_end(path, w) && tries < 20; ++tries) {
+        free_network(w);
+        w = make_network(type, other);
+    }
+    return w;
+}
+
+// Whatever is expected, the reading is the same to the last bit; what is
+// expected rightly takes few rounds.
+static void check_guesses(const network * w, ore_scribe * s, const float * clip, int n, const char * what) {
+    const int from = s->m->n_prompt + 1, count = s->timings.pieces, words = s->m->n_words;
+    int       pieces[SCRIBE_MAX_PIECES];
+    char      text[4096];
+    float *   scores = (float *) malloc((size_t) words * sizeof(float));
+    memcpy(pieces, s->pieces, sizeof(pieces));
+    memcpy(scores, s->last_scores, (size_t) words * sizeof(float));
+    snprintf(text, sizeof(text), "%s", ore_scribe_text(s));
+    CHECK(s->timings.rounds == count + 1, "%s: %d pieces in %d rounds with nothing expected", what, count, s->timings.rounds);
+    enum { RIGHT, NEARLY, WRONG, TOO_LONG, AS_TEXT, OTHER_TEXT, KINDS };
+    for (int kind = 0; kind < KINDS; ++kind) {
+        if (kind == AS_TEXT) ore_scribe_expect(s, text);
+        if (kind == OTHER_TEXT) ore_scribe_expect(s, "  a \xc3\xa9\t~\xff bcad ab\xe2\x82");
+        for (int i = 0; i < SCRIBE_MAX_PIECES && kind < AS_TEXT; ++i) {
+            const int at = kind == NEARLY ? i - i / 7 + i / 11 : i;  // some twice, some left out
+            const int id = from + at < SCRIBE_MAX_PIECES && at < count ? pieces[from + at] : w->end;
+            s->guess[i]  = kind == WRONG || (kind == NEARLY && i % 5 == 4) ? (int) (rnd_u32() % (uint32_t) words) : id;
+            s->n_guess   = kind == TOO_LONG ? SCRIBE_MAX_PIECES : count;
+        }
+        CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK && s->n_guess == 0, "%s: a reading that expects %d fails", what, kind);
+        CHECK(s->timings.pieces == count && memcmp(pieces, s->pieces, (size_t) (from + count) * sizeof(int)) == 0 &&
+                  strcmp(text, ore_scribe_text(s)) == 0,
+              "%s: expecting %d changes the words", what, kind);
+        CHECK(memcmp(scores, s->last_scores, (size_t) words * sizeof(float)) == 0, "%s: expecting %d gives other scores", what, kind);
+        // The first round has the prompt too, and each says one more than it was told.
+        const int least = 1 + ORE_MAX(0, count + 1 - (SCRIBE_AT_ONCE - from + 1) + SCRIBE_AT_ONCE - 1) / SCRIBE_AT_ONCE;
+        CHECK(s->timings.rounds <= count + 1 && (kind != RIGHT || s->timings.rounds == least),
+              "%s: expecting %d, %d pieces take %d rounds", what, kind, count, s->timings.rounds);
+    }
+    free(scores);
 }
 
 static void check_network(const char * path, uint32_t type, int other, const char * what) {
-    network * w = make_network(type, other);
-    make_it_end(path, w);
+    network *          w = make_writing_network(path, type, other);
     ore_scribe_model * m = open_network(path, w, what);
     ore_scribe_model_read_ahead(m);
 
@@ -754,18 +798,18 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                     // The definition reads the pieces this engine wrote: each must be the
                     // likeliest there, or as good as that. The table of pieces always has 8 bits.
                     double *     end = NULL, * next = next_by_definition(w, sound, T, s->pieces, took, &end);
-                    const int    d   = w->w_width;
+                    const int    d   = w->w_width, row = s->timings.rounds == 1 ? m->n_prompt : 0;
                     const double like = exact ? 1e-4 : 0.15, near_to = exact ? 0.05 : 0.15;
-                    const double last = distance(s->buf[SB_WORD].p + d, end + (took - 1) * d, (size_t) d);
+                    const double last = distance(s->buf[SB_WORD].p + (SCRIBE_AT_ONCE + row) * d, end + (took - 1) * d, (size_t) d);
                     CHECK(last < like, "%s, %d samples: the last step is %.5f from the definition", what, n, last);
-                    const double score = distance(s->buf[SB_SCORES].p, next + (took - 1) * w->words, (size_t) w->words);
+                    const double score = distance(s->last_scores, next + (took - 1) * w->words, (size_t) w->words);
                     CHECK(score < near_to, "%s, %d samples: the last scores are %.5f from the definition", what, n, score);
                     for (int i = 5; i < took; ++i) {
                         const double * p   = next + i * w->words;
                         double         top = -1e300, spread = 0;
                         for (int q = 0; q < w->words; ++q) top = fmax(top, p[q]), spread += p[q] * p[q];
                         spread         = sqrt(spread / w->words);
-                        const int full = i + 1 == took && s->buf[SB_SCORES].p[w->end] < top - near_to * spread;
+                        const int full = i + 1 == took && s->last_scores[w->end] < top - near_to * spread;
                         const int then = i + 1 < took ? s->pieces[i + 1] : w->end;
                         CHECK(full || p[then] > top - 2 * near_to * spread, "%s, %d samples: piece %d is not the likeliest", what, n, i - 5);
                         if (i + 1 == took) ended += !full;
@@ -773,7 +817,7 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                     free(next), free(end);
                     char text[4096];
                     int  last_top = 0;
-                    for (int i = 1; i < w->words; ++i) last_top = s->buf[SB_SCORES].p[i] > s->buf[SB_SCORES].p[last_top] ? i : last_top;
+                    for (int i = 1; i < w->words; ++i) last_top = s->last_scores[i] > s->last_scores[last_top] ? i : last_top;
                     text_by_definition(s->pieces + 6, last_top == w->end ? took - 6 : 0, text);
                     CHECK(strcmp(text, ore_scribe_text(s)) == 0, "%s, %d samples: \"%s\", and its pieces give \"%s\"", what, n, ore_scribe_text(s), text);
                     wrote += strlen(ore_scribe_text(s));
@@ -788,6 +832,7 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                 } else {
                     CHECK(distance(sound, want, N) < (exact ? 1e-4 : 0.15), "%s: %s is far from the definition", what, tables[k]);
                 }
+                if (threads == 3 && c % 2) check_guesses(w, s, clip, n, what);
                 ore_scribe_close(s);
             }
         }
@@ -848,6 +893,41 @@ static void check_unpacking(void) {
     }
 }
 
+// A text as the pieces of a small vocabulary, joined in the order of their numbers.
+static void check_splitting(void) {
+    static const char * const all[] = { "<unk>", "<0xE2>", "<0x82>", "<0xAC>", "\xe2\x96\x81", "t", "h", "e", "a", "n", "th",
+                                        "\xe2\x96\x81th", "he", "\xe2\x96\x81the", "an", "\xe2\x96\x81" "a", "\xe2\x96\x81" "an", "<|x|>", "the" };
+    enum { N = sizeof(all) / sizeof(*all) };
+    uint32_t         len[N], kind[N];
+    ore_scribe_model m = { 0 };
+    for (int i = 0; i < N; ++i) {
+        len[i]  = (uint32_t) strlen(all[i]);
+        kind[i] = i == 0 ? PIECE_UNKNOWN : i < 4 ? PIECE_BYTE : i == 17 ? PIECE_CONTROL : PIECE_LETTERS;
+    }
+    m.n_words = N, m.piece = (const char **) all, m.piece_len = len, m.piece_kind = kind;
+    CHECK(make_places(&m), "no table of pieces");
+    static const struct {
+        const char * text;
+        int          n, pieces[8];
+    } cases[] = { { "the", 1, { 13 } },         { " an\n the ", 2, { 16, 13 } }, { "then he", 4, { 13, 9, 4, 12 } },
+                  { "", 0, { 0 } },             { " \t", 0, { 0 } },            { "a\xe2\x82\xac", 4, { 15, 1, 2, 3 } },
+                  { "the xan", 2, { 13, 4 } },  { "\xe2\x82", 3, { 4, 1, 2 } }, { "\xe2\x96\x81the", 2, { 4, 13 } } };
+    for (size_t c = 0; c < sizeof(cases) / sizeof(*cases); ++c) {
+        int       got[8];
+        const int n = split_text(&m, cases[c].text, got, 8);
+        CHECK(n == cases[c].n && memcmp(got, cases[c].pieces, (size_t) n * sizeof(int)) == 0, "text %d is split into %d other pieces", (int) c, n);
+    }
+    int one;
+    CHECK(split_text(&m, "the an", &one, 1) == 1 && one == 13, "more pieces than there is room for");
+    char * large = (char *) malloc(100001);
+    memset(large, 'a', 100000);
+    large[100000] = 0;
+    int many[SCRIBE_MAX_PIECES];
+    CHECK(split_text(&m, large, many, SCRIBE_MAX_PIECES) == SCRIBE_MAX_PIECES, "a text far too long");
+    free(large);
+    free(m.places);
+}
+
 // What a reading may be handed and must take calmly.
 static void check_arguments(const char * path, const network * w) {
     const char * err = "x";
@@ -877,6 +957,10 @@ static void check_arguments(const char * path, const network * w) {
     CHECK(ore_scribe_run(s, odd, 16000, "en") == ORE_OK && !*ore_scribe_text(s), "samples that are no numbers");
     free(odd);
     CHECK(!*ore_scribe_text(NULL) && !ore_scribe_uses_gpu(NULL), "NULL");
+    ore_scribe_expect(NULL, "a");
+    ore_scribe_expect(s, "a");
+    ore_scribe_expect(s, NULL);
+    CHECK(s->n_guess == 0, "what is expected can't be taken back");
     ore_scribe_trim(NULL);
     ore_scribe_close(NULL);
     ore_scribe_model_close(NULL);
@@ -954,8 +1038,13 @@ static void check_memory(const char * path, const network * w) {
             s->text_cap = 0;
             asked       = 0;
             refuse_at   = at;
+            ore_scribe_expect(s, text);  // goes on without it where memory is refused
             const ore_status st = ore_scribe_run(s, clip, CLIP, "en");
             refuse_at           = -1;
+            if (st == ORE_OK && asked > at) {
+                CHECK(at < 2 && strcmp(text, ore_scribe_text(s)) == 0, "allocation %ld: no error", at);
+                continue;
+            }
             if (st == ORE_OK) {
                 CHECK(strcmp(text, ore_scribe_text(s)) == 0, "other words after a trim");
                 CHECK(at >= 15, "a reading allocates only %ld times", at);
@@ -1029,13 +1118,13 @@ static void check_damage(const char * path, network * w) {
 int main(int argc, char ** argv) {
     const char * path = argc > 1 ? argv[1] : "test_scribe.gguf";
     check_unpacking();
+    check_splitting();
     check_network(path, ORE_T_F32, 0, "floats");
     check_network(path, ORE_T_F32, 1, "floats, other sizes");
     check_network(path, ORE_T_Q8_0, 0, "8 bits");
     check_network(path, ORE_T_Q3_K, 0, "3 bits");
     check_network(path, ORE_T_Q3_K, 1, "3 bits, other sizes");
-    network * w = make_network(ORE_T_Q3_K, 0);
-    make_it_end(path, w);
+    network * w = make_writing_network(path, ORE_T_Q3_K, 0);
     check_arguments(path, w);
     check_stops(path, w);
     check_memory(path, w);

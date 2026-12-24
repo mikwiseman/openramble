@@ -334,6 +334,33 @@ static void read_decoder(reader * r, ore_scribe_model * m) {
     if (!r->bad && !r->oom) make_scores(r, m);
 }
 
+// Where the table says which piece has these letters: its number and one, or 0
+// when none has.
+static uint32_t * place_of_piece(const ore_scribe_model * m, const char * p, size_t len) {
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < len; ++i) h = (h ^ (unsigned char) p[i]) * 16777619u;
+    for (h ^= h >> 15;; ++h) {
+        uint32_t *     at = &m->places[h & (m->n_places - 1)];
+        const uint32_t id = *at - 1;
+        if (*at == 0 || (m->piece_len[id] == len && memcmp(m->piece[id], p, len) == 0)) return at;
+    }
+}
+
+// Every piece that can stand in a text. Half of the table stays free, so a
+// search always ends. 0 when out of memory.
+static int make_places(ore_scribe_model * m) {
+    m->n_places = 4;
+    while (m->n_places < 2 * (uint32_t) m->n_words) m->n_places *= 2;
+    m->places = (uint32_t *) calloc((size_t) m->n_places, sizeof(uint32_t));
+    if (!m->places) return 0;
+    for (int i = 0; i < m->n_words; ++i) {
+        if (m->piece_kind[i] != PIECE_LETTERS && m->piece_kind[i] != PIECE_BYTE) continue;
+        uint32_t * at = place_of_piece(m, m->piece[i], m->piece_len[i]);
+        if (*at == 0) *at = (uint32_t) i + 1;
+    }
+    return 1;
+}
+
 static void read_pieces(reader * r, ore_scribe_model * m) {
     uint64_t       n = 0;
     uint32_t       end;
@@ -368,6 +395,7 @@ static void read_pieces(reader * r, ore_scribe_model * m) {
         if (!ore_gguf_str_array_item(r->g, "tokenizer.ggml.tokens", i, &m->piece[i], &len) || len > 1024) r->bad = 1;
         m->piece_len[i] = r->bad ? 0 : (uint32_t) len;
     }
+    if (!r->bad && !make_places(m)) r->oom = 1;
 }
 
 static void read_model(reader * r, ore_scribe_model * m) {
@@ -443,6 +471,7 @@ void ore_scribe_model_close(ore_scribe_model * m) {
     free((void *) m->piece);
     free(m->piece_len);
     free(m->piece_kind);
+    free(m->places);
     ore_gguf_close(m->g);
     free(m);
 }
@@ -597,7 +626,11 @@ static void multiply(ore_scribe * s, const float * x, size_t xstride, int rows, 
     if (s->oom) return;
     if (q8k) ore_parallel_for(s->pool, blocks, 1, job_quantize_q8k, &p);
     if (q80 && rows > 1) ore_parallel_for(s->pool, blocks, 1, job_quantize_q80, &p);
-    if (q80 && rows == 1) ore_quantize_vec_q80(x, n_in, s->xq, s->xd);
+    if (q80 && rows == 1) {
+        ore_quantize_vec_q80(x, n_in, s->xq, s->xd);
+        // Many rows have their scales in half precision, so one alone does too.
+        for (int b = 0; b < n_in / ORE_Q80_BLOCK; ++b) s->xd[b] = ore_f16_to_f32(ore_f32_to_f16(s->xd[b]));
+    }
     if (floats) ore_parallel_for(s->pool, blocks, 1, job_pack, &p);
     // Every part has a multiple of SCRIBE_PART rows, so no chunk lies in two.
     ore_parallel_for(s->pool, total, rows == 1 ? SCRIBE_PART : 32, job_multiply, &p);
@@ -988,111 +1021,248 @@ static void job_listen(void * v, int begin, int end, int th) {
     }
 }
 
+// Each of `n` pieces has its own row of heads, one piece after the other.
 typedef struct {
     ore_scribe *  s;
-    float *       q;     // [w_heads][w_head], turned already where that is due
-    float *       k, * v;
-    float *       o;
-    int           n;     // places to look at
-    int           self;  // among the pieces written, else in the clip
+    const float * q;     // [n][stride], a row of [w_heads][w_head], turned already where that is due
+    size_t        stride;
+    const float * k, * v;
+    float *       o;     // [n][w_heads * w_head]
+    int           at;    // the first piece's place, when it looks among the pieces written,
+    int           T;     // or the clip's frames, when it looks there
 } look_job;
 
 static void job_look(void * v, int begin, int end, int th) {
-    look_job *               j  = (look_job *) v;
-    const ore_scribe_model * m  = j->s->m;
-    const ore_kernels *      k  = j->s->k;
-    float *                  a  = j->s->ts[th].scores.p;
-    const int                w = m->w_head, n = j->n;
+    const look_job *         j     = (const look_job *) v;
+    const ore_scribe_model * m     = j->s->m;
+    const ore_kernels *      k     = j->s->k;
+    float *                  a     = j->s->ts[th].scores.p;
+    const int                w     = m->w_head;
     const float              scale = 1.0f / sqrtf((float) w);
-    for (int h = begin; h < end; ++h) {
+    for (int i = begin; i < end; ++i) {
+        const int     t = i / m->w_heads, h = i % m->w_heads;
+        const float * q = j->q + (size_t) t * j->stride + (size_t) h * w;
+        float *       o = j->o + (size_t) i * w;
         // Several heads share the keys and values of the pieces written.
-        const size_t room = j->self ? (size_t) m->longest : (size_t) n;
-        const size_t at   = (size_t) (j->self ? h * m->w_kv / m->w_heads : h) * room * (size_t) w;
-        float *      o    = j->o + (size_t) h * w;
-        k->gemv_f32(j->k + at, n, w, j->q + (size_t) h * w, a);
-        for (int i = 0; i < n; ++i) a[i] *= scale;
+        const int    n    = j->T ? j->T : j->at + t + 1;
+        const size_t room = j->T ? (size_t) j->T : (size_t) m->longest;
+        const size_t from = (size_t) (j->T ? h : h * m->w_kv / m->w_heads) * room * (size_t) w;
+        k->gemv_f32(j->k + from, n, w, q, a);
+        for (int p = 0; p < n; ++p) a[p] *= scale;
         k->softmax(a, n);
-        if (!j->self) {
-            k->gemv_f32(j->v + at, w, n, a, o);
+        if (j->T) {
+            k->gemv_f32(j->v + from, w, n, a, o);
             continue;
         }
         memset(o, 0, (size_t) w * sizeof(float));
-        for (int t = 0; t < n; ++t) {
-            const float * x = j->v + at + (size_t) t * w;
-            for (int i = 0; i < w; ++i) o[i] += a[t] * x[i];
+        for (int p = 0; p < n; ++p) {
+            const float * x = j->v + from + (size_t) p * w;
+            for (int c = 0; c < w; ++c) o[c] += a[p] * x[c];
         }
     }
 }
 
+// Rows of up to SCRIBE_AT_ONCE pieces.
 typedef struct {
     int     T;
     float * cross_k, * cross_v, * self_k, * self_v;
     float * x, * n, * h, * o, * y, * turns;
 } writing;
 
-// Takes one piece at place `at` and, unless `scores` is NULL, says what comes
-// next. The pieces before it are remembered.
-static void write_step(ore_scribe * s, writing * w, int piece, int at, float * scores) {
+static void add_and_norm(const ore_scribe_model * m, writing * w, int n, const float * g, int add) {
+    const int d = m->w_width;
+    for (int t = 0; t < n; ++t) {
+        float * x = w->x + (size_t) t * d;
+        for (int i = 0; add && i < d; ++i) x[i] += w->y[(size_t) t * d + i];
+        rms_norm(x, w->n + (size_t) t * d, d, g, m->w_eps);
+    }
+}
+
+// Takes `n` pieces, the first at place `at`, and says for each from the
+// `first` on what comes after it: scores[t - first][n_words]. No piece hears of
+// those behind it, so the scores are bit for bit the same whether the pieces
+// come at once or one by one. The keys and values of all of them are
+// remembered; what comes at the same places later takes their room.
+static void take_pieces(ore_scribe * s, writing * w, const int * pieces, int n, int at, int first, float * scores) {
     const ore_scribe_model * m = s->m;
-    const int                d = m->w_width, n = m->w_head, a = n * m->w_heads, kv = n * m->w_kv;
-    piece_vector(m, piece, w->x);
-    ore_scribe_make_turns(w->turns, at, 1, n, m->w_turn_base);
-    for (int i = 0; i < m->n_writers && !s->oom; ++i) {
+    const int                d = m->w_width, hd = m->w_head, a = hd * m->w_heads, kv = hd * m->w_kv;
+    for (int t = 0; t < n; ++t) piece_vector(m, pieces[t], w->x + (size_t) t * d);
+    ore_scribe_make_turns(w->turns, at, n, hd, m->w_turn_base);
+    for (int i = 0; i < m->n_writers; ++i) {
         const scribe_writer * l      = &m->writers[i];
         float *               self_k = w->self_k + (size_t) i * (size_t) m->longest * (size_t) kv;
         float *               self_v = w->self_v + (size_t) i * (size_t) m->longest * (size_t) kv;
-        const size_t          clip   = (size_t) i * (size_t) w->T * (size_t) a;
+        const size_t          clip   = (size_t) i * (size_t) w->T * (size_t) a, row = (size_t) (a + 2 * kv);
 
-        rms_norm(w->x, w->n, d, l->self_norm, m->w_eps);
+        add_and_norm(m, w, n, l->self_norm, i > 0);
         const part in[3] = { { &l->self_q.w, NULL, w->h }, { &l->self_k.w, NULL, w->h + a }, { &l->self_v.w, NULL, w->h + a + kv } };
-        multiply(s, w->n, (size_t) d, 1, in, 3, (size_t) (a + 2 * kv));
+        multiply(s, w->n, (size_t) d, n, in, 3, row);
         if (s->oom) return;
-        for (int h = 0; h < m->w_heads + m->w_kv; ++h) {
-            float * q = w->h + (size_t) h * n;
-            rms_norm(q, q, n, h < m->w_heads ? l->self_q_norm : l->self_k_norm, m->w_eps);
-            turn(q, w->turns, n);
+        for (int t = 0; t < n; ++t) {
+            float * q = w->h + (size_t) t * row;
+            for (int h = 0; h < m->w_heads + m->w_kv; ++h) {
+                rms_norm(q + (size_t) h * hd, q + (size_t) h * hd, hd, h < m->w_heads ? l->self_q_norm : l->self_k_norm, m->w_eps);
+                turn(q + (size_t) h * hd, w->turns + (size_t) t * hd, hd);
+            }
+            for (int h = 0; h < m->w_kv; ++h) {
+                const size_t to = ((size_t) h * (size_t) m->longest + (size_t) (at + t)) * (size_t) hd;
+                memcpy(self_k + to, q + a + (size_t) h * hd, (size_t) hd * sizeof(float));
+                memcpy(self_v + to, q + a + kv + (size_t) h * hd, (size_t) hd * sizeof(float));
+            }
         }
-        for (int h = 0; h < m->w_kv; ++h) {
-            const size_t to = ((size_t) h * (size_t) m->longest + (size_t) at) * (size_t) n;
-            memcpy(self_k + to, w->h + a + (size_t) h * n, (size_t) n * sizeof(float));
-            memcpy(self_v + to, w->h + a + kv + (size_t) h * n, (size_t) n * sizeof(float));
-        }
-        look_job mine = { s, w->h, self_k, self_v, w->o, at + 1, 1 };
-        job_look(&mine, 0, m->w_heads, 0);
-        multiply_lin(s, &l->self_out, w->o, (size_t) a, 1, w->y);
+        look_job written = { s, w->h, row, self_k, self_v, w->o, at, 0 };
+        ore_parallel_for(s->pool, n * m->w_heads, m->w_heads, job_look, &written);
+        multiply_lin(s, &l->self_out, w->o, (size_t) a, n, w->y);
         if (s->oom) return;
-        for (int k = 0; k < d; ++k) w->x[k] += w->y[k];
 
-        rms_norm(w->x, w->n, d, l->cross_norm, m->w_eps);
-        multiply_lin(s, &l->cross_q, w->n, (size_t) d, 1, w->h);
+        add_and_norm(m, w, n, l->cross_norm, 1);
+        multiply_lin(s, &l->cross_q, w->n, (size_t) d, n, w->h);
         if (s->oom) return;
-        for (int h = 0; h < m->w_heads; ++h) {
-            rms_norm(w->h + (size_t) h * n, w->h + (size_t) h * n, n, l->cross_q_norm, m->w_eps);
+        for (int h = 0; h < n * m->w_heads; ++h) {
+            rms_norm(w->h + (size_t) h * hd, w->h + (size_t) h * hd, hd, l->cross_q_norm, m->w_eps);
         }
-        look_job heard = { s, w->h, w->cross_k + clip, w->cross_v + clip, w->o, w->T, 0 };
-        ore_parallel_for(s->pool, m->w_heads, 1, job_look, &heard);
-        multiply_lin(s, &l->cross_out, w->o, (size_t) a, 1, w->y);
+        look_job heard = { s, w->h, (size_t) a, w->cross_k + clip, w->cross_v + clip, w->o, 0, w->T };
+        ore_parallel_for(s->pool, n * m->w_heads, 1, job_look, &heard);
+        multiply_lin(s, &l->cross_out, w->o, (size_t) a, n, w->y);
         if (s->oom) return;
-        for (int k = 0; k < d; ++k) w->x[k] += w->y[k];
 
-        rms_norm(w->x, w->n, d, l->ff.norm, m->w_eps);
+        add_and_norm(m, w, n, l->ff.norm, 1);
         const int  wide  = l->ff.wide;
         const part up[2] = { { &l->ff.gate.w, NULL, w->h }, { &l->ff.up.w, NULL, w->h + wide } };
-        multiply(s, w->n, (size_t) d, 1, up, 2, (size_t) (2 * wide));
+        multiply(s, w->n, (size_t) d, n, up, 2, (size_t) (2 * wide));
         if (s->oom) return;
-        s->k->silu(w->h, (size_t) wide);
-        for (int k = 0; k < wide; ++k) w->h[k] *= w->h[wide + k];
-        multiply_lin(s, &l->ff.down, w->h, (size_t) wide, 1, w->y);
+        for (int t = 0; t < n; ++t) {
+            float * gate = w->h + (size_t) t * 2 * wide;
+            s->k->silu(gate, (size_t) wide);
+            for (int k = 0; k < wide; ++k) gate[k] *= gate[wide + k];
+        }
+        multiply_lin(s, &l->ff.down, w->h, (size_t) (2 * wide), n, w->y);
         if (s->oom) return;
-        for (int k = 0; k < d; ++k) w->x[k] += w->y[k];
     }
-    if (!scores) return;
-    rms_norm(w->x, w->n, d, m->w_end_norm, m->w_eps);
+    add_and_norm(m, w, n, m->w_end_norm, 1);
     ore_tensor table = m->embed;
     table.type       = ORE_T_Q8_0;
     table.data       = m->scores;
     const part all   = { &table, NULL, scores };
-    multiply(s, w->n, (size_t) d, 1, &all, 1, (size_t) m->n_words);
+    multiply(s, w->n + (size_t) first * d, (size_t) d, n - first, &all, 1, (size_t) m->n_words);
+}
+
+// ---- what is probably being said -------------------------------------------------------
+
+// Bytes in the row of a letter that starts with this one, 0 when none does.
+static int letter_bytes(const unsigned char * p, const unsigned char * end) {
+    const int n = p[0] < 0x80 ? 1 : p[0] >= 0xc2 && p[0] < 0xe0 ? 2 : (p[0] & 0xf0) == 0xe0 ? 3 : p[0] >= 0xf0 && p[0] < 0xf5 ? 4 : 0;
+    if (n == 0 || end - p < n) return 0;
+    for (int i = 1; i < n; ++i) {
+        if ((p[i] & 0xc0) != 0x80) return 0;
+    }
+    if ((p[0] == 0xe0 && p[1] < 0xa0) || (p[0] == 0xed && p[1] >= 0xa0) || (p[0] == 0xf0 && p[1] < 0x90) ||
+        (p[0] == 0xf4 && p[1] >= 0x90)) {
+        return 0;
+    }
+    return n;
+}
+
+// A run of letters that is one piece so far, and the piece it would be together
+// with the next run, or -1.
+typedef struct {
+    int from, len, id, joined;
+} run;
+
+static int joined_piece(const ore_scribe_model * m, const char * text, const run * a) {
+    const uint32_t id = *place_of_piece(m, text + a[0].from, (size_t) (a[0].len + a[1].len));
+    return id && m->piece_kind[id - 1] == PIECE_LETTERS ? (int) id - 1 : -1;
+}
+
+// Splits a text into the pieces the network would write it with: single letters
+// first, then again and again the two neighbours that together are the piece
+// with the lowest number. The vocabulary is numbered in the order in which its
+// makers joined pieces, and has every way to join one.
+static int split_text(const ore_scribe_model * m, const char * from, int * pieces, int most) {
+    enum { LONGEST = 4096 };
+    const size_t given = strlen(from);
+    const int    bytes = (int) ORE_MIN(given, (size_t) LONGEST);
+    char *       text  = (char *) calloc((size_t) (3 * bytes + 3), 1);
+    run *        runs  = (run *) calloc((size_t) (3 * bytes + 3), sizeof(run));
+    int          len = 0, n = 0, gap = 1, out = 0;
+    if (!text || !runs) {
+        free(text);
+        free(runs);
+        return 0;
+    }
+    for (int i = 0; i < bytes; ++i) {
+        if ((unsigned char) from[i] <= ' ') {
+            gap = 1;
+            continue;
+        }
+        if (gap) {
+            memcpy(text + len, "\xe2\x96\x81", 3);
+            len += 3;
+        }
+        gap         = 0;
+        text[len++] = from[i];
+    }
+    for (int i = 0; i < len;) {
+        const int      size = ORE_MAX(1, letter_bytes((const unsigned char *) text + i, (const unsigned char *) text + len));
+        const uint32_t id   = *place_of_piece(m, text + i, (size_t) size);
+        if (id) {
+            runs[n++] = (run) { i, size, (int) id - 1, -1 };
+        } else {
+            for (int b = i; b < i + size; ++b) {
+                char name[8];
+                snprintf(name, sizeof(name), "<0x%02X>", (unsigned char) text[b]);
+                runs[n++] = (run) { b, 1, (int) *place_of_piece(m, name, 6) - 1, -1 };
+            }
+        }
+        i += size;
+    }
+    for (int i = 0; i + 1 < n; ++i) runs[i].joined = joined_piece(m, text, runs + i);
+    for (;;) {
+        int best = -1;
+        for (int i = 0; i + 1 < n; ++i) {
+            if (runs[i].joined >= 0 && (best < 0 || runs[i].joined < runs[best].joined)) best = i;
+        }
+        if (best < 0) break;
+        runs[best].id = runs[best].joined;
+        runs[best].len += runs[best + 1].len;
+        --n;
+        memmove(runs + best + 1, runs + best + 2, (size_t) (n - best - 1) * sizeof(run));
+        runs[best].joined = best + 1 < n ? joined_piece(m, text, runs + best) : -1;
+        if (best > 0) runs[best - 1].joined = joined_piece(m, text, runs + best - 1);
+    }
+    // A letter with no piece at all ends what can be guessed.
+    while (out < n && out < most && runs[out].id >= 0) {
+        pieces[out] = runs[out].id;
+        ++out;
+    }
+    free(text);
+    free(runs);
+    return out;
+}
+
+void ore_scribe_expect(ore_scribe * s, const char * text) {
+    if (s) s->n_guess = text ? split_text(s->m, text, s->guess, SCRIBE_MAX_PIECES) : 0;
+}
+
+// The network wrote a piece that the guess doesn't have at place *g. Where the
+// guess goes on: behind the nearest place that has the last three pieces
+// written, else the last two, else the last one. 0 when it has none of them
+// near by; then *g is one further, as if one piece stood for the other.
+static int find_again(const ore_scribe * s, const int * written, int n, int * g) {
+    const int here = *g + 1;
+    for (int same = ORE_MIN(3, n); same > 0; --same) {
+        int best = -1;
+        for (int e = ORE_MAX(here - 3, same); e <= ORE_MIN(here + 7, s->n_guess); ++e) {
+            if (memcmp(s->guess + e - same, written + n - same, (size_t) same * sizeof(int)) != 0) continue;
+            if (best < 0 || abs(e - here) < abs(best - here)) best = e;
+        }
+        if (best >= 0) {
+            *g = best;
+            return 1;
+        }
+    }
+    *g = ORE_MIN(here, s->n_guess);
+    return 0;
 }
 
 static int text_add(ore_scribe * s, const char * from, size_t n) {
@@ -1116,7 +1286,7 @@ static int hex_digit(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'A' 
 static int text_piece(ore_scribe * s, int id) {
     const ore_scribe_model * m = s->m;
     const char *             p = m->piece[id], * end = p + m->piece_len[id];
-    if (m->piece_kind[id] == 2 || m->piece_kind[id] == 3) return 1;
+    if (m->piece_kind[id] == PIECE_UNKNOWN || m->piece_kind[id] == PIECE_CONTROL) return 1;
     if (m->piece_len[id] == 6 && memcmp(p, "<0x", 3) == 0 && p[5] == '>' && hex_digit(p[3]) >= 0 && hex_digit(p[4]) >= 0) {
         const char byte = (char) (hex_digit(p[3]) * 16 + hex_digit(p[4]));
         return text_add(s, &byte, 1);
@@ -1127,20 +1297,6 @@ static int text_piece(ore_scribe * s, int id) {
         p += mark ? 3 : 1;
     }
     return 1;
-}
-
-// Bytes in the row of a letter that starts with this one, 0 when none does.
-static int letter_bytes(const unsigned char * p, const unsigned char * end) {
-    const int n = p[0] < 0x80 ? 1 : p[0] >= 0xc2 && p[0] < 0xe0 ? 2 : (p[0] & 0xf0) == 0xe0 ? 3 : p[0] >= 0xf0 && p[0] < 0xf5 ? 4 : 0;
-    if (n == 0 || end - p < n) return 0;
-    for (int i = 1; i < n; ++i) {
-        if ((p[i] & 0xc0) != 0x80) return 0;
-    }
-    if ((p[0] == 0xe0 && p[1] < 0xa0) || (p[0] == 0xed && p[1] >= 0xa0) || (p[0] == 0xf0 && p[1] < 0x90) ||
-        (p[0] == 0xf4 && p[1] >= 0x90)) {
-        return 0;
-    }
-    return n;
 }
 
 // Single spaces, none at the ends, and no bytes that are not a letter.
@@ -1168,30 +1324,33 @@ static void text_tidy(ore_scribe * s) {
     s->text_len = (size_t) (out - s->text);
 }
 
-// The likeliest piece at every step, until the network says it is done. 0 when
+// The likeliest piece after every piece, until the network says it is done. A
+// guess is taken along: pieces that may come next, up to the first that the
+// network itself would not have written. Several pieces together cost about as
+// much as two one by one, so while the guess is lost they go one by one. 0 when
 // stopped or out of memory.
 static int write_words(ore_scribe * s, const float * sound, int T, int language) {
     const ore_scribe_model * m = s->m;
     const size_t a = (size_t) m->w_head * (size_t) m->w_heads, kv = (size_t) m->w_head * (size_t) m->w_kv, d = (size_t) m->w_width;
     size_t       wide = 0;
     for (int i = 0; i < m->n_writers; ++i) wide = ORE_MAX(wide, (size_t) m->writers[i].ff.wide);
-    const size_t inner = ORE_MAX(2 * wide, a + 2 * kv), layers = (size_t) m->n_writers;
+    const size_t inner = ORE_MAX(2 * wide, a + 2 * kv), layers = (size_t) m->n_writers, rows = SCRIBE_AT_ONCE;
     writing      w;
     w.T       = T;
     w.cross_k = need(s, &s->buf[SB_CROSS_K], layers * (size_t) T * a);
     w.cross_v = need(s, &s->buf[SB_CROSS_V], layers * (size_t) T * a);
     w.self_k  = need(s, &s->buf[SB_SELF_K], layers * (size_t) m->longest * kv);
     w.self_v  = need(s, &s->buf[SB_SELF_V], layers * (size_t) m->longest * kv);
-    w.x       = need(s, &s->buf[SB_WORD], 3 * d + inner + a + (size_t) m->w_head);
+    w.x       = need(s, &s->buf[SB_WORD], rows * (3 * d + inner + a + (size_t) m->w_head));
     float * h      = need(s, &s->buf[SB_H], (size_t) T * 2 * a);
-    float * scores = need(s, &s->buf[SB_SCORES], (size_t) m->n_words);
+    float * scores = need(s, &s->buf[SB_SCORES], rows * (size_t) m->n_words);
     for (int t = 0; t < s->threads; ++t) need(s, &s->ts[t].scores, (size_t) ORE_MAX(T, m->longest));
     if (s->oom) return 0;
-    w.n     = w.x + d;
-    w.y     = w.n + d;
-    w.h     = w.y + d;
-    w.o     = w.h + inner;
-    w.turns = w.o + a;
+    w.n     = w.x + rows * d;
+    w.y     = w.n + rows * d;
+    w.h     = w.y + rows * d;
+    w.o     = w.h + rows * inner;
+    w.turns = w.o + rows * a;
 
     for (int i = 0; i < m->n_writers; ++i) {
         const scribe_writer * l     = &m->writers[i];
@@ -1202,33 +1361,42 @@ static int write_words(ore_scribe * s, const float * sound, int T, int language)
         ore_parallel_for(s->pool, m->w_heads, 1, job_listen, &j);
     }
 
-    int at = 0;
-    for (; at < m->n_prompt; ++at) {
-        s->pieces[at] = (int) m->prompt[at];
-        write_step(s, &w, s->pieces[at], at, NULL);
-    }
-    int next = language;
+    int * pieces = s->pieces;
+    int   known  = m->n_prompt + 1, taken = 0, guessed = 0, sure = 1, next = -1;
+    for (int i = 0; i < m->n_prompt; ++i) pieces[i] = (int) m->prompt[i];
+    pieces[m->n_prompt] = language;
     // Nobody says sixteen pieces a second, and a network that repeats itself does.
-    const int most = ORE_MIN(m->longest, at + 33 + (int) ((size_t) T * 16 * 8 / 100));
-    for (;;) {
-        if (s->oom || ore_scribe_stopped(s)) return 0;
-        s->pieces[at] = next;
-        write_step(s, &w, next, at, scores);
-        ++at;
-        next = 0;
-        for (int i = 1; i < m->n_words; ++i) {
-            if (scores[i] > scores[next]) next = i;
+    const int most = ORE_MIN(m->longest, m->n_prompt + 33 + (int) ((size_t) T * 16 * 8 / 100));
+    while (next != m->end) {
+        if (ore_scribe_stopped(s)) return 0;
+        const int first = known - 1 - taken, room = ORE_MIN(SCRIBE_AT_ONCE, most - taken);
+        int       n = first + 1;
+        for (int g = guessed; sure && n < room && g < s->n_guess; ++g) pieces[taken + n++] = s->guess[g];
+        take_pieces(s, &w, pieces + taken, n, taken, first, scores);
+        if (s->oom) return 0;
+        ++s->timings.rounds;
+        for (int t = first, foreseen = 1; t < n && foreseen; ++t) {
+            const float * score = scores + (size_t) (t - first) * (size_t) m->n_words;
+            s->last_scores      = score;
+            next = 0;
+            for (int i = 1; i < m->n_words; ++i) {
+                if (score[i] > score[next]) next = i;
+            }
+            taken             = known;
+            s->timings.pieces = known - m->n_prompt - 1;
+            if (next == m->end) break;
+            if (known == most) {
+                s->text_len = 0;
+                if (s->text) s->text[0] = 0;
+                return 1;
+            }
+            if (!text_piece(s, next)) s->oom = 1;
+            pieces[known++] = next;
+            foreseen        = guessed < s->n_guess && s->guess[guessed] == next;
+            if (foreseen) ++guessed;
+            sure = foreseen || find_again(s, pieces + m->n_prompt + 1, known - m->n_prompt - 1, &guessed);
         }
-        if (s->oom || next == m->end) break;
-        if (at == most) {
-            s->timings.pieces = at - m->n_prompt - 1;
-            s->text_len       = 0;
-            if (s->text) s->text[0] = 0;
-            return 1;
-        }
-        if (!text_piece(s, next)) s->oom = 1;
     }
-    s->timings.pieces = at - m->n_prompt - 1;
     text_tidy(s);
     return !s->oom;
 }
@@ -1281,8 +1449,9 @@ void ore_scribe_trim(ore_scribe * s) {
     }
     ore_qact_free(&s->q8k);
     ore_qact_free(&s->q80);
-    s->sound  = NULL;
-    s->frames = 0;
+    s->sound       = NULL;
+    s->last_scores = NULL;
+    s->frames      = 0;
 #if ORE_SCRIBE_METAL
     ore_scribe_metal_trim(s->metal);
 #endif
@@ -1321,7 +1490,7 @@ static int run_encoder(ore_scribe * s, const float * flat, int T) {
     return encode(s, flat, T, &s->sound);
 }
 
-ore_status ore_scribe_run(ore_scribe * s, const float * samples, int n_samples, const char * language) {
+static ore_status read_clip(ore_scribe * s, const float * samples, int n_samples, const char * language) {
     if (!s || n_samples < 0 || n_samples > SCRIBE_MAX_SAMPLES || (!samples && n_samples > 0)) return ORE_ERR_INVALID;
     s->oom      = 0;
     s->text_len = 0;
@@ -1352,6 +1521,12 @@ ore_status ore_scribe_run(ore_scribe * s, const float * samples, int n_samples, 
     s->text_len = 0;
     if (s->text) s->text[0] = 0;
     return s->oom ? ORE_ERR_MEMORY : ORE_ERR_ABORTED;
+}
+
+ore_status ore_scribe_run(ore_scribe * s, const float * samples, int n_samples, const char * language) {
+    const ore_status done = read_clip(s, samples, n_samples, language);
+    if (s) s->n_guess = 0;
+    return done;
 }
 
 const char * ore_scribe_text(const ore_scribe * s) { return s && s->text ? s->text : ""; }
