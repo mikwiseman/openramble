@@ -125,7 +125,8 @@ own small changes and say nothing about which is better.
 - Networks of this kind can begin to repeat themselves where only other people talk. Ours stops at 16 pieces of
   words a second and keeps nothing of such a text, as transcribe.cpp does here, and `test_scribe` holds it to
   that. In 92 made clips with only pauses, noise, music, faint other voices, or two seconds of an owner and then
-  others, it never came to that; the 32 of them that transcribe.cpp also read gave no repeats there either.
+  others, that happened once, in 8 seconds of people talking at once: it gave nothing, so the first recognizer's words
+  would stand. Without a limit transcribe.cpp writes 502 words there.
 - An app built without `scripts/build-cohere-ear.sh` reads English with this engine, one built with it with
   transcribe.cpp. That is the whole choice: no setting, and the same file.
 - `test_scribe` found two faults the clips had hidden: with one thread, work meant for small parts got all
