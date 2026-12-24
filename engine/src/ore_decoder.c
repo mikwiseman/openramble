@@ -1916,155 +1916,109 @@ static void job_span_gemm_q80(void * v, int b, int e, int thread) {
     c->k->gemm_q80(c->w, c->n_in, b, e, c->x, c->y, c->ystride);
 }
 
-typedef struct {
-    const struct ore_model * m;
-    const int *              ids;
-    int                      U;
-    int                      U1;
-    int                      p0;
-    float *                  b_log;
-    float *                  out_scores;
-} span_lse_ctx;
+// How sure the model is of a text in a stretch of frames is asked several times
+// in a row: of what it wrote, of what another recognizer heard, with a capital,
+// without the comma. Those texts begin alike, and up to where they part the
+// joint would be asked the same again. So its answers are kept in columns, one
+// for each beginning, until the question is about other frames or stands after
+// other words.
+//
+// A column holds, one after the other: the predictor's state behind the
+// beginning, its projection, and for every frame a row of
+//   0          the sum over all pieces (as a logarithm), to divide by
+//   1          the probability of the blank
+//   2          that of the column's own last piece in the column it comes from
+//   3...       those of the durations
+enum { SPAN_SUM, SPAN_BLANK, SPAN_PIECE, SPAN_DUR };
+enum { SPAN_ROW_KNOWN = 1, SPAN_PIECE_KNOWN = 2 };
+#define SPAN_COLUMNS 96
 
-static void job_span_lse(void * v, int b, int e, int thread) {
-    const span_lse_ctx *     c      = (const span_lse_ctx *) v;
-    const struct ore_model * m      = c->m;
-    const int                NT     = m->n_token_cls;
-    const int                ND     = m->n_dur;
-    const int                blank  = m->blank_id;
-    const int                stride = 2 + ND;
+typedef struct {
+    struct ore_session * s;
+    const float *        proj;       // of the first frame
+    int                  F;
+    size_t               hc_dim;
+    size_t               row, column;  // floats
+    int                  use_gemm;
+    float *              b_act;
+    float *              b_log;
+} span_columns;
+
+static float * span_state(const span_columns * g, int c) {
+    return (float *) g->s->dec.span_val.p + (size_t) c * g->column;
+}
+static float * span_pred(const span_columns * g, int c) { return span_state(g, c) + g->hc_dim; }
+static float * span_row(const span_columns * g, int c, int frame) {
+    return span_pred(g, c) + g->s->m->joint_hidden + (size_t) frame * g->row;
+}
+static uint8_t * span_known(const span_columns * g, int c) {
+    return g->s->dec.span_known + (size_t) c * (size_t) g->F;
+}
+
+typedef struct {
+    const span_columns * g;
+    const int *          columns;
+    const int *          frames;
+} span_rows_ctx;
+
+static void job_span_rows(void * v, int b, int e, int thread) {
+    const span_rows_ctx *    c    = (const span_rows_ctx *) v;
+    const span_columns *     g    = c->g;
+    const struct ore_model * m    = g->s->m;
+    const ore_dec *          d    = &g->s->dec;
+    const int                NT   = m->n_token_cls, ND = m->n_dur;
     (void) thread;
     for (int k = b; k < e; ++k) {
-        const int pair_idx = c->p0 + k;
-        const int u        = pair_idx % c->U1;
-        float *   lg       = c->b_log + (size_t) k * (size_t) m->joint_n;
+        const int column = c->columns[k], frame = c->frames[k];
+        float *   lg     = g->b_log + (size_t) k * (size_t) m->joint_n;
         for (int i = 0; i < m->joint_n; ++i) lg[i] = lg[i] + m->out_b[i];
         const float lse_tok = log_sum_exp(lg, NT);
         const float lse_dur = log_sum_exp(lg + NT, ND);
-        float *     dst     = c->out_scores + (size_t) pair_idx * (size_t) stride;
-        dst[0]              = lg[blank] - lse_tok;
-        dst[1]              = (u < c->U) ? (lg[c->ids[u]] - lse_tok) : -1e30f;
-        for (int di = 0; di < ND; ++di) dst[2 + di] = lg[NT + di] - lse_dur;
+        float *     dst     = span_row(g, column, frame);
+        dst[SPAN_SUM]       = lse_tok;
+        dst[SPAN_BLANK]     = lg[m->blank_id] - lse_tok;
+        for (int di = 0; di < ND; ++di) dst[SPAN_DUR + di] = lg[NT + di] - lse_dur;
+        for (int next = column + 1; next < d->span_n; ++next) {
+            if (d->span_from[2 * next] != column) continue;
+            span_row(g, next, frame)[SPAN_PIECE] = lg[d->span_from[2 * next + 1]] - lse_tok;
+        }
     }
 }
 
-// Computes the exact TDT forward log-likelihood log P(ids[0..U-1] | prefix, proj[f0..f1))
-// summed over all valid token/duration alignments within [f0, f1).
-static int score_span_frames(struct ore_session * s, const float * proj, int T, int f0, int f1,
-                             const int * prefix, int n_prefix, const int * ids, int U, float * out_ll) {
+// What the joint's last matrix is given for `nb` pairs of a column and a frame.
+static void span_inputs(const span_columns * g, const int * columns, const int * frames, int nb) {
+    const int JH = g->s->m->joint_hidden;
+    for (int k = 0; k < nb; ++k) {
+        const float * ep  = g->proj + (size_t) frames[k] * (size_t) JH;
+        const float * ppj = span_pred(g, columns[k]);
+        float *       ap  = g->b_act + (size_t) k * (size_t) JH;
+        for (int i = 0; i < JH; ++i) {
+            const float summed = ep[i] + ppj[i];
+            ap[i]              = summed > 0.f ? summed : 0.f;
+        }
+    }
+}
+
+// Asks the joint about up to ORE_FB pairs, the number the kernels take in one
+// sweep of the weights.
+static int span_ask(const span_columns * g, const int * columns, const int * frames, int nb) {
+    struct ore_session *     s  = g->s;
     const struct ore_model * m  = s->m;
     ore_dec *                d  = &s->dec;
-    const int                H  = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
-    const int                ND = m->n_dur;
-    if (!proj || T <= 0 || f0 < 0 || f1 <= f0 || f1 > T || U < 0) return ORE_ERR_INVALID;
-
-    float * ga  = ore_buf_need(&d->gates, (size_t) 4 * H);
-    float * re  = ore_buf_need(&d->recur, (size_t) 4 * H);
-    float * xin = ore_buf_need(&d->x, (size_t) H);
-    if (!ga || !re || !xin) return ORE_ERR_MEMORY;
-
-    const int    F           = f1 - f0;
-    const int    U1          = U + 1;
-    const int    total_pairs = F * U1;
-    const int    stride      = 2 + ND;
-    const size_t hc_dim      = (size_t) 2 * L * H;
-    const int    use_gemm    = (m->out_w.q80 != NULL) && ((JH % ORE_Q80_BLOCK) == 0) && total_pairs >= 2;
-    const int    chunk_max   = use_gemm ? ORE_MIN(128, total_pairs) : 8;
-
-    float * hc_a   = (float *) calloc(hc_dim, sizeof(float));
-    float * hc_b   = (float *) calloc(hc_dim, sizeof(float));
-    float * pred_p = (float *) malloc(sizeof(float) * (size_t) U1 * (size_t) JH);
-    float * dp     = (float *) malloc(sizeof(float) * (size_t) (F + 1) * (size_t) U1);
-    float * scores = (float *) malloc(sizeof(float) * (size_t) total_pairs * (size_t) stride);
-    float * b_act  = ore_buf_need(&d->span_act, (size_t) chunk_max * (size_t) JH);
-    float * b_log  = ore_buf_need(&d->span_log, (size_t) chunk_max * (size_t) m->joint_n);
-    if (!hc_a || !hc_b || !pred_p || !dp || !scores || !b_act || !b_log) {
-        free(hc_a);
-        free(hc_b);
-        free(pred_p);
-        free(dp);
-        free(scores);
-        return ORE_ERR_MEMORY;
-    }
-
-    // Warm the predictor from SOS through any preceding prefix tokens, reusing
-    // the cached predictor state when scoring multiple candidates at the same
-    // span boundary (pure function of model + prefix token IDs).
-    float * cur = hc_a;
-    float * nxt = hc_b;
-    int     prefix_hit =
-        d->span_pre_valid && d->span_pre_n == n_prefix && n_prefix <= 8 &&
-        (n_prefix == 0 || memcmp(d->span_pre_ids, prefix, (size_t) n_prefix * sizeof(int)) == 0) &&
-        d->span_pre_hc.p && d->span_pre_hc.cap >= hc_dim &&
-        d->span_pre_p0.p && d->span_pre_p0.cap >= (size_t) JH;
-    if (prefix_hit) {
-        memcpy(cur, d->span_pre_hc.p, hc_dim * sizeof(float));
-        memcpy(pred_p, d->span_pre_p0.p, (size_t) JH * sizeof(float));
-    } else {
-        predictor_step(s, cur, -1, nxt, pred_p, xin, ga, re);
-        {
-            float * tmp = cur;
-            cur         = nxt;
-            nxt         = tmp;
-        }
-        for (int i = 0; i < n_prefix; ++i) {
-            predictor_step(s, cur, prefix[i], nxt, pred_p, xin, ga, re);
-            float * tmp = cur;
-            cur         = nxt;
-            nxt         = tmp;
-        }
-        if (n_prefix <= 8) {
-            float * c_hc = ore_buf_need(&d->span_pre_hc, hc_dim);
-            float * c_p0 = ore_buf_need(&d->span_pre_p0, (size_t) JH);
-            if (c_hc && c_p0) {
-                memcpy(c_hc, cur, hc_dim * sizeof(float));
-                memcpy(c_p0, pred_p, (size_t) JH * sizeof(float));
-                d->span_pre_n = n_prefix;
-                if (n_prefix > 0) memcpy(d->span_pre_ids, prefix, (size_t) n_prefix * sizeof(int));
-                d->span_pre_valid = 1;
-            }
-        }
-    }
-    // Precompute pred_proj for each candidate label position u = 1..U.
-    for (int u = 0; u < U; ++u) {
-        predictor_step(s, cur, ids[u], nxt, pred_p + (size_t) (u + 1) * (size_t) JH, xin, ga, re);
-        float * tmp = cur;
-        cur         = nxt;
-        nxt         = tmp;
-    }
-
-    // Evaluate all (fi, u) joint scores. On Q8_0 models, sweep out_w ONCE per
-    // 64-pair chunk via the 16-lane gemm_q80 micro-kernel instead of sweeping
-    // out_w repeatedly with single-vector gemv_q80.
-    int ok = 1;
-    for (int p0 = 0; ok && p0 < total_pairs; p0 += chunk_max) {
-        const int nb = ORE_MIN(chunk_max, total_pairs - p0);
-        for (int k = 0; k < nb; ++k) {
-            const int     pair_idx = p0 + k;
-            const int     fi       = pair_idx / U1;
-            const int     u        = pair_idx % U1;
-            const float * ep       = proj + (size_t) (f0 + fi) * (size_t) JH;
-            const float * ppj      = pred_p + (size_t) u * (size_t) JH;
-            float *       ap       = b_act + (size_t) k * (size_t) JH;
-            for (int i = 0; i < JH; ++i) {
-                const float summed = ep[i] + ppj[i];
-                ap[i]              = summed > 0.f ? summed : 0.f;
-            }
-        }
-        if (use_gemm) {
-            if (!ore_qact_reserve(&d->span_qact, nb, JH, ORE_Q80_BLOCK)) {
-                ok = 0;
-                break;
-            }
-            const int ntb = ore_frame_blocks(nb);
-            s->k->quantize_q80(b_act, (size_t) JH, 0, ntb, &d->span_qact);
-            span_gemm_q80_ctx gc = { s->k, m->out_w.q80, JH, &d->span_qact, b_log, (size_t) m->joint_n };
-            if (m->joint_n >= 1024 && s->n_threads > 1 && s->pool) {
-                ore_parallel_for(s->pool, m->joint_n, 256, job_span_gemm_q80, &gc);
-            } else {
-                job_span_gemm_q80(&gc, 0, m->joint_n, 0);
-            }
+    const int                JH = m->joint_hidden;
+    span_inputs(g, columns, frames, nb);
+    if (g->use_gemm) {
+        if (!ore_qact_reserve(&d->span_qact, nb, JH, ORE_Q80_BLOCK)) return 0;
+        s->k->quantize_q80(g->b_act, (size_t) JH, 0, ore_frame_blocks(nb), &d->span_qact);
+        span_gemm_q80_ctx gc = { s->k, m->out_w.q80, JH, &d->span_qact, g->b_log, (size_t) m->joint_n };
+        if (m->joint_n >= 1024 && s->n_threads > 1 && s->pool) {
+            ore_parallel_for(s->pool, m->joint_n, 256, job_span_gemm_q80, &gc);
         } else {
+            job_span_gemm_q80(&gc, 0, m->joint_n, 0);
+        }
+    } else {
+        for (int k0 = 0; k0 < nb; k0 += 8) {
+            const int     n = ORE_MIN(8, nb - k0);
             const float * xs[8];
             float *       ys[8];
 #if defined(_MSC_VER) && defined(_M_X64) && !defined(__clang__)
@@ -2072,63 +2026,269 @@ static int score_span_frames(struct ore_session * s, const float * proj, int T, 
             // baseline build. Keep the eight pointer pairs scalar.
 #pragma loop(no_vector)
 #endif
-            for (int k = 0; k < nb; ++k) {
-                xs[k] = b_act + (size_t) k * (size_t) JH;
-                ys[k] = b_log + (size_t) k * (size_t) m->joint_n;
+            for (int k = 0; k < n; ++k) {
+                xs[k] = g->b_act + (size_t) (k0 + k) * (size_t) JH;
+                ys[k] = g->b_log + (size_t) (k0 + k) * (size_t) m->joint_n;
             }
-            gemv_mat_batch(s, &m->out_w, m->joint_n, JH, nb, xs, ys);
+            gemv_mat_batch(s, &m->out_w, m->joint_n, JH, n, xs, ys);
         }
-        span_lse_ctx lc = { m, ids, U, U1, p0, b_log, scores };
-        if (nb >= 2 && s->n_threads > 1 && s->pool) {
-            ore_parallel_for(s->pool, nb, 1, job_span_lse, &lc);
+    }
+    span_rows_ctx rc = { g, columns, frames };
+    if (nb >= 2 && s->n_threads > 1 && s->pool) {
+        ore_parallel_for(s->pool, nb, 1, job_span_rows, &rc);
+    } else {
+        job_span_rows(&rc, 0, nb, 0);
+    }
+    // Marked here and not beside the numbers: two threads would share a byte.
+    for (int k = 0; k < nb; ++k) {
+        span_known(g, columns[k])[frames[k]] |= SPAN_ROW_KNOWN;
+        for (int next = columns[k] + 1; next < d->span_n; ++next) {
+            if (d->span_from[2 * next] == columns[k]) span_known(g, next)[frames[k]] |= SPAN_PIECE_KNOWN;
+        }
+    }
+    return 1;
+}
+
+// A new text goes on from a beginning whose rows are known: only its next piece
+// is missing there, one line of the weights instead of all of them.
+static int span_ask_piece(const span_columns * g, int column) {
+    struct ore_session *     s      = g->s;
+    const struct ore_model * m      = s->m;
+    ore_dec *                d      = &s->dec;
+    const int                before = d->span_from[2 * column], piece = d->span_from[2 * column + 1];
+    int                      columns[ORE_FB], frames[ORE_FB], nb = 0;
+    for (int frame = 0; frame < g->F; ++frame) {
+        if ((span_known(g, before)[frame] & SPAN_ROW_KNOWN) && !(span_known(g, column)[frame] & SPAN_PIECE_KNOWN)) {
+            columns[nb]  = before;
+            frames[nb++] = frame;
+        }
+        if (nb == 0 || (nb < ORE_FB && frame + 1 < g->F)) continue;
+        if (!g->use_gemm) {
+            if (!span_ask(g, columns, frames, nb)) return 0;
         } else {
-            job_span_lse(&lc, 0, nb, 0);
+            span_inputs(g, columns, frames, nb);
+            if (!ore_qact_reserve(&d->span_qact, nb, m->joint_hidden, ORE_Q80_BLOCK)) return 0;
+            s->k->quantize_q80(g->b_act, (size_t) m->joint_hidden, 0, ore_frame_blocks(nb), &d->span_qact);
+            s->k->gemm_q80(m->out_w.q80, m->joint_hidden, piece, piece + 1, &d->span_qact, g->b_log,
+                           (size_t) m->joint_n);
+            for (int k = 0; k < nb; ++k) {
+                const float lg = g->b_log[(size_t) k * (size_t) m->joint_n + (size_t) piece] + m->out_b[piece];
+                span_row(g, column, frames[k])[SPAN_PIECE] = lg - span_row(g, before, frames[k])[SPAN_SUM];
+                span_known(g, column)[frames[k]] |= SPAN_PIECE_KNOWN;
+            }
         }
+        nb = 0;
     }
-    if (!ok) {
-        free(hc_a);
-        free(hc_b);
-        free(pred_p);
-        free(dp);
-        free(scores);
-        return ORE_ERR_MEMORY;
-    }
+    return 1;
+}
 
-    const int dp_n = (F + 1) * U1;
-    for (int i = 0; i < dp_n; ++i) dp[i] = -1e30f;
+// Forward pass over frames and pieces written, `path` the U + 1 columns of the
+// text, over the states of at least `floor` (natural logarithm). What a state
+// below it could still add to the end is less than itself, so the sum is short
+// of the true one by no more than `*dropped` times exp(floor).
+static int span_forward(const span_columns * g, const int * path, int U, float floor, float * dp, float * out_ll,
+                        int * dropped) {
+    const struct ore_model * m  = g->s->m;
+    const int                F  = g->F, U1 = U + 1, ND = m->n_dur;
+
+    *dropped = 0;
+    for (int i = 0; i < (F + 1) * U1; ++i) dp[i] = -1e30f;
     dp[0] = 0.0f;
-
-    // Forward DP over frames fi = 0..F-1 and label positions u = 0..U.
     for (int fi = 0; fi < F; ++fi) {
         for (int u = 0; u < U1; ++u) {
             const float cur_v = dp[fi * U1 + u];
             if (cur_v <= -1e20f) continue;
-            const float * sc       = scores + (size_t) (fi * U1 + u) * (size_t) stride;
-            const float   blank_lp = sc[0];
+            if (cur_v < floor) {
+                ++*dropped;
+                continue;
+            }
+            if (!(span_known(g, path[u])[fi] & SPAN_ROW_KNOWN)) {
+                // Those beside it and after it will be asked about next.
+                int columns[ORE_FB], frames[ORE_FB], nb = 0, top = u;
+                while (top < U && dp[fi * U1 + top + 1] >= floor) ++top;
+                if (top < U) ++top;
+                for (int a = fi; a < F && nb < ORE_FB; ++a) {
+                    for (int v = u; v <= top && nb < ORE_FB; ++v) {
+                        if (span_known(g, path[v])[a] & SPAN_ROW_KNOWN) continue;
+                        columns[nb]  = path[v];
+                        frames[nb++] = a;
+                    }
+                }
+                if (!span_ask(g, columns, frames, nb)) return 0;
+            }
+            const float * row      = span_row(g, path[u], fi);
+            const float   blank_lp = row[SPAN_BLANK];
             for (int di = 0; di < ND; ++di) {
                 const int   dur = m->durations[di] == 0 ? 1 : m->durations[di];
                 const int   nf  = fi + dur > F ? F : fi + dur;
-                const float v   = cur_v + blank_lp + sc[2 + di];
+                const float v   = cur_v + blank_lp + row[SPAN_DUR + di];
                 dp[nf * U1 + u] = log_add_exp_f(dp[nf * U1 + u], v);
             }
             if (u < U) {
-                const float tok_lp = sc[1];
+                if (!(span_known(g, path[u + 1])[fi] & SPAN_PIECE_KNOWN) && !span_ask_piece(g, path[u + 1])) return 0;
+                const float tok_lp = span_row(g, path[u + 1], fi)[SPAN_PIECE];
                 for (int di = 0; di < ND; ++di) {
                     const int   dur     = m->durations[di];
                     const int   nf      = fi + dur > F ? F : fi + dur;
-                    const float v       = cur_v + tok_lp + sc[2 + di];
+                    const float v       = cur_v + tok_lp + row[SPAN_DUR + di];
                     dp[nf * U1 + u + 1] = log_add_exp_f(dp[nf * U1 + u + 1], v);
                 }
             }
         }
     }
-
     *out_ll = dp[F * U1 + U];
-    free(hc_a);
-    free(hc_b);
-    free(pred_p);
+    return 1;
+}
+
+// Makes `d->span_*` ready for a question about the frames of `g` behind `prefix`:
+// what is there stays when it is about the same, with room for U more columns.
+// Returns 2 when nothing was, 0 without memory.
+static int span_open(const span_columns * g, const int * prefix, int n_prefix, int U) {
+    ore_dec *    d      = &g->s->dec;
+    const size_t frames = (size_t) g->F * (size_t) g->s->m->joint_hidden;
+    if (d->span_n > 0 && d->span_F == g->F && n_prefix <= 8 && d->span_key_n == n_prefix &&
+        (n_prefix == 0 || memcmp(d->span_key, prefix, (size_t) n_prefix * sizeof(int)) == 0) &&
+        d->span_n + U <= d->span_cap && memcmp(d->span_proj.p, g->proj, frames * sizeof(float)) == 0) {
+        return 1;
+    }
+    d->span_n     = 0;
+    const int cap = ORE_MAX(SPAN_COLUMNS, U + 1);
+    int *     from = (int *) realloc(d->span_from, sizeof(int) * 2 * (size_t) cap);
+    if (from) d->span_from = from;
+    uint8_t * known = (uint8_t *) realloc(d->span_known, (size_t) cap * (size_t) g->F);
+    if (known) d->span_known = known;
+    float * keys = ore_buf_need(&d->span_proj, frames);
+    float * val  = ore_buf_need(&d->span_val, (size_t) cap * g->column);
+    if (!from || !known || !keys || !val) return 0;
+    memcpy(keys, g->proj, frames * sizeof(float));
+    d->span_cap   = cap;
+    d->span_F     = g->F;
+    d->span_key_n = n_prefix <= 8 ? n_prefix : -1;
+    if (n_prefix > 0 && n_prefix <= 8) memcpy(d->span_key, prefix, (size_t) n_prefix * sizeof(int));
+    return 2;
+}
+
+void ore_span_free(ore_dec * d) {
+    ore_free(d->span_proj.p);
+    ore_free(d->span_val.p);
+    free(d->span_from);
+    free(d->span_known);
+    d->span_proj  = (ore_buf) { NULL, 0 };
+    d->span_val   = (ore_buf) { NULL, 0 };
+    d->span_from  = NULL;
+    d->span_known = NULL;
+    d->span_n = d->span_cap = 0;
+}
+
+// Computes the TDT forward log-likelihood log P(ids[0..U-1] | prefix, proj[f0..f1))
+// summed over all valid token/duration alignments within [f0, f1).
+//
+// Asking the joint about every pair of a frame and a piece is what costs, and
+// far from the way the text runs through the frames a pair adds nothing. So the
+// unlikely states are left out, and the pass is repeated with more of them until
+// what is missing is less than a millionth of the result.
+static int score_span_frames(struct ore_session * s, const float * proj, int T, int f0, int f1,
+                             const int * prefix, int n_prefix, const int * ids, int U, float * out_ll) {
+    const struct ore_model * m  = s->m;
+    ore_dec *                d  = &s->dec;
+    const int                H  = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
+    if (!proj || T <= 0 || f0 < 0 || f1 <= f0 || f1 > T || U < 0) return ORE_ERR_INVALID;
+
+    float * ga  = ore_buf_need(&d->gates, (size_t) 4 * H);
+    float * re  = ore_buf_need(&d->recur, (size_t) 4 * H);
+    float * xin = ore_buf_need(&d->x, (size_t) H);
+    if (!ga || !re || !xin) return ORE_ERR_MEMORY;
+
+    const int    F      = f1 - f0;
+    const size_t hc_dim = (size_t) 2 * L * H, row = (size_t) (SPAN_DUR + m->n_dur);
+    span_columns g      = { s,
+                            proj + (size_t) f0 * (size_t) JH,
+                            F,
+                            hc_dim,
+                            row,
+                            hc_dim + (size_t) JH + (size_t) F * row,
+                            m->out_w.q80 != NULL && JH % ORE_Q80_BLOCK == 0,
+                            ore_buf_need(&d->span_act, (size_t) ORE_FB * (size_t) JH),
+                            ore_buf_need(&d->span_log, (size_t) ORE_FB * (size_t) m->joint_n) };
+    const int opened = span_open(&g, prefix, n_prefix, U);
+    float *   dp     = (float *) malloc(sizeof(float) * (size_t) (F + 1) * (size_t) (U + 1));
+    int *     path   = (int *) malloc(sizeof(int) * (size_t) (U + 1));
+    float *   hc     = opened == 2 ? (float *) calloc(2 * hc_dim, sizeof(float)) : NULL;
+    if (!opened || !dp || !path || !g.b_act || !g.b_log || (opened == 2 && !hc)) {
+        d->span_n = 0;
+        free(dp);
+        free(path);
+        free(hc);
+        return ORE_ERR_MEMORY;
+    }
+
+    if (opened == 2) {
+        // Warm the predictor from SOS through any preceding prefix tokens, reusing
+        // the cached predictor state when the frames are others but the words
+        // before them are not (pure function of model + prefix token IDs).
+        float *   cur = hc, *nxt = hc + hc_dim, *pred = span_pred(&g, 0);
+        const int prefix_hit =
+            d->span_pre_valid && d->span_pre_n == n_prefix && n_prefix <= 8 &&
+            (n_prefix == 0 || memcmp(d->span_pre_ids, prefix, (size_t) n_prefix * sizeof(int)) == 0) &&
+            d->span_pre_hc.p && d->span_pre_hc.cap >= hc_dim &&
+            d->span_pre_p0.p && d->span_pre_p0.cap >= (size_t) JH;
+        if (prefix_hit) {
+            memcpy(cur, d->span_pre_hc.p, hc_dim * sizeof(float));
+            memcpy(pred, d->span_pre_p0.p, (size_t) JH * sizeof(float));
+        } else {
+            for (int i = -1; i < n_prefix; ++i) {
+                predictor_step(s, cur, i < 0 ? -1 : prefix[i], nxt, pred, xin, ga, re);
+                float * tmp = cur;
+                cur         = nxt;
+                nxt         = tmp;
+            }
+            if (n_prefix <= 8) {
+                float * c_hc = ore_buf_need(&d->span_pre_hc, hc_dim);
+                float * c_p0 = ore_buf_need(&d->span_pre_p0, (size_t) JH);
+                if (c_hc && c_p0) {
+                    memcpy(c_hc, cur, hc_dim * sizeof(float));
+                    memcpy(c_p0, pred, (size_t) JH * sizeof(float));
+                    d->span_pre_n = n_prefix;
+                    if (n_prefix > 0) memcpy(d->span_pre_ids, prefix, (size_t) n_prefix * sizeof(int));
+                    d->span_pre_valid = 1;
+                }
+            }
+        }
+        memcpy(span_state(&g, 0), cur, hc_dim * sizeof(float));
+        memset(span_known(&g, 0), 0, (size_t) F);
+        d->span_from[0] = d->span_from[1] = -1;
+        d->span_n                         = 1;
+    }
+    free(hc);
+
+    path[0] = 0;
+    for (int u = 0; u < U; ++u) {
+        int next = path[u] + 1;
+        while (next < d->span_n && (d->span_from[2 * next] != path[u] || d->span_from[2 * next + 1] != ids[u])) ++next;
+        if (next == d->span_n) {
+            predictor_step(s, span_state(&g, path[u]), ids[u], span_state(&g, next), span_pred(&g, next), xin, ga, re);
+            memset(span_known(&g, next), 0, (size_t) F);
+            d->span_from[2 * next]     = path[u];
+            d->span_from[2 * next + 1] = ids[u];
+            ++d->span_n;
+        }
+        path[u + 1] = next;
+    }
+
+    // Every state left out adds less than exp(floor), and there are no more than
+    // `most` of them. A first result, which can only grow, tells how low the next
+    // floor has to be.
+    const float most = logf((float) F * (float) (U + 1));
+    int         ok   = 0, dropped = 0;
+    float       ll   = -1e30f;
+    for (float floor = -32.0f; (ok = span_forward(&g, path, U, floor, dp, &ll, &dropped)) != 0 && dropped > 0;) {
+        if (ll - floor > 14.0f + most) break;
+        floor = ORE_MAX(2.0f * floor, ll - 15.0f - most);
+    }
     free(dp);
-    free(scores);
+    free(path);
+    if (!ok) return ORE_ERR_MEMORY;
+    *out_ll = ll;
     return ORE_OK;
 }
 

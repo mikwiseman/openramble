@@ -649,6 +649,7 @@ static void free_session_scratch(ore_session * s) {
     ore_qact_free(&d->span_qact);
     d->span_pre_valid = 0;
     d->span_pre_n     = 0;
+    ore_span_free(d);
     free(d->pm_slot);
     d->pm_slot      = NULL;
     d->pm_mask      = 0;
