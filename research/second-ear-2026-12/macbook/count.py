@@ -250,10 +250,14 @@ def main():
         for way, name in WAYS.items():
             if way not in some[0]["ways"]: continue
             errors = np.array([r["ways"][way]["wrong"][0] for r in some])
-            draws = rng.integers(0, len(some), (4000, len(some)))
-            change = 100 * (errors[draws].sum(1) / np.maximum(base[draws].sum(1), 1) - 1)
-            span = "" if way == "today" else f"  {100 * (errors.sum() / max(base.sum(), 1) - 1):+.0f}% ({np.percentile(change, 2.5):+.0f} to {np.percentile(change, 97.5):+.0f}), better in {(errors < base).sum()}, worse in {(errors > base).sum()}"
-            print(f"  {100 * errors.sum() / total:5.1f} wrong of 100  {name}{span}")
+            span = ""
+            if way != "today":
+                span = f"  better in {(errors < base).sum()}, worse in {(errors > base).sum()}"
+                draws = rng.integers(0, len(some), (4000, len(some)))
+                before, after = base[draws].sum(1), errors[draws].sum(1)
+                change = 100 * (after[before > 0] / before[before > 0] - 1)
+                if base.sum(): span = f"  {100 * (errors.sum() / base.sum() - 1):+.0f}% ({np.percentile(change, 2.5):+.0f} to {np.percentile(change, 97.5):+.0f}),{span[1:]}"
+            print(f"  {100 * errors.sum() / total:5.1f} wrong of 100 ({errors.sum()} words)  {name}{span}")
 
 
 if __name__ == "__main__":
