@@ -1295,6 +1295,7 @@ final class LipReadingControllerTests: XCTestCase {
         pipeline: any TextProcessing = TextPipeline(),
         scoreSpan: AcousticSpanScorer? = nil,
         deadline: Duration = .seconds(1),
+        deadlineClock: any LipDeadlineClock = ContinuousClock(),
         isVoiceLockOn: @escaping @MainActor @Sendable () -> Bool = { false }
     ) -> (
         controller: DictationController, capture: ScriptedAudioCapture, joiner: ScriptedLipJoiner,
@@ -1315,7 +1316,7 @@ final class LipReadingControllerTests: XCTestCase {
         ) {
             LipReadingSource(
                 config: config, camera: camera, joiner: joiner, nowSeconds: { clock.now }, isVoiceLockOn: isVoiceLockOn
-            )
+            ).withClock(deadlineClock)
         }
         return (controller, capture, joiner, inserter, clock)
     }
@@ -1546,30 +1547,38 @@ final class LipReadingControllerTests: XCTestCase {
     /// The join is ready before the final voice check suspends. At paste
     /// time it must still be allowed, current and in time.
     func testReadyJoinCanBeWithdrawnBeforePaste() async {
-        enum Change { case none, lockOn, expired, cancelled }
-        for change in [Change.none, .lockOn, .expired, .cancelled] {
+        enum Change { case none, lockOn, atDeadline, expired, cancelled }
+        for change in [Change.none, .lockOn, .atDeadline, .expired, .cancelled] {
             let lock = Lock()
+            let budget = ManualLipClock()
+            let checkingVoice = LipSignal()
             let gate = Gate()
-            let take = makeBatTake(deadline: .milliseconds(500), isVoiceLockOn: { lock.isOn })
+            let take = makeBatTake(
+                deadline: .milliseconds(500), deadlineClock: budget, isVoiceLockOn: { lock.isOn }
+            )
             take.controller.evaluateVoiceLock = { _ in
                 lock.wasAsked = true
+                checkingVoice.send()
                 await gate.pass()
                 return .keep(.speakerMatched)
             }
             take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            await waitUntil { take.controller.state == .listening }
+            await waitForState(.listening, of: take.controller)
             take.clock.advance(by: 2)
             take.controller.stop()
-            await waitUntil { lock.wasAsked }
+            await expectSignal(checkingVoice)
+            XCTAssertTrue(lock.wasAsked)
             XCTAssertEqual(take.joiner.requests.count, 1)
+            XCTAssertEqual(take.joiner.requests.first?.deadline, .milliseconds(500))
             switch change {
             case .none: break
             case .lockOn: lock.isOn = true
-            case .expired: try? await Task.sleep(for: .milliseconds(510))
+            case .atDeadline: budget.advance(by: .milliseconds(500))
+            case .expired: budget.advance(by: .milliseconds(510))
             case .cancelled: take.controller.cancelLipReadingCamera()
             }
             await gate.open()
-            await waitUntil { take.controller.state == .idle }
+            await waitForState(.idle, of: take.controller)
             let pasted = await take.inserter.insertedTexts
             XCTAssertEqual(pasted, [change == .none ? "The cat sat" : "The bat sat"], "\(change)")
         }
