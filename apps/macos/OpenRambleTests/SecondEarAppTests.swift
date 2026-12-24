@@ -115,6 +115,8 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ear.readings, 0)
 
         state.checksWordsTwice = true
+        let stale = await earlier([0])
+        XCTAssertNil(stale, "only a fresh reader belongs to the next take")
         XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
         XCTAssertEqual(state.secondEarSource()?.asksTheVoice, [.russian])
     }
@@ -139,6 +141,7 @@ final class SecondEarAppTests: XCTestCase {
         try await waitUntilAsync { await self.harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
         let inserted = await harness.inserter.insertedTexts
         XCTAssertEqual(inserted, ["Мы идём в магазин утром", "Мы идём в магозин утром"])
+        XCTAssertGreaterThan(ear.rests, 1, "a read that opened after the first rest gives the memory back too")
         XCTAssertEqual(ear.readings, 1)
         XCTAssertEqual(ear.preparations, before)
     }
@@ -286,11 +289,15 @@ final class SecondEarAppTests: XCTestCase {
         let finish = try XCTUnwrap(ears.english.finishPreparation)
         ears.both.isEnabled = false
         XCTAssertEqual([ears.russian.rests, ears.english.rests], [1, 1])
-        finish(true)
+        finish(false)
+        try await waitUntil { ears.both.state(of: .english).requiresRepair }
         await ears.both.refresh()
         ears.both.prepare()
         XCTAssertTrue(ears.both.readers.isEmpty)
         XCTAssertEqual([ears.russian.preparations, ears.english.preparations], [1, 1])
+        ears.english.holdPreparation = false
+        ears.both.isEnabled = true
+        XCTAssertEqual(ears.english.preparations, 2, "the replacement seen while off is checked when switched on")
     }
 
     // MARK: Getting one
@@ -528,7 +535,11 @@ private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
     private let lock = NSLock()
     private var counts = (preparations: 0, readings: 0, rests: 0)
     private var answer: String? = "мы идем в магазин утром"
-    var waitForAnswer: AsyncStream<Void>?
+    private var held: AsyncStream<Void>?
+    var waitForAnswer: AsyncStream<Void>? {
+        get { lock.withLock { held } }
+        set { lock.withLock { held = newValue } }
+    }
     var holdPreparation = false
     var finishPreparation: (@Sendable (Bool) -> Void)?
     private var whole = true

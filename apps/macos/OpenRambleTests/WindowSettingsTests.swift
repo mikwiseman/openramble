@@ -7,7 +7,37 @@ final class WindowSettingsTests: XCTestCase {
     // MARK: The page
 
     func testEverySettingIsOnThePageOnceAndInOrder() {
-        XCTAssertEqual(SettingsGroup.allCases.flatMap(SettingsPlan.rows), Setting.allCases)
+        XCTAssertEqual(SettingsGroup.allCases.flatMap { SettingsPlan.rows(of: $0, showsSecondEars: true) }, Setting.allCases)
+    }
+
+    @MainActor
+    func testOnlyAnAvailableSwitchHasARowAndASearchResult() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let window = WindowModel(), list = ListModel()
+        window.search.query = "accurate"
+        @MainActor func rows() -> [Setting] {
+            SettingsPlan.rows(of: .dictation, showsSecondEars: state.secondEars.isAnyShown)
+        }
+        list.lookBesideTheList(state, window)
+        XCTAssertFalse(rows().contains(.checksWordsTwice))
+        XCTAssertTrue(list.finds.isEmpty)
+
+        try harness.offerRussian(state.secondEars)
+        await state.secondEars.refresh()
+        state.checksWordsTwice = false
+        let sound = try XCTUnwrap(rows().firstIndex(of: .quieterSound))
+        XCTAssertEqual(rows().dropFirst(sound).prefix(3), [.quieterSound, .checksWordsTwice, .pauseMusic])
+        list.lookBesideTheList(state, window)
+        XCTAssertEqual(list.finds, [.setting(.checksWordsTwice)])
+        XCTAssertNil(Setting(rawValue: "secondEarAsksTheVoice"))
+        XCTAssertNil(Setting(rawValue: "secondEarHearsLongTakes"))
+        state.secondEars.person = { ([], ["de"]) }
+        await state.secondEars.refresh()
+        list.lookBesideTheList(state, window)
+        XCTAssertFalse(rows().contains(.checksWordsTwice))
+        XCTAssertTrue(list.finds.isEmpty)
     }
 
     func testTheGroupBeingReadIsTheLastThatHasBegun() {
