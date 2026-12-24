@@ -437,23 +437,22 @@ public enum LipReadingPolicy {
             return Resolution(text: todayText, source: .today, skipReason: .joinEmpty)
         case let .joined(rawJoined, rawLipsBest):
             let joined = rawJoined.trimmingCharacters(in: .whitespacesAndNewlines)
-            if effectiveAllowLipsAlone,
-               let rawLipsBest {
-                let seen = rawLipsBest.trimmingCharacters(in: .whitespacesAndNewlines)
-                let heardCount = todayText.split(whereSeparator: \.isWhitespace).count
-                let seenCount = seen.split(whereSeparator: \.isWhitespace).count
-                if !seen.isEmpty,
-                   3 * heardCount < seenCount,
-                   isPlausibleJoinedText(seen, forTodayText: seen) {
-                    return Resolution(text: seen, source: .lipsAlone, skipReason: nil)
-                }
-            }
             guard !joined.isEmpty else {
                 return Resolution(text: todayText, source: .today, skipReason: .joinEmpty)
             }
-            // Word for word what the ear heard: nothing was replaced.
-            guard joined.split(whereSeparator: \.isWhitespace) != todayText.split(whereSeparator: \.isWhitespace) else {
+            let heard = todayText.split(whereSeparator: \.isWhitespace)
+            guard joined.split(whereSeparator: \.isWhitespace) != heard else {
                 return Resolution(text: todayText, source: .today, skipReason: .sameWords)
+            }
+            if effectiveAllowLipsAlone,
+               let rawLipsBest {
+                let seen = rawLipsBest.trimmingCharacters(in: .whitespacesAndNewlines)
+                let seenCount = seen.split(whereSeparator: \.isWhitespace).count
+                if !seen.isEmpty,
+                   3 * heard.count < seenCount,
+                   isPlausibleJoinedText(seen, forTodayText: seen) {
+                    return Resolution(text: seen, source: .lipsAlone, skipReason: nil)
+                }
             }
             guard isPlausibleJoinedText(joined, forTodayText: todayText) else {
                 return Resolution(text: todayText, source: .today, skipReason: .readerNonsense)

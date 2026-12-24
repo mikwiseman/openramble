@@ -419,6 +419,16 @@ final class LipReadingPolicyTests: XCTestCase {
             isLanguageSupported: true,
             todayText: "hello"
         )
+        // An echo cannot replace the word even when the optional fallback is on.
+        XCTAssertEqual(
+            LipReadingPolicy.resolve(
+                todayText: "hello",
+                decision: decision,
+                outcome: .joined(text: "hello", lipsBest: "hello my good friend"),
+                allowLipsAloneWhenEarSilent: true
+            ),
+            .init(text: "hello", source: .today, skipReason: .sameWords)
+        )
         // Off by default: keeps joined text.
         XCTAssertEqual(
             LipReadingPolicy.resolve(
