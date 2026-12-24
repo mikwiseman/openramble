@@ -458,11 +458,11 @@ Read between 06:04 and 08:17 by the helper that would be in the app, on an M4 Pr
 | **two of those heard best** | | 3,081 | 288 | 270 (-6.3%) |
 
 By the letter of the rule this is unclear: between 8 and 12%, all five better, nobody worse. Looked at closer it is a no. In one recording of A57B 5.1 writes nothing, 0 of 58 words, and the taught version writes 53 of them. That is
-not the accent: with a tenth of a second cut off, or with silence before it, 5.1 writes 44 to 53 words as well. It is the known hole after a cut, for which there is a repair without any lesson. Without that recording the
+not the accent: with a tenth of a second cut off, or with silence before it, 5.1 writes 44 to 53 words as well. It is the known hole after a cut; the repair of pull request 300 finds 44 of the words without any lesson. Without that recording the
 five have 6.6% fewer wrong words, as much as the two whom 5.1 hears well. So a lesson brings an English speaker 6 to 9%, whoever they are, and the 24% of the one person with own dictations has another reason (an older
 engine, other models as judges, or words the lesson taught to leave out).
 
-The app's own test would have kept none of the seven versions. It had 300 to 1,300 words to judge by, and for two people it saw more mistakes where people's text shows fewer. It wants 90 of 100 draws; the four whose draws were counted had
+The app's own test would have kept none of the seven versions. It had 300 to 1,300 words to judge by, and for three people it saw more mistakes where people's text shows fewer. It wants 90 of 100 draws; the four whose draws were counted had
 22, 34, 67 and 69. So it is careful, and with six minutes of tests it misses gains of this size.
 
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
