@@ -703,12 +703,18 @@ final class LipReadingAppTests: XCTestCase {
             LipPieceJoinResult(joinedText: req.todayText.replacingOccurrences(of: "bat", with: "hat"))
         }
         harness.monitor.onPress?()
-        try await waitUntil { camera.starts == 2 && (await harness.capture.startCount == 2) }
+        try await waitUntil {
+            let opened = await harness.capture.startCount
+            return camera.starts == 2 && opened == 2
+        }
         clock.advance(by: 2.0)
         harness.monitor.onRelease?()
 
         // Both takes must finish and paste WITHOUT opening take1Gate.
-        try await waitUntil { state.dictationState == .idle && (await harness.inserter.insertedTexts.count == 2) }
+        try await waitUntil {
+            let count = await harness.inserter.insertedTexts.count
+            return state.dictationState == .idle && count == 2
+        }
         let inserted = await harness.inserter.insertedTexts
         XCTAssertEqual(inserted, ["The bat sat", "The hat sat"])
         XCTAssertEqual(joiner.requests.count, 2)

@@ -746,13 +746,19 @@ final class LipReadingControllerTests: XCTestCase {
         joiner.setBehavior(.rewrite(from: "bat", to: "hat"))
         let take2Began = ContinuousClock.now
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitUntil { camera.startCount == 2 && (await capture.startCount == 2) }
+        await waitUntil {
+            let opened = await capture.startCount
+            return camera.startCount == 2 && opened == 2
+        }
         XCTAssertTrue(camera.isActive, "Take 2's camera must stay active while Take 1 finishes")
 
         // Finish Take 2 WITHOUT opening take1Gate: proves Take 2 never waited behind Take 1.
         clock.advance(by: duration)
         controller.stop()
-        await waitUntil { controller.state == .idle && (await inserter.insertedTexts.count == 2) }
+        await waitUntil {
+            let count = await inserter.insertedTexts.count
+            return controller.state == .idle && count == 2
+        }
         let take2Elapsed = take2Began.duration(to: .now)
         XCTAssertLessThan(take2Elapsed, .milliseconds(800), "Take 2 must not wait for Take 1's 1 s deadline or wedged reader")
 
