@@ -338,13 +338,22 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertTrue(harness.downloader.requestedURLs.allSatisfy { $0.host() == "huggingface.co" })
     }
 
+    /// The store keeps it in a folder inside the one it calls ready.
+    func testADownloadedOneIsOpenedWhereItLies() async throws {
+        let state = try await started()
+        let download = try offerADownload(state.secondEars)
+        await state.secondEars.refresh()
+        download.held.continuation.finish()
+        state.secondEars.install(.russian)
+        try await waitUntil { !state.secondEars.readers.isEmpty }
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
+    }
+
     func testADownloadCanFinishWhileOffWithoutOpeningTheFile() async throws {
         let state = try await started()
         let ears = state.secondEars
-        let download = HeldDownload(file: harness.root.appending(path: "download"))
-        try Data([0]).write(to: download.file)
-        let digest = try ModelVerifier().sha256(of: download.file, path: "test")
-        try harness.offerRussian(ears, file: .init(path: "test", byteCount: 1, sha256: digest), using: download)
+        let download = try offerADownload(ears)
         await ears.refresh()
         var finished = false
         ears.onChange = { [weak ears] in finished = ears?.state(of: .russian).isReady == true }
@@ -477,6 +486,14 @@ final class SecondEarAppTests: XCTestCase {
         try handle.truncate(atOffset: UInt64(file.byteCount - missing))
         try handle.close()
         try skipOnIntel()
+    }
+
+    private func offerADownload(_ ears: SecondEars) throws -> HeldDownload {
+        let download = HeldDownload(file: harness.root.appending(path: "download"))
+        try Data([0]).write(to: download.file)
+        let digest = try ModelVerifier().sha256(of: download.file, path: "test")
+        try harness.offerRussian(ears, file: .init(path: "test", byteCount: 1, sha256: digest), using: download)
+        return download
     }
 
     private func waitUntil(
