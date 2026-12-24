@@ -1,0 +1,40 @@
+name: Three Microphones apps
+
+# A probe, not to be merged: builds the test apps for Mik's Mac, so that it needn't compile them.
+
+on:
+  push:
+    branches: [claude/project-thread-yy7z0i]
+    paths: [.github/workflows/three-microphones-check.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the test apps for Apple silicon
+    runs-on: macos-26-intel  # free much sooner; the apps are built for arm64 all the same
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Build
+        working-directory: research/second-ear-2026-12/macbook
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/apps"
+          mkdir -p "$OUT"
+          export ARCH=arm64
+          ./build.sh "$OUT" whispers
+          ./build.sh "$OUT" played/plan.json
+          for app in "$OUT"/*.app; do codesign --verify --strict "$app"; lipo -archs "$app/Contents/MacOS/ThreeMicrophones"; done
+          tar czf "$RUNNER_TEMP/three-microphones-apps.tar.gz" -C "$OUT" .
+          shasum -a 256 "$RUNNER_TEMP/three-microphones-apps.tar.gz"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: three-microphones-apps
+          path: ${{ runner.temp }}/three-microphones-apps.tar.gz
+          retention-days: 7
