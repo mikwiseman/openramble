@@ -2144,7 +2144,9 @@ int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t
         return ORE_ERR_INVALID;
     }
 
-    const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate;
+    // Frames of a slowed listen are closer together in the clip's own time.
+    const double stretch  = d->last_stretch > 0.0 ? d->last_stretch : 1.0;
+    const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate / stretch;
     if (frame_ms > 0.0 && (double) t0_ms >= frame_ms * (double) d->last_T) {
         free(ids);
         return ORE_ERR_INVALID;
@@ -2391,14 +2393,35 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 // A fresh prediction history, using the original encoder context. Step
 // through blanks one frame at a time until the first token appears. Taught
 // words steer this look as they steer the first pass, under the same check.
-int ore_decode_gap(struct ore_session * s, int begin, int end) {
+int ore_decode_gap(struct ore_session * s, int begin, int end, float first_blank_bias) {
     ore_dec * d = &s->dec;
     if (!d->last_proj || begin < 0 || end > d->last_T || begin >= end) return 0;
     const float * proj = d->last_proj + (size_t) begin * s->m->joint_hidden;
     boost_span    spans[64];
     int           n_overrides = 0, n_spans = 0;
-    if (!decode_greedy(s, proj, end - begin, d->boost, 1, 0.0f, &n_overrides, spans, 64, &n_spans)) return 0;
-    return !(d->boost && n_overrides > 0) || verify_boosted_decode(s, proj, end - begin, spans, n_spans, PASS_RESCUE, 0.0f);
+    if (!decode_greedy(s, proj, end - begin, d->boost, 1, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
+    return !(d->boost && n_overrides > 0) ||
+           verify_boosted_decode(s, proj, end - begin, spans, n_spans, PASS_RESCUE, first_blank_bias);
+}
+
+// Whether the few words just written survive one more look in which silence
+// weighs `doubt` more until a word begins. Speech wins that look easily. Leaves
+// the words as they are. -1 when out of memory or aborted.
+int ore_words_hold(struct ore_session * s, float doubt) {
+    enum { FEW = 24 };
+    ore_dec *     d = &s->dec;
+    const int     n = d->n_raw;
+    ore_raw_token kept[FEW];
+    if (n <= 0 || n > FEW || !d->last_proj) return 1;
+    memcpy(kept, d->raw, sizeof(ore_raw_token) * (size_t) n);
+    boost_span spans[64];
+    int        n_overrides = 0, n_spans = 0;
+    const int  ok = decode_greedy(s, d->last_proj, d->last_T, d->boost, 0, -doubt, &n_overrides, spans, 64, &n_spans);
+    int        held = 0;
+    for (int i = 0; i < d->n_raw && !held; ++i) held = !ore_piece_is_special(s->m, d->raw[i].id);
+    memcpy(d->raw, kept, sizeof(ore_raw_token) * (size_t) n);
+    d->n_raw = n;
+    return ok ? held : -1;
 }
 
 static int ensure_decode_buffers(struct ore_session * s);
@@ -3268,6 +3291,472 @@ void ore_drop_stray_letters(struct ore_session * s) {
     }
     if (n) d->n_raw = kept;
     free(ids);
+    free(words);
+}
+
+// ---- words that were not meant ---------------------------------------------------
+//
+// While the next thought loads, the mouth goes on: "it's, like, we should we should
+// wait". An editor crosses such words out, and the frames already tell them apart:
+// one row of weights over a word's mean frame (after joint.enc) says how sure it is
+// that the word would go. The words themselves are not looked at, so "like" goes in
+// "it was like really late" and stays in "I like it".
+//
+// The row belongs to one voice, so it is only used with that model. "Uh" and "um"
+// stay for the text steps, which know them in every language. A number, a name, a
+// "not", a taught word, "scratch that" and the "like" of "like 10 minutes" never go,
+// and neither does the run of words around one: half a false start reads worse than
+// a whole one. The "I mean" of "on Tuesday, I mean, on Wednesday" stays too, because
+// the text steps read it and take the first day out. The row and its threshold come
+// from research/not-meant-2026-12.
+
+typedef struct {
+    int     first, end;   // its tokens
+    int     mark;         // the first of its closing marks, `end` without any
+    char    last;         // its last closing mark, 0 without one
+    uint8_t go;           // 1 = crossed out
+    uint8_t asked;        // the row may say so: not a hum, and its frames are known
+    uint8_t cyrillic;     // begins with a Russian letter
+    uint8_t stay;         // never crossed out
+    uint8_t capital;      // begins with a large letter
+    uint8_t sentence;     // the first word of a sentence
+    uint8_t amount;       // a number, or a word of how much or how long
+    uint8_t value;        // an amount, a name or a day: what people correct out loud
+    char    text[24];     // small letters, for telling a repeat
+} meant_word;
+
+// Whether `w` stands in a list of words with a space between them.
+static int one_of(const char * w, const char * list) {
+    const size_t n = strlen(w);
+    for (const char * at = n > 0 ? strstr(list, w) : NULL; at; at = strstr(at + 1, w)) {
+        if ((at == list || at[-1] == ' ') && (at[n] == ' ' || at[n] == 0)) return 1;
+    }
+    return 0;
+}
+
+static int denies(const char * w) {
+    const size_t n = strlen(w);
+    return one_of(w, "no not never none nothing without cannot не нет ни без") ||
+           (n > 3 && strcmp(w + n - 3, "n't") == 0);
+}
+
+static int hums(const char * w) { return one_of(w, "uh um uhm er"); }
+
+static int measures(const char * w) {
+    return one_of(w, "dozen dozens couple few half third thirds quarter quarters second seconds minute minutes "
+                     "hour hours day days week weeks month months year years decade decades mile miles meter meters "
+                     "metre metres kilometer kilometers kilometre kilometres");
+}
+
+// Makes a guess of the amount after it.
+static int guesses(const char * w) { return one_of(w, "like типа"); }
+
+// The verb of a command that takes the last sentence back: "scratch that".
+static int takes_back(const char * w) { return one_of(w, "scratch отмени удали сотри забудь"); }
+
+// A word people correct a day, a name or a number with. "No" is among those that deny.
+static int corrects(const char * w) {
+    return one_of(w, "mean sorry wait actually rather oops make "
+                     "есть ой вернее точнее извини извините прости стоп подожди хотя");
+}
+
+static int a_day(const char * w) {
+    static const char * const k_stems[] = { "понедельник", "вторник", "сред",  "четверг", "пятниц", "суббот",
+                                            "воскресен",   "январ",   "феврал", "март",   "апрел",  "июн",
+                                            "июл",         "август",  "сентябр", "октябр", "ноябр",  "декабр" };
+    if (one_of(w, "today tomorrow yesterday tonight monday tuesday wednesday thursday friday saturday sunday "
+                  "january february march april june july august september october november december "
+                  "сегодня завтра послезавтра вчера позавчера май мая мае маю")) {
+        return 1;
+    }
+    for (size_t i = 0; i < sizeof(k_stems) / sizeof(k_stems[0]); ++i) {
+        if (strncmp(w, k_stems[i], strlen(k_stems[i])) == 0) return 1;
+    }
+    return 0;
+}
+
+// How sure the frames of these tokens are that the word was not meant.
+static float not_meant(const struct ore_session * s, const ore_word_row * row, const ore_raw_token * raw, int first, int mark) {
+    const int             JH = s->m->joint_hidden, T = s->dec.last_T;
+    const int             from = ORE_MIN(raw[first].step, T - 1);
+    const int             to   = ORE_MIN(ORE_MAX(raw[mark - 1].step + raw[mark - 1].duration, from + 1), T);
+    float                 sum  = 0.f;
+    for (int t = from; t < to; ++t) {
+        const float * frame = s->dec.last_proj + (size_t) t * JH;
+        for (int i = 0; i < JH; ++i) sum += frame[i] * (float) row->weight[i];
+    }
+    return sum * row->scale / (float) (to - from) + row->bias;
+}
+
+static int find_words_said(const struct ore_session * s, const ore_raw_token * raw, int n_raw, int opens_text,
+                           meant_word * words) {
+    const struct ore_model * m      = s->m;
+    int                      n      = 0;
+    int                      opens  = opens_text;
+    int                      english = 0, different = 0, russian = 0;
+    uint8_t                  met[128] = { 0 };
+    for (int i = 0; i < n_raw;) {
+        meant_word * w = &words[n];
+        memset(w, 0, sizeof(*w));
+        w->first      = i;
+        char     buf[256];
+        size_t   len = 0;
+        int      number = 0, other = 0;
+        do {
+            if (len + (size_t) m->vocab.piece_len[raw[i].id] + 8 > sizeof(buf)) return 0;
+            const size_t before = len;
+            len += ore_raw_text(m, raw, n_raw, i, buf + len);
+            int says = 0;
+            for (size_t k = before; k < len; ++k) {
+                const unsigned char c = (unsigned char) buf[k];
+                says |= c >= 0x80u || is_ascii_alnum((char) c) || c == '\'';
+                number |= c >= '0' && c <= '9';
+                other |= c >= 0x80u ? 0 : !(is_ascii_alnum((char) c) || c == '\'' || c == ' ' || is_mark((char) c));
+            }
+            ++i;
+            if (says) w->mark = i;
+        } while (i < n_raw && !ore_piece_starts_word(m, raw[i].id));
+        w->end   = i;
+        buf[len] = 0;
+        char * word = buf;
+        while (*word == ' ') ++word;
+        if (!w->mark) {
+            // Marks or a dash on their own belong to the word before.
+            w->mark = w->first;
+            w->stay = 1;
+        }
+        len = strlen(word);
+        w->last = len > 0 && is_mark(word[len - 1]) ? word[len - 1] : 0;
+        while (len > 0 && is_mark(word[len - 1])) word[--len] = 0;
+        uint32_t cp = 0;
+        if (len > 0) dec_utf8_cp(word, len, &cp);
+        w->capital  = cp != cp_to_lower(cp);
+        w->sentence = (uint8_t) opens;
+        opens       = w->last == '.' || w->last == '?' || w->last == '!';
+        const int is_i = word[0] == 'I' && (word[1] == 0 || word[1] == '\'');
+        utf8_case_copy(word, word, 0);
+        number |= number_word(word);
+        const int name = w->capital && !w->sentence && !is_i;
+        w->amount      = (uint8_t) (number || measures(word));
+        w->value       = (uint8_t) (w->amount || name || a_day(word));
+        w->stay |= number || other || name || denies(word) || takes_back(word);
+        if (len < sizeof(w->text)) memcpy(w->text, word, len + 1);
+        // Words from another encoding are not in these frames.
+        const int known = w->end <= s->dec.other_from || w->first >= s->dec.other_to;
+        w->asked        = (uint8_t) (!hums(word) && w->mark > w->first && known);
+        w->cyrillic     = (uint8_t) is_russian(cp);
+        russian += russian_word(word);
+        const int common = english_word(word);
+        if (common >= 0) {
+            ++english;
+            if (!met[common]) different += common < ORE_ENGLISH_ALONE ? 2 : 1;
+            met[common] = 1;
+        }
+        ++n;
+    }
+    // Each row knows the language of its lessons and no other: in French the English
+    // one takes "faire" out of "pour ce faire".
+    const ore_word_row * latin    = different >= 2 && english * 12 >= n ? m->not_meant : NULL;
+    const ore_word_row * cyrillic = russian > 0 && russian * 12 >= n ? m->not_meant_russian : NULL;
+    for (int i = 0; i < n; ++i) {
+        meant_word *         w   = &words[i];
+        const ore_word_row * row = w->cyrillic ? cyrillic : latin;
+        w->go = w->asked && row && not_meant(s, row, raw, w->first, w->mark) > row->sure;
+    }
+    // "It takes like 10 minutes" is a guess, and without the "like" a fact.
+    for (int i = 0; i + 1 < n; ++i) {
+        const int a = i + 2 < n && (strcmp(words[i + 1].text, "a") == 0 || strcmp(words[i + 1].text, "an") == 0);
+        words[i].stay |= guesses(words[i].text) && words[i + 1 + a].amount;
+    }
+    const struct ore_trie * bo = s->dec.boost;
+    for (int state = 0, i = 0; bo && i < n_raw; ++i) {
+        state = ore_trie_next(bo, state, raw[i].id, NULL);
+        if (!ore_trie_state_is_end(bo, state)) continue;
+        const int from = i + 1 - ore_trie_state_depth(bo, state);
+        for (int w = 0; w < n; ++w) {
+            if (words[w].first <= i && words[w].end > from) words[w].stay = 1;
+        }
+    }
+    return n;
+}
+
+// The words [a, b) said again right after them.
+static int said_again(const meant_word * words, int n, int a, int b) {
+    if (b + (b - a) > n) return 0;
+    for (int i = a; i < b; ++i) {
+        if (!words[i].text[0] || strcmp(words[i].text, words[i + b - a].text) != 0) return 0;
+    }
+    return 1;
+}
+
+// The words [a, b) correct what stands before them: "on Tuesday, I mean, on Wednesday".
+static int correction(const meant_word * words, int n, int a, int b) {
+    int says = 0, before = 0, after = 0;
+    for (int i = a; i < b; ++i) says |= corrects(words[i].text);
+    for (int i = ORE_MAX(a - 3, 0); i < a; ++i) before |= words[i].value;
+    for (int i = b; i < ORE_MIN(b + 3, n); ++i) after |= words[i].value;
+    return says && before && after;
+}
+
+// How many words before [a, b) are said again right after it: "how files get, you know,
+// get handled". "It's very, you know, very good" is meant, and so are two numbers.
+static int started_again(const meant_word * words, int n, int a, int b) {
+    for (int len = 3; len > 0; --len) {
+        if (a < len || b + len > n) continue;
+        int same = len > 1 || !(words[a - 1].amount || one_of(words[a - 1].text, "very really so очень"));
+        for (int i = 0; i < len && same; ++i) {
+            const meant_word * was = &words[a - len + i];
+            same = !was->go && was->text[0] && strcmp(was->text, words[b + i].text) == 0 && !strchr(".?!", was->last ? was->last : ' ');
+        }
+        if (same) return len;
+    }
+    return 0;
+}
+
+void ore_cross_out(struct ore_session * s, int opens_text) {
+    const struct ore_model * m = s->m;
+    ore_dec *                d = &s->dec;
+    const ore_raw_token *    raw   = d->raw;
+    const int                n_raw = d->n_raw;
+    if (!s->crossing_out || !(m->not_meant || m->not_meant_russian) || !d->last_proj || d->last_T <= 0 || n_raw < 2) return;
+
+    meant_word *    words = (meant_word *) malloc(sizeof(*words) * (size_t) n_raw);
+    ore_raw_token * out   = NULL;  // room for eight pieces for every capital
+    piece_map       pm;
+    const int       n    = words ? find_words_said(s, raw, n_raw, opens_text, words) : 0;
+    for (int a = 0, b; a < n; a = b) {
+        b = a + 1;
+        if (!words[a].go) continue;
+        while (b < n && words[b].go) ++b;
+        // A repeat of a name or a number may go, because it is still there once.
+        const int again = said_again(words, n, a, b);
+        int       held  = correction(words, n, a, b);
+        for (int i = a; i < b; ++i) held |= words[i].stay;
+        if (held && !again) {
+            for (int i = a; i < b; ++i) words[i].go = 0;
+        } else if (!again) {
+            for (int i = a - started_again(words, n, a, b); i < a; ++i) words[i].go = 1;
+        }
+    }
+    int left = 0;
+    for (int i = 0; i < n; ++i) left += !words[i].go && (words[i].stay || words[i].end > words[i].first);
+    // A take of nothing but such words is what was said.
+    if (!n || left == 0 || left == n || !ensure_piece_map(s, &pm)) goto done;
+    out = (ore_raw_token *) malloc(sizeof(*out) * (size_t) n_raw * 9);
+    if (!out) goto done;
+
+    int n_out = 0, kept = -1;  // the last word that stayed
+    int kept_mark = 0;         // where its marks begin in `out`
+    for (int a = 0, b; a < n; a = b) {
+        b = a + 1;
+        if (!words[a].go) {
+            for (int i = words[a].first; i < words[a].end; ++i) {
+                if (i == words[a].mark) kept_mark = n_out;
+                out[n_out++] = raw[i];
+            }
+            if (words[a].mark == words[a].end) kept_mark = n_out;
+            kept = a;
+            continue;
+        }
+        while (b < n && words[b].go) ++b;
+        const meant_word * last  = &words[b - 1];
+        const int          stops = last->last == '.' || last->last == '?' || last->last == '!';
+        if (kept >= 0 && !words[a].sentence) {
+            // "We should wait, like." keeps its full stop, and "we should, like, wait"
+            // loses both commas. "Okay, like, we can" keeps the first one, and so does
+            // "in Paris, the the big".
+            const int pair = last->last == ',' && words[kept].last == ',' && !words[kept].sentence &&
+                             !said_again(words, n, a, b);
+            if (stops || pair) n_out = kept_mark;
+            if (stops) {
+                for (int i = last->mark; i < last->end; ++i) out[n_out++] = raw[i];
+                if (b < n) words[b].sentence = 1;
+            }
+        }
+        if (b < n && words[a].sentence) {
+            words[b].sentence = 1;
+            int pieces[8];
+            const ore_raw_token head  = raw[words[b].first];
+            const int           large = words[a].capital && !words[b].capital ? capital_pieces(m, &pm, head.id, pieces) : 0;
+            if (large > 0) {
+                kept_mark = -1;
+                for (int k = 0; k < large; ++k) {
+                    out[n_out]    = head;
+                    out[n_out].id = pieces[k];
+                    if (k + 1 < large) out[n_out].duration = 0;
+                    ++n_out;
+                }
+                if (words[b].mark == words[b].first + 1) kept_mark = n_out;
+                for (int i = words[b].first + 1; i < words[b].end; ++i) {
+                    if (i == words[b].mark) kept_mark = n_out;
+                    out[n_out++] = raw[i];
+                }
+                if (words[b].mark == words[b].end) kept_mark = n_out;
+                kept = b++;
+            }
+        }
+    }
+    free(d->raw);
+    d->raw     = out;
+    d->n_raw   = n_out;
+    d->cap_raw = n_raw * 9;
+    out        = NULL;
+done:
+    free(out);
+    free(words);
+}
+
+// ---- questions ---------------------------------------------------------------------
+//
+// "Should we eat pizza tonight" and "you broke the vacuum" can come without a mark, or
+// with a full stop, although the voice asked. What the words and the sound add up to
+// at the end of a word (the hidden layer of the joint network, the mean over the
+// frames up to the next word) tells it better than the model's own choice of a mark:
+// one row of weights says how sure it is that a question ends here.
+//
+// It only ever writes a question mark: after the last word, or in the place of a comma
+// or a full stop. Where the model wrote no mark and the person goes on, the voice also
+// rises when a word is stressed ("our group did NOT confirm"), so nothing goes there. A
+// sentence that ends with a question mark gets none inside ("okay, how do we get it?").
+// The row belongs to one voice. The row, its threshold and the numbers come from
+// research/asking-2026-12.
+
+#define ORE_ASKING_TAIL 12  // frames after the word that are looked at
+
+typedef struct {
+    int     first, mark, end;  // its tokens; its closing commas and full stops begin at `mark`
+    float   score;             // how sure the row is that a question ends here
+    uint8_t closed;            // a sentence ends here: 1 = by any mark, 2 = by a question mark
+    uint8_t asks;              // gets a question mark
+} asked_word;
+
+// The word of these tokens in small letters without its marks, empty when it is long.
+static void word_said(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int first, int mark, char out[32]) {
+    char   buf[256];
+    size_t len = 0;
+    out[0]     = 0;
+    for (int i = first; i < mark; ++i) {
+        if (len + (size_t) m->vocab.piece_len[raw[i].id] + 8 > sizeof(buf)) return;
+        len += ore_raw_text(m, raw, n_raw, i, buf + len);
+    }
+    buf[len]          = 0;
+    const char * word = buf;
+    while (*word == ' ') ++word;
+    if (strlen(word) < 32) utf8_case_copy(word, out, 0);
+}
+
+// The text steps read these by the mark after them: "it is, you know, big" loses its
+// filler, and "scratch that." takes the sentence back.
+static int read_by_its_mark(const char * before, const char * word, int has_comma) {
+    return (has_comma && strcmp(before, "you") == 0 && strcmp(word, "know") == 0) || takes_back(before) || takes_back(word);
+}
+
+static int is_greek(const struct ore_model * m, int id) {
+    for (size_t i = 0, n = m->vocab.piece_len[id]; i < n;) {
+        uint32_t cp = 0;
+        i += dec_utf8_cp(m->vocab.piece[id] + i, n - i, &cp);
+        if ((cp >= 0x370u && cp < 0x400u) || (cp >= 0x1F00u && cp < 0x2000u)) return 1;
+    }
+    return 0;
+}
+
+// How sure the row is that a question ends with the word whose last piece is `tail`.
+// The newest prediction must be the one after that word.
+static float asks(const struct ore_session * s, const ore_raw_token * tail, int next_step) {
+    const ore_word_row * row = s->m->asks;
+    const int            JH = s->m->joint_hidden, T = s->dec.last_T;
+    const int            from = ORE_MAX(ORE_MIN(tail->step + tail->duration - 1, T - 1), 0);
+    const int            to   = ORE_MAX(ORE_MIN(ORE_MIN(next_step, T - 1), from + ORE_ASKING_TAIL), from);
+    const float *        pred = s->dec.pred_proj.p;
+    float                sum  = 0.f;
+    for (int t = from; t <= to; ++t) {
+        const float * frame = s->dec.last_proj + (size_t) t * JH;
+        for (int i = 0; i < JH; ++i) {
+            const float both = frame[i] + pred[i];
+            if (both > 0.f) sum += both * (float) row->weight[i];
+        }
+    }
+    return sum * row->scale / (float) (to - from + 1) + row->bias;
+}
+
+void ore_hear_questions(struct ore_session * s) {
+    const struct ore_model * m = s->m;
+    ore_dec *                d = &s->dec;
+    const ore_raw_token *    raw   = d->raw;
+    const int                n_raw = d->n_raw;
+    if (s->marks_off || !m->asks || !d->last_proj || d->last_T <= 0 || n_raw < 2) return;
+
+    piece_map       pm;
+    ore_raw_token * out = NULL;  // room for a mark and eight pieces for every token
+    if (!ensure_piece_map(s, &pm) || !ensure_decode_buffers(s)) return;
+    const int comma = piece_map_find(m, &pm, ",", 1), stop = piece_map_find(m, &pm, ".", 1),
+              asked = piece_map_find(m, &pm, "?", 1);
+    asked_word * words = (asked_word *) malloc(sizeof(*words) * (size_t) n_raw);
+    if (!words || comma < 0 || stop < 0 || asked < 0) goto done;
+
+    const size_t hc  = (size_t) 2 * m->pred_layers * m->pred_hidden;
+    float *      cur = d->state.p, *nxt = cur + hc;
+    int          n = 0, n_out = 0, wrote = 0;
+    char         said[2][32] = { "", "" };  // the word and the one before it
+    memset(cur, 0, sizeof(float) * hc);
+    predictor_step(s, cur, -1, nxt, d->pred_proj.p, d->x.p, d->gates.p, d->recur.p);
+    for (int i = 0; i < n_raw; ++n) {
+        asked_word * w = &words[n];
+        *w             = (asked_word) { .first = i, .score = -1.f };
+        do ++i;
+        while (i < n_raw && !ore_piece_starts_word(m, raw[i].id));
+        w->mark = w->end = i;
+        while (w->mark > w->first + 1 && (raw[w->mark - 1].id == comma || raw[w->mark - 1].id == stop)) --w->mark;
+        for (int k = w->first; k < w->mark; ++k) feed_token(s, &cur, &nxt, raw[k].id);
+        const ore_raw_token * tail = &raw[w->mark - 1];
+        const size_t          len  = m->vocab.piece_len[tail->id];
+        const char            last = len > 0 ? m->vocab.piece[tail->id][len - 1] : ',';
+        // Greek asks with ";", and words from another encoding are not in these frames.
+        const int known = w->mark <= d->other_from || w->first >= d->other_to;
+        memcpy(said[1], said[0], sizeof(said[0]));
+        word_said(m, raw, n_raw, w->first, w->mark, said[0]);
+        const int read = read_by_its_mark(said[1], said[0], w->mark < w->end && raw[w->mark].id == comma);
+        if (!is_mark(last) && known && !read && !is_greek(m, tail->id)) {
+            w->score = asks(s, tail, i < n_raw ? raw[i].step : d->last_T);
+        }
+        for (int k = w->mark; k < i; ++k) {
+            feed_token(s, &cur, &nxt, raw[k].id);
+            w->closed |= raw[k].id == stop;
+        }
+        if (last == '?' || last == '!') w->closed = last == '?' ? 2 : 1;
+    }
+    for (int i = n - 1, question = 0; i >= 0; --i) {
+        asked_word * w    = &words[i];
+        const int    ends = i + 1 == n || w->mark < w->end;
+        w->asks           = ends && w->closed < 2 && w->score > m->asks->sure && (w->closed || !question);
+        if (w->closed || w->asks) question = w->closed == 2 || w->asks;
+        wrote |= w->asks;
+    }
+    if (!wrote || !(out = (ore_raw_token *) malloc(sizeof(*out) * (size_t) n_raw * 9))) goto done;
+
+    for (int i = 0; i < n; ++i) {
+        const asked_word * w = &words[i];
+        int                pieces[8];
+        const int          large = i > 0 && words[i - 1].asks ? capital_pieces(m, &pm, raw[w->first].id, pieces) : 0;
+        for (int k = 0; k < large; ++k) {
+            out[n_out]    = raw[w->first];
+            out[n_out].id = pieces[k];
+            if (k + 1 < large) out[n_out].duration = 0;
+            ++n_out;
+        }
+        const int upto = w->asks ? w->mark : w->end;
+        for (int k = w->first + (large > 0); k < upto; ++k) out[n_out++] = raw[k];
+        if (w->asks) {
+            // The mark takes no time: the word before keeps its end.
+            const ore_raw_token * tail = &raw[w->mark - 1];
+            out[n_out++]               = (ore_raw_token) { asked, tail->p, tail->step + tail->duration, 0, 0.f };
+        }
+    }
+    free(d->raw);
+    d->raw     = out;
+    d->n_raw   = n_out;
+    d->cap_raw = n_raw * 9;
+done:
     free(words);
 }
 

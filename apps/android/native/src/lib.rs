@@ -22,9 +22,11 @@ use ramble_core::segmenter::{
     DEFAULT_NEURAL_VAD_FLOOR, DEFAULT_SPEECH_PEAK,
 };
 use ramble_text::dictionary::DictionaryReplacement;
-use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
+use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::tone::ToneProfile;
-use ramble_text::{starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet};
+use ramble_text::{
+    paragraphs, starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet,
+};
 use serde::{Deserialize, Serialize};
 
 // ---- ore.h C FFI ------------------------------------------------------------
@@ -72,6 +74,9 @@ const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
 const ORE_SPEAKER_DIM: usize = 256;
+/// How much longer a dictation may take when the model was not sure of it and
+/// hears it again. The same as in ramble-engine.
+const LISTENING_AGAIN_MS: c_int = 300;
 const ORE_SPEAKER_DEFAULT_CMVN: c_int = 200;
 const ORE_SPEAKER_DEFAULT_WIN: c_int = 16;
 const ORE_SPEAKER_STEP_SAMPLES: usize = 1280;
@@ -119,6 +124,8 @@ extern "C" {
         table: *const c_void,
         size: usize,
     ) -> c_int;
+    fn ore_session_set_crossing_out(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_listening_again(session: *mut RawSession, extra_ms: c_int);
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_model_vad_threshold(model: *const RawModel) -> f32;
     fn ore_model_vad_frame_samples(model: *const RawModel) -> c_int;
@@ -333,6 +340,9 @@ struct PipelineConfigInput {
     allow_press_return: bool,
     #[serde(default)]
     tone_profile: Option<String>,
+    /// What `nativeOwnNames` found.
+    #[serde(default)]
+    own_names: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -341,53 +351,6 @@ struct PipelineResponse {
     text: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     trailing_command: Option<String>,
-}
-
-// ---- ParagraphBreaks port (matches DictationCore/ParagraphBreaks.swift) -----
-
-const MINIMUM_PARAGRAPH_PAUSE_MS: f64 = 1000.0;
-
-fn spoken_length_ms(word: &str) -> f64 {
-    let letters = word.chars().filter(|c| c.is_alphabetic()).count() as f64;
-    250.0 + 70.0 * letters
-}
-
-fn ends_sentence(token: &str) -> bool {
-    matches!(token.chars().last(), Some('.' | '!' | '?' | '…'))
-}
-
-pub fn mark_paragraph_breaks(text: &str, words: &[TimedWordDto]) -> String {
-    let tokens: Vec<&str> = text.split_whitespace().collect();
-    if tokens.len() <= 1 || tokens.len() != words.len() {
-        return text.to_string();
-    }
-    if !tokens
-        .iter()
-        .zip(words.iter())
-        .all(|(t, w)| *t == w.text.trim())
-    {
-        return text.to_string();
-    }
-
-    let mut result = String::with_capacity(text.len() + 16);
-    result.push_str(tokens[0]);
-    let mut changed = false;
-    for i in 1..tokens.len() {
-        let prev = &words[i - 1];
-        let pause_ms = (words[i].t0_ms - prev.t0_ms) as f64 - spoken_length_ms(&prev.text);
-        if ends_sentence(tokens[i - 1]) && pause_ms >= MINIMUM_PARAGRAPH_PAUSE_MS {
-            result.push(PARAGRAPH_MARK);
-            changed = true;
-        } else {
-            result.push(' ');
-        }
-        result.push_str(tokens[i]);
-    }
-    if changed {
-        result
-    } else {
-        text.to_string()
-    }
 }
 
 pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String> {
@@ -458,7 +421,6 @@ pub fn run_pipeline_with_acoustic(
         return serde_json::to_string(&response).map_err(|e| e.to_string());
     }
 
-    let marked = mark_paragraph_breaks(raw_text, &cfg.words);
     let timed_words: Vec<TimedWordSpan> = cfg
         .words
         .iter()
@@ -468,6 +430,7 @@ pub fn run_pipeline_with_acoustic(
             end_ms: w.t1_ms,
         })
         .collect();
+    let marked = paragraphs::mark(raw_text, &timed_words);
     let pipeline = TextPipeline {
         replacements,
         snippets,
@@ -481,6 +444,7 @@ pub fn run_pipeline_with_acoustic(
         },
         context: ramble_text::DictationContext {
             use_built_in_pack: cfg.include_starter,
+            own_names: cfg.own_names,
             ..Default::default()
         },
         tone_profile,
@@ -852,6 +816,8 @@ fn recognize_with_optional_cond(
         let _ = ore_session_set_speaker_cond(guard.session, std::ptr::null(), std::ptr::null(), 0);
         // One session does both, so every run says it: words that are still being said go without.
         ore_session_set_marks(guard.session, c_int::from(marks));
+        ore_session_set_crossing_out(guard.session, c_int::from(marks));
+        ore_session_set_listening_again(guard.session, if marks { LISTENING_AGAIN_MS } else { 0 });
     }
 
     let mut applied_cond = false;
@@ -1116,6 +1082,35 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProc
             std::ptr::null_mut()
         }
     }
+}
+
+/// The names in earlier dictations, newest first. Both are JSON lists.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOwnNames(
+    mut env: JNIEnv,
+    _class: JClass,
+    takes_json: JString,
+) -> jstring {
+    let takes: String = match env.get_string(&takes_json) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid takes: {e}"));
+            return std::ptr::null_mut();
+        }
+    };
+    match own_names(&takes) {
+        Ok(json) => to_jstring(&mut env, &json),
+        Err(e) => {
+            throw_runtime(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+fn own_names(takes_json: &str) -> Result<String, String> {
+    let takes: Vec<String> =
+        serde_json::from_str(takes_json).map_err(|e| format!("invalid takes json: {e}"))?;
+    serde_json::to_string(&ramble_text::own_names::found(&takes)).map_err(|e| e.to_string())
 }
 
 #[no_mangle]
@@ -1863,8 +1858,6 @@ mod tests {
                 t1_ms: 2900,
             },
         ];
-        let marked = mark_paragraph_breaks("First. Second.", &words);
-        assert!(marked.contains(PARAGRAPH_MARK));
         let out = run_pipeline(
             "First. Second.",
             &serde_json::json!({

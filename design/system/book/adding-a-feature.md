@@ -27,7 +27,7 @@ There are three places and no fourth. Take the first that fits.
 | How Ramble behaves | A row in Settings, in a group that is there. |
 | How much and how often | At the foot of Home, in the sentence of figures or in the days. |
 | Something that is wrong or missing | The card on Home. In a row of Settings too, if there is one for it. |
-| What happens while the key is held | Nowhere on the screen. The capsule stays as it is. |
+| What happens while the key is held | Nowhere on the screen. The capsule stays as it is, and many see only its reeds. |
 | A step that needs quiet, such as teaching a voice | A page with a way back, opened from one of the places above. |
 
 ## 3. Which part?

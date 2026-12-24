@@ -698,14 +698,38 @@ static void test_short_clip_rescan(void) {
         set_frame_logits(window, 92, JH, 12.0f, 1.0f, 1.0f, 4);
         s.dec.ext_enc_proj = window;
         CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "expected a missing middle");
-        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0), "retry failed");
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 0), "retry failed");
         CHECK(s.dec.n_raw == 23 && s.dec.raw[0].step == 0 && s.dec.raw[1].step == 5 &&
                   s.dec.raw[21].step == 85 && s.dec.raw[22].step == 92,
               "retry must preserve global token order and both neighbours");
         for (int t = 4; t < 92; ++t) set_frame_logits(window, t, JH, 1.0f, 1.0f, 10.0f, 4);
         CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "expected a pause");
-        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0) && s.dec.n_raw == 2 && s.dec.raw[1].step == 92,
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 0) && s.dec.n_raw == 2 && s.dec.raw[1].step == 92,
               "a real pause must keep its original boundaries");
+
+        // The first word of a passage lies 1.2 nats behind silence. Without
+        // it the look catches one word beside the passage and steps past the
+        // rest. A push finds the first word, and with it all of them.
+        for (int t = 5; t < 88; t += 4) set_frame_logits(window, t, JH, 1.0f, 12.0f, 1.0f, 4);
+        set_frame_logits(window, 5, JH, 13.0f, 1.0f, 14.2f, 4);
+        set_frame_logits(window, 6, JH, 1.0f, 12.0f, 1.0f, 4);
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "push: expected a missing middle");
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 0) && s.dec.n_raw == 2,
+              "push: without one the passage stays lost, got %d tokens", s.dec.n_raw);
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 1) && s.dec.n_raw == 23 && s.dec.raw[1].id == 0 &&
+                  s.dec.raw[1].step == 5 && s.dec.raw[2].step == 9 && s.dec.raw[22].step == 92,
+              "push: the first word must come back with its passage, got %d tokens", s.dec.n_raw);
+        // One word more is not worth a harder push.
+        set_frame_logits(window, 6, JH, 1.0f, 1.0f, 10.0f, 4);
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && ore_read_passage(&s, 4, 92) && s.dec.n_raw == 20 &&
+                  s.dec.raw[0].step == 5,
+              "push: the gentlest one that finds the passage wins, got %d tokens", s.dec.n_raw);
+        // The hardest push writes into noise too: one word, or many unsure ones.
+        for (int t = 4; t < 92; ++t) set_frame_logits(window, t, JH, 6.5f, 1.0f, 10.0f, 4);
+        CHECK(ore_read_passage(&s, 4, 92) && s.dec.n_raw == 0, "push: one word is not a passage");
+        for (int t = 9; t < 88; t += 4) set_frame_logits(window, t, JH, 3.0f, 3.3f, 3.0f, 4);
+        CHECK(ore_read_passage(&s, 4, 92) && s.dec.n_raw == 0, "push: unsure words are not a passage");
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE), "push: decode failed");
         // Four guesses leave the gap as found, with or without the voice
         // lock: in a pause it holds other people's words. One guess may look
         // again.
@@ -722,6 +746,20 @@ static void test_short_clip_rescan(void) {
         CHECK(ore_gap_retry_allowed(&s), "gap: one guess should look again");
         s.beam_width = saved_width;
         s.has_owner  = saved_owner;
+
+        // Doubt weighs until a word begins, and never changes the words.
+        for (int t = 0; t < 96; ++t) set_frame_logits(window, t, JH, 1.0f, 1.0f, 10.0f, 4);
+        set_frame_logits(window, 8, JH, 11.0f, 1.0f, 10.0f, 4);   // a word 1 nat above silence
+        set_frame_logits(window, 12, JH, 1.0f, 10.5f, 10.0f, 4);  // one 0.5 above, after it
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "doubt: expected two words");
+        CHECK(ore_words_hold(&s, 0.9f) == 1, "doubt: words that win by more hold");
+        CHECK(ore_words_hold(&s, 1.1f) == 0, "doubt: words that win by less fall silent");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[0].step == 8 && s.dec.raw[1].id == 1 &&
+                  s.dec.raw[1].step == 12,
+              "doubt: the look must leave the words as they were");
+        for (int t = 0; t < 96; ++t) set_frame_logits(window, t, JH, 10.2f, 1.0f, 10.0f, 1);
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 96 && ore_words_hold(&s, 5.0f) == 1,
+              "doubt: more than a few words are not asked");
         s.dec.ext_enc_proj = proj;
         memset(&m.vocab, 0, sizeof m.vocab);
     }
@@ -1127,6 +1165,9 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(!ore_gap_candidate(&m, phrase, 2, 90), "a few words do not explain a long gap");
     CHECK(!ore_gap_candidate(&m, phrase, 8, 180), "speech must cover the gap");
     CHECK(!ore_gap_candidate(&m, phrase, 8, 70), "never insert a word on the next neighbour");
+    CHECK(ore_gap_candidate(&m, phrase, 3, 30), "three words fill a stretch of two seconds");
+    CHECK(!ore_gap_candidate(&m, phrase, 2, 15), "two words never do");
+    CHECK(!ore_gap_candidate(&m, phrase, 4, 60), "a longer stretch needs a word a second");
     phrase[0].id = 1;
     CHECK(!ore_gap_candidate(&m, phrase, 8, 90), "do not splice a partial word");
     phrase[0].id = 5;
@@ -1137,6 +1178,29 @@ static void test_boost_beam_and_span_score(void) {
         phrase[i].step = i < 4 ? 1 : 80;
     }
     CHECK(!ore_gap_candidate(&m, phrase, 8, 90), "two bursts are not sustained speech");
+
+    // One voice is nearly still between its syllables. A second one that talks
+    // on through those moments makes it a crowd.
+    enum { RATE = 16000, VOICE = 3 * RATE };
+    float * voice = (float *) malloc(sizeof(float) * VOICE);
+    CHECK(voice != NULL, "out of memory");
+    for (int i = 0; i < VOICE; ++i) voice[i] = (i / (RATE / 10) % 3 ? 0.1f : 0.002f) * (i % 2 ? 1.0f : -1.0f);
+    CHECK(ore_clear_voice(voice, VOICE, 0, VOICE, RATE), "one voice with its pauses is clear");
+    for (int i = 0; i < VOICE; ++i) voice[i] *= 0.01f;
+    CHECK(ore_clear_voice(voice, VOICE, 0, VOICE, RATE), "a quiet voice is as clear as a loud one");
+    for (int i = 0; i < RATE; ++i) voice[i] *= 100.0f;
+    CHECK(ore_clear_voice(voice, VOICE, 0, RATE, RATE) && !ore_clear_voice(voice, VOICE, RATE, VOICE, RATE),
+          "a voice far quieter than the one beside it is somebody else");
+    for (int i = 0; i < VOICE; ++i) voice[i] = (i / (RATE / 10) % 3 ? 0.1f : 0.04f) * (i % 2 ? 1.0f : -1.0f);
+    CHECK(!ore_clear_voice(voice, VOICE, 0, VOICE, RATE), "voices that fill each other's pauses are a crowd");
+    memset(voice, 0, sizeof(float) * VOICE);
+    CHECK(!ore_clear_voice(voice, VOICE, 0, VOICE, RATE) && !ore_clear_voice(voice, VOICE, 0, RATE / 10, RATE), "no sound is no voice");
+    CHECK(ore_passage_edge(0, 9, 0.0, 10 * RATE, RATE) && ore_passage_edge(9, 9, 0.0, 10 * RATE, RATE),
+          "a passage hides where a piece starts or ends");
+    CHECK(!ore_passage_edge(4, 9, 0.0, 10 * RATE, RATE), "between two words of the speaker somebody else speaks");
+    CHECK(!ore_passage_edge(0, 9, 0.0, 9 * RATE, RATE) && ore_passage_edge(0, 9, 24000.0, 9 * RATE, RATE),
+          "a short recording is left alone, the short last piece of a long one is not");
+    free(voice);
 
     ore_raw_token burst[7];
     for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0 };
@@ -1157,6 +1221,40 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(!ore_has_tail_burst(&m, burst, 7, 174), "one word in many pieces is not a burst");
     for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 167 + i, .duration = 0 };
     CHECK(!ore_has_tail_burst(&m, burst, 7, 174), "repeated words at different times are speech");
+
+    // "apple badw apple.": the last two words stand on one step and last nothing.
+    enum { MARK = 2 };
+    const ore_raw_token cut_off[5] = {
+        { .id = 4, .step = 160, .duration = 3, .p = 0.99f },    { .id = 5, .step = 169, .duration = 0, .p = 0.4f },
+        { .id = 1, .step = 169, .duration = 0, .p = 0.9f },     { .id = 4, .step = 169, .duration = 0, .p = 0.5f },
+        { .id = MARK, .step = 170, .duration = 0, .p = 0.4f },
+    };
+    ore_raw_token tail[5];
+    pieces[MARK] = ".";
+    plen[MARK]   = 1;
+    memcpy(tail, cut_off, sizeof tail);
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 2 && tail[0].id == 4 && tail[1].id == MARK,
+          "unsure words that last no time are not speech, and the mark stays");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[1].p = tail[2].p = 1.0f;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 4 && tail[2].id == 1 && tail[3].id == MARK, "a sure word before them stays");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[1].p = tail[2].p = tail[3].p = 1.0f;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 5, "sure words stay, whatever the mark behind them weighs");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[0].id = MARK;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 1, "a text never ends in two marks");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[2].duration = 1;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 4 && tail[2].id == 1, "a word that takes time stays");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[1].step = tail[2].step = 168;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 4 && tail[2].id == 1, "a word on an earlier step stays");
+    for (int i = 0; i < 5; ++i) tail[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0, .p = 0.4f };
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 1, "a take never loses its first word to this");
+    CHECK(ore_drop_timeless_tail(&m, tail, 1) == 1 && ore_drop_timeless_tail(&m, tail, 0) == 0, "one word or none stays");
+    pieces[MARK] = "en";
+    plen[MARK]   = 2;
 
     float * zero_embed = (float *) calloc((size_t) NT * H, sizeof(float));
     float * zero_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
@@ -1218,7 +1316,7 @@ static void test_boost_beam_and_span_score(void) {
 
     // 1b. The second look at a missing passage keeps a taught word's spelling,
     //     as the first pass does.
-    CHECK(ore_decode_gap(&s, 0, 4) && s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 &&
+    CHECK(ore_decode_gap(&s, 0, 4, 0.0f) && s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 &&
               s.dec.raw[2].id == 2,
           "boost: the gap look lost the taught spelling, got n=%d first=%d", s.dec.n_raw,
           s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
@@ -1259,6 +1357,10 @@ static void test_boost_beam_and_span_score(void) {
         CHECK(ore_decode_onset_rescue(&s, NULL, 8, 0.8f, 1), "boost: unlocked onset look failed");
         CHECK(s.dec.n_raw < 4 || s.dec.raw[0].id != 4,
               "boost: without the voice lock the onset look skipped the strict check (n=%d)", s.dec.n_raw);
+        // A pushed look at a gap is checked against the same pushed look, or
+        // everyone with a taught word would lose the passage again.
+        CHECK(ore_decode_gap(&s, 0, 8, 0.8f) && s.dec.n_raw == 4 && s.dec.raw[0].id == 4 && s.dec.raw[1].id == 0,
+              "boost: the pushed gap look lost its first word or the taught spelling (n=%d)", s.dec.n_raw);
         s.dec.ext_enc_proj = proj;
     }
 
@@ -2493,6 +2595,276 @@ static void test_stray_letters(void) {
     ore_boost_free(d->boost);
     free(d->raw);
     free(d->pm_slot);
+}
+
+// Words the speaker did not mean: one value of a frame says so here.
+static void test_crossing_out(void) {
+    enum { WE, WE_, SHOULD, WAIT, COMMA, STOP, LIKE, LIKE_, THE, BIG, PARIS, IN, FOUR, NOT, UH, OK_, HOUR, AN, NT, TEN, F_, SCRATCH, ITS, TY };
+    static const char * pieces[MK_NT] = {
+        "\xE2\x96\x81we",    "\xE2\x96\x81We",          "\xE2\x96\x81should", "\xE2\x96\x81wait", ",",
+        ".",                 "\xE2\x96\x81like",        "\xE2\x96\x81Like",   "\xE2\x96\x81the",  "\xE2\x96\x81" "big",
+        "\xE2\x96\x81Paris", "\xE2\x96\x81in",          "\xE2\x96\x81" "4",   "\xE2\x96\x81not",  "\xE2\x96\x81uh",
+        "\xE2\x96\x81Okay",  "\xE2\x96\x81hour",        "\xE2\x96\x81" "an",  "n't",              "\xE2\x96\x81ten",
+        "\xE2\x96\x81" "f",  "\xE2\x96\x81scratch",     "\xE2\x96\x81it's",  "\xE2\x96\x81ты",               "<blank>",
+    };
+    enum { SAYS = MK_J - 1 };
+    static int8_t weight[MK_J];
+    weight[SAYS]                   = 100;
+    static const ore_word_row row = { weight, 0.01f, -0.5f, 0.0f };
+    static marks_case          c;
+    marks_model(&c, pieces, -1);
+    c.m.not_meant = &row;
+    ore_session_set_crossing_out(&c.s, 1);
+    // `go` has a letter for every token: x = the frames say that it was not meant.
+    static const struct {
+        int          ids[10];
+        const char * go;
+        const char * text;
+    } takes[] = {
+        // Both commas of a filler inside a sentence go with it, one stays after an opening word.
+        { { WE_, SHOULD, COMMA, LIKE, COMMA, WAIT, STOP }, "...x...", " We should wait." },
+        { { OK_, COMMA, LIKE, COMMA, WE, WAIT, STOP }, "..x....", " Okay, we wait." },
+        { { WE_, SHOULD, LIKE, WAIT, STOP }, "..x..", " We should wait." },
+        // Of a repeat the last copy stays, with the comma before it.
+        { { IN, PARIS, COMMA, THE, THE, BIG, STOP }, "...x...", " in Paris, the big." },
+        { { WE, SHOULD, COMMA, WE, SHOULD, WAIT, STOP }, "xx.....", " we should wait." },
+        { { IN, FOUR, FOUR, STOP }, ".x..", " in 4." },
+        // A word that was begun, broken off and said again stays once, two numbers stay two.
+        { { WE_, SHOULD, COMMA, LIKE, COMMA, SHOULD, WAIT, STOP }, "...x....", " We should wait." },
+        { { WE_, SHOULD, LIKE, WE, SHOULD, WAIT, STOP }, "..x....", " We should wait." },
+        { { WE_, WAIT, STOP, LIKE_, WAIT, STOP }, "...x..", " We wait. wait." },
+        { { IN, FOUR, THE, FOUR, STOP }, "..x..", " in 4 4." },
+        // The end of a sentence stays, and the next one opens it with a capital.
+        { { WE_, WAIT, COMMA, LIKE, STOP }, "...x.", " We wait." },
+        { { LIKE_, COMMA, WE, WAIT, STOP }, "x....", " We wait." },
+        { { WE_, WAIT, STOP, LIKE_, COMMA, WE, WAIT, STOP }, "...x....", " We wait. We wait." },
+        // What must not get lost: a name, a number, a "not", a guess, and a hum is not ours.
+        { { WE, WAIT, IN, PARIS, STOP }, "...x.", " we wait in Paris." },
+        { { WE, WAIT, FOUR, STOP }, "..x.", " we wait 4." },
+        { { WE, WAIT, TEN, STOP }, "..x.", " we wait ten." },
+        { { WE, SHOULD, NOT, WAIT, STOP }, "xxx..", " we should not wait." },
+        { { WE, SHOULD, NT, WAIT, STOP }, ".xx..", " we shouldn't wait." },
+        { { WE, WAIT, LIKE, FOUR, STOP }, "..x..", " we wait like 4." },
+        { { WE, WAIT, LIKE, AN, HOUR, STOP }, "..x...", " we wait like an hour." },
+        { { WE, UH, WAIT, STOP }, ".x..", " we uh wait." },
+        { { WE, LIKE, THE, BIG, HOUR, STOP }, "......", " we like the big hour." },
+        // A correction: the text steps need its word to take the first of the two out.
+        { { WE, WAIT, SCRATCH, THE, STOP }, "..x..", " we wait scratch the." },
+        { { IN, PARIS, COMMA, WAIT, COMMA, IN, TEN, STOP }, "...x....", " in Paris, wait, in ten." },
+        { { IN, PARIS, COMMA, WAIT, COMMA, WE, SHOULD, STOP }, "...x....", " in Paris we should." },
+        { { WE, SHOULD, COMMA, WAIT, COMMA, IN, TEN, STOP }, "...x....", " we should in ten." },
+    };
+    for (size_t k = 0; k < sizeof(takes) / sizeof(takes[0]); ++k) {
+        const int n = (int) strlen(takes[k].go);
+        // Every take goes on with "it's.", which makes it English.
+        int  ids[12];
+        char want[64];
+        memcpy(ids, takes[k].ids, sizeof(int) * (size_t) n);
+        ids[n]     = ITS;
+        ids[n + 1] = STOP;
+        snprintf(want, sizeof(want), "%s it's.", takes[k].text);
+        marks_say(&c, ids, n + 2);
+        for (int i = 0; i < n; ++i) {
+            for (int t = 0; t < 2; ++t) c.frames[i * MK_STEP + t][SAYS] = takes[k].go[i] == 'x' ? 1.0f : 0.0f;
+        }
+        ore_cross_out(&c.s, 1);
+        MARKS_ARE(want, "a word that was not meant");
+    }
+
+    // The middle of a sentence, a taught word, another encoding, the switch, another voice.
+    int line[5] = { LIKE, COMMA, ITS, WAIT, STOP };
+#define FIRST_WAS_NOT_MEANT()                                               \
+    do {                                                                   \
+        marks_say(&c, line, 5);                                            \
+        for (int t = 0; t < 2; ++t) c.frames[t][SAYS] = 1.0f;              \
+    } while (0)
+    FIRST_WAS_NOT_MEANT();
+    ore_cross_out(&c.s, 0);
+    MARKS_ARE(" it's wait.", "no new sentence");
+    line[0] = LIKE_;
+    FIRST_WAS_NOT_MEANT();
+    c.s.dec.other_from = 0;
+    c.s.dec.other_to   = 2;
+    ore_cross_out(&c.s, 1);
+    MARKS_ARE(" Like, it's wait.", "words from another encoding");
+    c.s.dec.other_to = 0;
+    const char * taught[] = { "f" };
+    line[0]               = F_;
+    FIRST_WAS_NOT_MEANT();
+    ore_cross_out(&c.s, 1);
+    MARKS_ARE(" it's wait.", "a letter that was not meant");
+    CHECK(ore_session_set_vocabulary(&c.s, taught, 1) == ORE_OK, "crossing out: set vocabulary failed");
+    FIRST_WAS_NOT_MEANT();
+    ore_cross_out(&c.s, 1);
+    MARKS_ARE(" f, it's wait.", "a taught word");
+    line[0] = LIKE_;
+    CHECK(ore_session_set_vocabulary(&c.s, NULL, 0) == ORE_OK, "crossing out: clear vocabulary failed");
+    ore_session_set_crossing_out(&c.s, 0);
+    FIRST_WAS_NOT_MEANT();
+    ore_cross_out(&c.s, 1);
+    MARKS_ARE(" Like, it's wait.", "switched off");
+    ore_session_set_crossing_out(&c.s, 1);
+    c.m.not_meant = NULL;
+    FIRST_WAS_NOT_MEANT();
+    ore_cross_out(&c.s, 1);
+    MARKS_ARE(" Like, it's wait.", "a voice without a row");
+#undef FIRST_WAS_NOT_MEANT
+
+    // Each row speaks the language of its lessons.
+    static const struct {
+        int          ids[5];
+        const char * go;
+        int          russian;  // which of the two rows there is
+        const char * text;
+    } tongues[] = {
+        { { LIKE, COMMA, WE, WAIT, STOP }, "x....", 0, " like, we wait." },  // too little to call it English
+        { { THE, ITS, STOP }, "xx.", 0, " the it's." },                      // nothing would be left
+        { { THE, ITS, STOP }, "x..", 0, " it's." },
+        { { TY, TY, STOP }, "x..", 0, " ты ты." },
+        { { TY, TY, STOP }, "x..", 1, " ты." },
+        { { LIKE, COMMA, TY, STOP }, "x...", 1, " like, ты." },
+    };
+    for (size_t k = 0; k < sizeof(tongues) / sizeof(tongues[0]); ++k) {
+        const int n           = (int) strlen(tongues[k].go);
+        c.m.not_meant         = tongues[k].russian ? NULL : &row;
+        c.m.not_meant_russian = tongues[k].russian ? &row : NULL;
+        marks_say(&c, tongues[k].ids, n);
+        for (int i = 0; i < n; ++i) {
+            for (int t = 0; t < 2; ++t) c.frames[i * MK_STEP + t][SAYS] = tongues[k].go[i] == 'x' ? 1.0f : 0.0f;
+        }
+        ore_cross_out(&c.s, 1);
+        MARKS_ARE(tongues[k].text, "a word that was not meant, by language");
+    }
+    marks_free(&c);
+}
+
+// Question marks the model left out: one value of the frames at the end of a word says so here.
+static void test_asking(void) {
+    enum { WE, WE_, WAIT, THE, KIT, COMMA, STOP, ASK, BANG, YOU, YOU_, S_, F_, NAI, KNOW, SCRATCH, THAT };
+    static const char * pieces[MK_NT] = {
+        "\xE2\x96\x81we", "\xE2\x96\x81We", "\xE2\x96\x81wait", "\xE2\x96\x81the", "\xE2\x96\x81kit", ",",  ".",
+        "?",              "!",               "\xE2\x96\x81you", "\xE2\x96\x81You", "s",                "\xE2\x96\x81" "f", "\xE2\x96\x81\xCE\xBD\xCE\xB1\xCE\xB9", "\xE2\x96\x81know", "\xE2\x96\x81scratch",
+        "\xE2\x96\x81that",             "r4",              "r5",              "r6",              "r7",               "r8", "r9", "ra", "<blank>",
+    };
+    enum { SAYS = MK_J - 1 };
+    static int8_t weight[MK_J];
+    weight[SAYS]                   = 100;
+    static const ore_word_row row = { weight, 0.01f, -0.5f, 0.0f };
+    static marks_case          c;
+    marks_model(&c, pieces, -1);
+    c.m.asks = &row;
+    // `asks` has a letter for every token: x = the voice asks in its frames.
+    static const struct {
+        int          ids[10];
+        const char * asks;
+        const char * text;
+    } takes[] = {
+        { { WE_, WAIT }, ".x", " We wait?" },
+        { { WE_, WAIT }, "..", " We wait" },
+        { { WE_, WAIT, STOP }, ".xx", " We wait?" },
+        { { WE_, WAIT, STOP, YOU_, WAIT, STOP }, ".xx...", " We wait? You wait." },
+        // In the place of a comma the next word opens a sentence. Without a mark nothing goes inside.
+        { { WE_, WAIT, YOU, WAIT, STOP }, ".x...", " We wait you wait." },
+        { { WE_, WAIT, COMMA, YOU, WAIT, STOP }, ".xx...", " We wait? You wait." },
+        // A mark stands there already, or a word of two pieces.
+        { { WE_, WAIT, ASK }, ".xx", " We wait?" },
+        { { WE_, WAIT, BANG }, ".xx", " We wait!" },
+        { { WE_, WAIT, THE, KIT, S_, STOP }, "....xx", " We wait the kits?" },
+        { { WE_, WAIT, THE, KIT, S_, STOP }, "...x..", " We wait the kits." },
+        // The text steps read these by their mark.
+        { { WE, WAIT, COMMA, YOU, KNOW, COMMA, WE, WAIT }, "...xxx..", " we wait, you know, we wait" },
+        { { WE, WAIT, YOU, KNOW }, "..xx", " we wait you know?" },
+        { { WE_, WAIT, STOP, SCRATCH, THAT, STOP }, "...xxx", " We wait. scratch that." },
+        // Greek has another question mark.
+        { { NAI, STOP }, "xx", " \xCE\xBD\xCE\xB1\xCE\xB9." },
+        // A sentence that ends with a question mark has none inside, and the next one may.
+        { { WE_, WAIT, COMMA, THE, KIT, ASK }, ".xx...", " We wait, the kit?" },
+        { { WE_, WAIT, COMMA, THE, KIT }, ".xx.x", " We wait, the kit?" },
+        { { WE_, WAIT, STOP, YOU_, WAIT, ASK }, ".xx...", " We wait? You wait?" },
+        { { WE_, WAIT, COMMA, YOU, WAIT, STOP, WE_, WAIT, ASK }, ".xx......", " We wait? You wait. We wait?" },
+    };
+#define ASKS(k)                                                                                       \
+    do {                                                                                              \
+        const int n = (int) strlen(takes[k].asks);                                                    \
+        marks_say(&c, takes[k].ids, n);                                                               \
+        for (int i = 0; i < n; ++i) {                                                                 \
+            for (int t = 0; t < MK_STEP; ++t) c.frames[i * MK_STEP + t][SAYS] = takes[k].asks[i] == 'x' ? 1.0f : 0.0f; \
+        }                                                                                             \
+        ore_hear_questions(&c.s);                                                                     \
+    } while (0)
+    for (size_t k = 0; k < sizeof(takes) / sizeof(takes[0]); ++k) {
+        ASKS(k);
+        MARKS_ARE(takes[k].text, "a question");
+    }
+    // The word before the mark keeps its end, and the mark takes no time.
+    ASKS(0);
+    CHECK(c.s.dec.n_raw == 3 && c.s.dec.raw[2].step == MK_STEP + 2 && c.s.dec.raw[2].duration == 0,
+          "asking: the mark stands at %d", c.s.dec.raw[c.s.dec.n_raw - 1].step);
+    // The switch, words from another encoding, another voice.
+    ore_session_set_marks(&c.s, 0);
+    ASKS(0);
+    MARKS_ARE(" We wait", "switched off");
+    ore_session_set_marks(&c.s, 1);
+    c.s.dec.other_from = 0;
+    c.s.dec.other_to   = 2;
+    ASKS(0);
+    MARKS_ARE(" We wait", "words from another encoding");
+    c.s.dec.other_to = 0;
+    c.m.asks         = NULL;
+    ASKS(0);
+    MARKS_ARE(" We wait", "a voice without a row");
+#undef ASKS
+    marks_free(&c);
+}
+
+// The changed sounds of a second listen, and which text stays.
+static void test_listening_again(void) {
+    enum { NS = 16000 };
+    static float tone[NS];
+    for (int i = 0; i < NS; ++i) tone[i] = 0.3f * sinf(2.0f * 3.14159265f * 1000.0f * (float) i / 16000.0f);
+    int     n = 0;
+    float * y = ore_slower(tone, NS, &n);
+    CHECK(y != NULL && n == NS * 107 / 100, "again: a second became %d samples", n);
+    double worst = 0;
+    for (int i = 100; y && i < n - 100; ++i) {
+        const double due = 0.3 * sin(2.0 * 3.14159265358979 * 1000.0 * (double) i * 100.0 / 107.0 / 16000.0);
+        if (fabs(y[i] - due) > worst) worst = fabs(y[i] - due);
+    }
+    CHECK(worst < 2e-3, "again: the slower tone is off by %.3g", worst);
+    free(y);
+
+    // The filters of a shorter throat hold the same count of bands and sit higher.
+    ore_mel plain, shorter;
+    CHECK(ore_mel_init(&plain, 16000, 512, 400, 160, 128, 0.0f, 8000.0f, 0.97f), "again: mel init");
+    CHECK(ore_mel_init_warped(&shorter, &plain, 1.06), "again: warped mel init");
+    CHECK(shorter.n_mels == plain.n_mels && shorter.n_freq == plain.n_freq, "again: the filters changed their shape");
+    int bad = 0;
+    for (int b = 40; b < 128; ++b) {
+        double at[2] = { 0, 0 }, sum[2] = { 0, 0 };
+        for (int f = 0; f < plain.n_freq; ++f) {
+            const size_t k = (size_t) b * (size_t) plain.n_freq + (size_t) f;
+            at[0] += f * plain.fb[k];
+            sum[0] += plain.fb[k];
+            at[1] += f * shorter.fb[k];
+            sum[1] += shorter.fb[k];
+        }
+        const double ratio = (at[1] / sum[1]) / (at[0] / sum[0]);
+        const double hz    = at[0] / sum[0] * 16000.0 / 512.0;
+        bad += hz < 5500.0 ? ratio < 1.04 || ratio > 1.08 : ratio < 0.999 || ratio > 1.08;
+    }
+    CHECK(bad == 0, "again: %d filters sit in the wrong place", bad);
+    ore_mel_free(&plain);
+    ore_mel_free(&shorter);
+
+    const double same[9]  = { 0 };
+    const double alone[9] = { 0, 0.5, 0.5, 0.5, 0, 0, 0.5, 0, 0 };
+    const int    words[3] = { 6, 6, 6 }, silent[3] = { 6, 0, 0 };
+    CHECK(ore_surest((double[]) { -0.10, -0.05, -0.08 }, words, same, 3) == 1, "again: the surest text did not stay");
+    CHECK(ore_surest((double[]) { -0.10, -0.10, -0.10 }, words, same, 3) == 0, "again: a tie changed the text");
+    CHECK(ore_surest((double[]) { -0.05, -0.09, -0.08 }, words, alone, 3) == 2, "again: a contradicted text stayed");
+    CHECK(ore_surest((double[]) { -0.05, -0.30, -0.30 }, words, alone, 3) == 0, "again: two unsure texts won");
+    CHECK(ore_surest((double[]) { -0.90, 0.0, 0.0 }, silent, same, 3) == 0, "again: a text without words won");
+    CHECK(ore_surest((double[]) { -0.90 }, words, same, 1) == 0, "again: one listen");
 }
 
 static void test_clip_acoustics(void) {
@@ -3984,6 +4356,19 @@ static void ts_add_quant_tensor(ts_gguf_tensor * arr, int * count, const char * 
     }
 }
 
+// A caller that says at the n-th look that somebody waits now, or that the run is to end.
+typedef struct {
+    ore_session * s;
+    int           asked, wait_at, stop_at;
+} again_probe;
+
+static int again_probed(void * user) {
+    again_probe * p = (again_probe *) user;
+    ++p->asked;
+    if (p->asked >= p->wait_at) ore_session_set_awaited(p->s, 1);
+    return p->asked >= p->stop_at;
+}
+
 static void test_42l_mixed_quant_and_ts(const char * scratch) {
     // Genuine 42-layer Parakeet TDT GGUF exercising:
     //  - n_layers = 42 (> 32, verifying zero 24L/32L limits in loader, encoder, pos cache, FiLM/FDDT)
@@ -4229,6 +4614,43 @@ static void test_42l_mixed_quant_and_ts(const char * scratch) {
             ore_session_set_beam_width(s, 4);
             ore_session_set_token_reward(s, 0.0f);
             CHECK(ore_run(s, clip, NS) == ORE_OK, "42l: ore_run beam=4 failed");
+
+            // Heard three times: the times stay inside the clip, and no time to spare means one listen.
+            ore_session_set_speaker_cond(s, NULL, NULL, 0);
+            ore_session_set_beam_width(s, 1);
+            ore_session_set_blank_bias(s, 8.0f);  // so that this model of made-up weights writes something
+            CHECK(ore_run(s, clip, NS) == ORE_OK && ore_token_count(s) > 0, "42l: one listen failed");
+            const int n_once = ore_token_count(s);
+            ore_token first  = { 0 }, now = { 0 };
+            ore_token_at(s, 0, &first);
+            ore_session_set_listening_again(s, -1);
+            CHECK(ore_run(s, clip, NS) == ORE_OK, "42l: three listens failed");
+            for (int i = 0; ore_token_at(s, i, &now); ++i) {
+                CHECK(now.t0_ms >= 0 && now.t1_ms <= 1000 * NS / 16000 + 80, "42l: a time after the end of the clip");
+            }
+            // Nobody waits: the caller's word that somebody does ends the second listen, not the run.
+            again_probe asked_again = { .s = s, .wait_at = 1000000, .stop_at = 1000000 };
+            ore_session_set_listening_again(s, 1);
+            ore_session_set_abort(s, again_probed, &asked_again);
+            CHECK(ore_run(s, clip, NS) == ORE_OK && ore_token_count(s) == n_once, "42l: awaited, a listen too many");
+            const int once = asked_again.asked;
+            ore_session_set_awaited(s, 0);
+            asked_again.asked = 0;
+            CHECK(ore_run(s, clip, NS) == ORE_OK && asked_again.asked > 2 * once, "42l: nobody waits, and it was heard once");
+            ore_session_set_awaited(s, 0);
+            asked_again = (again_probe) { .s = s, .wait_at = once + 2, .stop_at = 1000000 };
+            CHECK(ore_run(s, clip, NS) == ORE_OK && ore_token_count(s) == n_once && asked_again.asked < 2 * once,
+                  "42l: somebody waits, and it went on listening");
+            ore_session_set_awaited(s, 0);
+            asked_again = (again_probe) { .s = s, .wait_at = 1000000, .stop_at = once + 2 };
+            CHECK(ore_run(s, clip, NS) == ORE_ERR_ABORTED, "42l: the caller could not stop a second listen");
+            ore_session_set_abort(s, NULL, NULL);
+            ore_session_set_awaited(s, 1);
+            ore_session_set_listening_again(s, 0);
+            CHECK(ore_run(s, clip, NS) == ORE_OK && ore_token_count(s) == n_once, "42l: a later single listen changed");
+            CHECK(ore_token_at(s, 0, &now) == (n_once > 0) && (!n_once || now.confidence == first.confidence),
+                  "42l: a later single listen changed its words");
+            ore_session_set_blank_bias(s, 0.0f);
 
             free(off_copy);
             ore_session_close(s);
@@ -4631,6 +5053,9 @@ int main(int argc, char ** argv) {
     test_usual_spelling();
     test_vad_api();
     test_stray_letters();
+    test_crossing_out();
+    test_asking();
+    test_listening_again();
     test_speaker();
     test_ts_fastconformer(scratch);
     test_speaker_parity_and_longform_fixes(scratch);

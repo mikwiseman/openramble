@@ -4,12 +4,16 @@ While the key is held a small capsule floats over the other app: the reeds, red 
 - It arrives in 150 ms from the moment the key goes down, and is gone in 200 when the words have landed.
 - For ten seconds it says "Listening", then the time. The width stays the same.
 - When the words could not land, it becomes a small panel that keeps them, and says so.
+- It comes in three sizes, chosen in Settings. Normal is the one from the start. **Small** is the reeds alone, 84 by 32, and with the hands free the key that finishes. **Tiny** is 44 by 18 and only ever the reeds.
+- Only a dictation that goes well is made smaller. A notice, words that wait and how they ended look the same in every size: the window grows for them. A screen reader hears the same in every size.
+- Who chooses a size in Settings sees the capsule itself for two seconds, where it will stand. Its reeds are in ink then, because red says that the microphone is open.
 - A new feature does not write into the capsule. What it has to say waits on Home.
 
 ## In code
 
 | Where | Name | File |
 | --- | --- | --- |
-| Windows, Linux | `drawTake`, `drawEnding`, `drawWaiting` | `apps/desktop/ui/take.html` |
+| Windows, Linux | `drawTake`, `drawSample`, `drawEnding`, `drawWaiting` | `apps/desktop/ui/take.html` |
 | Mac | `OverlayView` | `apps/macos/OpenRamble/UI/DictationOverlay.swift` |
+| Mac, the sizes | `DictationOverlaySize` | `apps/macos/OpenRamble/UI/OverlaySize.swift` |
 | Android, over other apps | `NoticeCapsule` | `apps/android/app/src/main/java/com/waiwai/openramble/ui/components/Signs.kt` |

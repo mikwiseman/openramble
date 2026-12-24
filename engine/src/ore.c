@@ -66,6 +66,15 @@ static int result_clear(ore_result * r) {
     return 1;
 }
 
+static void result_free(ore_result * r) {
+    if (!r) return;
+    free(r->arena);
+    free(r->text);
+    free(r->tok);
+    free(r->word);
+    free(r);
+}
+
 static int is_greek_letter(uint32_t cp) {
     if (cp >= 0x0386u && cp <= 0x03CEu) {
         return cp != 0x0387u && cp != 0x038Bu && cp != 0x038Du && cp != 0x03A2u;
@@ -308,6 +317,37 @@ static int words_match_boundary(const char * a, const char * b) {
     return 1;
 }
 
+// A mark as a piece of its own, or a piece that is never text.
+static int says_nothing(const struct ore_model * m, int id) {
+    if (ore_piece_is_special(m, id)) return 1;
+    return id >= 0 && id < m->vocab.n_tokens && m->vocab.piece_len[id] == 1 && strchr(".,?!:;", m->vocab.piece[id][0]);
+}
+
+// A take that stops inside a word leaves the decoder writing on without moving
+// in time: "linked" became "linked to the bank". Every piece of such a word
+// stands on the last word's step and lasts nothing. The text ends before its
+// first word of that kind that is less sure than a rescued fragment must be,
+// with the mark it had at the end. A take never loses its first word. In 534
+// takes cut inside a word this drops 98 words, in 3,187 whole ones 8, and not
+// one of them was said.
+int ore_drop_timeless_tail(const struct ore_model * m, ore_raw_token * raw, int n_raw) {
+    int last = n_raw;
+    while (last > 0 && says_nothing(m, raw[last - 1].id)) --last;
+    int keep = last, end = last;
+    for (int i = last - 1; i > 0 && raw[i].duration == 0 && raw[i].step == raw[last - 1].step; --i) {
+        if (says_nothing(m, raw[i].id)) {
+            end = i;
+        } else if (ore_piece_starts_word(m, raw[i].id)) {
+            if (!ore_isolated_tokens_ok(m, raw + i, end - i)) keep = i;
+            end = i;
+        }
+    }
+    if (keep == last) return n_raw;
+    if (says_nothing(m, raw[keep - 1].id)) return keep;
+    memmove(raw + keep, raw + last, sizeof(*raw) * (size_t) (n_raw - last));
+    return keep + n_raw - last;
+}
+
 // Appends the decoder's raw tokens as tokens, words and transcript text. For
 // a piece of a long clip, `offset_ms` moves the times to the piece's place in
 // the clip and `end_ms` (when not negative) is the piece's end, which no time
@@ -321,10 +361,14 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     const ore_dec *          d = &s->dec;
     // Every search and retry is over and these are the words that stay.
     const double t_marks = ore_now_ms();
+    s->dec.n_raw         = ore_drop_timeless_tail(m, s->dec.raw, s->dec.n_raw);
     const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
+    const int    opens   = before == '.' || before == '?' || before == '!';
     ore_usual_spelling(s);
     ore_drop_stray_letters(s);
-    ore_restore_marks(s, before == '.' || before == '?' || before == '!');
+    ore_cross_out(s, opens);
+    ore_restore_marks(s, opens);
+    ore_hear_questions(s);
     s->t_decode += ore_now_ms() - t_marks;
     // One encoder frame is 8 mel hops.
     const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate;
@@ -639,14 +683,8 @@ void ore_session_close(ore_session * s) {
     free(s->dec.raw);
     ore_boost_free(s->dec.boost);
     ore_heads_free_session(s);
-    ore_result * r = (ore_result *) s->res;
-    if (r) {
-        free(r->arena);
-        free(r->text);
-        free(r->tok);
-        free(r->word);
-        free(r);
-    }
+    result_free((ore_result *) s->res);
+    ore_mel_free(&s->shorter_throat);
     free(s);
 }
 
@@ -739,6 +777,20 @@ int ore_session_set_spelling(ore_session * s, const void * table, size_t size) {
     if (!s) return 0;
     s->spelling = ore_spelling_valid((const uint8_t *) table, size) ? (const uint8_t *) table : NULL;
     return s->spelling != NULL;
+}
+
+void ore_session_set_crossing_out(ore_session * s, int enabled) {
+    if (s) s->crossing_out = enabled != 0;
+}
+
+void ore_session_set_listening_again(ore_session * s, int extra_ms) {
+    if (s) s->listening_ms = extra_ms;
+}
+
+void ore_session_set_awaited(ore_session * s, int awaited) {
+    if (!s) return;
+    if (awaited && s->nobody_waits) s->awaited_at = ore_now_ms();
+    s->nobody_waits = !awaited;
 }
 
 void ore_session_set_bpe_lm(ore_session * s, const ore_bpe_lm * lm, float weight, float token_bonus) {
@@ -1249,9 +1301,18 @@ int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw
     return n_ns > 0 && exp(log_sum / (double) n_ns) >= 0.8;
 }
 
-// Decode once without rescans or onset bias. Keep the fragment only if
-// its tokens have high confidence. This is a conservative check on an
-// isolated fragment, not a probability that it is speech.
+// How much more silence may weigh before the words of an isolated fragment
+// fall silent. Asked at 2 nats, this path writes into 47 of 960 recordings of
+// everyday sounds where it wrote into 152, and 2 of 978 right short replies go.
+// The 4-bit file is less sure of what was said: there even 1 nat takes 4 of 686
+// right replies, so its fragments are not asked.
+static float isolated_doubt(const ore_model * m) {
+    return m->n_layers > 0 && m->blocks[0].ff1_l1.type == ORE_T_Q4_K ? 0.0f : 2.0f;
+}
+
+// Decode once without rescans or onset bias. Keep the fragment only if its
+// tokens have high confidence and hold under doubt. This is a conservative
+// check on an isolated fragment, not a probability that it is speech.
 static ore_status recover_isolated_window(ore_session * s, const float * samples, ore_speech_span span,
                                           double offset_ms, double end_ms, double keep_lo_ms, double keep_hi_ms,
                                           int dedup_boundary) {
@@ -1272,8 +1333,12 @@ static ore_status recover_isolated_window(ore_session * s, const float * samples
         if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
         return ORE_ERR_MEMORY;
     }
+    const float doubt = isolated_doubt(s->m);
+    int         sure  = ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw);
+    if (sure && doubt > 0.0f) sure = ore_words_hold(s, doubt);
     s->t_decode += ore_now_ms() - td;
-    const int ok = !ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw) ||
+    if (sure < 0) return s->abort_fn && s->abort_fn(s->abort_user) ? ORE_ERR_ABORTED : ORE_ERR_MEMORY;
+    const int ok = !sure ||
                    result_append_window(s, crop_off_ms, clamp_end_ms(offset_ms + (double) span.end * ms, end_ms),
                                         keep_lo_ms, keep_hi_ms, dedup_boundary);
     // These frames are relative to the crop, not to the full input.
@@ -1399,9 +1464,11 @@ int ore_retry_tail(ore_session * s, const float * samples, int n, int original_f
 }
 
 // A short burst or a few uncertain words cannot explain seconds of
-// continuous speech. Count distinct word onsets, not subword pieces.
+// continuous speech. Count distinct word onsets, not subword pieces: six, or
+// one a second in a stretch shorter than that, but three at least.
 int ore_gap_candidate(const struct ore_model * m, const ore_raw_token * raw, int count, int frames) {
-    if (!raw || count < 6 || raw[count - 1].step >= frames || !ore_piece_starts_word(m, raw[0].id) ||
+    const int least = ORE_MAX(3, ORE_MIN(6, frames / 12));  // 80 ms each
+    if (!raw || count < least || raw[count - 1].step >= frames || !ore_piece_starts_word(m, raw[0].id) ||
         !ore_isolated_tokens_ok(m, raw, count)) return 0;
     int first = raw[0].step, last = -1, words = 0;
     for (int i = 0; i < count; ++i) {
@@ -1411,23 +1478,105 @@ int ore_gap_candidate(const struct ore_model * m, const ore_raw_token * raw, int
             last = raw[i].step;
         }
     }
-    return words >= 6 && (last - first) * 2 >= frames;
+    return words >= least && (last - first) * 2 >= frames;
 }
 
-// Reuse the encoder for open dictation. With Voice Lock a competing
-// speaker can suppress a whole passage in the encoder itself. Re-encode
-// that crop with the original profile on the original timeline.
-int ore_refill_gap(ore_session * s, int split, int begin, int end, const float * crop, int length, int offset) {
+// After a cut the model can sit silent through seconds of clear speech. Its
+// first word is there, a nat or two behind silence, and once it is written the
+// rest follows with hardly a doubt: 22 s of a talk gave nothing or 72 words,
+// depending on a tenth of a second in where the cut fell. So the frames are
+// read with a growing push toward a first word and a fresh memory each time.
+static const float k_pushes[] = { 0.0f, 0.8f, 1.5f, 2.5f, 4.0f };
+
+// How sure the model must be of a passage, and of the words beside it, on
+// average. A hard push writes something into any noise, and where two voices lie
+// over each other the model is unsure of both.
+#define PASSAGE_SURE 0.9
+
+static int passage_ok(const struct ore_model * m, const ore_raw_token * raw, int count, int frames) {
+    if (!ore_gap_candidate(m, raw, count, frames)) return 0;
+    double log_sum = 0.0;
+    for (int i = 0; i < count; ++i) log_sum += log(raw[i].p);
+    return exp(log_sum / count) >= PASSAGE_SURE;
+}
+
+// The words beside a passage: those of its piece, or for a blank piece the last
+// fifty tokens before it. Where nothing is written yet there is nothing to doubt.
+static int sure_beside(const ore_result * r, const ore_raw_token * raw, int count) {
+    double log_sum = 0.0;
+    int    n       = count;
+    for (int i = 0; i < count; ++i) log_sum += log(raw[i].p);
+    for (int i = r->n_tok - 1; !count && i >= 0 && n < 50; --i, ++n) log_sum += log(r->tok[i].p);
+    return !n || exp(log_sum / n) >= PASSAGE_SURE;
+}
+
+// Words that took time. A hard push can also set off a burst of words on one
+// step, and those say nothing about the sound.
+static int timed_words(const struct ore_model * m, const ore_raw_token * raw, int count) {
+    int words = 0, timed = 0;
+    for (int i = 0; i < count; ++i) {
+        if (ore_piece_starts_word(m, raw[i].id)) timed = 0;
+        if (raw[i].duration > 0 && !timed) {
+            timed = 1;
+            ++words;
+        }
+    }
+    return words;
+}
+
+// Reads frames [begin, end) of the cached projection with every push and leaves
+// the best sure writing in the decoder, or none. The gentlest push wins, unless
+// a harder one brings a passage more: three words. 0 on failure.
+int ore_read_passage(ore_session * s, int begin, int end) {
+    ore_dec *       d    = &s->dec;
+    ore_raw_token * best = NULL;
+    int             n_best = 0, most = 0, ok = 1;
+    for (size_t k = 0; ok && k < sizeof(k_pushes) / sizeof(k_pushes[0]); ++k) {
+        ok = ore_decode_gap(s, begin, end, k_pushes[k]);
+        if (!ok || !passage_ok(s->m, d->raw, d->n_raw, end - begin)) continue;
+        const int words = timed_words(s->m, d->raw, d->n_raw);
+        if (n_best > 0 && words < most + 3) continue;
+        ore_raw_token * room = (ore_raw_token *) realloc(best, sizeof(*best) * (size_t) d->n_raw);
+        if (!room) {
+            ok = 0;
+            break;
+        }
+        best   = room;
+        n_best = d->n_raw;
+        most   = words;
+        memcpy(best, d->raw, sizeof(*best) * (size_t) n_best);
+    }
+    // The decoder's own buffer held these words once, so there is room.
+    if (n_best > 0) memcpy(d->raw, best, sizeof(*best) * (size_t) n_best);
+    d->n_raw = n_best;
+    free(best);
+    return ok;
+}
+
+// Open dictation reads the frames that are there. With a push it reads them
+// with every push, and if that gives nothing, the crop on its own. With Voice
+// Lock a competing speaker can suppress a whole passage in the encoder itself,
+// so there the crop is encoded again at once, with the original profile on the
+// original timeline.
+int ore_refill_gap(ore_session * s, int split, int begin, int end, const float * crop, int length, int offset,
+                   int push) {
     ore_dec * d = &s->dec;
     const int count = d->n_raw;
     if (!count || split < 0 || split > count || begin < 0 || begin >= end || end > d->last_T) return 1;
     ore_raw_token * original = malloc((size_t) count * sizeof(*original));
     if (!original) return 1;
     memcpy(original, d->raw, (size_t) count * sizeof(*original));
-    int ok;
-    if (s->has_owner) {
+    int ok = 1, anew = 0;
+    if (!s->has_owner) {
+        const double t0 = ore_now_ms();
+        ok = push ? ore_read_passage(s, begin, end) : ore_decode_gap(s, begin, end, 0.0f);
+        s->t_decode += ore_now_ms() - t0;
+    }
+    if (ok && crop && (s->has_owner || (push && !d->n_raw))) {
         ore_buf copy = { 0 };
         if (!save_projection(s, &copy)) {
+            memcpy(d->raw, original, (size_t) count * sizeof(*original));
+            d->n_raw = count;
             free(original);
             return 1;
         }
@@ -1438,12 +1587,10 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
         s->fddt_frame_offset = 0;
         const double t0 = ore_now_ms();
         ok = ok && ore_decode(s, enc, frames, ORE_SCAN_FRAGMENT);
+        if (ok && !s->has_owner) ok = ore_read_passage(s, 0, frames);
         s->t_decode += ore_now_ms() - t0;
         restore_projection(s, copy);
-    } else {
-        const double t0 = ore_now_ms();
-        ok = ore_decode_gap(s, begin, end);
-        s->t_decode += ore_now_ms() - t0;
+        anew = 1;
     }
 
     // Only insert complete new words. Never rewrite the neighbours.
@@ -1469,9 +1616,10 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
     memcpy(d->raw, original, (size_t) split * sizeof(*original));
     memcpy(d->raw + split + added, original + split, (size_t) (count - split) * sizeof(*original));
     d->n_raw = count + added;
-    if (s->has_owner && added) {
+    // Gaps are filled from the last to the first, so this range only grows.
+    if (added && (anew || d->other_to > d->other_from)) {
+        d->other_to   = (d->other_to > d->other_from ? d->other_to : split) + added;
         d->other_from = split;
-        d->other_to   = split + added;
     }
     free(original);
     return ok;
@@ -1522,7 +1670,75 @@ static ore_status retry_gap(ore_session * s, const float * samples, int n_sample
                                                   offset_ms + 1000.0 * start / m->mel.sample_rate, NULL, NULL, NULL);
     if (speech == RECOVERY_ERROR) return failure(s);
     if (speech == RECOVERY_NONE) return ORE_OK;
-    return ore_refill_gap(s, split, begin, end, samples + start, length, offset) ? ORE_OK : failure(s);
+    return ore_refill_gap(s, split, begin, end, samples + start, length, offset, 0) ? ORE_OK : failure(s);
+}
+
+// The mean power of the louder half of the sound in steps of 20 ms, and the
+// power below which its quietest tenth lies. 0 when there is too little sound.
+static double louder_half(const float * samples, int n_samples, int sample_rate, double * still) {
+    const int size = sample_rate / 50, n = size > 0 ? n_samples / size : 0;
+    float *   power = n >= 10 ? (float *) malloc(sizeof(*power) * (size_t) n) : NULL;
+    if (!power) return 0.0;
+    for (int i = 0; i < n; ++i) {
+        const float * x   = samples + (size_t) i * size;
+        double        sum = 0.0;
+        for (int k = 0; k < size; ++k) sum += (double) x[k] * x[k];
+        power[i] = (float) (sum / size);
+    }
+    qsort(power, (size_t) n, sizeof(*power), cmp_float_asc);
+    double loud = 0.0;
+    for (int i = n / 2; i < n; ++i) loud += power[i];
+    *still = power[n / 10];
+    free(power);
+    return loud / (n - n / 2);
+}
+
+// Whether one clear voice speaks in samples [begin, end) of a piece. Between
+// its syllables it is nearly still, while a crowd fills every such moment: in
+// lost speech the louder half lies 17 to 35 dB over the quietest tenth, in
+// crowds 6 to 14. A voice 12 dB under the piece is somebody further away.
+int ore_clear_voice(const float * piece, int n_samples, int begin, int end, int sample_rate) {
+    double       still = 0.0, unused = 0.0;
+    const double loud = louder_half(piece + begin, end - begin, sample_rate, &still);
+    return loud > 1e-10 && loud >= 31.6 * still && 16.0 * loud >= louder_half(piece, n_samples, sample_rate, &unused);
+}
+
+// Where the model misses a passage: at the start or the end of a piece, because
+// it starts there with an empty memory. A voice without words between the words
+// of a piece is somebody in the speaker's pause. A recording under ten seconds
+// has next to nothing to win and strangers to lose.
+int ore_passage_edge(int split, int n_tokens, double offset_ms, int n_samples, int sample_rate) {
+    return (split == 0 || split == n_tokens) && (offset_ms > 0.0 || n_samples >= 10 * sample_rate);
+}
+
+// One clear voice without a word at the start or the end of a piece: read two
+// seconds or more of it again, with a push. In a crowd the silence is right, and
+// with the voice lock such a voice is often a stranger.
+static ore_status retry_clear_gaps(ore_session * s, const float * samples, int n_samples, int frames,
+                                   double offset_ms) {
+    const ore_dec *   d   = &s->dec;
+    const ore_model * m   = s->m;
+    const int         hop = ore_model_vad_frame_samples(m), sr = m->mel.sample_rate;
+    if (!hop || !d->n_raw || s->has_owner || !ore_gap_retry_allowed(s)) return ORE_OK;
+    if (!sure_beside((const ore_result *) s->res, d->raw, d->n_raw)) return ORE_OK;
+    const int offset = (int) llround(offset_ms * sr / (1000.0 * hop));
+    // From the last to the first: filling one moves only the words behind it.
+    for (int i = d->n_raw; i >= 0; --i) {
+        if (!ore_passage_edge(i, d->n_raw, offset_ms, n_samples, sr)) continue;
+        if (i < d->n_raw && !ore_piece_starts_word(m, d->raw[i].id)) continue;
+        const int begin  = i ? d->raw[i - 1].step + ORE_MAX(1, d->raw[i - 1].duration) : 0;
+        const int end    = i < d->n_raw ? d->raw[i].step : frames;
+        const int start  = begin * hop;
+        const int length = ORE_MIN(n_samples, end * hop) - start;
+        if (length < 2 * sr || !ore_clear_voice(samples, n_samples, start, start + length, sr)) continue;
+        const float * probs = NULL;
+        int           n = 0, speech = 0;
+        if (!ore_speech_probs(s, samples + start, length, &probs, &n)) return failure(s);
+        for (int k = 0; k < n; ++k) speech += probs[k] >= m->vad_threshold;
+        if (2 * speech < n) continue;
+        if (!ore_refill_gap(s, i, begin, end, samples + start, length, offset, 1)) return failure(s);
+    }
+    return ORE_OK;
 }
 
 // Plain first pass, leading foreground recovery when the first pass started
@@ -1664,7 +1880,8 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
         }
 
         if (depth == 0) {
-            const ore_status status = retry_gap(s, samples, n_samples, T, offset_ms);
+            ore_status status = retry_gap(s, samples, n_samples, T, offset_ms);
+            if (status == ORE_OK) status = retry_clear_gaps(s, samples, n_samples, T, offset_ms);
             if (status != ORE_OK) return status;
         }
         if (depth == 0 && !s->has_owner && s->beam_width <= 1 && n_samples <= 30 * sr &&
@@ -1719,20 +1936,25 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
         // detector even when the enrolled speaker is absent. After a failed
         // split, require sustained owner evidence before reopening the take.
         if (n_islands >= 2 && !ore_owner_supports_gap(s, frame_offset, frame_offset + T)) return ORE_OK;
-        const float music_biases[2] = { 0.0f, 0.8f };
-        for (int bi = 0; bi < 2; ++bi) {
-            const double td0 = ore_now_ms();
-            if (!ore_decode_onset_rescue(s, NULL, T, music_biases[bi], 1)) {
-                if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
-                return ORE_ERR_MEMORY;
-            }
-            s->t_decode += ore_now_ms() - td0;
-            if (ore_isolated_tokens_ok(m, s->dec.raw, s->dec.n_raw)) {
-                if (!result_append_window(s, offset_ms, end_ms, keep_lo_ms, keep_hi_ms, dedup_boundary)) {
-                    return ORE_ERR_MEMORY;
-                }
-                break;
-            }
+        // A whole passage first, then a few words. The first look also brings
+        // the frames back when a split came to nothing.
+        const float  music_biases[2] = { 0.0f, 0.8f };
+        const double td0             = ore_now_ms();
+        int          ok              = ore_decode_onset_rescue(s, NULL, T, music_biases[0], 1);
+        int          found           = 0;
+        if (ok && !s->has_owner && ore_passage_edge(0, 0, offset_ms, n_samples, sr) && sure_beside(r, NULL, 0) &&
+            ore_clear_voice(samples, n_samples, 0, n_samples, sr)) {
+            ok    = ore_read_passage(s, 0, T);
+            found = ok && s->dec.n_raw > 0;
+        }
+        for (int bi = 0; ok && !found && bi < 2; ++bi) {
+            ok    = ore_decode_onset_rescue(s, NULL, T, music_biases[bi], 1);
+            found = ok && ore_isolated_tokens_ok(m, s->dec.raw, s->dec.n_raw);
+        }
+        s->t_decode += ore_now_ms() - td0;
+        if (!ok) return s->abort_fn && s->abort_fn(s->abort_user) ? ORE_ERR_ABORTED : ORE_ERR_MEMORY;
+        if (found && !result_append_window(s, offset_ms, end_ms, keep_lo_ms, keep_hi_ms, dedup_boundary)) {
+            return ORE_ERR_MEMORY;
         }
     }
     return status;
@@ -1835,12 +2057,242 @@ static ore_status run_piece(ore_session * s, const float * samples, int n_sample
     return run_piece_inner(s, samples, n_samples, offset_ms, end_ms, 0);
 }
 
+// ---- listening again ---------------------------------------------------------------
+//
+// In a noisy room the same model writes other words when the same sound comes a
+// little changed, and the sum over a take of how sure it was tells the better text.
+// So a take it was not sure of is heard two more times, 7% slower and with a
+// shorter throat, and the surest text stays. A text that the other two contradict
+// has to be surer. On recordings that were not used to find this, 12 of 100 wrong
+// words went in made-up cafes and 2 of 100 in real meeting rooms. Quiet rooms
+// stayed as they were, because there almost every take is sure at once. Measured
+// in research/listen-again-2026-12.
+//
+// Every listen takes as long as the first one, so a slow device leaves them out.
+
+#define ORE_SURE         (-0.02)  // mean log confidence of a take that needs no other listen
+#define ORE_BEAM_SCALE   3.75     // a beam gives the probability of a piece, which falls faster
+#define ORE_CONTRADICTED 0.2      // lost for words that the other listens heard otherwise
+#define ORE_THROAT       1.06
+#define ORE_LISTENS      3
+
+// The sound at 107/100 of its length.
+float * ore_slower(const float * x, int n, int * out_n) {
+    enum { UP = 107, DOWN = 100, HALF = 16 };
+    static const double pi    = 3.14159265358979323846;
+    const int           count = (int) ((int64_t) n * UP / DOWN);
+    float *             y     = (float *) malloc(sizeof(float) * (size_t) (count > 0 ? count : 1));
+    float *             taps  = (float *) malloc(sizeof(float) * UP * 2 * HALF);
+    if (!y || !taps) {
+        free(y);
+        free(taps);
+        return NULL;
+    }
+    for (int p = 0; p < UP; ++p) {
+        double sum = 0.0;
+        for (int k = 0; k < 2 * HALF; ++k) {
+            const double t = (double) (k - HALF + 1) - (double) p / UP;
+            const double c = cos(0.5 * pi * t / HALF);
+            const double v = fabs(t) < 1e-9 ? 1.0 : sin(pi * t) / (pi * t) * c * c;
+            taps[p * 2 * HALF + k] = (float) v;
+            sum += v;
+        }
+        for (int k = 0; k < 2 * HALF; ++k) taps[p * 2 * HALF + k] = (float) (taps[p * 2 * HALF + k] / sum);
+    }
+    for (int i = 0; i < count; ++i) {
+        const int64_t at   = (int64_t) i * DOWN;
+        const int     from = (int) (at / UP) - HALF + 1;
+        const float * tap  = taps + (size_t) (at % UP) * 2 * HALF;
+        float         sum  = 0.f;
+        for (int k = 0; k < 2 * HALF; ++k) {
+            if (from + k >= 0 && from + k < n) sum += x[from + k] * tap[k];
+        }
+        y[i] = sum;
+    }
+    free(taps);
+    *out_n = count;
+    return y;
+}
+
+static double how_sure(const ore_session * s, const ore_result * r) {
+    const double scale = s->beam_width > 1 ? ORE_BEAM_SCALE : 1.0;
+    double       sum   = 0.0;
+    for (int i = 0; i < r->n_tok; ++i) sum += log(r->tok[i].p > 1e-3f ? r->tok[i].p : 1e-3f);
+    return r->n_tok > 0 ? sum / (r->n_tok * scale) : 0.0;
+}
+
+// Words that differ between two texts, as a part of the longer one.
+static double words_apart(const ore_result * a, const ore_result * b) {
+    const int n = a->n_word, m = b->n_word;
+    int *     row = (int *) malloc(sizeof(int) * ((size_t) m + 1));
+    if (!row || n == 0 || m == 0) {
+        free(row);
+        return n == m ? 0.0 : 1.0;
+    }
+    for (int j = 0; j <= m; ++j) row[j] = j;
+    for (int i = 1; i <= n; ++i) {
+        int left_up = row[0];
+        row[0]      = i;
+        for (int j = 1; j <= m; ++j) {
+            const int same = words_match_boundary(a->arena + a->word[i - 1].text, b->arena + b->word[j - 1].text);
+            const int up   = row[j];
+            row[j]         = ORE_MIN(left_up + !same, ORE_MIN(up, row[j - 1]) + 1);
+            left_up        = up;
+        }
+    }
+    const int d = row[m];
+    free(row);
+    return (double) d / (double) ORE_MAX(n, m);
+}
+
+int ore_surest(const double * sure, const int * n_words, const double * apart, int n) {
+    int    best  = 0;
+    double score = 0.0;
+    for (int i = 0; i < n; ++i) {
+        double sum = 0.0;
+        for (int j = 0; j < n; ++j) sum += i == j ? 0.0 : apart[i * n + j];
+        const double mine = sure[i] - (n > 1 ? ORE_CONTRADICTED * sum / (n - 1) : 0.0);
+        if (i == 0 || (n_words[i] > 0 && mine > score)) {
+            best  = i;
+            score = mine;
+        }
+    }
+    return best;
+}
+
+// What is known about the owner's voice, frame by frame, for the slower sound.
+static float * slower_owner(const float * fddt, int T, int * out_T) {
+    const int count = (int) (((int64_t) T * 107 + 99) / 100);
+    float *   y     = (float *) malloc(sizeof(float) * 4 * (size_t) (count > 0 ? count : 1));
+    if (!y) return NULL;
+    for (int t = 0; t < count; ++t) {
+        memcpy(y + (size_t) t * 4, fddt + (size_t) ORE_MIN(t * 100 / 107, T - 1) * 4, sizeof(float) * 4);
+    }
+    *out_T = count;
+    return y;
+}
+
+// Whether another `ms` of listening again are allowed. It began at `start`.
+static int may_listen(const ore_session * s, double start, double ms, double clip_ms) {
+    if (s->listening_ms < 0) return 1;
+    const double now = ore_now_ms();
+    // Slower than this the engine would fall behind a person who goes on speaking.
+    if (s->nobody_waits) return now + ms - start <= clip_ms / 4.0;
+    return now + ms - ORE_MAX(start, s->awaited_at) <= (double) s->listening_ms;
+}
+
+// Asked in the place of the caller's callback while a clip is heard again.
+typedef struct {
+    ore_session * s;
+    int (*caller)(void * user);
+    void * user;
+    double start, due, clip_ms;
+    int    stopped;  // the caller wants the whole run to end
+} again_watch;
+
+static int again_ends(void * user) {
+    again_watch * w = (again_watch *) user;
+    if (w->caller && w->caller(w->user)) w->stopped = 1;
+    return w->stopped || !may_listen(w->s, w->start, ORE_MAX(w->due - ore_now_ms(), 0.0), w->clip_ms);
+}
+
+static ore_status listen_again(ore_session * s, const float * samples, int n_samples, double first_ms) {
+    const struct ore_model * m = s->m;
+    ore_result *             heard[ORE_LISTENS] = { (ore_result *) s->res };
+    ore_buf                  frames[ORE_LISTENS];
+    if (s->listening_ms == 0 || heard[0]->n_word == 0 || how_sure(s, heard[0]) >= ORE_SURE) return ORE_OK;
+    // Outputs that belong to the frames of one listen cannot be put together.
+    if (m->side_head_mask != 0) return ORE_OK;
+    memset(frames, 0, sizeof(frames));
+
+    int        n    = 1;
+    int        long_n = 0;
+    float *    longer = NULL;
+    ore_status st     = ORE_OK;
+    // Only a run that began before anybody waited is looked at while it listens again.
+    again_watch  watch = { .s = s, .caller = s->abort_fn, .user = s->abort_user, .start = ore_now_ms(),
+                           .clip_ms = 1000.0 * (double) n_samples / (double) m->mel.sample_rate };
+    const int    early = s->nobody_waits || s->awaited_at > watch.start - first_ms;
+    save_projection(s, &frames[0]);
+    while (n < ORE_LISTENS && may_listen(s, watch.start, 1.1 * first_ms, watch.clip_ms)) {
+        watch.due = ore_now_ms() + 1.1 * first_ms;
+        if (n == 1) longer = ore_slower(samples, n_samples, &long_n);
+        if (n == 2 && !s->shorter_throat.fb && !ore_mel_init_warped(&s->shorter_throat, &m->mel, ORE_THROAT)) break;
+        ore_result * r = (ore_result *) calloc(1, sizeof(*r));
+        if (!r || !result_clear(r) || (n == 1 && !longer) || (n == 1 && ore_needs_segments(m, long_n))) {
+            result_free(r);
+            break;
+        }
+        float * const owner   = s->owner_fddt;
+        const int     owner_T = s->owner_fddt_T;
+        float *       stretched = NULL;
+        if (n == 1 && owner_T > 0) {
+            int T     = 0;
+            stretched = slower_owner(owner, owner_T, &T);
+            if (!stretched) {
+                result_free(r);
+                break;
+            }
+            s->owner_fddt   = stretched;
+            s->owner_fddt_T = T;
+        }
+        s->res       = r;
+        s->other_mel = n == 2 ? &s->shorter_throat : NULL;
+        if (early) ore_session_set_abort(s, again_ends, &watch);
+        st           = n == 1 ? run_piece(s, longer, long_n, 0.0, -1.0) : run_piece(s, samples, n_samples, 0.0, -1.0);
+        if (early) ore_session_set_abort(s, watch.caller, watch.user);
+        s->other_mel    = NULL;
+        s->owner_fddt   = owner;
+        s->owner_fddt_T = owner_T;
+        free(stretched);
+        if (st != ORE_OK) {
+            result_free(r);
+            break;
+        }
+        heard[n] = r;
+        save_projection(s, &frames[n]);
+        ++n;
+    }
+    free(longer);
+
+    double sure[ORE_LISTENS], apart[ORE_LISTENS * ORE_LISTENS];
+    int    n_words[ORE_LISTENS];
+    for (int i = 0; i < n; ++i) {
+        sure[i]    = how_sure(s, heard[i]);
+        n_words[i] = heard[i]->n_word;
+        for (int j = 0; j < n; ++j) apart[i * n + j] = words_apart(heard[i], heard[j]);
+    }
+    const int best = ore_surest(sure, n_words, apart, n);
+    if (best == 1) {
+        // Back to the times of the clip.
+        for (int i = 0; i < heard[1]->n_tok; ++i) {
+            heard[1]->tok[i].t0 = heard[1]->tok[i].t0 * 100 / 107;
+            heard[1]->tok[i].t1 = heard[1]->tok[i].t1 * 100 / 107;
+        }
+        for (int i = 0; i < heard[1]->n_word; ++i) {
+            heard[1]->word[i].t0 = heard[1]->word[i].t0 * 100 / 107;
+            heard[1]->word[i].t1 = heard[1]->word[i].t1 * 100 / 107;
+        }
+    }
+    s->res = heard[best];
+    restore_projection(s, frames[best]);
+    s->dec.last_stretch = best == 1 ? 1.07 : 0.0;
+    for (int i = 0; i < n; ++i) {
+        if (i == best) continue;
+        result_free(heard[i]);
+        ore_free(frames[i].p);
+    }
+    // A later listen that could not be finished leaves the first one standing.
+    return st == ORE_ERR_ABORTED && (!early || watch.stopped) ? st : ORE_OK;
+}
+
 ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     if (!s || !samples || n_samples < 0) return ORE_ERR_INVALID;
     const struct ore_model * m = s->m;
     s->dec.n_raw               = 0;
     s->dec.last_proj           = NULL;
     s->dec.last_T              = 0;
+    s->dec.last_stretch        = 0.0;
     s->oom                     = 0;
     s->t_mel = s->t_encode = s->t_decode = 0.0;
     ore_heads_reset_session(s);
@@ -1852,7 +2304,9 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
         // at most two minutes.
         if (!m->has_vad && n_samples > 120 * m->mel.sample_rate) return ORE_ERR_INVALID;
         ore_atomic_store_i32(&s->in_flight, 1);
-        const ore_status st = run_piece(s, samples, n_samples, 0.0, -1.0);
+        const double t0 = ore_now_ms();
+        ore_status   st = run_piece(s, samples, n_samples, 0.0, -1.0);
+        if (st == ORE_OK) st = listen_again(s, samples, n_samples, ore_now_ms() - t0);
         ore_atomic_store_i32(&s->in_flight, 0);
         return st;
     }

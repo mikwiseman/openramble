@@ -80,6 +80,8 @@
 "Hear you" = "Hogy hallja Önt";
 "Type for you" = "Hogy írjon Ön helyett";
 "Know the words" = "Hogy értse a szavakat";
+"Know your voice" = "Hogy ismerje a hangját";
+"Optional. In a loud room Ramble then hears only you." = "Nem kötelező. Zajos szobában a Ramble így csak Önre figyel.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Ha végzett, nyomja meg ezt: %@. Az Escape megszakítja a diktálást.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Kire figyel a Ramble";
 "My voice" = "A hangom";
 "Where the words show" = "Hol jelenjenek meg a szavak";
+"Size of the listening window" = "A diktálóablak mérete";
+"Normal" = "Normál";
+"Small" = "Kicsi";
+"Tiny" = "Apró";
+"Like this" = "Így";
+"It still grows when something needs you" = "Így is megnő, ha valami figyelmet kér";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
 "Write in the app I started in" = "Írás abba az alkalmazásba, ahol elkezdtem";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Újbóli felolvasás";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "A Ramble ismeri az Ön hangját. Egy kávézóban, ahol egy idegen beszél Ön mellett, ezt írja le:";
+"Without your voice it would write this:" = "Az Ön hangja nélkül ezt írná le:";
+"Without your voice it would write nothing." = "Az Ön hangja nélkül semmit sem írna le.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Ezen a Macen készült abból, amit az imént felolvasott. Eltűnik, amikor elhagyja ezt az oldalt.";
+"Try it in a café" = "Kipróbálás kávézóban";
 
 /* SettingsRecordings */
 "None yet" = "Még egy sincs";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "A Ramble ismeri a hangját. Mostantól zajos szobában is csak Önre figyel.";
+"Learned from your latest dictations on this Mac." = "A legutóbbi diktálásaiból tanulta meg ezen a Macen.";
+"Read it aloud instead" = "Inkább felolvasás";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Olvassa fel ezt hangosan, ahogy beszélni szokott. Körülbelül 15 másodperc, és elég egyszer.";
 
 /* HomeRules */

@@ -40,6 +40,11 @@ for the check.
    an empty or half-filled replacement. Add an English product name the model
    misspells, say it in an English sentence, and confirm it is written as
    taught; delete the entry and confirm the same sentence reads as before.
+   Say a long sentence, let go, and at once hold the key again and say another
+   one: the panel shows the second take listening, no word of it is missing, and
+   both texts stand in order once the key is up. Do it again with another app
+   brought to the front in between: each text lands in its own app. Do it a
+   third time and press Escape during the second: only the first text lands.
 7. Double-press the hotkey to start hands-free recording, then press once to
    stop. While it records, the panel shows the clock and, beside it, the cap of
    the key that ends the take. It shows no words unless "Show words while I
@@ -59,8 +64,9 @@ for the check.
    the recording is in Ramble, and its page says "Nothing recognized", plays,
    offers "Transcribe again" and Delete, and no Copy.
 8. Switch focus during transcription and verify insertion returns to the field
-   where dictation began. Cover rich text, a multiline field, an empty field, a
-   secure field, and a destination that rejects paste.
+   where dictation began, and that the window you went to is in front again.
+   Cover rich text, a multiline field, an empty field, a secure field, a second
+   window of the same app, and a destination that rejects paste.
    With two displays, repeat while the keyboard focus and pointer are on different
    screens; verify insertion still targets the original field and the HUD stays
    visible without stealing focus.

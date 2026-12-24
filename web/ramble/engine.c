@@ -26,6 +26,7 @@ EMSCRIPTEN_KEEPALIVE int ramble_open(const void * bytes, size_t size, int thread
     session = ore_session_open(model, threads);
     if (!session) problem = "out of memory";
     ore_session_set_spelling(session, spelling, sizeof spelling);
+    ore_session_set_crossing_out(session, 1);
     return session != NULL;
 }
 

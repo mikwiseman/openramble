@@ -70,6 +70,16 @@ final class FieldContextTermsTests: XCTestCase {
             "Open @src/billing/billing.ts and check @Packages/DictationCore/Sources/DictationCore/FieldContextTerms.swift."
         )
 
+        // The dot already written, the name still in words
+        XCTAssertEqual(
+            CodingAgentPathResolver.resolve(
+                in: "Check (field context terms.swift), then the index.ts and my billing.ts.",
+                filePaths: files
+            ),
+            "Check (@Packages/DictationCore/Sources/DictationCore/FieldContextTerms.swift), then the index.ts "
+                + "and my @src/billing/billing.ts."
+        )
+
         // Unique written filename -> @path, ambiguous index.ts left untouched
         XCTAssertEqual(
             CodingAgentPathResolver.resolve(

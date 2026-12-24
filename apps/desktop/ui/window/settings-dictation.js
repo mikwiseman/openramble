@@ -4,7 +4,7 @@
 import { VOICE_LOCK_BYTES, app, attempt, getVoiceLock, isVoiceLockComing, line, resetVoiceLock, setHotkey, setMicrophone, setPreference, setVoiceLock, whoIsHeard } from "./app.js";
 import { ask, changeWord, choiceWord, morePill, pill, settingRow } from "./controls.js";
 import { make } from "./dom.js";
-import { KEYS, STYLES, canChangeWhoIsHeard, keyNotice, voiceState } from "./settings-rules.mjs";
+import { KEYS, SIZES, STYLES, canChangeWhoIsHeard, keyNotice, voiceState } from "./settings-rules.mjs";
 import { drawnRow, fact, hint, turnRow, wrong } from "./settings-rows.js";
 
 function key() {
@@ -120,7 +120,7 @@ function voice(frame) {
   });
 }
 
-// ---------- how it is written, and what plays meanwhile ----------
+// ---------- how it is written, how it looks, and what plays meanwhile ----------
 
 function style() {
   return drawnRow(() => [app.preferences.toneProfile], () => {
@@ -130,6 +130,21 @@ function style() {
       control: choiceWord({
         name: title, does: "style", options: STYLES.map((id) => ({ id, label: app.say.label(`tone.${id}`) })), choice: app.preferences.toneProfile,
         choose: (profile) => setPreference("set_tone_profile", { profile }),
+      }),
+    });
+  });
+}
+
+// The window shows itself for a moment in the size that was chosen.
+function windowSize() {
+  return drawnRow(() => [app.preferences.windowSize], () => {
+    const title = app.say.label("settings.windowSize");
+    const size = app.preferences.windowSize;
+    return settingRow({
+      id: "windowSize", title, hint: size !== "normal" && app.say.say("settings.windowSizeNote"),
+      control: choiceWord({
+        name: title, does: "windowSize", options: SIZES.map((id) => ({ id, label: app.say.label(`windowSize.${id}`) })), choice: size,
+        choose: (chosen) => setPreference("set_window_size", { size: chosen }),
       }),
     });
   });
@@ -153,4 +168,4 @@ function folder() {
     }));
 }
 
-export const dictationRows = { key, microphone, whoIsHeard: hears, voice, style, pauseMusic, folder };
+export const dictationRows = { key, microphone, whoIsHeard: hears, voice, style, windowSize, pauseMusic, folder };

@@ -23,6 +23,7 @@ final class SettingsDefaultsTests: XCTestCase {
         XCTAssertEqual(state.soundsEnabled, SettingsDefaults.soundsEnabled)
         XCTAssertEqual(state.appendsTrailingSpace, SettingsDefaults.appendsTrailingSpace)
         XCTAssertEqual(state.overlayPlacement, SettingsDefaults.overlayPlacement)
+        XCTAssertEqual(state.overlaySize, SettingsDefaults.overlaySize)
         XCTAssertEqual(state.voiceLockEnabled, SettingsDefaults.voiceLockEnabled)
         XCTAssertFalse(state.voiceLockEnabled)
     }
@@ -128,6 +129,7 @@ final class SettingsDefaultsTests: XCTestCase {
         state.overlayPlacement = SettingsDefaults.overlayPlacement
         XCTAssertEqual(state.appendsTrailingSpace, SettingsDefaults.appendsTrailingSpace)
         XCTAssertEqual(state.overlayPlacement, SettingsDefaults.overlayPlacement)
+        XCTAssertEqual(state.overlaySize, SettingsDefaults.overlaySize)
     }
 
 }

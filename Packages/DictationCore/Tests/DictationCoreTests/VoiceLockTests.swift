@@ -932,4 +932,50 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertEqual(loaded.prototypes.count, 4)
         XCTAssertEqual(loaded.prototypes.map(\.slot), [.anchorClean, .quietClose, .noisyRoom, .altStyle])
     }
+
+    // MARK: The pieces of a lesson
+
+    /// Two halves of a line with a breath between them: the first is not enough,
+    /// and it counts together with the second.
+    func testABreathBetweenTwoLinesThrowsNoVoiceAway() {
+        let sound = voicedSpeechSignal(durationSeconds: 1)
+            + [Float](repeating: 0, count: Int(2.2 * 16_000))
+            + voicedSpeechSignal(durationSeconds: 4)
+        func judge(_ piece: VoiceLockLessonPiece) -> VoiceLockEnrollmentRejection? {
+            let heard = Array(sound.prefix(Int(piece.seconds * 16_000)))
+            return VoiceLockGate().diagnoseEnrollmentCandidate(stats: VoiceLockGate.analyzeAudio(samples: heard))
+        }
+
+        var piece = VoiceLockLessonPiece()
+        XCTAssertEqual(judge(piece), .tooShort)
+        XCTAssertTrue(piece.isKeptWithTooLittleVoice())
+        XCTAssertEqual(piece.seconds, 4.5)
+        XCTAssertNil(judge(piece))
+        piece.beginAnew()
+        XCTAssertEqual(piece.seconds, VoiceLockLessonPiece.line)
+    }
+
+    /// Whoever breathes between the lines reads each of them once.
+    func testFourLinesAreAWholeVoice() throws {
+        let sound = voicedSpeechSignal(durationSeconds: 2.3) + [Float](repeating: 0, count: Int(1.2 * 16_000))
+        let heard = VoiceLockGate.analyzeAudio(samples: sound)
+        XCTAssertLessThan(heard.voicedSeconds, 2.6)
+        var voice: VoiceLockProfile?
+        for line in 1...4 {
+            voice = try VoiceLockGate().enrollChecked(
+                profile: voice, embedding: [Float](repeating: 1, count: VoiceLockGate.embeddingDimension),
+                stats: heard.readAloud(seconds: VoiceLockLessonPiece.line), activeDeviceUID: nil
+            ).get()
+            XCTAssertEqual(voice?.isReady, line == 4)
+        }
+    }
+
+    /// A click now and then never becomes a voice, and is not kept for ever.
+    func testWhoeverStoppedReadingBeginsAnew() {
+        var piece = VoiceLockLessonPiece()
+        var kept = 0
+        while piece.isKeptWithTooLittleVoice() { kept += 1 }
+        XCTAssertEqual(kept, 7)
+        XCTAssertEqual(piece, VoiceLockLessonPiece())
+    }
 }

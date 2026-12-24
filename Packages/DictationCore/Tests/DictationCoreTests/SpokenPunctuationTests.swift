@@ -51,6 +51,7 @@ final class SpokenPunctuationTests: XCTestCase {
             "он сказал открыть кавычки привет закрыть кавышки",
             "закрыть скобку",
             "Запятая",
+            "Здесь нужна точка, а не запятая.",
             "Напиши `запятая` в коде",
         ] {
             XCTAssertEqual(SpokenPunctuation.apply(text, mode: .prose), text)

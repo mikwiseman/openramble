@@ -48,4 +48,19 @@ final class OverlayPlacementTests: XCTestCase {
         state.overlayPlacement = .bottom
         XCTAssertEqual(harness.defaults.string(forKey: "overlayPlacement"), "bottom")
     }
+
+    func testTheSizeDefaultsToNormalAndPersists() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        XCTAssertEqual(state.overlaySize, .normal)
+
+        state.overlaySize = .tiny
+        XCTAssertEqual(harness.defaults.string(forKey: "overlaySize"), "tiny")
+        XCTAssertEqual(harness.makeState().overlaySize, .tiny)
+
+        // Written by a version this one does not know.
+        harness.defaults.set("enormous", forKey: "overlaySize")
+        XCTAssertEqual(harness.makeState().overlaySize, .normal)
+    }
 }

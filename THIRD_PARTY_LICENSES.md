@@ -399,6 +399,40 @@ word counts of three sources:
   [wordlist-english](https://www.npmjs.com/package/wordlist-english) 1.2.1 packs
   them. Its notice is at the end of this file.
 
+`en-words.bloom`, beside it, does the same for English, so that an ordinary
+English word is never taken for a taught name. It holds hashes and no text:
+`scripts/build_en_words.py` makes it from SCOWL (Spell Checker Oriented Word
+Lists), sizes 10 to 50, Copyright 2000-2011 by Kevin Atkinson, used and
+distributed under the notice that travels with it in `EN-WORDS-ATTRIBUTION.txt`.
+
+`en-search-words.bloom` is the short list of the same kind, for the search: what
+is most likely an ordinary word is no name that was written down wrong. It holds
+hashes too: `scripts/build_en_search_words.py` makes it from the two smallest
+sizes of [SCOWL](http://wordlist.aspell.net) 2020.12.07:
+
+> Copyright 2000-2011 by Kevin Atkinson
+>
+> Permission to use, copy, modify, distribute and sell these word lists, the
+> associated scripts, the output created from the scripts, and its
+> documentation for any purpose is hereby granted without fee, provided that
+> the above copyright notice appears in all copies and that both that copyright
+> notice and this permission notice appear in supporting documentation. Kevin
+> Atkinson makes no representations about the suitability of this array for any
+> purpose. It is provided "as is" without express or implied warranty.
+
+The Mac, Windows and Linux apps carry two sounds of 13 seconds, a café with a
+person talking in it (`apps/desktop/src-tauri/sounds`, and the same in AAC in
+`apps/macos/OpenRamble/Resources`), to show what a taught voice is
+good for. Each was cut and mixed from:
+
+- the recording PCAFETER of the [DEMAND](https://zenodo.org/records/1227121)
+  corpus by Joachim Thiemann, Nobutaka Ito and Emmanuel Vincent, CC BY 4.0;
+- in `cafe-en`, chapter 1 of
+  [Alice's Adventures in Wonderland](https://archive.org/details/alice_in_wonderland_librivox)
+  read for LibriVox, public domain;
+- in `cafe-ru`, [Конёк-Горбунок](https://archive.org/details/konekgorbunok_1603_librivox)
+  read by Mark Chulsky for LibriVox, public domain.
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |

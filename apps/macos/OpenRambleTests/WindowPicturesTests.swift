@@ -115,6 +115,26 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// The voice is known, and the café shows what it is good for: when others
+    /// would have been written instead, and when nothing would.
+    func testTheCafeAfterTheLesson() async throws {
+        let world = try await makeWorld(.ordinary)
+        let own = ReadLine.readAloudLines.prefix(2).joined(separator: " ")
+        let everybody = "There was nothing so very remarkable. \(own) She thought it over afterwards."
+        for look in looks {
+            let stage = try await show(world, look)
+            for (name, without) in [("voice-cafe", everybody), ("voice-cafe-nothing", "")] {
+                stage.change { $0.go(to: .home) }
+                try await stage.settle(for: false)
+                try await see(name, on: stage) {
+                    $0.go(to: .teachVoice)
+                    world.state.voiceLockTeachingState = .completed
+                    world.state.cafeVisit = CafeVisit(withVoice: own, without: without, sound: [])
+                }
+            }
+        }
+    }
+
     func testSearch() async throws {
         let world = try await makeWorld(.ordinary)
         for look in looks {
@@ -152,6 +172,22 @@ final class WindowPicturesTests: XCTestCase {
             // Another page opens with its words.
             stage.change { $0.open(WindowWorld.Said.talk.id) }
             XCTAssertEqual(stage.model.recordingTab, .said)
+        }
+    }
+
+    /// Nothing was read aloud: the page opens, finds one voice in the
+    /// dictations, and says where it is from.
+    func testAVoiceFromTheDictations() async throws {
+        let world = try await makeWorld(.ordinary)
+        world.state.voiceOfSound = { _ in [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension) }
+        for look in looks {
+            world.state.resetVoiceLockProfile()
+            let stage = try await show(world, look)
+            stage.change { $0.go(to: .teachVoice) }
+            // Fourteen sounds are looked through: seconds on a slow build machine.
+            try await wait("the voice of the dictations", seconds: 60) { world.state.isVoiceFromDictations }
+            try await see("voice-from-dictations", on: stage)
+            XCTAssertTrue(world.state.isVoiceLockActive)
         }
     }
 
@@ -327,9 +363,9 @@ final class WindowPicturesTests: XCTestCase {
     }
 
     private func wait(
-        _ what: String, file: StaticString = #filePath, line: UInt = #line, until isDone: () -> Bool
+        _ what: String, seconds: Int = 3, file: StaticString = #filePath, line: UInt = #line, until isDone: () -> Bool
     ) async throws {
-        for _ in 0..<600 {
+        for _ in 0..<200 * seconds {
             if isDone() { return }
             try await Task.sleep(for: .milliseconds(5))
         }

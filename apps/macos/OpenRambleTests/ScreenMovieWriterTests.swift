@@ -50,7 +50,62 @@ final class ScreenMovieWriterTests: XCTestCase {
         XCTAssertEqual(duration.seconds, 2, accuracy: 0.1)
     }
 
-    private func pixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
+    /// Faster than any encoder takes them, as on a Mac that is busy. Nothing of
+    /// the sound may be missing, and the film has to end with the last picture:
+    /// ScreenCaptureKit sends no other while the screen stands still.
+    func testABusyEncoderLosesNeitherTheLastPictureNorSound() async throws {
+        let url = directory.appending(path: MeetingStore.videoFileName)
+        let writer = try ScreenMovieWriter(url: url, width: 1_920, height: 1_080)
+        let dark = try pixelBuffer(width: 1_920, height: 1_080)
+        let light = try pixelBuffer(width: 1_920, height: 1_080, shade: 230)
+        let blocks = 200
+        let tenth = [Float](repeating: 0.1, count: 1_600)
+        for index in 0..<blocks {
+            if index < 60 { writer.appendVideo(dark, at: CMTime(value: CMTimeValue(index), timescale: 10)) }
+            if index == 60 { writer.appendVideo(light, at: CMTime(value: 6, timescale: 1)) }
+            writer.appendAudio(microphone: tenth, system: [], startFrame: index * 1_600)
+        }
+        try await writer.finish()
+
+        let asset = try LocalRecordingAsset.make(url: url)
+        let duration = try await asset.load(.duration)
+        XCTAssertEqual(duration.seconds, Double(blocks) / 10, accuracy: 0.2)
+
+        let pictures = try await asset.loadTracks(withMediaType: .video)
+        let video = try XCTUnwrap(pictures.first)
+        let shown = try await video.load(.timeRange)
+        XCTAssertEqual(shown.start.seconds, 0, accuracy: 0.05, "no black beginning")
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.requestedTimeToleranceBefore = .positiveInfinity
+        generator.requestedTimeToleranceAfter = .zero
+        let last = try await generator.image(at: shown.end).image
+        XCTAssertGreaterThan(try brightness(of: last), 180)
+
+        let sounds = try await asset.loadTracks(withMediaType: .audio)
+        let sound = try XCTUnwrap(sounds.first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: sound, outputSettings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false,
+        ])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var frames = 0
+        while let sample = output.copyNextSampleBuffer() { frames += CMSampleBufferGetNumSamples(sample) }
+        XCTAssertEqual(Double(frames), Double(blocks * 1_600), accuracy: 4_096, "every block of sound")
+    }
+
+    private func brightness(of image: CGImage) throws -> UInt8 {
+        // The context owns its memory; a pointer to an array would be gone.
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return try XCTUnwrap(context.data).load(as: UInt8.self)
+    }
+
+    private func pixelBuffer(width: Int, height: Int, shade: Int32 = 24) throws -> CVPixelBuffer {
         var buffer: CVPixelBuffer?
         let attributes: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -71,7 +126,7 @@ final class ScreenMovieWriterTests: XCTestCase {
         }
         CVPixelBufferLockBaseAddress(buffer, [])
         if let base = CVPixelBufferGetBaseAddress(buffer) {
-            memset(base, 24, CVPixelBufferGetDataSize(buffer))
+            memset(base, shade, CVPixelBufferGetDataSize(buffer))
         }
         CVPixelBufferUnlockBaseAddress(buffer, [])
         return buffer

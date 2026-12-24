@@ -341,6 +341,8 @@ public protocol InputSystem: Sendable {
     var isSecureInputEnabled: Bool { get }
     var isAccessibilityTrusted: Bool { get }
     func frontmostApplication() -> TargetApplication?
+    /// The same with the field that has the keyboard there, already read.
+    func placeInFront() async -> TargetApplication?
     /// Which modifiers are clamped right now.
     func heldModifiers() -> CGEventFlags
     /// Return focus to the application. `false` - the application no longer exists.
@@ -360,6 +362,10 @@ public protocol InputSystem: Sendable {
     func type(_ key: TypedKey) async throws
 }
 
+extension InputSystem {
+    public func placeInFront() async -> TargetApplication? { frontmostApplication() }
+}
+
 public struct SystemInput: InputSystem {
     public init() {}
 
@@ -373,6 +379,11 @@ public struct SystemInput: InputSystem {
             processIdentifier: app.processIdentifier,
             localizedName: app.localizedName
         )
+    }
+
+    public func placeInFront() async -> TargetApplication? {
+        guard let app = frontmostApplication() else { return nil }
+        return await app.guardingFocusNow()
     }
 
     public func heldModifiers() -> CGEventFlags {
@@ -391,10 +402,21 @@ public struct SystemInput: InputSystem {
         // sent ahead of time will go to the wrong place.
         do {
             try await Task.sleep(for: .milliseconds(120))
+            guard !isInFront(app) else { return true }
+            // Since macOS 14 an app may only ask, and the system may let the
+            // one in front stay. Accessibility does not ask.
+            let element = AXUIElementCreateApplication(target.processIdentifier)
+            AXUIElementSetMessagingTimeout(element, 0.2)
+            AXUIElementSetAttributeValue(element, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+            for _ in 0..<40 where !isInFront(app) { try await Task.sleep(for: .milliseconds(10)) }
         } catch {
             return false
         }
         return true
+    }
+
+    private func isInFront(_ app: NSRunningApplication) -> Bool {
+        frontmostApplication()?.processIdentifier == app.processIdentifier
     }
 
     public func pasteKeyCode() async -> CGKeyCode {
@@ -689,14 +711,14 @@ public struct TextInserter: TextInserting {
     static let readPollInterval = Duration.milliseconds(5)
     /// How long our main thread may take, after the limit, to serve a read
     /// that waits for it. The limit, this turn, the quiet moment and the
-    /// restore stay inside both five-second budgets: the clipboard snapshot's,
-    /// and the caller's insertion deadline, which also spends up to 0.6 s
-    /// before ⌘V activating the target and waiting for the modifiers.
+    /// restore stay inside both budgets: the clipboard snapshot's five seconds,
+    /// and the caller's insertion deadline, which also spends up to 1.6 s
+    /// before ⌘V bringing the target forward and waiting for the modifiers.
     static let mainThreadTurnLimit = Duration.seconds(1)
     /// How long a caller may wait for an insertion: the read limit and the
-    /// main thread's turn after it, plus room to activate the target and
+    /// main thread's turn after it, plus room to bring the target forward and
     /// release the modifiers before ⌘V.
-    public static let insertionDeadline = readLimit + .seconds(2)
+    public static let insertionDeadline = readLimit + .seconds(3)
 
     private let system: any InputSystem
     private let pasteboard: any DictationPasteboard
@@ -746,7 +768,8 @@ public struct TextInserter: TextInserting {
     /// There is exactly one body. The two bodies would separate, and the speed display would show
     /// the path that the product does not take.
     public func insert(_ text: String, into target: TargetApplication?) async throws {
-        _ = try await insertReportingMarks(text, into: target)
+        let marks = try await insertReportingMarks(text, into: target)
+        if let lookedAt = marks.lookedAt { await goBack(to: lookedAt, from: target) }
     }
 
     public func insertReportingMarks(
@@ -776,9 +799,21 @@ public struct TextInserter: TextInserting {
         // Return focus BEFORE writing to the buffer. If the application is no longer available, continue
         // you can’t go, and the buffer has not yet been touched at this moment: otherwise the person
         // would lose what was copied where the pasting did not take place anyway.
-        try await activate(target)
+        var lookedAt: TargetApplication?
+        do {
+            try await bringForward(target, leaving: &lookedAt)
+            var marks = try await write(text, into: target)
+            marks.lookedAt = lookedAt
+            return marks
+        } catch {
+            if let lookedAt { await goBack(to: lookedAt, from: target) }
+            throw error
+        }
+    }
+
+    /// Paste, or type, into a target that is in front.
+    private func write(_ text: String, into target: TargetApplication) async throws -> InsertionMarks {
         try Task.checkCancellation()
-        try await validateTarget(target)
         try validateAccessibility()
         if RemoteDesktop.isShown(by: target) { return try await type(text, into: target) }
         // Read once the target is in front: the layout follows the document.
@@ -900,15 +935,35 @@ public struct TextInserter: TextInserting {
         try system.post(keyCode: CGKeyCode(kVK_Return), flags: [])
     }
 
-    /// Return focus to the application where the dictation began.
+    /// Bring the place where the dictation began to the front. `lookedAt` is the
+    /// place the person was looking at, if it was another one.
     ///
     /// The application could be closed while recognition was in progress. Insert "somewhere"
     /// in this case it is impossible: there is now an arbitrary window ahead - up to someone else's
     /// password fields, and what was dictated would go there.
-    private func activate(_ target: TargetApplication) async throws {
+    private func bringForward(
+        _ target: TargetApplication, leaving lookedAt: inout TargetApplication?
+    ) async throws {
+        if !isInFront(target) { lookedAt = await system.placeInFront() }
         guard await system.activate(target) else {
             throw TextInsertionError.targetUnavailable
         }
+        do {
+            try await validateTarget(target)
+        } catch {
+            // The right application, with another window in front.
+            guard let raiseWindow = target.raiseWindow, isInFront(target) else { throw error }
+            if lookedAt == nil { lookedAt = await system.placeInFront() }
+            await raiseWindow()
+            try await validateTarget(target)
+        }
+    }
+
+    /// Only from the target: a person who has gone somewhere else meanwhile
+    /// stays there.
+    public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {
+        guard let target, isInFront(target), await system.activate(lookedAt) else { return }
+        if let matches = lookedAt.hasOriginalFocus, !(await matches()) { await lookedAt.raiseWindow?() }
     }
 
     private func validateTarget(_ target: TargetApplication) async throws {

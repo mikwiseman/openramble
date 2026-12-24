@@ -659,9 +659,10 @@ final class DictationControllerTests: XCTestCase {
 
     func testSlowFirstFrameNeitherHangsTheSessionNorSounds() async throws {
         // The microphone takes 0.13–0.14 s on M4 Pro to deliver its first
-        // frame (docs/benchmarks.md). The panel must promise "speak" without
-        // waiting for it, the session must survive the wait, and nothing may
-        // be played on the way — a working dictation is silent.
+        // frame (docs/benchmarks.md). The session must be listening without
+        // waiting for it and survive the wait, and nothing may be played on
+        // the way — a working dictation is silent. The panel's red dot does
+        // wait for sound: `ListeningDotTests`.
         let frame = Gate()
         let slowCapture = SlowFirstFrameCapture(firstFrame: frame)
         let controller = DictationController(
@@ -675,7 +676,7 @@ final class DictationControllerTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
 
-        XCTAssertEqual(controller.state, .listening, "\u{041F}\u{0430}\u{043D}\u{0435}\u{043B}\u{044C} \u{043F}\u{043E}\u{043A}\u{0430}\u{0437}\u{044B}\u{0432}\u{0430}\u{0435}\u{0442} \u{0437}\u{0430}\u{043F}\u{0438}\u{0441}\u{044C} \u{0441}\u{0440}\u{0430}\u{0437}\u{0443}")
+        XCTAssertEqual(controller.state, .listening, "the session listens at once")
         let beforeFrame = await sounds.attentionPlays
         XCTAssertEqual(beforeFrame, 0)
 
@@ -1035,8 +1036,9 @@ final class DictationControllerTests: XCTestCase {
     }
 
     /// The text is already in place, but the insertion holds on to the
-    /// restore floor. The person presses again and speaks: that press is
-    /// late by at most the floor, never lost.
+    /// restore floor. The person presses again and speaks: the microphone does
+    /// not wait for that, and their take is the running one as soon as it is
+    /// over.
     func testAPressWhileALandedPasteFinishesStartsItsTake() async throws {
         let landed = LandedPasteInserter()
         let controller = makeController(inserter: landed)
@@ -1054,8 +1056,11 @@ final class DictationControllerTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         let starts = await capture.startCount
-        XCTAssertEqual(starts, 2, "the press starts its take once the paste is done")
-        XCTAssertTrue([.preparing, .listening].contains(controller.state), "\(controller.state)")
+        XCTAssertEqual(starts, 2, "the press starts its take")
+        while controller.state != .listening, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(controller.state, .listening)
 
         controller.stop()
         _ = try await waitForPaste(landed, count: 2)

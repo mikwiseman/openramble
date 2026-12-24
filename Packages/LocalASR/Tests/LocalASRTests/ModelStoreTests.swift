@@ -381,6 +381,34 @@ final class ModelStoreTests: XCTestCase {
         }
     }
 
+    /// A disk that lost a part of the file leaves its size and its time.
+    func testDamageThatKeepsSizeAndTimeIsFoundWhenEveryByteIsRead() async throws {
+        let manifest = makeManifest()
+        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
+        let (store, layout) = makeStore(manifest: manifest, downloader: downloader)
+        await store.install()
+        let target = layout.engineDirectory.appending(path: "vocab.json")
+        // A whole second comes back from every disk as it went there.
+        let time = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let whole = await store.readEveryByte()
+        XCTAssertTrue(whole.isReady, "nothing is wrong: \(whole)")
+
+        try Data(repeating: 0x78, count: fileB.count).write(to: target)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let looked = await store.refreshState()
+        XCTAssertTrue(looked.isReady, "the size and the time tell nothing")
+
+        let read = await store.readEveryByte()
+        XCTAssertTrue(read.requiresRepair, "\(read)")
+        let after = await ModelStore(manifest: manifest, layout: layout, downloader: downloader).refreshState()
+        XCTAssertTrue(after.requiresRepair, "still damaged after a restart: \(after)")
+
+        await store.repair()
+        let repaired = await store.readEveryByte()
+        XCTAssertTrue(repaired.isReady, "\(repaired)")
+    }
+
     func testRefreshRestoresInterruptedPromotionBackup() async throws {
         let manifest = makeManifest()
         let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])

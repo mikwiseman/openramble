@@ -23,6 +23,10 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// Beam search remains available for explicit model comparisons.
     public static let defaultBeamWidth = 1
 
+    /// How much longer a dictation may take when the model was not sure of it
+    /// and hears it again. The same as `LISTENING_AGAIN_MS` of ramble-engine.
+    static let listeningAgainMilliseconds: Int32 = 300
+
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
     /// background transitions and dynamic CPU thread capping) with the active
     /// C session's lifetime.
@@ -613,6 +617,10 @@ public actor OreAdapter: BatchASREngineAdapting {
         let session = engine.session
         engine.lastSingleClip = false
         ore_session_set_marks(session, marks ? 1 : 0)
+        // Words that are still being said change with every look, so nothing is
+        // crossed out of them and nothing is heard twice.
+        ore_session_set_crossing_out(session, marks ? 1 : 0)
+        ore_session_set_listening_again(session, marks ? Self.listeningAgainMilliseconds : 0)
         // Always reset speaker conditioning on exit so an owner voiceprint
         // never leaks into a subsequent unconditioned dictation (even on
         // error or cancellation).

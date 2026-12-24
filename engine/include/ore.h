@@ -99,8 +99,10 @@ void ore_session_set_token_reward(ore_session * session, float reward);
 
 // English that comes out without commas, full stops and capitals gets them from
 // one more look at the same frames; the words stay as they are. A lone letter
-// that nobody said by its name ("so s we can") is taken out before. On by
-// default. 0 leaves the text as the model wrote it, which is for measuring.
+// that nobody said by its name ("so s we can") is taken out before. A sentence
+// that asks by its sound gets its question mark, in every language but Greek
+// (Voice 5.1). On by default. 0 leaves the text as the model wrote it, which is
+// for measuring.
 void ore_session_set_marks(ore_session * session, int enabled);
 
 // English words in a Russian text come out in the letters people type them in:
@@ -109,6 +111,26 @@ void ore_session_set_marks(ore_session * session, int enabled);
 // has to outlive the session. Returns 1, or 0 when it is no such table, and
 // then, or with NULL, words stay as the model wrote them. Off by default.
 int ore_session_set_spelling(ore_session * session, const void * table, size_t size);
+
+// Leaves out the words an editor would cross out because they only came out
+// while the next thought loaded: a filler "like", a repeat, a start that was
+// given up. Told from the sound, so "I like it" stays. "Uh" and "um" stay too, for
+// the caller's text rules. Only for the voice it was made for; with any other
+// model nothing changes. Off by default.
+void ore_session_set_crossing_out(ore_session * session, int enabled);
+
+// A clip that the model was not sure of is heard again in two slightly changed
+// forms, and the surest text is kept. `extra_ms` is how much longer a person may
+// wait for the words, judged by the first listen, so slow devices leave it out. 0
+// (the default) never listens again, and a negative value sets no limit. For clips
+// of one segment.
+void ore_session_set_listening_again(ore_session * session, int extra_ms);
+
+// 0 before a run says that nobody waits for its words yet, because the person still
+// speaks. Listening again may then take a quarter of the clip's length. 1 (the
+// default), also from the abort callback of that run, says that somebody waits from
+// now on: `extra_ms` counts from there, and a listen that needs more is given up.
+void ore_session_set_awaited(ore_session * session, int awaited);
 
 // `callback` is asked between steps of a recognition; a nonzero answer stops
 // it and ore_run returns ORE_ERR_ABORTED. Pass NULL to remove it.

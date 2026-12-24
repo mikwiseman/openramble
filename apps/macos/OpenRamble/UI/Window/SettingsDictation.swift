@@ -227,6 +227,25 @@ struct WordsPlaceRow: View {
     }
 }
 
+struct WindowSizeRow: View {
+    var state: AppState
+
+    var body: some View {
+        SettingRow(title: Setting.windowSize.title, hint: hint) {
+            ChoiceWord(
+                name: Setting.windowSize.title,
+                options: DictationOverlaySize.allCases,
+                choice: state.binding(\.overlaySize)
+            ) { $0.title }
+        }
+    }
+
+    /// Who makes it tiny should not have to fear missing something.
+    private var hint: String? {
+        state.overlaySize == .normal ? nil : L10n.mac("It still grows when something needs you")
+    }
+}
+
 struct SendItRow: View {
     var state: AppState
 

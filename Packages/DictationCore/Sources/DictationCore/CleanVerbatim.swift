@@ -38,8 +38,9 @@ import Foundation
 ///    "буква", or set against another letter ("пишется э, а не е"). "mmm" goes only when
 ///    punctuation sets it apart on both sides, and never in a date format.
 ///    An all-caps token is an acronym; "uh huh", "uh oh", "mm hmm" and
-///    "um hmm" are words, and "uh uh" is "no", while "uh" three times is a
-///    hesitation in an English take. "mm" is millimetres; in an English take
+///    "um hmm" are words, and "uh uh" is "no" where it stands for itself,
+///    while inside a phrase, or "uh" three times, is a hesitation in an
+///    English take. "mm" is millimetres; in an English take
 ///    it goes only where a clause opens and no unit can stand ("Mm, I
 ///    agree", "Mm so for example", "But, mm, we could"). The
 ///    comma after a hesitation goes with it; the one before stays, because the
@@ -64,12 +65,19 @@ import Foundation
 ///    sentence-opening "Well,", "Oh," (not "Oh, no"), "So" before the speaker
 ///    or the listener ("So, I need you to", bare only opening the take; "So it
 ///    is likely" draws a conclusion), and "Okay," before a clause ("Okay, the
-///    migration ran", not "Okay, thanks"); and "ну", "типа", "как бы", "в
-///    общем", "короче" only where commas set them apart ("Это, типа,
-///    медленно", never "два типа", "сделай короче", "Ну, конечно").
+///    migration ran", not "Okay, thanks"); "типа", "как бы", "в общем",
+///    "короче", "вот", "там", "знаете", "собственно" and "так сказать" only
+///    where commas set them apart ("Это, типа, медленно", never "два типа",
+///    "сделай короче" or the place in "Там, за рекой"); a "да" between commas
+///    that answers nobody ("Такое правило, да, для новых"); a bare "вот" that
+///    points a second time ("вот эти вот ноты"); and "ну" between commas and
+///    bare ("Ну вот я нашёл"), but not in "Ну, конечно", "Ну что, поехали?",
+///    "ну очень вкусно".
 /// 3. **Stutters.** A short function word said twice in a row, from a list of
 ///    words whose doubles are never grammatical ("the the", "я я", "I, I",
-///    "it's it's"), and a restart of up to four words, with a comma between the copies
+///    "it's it's"), in English also "and and then" and "what what I mean" but
+///    not "use and and or", and "you you" where a clause opens but not "tell
+///    you you can"; and a restart of up to four words, with a comma between the copies
 ///    ("we need to, we need to finish", "I think we, we should") or none
 ///    ("we need to we need to finish"). Without a comma the first copy stops
 ///    where a phrase cannot end, is three words long, or opens the sentence
@@ -215,11 +223,18 @@ enum CleanVerbatim {
     static let umIsAWordLetters: Set<Character> = ["ä", "ö", "ü", "ß", "ã", "õ"]
 
     /// Words no other language the model speaks writes. One of them makes a
-    /// take English, where "um" is never a word. ("need" is Estonian, "want"
-    /// Dutch, "from" Swedish, so they are not here.)
+    /// take English, where "um" is never a word. ("need" and "said" are
+    /// Estonian, "want" Dutch, "from" Swedish, "have" and "and" Danish, "gonna"
+    /// Italian, "much" Polish, and WHO meets in German, so they are not here.)
     static let englishMarkers: Set<String> = [
-        "the", "you", "your", "that", "this", "with", "what", "would", "should", "could",
-        "they", "about", "think", "know", "there", "their", "it's", "don't", "i'm", "let's",
+        "the", "you", "your", "that", "this", "with", "what", "would", "should", "could", "they",
+        "about", "think", "know", "there", "their", "it's", "don't", "i'm", "let's", "we're",
+        "we've", "we'll", "i've", "i'll", "i'd", "you're", "you've", "they're", "that's", "there's",
+        "he's", "she's", "what's", "can't", "won't", "didn't", "doesn't", "isn't", "wasn't",
+        "because", "which", "when", "where", "why", "how", "our", "them", "those", "then", "than",
+        "were", "does", "really", "very", "another", "every", "always", "already", "again",
+        "before", "any", "anything", "something", "everything", "other", "going", "got", "she",
+        "maybe", "probably", "actually", "yeah", "people", "different", "right", "three",
     ]
 
     /// Words that cannot end a phrase, so a comma after one before a
@@ -390,6 +405,22 @@ enum CleanVerbatim {
     ]
     static let englishStutterWords: Set<String> = ["to", "a", "an", "if", "just", "because", "like"]
 
+    /// English words whose double, running on into the sentence, was a slip
+    /// every time in twenty hand-marked meetings ("and and then", "what what I
+    /// mean"). Not here, because their doubles are also grammar or meant: "that
+    /// that", "is is", "log in in the morning", "very very", "for for", "not not".
+    static let englishRunOnStutterWords: Set<String> = [
+        "and", "or", "what", "how", "then", "about", "which", "some", "my", "than", "why", "would",
+        "from", "as", "through", "any", "let's",
+    ]
+
+    /// The ones that are also words of code: "use and and or".
+    static let codeWords: Set<String> = ["and", "or", "then", "from", "as", "any"]
+
+    /// "you you" and "it it" are grammar after a verb ("I'll tell you you can",
+    /// "when I saw it it was late"), so they go only where a clause opens.
+    static let clauseOpeningStutterWords: Set<String> = ["you", "it"]
+
     /// Russian letter names: "эс эм эс" is spelled, not hesitated.
     static let letterNames: Set<String> = [
         "эс", "эн", "эр", "эль", "эл", "эф", "ка", "тэ", "пэ", "бэ", "вэ", "гэ", "дэ", "зэ", "цэ", "ха", "ша",
@@ -409,8 +440,9 @@ enum CleanVerbatim {
     /// says it cannot be meant.
     static let hedges: [[String]] = [
         ["you", "know"], ["i", "mean"], ["kind", "of"], ["sort", "of"], ["okay", "so"], ["ok", "so"],
-        ["как", "бы"], ["в", "общем"],
+        ["как", "бы"], ["в", "общем"], ["так", "сказать"], ["скажем", "так"],
         ["like"], ["kinda"], ["sorta"], ["so"], ["okay"], ["ok"], ["well"], ["oh"], ["ну"], ["типа"], ["короче"],
+        ["вот"], ["да"], ["там"], ["знаете"], ["собственно"],
     ]
 
     /// The same, for a word that is asked about: nearly none opens a hedge.
@@ -420,7 +452,40 @@ enum CleanVerbatim {
     /// "So, I need you to", "Короче, сервер упал".
     static let openingHedges: Set<String> = [
         "like", "you know", "i mean", "so", "well", "oh", "okay so", "ok so",
-        "ну", "типа", "короче", "как бы", "в общем",
+        "ну", "типа", "короче", "как бы", "в общем", "вот", "собственно",
+    ]
+
+    /// A bare "ну" means something before these ("Ну что, поехали?", "ну очень
+    /// вкусно", "ну же, иди"), before these after "и" ("ну и что") and after
+    /// these ("а ну иди сюда", "да ну его").
+    static let nuMeantBefore: Set<String> = [
+        "что", "чо", "чё", "че", "чего", "как", "кто", "где", "когда", "почему", "зачем", "да", "нет", "не", "очень",
+        "просто", "прям", "прямо", "же", "ка", "его", "ее", "их", "тебя", "вас", "нафиг", "пожалуйста",
+    ]
+    static let nuAndMeantBefore: Set<String> = ["ну", "что", "как", "ладно", "пусть", "дела", "точка", "все", "всё"]
+    static let nuMeantAfter: Set<String> = ["а", "да", "ой", "ай"]
+
+    /// A bare "вот" after one of these points a second time and goes: "вот эти
+    /// вот ноты", "здесь вот есть калькулятор". Not before what it introduces
+    /// itself: "это вот так", "это вот этот дом".
+    static let votOnlyFillsAfter: Set<String> = [
+        "здесь", "тут", "там", "это", "этот", "эта", "эту", "эти", "этих", "этой", "этого", "этим", "этом", "такой",
+        "такая", "такие", "таких", "такую", "такого", "такое", "я", "мы",
+    ]
+    static let votMeantBefore: Set<String> = [
+        "так", "такой", "такая", "такие", "таких", "такую", "такого", "такое", "это", "этот", "эта", "эту", "эти",
+        "этих", "этой", "этого", "этим", "этом", "тот", "та", "то", "те", "что", "как", "и", "уже", "только",
+    ]
+
+    /// Before these a "там" between commas is a place: "Там, за рекой".
+    static let thereBefore: Set<String> = [
+        "в", "во", "на", "за", "у", "под", "над", "где", "куда", "около", "возле", "внизу", "наверху",
+    ]
+
+    /// Beside these a "да" between commas is an answer: "Да, да, иду", "я бы,
+    /// но, да, конечно".
+    static let daAnswersBeside: Set<String> = [
+        "да", "нет", "ага", "ну", "что", "и", "но", "а", "конечно", "не", "согласен", "согласна",
     ]
 
     /// Hedges that go when commas set them apart inside a sentence: "it was,
@@ -428,7 +493,7 @@ enum CleanVerbatim {
     /// in "I'm kind of nervous", it softens what is said and is meant.
     static let commaHedges: Set<String> = [
         "like", "you know", "i mean", "kind of", "sort of", "kinda", "sorta", "ну", "типа", "короче", "как бы",
-        "в общем",
+        "в общем", "вот", "знаете", "собственно", "так сказать", "скажем так",
     ]
 
     /// Forms of "to be": a bare "like" between one and an intensifier is a
@@ -1095,23 +1160,40 @@ extension CleanVerbatim {
                     && !(items[index - 1].word == "but" && index >= 3 && items[index - 3].word == "not"))
         }
 
+        /// Whether "you" or "it" at `index` does something and has nothing done
+        /// to it: a clause opens, or a comma or a joining word stands before it.
+        private func isASubject(at index: Int) -> Bool {
+            if clauseOpens(at: index) { return true }
+            let before = items[index - 1]
+            return before.punctuation == ","
+                || (before.punctuation.isEmpty && CleanVerbatim.subjectLeads.contains(before.word))
+        }
+
         /// Where a run of bare hesitations starting at `index` ends, when it
-        /// has "uh" three times: one "uh uh" can be "no", three are a pause.
+        /// has "uh" three times, or twice inside a phrase: "uh uh" that stands
+        /// for itself can be "no".
         private func longHesitationEnd(at index: Int) -> Int? {
             guard index == 0 || !(["nuh", "goes"].contains(items[index - 1].word)
                 || CleanVerbatim.speechVerbs.contains(items[index - 1].word))
             else { return nil }
-            var end = index - 1, said = 0
+            var end = index - 1, said = 0, meetsUhHuh = false
             while end + 1 < items.count, !isKept(items[end + 1]),
                   CleanVerbatim.hesitationSounds.contains(items[end + 1].word) {
                 // The last one can be half of "uh huh".
                 if items[end + 1].punctuation.isEmpty, let next = word(at: end + 2),
-                   CleanVerbatim.interjectionTails.contains(next) { break }
+                   CleanVerbatim.interjectionTails.contains(next) {
+                    meetsUhHuh = true
+                    break
+                }
                 end += 1
                 if items[end].word == "uh" { said += 1 }
                 if !items[end].punctuation.isEmpty { break }
             }
-            return said >= 3 ? end : nil
+            if said >= 3 { return end }
+            // "Uh uh, don't merge that."
+            let standsApart = meetsUhHuh || opensSentence(at: index) || items[index - 1].endsWithComma
+                || CleanVerbatim.hesitationSounds.contains(items[index - 1].word) || endsSentence(at: end)
+            return said == 2 && !standsApart ? end : nil
         }
 
         /// A capitalized word just before, in the middle of a sentence: a German
@@ -1680,8 +1762,28 @@ extension CleanVerbatim {
                 return opens && CleanVerbatim.okayFollowers.contains(after ?? "") && rest >= 3 && (commaAfter || runsOn)
             case "oh", "ну":
                 // "Oh, and", "Мы, ну, поедем"; never "Oh, no", "Ну, конечно".
+                // Bare, as it mostly comes: "Ну вот я нашёл", "там ну соседи шумят".
+                if hedge == "ну", runsOn, rest >= 2, let after {
+                    return !CleanVerbatim.nuMeantAfter.contains(word(at: start - 1) ?? "")
+                        && !CleanVerbatim.nuMeantBefore.contains(after)
+                        && !(after == "и" && CleanVerbatim.nuAndMeantBefore.contains(word(at: end + 2) ?? ""))
+                }
                 guard commaAfter, !CleanVerbatim.interjectionPhrases.contains(after ?? "") else { return false }
                 return (opens && rest >= 1) || (hedge == "ну" && afterComma)
+            case "вот" where runsOn && start > 0 && items[start - 1].punctuation.isEmpty:
+                return rest >= 1
+                    && CleanVerbatim.votOnlyFillsAfter.contains(items[start - 1].word)
+                    && !CleanVerbatim.votMeantBefore.contains(after ?? "")
+            case "там":
+                return afterComma && commaAfter && !CleanVerbatim.thereBefore.contains(after ?? "")
+            case "да":
+                // "Такое убеждение, да, у них" asks nobody. "Да, приходи" and "Я
+                // бы, но, да, конечно" answer, "Идём, да, Маша?" asks.
+                return afterComma && commaAfter
+                    && !CleanVerbatim.daAnswersBeside.contains(items[start - 1].word)
+                    && !CleanVerbatim.daAnswersBeside.contains(after ?? "")
+                    && rest >= 2 && start >= 3
+                    && !((start - 2)...start).contains(where: opensSentence(at:))
             case "okay", "ok":
                 return opens && commaAfter && rest >= 3 && CleanVerbatim.okayFollowers.contains(after ?? "")
             case "i mean":
@@ -2086,6 +2188,17 @@ extension CleanVerbatim {
                 if CleanVerbatim.runOnStutterWords.contains(word) {
                     return current.punctuation.isEmpty
                         && (!CleanVerbatim.englishStutterWords.contains(word) || readsAsEnglish)
+                }
+                if CleanVerbatim.englishRunOnStutterWords.contains(word.replacingOccurrences(of: "\u{2019}", with: "'")) {
+                    // "Use and and or" and "the keyword from from" name the word.
+                    let named = CleanVerbatim.codeWords.contains(word)
+                        && (speaksOfLetters || ["and", "or", "not"].contains(self.word(at: index + 1)))
+                    // "My my" opening a sentence is said in wonder.
+                    return current.punctuation.isEmpty && !named
+                        && !(word == "my" && opensSentence(at: index - 1)) && readsAsEnglish
+                }
+                if CleanVerbatim.clauseOpeningStutterWords.contains(word) {
+                    return current.punctuation.isEmpty && isASubject(at: index - 1) && readsAsEnglish
                 }
                 return CleanVerbatim.stutterWords.contains(word)
             }
