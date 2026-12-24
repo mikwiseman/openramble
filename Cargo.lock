@@ -3783,6 +3783,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ramble-game"
+version = "0.69.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "ramble-history"
 version = "0.69.0"
 dependencies = [

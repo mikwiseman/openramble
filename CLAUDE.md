@@ -170,7 +170,9 @@ No package depends on the application layer.
   `ramble-engine` (the only crate touching the recognition engine),
   `ramble-history`, `ramble-sync` (one dictionary and one set of numbers for a
   person's devices), `ramble-page` (a recording as one HTML file that asks
-  nothing of the internet), and `ramble-ffi` (the Swift boundary).
+  nothing of the internet), `ramble-game` (Reed aloud, the game that proves a
+  taught voice: its rules, its noise and its texts, held to `web/voices/game` by
+  a recording), and `ramble-ffi` (the Swift boundary).
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that
