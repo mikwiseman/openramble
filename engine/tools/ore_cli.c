@@ -9,6 +9,7 @@
 // Environment, for testing: ORE_KERNELS names a kernel table ("generic");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
 // receives every intermediate tensor of a run as raw little-endian floats;
+// ORE_SPELLING or --spelling PATH gives the table of usual spellings;
 // ORE_OWNER_WAV and ORE_SPEAKER_WEIGHTS enable Target-Speaker conditioning.
 #include "ore.h"
 #include "tools.h"
@@ -50,6 +51,20 @@ static int load_vocabulary(ore_session * s, const char * path) {
     return ore_session_set_vocabulary(s, terms, n) == ORE_OK;
 }
 
+// The session reads the table where it is, so it stays until the program ends.
+static int load_spelling(ore_session * s, const char * path) {
+    static char * table;
+    FILE *        f = fopen(path, "rb");
+    if (!f) return 0;
+    fseek(f, 0, SEEK_END);
+    const long size = ftell(f);
+    rewind(f);
+    if (size > 0) table = (char *) malloc((size_t) size);
+    const int read = table && fread(table, 1, (size_t) size, f) == (size_t) size;
+    fclose(f);
+    return read && ore_session_set_spelling(s, table, (size_t) size);
+}
+
 static int enroll_owner_wav(ore_speaker * spk, const char * owner_wav, float out_emb[ORE_SPEAKER_DIM]) {
     long    n   = 0;
     float * pcm = wav_read(owner_wav, &n);
@@ -89,6 +104,7 @@ int main(int argc, char ** argv) {
     const char * lm_path          = getenv("ORE_LM");
     const char * lm_weight_arg    = getenv("ORE_LM_WEIGHT");
     const char * lm_bonus_arg     = getenv("ORE_LM_BONUS");
+    const char * spelling_path    = getenv("ORE_SPELLING");
     int          marks            = 1;
     if (owner_wav && !*owner_wav) owner_wav = NULL;
     if (speaker_weights && !*speaker_weights) speaker_weights = NULL;
@@ -98,6 +114,7 @@ int main(int argc, char ** argv) {
     if (lm_path && !*lm_path) lm_path = NULL;
     if (lm_weight_arg && !*lm_weight_arg) lm_weight_arg = NULL;
     if (lm_bonus_arg && !*lm_bonus_arg) lm_bonus_arg = NULL;
+    if (spelling_path && !*spelling_path) spelling_path = NULL;
 
     // Extract optional CLI flags while keeping all positional arguments 100% backward-compatible.
     char ** pos  = (char **) malloc((size_t) (argc + 1) * sizeof(char *));
@@ -121,6 +138,8 @@ int main(int argc, char ** argv) {
             lm_weight_arg = argv[++i];
         } else if (strcmp(argv[i], "--lm-bonus") == 0 && i + 1 < argc) {
             lm_bonus_arg = argv[++i];
+        } else if (strcmp(argv[i], "--spelling") == 0 && i + 1 < argc) {
+            spelling_path = argv[++i];
         } else if (strcmp(argv[i], "--no-marks") == 0) {
             marks = 0;
         } else {
@@ -133,7 +152,7 @@ int main(int argc, char ** argv) {
         fprintf(stderr,
                 "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...] "
                 "[--beam N] [--blank-bias F] [--token-reward F] [--lm PATH] [--lm-weight F] [--lm-bonus F] "
-                "[--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
+                "[--spelling PATH] [--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
         free(pos);
         return 2;
     }
@@ -159,6 +178,13 @@ int main(int argc, char ** argv) {
     const char * vocab   = getenv("ORE_VOCABULARY");
     if (vocab && *vocab && !load_vocabulary(s, vocab)) {
         fprintf(stderr, "cannot read %s\n", vocab);
+        ore_session_close(s);
+        ore_model_close(m);
+        free(pos);
+        return 1;
+    }
+    if (spelling_path && !load_spelling(s, spelling_path)) {
+        fprintf(stderr, "cannot read %s\n", spelling_path);
         ore_session_close(s);
         ore_model_close(m);
         free(pos);

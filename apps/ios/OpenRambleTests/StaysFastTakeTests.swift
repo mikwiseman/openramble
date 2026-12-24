@@ -86,6 +86,30 @@ final class StaysFastTakeTests: XCTestCase {
         holds(Stage.cpu() - start, within: 0.2, "two seconds of playing")
     }
 
+    /// An hour with ordinary pauses is a hundred paragraphs. All of them were
+    /// drawn when the page opened, again when the times of the words were
+    /// found, and those after the voice again when it was played: the page
+    /// stood still for a quarter of a second each time.
+    func testOnlyWhatIsNearTheScreenIsDrawn() throws {
+        try Self.openOne()
+        Drawn.startOver()
+        let open = try Opened(\.hourInParagraphs)
+        defer { open.close() }
+        open.waitForTimes()
+        Stage.run(0.5)
+        // Four paragraphs fill the screen. They are drawn once more when a word
+        // can be tapped.
+        XCTAssertLessThanOrEqual(Drawn.counts["line", default: 0], 20, "opened")
+        XCTAssertGreaterThan(Drawn.counts["line", default: 0], 3)
+        Drawn.startOver()
+        // Half an hour on: the page goes there past fifty others.
+        try open.play(from: 1_800)
+        Stage.run(1)
+        XCTAssertLessThanOrEqual(Drawn.counts["line", default: 0], 30, "played")
+        let scroll = try XCTUnwrap(open.page.find(UIScrollView.self))
+        XCTAssertEqual((scroll.contentOffset.y + scroll.bounds.height / 2) / scroll.contentSize.height, 0.5, accuracy: 0.02)
+    }
+
     /// The words are there however narrow the page is.
     func testAVeryNarrowPageHasItsWords() throws {
         let words = Array(repeating: "word", count: 500), stage = Stage()
@@ -365,6 +389,109 @@ final class StaysFastTakeTests: XCTestCase {
             found = found ?? "\(wrong) values differ, by \(most) at most, from row \(first) of \(one.height)"
         }
         return found
+    }
+
+    /// The height of every paragraph is known before it is drawn, in every
+    /// writing, and so is the place of everything under it.
+    func testAParagraphIsAsHighAsItWasMeasured() throws {
+        let short = Self.texts.map { ($0.0, Array($0.1.prefix(90))) } + [
+            ("Chinese", Self.made("今天我们去河边散步然后回家 早上好 会议 the plan 今天天气很好所以我们决定出去走走", 90)),
+            ("Arabic", Self.made("مرحبا بيت أنا اليوم ماء كتاب صباح the plan", 90)),
+            ("Thai", Self.made("สวัสดี ตอนเช้า บ้าน แม่น้ำ the ประชุม", 90)),
+            ("pictures", Self.made("the river 👍 forest 👩‍👩‍👧 morning because 🎉 letter", 90)),
+        ]
+        for (language, words) in short + Self.texts {
+            for (width, scale) in [(353, 3), (300, 2)] as [(CGFloat, CGFloat)] {
+                for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                    for count in [1, 9, 40, words.count] {
+                        let line = Reading.Line(id: 0, first: 0, words: Array(words.prefix(count)))
+                        for size in [17, 40] as [CGFloat] {
+                            let font = OnestCascade.ctFont("Onest-Regular", size: size)
+                            let style = PageSetting.Style(
+                                font: font, lineSpacing: 4.75, width: width, direction: direction, scale: scale
+                            )
+                            let page = PageSetting()
+                            page.set([line], style, air: 20, screen: 100_000)
+                            let measured = page.paragraphs.flatMap(\.strips).reduce(0) { $0 + ($1.height ?? 0) }
+                            let renderer = ImageRenderer(content: OldLine(line: line, inked: 5, tappable: true)
+                                .font(Font(font)).lineSpacing(4.75)
+                                .frame(width: width, alignment: .leading)
+                                .environment(\.layoutDirection, direction))
+                            renderer.scale = scale
+                            var drawn: CGFloat = 0
+                            renderer.render { height, _ in drawn = height.height }
+                            // Over hundreds of lines the last digit of the sum may take one more pixel.
+                            let accuracy = count > 100 ? 1 / scale + 0.01 : 0.01
+                            XCTAssertEqual(measured, drawn, accuracy: accuracy, "\(language), \(count) words, \(width) \(size) \(direction)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Wherever a finger takes the page, the words are there and where they
+    /// were when all of it was drawn, also in another text size.
+    func testTheWordsAreWhereverThePageIs() throws {
+        let texts = [Self.texts[5].1, Array(Self.texts[1].1.prefix(120)), Array(Self.texts[6].1.prefix(60))]
+        let lines = Reading.lines((0..<24).map { texts[$0 % 3].joined(separator: " ") }.joined(separator: "\n\n"))
+        for size in [DynamicTypeSize.large, .accessibility1] {
+            let old = Stage(), new = Stage()
+            old.show(OldReader(lines: lines, voice: Voice(), opensAt: nil).scrollIndicators(.hidden).environment(\.dynamicTypeSize, size))
+            new.show(
+                Reader(
+                    lines: lines, role: Bauspiel.Typography.wordsSmall, player: AudioPlayer(), hasSound: false, opensAt: nil,
+                    footer: { Text("The end") }, hear: { _ in }
+                )
+                .scrollIndicators(.hidden).environment(\.dynamicTypeSize, size)
+            )
+            let pages = [old, new]
+            pages.forEach { $0.bringForward(); $0.settle() }
+            let scrolls = try pages.map { try XCTUnwrap($0.find(UIScrollView.self)) }
+            XCTAssertEqual(scrolls[0].contentSize.height, scrolls[1].contentSize.height, accuracy: 0.4)
+            let end = scrolls[0].contentSize.height - scrolls[0].bounds.height
+            for share in [0.1, 0.45, 0.5, 0.9, 1, 0.3, 0] {
+                let pictures = try zip(pages, scrolls).map { page, scroll in
+                    page.bringForward()
+                    scroll.contentOffset.y = (end * share).rounded()
+                    page.draw()
+                    return try XCTUnwrap(page.picture())
+                }
+                XCTAssertNil(Self.difference(pictures[0], pictures[1]), "\(size), at \(share)")
+            }
+            pages.forEach { $0.close() }
+        }
+    }
+
+    /// A word that is corrected draws its own paragraph, and the others stay
+    /// what they are.
+    func testACorrectedWordMeasuresItsParagraphOnly() throws {
+        let style = PageSetting.Style(
+            font: OnestCascade.ctFont("Onest-Regular", size: 17), lineSpacing: 4.75, width: 353, direction: .leftToRight, scale: 3
+        )
+        func text(_ middle: String) -> [Reading.Line] {
+            Reading.lines((0..<9).map { $0 == 4 ? middle : Self.texts[5].1.joined(separator: " ") + " \($0)" }.joined(separator: "\n\n"))
+        }
+        let page = PageSetting()
+        page.set(text("one two"), style, air: 20, screen: 800)
+        Stage.run(until: { page.isWhole })
+        let before = page.paragraphs, lines = text("one two three")
+        page.set(lines, style, air: 20, screen: 800)
+        XCTAssertTrue(page.isWhole, "a page that is read never loses its end")
+        XCTAssertEqual(page.paragraphs.map(\.line), lines)
+        for (old, new) in zip(before, page.paragraphs) where !old.strips.isEmpty {
+            let isTheSame = old.line == new.line
+            XCTAssertEqual(old.strips[0] === new.strips[0], isTheSame, "paragraph \(new.id)")
+            XCTAssertEqual(new.strips.flatMap(\.piece.words.words), new.line.words)
+            XCTAssertEqual(new.strips.first?.piece.words.first, new.line.first)
+        }
+
+        // One that comes out otherwise than it was measured has the say.
+        let id = page.paragraphs[2].id
+        page.correct(id, to: 500)
+        XCTAssertEqual(page.paragraphs[2].strips.map(\.height), [500])
+        XCTAssertTrue(page.isWhole)
+        XCTAssertTrue(page.paragraphs[0].strips[0] === before[0].strips[0])
     }
 
     /// The whole reader beside the one it was: opened, opened at a word a

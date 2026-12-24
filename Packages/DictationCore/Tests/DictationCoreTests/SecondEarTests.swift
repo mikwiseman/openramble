@@ -14,6 +14,7 @@ final class SecondEarTests: XCTestCase {
         _ other: String,
         sure: Double = 0.5,
         certain: [Int: Double] = [:],
+        language: SecondEar.Language = .russian,
         keeping: Set<Int> = [],
         inPieces: Bool = false
     ) -> SecondEar.Outcome {
@@ -27,6 +28,7 @@ final class SecondEarTests: XCTestCase {
                 SecondEar.Piece(text: "\u{2581}" + $1, certainty: certain[$0] ?? sure)
             },
             other: other,
+            language: language,
             keeping: keeping,
             inPieces: inPieces
         )
@@ -53,6 +55,52 @@ final class SecondEarTests: XCTestCase {
             XCTAssertTrue(SecondEar.hasRussianLetter(other), other)
             XCTAssertFalse(SecondEar.asks(other), other)
         }
+    }
+
+    func testEachLanguageHasItsOwnSecondRecognizer() {
+        func language(_ text: String, isEnglish: Bool = true) -> SecondEar.Language? {
+            SecondEar.language(of: text) { _ in isEnglish }
+        }
+        XCTAssertEqual(language("Привет, world"), .russian)
+        XCTAssertEqual(language("We meet at the station."), .english)
+        XCTAssertEqual(language("The café is near the hotel."), .english)
+        for nobody in ["Ще се видим в сряда.", "Close the door.", "Καλημέρα σας πώς είστε σήμερα", "今日はいい天気ですね", ""] {
+            XCTAssertNil(language(nobody), nobody)
+        }
+        XCTAssertNil(language("Wir treffen uns am Bahnhof.", isEnglish: false))
+    }
+
+    /// Only a long enough text in Latin letters is worth the system's look.
+    func testTheSystemIsAskedOnlyWhereItCanTell() {
+        var asked: [String] = []
+        for text in ["Привет, мир, как дела", "Close the door", "We meet at the station."] {
+            _ = SecondEar.language(of: text) { asked.append($0); return true }
+        }
+        XCTAssertEqual(asked, ["We meet at the station."])
+    }
+
+    // MARK: The rule for English
+
+    func testNearlyTheSameTextNeedNotSoundAlikeInside() {
+        let mine = "please send the invoice to our new client before lunch"
+        let other = "Please send the invoice to our new office before lunch."
+        XCTAssertEqual(hear(mine, other, language: .english).text, "please send the invoice to our new office before lunch")
+        XCTAssertEqual(hear(mine, other, language: .russian).text, mine)
+        XCTAssertEqual(hear(mine, other, certain: [7: 0.98], language: .english).text, mine)
+    }
+
+    /// Somebody else may have begun before the person or gone on after them.
+    func testAtTheEndsOfATakeAWordHasToSoundAlike() {
+        let mine = "please send the invoice to our new client before lunch"
+        for other in ["quickly send the invoice to our new client before lunch", "please send the invoice to our new client before nine"] {
+            XCTAssertEqual(hear(mine, other, language: .english).text, mine)
+        }
+    }
+
+    func testAWordOnlyTheFirstHasStaysInEnglishToo() {
+        let outcome = hear("well I think we should go home now", "I think we should go now", language: .english)
+        XCTAssertEqual(outcome.text, "well I think we should go home now")
+        XCTAssertEqual(outcome.changes, [])
     }
 
     // MARK: The rule

@@ -125,11 +125,10 @@ struct LineSignature: View {
 
     var body: some View {
         let wind = measured ?? LineShelf.shared.known(id)
-        ZStack(alignment: .leading) {
-            Color.clear
+        // Over its room and not in it, so a row is not set again when it comes.
+        Color.clear.frame(height: height).overlay(alignment: .leading) {
             if let wind { LineView(wind: wind, height: height, grows: isNew, fadesIn: measured != nil) }
         }
-        .frame(height: height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: file) {

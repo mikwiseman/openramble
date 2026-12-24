@@ -350,3 +350,11 @@
 "Not written down yet" = "Še ni zapisano";
 "An unfinished dictation is in your list again, with its sound." = "Nedokončan narek je spet na seznamu, skupaj z zvokom.";
 "Unfinished dictations in your list again, with their sound: %@" = "Nedokončani nareki spet na seznamu, skupaj z zvokom: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Natančnejša ruščina";
+"More accurate English" = "Natančnejša angleščina";
+"More accurate Russian and English" = "Natančnejši ruščina in angleščina";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Drugi govorni model preveri besede, o katerih Ramble ni prepričan. Besedilo pride trenutek pozneje.";
+"Remove the second model?" = "Želite odstraniti drugi model?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Narekovanje deluje tudi brez njega. Za njegovo vrnitev bo treba znova prenesti %@ MB.";

@@ -61,6 +61,12 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertEqual(OreAdapter.defaultBeamWidth, 1)
     }
 
+    func testTheTableOfUsualSpellingsTravelsWithThePackage() throws {
+        let table = try XCTUnwrap(OreAdapter.usualSpelling())
+        defer { munmap(UnsafeMutableRawPointer(mutating: table.baseAddress), table.count) }
+        XCTAssertEqual(table.prefix(4).map { $0 }, Array("ORS1".utf8))
+    }
+
     func testRecognizingBeforeAModelIsLoadedSaysSo() async {
         let adapter = OreAdapter()
         do {

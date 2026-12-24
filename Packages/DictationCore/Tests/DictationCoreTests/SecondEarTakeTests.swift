@@ -79,6 +79,8 @@ final class SecondEarTakeTests: XCTestCase {
         fileBacked: Bool = false,
         sure: Double? = 0.5,
         leavesYoOut: Bool = false,
+        languages: Set<SecondEar.Language> = [.russian],
+        isEnglish: Bool = true,
         read: (@Sendable () async -> Void)? = nil
     ) -> DictationController {
         let capture = Capture(seconds: seconds, pieces: pieces, fileBacked: fileBacked)
@@ -108,7 +110,7 @@ final class SecondEarTakeTests: XCTestCase {
         )
         let asked = asked
         controller.secondEar = {
-            SecondEarSource(taught: taught, leavesYoOut: leavesYoOut) { samples in
+            let read: SecondEarSource.Reader = { samples in
                 asked.ask(samples.count)
                 await read?()
                 if Task.isCancelled {
@@ -117,6 +119,10 @@ final class SecondEarTakeTests: XCTestCase {
                 }
                 return second
             }
+            return SecondEarSource(
+                taught: taught, leavesYoOut: leavesYoOut,
+                readers: Dictionary(uniqueKeysWithValues: languages.map { ($0, read) }), isEnglish: { _ in isEnglish }
+            )
         }
         controller.onSecondEar = { [weak self] in self?.reports.append($0) }
         return controller
@@ -202,6 +208,51 @@ final class SecondEarTakeTests: XCTestCase {
         let taught = DictionaryReplacement(spoken: "Семёнов", written: "Семёнов", allowsPhoneticMatching: false)
         let named = await dictate(makeController(first, second: second, taught: [taught], leavesYoOut: true))
         XCTAssertEqual(named, "Вот черный дом Семёнова")
+    }
+
+    // MARK: Each language has its own
+
+    func testAnEnglishTakeAsksTheOneForEnglish() async {
+        let controller = makeController(
+            "we meet at the harber tomorrow", second: "We meet at the harbor tomorrow.", languages: [.english]
+        )
+        let text = await dictate(controller)
+        XCTAssertEqual(text, "We meet at the harbor tomorrow")
+        XCTAssertEqual(reports.map(\.language), [.english])
+        XCTAssertEqual(reports.map(\.changes), [1])
+    }
+
+    /// The person has one language's second recognizer and dictates in another.
+    func testALanguageWithoutOneAsksNobody() async {
+        let english = await dictate(makeController(
+            "we meet at the harber tomorrow", second: "we meet at the harbor tomorrow", languages: [.russian]
+        ))
+        XCTAssertEqual(english, "We meet at the harber tomorrow")
+        let russian = await dictate(makeController(
+            "мы идем в магозин утром", second: "мы идем в магазин утром", languages: [.english]
+        ))
+        XCTAssertEqual(russian, "Мы идём в магозин утром")
+        XCTAssertEqual(asked.samples, [])
+        XCTAssertEqual(reports, [])
+    }
+
+    func testAnotherLanguageInLatinLettersAsksNobody() async {
+        let text = await dictate(makeController(
+            "wir treffen uns am hafn morgen", second: "we're treating us on heaven morning",
+            languages: [.russian, .english], isEnglish: false
+        ))
+        XCTAssertEqual(text, "Wir treffen uns am hafn morgen")
+        XCTAssertEqual(asked.samples, [])
+    }
+
+    /// One recognizer at most is asked about a take, also in two languages.
+    func testATakeInTwoLanguagesIsRussians() async {
+        let text = await dictate(makeController(
+            "открой harber и магозин", second: "открой харбор и магазин", languages: [.russian, .english]
+        ))
+        XCTAssertEqual(text, "Открой harber и магазин")
+        XCTAssertEqual(reports.map(\.language), [.russian])
+        XCTAssertEqual(asked.samples.count, 1)
     }
 
     // MARK: What it may not change

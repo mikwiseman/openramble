@@ -100,7 +100,7 @@ Quantizing `pw1`/`pw2` to `Q8_0` shrinks every model file by **70.8 MB**, cuts R
 
 ## Tools and offline guarantee
 
-- `ore-cli run|time|dump MODEL CLIP.wav|LIST.txt [THREADS]` runs, times, or batch-dumps transcripts. `--no-marks` leaves out the pass that gives English and Russian without commas and full stops their marks back ([`research/marks-2026-12`](../research/marks-2026-12/README.md)).
+- `ore-cli run|time|dump MODEL CLIP.wav|LIST.txt [THREADS]` runs, times, or batch-dumps transcripts. `--no-marks` leaves out the pass that gives English and Russian without commas and full stops their marks back ([`research/marks-2026-12`](../research/marks-2026-12/README.md)). `--spelling Packages/LocalASR/Sources/LocalASR/Resources/spelling.bin` writes English words in a Russian sentence the way people type them, as every app does ([`research/spelling-2026-12`](../research/spelling-2026-12/README.md)).
 - `kbench MODEL` benchmarks individual kernels against generic C.
 - `team-bench VOICE CLIP.wav… [--ear EAR] [--third VOICE]` (macOS, Linux) shows what it costs to have more than one model read the same take: how long a person waits when the models run one by one, side by side or ahead of the key, what they hold in memory and, on Apple silicon, the energy. It prints no words. `scripts/team-on-a-mac.sh` builds and runs it in a folder of its own.
 - [`include/ore_ear.h`](include/ore_ear.h) reads a clip of up to a minute with a second network, a Zapformer transducer from a GGUF of its own (`zapformer-rnnt`). It is a trial for Russian on Apple silicon Macs; a program that never opens one computes what it did before. `test_ear` checks it without its model file.

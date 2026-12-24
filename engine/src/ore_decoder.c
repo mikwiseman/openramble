@@ -182,6 +182,11 @@ static int encode_term(const struct ore_model * m, const piece_map * pm, const c
             // Greek boost terms so they encode instead of being silently dropped.
             ws[w++] = (char) 0xCF;
             ws[w++] = (char) 0x83;
+        } else if ((cp == 0x0451u || cp == 0x0401u) && piece_map_find(m, pm, "\xD1\x91", 2) < 0) {
+            // The same for ё: the model writes е, so a name taught as "Пётр"
+            // is hinted and checked against the sound as "Петр".
+            ws[w++] = (char) 0xD0;
+            ws[w++] = (char) (cp == 0x0451u ? 0xB5 : 0x95);
         } else {
             memcpy(ws + w, term + i, l);
             w += l;
@@ -564,8 +569,30 @@ static int push_token(ore_dec * d, int id, float p, int step, int duration) {
     d->raw[d->n_raw].p        = p;
     d->raw[d->n_raw].step     = step;
     d->raw[d->n_raw].duration = duration;
+    d->raw[d->n_raw].latin    = 0.f;
     ++d->n_raw;
     return 1;
+}
+
+static int keep_token(ore_dec * d, ore_raw_token t) {
+    if (!push_token(d, t.id, t.p, t.step, t.duration)) return 0;
+    d->raw[d->n_raw - 1] = t;
+    return 1;
+}
+
+// How much a Russian piece is ahead of the best piece in Latin letters, which is
+// looked for only once at a place: `best` is NAN until then. 0 for other pieces.
+static float short_of_latin(const struct ore_model * m, const float * logits, int token, float * best) {
+    const uint8_t * script = m->vocab.tok_script;
+    const int       n      = ORE_MIN(m->n_token_cls, m->vocab.n_tokens);
+    if (!script || token >= n || script[token] != ORE_SCRIPT_CYR_RU) return 0.f;
+    if (isnan(*best)) {
+        *best = -INFINITY;
+        for (int i = 0; i < n; ++i) {
+            if (script[i] == ORE_SCRIPT_LATIN_ASCII && logits[i] > *best) *best = logits[i];
+        }
+    }
+    return ORE_MAX(logits[token] - *best, 1e-3f);
 }
 
 typedef struct {
@@ -799,6 +826,7 @@ typedef struct {
     float   conf;
     int     step;
     int     duration;
+    float   latin;  // as in ore_raw_token
     uint8_t did_override;
 } beam_tok_node;
 
@@ -1703,11 +1731,13 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 // Reuse precomputed unbiased log-sum-exp for reported token confidence.
                 const float lse_conf = uniq_lse_raw[ui];
                 hlog[blank]          = blank_orig;
+                float best_latin     = NAN;
 
                 for (int ti = 0; ok && ti < n_top; ++ti) {
                     const int      tok      = cand_id[ti];
                     const float    tok_lp   = cand_lp[ti];
                     const float    raw_conf = ore_expf(hlog[tok] - lse_conf);
+                    const float    latin    = s->spelling ? short_of_latin(m, hlog, tok, &best_latin) : 0.f;
                     const int      nbstate  = bo ? ore_trie_next(bo, h.bstate, tok, NULL) : 0;
                     const uint8_t  did_ov   = (uint8_t) (apply_boost && tok != raw_best_nb && cand_sc[ti] > hlog[tok]);
                     const uint64_t nhash    = (h.seq_hash ^ (uint64_t) (tok + 1)) * 1099511628211ULL;
@@ -1756,6 +1786,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                         nodes[nid].conf         = raw_conf;
                         nodes[nid].step         = step;
                         nodes[nid].duration     = dur;
+                        nodes[nid].latin        = latin;
                         nodes[nid].did_override = did_ov;
 
                         beam_hyp nh = { sc, nhash, nid, h.n_toks + 1, -1, -1, nbstate, 0, n_ttl, n_cnt, n_ema };
@@ -1813,6 +1844,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                             ok = 0;
                             break;
                         }
+                        d->raw[d->n_raw - 1].latin = tn->latin;
                         if (tn->did_override && out_overrides) ++(*out_overrides);
                         if (bo) {
                             const int next_bs = ore_trie_next(bo, bstate, tn->id, NULL);
@@ -2187,6 +2219,29 @@ static int raw_spans_equal_ignore_case(const struct ore_model * m, const ore_raw
     return strcmp(la, lb) == 0;
 }
 
+// What a look that leans to Latin letters writes where the model has decided to
+// write. A word keeps the alphabet it began with.
+static int leaning_token(const struct ore_model * m, const float * logits, float lean, int * alphabet) {
+    int   best  = -1;
+    float score = -INFINITY;
+    for (int i = 0; i < m->n_token_cls; ++i) {
+        if (i == m->blank_id || i >= m->vocab.n_tokens) continue;
+        const int script = m->vocab.tok_script[i];
+        float     v      = logits[i];
+        if (script == ORE_SCRIPT_LATIN_ASCII) v += lean;
+        if (v <= score) continue;
+        const int other = *alphabet == ORE_SCRIPT_LATIN_ASCII ? ORE_SCRIPT_CYR_RU
+                        : *alphabet == ORE_SCRIPT_CYR_RU      ? ORE_SCRIPT_LATIN_ASCII
+                                                              : -1;
+        if (script == other && !ore_piece_starts_word(m, i)) continue;
+        score = v;
+        best  = i;
+    }
+    const int script = m->vocab.tok_script[best];
+    if (ore_piece_starts_word(m, best) || *alphabet == ORE_SCRIPT_NEUTRAL) *alphabet = script;
+    return best;
+}
+
 // Greedy TDT decode over the projected encoder frames. When `step1_before_first`
 // is set, blanks advance one frame at a time until a first token emits so a
 // multi-frame duration jump cannot leap past a brief word onset; `first_blank_bias`
@@ -2221,6 +2276,7 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
     int64_t     remaining    = (int64_t) m->max_symbols * T;
     int         bstate       = 0;
     int         override_in  = 0;  // whether the active boost path has overridden raw argmax
+    int         alphabet     = ORE_SCRIPT_NEUTRAL;  // of the word being written, for a leaning look
 
     while (step < T && iter < max_iters && (!m->global_budget || remaining > 0)) {
         ++iter;
@@ -2255,10 +2311,18 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
             boost[blank] = -INFINITY;
             token        = argmax(boost, NT);
         }
+        float latin = 0.f;
+        if (d->lean > 0.f && token != blank) {
+            token = leaning_token(m, logits, d->lean, &alphabet);
+        } else if (s->spelling && token != blank) {
+            float best = NAN;
+            latin      = short_of_latin(m, logits, token, &best);
+        }
         const int duration = m->durations[argmax(logits + NT, m->n_dur)];
         const int is_blank = token == blank;
         if (!is_blank) {
             if (!push_token(d, token, confidence(logits, NT, probs), step, duration)) return 0;
+            d->raw[d->n_raw - 1].latin = latin;
             const int did_override = (bo != NULL && token != raw_t);
             if (did_override && out_overrides) ++(*out_overrides);
             last_token   = token;
@@ -2363,6 +2427,17 @@ int ore_words_hold(struct ore_session * s, float doubt) {
     memcpy(d->raw, kept, sizeof(ore_raw_token) * (size_t) n);
     d->n_raw = n;
     return ok ? held : -1;
+}
+
+static int ensure_decode_buffers(struct ore_session * s);
+
+int ore_decode_leaning(struct ore_session * s, float lean) {
+    ore_dec * d = &s->dec;
+    if (!d->last_proj || d->last_T <= 0 || !s->m->vocab.tok_script || !ensure_decode_buffers(s)) return 0;
+    d->lean      = lean;
+    const int ok = decode_greedy(s, d->last_proj, d->last_T, NULL, 0, 0.0f, NULL, NULL, 0, NULL);
+    d->lean      = 0.f;
+    return ok;
 }
 
 // Runs the session's active decoder (greedy or beam) with optional boost/onset params.
@@ -2519,17 +2594,17 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 
         if (accept) {
             for (int j = plain_cur; ok && j < pi0; ++j) {
-                if (!push_token(d, plain_raw[j].id, plain_raw[j].p, plain_raw[j].step, plain_raw[j].duration)) ok = 0;
+                if (!keep_token(d, plain_raw[j])) ok = 0;
             }
             for (int j = bi0; ok && j < bi1; ++j) {
-                if (!push_token(d, boost_raw[j].id, boost_raw[j].p, boost_raw[j].step, boost_raw[j].duration)) ok = 0;
+                if (!keep_token(d, boost_raw[j])) ok = 0;
             }
             plain_cur = pi1;
         }
     }
 
     for (int j = plain_cur; ok && j < n_plain; ++j) {
-        if (!push_token(d, plain_raw[j].id, plain_raw[j].p, plain_raw[j].step, plain_raw[j].duration)) ok = 0;
+        if (!keep_token(d, plain_raw[j])) ok = 0;
     }
 
     free(boost_raw);
@@ -3058,7 +3133,7 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
             if (stop_lead > 0.f || comma_lead > 0.f) {
                 stopped = stop_lead >= comma_lead;
                 // The mark takes no time: the word before keeps its end.
-                out[n_out++] = (ore_raw_token) { stopped ? stop : marks[0], tail.p, from, 0 };
+                out[n_out++] = (ore_raw_token) { stopped ? stop : marks[0], tail.p, from, 0, 0.f };
                 break;
             }
             const int skip = m->durations[argmax(logits + m->n_token_cls, m->n_dur)];
@@ -3679,7 +3754,7 @@ void ore_hear_questions(struct ore_session * s) {
         if (w->asks) {
             // The mark takes no time: the word before keeps its end.
             const ore_raw_token * tail = &raw[w->mark - 1];
-            out[n_out++]               = (ore_raw_token) { asked, tail->p, tail->step + tail->duration, 0 };
+            out[n_out++]               = (ore_raw_token) { asked, tail->p, tail->step + tail->duration, 0, 0.f };
         }
     }
     free(d->raw);
@@ -3688,4 +3763,472 @@ void ore_hear_questions(struct ore_session * s) {
     d->cap_raw = n_raw * 9;
 done:
     free(words);
+}
+
+// ---- the usual spelling ------------------------------------------------------------
+//
+// In a Russian sentence the model hears most English words right and writes many
+// of them in Russian letters: "диджитал", "реал тайм". It knows the other
+// spelling. A look at the same frames that leans to Latin letters writes
+// "digital" and "real time", but also "deploy" where Russians type "деплой". So
+// both are asked, and in each place where they differ the spelling that people
+// type more often stays, if the two sound alike. Nobody chooses a language.
+//
+// How often people type a spelling comes from a table of the caller,
+// ore_session_set_spelling(). The numbers come from research/spelling-2026-12.
+
+#define ORE_SPELLING_STEP    6.0f  // the table counts in sixths of a doubling
+#define ORE_SPELLING_NEAR    4     // frames between two looks at one word
+
+static const float k_leans[] = { 5.0f, 8.0f };  // nats, the gentle look goes first
+#define ORE_LEANS ((int) (sizeof(k_leans) / sizeof(k_leans[0])))
+
+typedef struct {
+    int     first, end;  // its tokens
+    int     text, len;   // small letters and digits, "-" between its parts
+    uint8_t russian;     // has a Russian letter
+    uint8_t large;       // begins with a large letter
+    uint8_t taught;      // from the person's dictionary: keeps its letters
+} spelled_word;
+
+typedef struct {
+    ore_raw_token * raw;
+    spelled_word *  words;
+    char *          text;
+    int             n_raw, n;
+} spelled_text;
+
+typedef struct {
+    int look, first, end, until;  // words [first, end) of a look stand for the words up to `until`
+} respelling;
+
+static void spelled_free(spelled_text * t) {
+    free(t->raw);
+    free(t->words);
+    free(t->text);
+    memset(t, 0, sizeof(*t));
+}
+
+static int is_any_letter(uint32_t cp) {
+    return cp < 0x80u ? is_ascii_alnum((char) cp)
+                      : cp >= 0xC0u && cp != 0xD7u && cp != 0xF7u && (cp < 0x2000u || cp >= 0x2C00u) && cp != 0xFFFDu;
+}
+
+// Copies dec->raw and splits it into words. Returns 0 when out of memory.
+static int spelled_take(struct ore_session * s, spelled_text * t) {
+    const struct ore_model * m     = s->m;
+    const ore_dec *          d     = &s->dec;
+    size_t                   bytes = 1;
+    memset(t, 0, sizeof(*t));
+    for (int i = 0; i < d->n_raw; ++i) bytes += (size_t) m->vocab.piece_len[d->raw[i].id] + 8;
+    t->raw   = (ore_raw_token *) malloc(sizeof(*t->raw) * (size_t) (d->n_raw + 1));
+    t->words = (spelled_word *) malloc(sizeof(*t->words) * (size_t) (d->n_raw + 1));
+    t->text  = (char *) malloc(bytes * 2);
+    char * buf = (char *) malloc(bytes);
+    if (!t->raw || !t->words || !t->text || !buf) {
+        free(buf);
+        spelled_free(t);
+        return 0;
+    }
+    if (d->n_raw > 0) memcpy(t->raw, d->raw, sizeof(*t->raw) * (size_t) d->n_raw);
+    t->n_raw   = d->n_raw;
+    size_t at  = 0;
+    for (int i = 0; i < t->n_raw;) {
+        spelled_word * w = &t->words[t->n];
+        *w               = (spelled_word) { .first = i, .text = (int) at };
+        size_t len       = 0;
+        do len += ore_raw_text(m, t->raw, t->n_raw, i++, buf + len);
+        while (i < t->n_raw && !ore_piece_starts_word(m, t->raw[i].id));
+        w->end    = i;
+        int split = 0;
+        for (size_t k = 0; k < len;) {
+            uint32_t cp = 0;
+            k += dec_utf8_cp(buf + k, len - k, &cp);
+            if (!is_any_letter(cp)) {
+                split = (int) at > w->text;
+                continue;
+            }
+            if (split) t->text[at++] = '-';
+            split               = 0;
+            const uint32_t low  = cp_to_lower(cp);
+            if ((int) at == w->text) w->large = low != cp;
+            w->russian |= is_russian(cp);
+            at += enc_utf8_cp(low == 0x0451u ? 0x0435u : low, t->text + at);
+        }
+        w->len = (int) at - w->text;
+        t->text[at++] = 0;
+        ++t->n;
+    }
+    free(buf);
+    return 1;
+}
+
+// The languages with Russian letters that are not Russian, as cyrillic.rs has it.
+static int other_cyrillic(const spelled_text * t) {
+    static const char k_bulgarian[] = "това тази този тези ще още сме сте защото какво нещо нищо които обаче днес утре ние вие нея";
+    for (int i = 0; i < t->n; ++i) {
+        const char * w    = t->text + t->words[i].text;
+        const size_t len  = (size_t) t->words[i].len;
+        uint32_t     last = 0;
+        for (size_t k = 0; k < len;) {
+            uint32_t cp = 0;
+            k += dec_utf8_cp(w + k, len - k, &cp);
+            if (cp >= 0x0400u && cp <= 0x052Fu && !is_russian(cp) && !(cp >= 0x0482u && cp <= 0x0489u)) return 1;
+            // After "ъ" Russian has only "е", "и", "ю" and "я".
+            if (last == 0x044Au && is_russian(cp) && cp != 0x0435u && cp != 0x0438u && cp != 0x044Eu && cp != 0x044Fu) return 1;
+            last = cp;
+        }
+        if (listed(k_bulgarian, w)) return 1;
+    }
+    return 0;
+}
+
+static uint32_t table_u32(const uint8_t * p) {
+    return (uint32_t) p[0] | (uint32_t) p[1] << 8 | (uint32_t) p[2] << 16 | (uint32_t) p[3] << 24;
+}
+
+// The table: "ORS1", the number of words, where each of 16,384 buckets begins and
+// the last one ends, then three bytes a word: 16 bits of its hash, and how often
+// it is typed, with a mark in the top bit for words mostly written with large
+// letters.
+#define ORE_SPELLING_BUCKETS 16384u
+#define ORE_SPELLING_HEAD    (8u + 4u * (ORE_SPELLING_BUCKETS + 1u))
+
+int ore_spelling_valid(const uint8_t * table, size_t size) {
+    if (!table || size < ORE_SPELLING_HEAD || memcmp(table, "ORS1", 4) != 0) return 0;
+    const uint32_t n    = table_u32(table + 4);
+    uint32_t       last = 0;
+    for (uint32_t b = 0; b <= ORE_SPELLING_BUCKETS; ++b) {
+        const uint32_t at = table_u32(table + 8 + 4 * (size_t) b);
+        if (at < last || at > n) return 0;
+        last = at;
+    }
+    return last == n && size == ORE_SPELLING_HEAD + (size_t) n * 3;
+}
+
+// How often people type `w`, in doublings above the rarest, and whether they
+// mostly write it with large letters.
+static float typed_often(const uint8_t * table, const char * w, size_t len, int * large) {
+    uint64_t h = 0xCBF29CE484222325u;
+    for (size_t i = 0; i < len; ++i) h = (h ^ (uint8_t) w[i]) * 0x100000001B3u;
+    h ^= h >> 32;
+    const uint8_t * start = table + 8 + 4 * (size_t) ((h >> 16) & (ORE_SPELLING_BUCKETS - 1u));
+    const uint32_t  end   = table_u32(start + 4);
+    for (uint32_t i = table_u32(start); i < end; ++i) {
+        const uint8_t * e = table + ORE_SPELLING_HEAD + (size_t) i * 3;
+        if (e[0] != (uint8_t) h || e[1] != (uint8_t) (h >> 8)) continue;
+        if (large) *large = e[2] >> 7;
+        return (float) (e[2] & 127) / ORE_SPELLING_STEP;
+    }
+    if (large) *large = 0;
+    return 0.f;
+}
+
+// Adds up how often the parts of a word are typed. Of a word in a Russian text
+// only the parts in Russian letters count, of the other spelling all but the
+// numbers. `*rarest` holds the lowest of them. A part in two alphabets is what nobody types.
+static void add_typed(const uint8_t * table, const spelled_text * t, const spelled_word * w, int only_russian,
+                      float * sum, int * count, float * rarest) {
+    const char * text = t->text + w->text;
+    for (int from = 0, to; from < w->len; from = to + 1) {
+        int latin = 0, russian = 0, digits = 1;
+        for (to = from; to < w->len && text[to] != '-';) {
+            uint32_t cp = 0;
+            to += (int) dec_utf8_cp(text + to, (size_t) (w->len - to), &cp);
+            latin |= cp < 0x80u && is_lower((char) cp);
+            russian |= is_russian(cp);
+            digits &= cp >= '0' && cp <= '9';
+        }
+        if (only_russian ? !russian : digits) continue;
+        const float often = latin && russian ? 0.f : typed_often(table, text + from, (size_t) (to - from), NULL);
+        *sum += often;
+        ++*count;
+        if (often < *rarest) *rarest = often;
+    }
+}
+
+#define ORE_SOUND 64
+
+static size_t put_sound(char * out, size_t n, char c) {
+    if (n < ORE_SOUND && (n == 0 || out[n - 1] != c)) out[n++] = c;
+    return n;
+}
+
+// What is left of a Latin word when only its consonants are kept, one sign for
+// each group that Russian ears don't tell apart. The order matters.
+static size_t latin_sound(const char * w, size_t len, char * out, size_t n) {
+    static const struct {
+        char from[5], to[3];
+    } k_rules[] = {
+        { "tion", "Sn" }, { "sion", "Sn" }, { "ture", "Cr" }, { "ph", "f" }, { "ght", "t" }, { "gh", "" },
+        { "sch", "sk" },  { "sh", "S" },    { "tch", "C" },   { "ch", "C" }, { "ck", "k" },  { "dge", "J" },
+        { "ce", "s" },    { "ci", "s" },    { "cy", "s" },    { "ge", "J" }, { "gi", "J" },  { "j", "J" },
+        { "th", "t" },    { "kn", "n" },    { "wr", "r" },    { "wh", "f" }, { "w", "f" },   { "qu", "kf" },
+        { "x", "ks" },    { "c", "k" },     { "z", "s" },     { "v", "f" },  { "d", "t" },   { "b", "p" },
+        { "g", "k" },
+    };
+    char buf[2][2 * ORE_SOUND];
+    if (len > ORE_SOUND) len = ORE_SOUND;
+    memcpy(buf[0], w, len);
+    char * a = buf[0], *b = buf[1];
+    for (size_t r = 0; r < sizeof(k_rules) / sizeof(k_rules[0]); ++r) {
+        const size_t f = strlen(k_rules[r].from), t = strlen(k_rules[r].to);
+        size_t       m = 0;
+        for (size_t i = 0; i < len;) {
+            if (i + f <= len && memcmp(a + i, k_rules[r].from, f) == 0 && m + t <= sizeof(buf[0])) {
+                memcpy(b + m, k_rules[r].to, t);
+                m += t;
+                i += f;
+            } else if (m < sizeof(buf[0])) {
+                b[m++] = a[i++];
+            } else {
+                break;
+            }
+        }
+        char * swap = a;
+        a           = b;
+        b           = swap;
+        len         = m;
+    }
+    for (size_t i = 0; i < len; ++i) {
+        if (!strchr("aeiouyh", a[i])) n = put_sound(out, n, a[i]);
+    }
+    return n;
+}
+
+static size_t russian_sound(uint32_t cp, char * out, size_t n) {
+    // "а" to "я". A dot has no sound of its own; "ц" is two.
+    static const char k_letters[] = ".pfkt.js..klmn.prst.f.*CSS......";
+    if (cp < 0x0430u || cp > 0x044Fu) return n;
+    const char c = k_letters[cp - 0x0430u];
+    if (c == '.') return n;
+    if (c == '*') return put_sound(out, put_sound(out, n, 't'), 's');
+    if (c == 'j' && n > 0 && out[n - 1] == 't') {  // "дж"
+        out[n - 1] = 'J';
+        return n > 1 && out[n - 2] == 'J' ? n - 1 : n;
+    }
+    return put_sound(out, n, c);
+}
+
+static size_t words_sound(const spelled_text * t, int first, int end, char * out) {
+    char   run[ORE_SOUND];  // Latin letters in a row: a group may lie across two words
+    size_t n = 0, r = 0;
+    for (int i = first; i < end; ++i) {
+        const char * w   = t->text + t->words[i].text;
+        const size_t len = (size_t) t->words[i].len;
+        for (size_t k = 0; k < len;) {
+            uint32_t cp = 0;
+            k += dec_utf8_cp(w + k, len - k, &cp);
+            if (cp == '-') continue;
+            if (cp < 0x80u) {
+                if (r < sizeof(run)) run[r++] = (char) cp;
+                continue;
+            }
+            n = latin_sound(run, r, out, n);
+            r = 0;
+            n = russian_sound(cp, out, n);
+        }
+    }
+    return latin_sound(run, r, out, n);
+}
+
+// Of two or three consonants one may differ, of more every second.
+static int sound_alike(const char * a, size_t na, const char * b, size_t nb) {
+    const size_t longer = ORE_MAX(na, nb);
+    if (na == 0 || nb == 0 || longer < 2) return 0;
+    size_t row[ORE_SOUND + 1];
+    for (size_t j = 0; j <= nb; ++j) row[j] = j;
+    for (size_t i = 0; i < na; ++i) {
+        size_t before = row[0];
+        row[0]        = i + 1;
+        for (size_t j = 0; j < nb; ++j) {
+            const size_t change = before + (a[i] != b[j]);
+            before              = row[j + 1];
+            row[j + 1]          = ORE_MIN(ORE_MIN(row[j + 1], row[j]) + 1, change);
+        }
+    }
+    return longer >= 4 ? row[nb] * 2 <= longer : row[nb] * 3 <= longer;
+}
+
+static int same_word(const spelled_text * a, int i, const spelled_text * b, int j) {
+    const spelled_word * x = &a->words[i], *y = &b->words[j];
+    const int            apart = a->raw[x->first].step - b->raw[y->first].step;
+    return x->len == y->len && abs(apart) <= ORE_SPELLING_NEAR && memcmp(a->text + x->text, b->text + y->text, (size_t) x->len) == 0;
+}
+
+// Moves to the next word that both looks have at the same moment, or to the end of both.
+static void next_common(const spelled_text * a, int * i, const spelled_text * b, int * j) {
+    const int left = a->n - *i, right = b->n - *j;
+    for (int sum = 0; sum <= left + right; ++sum) {
+        for (int x = ORE_MAX(0, sum - right); x <= ORE_MIN(sum, left); ++x) {
+            const int y = sum - x;
+            if (x < left && y < right && same_word(a, *i + x, b, *j + y)) {
+                *i += x;
+                *j += y;
+                return;
+            }
+        }
+    }
+    *i = a->n;
+    *j = b->n;
+}
+
+// Whether words [u, v) of the leaning look are how people write [i, j).
+static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int i, int j, const spelled_text * b, int u,
+                             int v) {
+    // A real mistake of one look changes more than this.
+    if (i == j || u == v || j - i > 3 || v - u > 4) return 0;
+    float heard = 0.f, other = 0.f, rarest = INFINITY, unused = INFINITY;
+    int   n_heard = 0, n_other = 0, russian = 0;
+    for (int k = i; k < j; ++k) {
+        if (a->words[k].taught) return 0;
+        russian |= a->words[k].russian;
+        add_typed(table, a, &a->words[k], 1, &heard, &n_heard, &unused);
+    }
+    for (int k = u; k < v; ++k) {
+        if (b->words[k].russian) return 0;
+        add_typed(table, b, &b->words[k], 0, &other, &n_other, &rarest);
+    }
+    if (!russian || !n_heard || !n_other || rarest < 0.5f) return 0;
+    if (other / (float) n_other <= heard / (float) n_heard) return 0;
+    char         sa[ORE_SOUND], sb[ORE_SOUND];
+    const size_t na = words_sound(a, i, j, sa), nb = words_sound(b, u, v, sb);
+    return sound_alike(sa, na, sb, nb);
+}
+
+// Marks the words that the person's dictionary spells.
+static void mark_taught(const struct ore_session * s, spelled_text * t) {
+    const struct ore_trie * bo = s->dec.boost;
+    for (int state = 0, i = 0; bo && i < t->n_raw; ++i) {
+        state = ore_trie_next(bo, state, t->raw[i].id, NULL);
+        if (!ore_trie_state_is_end(bo, state)) continue;
+        const int from = i + 1 - ore_trie_state_depth(bo, state);
+        for (int w = 0; w < t->n; ++w) {
+            if (t->words[w].first <= i && t->words[w].end > from) t->words[w].taught = 1;
+        }
+    }
+}
+
+// Appends one word of a leaning look. Its first letter is as large as in the word
+// it stands for, and the others are small. A word that people mostly write with
+// large letters, as a name, keeps those of the model.
+static int push_respelled(struct ore_session * s, const spelled_text * t, const spelled_word * w, int large) {
+    const struct ore_model * m    = s->m;
+    ore_dec *                d    = &s->dec;
+    int                      name = 0, count = 0;
+    int                      out[ORE_SOUND];
+    char                     buf[4 * ORE_SOUND];
+    size_t                   len = 0;
+    piece_map                pm;
+    typed_often(s->spelling, t->text + w->text, (size_t) w->len, &name);
+    for (int i = w->first; i < w->end; ++i) {
+        const size_t n = m->vocab.piece_len[t->raw[i].id];
+        if (len + n > sizeof(buf)) goto as_heard;
+        memcpy(buf + len, m->vocab.piece[t->raw[i].id], n);
+        len += n;
+    }
+    if (name || !ensure_piece_map(s, &pm)) goto as_heard;
+    int changed = 0;
+    for (size_t i = 0; i < len; ++i) {
+        const char small = (char) (buf[i] >= 'A' && buf[i] <= 'Z' ? buf[i] + 32 : buf[i]);
+        const char want  = (char) (large && is_lower(small) ? small - 32 : small);
+        if (is_lower(small)) large = 0;  // only the first one
+        changed |= want != buf[i];
+        buf[i] = want;
+    }
+    if (!changed) goto as_heard;
+    for (size_t i = 0; i < len; ++count) {
+        size_t n     = len - i;
+        int    piece = -1;
+        while (n > 0 && (piece = piece_map_find(m, &pm, buf + i, n)) < 0) --n;
+        if (piece < 0 || count == ORE_SOUND) goto as_heard;
+        out[count] = piece;
+        i += n;
+    }
+    const ore_raw_token head = t->raw[w->first], tail = t->raw[w->end - 1];
+    float               p    = 1.f;
+    for (int i = w->first; i < w->end; ++i) p = ORE_MIN(p, t->raw[i].p);
+    for (int i = 0; i < count; ++i) {
+        // The last piece carries the word's time.
+        const int time = i + 1 < count ? 0 : tail.step + tail.duration - head.step;
+        if (!push_token(d, out[i], p, head.step, time)) return 0;
+    }
+    return 1;
+as_heard:
+    for (int i = w->first; i < w->end; ++i) {
+        if (!keep_token(d, t->raw[i])) return 0;
+    }
+    return 1;
+}
+
+void ore_usual_spelling(struct ore_session * s) {
+    ore_dec * d = &s->dec;
+    if (!s->spelling || !d->last_proj || d->last_T <= 0 || d->n_raw == 0) return;
+    spelled_text heard, look[ORE_LEANS];
+    memset(look, 0, sizeof(look));
+    if (!spelled_take(s, &heard)) return;
+    // Latin letters are far behind in nearly every Russian word. Where they are
+    // nowhere near, a leaning look writes the same again, so it is left out. But
+    // it never goes on in Russian letters in a word that began in Latin ones.
+    float nearest = INFINITY;
+    int   found = 0, began_latin = 0;
+    for (int i = 0; i < heard.n_raw; ++i) {
+        const int id = heard.raw[i].id, script = s->m->vocab.tok_script ? s->m->vocab.tok_script[id] : ORE_SCRIPT_NEUTRAL;
+        if (ore_piece_starts_word(s->m, id)) began_latin = 0;
+        if (heard.raw[i].latin > 0.f) nearest = ORE_MIN(nearest, began_latin ? 0.f : heard.raw[i].latin);
+        began_latin |= script == ORE_SCRIPT_LATIN_ASCII;
+    }
+    respelling * at = NULL;
+    if (nearest < k_leans[ORE_LEANS - 1] && !other_cyrillic(&heard)) at = (respelling *) calloc((size_t) heard.n, sizeof(*at));
+    if (!at) goto done;
+    mark_taught(s, &heard);
+    for (int l = 0; l < ORE_LEANS; ++l) {
+        if (nearest >= k_leans[l]) continue;
+        if (!ore_decode_leaning(s, k_leans[l]) || !spelled_take(s, &look[l])) break;
+        for (int i = 0, u = 0; i < heard.n;) {
+            int j = i, v = u;
+            next_common(&heard, &j, &look[l], &v);
+            int free_place = 1;
+            for (int k = i; k < j; ++k) {
+                // Words from another encoding (Voice Lock looked into a gap again)
+                // are not in these frames.
+                const spelled_word * w = &heard.words[k];
+                free_place &= !at[k].until && (w->end <= d->other_from || w->first >= d->other_to);
+            }
+            if (free_place && is_usual_spelling(s->spelling, &heard, i, j, &look[l], u, v)) {
+                for (int k = i; k < j; ++k) at[k] = (respelling) { l, u, v, j };
+                found = 1;
+            }
+            i = j + 1;
+            u = v + 1;
+        }
+    }
+    // Back to the words as heard, with the found places in their usual spelling.
+    d->n_raw = 0;
+    int ok   = 1;
+    for (int i = 0; ok && i < heard.n;) {
+        const spelled_word * w = &heard.words[i];
+        if (!at[i].until) {
+            for (int k = w->first; ok && k < w->end; ++k) {
+                ok = keep_token(d, heard.raw[k]);
+            }
+            ++i;
+            continue;
+        }
+        const spelled_text * t = &look[at[i].look];
+        for (int k = at[i].first; ok && k < at[i].end; ++k) {
+            const int like = ORE_MIN(i + k - at[i].first, at[i].until - 1);
+            ok             = push_respelled(s, t, &t->words[k], heard.words[like].large);
+        }
+        i = at[i].until;
+    }
+    if ((!ok || !found) && heard.n_raw > 0) {
+        // `raw` has held all of these before, so there is room.
+        memcpy(d->raw, heard.raw, sizeof(*heard.raw) * (size_t) heard.n_raw);
+        d->n_raw = heard.n_raw;
+    }
+done:
+    free(at);
+    for (int l = 0; l < ORE_LEANS; ++l) spelled_free(&look[l]);
+    spelled_free(&heard);
 }

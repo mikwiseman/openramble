@@ -1,0 +1,38 @@
+import DictationCore
+import XCTest
+@testable import LocalASR
+
+/// What there is for each language, and which Mac may have it.
+final class SecondEarModelTests: XCTestCase {
+    func testEveryLanguageHasAtMostOneAndKnowsItsFiles() {
+        let models = SecondEarModel.all()
+        XCTAssertEqual(Set(models.map(\.language)).count, models.count)
+        for model in models {
+            XCTAssertFalse(model.files.isEmpty, "\(model.language)")
+            // A download must bring one of the files it was measured with.
+            for file in model.manifest?.files ?? [] {
+                XCTAssertTrue(model.files.contains(file), "\(model.language): \(file.path)")
+            }
+        }
+    }
+
+    /// An app that was built without the one for English says nothing of it.
+    func testEnglishIsThereWhereItWasBuilt() {
+        let languages = SecondEarModel.all().map(\.language)
+        XCTAssertTrue(languages.contains(.russian))
+        #if os(macOS)
+        XCTAssertEqual(languages.contains(.english), CohereSecondEar.isBuilt)
+        #endif
+    }
+
+    func testAMacNeedsRoomForIt() throws {
+        XCTAssertFalse(SecondEarModel.isPossible(memory: 8 << 30))
+        XCTAssertFalse(SecondEarModel.mayStayOpenTogether(memory: 16 << 30))
+        XCTAssertTrue(SecondEarModel.mayStayOpenTogether(memory: 24 << 30))
+        #if arch(arm64)
+        XCTAssertTrue(SecondEarModel.isPossible(memory: 16 << 30))
+        #else
+        XCTAssertFalse(SecondEarModel.isPossible(memory: 64 << 30))
+        #endif
+    }
+}

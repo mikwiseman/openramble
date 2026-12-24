@@ -364,6 +364,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     s->dec.n_raw         = ore_drop_timeless_tail(m, s->dec.raw, s->dec.n_raw);
     const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
     const int    opens   = before == '.' || before == '?' || before == '!';
+    ore_usual_spelling(s);
     ore_drop_stray_letters(s);
     ore_cross_out(s, opens);
     ore_restore_marks(s, opens);
@@ -770,6 +771,12 @@ void ore_session_set_token_reward(ore_session * s, float reward) {
 
 void ore_session_set_marks(ore_session * s, int enabled) {
     if (s) s->marks_off = !enabled;
+}
+
+int ore_session_set_spelling(ore_session * s, const void * table, size_t size) {
+    if (!s) return 0;
+    s->spelling = ore_spelling_valid((const uint8_t *) table, size) ? (const uint8_t *) table : NULL;
+    return s->spelling != NULL;
 }
 
 void ore_session_set_crossing_out(ore_session * s, int enabled) {

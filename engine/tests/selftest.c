@@ -1463,6 +1463,35 @@ static void test_boost_beam_and_span_score(void) {
     ore_session_set_token_reward(&s, NAN);
     CHECK(s.token_reward == 0.0f, "beam: token_reward NaN reset failed");
 
+    // 6. A model that writes е for ё still knows a name taught with ё: it is
+    //    hinted, and scored exactly like the same name with е.
+    const char * cyrillic[] = { "▁П", "е", "тр", "▁Пи", "▁Е", "ль" };
+    for (int i = 0; i < 6; ++i) {
+        pieces[i] = cyrillic[i];
+        plen[i]   = (uint32_t) strlen(cyrillic[i]);
+    }
+    free(s.dec.pm_slot);
+    s.dec.pm_slot = NULL;
+    s.beam_width  = 1;
+    memset(proj, 0, sizeof proj);
+    proj[0 * JH + 3] = 9.0f; proj[0 * JH + 0] = 7.5f; proj[0 * JH + 6] = 1.0f; proj[0 * JH + NT + 1] = 10.0f;
+    proj[1 * JH + 1] = 8.5f; proj[1 * JH + 6] = 1.0f; proj[1 * JH + NT + 1] = 10.0f;
+    proj[2 * JH + 2] = 9.0f; proj[2 * JH + 6] = 1.0f; proj[2 * JH + NT + 1] = 10.0f;
+    proj[3 * JH + 6] = 10.0f; proj[3 * JH + NT + 1] = 10.0f;
+    const char * with_yo[] = { "Пётр" };
+    CHECK(ore_session_set_vocabulary(&s, with_yo, 1) == ORE_OK, "yo: set vocabulary failed");
+    CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FRAGMENT), "yo: decode failed");
+    CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+          "yo: the taught name wasn't hinted, got n=%d first=%d", s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+    const char * const pairs[][2] = { { "Пётр", "Петр" }, { "Ёль", "Ель" } };
+    for (int i = 0; i < 2; ++i) {
+        float yo = -1.0f, ye = -2.0f;
+        CHECK(ore_score_span(&s, pairs[i][0], 0, 240, &yo) == ORE_OK, "yo: %s has no score", pairs[i][0]);
+        CHECK(ore_score_span(&s, pairs[i][1], 0, 240, &ye) == ORE_OK, "yo: %s has no score", pairs[i][1]);
+        CHECK(yo == ye, "yo: %s scores %.3f, %s %.3f", pairs[i][0], yo, pairs[i][1], ye);
+    }
+
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
@@ -2109,6 +2138,183 @@ static void test_marks_numbers(void) {
     for (int i = 0; i < 8; ++i) marks_near(&c, i, COMMA, 9.0f);
     ore_restore_marks(&c.s, 0);
     MARKS_ARE(" the, is, please, six hundred seventy third, six, please", "an English number");
+    marks_free(&c);
+}
+
+// A table of ore_session_set_spelling() for a few words, each in a bucket of its own.
+enum { SPELL_HEAD = 8 + 4 * 16385, SPELL_MAX = 24 };
+typedef struct {
+    const char * word;
+    int          often;  // sixths of a doubling, 128 more for a word with large letters
+} typed_word;
+
+static uint32_t typed_hash(const char * w) {
+    uint64_t h = 0xCBF29CE484222325u;
+    for (; *w; ++w) h = (h ^ (uint8_t) *w) * 0x100000001B3u;
+    return (uint32_t) (h ^ (h >> 32));
+}
+
+static size_t spelling_table(uint8_t * out, const typed_word * words, int n) {
+    uint32_t at = 0;
+    memcpy(out, "ORS1", 4);
+    for (uint32_t b = 0; b < 16384; ++b) {
+        for (int i = 0; i < 4; ++i) out[8 + 4 * b + (uint32_t) i] = (uint8_t) (at >> (8 * i));
+        for (int i = 0; i < n; ++i) {
+            const uint32_t h = typed_hash(words[i].word);
+            if (((h >> 16) & 16383) != b) continue;
+            uint8_t * e = out + SPELL_HEAD + 3 * at++;
+            e[0]        = (uint8_t) h;
+            e[1]        = (uint8_t) (h >> 8);
+            e[2]        = (uint8_t) words[i].often;
+        }
+    }
+    for (int i = 0; i < 4; ++i) out[8 + 4 * 16384 + i] = out[4 + i] = (uint8_t) (at >> (8 * i));
+    return SPELL_HEAD + 3 * (size_t) at;
+}
+
+// Lets the model write `ids`, with `other` in Latin letters `short_by` nats behind word `i`.
+static void spelling_say(marks_case * c, const int * ids, int n, const int * other, const float * short_by) {
+    marks_say(c, ids, n);
+    for (int i = 0; i < n; ++i) {
+        if (other[i] >= 0) c->frames[i * MK_STEP][other[i]] = 10.0f - short_by[i];
+    }
+    CHECK(ore_decode_leaning(&c->s, 0.0f) == 1, "spelling: the plain look failed");
+}
+
+static void test_usual_spelling(void) {
+    enum {
+        SHOW, DIGITAL_R, DIGITAL, BIG_DIGITAL, DEPLOY_R, DEPLOY, REAL_R, REAL, TIME_R, TIME, TUBE_R, TUBE, HOUSE_R, DOM,
+        BIG_DIGITAL_R, YI, STILL, STOP, G_, GA_, GAB_R, GAB, A_R
+    };
+    static const char * pieces[MK_NT] = {
+        "\xE2\x96\x81" "покажи", "\xE2\x96\x81" "диджитал", "\xE2\x96\x81" "digital", "\xE2\x96\x81" "Digital", "\xE2\x96\x81" "деплой",
+        "\xE2\x96\x81" "deploy", "\xE2\x96\x81" "реал",     "\xE2\x96\x81" "real",    "\xE2\x96\x81" "тайм",    "\xE2\x96\x81" "time",
+        "\xE2\x96\x81" "ютуб",   "\xE2\x96\x81" "YouTube",  "\xE2\x96\x81" "дом",     "\xE2\x96\x81" "dom",     "\xE2\x96\x81" "Диджитал",
+        "\xE2\x96\x81" "їх",     "\xE2\x96\x81" "още",      ".",
+        "\xE2\x96\x81" "г",      "\xE2\x96\x81" "га",       "\xE2\x96\x81" "габ",     "\xE2\x96\x81" "gab",     "а",
+        "<unk>",                 "<blank>",
+    };
+    static const typed_word typed[] = { { "диджитал", 9 }, { "digital", 45 },      { "деплой", 40 }, { "deploy", 36 },
+                                        { "реал", 38 },    { "real", 37 },         { "тайм", 40 },   { "time", 50 },
+                                        { "ютуб", 44 },    { "youtube", 58 + 128 }, { "дом", 70 },    { "dom", 57 },
+                                        { "gab", 20 } };
+    static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
+    const size_t   size = spelling_table(table, typed, (int) (sizeof(typed) / sizeof(typed[0])));
+    uint8_t        scripts[MK_NT];
+    for (int i = 0; i < MK_NT; ++i) {
+        const char first = pieces[i][0] == '.' || pieces[i][0] == '<' ? 0 : pieces[i][strlen(pieces[i]) - 1];
+        scripts[i]       = i == YI ? ORE_SCRIPT_OTHER_NON_LM : !first ? ORE_SCRIPT_NEUTRAL : first > 0 && first < 0x7F ? ORE_SCRIPT_LATIN_ASCII : ORE_SCRIPT_CYR_RU;
+    }
+    static marks_case c;
+    marks_model(&c, pieces, 23);
+    c.m.vocab.tok_script = scripts;
+
+    CHECK(!ore_session_set_spelling(&c.s, table, size - 1), "spelling: took a table cut short");
+    CHECK(!ore_session_set_spelling(&c.s, "ORS2", 4), "spelling: took something else for a table");
+    table[8 + 4 * 700 + 3] = 1;
+    CHECK(!ore_session_set_spelling(&c.s, table, size), "spelling: took a table that points outside");
+    table[8 + 4 * 700 + 3] = 0;
+    CHECK(ore_session_set_spelling(&c.s, table, size), "spelling: refused a good table");
+
+    // "digital" is what people type, and "деплой" is.
+    const int   take[5]  = { DEPLOY_R, SHOW, DIGITAL_R, SHOW, HOUSE_R };
+    const int   latin[5] = { DEPLOY, -1, DIGITAL, -1, DOM };
+    const float gap[5]  = { 3, 0, 3, 0, 3 };
+    spelling_say(&c, take, 5, latin, gap);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "the plain look");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "the usual spelling");
+    CHECK(c.s.dec.raw[2].step == 2 * MK_STEP && c.s.dec.raw[3].step == 3 * MK_STEP, "spelling: a word moved");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "a second time");
+
+    // How far behind the other letters may be.
+    const float wide[5] = { 9, 0, 7, 0, 9 }, too_wide[5] = { 9, 0, 8.5f, 0, 9 };
+    spelling_say(&c, take, 5, latin, wide);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "the firm look");
+    spelling_say(&c, take, 5, latin, too_wide);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "a word that is surely Russian");
+
+    // Half a word in each alphabet is what nobody types, however sure the model
+    // is of the second half.
+    const int   half[4] = { SHOW, DIGITAL, A_R, SHOW }, half_latin[4] = { -1, -1, -1, -1 };
+    const float half_near[4] = { 0, 0, 0, 0 };
+    spelling_say(&c, half, 4, half_latin, half_near);
+    MARKS_ARE(" покажи digitalа покажи", "half and half");
+    c.frames[2 * MK_STEP][STOP] = 9.0f;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи digital. покажи", "half and half, one alphabet");
+
+    // A search with four guesses knows as well where Latin letters are near.
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.beam_width       = 4;
+    c.s.dec.ext_enc_proj = c.s.dec.last_proj;
+    CHECK(ore_decode(&c.s, NULL, c.s.dec.last_T, ORE_SCAN_NONE) == 1, "spelling: four guesses failed");
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "four guesses");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "four guesses in the usual spelling");
+    c.s.beam_width       = 1;
+    c.s.dec.ext_enc_proj = NULL;
+
+    // Two words are judged together: "реал" alone would stay.
+    const int   two[3] = { SHOW, REAL_R, TIME_R }, two_latin[3] = { -1, REAL, TIME };
+    const float two_near[3] = { 0, 2, 2 };
+    spelling_say(&c, two, 3, two_latin, two_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи real time", "two words");
+    const int alone_latin[3] = { -1, REAL, -1 };
+    spelling_say(&c, two, 3, alone_latin, two_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи реал тайм", "one of the two");
+
+    // Another word that is typed more often, but sounds different.
+    const int other[5] = { -1, -1, TIME, -1, -1 };
+    spelling_say(&c, take, 5, other, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "another sound");
+
+    // Large letters: a name keeps its own, other words take them from the Russian one.
+    const int   sizes[4] = { BIG_DIGITAL_R, TUBE_R, DIGITAL_R, STOP }, sizes_latin[4] = { DIGITAL, TUBE, BIG_DIGITAL, -1 };
+    const float sizes_near[4] = { 1, 1, 1, 0 };
+    spelling_say(&c, sizes, 4, sizes_latin, sizes_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Digital YouTube digital.", "large letters");
+
+    // The person's dictionary, other languages, no frames, no table: nothing changes.
+    const int    own[3] = { SHOW, GAB_R, SHOW }, own_latin[3] = { -1, GAB, -1 };
+    const float  own_near[3] = { 0, 3, 0 };
+    const char * taught[]    = { "габ" };
+    spelling_say(&c, own, 3, own_latin, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи gab покажи", "a word nobody types in Russian letters");
+    spelling_say(&c, own, 3, own_latin, own_near);
+    CHECK(ore_session_set_vocabulary(&c.s, taught, 1) == ORE_OK, "spelling: set vocabulary failed");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи габ покажи", "a taught word");
+    CHECK(ore_session_set_vocabulary(&c.s, NULL, 0) == ORE_OK, "spelling: clear vocabulary failed");
+    const int ukrainian[3] = { SHOW, DIGITAL_R, YI }, bulgarian[3] = { SHOW, DIGITAL_R, STILL }, third[3] = { -1, DIGITAL, -1 };
+    spelling_say(&c, ukrainian, 3, third, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи диджитал їх", "Ukrainian");
+    spelling_say(&c, bulgarian, 3, third, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи диджитал още", "Bulgarian");
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.dec.last_proj = NULL;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "no frames");
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.dec.other_from = 2;
+    c.s.dec.other_to   = 3;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "a word from other frames");
+    c.s.dec.other_from = c.s.dec.other_to = 0;
+    CHECK(!ore_session_set_spelling(&c.s, NULL, 0), "spelling: NULL is no table");
+    spelling_say(&c, take, 5, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "switched off");
     marks_free(&c);
 }
 
@@ -3809,9 +4015,9 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 //        "world" at 22320..22560 (mid 22440 < 22500 -> KEEP),
                 //        "again" at 22800..23120 (mid 22960 >= 22500 -> DROP).
                 ore_raw_token raw0[3] = {
-                    { 0, 0.99f, 262, 4 },  // ~20960..21280
-                    { 1, 0.99f, 279, 3 },  // ~22320..22560 (mid 22440)
-                    { 2, 0.99f, 285, 4 },  // ~22800..23120 (mid 22960)
+                    { 0, 0.99f, 262, 4, 0.0f },  // ~20960..21280
+                    { 1, 0.99f, 279, 3, 0.0f },  // ~22320..22560 (mid 22440)
+                    { 2, 0.99f, 285, 4, 0.0f },  // ~22800..23120 (mid 22960)
                 };
                 s->dec.raw   = raw0;
                 s->dec.n_raw = 3;
@@ -3822,9 +4028,9 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 // boundary dedup must recognize it matches previous "world" and drop it,
                 // while keeping "again" cleanly -> exact transcript "hello world again"!
                 ore_raw_token raw1[3] = {
-                    { 0, 0.99f, 0, 4 },   // 21500..21820 (mid 21660 < 22500 -> DROP)
-                    { 1, 0.99f, 12, 3 },  // 22460..22700 (mid 22580 -> DEDUP!)
-                    { 2, 0.99f, 17, 4 },  // 22860..23180 (mid 23020 -> KEEP)
+                    { 0, 0.99f, 0, 4, 0.0f },   // 21500..21820 (mid 21660 < 22500 -> DROP)
+                    { 1, 0.99f, 12, 3, 0.0f },  // 22460..22700 (mid 22580 -> DEDUP!)
+                    { 2, 0.99f, 17, 4, 0.0f },  // 22860..23180 (mid 23020 -> KEEP)
                 };
                 s->dec.raw   = raw1;
                 s->dec.n_raw = 3;
@@ -4873,6 +5079,7 @@ int main(int argc, char ** argv) {
     test_marks();
     test_marks_russian();
     test_marks_numbers();
+    test_usual_spelling();
     test_vad_api();
     test_stray_letters();
     test_crossing_out();

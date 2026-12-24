@@ -350,3 +350,11 @@
 "Not written down yet" = "Inte nedskriven än";
 "An unfinished dictation is in your list again, with its sound." = "En ofullständig diktering är tillbaka i din lista, med sitt ljud.";
 "Unfinished dictations in your list again, with their sound: %@" = "Ofullständiga dikteringar tillbaka i din lista, med sitt ljud: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Mer exakt ryska";
+"More accurate English" = "Mer exakt engelska";
+"More accurate Russian and English" = "Mer exakt ryska och engelska";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "En andra talmodell kontrollerar de ord som Ramble är osäker på. Texten kommer ett ögonblick senare.";
+"Remove the second model?" = "Ta bort den andra modellen?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Dikteringen fungerar utan den. För att få tillbaka den måste du hämta %@ MB igen.";

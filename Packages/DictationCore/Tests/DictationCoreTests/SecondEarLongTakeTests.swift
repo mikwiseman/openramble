@@ -96,7 +96,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         )
         let asked = asked
         controller.secondEar = {
-            SecondEarSource(taught: [], hearsLongTakes: hearsLongTakes) { samples in
+            SecondEarSource(taught: [], hearsLongTakes: hearsLongTakes, readers: [.russian: { samples in
                 asked.ask(samples.count)
                 await read?()
                 if Task.isCancelled {
@@ -104,7 +104,7 @@ final class SecondEarLongTakeTests: XCTestCase {
                     return nil
                 }
                 return second[Double(samples.count) / 16_000]
-            }
+            }])
         }
         controller.onSecondEar = { [weak self] in self?.reports.append($0) }
         return controller

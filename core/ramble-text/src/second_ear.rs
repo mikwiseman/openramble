@@ -21,6 +21,16 @@ const WHOLE: f64 = 0.9;
 /// How a recognizer marks the beginning of a word in its vocabulary.
 const WORD_START: char = '\u{2581}';
 
+/// A text of fewer words doesn't say which language it is in.
+const FEWEST_ENGLISH_WORDS: usize = 4;
+
+/// A language that has a second recognizer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Language {
+    Russian,
+    English,
+}
+
 /// One token of the recognizer as it is in its vocabulary.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Piece {
@@ -64,6 +74,25 @@ pub struct Outcome {
 /// language with the same letters is left alone.
 pub fn asks(text: &str) -> bool {
     has_russian_letter(text) && !is_not_russian(text)
+}
+
+/// Whose second recognizer may be asked about `text`, if anybody's.
+///
+/// English shares its letters with twenty other languages, so a short text is
+/// left alone, and for a longer one `is_english` decides, which the system can
+/// tell better than a list of words.
+pub fn language_of(text: &str, is_english: impl Fn(&str) -> bool) -> Option<Language> {
+    if has_russian_letter(text) {
+        return (!is_not_russian(text)).then_some(Language::Russian);
+    }
+    let is_long_enough = plain_words(text).len() >= FEWEST_ENGLISH_WORDS;
+    let is_latin = text.chars().all(|c| !c.is_alphabetic() || is_latin(c));
+    (is_long_enough && is_latin && is_english(text)).then_some(Language::English)
+}
+
+/// A letter of the Latin blocks, with or without a mark over it.
+fn is_latin(letter: char) -> bool {
+    matches!(letter, '\0'..='\u{24f}' | '\u{300}'..='\u{36f}' | '\u{1e00}'..='\u{1eff}')
 }
 
 /// Who is asked in the rule as it was measured.
@@ -112,13 +141,14 @@ pub fn keeping(
 /// `words` is `text` cut at its white space, with times, or nothing. Words that
 /// are not the text change nothing: their times would be wrong. `pieces` is
 /// every token of the first recognizer in order, `other` what the second one
-/// wrote, `kept` what [`keeping`] gave, and `in_pieces` says whether the second
-/// one read the take piece by piece.
+/// wrote, `language` whose second one that was, `kept` what [`keeping`] gave,
+/// and `in_pieces` says whether the second one read the take piece by piece.
 pub fn respell(
     text: &str,
     words: &[TimedWord],
     pieces: &[Piece],
     other: &str,
+    language: Language,
     kept: &BTreeSet<usize>,
     in_pieces: bool,
 ) -> Outcome {
@@ -137,25 +167,35 @@ pub fn respell(
     let (first, second) = (Written::of(text), Written::of(other));
     let steps = steps(&first.letters(), &second.letters());
     let shared: usize = steps.iter().filter(|s| s.same).map(|s| s.old.len()).sum();
-    if shared * 2 < first.words.len().max(1) {
+    let is_near = language == Language::English && are_near(&first.letters(), &second.letters());
+    if !is_near && shared * 2 < first.words.len().max(1) {
         return unchanged(false);
     }
 
     let certainty = certainties(&first.words, pieces);
+    let last = steps.len().saturating_sub(1);
     let mut places: Vec<Step> = steps
         .into_iter()
-        .filter(|step| {
-            !step.same
+        .enumerate()
+        .filter(|(index, step)| {
+            let may_change = !step.same
                 && !step.old.is_empty()
                 && !step.new.is_empty()
-                && step.new.len() <= step.old.len() + GROWTH
+                && (is_near || step.new.len() <= step.old.len() + GROWTH)
                 && !step.old.clone().any(|word| kept.contains(&word))
-                && certainty[step.old.clone()].iter().any(|&c| c < CERTAIN)
-                && sound_alike(
-                    &joined(&first.words[step.old.clone()]),
-                    &joined(&second.words[step.new.clone()]),
-                )
+                && certainty[step.old.clone()].iter().any(|&c| c < CERTAIN);
+            if !may_change {
+                return false;
+            }
+            let old = joined(&first.words[step.old.clone()]);
+            if language == Language::Russian && old.iter().any(char::is_ascii_lowercase) {
+                return false;
+            }
+            // At either end of a take somebody else may have been heard.
+            let is_inside = *index > 0 && *index < last;
+            is_near && is_inside || sound_alike(&old, &joined(&second.words[step.new.clone()]))
         })
+        .map(|(_, step)| step)
         .collect();
     if in_pieces {
         places = places
@@ -173,9 +213,6 @@ pub fn respell(
 
 /// Whether half of the letters of both are the same letters in the same order.
 fn sound_alike(old: &[char], new: &[char]) -> bool {
-    if old.iter().any(char::is_ascii_lowercase) {
-        return false;
-    }
     shared_letters(old, new) * 4 >= old.len() + new.len()
 }
 
@@ -242,6 +279,29 @@ fn without_losses(place: Step, second: &[PlainWord], first: &[PlainWord]) -> Vec
     }
     parts.reverse();
     parts
+}
+
+/// Whether two texts are nearly the same: at most three words in ten have to
+/// change, and the second is at most two words longer.
+fn are_near(old: &[Vec<char>], new: &[Vec<char>]) -> bool {
+    if old.is_empty() || new.len() > old.len() + GROWTH {
+        return false;
+    }
+    let mut row: Vec<usize> = (0..=new.len()).collect();
+    for (index, word) in old.iter().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = index + 1;
+        for (place, candidate) in new.iter().enumerate() {
+            let above = row[place + 1];
+            row[place + 1] = if word == candidate {
+                diagonal
+            } else {
+                diagonal.min(above).min(row[place]) + 1
+            };
+            diagonal = above;
+        }
+    }
+    row[new.len()] * 10 <= old.len() * 3
 }
 
 /// How sure the first recognizer was of each word: its least certain piece.
@@ -713,6 +773,7 @@ mod tests {
             &words,
             &pieces,
             other,
+            Language::Russian,
             &kept.iter().copied().collect(),
             in_pieces,
         )
@@ -866,6 +927,7 @@ mod tests {
                 &[],
                 &pieces,
                 "магазин открыт",
+                Language::Russian,
                 &BTreeSet::new(),
                 false,
             )
@@ -888,6 +950,7 @@ mod tests {
                 &[],
                 &pieces,
                 "ее домик стоит",
+                Language::Russian,
                 &BTreeSet::new(),
                 false,
             )
@@ -897,9 +960,25 @@ mod tests {
         assert_eq!(outcome(0.99), "её дамик стоит");
         // Two such words in a row share the certainty of the less certain one.
         let pieces = [piece("\u{2581}лка", 0.5), piece("\u{2581}е", 0.99)];
-        let both = respell("ёлка её", &[], &pieces, "елка ей", &BTreeSet::new(), false);
+        let both = respell(
+            "ёлка её",
+            &[],
+            &pieces,
+            "елка ей",
+            Language::Russian,
+            &BTreeSet::new(),
+            false,
+        );
         assert_eq!(both.text, "ёлка ей");
-        let bare = respell("мой дамик", &[], &[], "мой домик", &BTreeSet::new(), false);
+        let bare = respell(
+            "мой дамик",
+            &[],
+            &[],
+            "мой домик",
+            Language::Russian,
+            &BTreeSet::new(),
+            false,
+        );
         assert_eq!(bare.text, "мой дамик");
     }
 
@@ -1132,6 +1211,7 @@ mod tests {
             &words,
             &pieces,
             "мой домик",
+            Language::Russian,
             &BTreeSet::new(),
             false,
         );
@@ -1265,7 +1345,15 @@ mod tests {
             .map(|_| {
                 let start = std::time::Instant::now();
                 let kept = keeping(&text, &text, &taught);
-                let outcome = respell(&text, &words, &pieces, &other, &kept, true);
+                let outcome = respell(
+                    &text,
+                    &words,
+                    &pieces,
+                    &other,
+                    Language::Russian,
+                    &kept,
+                    true,
+                );
                 assert_eq!(outcome.changes.len(), 6);
                 start.elapsed()
             })

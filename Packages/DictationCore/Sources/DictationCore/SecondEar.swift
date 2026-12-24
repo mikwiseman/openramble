@@ -14,11 +14,18 @@ import Foundation
 /// - Both texts are laid side by side. The second is heard only if it has at
 ///   least half of the first one's words, in the same order.
 /// - Words both have, and words only the first has, stay the first one's.
-///   Words only the second has are dropped.
+///   Words only the second has are dropped. So no word is ever lost.
 /// - Where the two differ, the second one's words are taken when the first was
-///   unsure, the letters are at least half alike, the place grows by two words
-///   at most, and the first did not write it in Latin letters: the second is
-///   the ear for Russian only.
+///   unsure, the letters are at least half alike, and the place grows by two
+///   words at most.
+///
+/// Each language has its own second recognizer, and the rule differs a little
+/// (`Language`):
+///
+/// - Russian: what the first one wrote in Latin letters stays. The ear for
+///   Russian knows no other language.
+/// - English: where the two texts as a whole are nearly the same, both heard
+///   the same person, and a word inside the take need not sound alike.
 ///
 /// - Of a take it read in pieces, the first one's words also stay where the
 ///   second left some out (`withoutLosses`).
@@ -37,6 +44,11 @@ public enum SecondEar {
     private static let growth = 2
     /// From this share of the letters on, fewer words are the same words.
     private static let whole = 0.9
+
+    /// A language that has a second recognizer.
+    public enum Language: String, CaseIterable, Sendable, Codable {
+        case russian, english
+    }
 
     /// One token of the recognizer as it is in its vocabulary, "▁" where a word begins.
     public struct Piece: Sendable, Equatable {
@@ -90,6 +102,30 @@ public enum SecondEar {
         hasRussianLetter(text) && !CyrillicLanguage.isNotRussian(text)
     }
 
+    /// Whose second recognizer may be asked about `text`, if anybody's.
+    ///
+    /// English shares its letters with twenty other languages, and a second
+    /// recognizer that expects English would write English into a German text.
+    /// So a short text is left alone, and for a longer one `isEnglish` decides,
+    /// which the system can tell better than a list of words.
+    public static func language(of text: String, isEnglish: (String) -> Bool) -> Language? {
+        if hasRussianLetter(text) { return CyrillicLanguage.isNotRussian(text) ? nil : .russian }
+        let words = plainWords(in: text)
+        guard words.count >= fewestEnglishWords,
+              text.unicodeScalars.allSatisfy({ !$0.properties.isAlphabetic || isLatin($0) }),
+              isEnglish(text) else { return nil }
+        return .english
+    }
+
+    /// A text of fewer words doesn't say which language it is in.
+    private static let fewestEnglishWords = 4
+
+    /// A letter of the Latin blocks, with or without a mark over it.
+    private static func isLatin(_ letter: Unicode.Scalar) -> Bool {
+        ("\u{0000}"..."\u{024F}").contains(letter) || ("\u{1E00}"..."\u{1EFF}").contains(letter)
+            || ("\u{0300}"..."\u{036F}").contains(letter)
+    }
+
     /// Who is asked in the rule as it was measured.
     static func hasRussianLetter(_ text: String) -> Bool {
         text.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter)
@@ -129,6 +165,7 @@ public enum SecondEar {
     ///     that are not the text change nothing: their times would be wrong.
     ///   - pieces: every token of the first recognizer, in order.
     ///   - other: what the second one wrote.
+    ///   - language: whose second recognizer that was.
     ///   - keeping: what `keeping(in:afterDictionary:taught:)` gave.
     ///   - inPieces: whether the second one read the take piece by piece.
     public static func respell(
@@ -136,6 +173,7 @@ public enum SecondEar {
         words: [ASRResult.Word],
         pieces: [Piece],
         other: String,
+        language: Language = .russian,
         keeping: Set<Int>,
         inPieces: Bool = false
     ) -> Outcome {
@@ -148,18 +186,23 @@ public enum SecondEar {
         let first = Written(text), second = Written(other)
         let steps = steps(from: first.words.map(\.letters), to: second.words.map(\.letters))
         let shared = steps.reduce(0) { $0 + ($1.same ? $1.old.count : 0) }
-        guard shared * 2 >= max(first.words.count, 1) else {
+        let isNear = language == .english && areNear(first.words.map(\.letters), second.words.map(\.letters))
+        guard isNear || shared * 2 >= max(first.words.count, 1) else {
             return Outcome(text: text, words: words, changes: [], heardOther: false)
         }
 
         let certainty = certainties(of: first.words, pieces: pieces)
-        var places = steps.filter { step in
-            !step.same && !step.old.isEmpty && !step.new.isEmpty
-                && step.new.count <= step.old.count + growth
-                && !step.old.contains(where: keeping.contains)
-                && step.old.contains { certainty[$0] < certain }
-                && soundsAlike(first.words[step.old].flatMap(\.letters), second.words[step.new].flatMap(\.letters))
-        }
+        var places = steps.enumerated().filter { index, step in
+            guard !step.same, !step.old.isEmpty, !step.new.isEmpty,
+                  isNear || step.new.count <= step.old.count + growth,
+                  !step.old.contains(where: keeping.contains),
+                  step.old.contains(where: { certainty[$0] < certain }) else { return false }
+            let old = first.words[step.old].flatMap(\.letters)
+            if language == .russian, old.contains(where: { ("a"..."z").contains($0) }) { return false }
+            // At either end of a take somebody else may have been heard.
+            let isInside = index > 0 && index < steps.count - 1
+            return isNear && isInside || soundsAlike(old, second.words[step.new].flatMap(\.letters))
+        }.map(\.element)
         if inPieces { places = places.flatMap { withoutLosses($0, of: second.words, in: first.words) } }
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
         return write(places, of: second, into: first, runs: runs, words: words)
@@ -169,7 +212,6 @@ public enum SecondEar {
 
     /// Whether half of the letters of both are the same letters in the same order.
     private static func soundsAlike(_ old: [Unicode.Scalar], _ new: [Unicode.Scalar]) -> Bool {
-        guard !old.contains(where: { ("a"..."z").contains($0) }) else { return false }
         return shared(old, new) * 4 >= old.count + new.count
     }
 
@@ -220,6 +262,23 @@ public enum SecondEar {
             j -= 1
         }
         return parts.reversed()
+    }
+
+    /// Whether two texts are nearly the same: at most three words in ten have
+    /// to change, and the second is at most two words longer.
+    private static func areNear(_ old: [[Unicode.Scalar]], _ new: [[Unicode.Scalar]]) -> Bool {
+        guard !old.isEmpty, new.count <= old.count + growth else { return false }
+        var row = Array(0...new.count)
+        for (index, word) in old.enumerated() {
+            var diagonal = row[0]
+            row[0] = index + 1
+            for (place, candidate) in new.enumerated() {
+                let above = row[place + 1]
+                row[place + 1] = word == candidate ? diagonal : min(diagonal, above, row[place]) + 1
+                diagonal = above
+            }
+        }
+        return row[new.count] * 10 <= old.count * 3
     }
 
     /// How sure the first recognizer was of each word: its least certain piece.

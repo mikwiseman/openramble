@@ -350,3 +350,11 @@
 "Not written down yet" = "Ще не розпізнано";
 "An unfinished dictation is in your list again, with its sound." = "Незавершене диктування знову в списку разом зі звуком.";
 "Unfinished dictations in your list again, with their sound: %@" = "Незавершених диктувань, які знову в списку разом зі звуком: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Точніша російська";
+"More accurate English" = "Точніша англійська";
+"More accurate Russian and English" = "Точніші російська й англійська";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Друга модель мовлення перевіряє слова, у яких Ramble не впевнений. Текст з’явиться на мить пізніше.";
+"Remove the second model?" = "Вилучити другу модель?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Диктування працює й без неї. Щоб повернути її, доведеться знову викачати %@ МБ.";
