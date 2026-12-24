@@ -19,6 +19,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSCameraReactionEffectGesturesEnabledDefault</key><false/>
 <key>NSCameraUsageDescription</key><string>It films your lips while you read. The films stay on this Mac.</string>
 <key>NSMicrophoneUsageDescription</key><string>It records the sentences you read. The recordings stay on this Mac.</string>
 </dict></plist>
