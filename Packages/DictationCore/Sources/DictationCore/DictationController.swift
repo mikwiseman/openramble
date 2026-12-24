@@ -2075,6 +2075,7 @@ public final class DictationController {
         // session resume inside the next one.
         let microphoneStartup = recording.startupLatency
         let microphone = recording.microphone
+        if let place = targetApplication?.reportedLate?() { targetApplication = place }
         let insertionTarget = targetApplication
         // Recognition owns everything after preparation; without a preparation
         // hook it owns everything after the freeze. `stopRequestedAt` is set on
@@ -2330,6 +2331,9 @@ public final class DictationController {
             }
         }
 
+        // While that wait lasts, a press begins the next take as in recognition,
+        // and these words then wait for its key to come up.
+        await inserter.waitOutAClick()
         await handOverToTheNextTake()
         guard shouldContinue(session) else {
             await discard(recording.url, session: session)

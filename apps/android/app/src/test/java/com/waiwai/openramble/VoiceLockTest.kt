@@ -867,6 +867,17 @@ class VoiceLockTest {
         assertNull(judge())
     }
 
+    /** Whoever pauses for long inside every piece reads on, until half the lesson is voice. */
+    @Test
+    fun longPausesAreNotAWholeVoice() {
+        val heard = VoiceLockGate.analyzeAudio(voicedSpeechSignal(1.5) + FloatArray(9 * 16_000))
+        assertTrue(heard.voicedSeconds >= 1.5 && heard.voicedSeconds < 2.0)
+        val slow = heard.readAloud(10.5)
+        assertEquals(2 * heard.voicedSeconds, slow.voicedSeconds, 0.0)
+        assertEquals(3.5, heard.copy(voicedSeconds = 2.0).readAloud(3.5).voicedSeconds, 0.0)
+        assertEquals(3.6, heard.copy(voicedSeconds = 3.6).readAloud(3.5).voicedSeconds, 0.0)
+    }
+
     /** A click now and then never becomes a voice, and is not kept for ever. */
     @Test
     fun whoeverStoppedReadingBeginsAnew() {

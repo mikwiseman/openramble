@@ -23,6 +23,8 @@ struct ReedsView: View {
     var sides = 0.0
     /// Below 1 the same field is seen from further away.
     var zoom = 1.0
+    /// How dark the lines of writing are.
+    var written = 0.1
     /// How loud the microphone is now, 0 to 1.
     let level: @MainActor () -> Double
 
@@ -37,6 +39,7 @@ struct ReedsView: View {
                 return motion.pace(still: still).picturesPerSecond
             } picture: { width, height, time in
                 if phase == .listening { motion.level = level() }
+                motion.written = written
                 motion.move(width: width, height: height, at: time, still: still)
                 return motion.field
             }
