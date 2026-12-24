@@ -40,15 +40,14 @@ public enum LipVisibilityPlanner {
     /// Whether `words` are `text`, word for word, each with its time and in the
     /// order they were said. The spans are put together from the words, so one
     /// without a time would be missing from the pasted text.
-    public static func hasTimeForEveryWord(of text: String, in words: [ASRResult.Word]) -> Bool {
-        let timed = words.flatMap { $0.text.split(whereSeparator: \.isWhitespace) }
-        guard timed == text.split(whereSeparator: \.isWhitespace) else { return false }
+    static func hasTimeForEveryWord(of text: String, in words: [ASRResult.Word], duration: Double) -> Bool {
+        let tokens = text.split(whereSeparator: \.isWhitespace)
+        guard !tokens.isEmpty, tokens.count == words.count else { return false }
         var last = 0.0
-        for word in words {
-            guard word.start.isFinite, word.end.isFinite, word.start >= last, word.end >= word.start else {
-                return false
-            }
-            last = word.start
+        for (token, word) in zip(tokens, words) {
+            guard word.text.trimmingCharacters(in: .whitespacesAndNewlines) == String(token),
+                  word.start >= last, word.start < word.end, word.end <= duration else { return false }
+            last = word.end
         }
         return true
     }
@@ -83,7 +82,7 @@ public enum LipVisibilityPlanner {
     ) -> [Span] {
         guard !samples.isEmpty,
               sampleRate > 0,
-              hasTimeForEveryWord(of: todayText, in: words),
+              hasTimeForEveryWord(of: todayText, in: words, duration: Double(samples.count) / Double(sampleRate)),
               let crops,
               crops.isValid,
               let firstSeen = crops.faceSeen.firstIndex(of: true) else {

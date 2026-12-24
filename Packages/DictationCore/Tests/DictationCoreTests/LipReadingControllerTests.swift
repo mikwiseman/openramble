@@ -1354,6 +1354,16 @@ final class LipReadingControllerTests: XCTestCase {
         }
     }
 
+    func testOneTimeForSeveralWordsCannotAuthorizeARewrite() async {
+        let words = [ASRResult.Word(text: "the bat sat", start: 0.1, end: 1.5)]
+        let take = makeBatTake(words: words)
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat"])
+        XCTAssertEqual(take.joiner.isReadyCalls, 0)
+        XCTAssertTrue(take.joiner.requests.isEmpty)
+    }
+
     func testOnlyATakeWithTheCameraIsListenedToWhileItRuns() async {
         let take = makeBatTake()
         await runDictation(take.controller, clock: take.clock, advanceBy: 2)
@@ -1466,13 +1476,15 @@ final class LipReadingControllerTests: XCTestCase {
         }
         for seen in ["meet", "beat"] {
             let joiner = ScriptedLipJoiner(behavior: .rewrite(from: "meet", to: seen))
-            let take = makeBatTake(text: heard, words: unsure, joiner: joiner)
+            let take = makeBatTake(
+                samples: makeAudio(seconds: 3, loudRoom: true), text: heard, words: unsure, joiner: joiner
+            )
             take.controller.secondEar = {
                 SecondEarSource(
                     taught: [], readers: [.english: { _ in "We meet at the harbor tomorrow." }], isEnglish: { _ in true }
                 )
             }
-            await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+            await runDictation(take.controller, clock: take.clock, advanceBy: 3)
             let pasted = await take.inserter.insertedTexts
             XCTAssertEqual(pasted, ["We meet at the harbor tomorrow"])
             XCTAssertEqual(joiner.requests.count, 1)

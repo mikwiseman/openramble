@@ -173,6 +173,10 @@ final class LipVisibilityPlannerTests: XCTestCase {
             [],
             [please, send],
             [please, send, not],
+            [ASRResult.Word(text: "please not", start: 0.1, end: 0.5), send],
+            [please, ASRResult.Word(text: "not", start: 1.7, end: 1.7), send],
+            [please, ASRResult.Word(text: "not", start: 0.1, end: 0.5), send],
+            [please, not, ASRResult.Word(text: "send", start: 4.1, end: 4.2)],
             [please, ASRResult.Word(text: "not", start: .nan, end: .nan), send],
             [please, ASRResult.Word(text: "not", start: 2.0, end: 1.7), send],
         ]

@@ -392,7 +392,9 @@ public enum LipReadingCoordinator {
         }
         guard let engineRun else { return today(.heardInPieces) }
         guard usedVoiceLock || !needsVoiceLock else { return today(.heardWithoutVoiceLock) }
-        guard LipVisibilityPlanner.hasTimeForEveryWord(of: todayText, in: todayWords) else {
+        guard LipVisibilityPlanner.hasTimeForEveryWord(
+            of: todayText, in: todayWords, duration: Double(samples.count) / Double(sampleRate)
+        ) else {
             return today(.wordsWithoutTimes)
         }
 
