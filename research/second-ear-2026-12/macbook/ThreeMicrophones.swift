@@ -101,10 +101,13 @@ struct Item: Sendable {
              page: "Look away from the Mac, to the window, and count aloud in Russian from one to ten"),
     ]
 
-    /// The extra round: only the sentences in which the noise was off, with the order and the cleaning they had.
-    static let all = loud.filter { ["08", "10", "12", "14", "16", "25", "26", "27", "28", "29", "30"].contains($0.sentence.id) }
-    /// The session they are missing in. Its voice sample is used again.
-    static let missingIn = "2026-12-24-112542"
+    /// An extra round of four minutes after a session in which the noise was off for some sentences: only these, with the order and the cleaning
+    /// they had, and with that session's voice sample. The one of 24 December: ("2026-12-24-112542", ["08", "10", "12", "14", "16", "25", "26", "27", "28", "29", "30"]).
+    static let again: (session: String, sentences: Set<String>)? = nil
+
+    static let all = again.map { again in loud.filter { again.sentences.contains($0.sentence.id) } } ?? quiet + loud + camera
+    /// The first sentence in noise.
+    static let firstLoud = again == nil ? quiet.count : 0
 }
 
 // MARK: - The microphones
@@ -664,7 +667,12 @@ final class Walk {
                 try await self.microphones.thereAndBack()
                 self.session.bypassed = self.microphones.canBypass
             case .camera:
-                let before = self.folder.deletingLastPathComponent().appending(path: Item.missingIn)
+                guard let again = Item.again else {
+                    self.step = .sample
+                    try await self.listen(.today, film: nil)
+                    return
+                }
+                let before = self.folder.deletingLastPathComponent().appending(path: again.session)
                 try FileManager.default.copyItem(at: before.appending(path: self.session.sample), to: self.folder.appending(path: self.session.sample))
                 self.session.speechLevel = try JSONDecoder().decode(Session.self, from: Data(contentsOf: before.appending(path: "session.json"))).speechLevel
                 try await self.hearNoise()
@@ -687,7 +695,7 @@ final class Walk {
                 }
                 // A take counts only with the noise on. Asked for at most twice, in case the noise stays lower than it was.
                 let first = loudness(Array(take.channels[0].prefix(Int(0.8 * take.rate))), rate: take.rate, speechOnly: false)
-                if let room = self.rooms[item.way], first < room - 9, self.asked < 2 {
+                if item.kind == .aloud, let room = self.rooms[item.way], first < room - 9, self.asked < 2 {
                     self.asked += 1
                     try await self.read(index)
                     return
@@ -695,6 +703,7 @@ final class Walk {
                 self.asked = 0
                 try self.keep(take, pictures, item, name: "\(item.sentence.id)-\(item.kind.rawValue)-\(item.way.rawValue)")
                 switch index + 1 {
+                case Item.firstLoud: try await self.hearNoise()
                 case Item.all.count:
                     self.microphones.stop()
                     self.camera.stop()
@@ -720,7 +729,7 @@ final class Walk {
                     try await self.hearNoise()
                 } else {
                     try await self.hush()
-                    try await self.read(0)
+                    try await self.read(Item.firstLoud)
                 }
             case .hush:
                 break
@@ -855,7 +864,9 @@ struct WalkView: View {
         switch walk.step {
         case .welcome:
             words("Three microphones and your lips", """
-                A few sentences once more, each one twice, this time all in loud noise. It takes about 4 minutes.
+                \(Item.again == nil
+                    ? "You read short sentences, first in quiet and then in loud noise, there each one twice. It takes about 7 minutes."
+                    : "A few sentences once more, each one twice, this time all in loud noise. It takes about 4 minutes.")
 
                 The Mac also films your face, to see if your lips can help Ramble hear. \
                 Sound and films stay on this Mac.
