@@ -169,7 +169,10 @@ class DictationController(
     /** Counts what was asked of [microphone] for dictations. An answer to an earlier ask no longer decides. */
     private var asks = 0
 
-    /** The microphone is open for the recording on the page. Until then the recorder still tells of the one before. */
+    /**
+     * The microphone is open for the recording on the page. Until then the recorder still tells of the one before.
+     * It is also open when the recording is paused because a call has the microphone.
+     */
     private var isHearing = false
 
     /** The sound of the voice that is being taught. It is also the owner of the microphone meanwhile. */
@@ -266,7 +269,7 @@ class DictationController(
 
                 while (isActive) {
                     delay(60L)
-                    if (!recorder.isRecording) {
+                    if (!recorder.isRecording || recorder.awayMs > 0L) {
                         _teaching.value = _teaching.value.copy(
                             phase = VoiceLockTeachingPhase.IDLE,
                             feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
@@ -688,6 +691,8 @@ class DictationController(
 
     fun resumeRecording() {
         if (!_ui.value.paused) return
+        // A call has the microphone, and it comes back by itself.
+        if (isHearing) return showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
         val id = activeTakeId ?: return
         _ui.value = _ui.value.copy(paused = false)
         val ask = ++asks
@@ -829,7 +834,7 @@ class DictationController(
         inOrder {
             val heard = microphone.close(id)
             val wavFile = heard.file
-            if (wavFile == null || !wavFile.exists() || heard.seconds < SHORTEST_SEC) {
+            if (wavFile == null || !wavFile.exists() || heard.seconds < MicrophoneBreak.SHORTEST_SEC) {
                 stream?.cancel()
                 store.release()
                 wavFile?.delete()
@@ -912,7 +917,7 @@ class DictationController(
             val heard = microphone.close(id)
             val wavFile = heard.file
             // The next recording ends the time to undo, also when it was quicker than the microphone.
-            if (!wasIme && ask == asks && wavFile != null && wavFile.exists() && heard.seconds >= SHORTEST_SEC) {
+            if (!wasIme && ask == asks && wavFile != null && wavFile.exists() && heard.seconds >= MicrophoneBreak.SHORTEST_SEC) {
                 pendingDiscard = PendingDiscard(
                     id = id,
                     // Android may end the app before the time to undo is over.
@@ -1454,11 +1459,26 @@ class DictationController(
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
-                _sound.value = SoundNow(recorder.durationSeconds, recorder.level(), isOpen = true)
+                val away = MicrophoneBreak.of(recorder.awayMs, recorder.durationSeconds)
+                if (away == MicrophoneBreak.OVER) return@launch finish(CaptureEnd.MICROPHONE_STOPPED)
+                if (_ui.value.paused != (away == MicrophoneBreak.WAITS)) waitForMicrophone(!_ui.value.paused)
+                _sound.value = SoundNow(recorder.durationSeconds, recorder.level(), isOpen = !_ui.value.paused)
                 delay(if (isOnScreen || keyboardField != null) LOOK_MS else LOOK_UNSEEN_MS)
             }
             recorder.brokenOff?.let(::finish)
         }
+    }
+
+    /** Somebody else has the microphone for a while, or it is back. The recording itself stays open. */
+    private fun waitForMicrophone(waits: Boolean) {
+        _ui.value = _ui.value.copy(paused = waits)
+        if (waits) {
+            livePreviewJob?.cancel()
+            livePreviewJob = null
+        } else {
+            startLivePreview()
+        }
+        if (keyboardField == null) RecordingService.show(paused = waits)
     }
 
     /** A call took the microphone, it was unplugged, or the phone is full: what was heard until then is written. */
@@ -1566,7 +1586,6 @@ class DictationController(
     }
 
     private companion object {
-        const val SHORTEST_SEC = 0.25
         const val UNDO_MS = 5_000
 
         /** How often the microphone is asked how loud it is, and whether it is still there. */
