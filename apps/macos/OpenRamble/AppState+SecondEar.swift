@@ -12,7 +12,8 @@ extension AppState {
     /// `defaults write is.waiwai.dictation secondEarAsksTheVoice -array russian`
     /// lets Voice 5.1 decide by ear which of the second one's words count, with
     /// Voice Lock where that is on. Each language is off until it has won on
-    /// recordings nobody chose it with.
+    /// recordings nobody chose it with. English lost there: it left out too many
+    /// words in a café.
     static let secondEarAsksTheVoiceKey = "secondEarAsksTheVoice"
 
     /// Tells the second recognizers whom they are for, and the first one that
