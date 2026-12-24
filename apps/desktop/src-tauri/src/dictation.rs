@@ -8,7 +8,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
 use crate::adapters::media::MediaPauseController;
 use crate::adapters::player::Sound;
-use crate::engine_use::EngineUse;
+use crate::engine_use::{Dictating, EngineUse, Line, Place};
 use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
 use crate::said::{Lengths, Look};
@@ -34,7 +34,6 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::Instant;
 
 /// Voice 5.2 can emit a full sentence from continuous babble with the owner
 /// silent. Only hold a *whole* take for review. Never remove individual words.
@@ -293,7 +292,12 @@ type LoadedEngine = Option<(PathBuf, Engine)>;
 
 /// The running dictation service.
 pub struct Dictation {
+    /// Of the take that records.
     machine: Mutex<SessionMachine>,
+    /// Of the one that is written down. A next take may record meanwhile.
+    writing: Mutex<SessionMachine>,
+    /// The dictations that are over and not written down yet.
+    line: Arc<Line>,
     capture: Mutex<Option<Capture>>,
     stream: Mutex<Option<StreamedTake>>,
     /// Loaded when the app starts or a dictation begins, and kept.
@@ -321,10 +325,7 @@ pub struct Dictation {
     waiting: Mutex<Option<Waiting>>,
     /// The sound of those words, while they are nowhere but in the block: when
     /// Ramble quits or ends, the next start finds it.
-    waiting_files: Mutex<Option<TakeFiles>>,
-    /// When words last landed. What is written afterwards is not part of the
-    /// wait: a key pressed meanwhile starts the next dictation.
-    landed_at: Mutex<Option<Instant>>,
+    waiting_files: Mutex<Vec<TakeFiles>>,
     /// Most recent non-suppressed dictation, its id and its text, kept in
     /// memory so tray "Copy last dictation" works even when retention is Never.
     last_dictation: Mutex<Option<(String, String)>>,
@@ -349,7 +350,21 @@ pub struct Dictation {
     /// What was understood so far of the take that runs, for the window.
     live: Arc<LiveWords>,
     lengths: Lengths,
+    /// In the place of a microphone and a model, for tests of what comes between.
+    #[cfg(test)]
+    pub(crate) stand_in: Option<StandIn>,
 }
+
+/// A microphone that has heard something the moment it opens, and what the
+/// recognizer writes for a sound.
+#[cfg(test)]
+pub(crate) struct StandIn {
+    pub hears: Box<dyn Fn() -> Capture + Send + Sync>,
+    pub writes: Recognizer,
+}
+
+#[cfg(test)]
+type Recognizer = Box<dyn Fn(&[f32]) -> String + Send + Sync>;
 
 /// Where the words of a dictation went.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -358,6 +373,28 @@ pub(crate) enum Landing {
     /// On the clipboard, for the person to paste.
     Copied,
     Nowhere,
+}
+
+/// What the microphone heard of one take.
+struct TakeSound {
+    samples: Vec<f32>,
+    rate: u32,
+    device_uid: Option<String>,
+    /// It reached the longest a take may be.
+    truncated: bool,
+}
+
+/// A dictation that is over and has yet to get its words. Its sound stays on the
+/// disk until it has them, so whoever only drops this loses nothing.
+pub struct Ended {
+    machine: SessionMachine,
+    /// Nothing where no microphone was open.
+    sound: Option<TakeSound>,
+    stream: Option<StreamedTake>,
+    files: Option<TakeFiles>,
+    target: Option<Target>,
+    _dictating: Dictating,
+    _place: Place,
 }
 
 /// A dictation whose words are where they belong, and that has yet to be
@@ -393,6 +430,8 @@ impl Dictation {
         let roadmap = Arc::new(RoadmapService::open(&root));
         let dictation = Dictation {
             machine: Mutex::new(SessionMachine::new()),
+            writing: Mutex::new(SessionMachine::new()),
+            line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
@@ -417,8 +456,7 @@ impl Dictation {
             media: MediaPauseController::system(),
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
-            waiting_files: Mutex::new(None),
-            landed_at: Mutex::new(None),
+            waiting_files: Mutex::default(),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -427,6 +465,8 @@ impl Dictation {
             writer: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
+            #[cfg(test)]
+            stand_in: None,
         };
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
@@ -468,6 +508,8 @@ impl Dictation {
     pub(crate) fn for_tests_in(root: PathBuf, delivery: Delivery) -> Self {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
+            writing: Mutex::new(SessionMachine::new()),
+            line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
@@ -493,8 +535,7 @@ impl Dictation {
             media: MediaPauseController::noop(),
             delivery,
             waiting: Mutex::new(None),
-            waiting_files: Mutex::new(None),
-            landed_at: Mutex::new(None),
+            waiting_files: Mutex::default(),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -503,6 +544,7 @@ impl Dictation {
             writer: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
+            stand_in: None,
         }
     }
 
@@ -551,7 +593,22 @@ impl Dictation {
         self.machine().handle(event, ready)
     }
 
+    fn writing(&self) -> MutexGuard<'_, SessionMachine> {
+        self.writing
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The same for the dictation that is written down.
+    fn go_on_writing(&self, event: Event) -> Vec<Effect> {
+        self.writing().handle(event, true)
+    }
+
     pub fn model_is_ready(&self) -> bool {
+        #[cfg(test)]
+        if self.stand_in.is_some() {
+            return true;
+        }
         self.previous_model_is_ready() || self.model_state() == ModelState::Ready
     }
 
@@ -819,6 +876,13 @@ impl Dictation {
             });
         }
         accepted();
+        #[cfg(test)]
+        if let Some(stand_in) = &self.stand_in {
+            let capture = self.capture.lock();
+            *capture.unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((stand_in.hears)());
+            self.advance(Event::CaptureStarted);
+            return Ok(());
+        }
 
         let store = self.active_store();
         let engine_dir = store.engine_directory();
@@ -828,6 +892,7 @@ impl Dictation {
         // recognized: the engine keeps the sound of the last one, to be asked
         // how its words sounded.
         let dictating = self.engine_use.recording();
+        let before = self.line.as_it_is();
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
         let live = self.live.begin();
@@ -843,6 +908,7 @@ impl Dictation {
                         dictating.has_sound();
                         let resampled = ramble_audio::resample(segment, sample_rate)
                             .map_err(|e| e.to_string())?;
+                        before.wait_until_written();
                         Self::recognize_slot(
                             &engine_ref,
                             &vocab_ref,
@@ -1102,10 +1168,62 @@ impl Dictation {
         any
     }
 
+    /// The key is up: close the microphone, and take what it heard out of the
+    /// way of the next take. Quick, because the next press may come at once.
+    pub fn end(&self, held: std::time::Duration, target: Option<Target>) -> Ended {
+        self.advance(Event::Released { held });
+        let capture = self
+            .capture
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        let stream = self
+            .stream
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        let sound = capture.map(|capture| {
+            let rate = capture.sample_rate();
+            let device_uid = capture.device_uid().map(str::to_string);
+            let (samples, truncated) = capture.finish();
+            TakeSound {
+                samples,
+                rate,
+                device_uid,
+                truncated,
+            }
+        });
+        self.media.on_recording_end();
+        Ended {
+            machine: std::mem::take(&mut *self.machine()),
+            sound,
+            stream,
+            files: self.files().take(),
+            target,
+            _dictating: self.engine_use.dictation(),
+            _place: self.line.stand(),
+        }
+    }
+
     /// Stop recording and produce the text.
     pub fn finish(&self, held: std::time::Duration, target: Option<Target>) -> Outcome {
-        let mut files = self.files().take();
-        let outcome = self.end_take(held, target, &mut files);
+        self.write(self.end(held, target))
+    }
+
+    /// Produce the text of a dictation that is over. One after another, in the
+    /// order they were said.
+    pub fn write(&self, ended: Ended) -> Outcome {
+        let Ended {
+            machine,
+            sound,
+            stream,
+            mut files,
+            target,
+            _dictating,
+            _place,
+        } = ended;
+        *self.writing() = machine;
+        let outcome = self.write_sound(sound, stream, target, &mut files);
         // Whoever holds a dictation that has no words yet has taken its files.
         if let Some(files) = files {
             files.remove();
@@ -1113,58 +1231,37 @@ impl Dictation {
         outcome
     }
 
-    fn end_take(
+    fn write_sound(
         &self,
-        held: std::time::Duration,
+        sound: Option<TakeSound>,
+        active_stream: Option<StreamedTake>,
         target: Option<Target>,
         files: &mut Option<TakeFiles>,
     ) -> Outcome {
-        self.advance(Event::Released { held });
-        let _dictating = self.engine_use.dictation();
-
-        let taken = self
-            .capture
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take();
-        let active_stream = self
-            .stream
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take();
-        let Some(capture) = taken else {
-            self.media.on_recording_end();
-            if let Some(mut stream) = active_stream {
-                stream.cancel();
-            }
-            self.advance(Event::CancelRequested);
+        let Some(TakeSound {
+            samples: raw_samples,
+            rate,
+            device_uid,
+            truncated,
+        }) = sound
+        else {
+            self.go_on_writing(Event::CancelRequested);
             return Outcome::DroppedSilently;
         };
-
-        let rate = capture.sample_rate();
-        let device_uid = capture.device_uid().map(str::to_string);
-        let (raw_samples, truncated) = capture.finish();
-        self.media.on_recording_end();
 
         // How much audio there actually is, not how long the key was down. Those
         // differ in exactly the case the silent-input rule exists for: a muted or
         // occupied microphone returns nothing while the clock keeps running.
         let recorded = recorded_duration(raw_samples.len(), rate);
-        let effects = self.advance(Event::CaptureFinished {
+        let effects = self.go_on_writing(Event::CaptureFinished {
             recorded,
             truncated,
         });
 
         if effects.contains(&Effect::FinishSilently) {
-            if let Some(mut stream) = active_stream {
-                stream.cancel();
-            }
             return Outcome::DroppedSilently;
         }
         if effects.contains(&Effect::ReportSilentInput) {
-            if let Some(mut stream) = active_stream {
-                stream.cancel();
-            }
             return Outcome::SilentInput;
         }
 
@@ -1444,7 +1541,7 @@ impl Dictation {
             pipeline.process_with_acoustic(&effective_text, &effective_words, Some(&scorer))
         };
 
-        let effects = self.advance(Event::Transcribed {
+        let effects = self.go_on_writing(Event::Transcribed {
             heard: !effective_text.trim().is_empty(),
             is_empty: output.text.is_empty(),
         });
@@ -1481,7 +1578,7 @@ impl Dictation {
         };
         if suppressed_all {
             let kept = keep(&output.text, Landing::Nowhere);
-            self.advance(Event::Inserted);
+            self.go_on_writing(Event::Inserted);
             if kept {
                 return Outcome::VoiceLocked;
             }
@@ -1498,12 +1595,12 @@ impl Dictation {
         }
         if !landed {
             if self.waiting().is_some_and(|waiting| waiting.is_only_here()) {
-                *self.waiting_files() = files.take();
+                self.waiting_files().extend(files.take());
             }
-            self.advance(Event::InsertionFailed);
+            self.go_on_writing(Event::InsertionFailed);
             return Outcome::WordsWait;
         }
-        self.advance(Event::Inserted);
+        self.go_on_writing(Event::Inserted);
 
         if truncated {
             Outcome::Truncated
@@ -1591,15 +1688,15 @@ impl Dictation {
 
         if suppressed {
             keep(&text, Landing::Nowhere);
-            self.advance(Event::Inserted);
+            self.go_on_writing(Event::Inserted);
             return Outcome::VoiceLocked;
         }
 
         if !self.land(text, keep, None) {
-            self.advance(Event::InsertionFailed);
+            self.go_on_writing(Event::InsertionFailed);
             return Outcome::WordsWait;
         }
-        self.advance(Event::Inserted);
+        self.go_on_writing(Event::Inserted);
 
         if truncated {
             Outcome::Truncated
@@ -1680,28 +1777,20 @@ impl Dictation {
             Ok(()) | Err(Some(InjectError::Keystroke(_))) => Landing::Copied,
             Err(_) => Landing::Nowhere,
         };
-        // A press during the write may paste only where these words went.
-        if landing != Landing::Nowhere {
-            *self
-                .landed_at
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Instant::now());
-        }
         let nowhere_else = !keep(&words, landing);
         let waiting = match landed {
             Ok(()) if self.delivery.types_for_you => return true,
             Err(Some(error)) => Waiting::after_paste(&error, words, nowhere_else),
             copied => Waiting::after_copy(copied.is_ok(), words, nowhere_else),
         };
-        *self.waiting_slot() = Some(waiting);
+        let mut slot = self.waiting_slot();
+        *slot = Some(match slot.take() {
+            // This take was said before those words were known to wait. The new
+            // ones are the news, unless the block is all there is of the others.
+            Some(older) if older.is_only_here() => older.joined_by(waiting),
+            _ => waiting,
+        });
         false
-    }
-
-    pub(crate) fn landed_at(&self) -> Option<Instant> {
-        *self
-            .landed_at
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn waiting_slot(&self) -> MutexGuard<'_, Option<Waiting>> {
@@ -1710,7 +1799,7 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn waiting_files(&self) -> MutexGuard<'_, Option<TakeFiles>> {
+    fn waiting_files(&self) -> MutexGuard<'_, Vec<TakeFiles>> {
         self.waiting_files
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -1718,7 +1807,7 @@ impl Dictation {
 
     /// The waiting words are somewhere now, or nobody wants them.
     fn forget_waiting_sound(&self) {
-        if let Some(files) = self.waiting_files().take() {
+        for files in self.waiting_files().drain(..) {
             files.remove();
         }
     }
@@ -1794,7 +1883,7 @@ impl Dictation {
         rate: u32,
         files: &mut Option<TakeFiles>,
     ) -> Outcome {
-        self.advance(Event::TranscriptionFailed);
+        self.go_on_writing(Event::TranscriptionFailed);
         if self.keep_wordless(Stamp::of(files.as_ref()), samples, rate, files) {
             Outcome::Failed(detail)
         } else {
@@ -2321,6 +2410,19 @@ impl Dictation {
         whole: bool,
         watch: Watch<'_>,
     ) -> Result<Answer, EngineError> {
+        #[cfg(test)]
+        if let Some(stand_in) = &self.stand_in {
+            return Ok(Answer {
+                recognized: ramble_engine::Recognized {
+                    text: (stand_in.writes)(samples),
+                    words: Vec::new(),
+                    truncated: false,
+                    used_speaker_conditioning: true,
+                },
+                review: false,
+                run: 0,
+            });
+        }
         let store = self.active_store();
         Self::recognize_slot(
             &self.engine,
@@ -2634,9 +2736,26 @@ pub(crate) mod tests {
         assert_eq!(unkept.waiting(), None);
     }
 
+    /// Two dictations in a row could not land, and the second was said before the
+    /// first was known to wait. What History has makes room for the news; what is
+    /// nowhere else stays, in front of it.
+    #[test]
+    fn words_that_wait_are_not_pushed_out_by_the_next_ones() {
+        for (kept, expected) in [(true, "Two."), (false, "One. Two.")] {
+            let refused = dictation_delivering(typing(|words, _| clipboard_unusable(words)));
+            refused.land("One.".into(), |_, _| kept, None);
+            refused.land("Two.".into(), |_, _| true, None);
+            let waiting = refused.waiting().unwrap();
+            assert_eq!(waiting.words, expected);
+            assert_eq!(waiting.kept_nowhere_else, !kept);
+        }
+    }
+
     pub(crate) fn dictation_keeping_history_in(history: PathBuf, root: &Path) -> Dictation {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
+            writing: Mutex::new(SessionMachine::new()),
+            line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
@@ -2662,8 +2781,7 @@ pub(crate) mod tests {
             media: MediaPauseController::noop(),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
-            waiting_files: Mutex::new(None),
-            landed_at: Mutex::new(None),
+            waiting_files: Mutex::default(),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -2672,6 +2790,7 @@ pub(crate) mod tests {
             writer: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
+            stand_in: None,
         }
     }
 
@@ -3387,7 +3506,7 @@ pub(crate) mod tests {
                     truncated: false,
                 },
             ] {
-                dictation.machine().handle(event, true);
+                dictation.writing().handle(event, true);
             }
             let mut files = Some(on_disk(&dictation, sound));
             let outcome = dictation.process_and_deliver_recognized(
@@ -3649,25 +3768,6 @@ pub(crate) mod tests {
         let whisper = take(&[(0.25, 48_000), (0.001, 32_000), (0.003, 16_000)]);
         assert_eq!(heard(&whisper), whisper.len());
         assert_eq!(heard(&[0.01; 80_000]), 80_000);
-    }
-
-    /// Writing is not part of the wait: a key that is pressed while History is
-    /// written starts the next dictation, which may be typed.
-    #[test]
-    fn the_wait_ends_with_the_words_and_not_with_the_disk() {
-        let dictation = dictation_delivering(typing(pastes));
-        let slow_disk = std::time::Duration::from_millis(50);
-        let keep = |_: &str, _: Landing| {
-            std::thread::sleep(slow_disk);
-            true
-        };
-        assert!(dictation.land("Ship it Friday.".into(), keep, None));
-        assert!(dictation.landed_at().unwrap().elapsed() >= slow_disk);
-
-        // Words that did not land are not typed anywhere by the next press.
-        let refused = dictation_delivering(typing(|words, _| clipboard_unusable(words)));
-        refused.land("Ship it Friday.".into(), keep, None);
-        assert!(refused.landed_at().is_none());
     }
 
     /// The words fit on a full disk and their sound does not: the raw sound
