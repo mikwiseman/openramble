@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import SwiftUI
 
@@ -6,6 +7,10 @@ import SwiftUI
 struct SettingsPage: View {
     var state: AppState
     @Bindable var window: WindowModel
+
+    static func supports(_ setting: Setting, hasAudioProcesses: Bool = SystemAudioAvailability.isSupported) -> Bool {
+        setting != .quieterSound || hasAudioProcesses
+    }
 
     /// The group that the tabs show.
     @State private var read = SettingsGroup.dictation
@@ -136,9 +141,10 @@ struct SettingsPage: View {
     /// Scrolls to one setting and lights it for a moment.
     private func show(_ setting: Setting?, _ proxy: ScrollViewProxy) {
         guard let setting else { return }
+        window.pointedSetting = nil
+        guard Self.supports(setting) else { return }
         read = setting.group
         window.settingsGroup = setting.group
-        window.pointedSetting = nil
         go(isMoving: true) { proxy.scrollTo(setting, anchor: UnitPoint(x: 0.5, y: 0.4)) }
         lit = setting
         AccessibilityNotification.Announcement(setting.title).post()
@@ -188,7 +194,8 @@ private struct SettingsGroupRows: View {
                     .frame(maxWidth: 600, alignment: .leading)
                     .padding(.bottom, 8)
             }
-            ForEach(SettingsPlan.rows(of: group, showsSecondEars: state.secondEars.isAnyShown)) { setting in
+            let rows = SettingsPlan.rows(of: group, showsSecondEars: state.secondEars.isAnyShown)
+            ForEach(rows.filter { SettingsPage.supports($0) }) { setting in
                 SettingsRow(setting: setting, state: state, window: window)
                     .background {
                         RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)

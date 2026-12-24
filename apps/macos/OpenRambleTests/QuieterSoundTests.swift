@@ -409,6 +409,19 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertEqual(driver.count, 2)
     }
 
+    @MainActor
+    func testTheSoundSwitchNeedsProcessInformation() {
+        let rows = SettingsPlan.rows(of: .dictation)
+        XCTAssertEqual(rows.filter { SettingsPage.supports($0, hasAudioProcesses: false) },
+                       rows.filter { $0 != .quieterSound })
+        XCTAssertEqual(rows.filter { SettingsPage.supports($0, hasAudioProcesses: true) }, rows)
+        if #available(macOS 14.2, *) {
+            XCTAssertTrue(SettingsPage.supports(.quieterSound))
+        } else {
+            XCTAssertFalse(SettingsPage.supports(.quieterSound))
+        }
+    }
+
     /// Music that was just paused goes on sending silence. A browser does not.
     func testPausedMusicIsNotHeard() {
         let music = AudioProcess(bundleID: "com.spotify.client.helper", isPlaying: true, isUsingMicrophone: false)
