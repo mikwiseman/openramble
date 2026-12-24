@@ -435,7 +435,8 @@ final class RecordingPlayerTests: XCTestCase {
         player.load(id: UUID(), url: try sound("whole", seconds: 3), videoURL: film)
         player.seek(to: 1.25)
         XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.001)
-        try await wait { player.duration < 2.5 && abs((player.videoPlayer?.currentTime().seconds ?? 0) - 1.25) < 0.05 }
+        // The first film of a test program takes up to six seconds on a hosted Mac.
+        try await wait(.seconds(30)) { player.duration < 2.5 && abs((player.videoPlayer?.currentTime().seconds ?? 0) - 1.25) < 0.05 }
         XCTAssertEqual(player.duration, 2, accuracy: 0.1, "the film is open")
         XCTAssertEqual(player.videoPlayer?.currentTime().seconds ?? 0, 1.25, accuracy: 0.05)
         XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.05)
