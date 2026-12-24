@@ -583,12 +583,12 @@ private struct TableProbe: NSViewRepresentable {
     func updateNSView(_ probe: Probe, context: Context) {
         guard probe.shown?.parts != parts || probe.shown?.hasFinds != hasFinds else { return }
         probe.shown = self
-        // The table has the new rows one turn later.
-        DispatchQueue.main.async { [weak probe] in probe?.measureRowsInSight() }
+        probe.measureUntilTheRowsStand()
     }
 
     final class Probe: NSView {
         var shown: TableProbe?
+        private var measuring: Task<Void, Never>?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -597,7 +597,21 @@ private struct TableProbe: NSViewRepresentable {
             }
         }
 
-        func measureRowsInSight() {
+        /// The table has the new rows one turn later, but macOS 26 can keep its
+        /// guess for the first of them until they have come to rest.
+        func measureUntilTheRowsStand() {
+            measuring?.cancel()
+            DispatchQueue.main.async { [weak self] in self?.measureRowsInSight() }
+            measuring = Task { [weak self] in
+                for pause in [100, 300] {
+                    try? await Task.sleep(for: .milliseconds(pause))
+                    guard !Task.isCancelled else { return }
+                    self?.measureRowsInSight()
+                }
+            }
+        }
+
+        private func measureRowsInSight() {
             for table in tables {
                 guard let rows = Range(table.rows(in: table.visibleRect)), !rows.isEmpty else { continue }
                 NSAnimationContext.runAnimationGroup { context in

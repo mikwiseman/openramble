@@ -23,7 +23,8 @@ final class ListHeightsTests: XCTestCase {
 
     /// Whether the table keeps its guess depends on how busy the Mac is, so the
     /// heights can be right by luck. What puts them right is that the table is
-    /// asked again for every row in sight, once it has the new ones.
+    /// asked again for every row in sight, once it has the new ones and once more
+    /// when they have come to rest.
     func testAPartThatComesOrGoesAsksTheTableAgain() async throws {
         let state = harness.makeState(), today = said(3, daysAgo: 0)
         state.history = today
@@ -37,9 +38,9 @@ final class ListHeightsTests: XCTestCase {
         for (what, next, count) in [("Pin", pinning(1, of: today), 5), ("Unpin", today, 4)] {
             AskedAgain.asked = []
             state.history = next
-            for _ in 0..<40 where !AskedAgain.asked.contains(count) { try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<40 where AskedAgain.asked.filter({ $0 == count }).count < 2 { try await Task.sleep(for: .milliseconds(50)) }
             XCTAssertEqual(table.numberOfRows, count, what)
-            XCTAssertTrue(AskedAgain.asked.contains(count), "\(what): asked for \(AskedAgain.asked) rows")
+            XCTAssertGreaterThanOrEqual(AskedAgain.asked.filter { $0 == count }.count, 2, "\(what): asked for \(AskedAgain.asked) rows")
         }
     }
 
