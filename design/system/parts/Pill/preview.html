@@ -1,0 +1,11 @@
+<!-- @dsCard group="The five moves" height=250 width=720 subtitle="Pressed: it does one thing, at once" -->
+<div class="window is-part" id="here"></div>
+<script>
+  const { Pill, make } = Ramble;
+  const row = (...inside) => here.append(make("div", { className: "is-row" }, ...inside));
+  const said = (text) => make("span", { className: "is-said" }, text);
+  row(said("Ink, soft, quiet"), Pill({ label: "Continue", kind: "ink" }), Pill({ label: "Copy" }), Pill({ label: "Cancel", kind: "quiet" }));
+  row(said("Large"), Pill({ label: "Get started", kind: "ink", isLarge: true }), Pill({ label: "Later", kind: "quiet", isLarge: true }));
+  row(said("Round, with a sign"), Pill({ icon: "ic-play", title: "Play", kind: "ink" }), Pill({ icon: "il-flag", title: "Mark this moment" }), Pill({ icon: "il-close", title: "Close", kind: "quiet" }), Ramble.MorePill({ items: () => [{ label: "Paste again" }, { label: "Delete", isDanger: true }] }));
+  row(said("Deletes, and not now"), Pill({ label: "Delete", isDanger: true }), Pill({ label: "Delete all", kind: "ink", isDanger: true }), Pill({ label: "Copy", isDisabled: true }));
+</script>

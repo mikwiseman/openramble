@@ -1,0 +1,82 @@
+"""Keep design/system true to the code: what it names is there, and what is there it names."""
+import json
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SYSTEM = ROOT / "design/system"
+CONTROLS_CSS = "apps/desktop/ui/window/controls.css"
+WINDOW_TYPE = "apps/macos/OpenRamble/UI/Window/WindowType.swift"
+
+# The type of the window by its name on the Mac, and by its name on Windows and Linux.
+SAME_TYPE = {
+    "sentence": "sentence", "title": "title", "words": "words", "wordsLong": "long", "lead": "lead",
+    "text": "text", "row": "row", "button": "button", "small": "small", "tiny": "tiny",
+}
+# What the shared files hold beside controls: helpers that nobody sees, and what a part has inside.
+HELPERS = {
+    "apps/desktop/ui/window/controls.js": {"announce", "isMenuOpen", "clock", "pageTitle", "scrollPage"},
+    "apps/macos/OpenRamble/UI/Window/WindowControls.swift": {"FocusRing", "FlowRow", "SheetFade"},
+}
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def in_code():
+    """Every line of the tables "In code": the part, the names, and the file they are in."""
+    for readme in sorted(SYSTEM.glob("parts/*/README.md")):
+        for names, path in re.findall(r"^\| [^|]+ \| ((?:`[^`]+`(?:, )?)+) \| `([^`]+)` \|$", readme.read_text(encoding="utf-8"), re.M):
+            yield readme.parent.name, re.findall(r"`([^`]+)`", names), path
+
+
+class DesignSystemTests(unittest.TestCase):
+    def test_every_part_has_its_words_and_its_preview(self):
+        order = re.search(r"const ORDER = \[(.*?)\];", (SYSTEM / "make.mjs").read_text(encoding="utf-8"), re.S)[1]
+        folders = sorted(path.name for path in (SYSTEM / "parts").iterdir())
+        self.assertEqual(sorted(re.findall(r'"(\w+)"', order)), folders, "ORDER in make.mjs and the folders in parts/")
+        shown = {part for part, _, _ in in_code()}
+        for name in folders:
+            with self.subTest(part=name):
+                self.assertIn(name, shown, "its README.md does not say where it is in the code")
+                preview = (SYSTEM / "parts" / name / "preview.html").read_text(encoding="utf-8")
+                self.assertTrue(preview.startswith("<!-- @dsCard "), "the first line of preview.html names its group and its height")
+
+    def test_what_a_part_names_is_in_the_code(self):
+        for part, names, path in in_code():
+            with self.subTest(part=part, path=path):
+                self.assertTrue((ROOT / path).is_file(), f"{path} is gone: correct design/system/parts/{part}/README.md")
+                for name in names:
+                    self.assertRegex(read(path), rf"(?<![\w-]){re.escape(name)}(?![\w-])", f"{name} is gone from {path}: correct design/system/parts/{part}/README.md")
+
+    def test_every_shared_control_belongs_to_a_part(self):
+        for path, pattern in {
+            "apps/desktop/ui/window/controls.js": r"^export (?:function|const) (\w+)",
+            "apps/macos/OpenRamble/UI/Window/WindowControls.swift": r"^struct (\w+)",
+        }.items():
+            named = {name for _, names, where in in_code() if where == path for name in names} | HELPERS[path]
+            for control in re.findall(pattern, read(path), re.M):
+                self.assertIn(control, named, f"{control} in {path} is in no part: add it to one in design/system/parts, or make a part for it")
+
+    def test_every_colour_says_what_it_is_for(self):
+        tokens = json.loads(read("design/tokens.json"))
+        notes = json.loads((SYSTEM / "notes.json").read_text(encoding="utf-8"))
+        kebab = lambda name: re.sub(r"([a-z])(\d)", r"\1-\2", re.sub(r"([A-Z])", lambda letter: "-" + letter[1].lower(), name))
+        there = {kebab(name) for name in tokens["colour"] if name[0] != "$"} | {"brand-" + kebab(name) for name in tokens["brand"] if name[0] != "$"}
+        self.assertEqual(there, set(notes["colour"]) | set(notes["leftOut"]["names"]), "design/tokens.json and design/system/notes.json")
+
+    def test_the_window_writes_in_the_same_sizes_everywhere(self):
+        mac = {name: (face, float(size), float(line)) for name, face, size, line in re.findall(r"static let (\w+) = Role\(face: \.(\w+), size: ([\d.]+), lineHeight: ([\d.]+)", read(WINDOW_TYPE))}
+        css = {name: (weight, float(rem) * 16, float(rem) * 16 * float(line)) for name, weight, rem, line in re.findall(r"--w-([\w-]+): (\d+) ([\d.]+)rem/([\d.]+)", read(CONTROLS_CSS))}
+        self.assertEqual(set(SAME_TYPE.values()), set(css), f"a size of type in {CONTROLS_CSS} that the Mac has not")
+        for name, other in SAME_TYPE.items():
+            with self.subTest(type=name):
+                self.assertEqual({"text": "400", "label": "500"}[mac[name][0]], css[other][0], "weight")
+                self.assertAlmostEqual(mac[name][1], css[other][1], places=2, msg="size")
+                self.assertAlmostEqual(mac[name][2], css[other][2], delta=0.1, msg="height of a line")
+
+
+if __name__ == "__main__":
+    unittest.main()
