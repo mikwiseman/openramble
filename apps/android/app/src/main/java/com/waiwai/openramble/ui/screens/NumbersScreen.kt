@@ -234,7 +234,7 @@ private suspend fun share(context: Context, palette: BauspielPalette, page: Year
     val file = File(context.cacheDir, "exports/ramble.png")
     val isKept = withContext(Dispatchers.Default) {
         runCatching {
-            val picture = YearPainter(context, palette, checkNotNull(page)).picture(paper = palette.sheet.toArgb())
+            val picture = YearPainter(context, palette, checkNotNull(page)).picture(paper = palette.page.toArgb())
             file.parentFile?.mkdirs()
             file.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         }.isSuccess

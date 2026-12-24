@@ -148,7 +148,7 @@ fun YearPicture(painter: YearPainter, onShare: () -> Unit, modifier: Modifier = 
                 shape = pane
                 clip = true
             }
-            .background(palette.sheet)
+            .background(palette.page)
             .border(1.dp, palette.hairline, pane)
             .clickable(role = Role.Image, onClickLabel = stringResource(R.string.action_share), onClick = onShare)
             .semantics { contentDescription = name }

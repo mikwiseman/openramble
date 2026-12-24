@@ -211,6 +211,13 @@ class DesignSystemTests(unittest.TestCase):
         for name in ("well", "wellHi"):
             self.assertIn(f"val {name}Surface = palette.{name}.compositeOver(palette.sheet)", theme)
 
+    def test_the_picture_of_a_year_is_on_the_same_paper_everywhere(self):
+        self.assertIn("Bauspiel.Palette.page\n", read("design/YearPicture.swift"))
+        self.assertIn("{ page, ink, sun: sunHigh,", read("apps/desktop/ui/window/year.js"))
+        android = "apps/android/app/src/main/java/com/waiwai/openramble/ui/"
+        self.assertIn(".background(palette.page)", read(android + "components/Poster.kt"))
+        self.assertIn("picture(paper = palette.page.toArgb())", read(android + "screens/NumbersScreen.kt"))
+
     def test_android_uses_new_grey_palette(self):
         old_kt = re.compile(r"\b(?:palette|BauspielPaletteCurrent|LightPalette|DarkPalette|LightContrastPalette|DarkContrastPalette)\.(page|card|soft|soft2|soft3|divider|grey)\b")
         new_kt = re.compile(r"\b(?:palette|BauspielPaletteCurrent|LightPalette|DarkPalette|LightContrastPalette|DarkContrastPalette)\.(ground|sheet|raised|well|wellHi|hairline|secondary)\b")
@@ -220,6 +227,10 @@ class DesignSystemTests(unittest.TestCase):
             if path.name == "BauspielTokens.kt":
                 continue
             text = path.read_text(encoding="utf-8")
+            if path.parent.name + "/" + path.name in ("components/Poster.kt", "screens/NumbersScreen.kt"):
+                # The paper of the picture of a year, the one place for `page`.
+                self.assertEqual(text.count("palette.page"), 1, path.name)
+                text = text.replace("palette.page", "", 1)
             hit = old_kt.search(text)
             self.assertIsNone(hit, f"old grey {hit.group(0) if hit else ''} still used in {path.relative_to(ROOT)}")
             used_new.update(new_kt.findall(text))
