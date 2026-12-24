@@ -1,0 +1,43 @@
+# Temporary, for one branch: the fault and its repair on a Mac that is free.
+name: Try the busy encoder
+on:
+  push:
+    branches: [claude/project-thread-g8efai]
+    paths: ['apps/macos/**', 'Packages/**', '.github/workflows/try-busy-encoder.yml']
+permissions:
+  contents: read
+concurrency:
+  group: try-encoder-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+          cache-on-failure: true
+      - env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
+      - name: The repair
+        run: |
+          cd apps/macos
+          "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=x86_64' \
+            CODE_SIGNING_ALLOWED=NO -only-testing:OpenRambleTests/ScreenMovieWriterTests -only-testing:OpenRambleTests/FilmPicturesTests \
+            -only-testing:OpenRambleTests/RecordingPlayerTests -only-testing:OpenRambleTests/AppStateScreenRecordingTests test > "$RUNNER_TEMP/new.log" 2>&1 || failed=1
+          grep -E "error: |Test Case.*(passed|failed)|Executed|\*\* TEST" "$RUNNER_TEMP/new.log" | sort -u | tail -80
+          test -z "$failed"
+      - name: The same test without it
+        if: always()
+        run: |
+          git show origin/main:apps/macos/OpenRamble/System/ScreenMovieWriter.swift > apps/macos/OpenRamble/System/ScreenMovieWriter.swift
+          cd apps/macos
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=x86_64' \
+            CODE_SIGNING_ALLOWED=NO -only-testing:OpenRambleTests/ScreenMovieWriterTests test > "$RUNNER_TEMP/old.log" 2>&1 || true
+          grep -E "error: |Test Case.*(passed|failed)|\*\* TEST" "$RUNNER_TEMP/old.log" | sort -u | tail -20
