@@ -1,5 +1,6 @@
 package com.waiwai.openramble.engine
 
+import com.waiwai.openramble.model.ThinkingPauses
 import com.waiwai.openramble.model.VoiceEmbedder
 import com.waiwai.openramble.model.VoiceLockGate
 import com.waiwai.openramble.model.VoiceLockMath
@@ -118,6 +119,12 @@ object NativeBridge {
     external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Long
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
+    external fun nativePausesCreate(): Long
+    external fun nativePausesHear(handle: Long, wordsJson: String, samples: FloatArray, base: Int, isKept: Boolean)
+    external fun nativePausesNext(handle: Long): FloatArray?
+    external fun nativePausesHeard(handle: Long, wordsJson: String?)
+    external fun nativePausesSettled(handle: Long, text: String, wordsJson: String): String?
+    external fun nativePausesClose(handle: Long)
     external fun nativeLoudnessCreate(): Long
     external fun nativeLoudnessAdd(handle: Long, samples: FloatArray)
     external fun nativeLoudnessGain(handle: Long): Float
@@ -253,6 +260,45 @@ class NativeSpeechSegmenter(sampleRate: Int = 16_000) : AutoCloseable {
             handle = 0L
             NativeBridge.nativeSegmenterClose(h)
         }
+    }
+}
+
+@Serializable
+private data class SettledPauses(val text: String, val words: List<NativeTimedWord>)
+
+/** [ThinkingPauses] by the rule every platform shares. Once it is closed it has nothing to say. */
+internal class NativeThinkingPauses : ThinkingPauses {
+    private var handle: Long
+
+    init {
+        NativeBridge.ensureLoaded()
+        handle = NativeBridge.nativePausesCreate()
+    }
+
+    @Synchronized
+    override fun hear(words: List<NativeTimedWord>, samples: FloatArray, base: Int, isKept: Boolean) {
+        if (handle != 0L) NativeBridge.nativePausesHear(handle, Json.encodeToString(words), samples, base, isKept)
+    }
+
+    @Synchronized
+    override fun next(): FloatArray? = if (handle == 0L) null else NativeBridge.nativePausesNext(handle)
+
+    @Synchronized
+    override fun heard(words: List<NativeTimedWord>?) {
+        if (handle != 0L) NativeBridge.nativePausesHeard(handle, words?.let { Json.encodeToString(it) })
+    }
+
+    @Synchronized
+    override fun settled(text: String, words: List<NativeTimedWord>): Pair<String, List<NativeTimedWord>>? {
+        if (handle == 0L) return null
+        val json = NativeBridge.nativePausesSettled(handle, text, Json.encodeToString(words)) ?: return null
+        return Json.decodeFromString<SettledPauses>(json).let { it.text to it.words }
+    }
+
+    @Synchronized
+    override fun close() {
+        if (handle != 0L) NativeBridge.nativePausesClose(handle)
+        handle = 0L
     }
 }
 

@@ -73,6 +73,18 @@ pub struct Listen {
     middles: Vec<Middle>,
 }
 
+impl Listen {
+    /// Whether this hears every pause that `other` would hear.
+    #[must_use]
+    pub fn covers(&self, other: &Listen) -> bool {
+        other.middles.iter().all(|other| {
+            self.middles
+                .iter()
+                .any(|own| overlaps(&own.quiet, &other.quiet))
+        })
+    }
+}
+
 /// A pause in a [`Listen`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Middle {

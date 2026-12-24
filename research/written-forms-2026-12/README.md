@@ -102,6 +102,10 @@ The rule was chosen on half of the recordings and held on the other half. The lo
 spoken. In English the same step took real ends away and repaired next to nothing, so English stays as
 it was.
 
+The Mac and the iPhone run `ThinkingPauses.swift`; Windows, Linux and Android run its port in
+`core/ramble-text/src/thinking_pauses.rs`. The recordings were measured with the Mac's code. The server
+and the browser version cut and write without it.
+
 ## Not done
 
 A Mac, a phone and a person's own voice: all of this ran on Linux.
