@@ -116,7 +116,8 @@ final class SecondEars {
         return state != .notInstalled || canDownload(language) && (known.contains(language) || spoken.contains(language))
     }
 
-    var isAnyShown: Bool { SecondEar.Language.allCases.contains { isShown($0) } }
+    var shown: [SecondEar.Language] { SecondEar.Language.allCases.filter { isShown($0) } }
+    var isAnyShown: Bool { !shown.isEmpty }
 
     /// The ones Home may offer: the person dictates in the language, and there
     /// is nothing of it yet.

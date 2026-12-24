@@ -80,10 +80,12 @@ enum Setting: String, CaseIterable, Identifiable {
     func isShown(showsSecondEars: Bool) -> Bool { self != .checksWordsTwice || showsSecondEars }
 
     /// Other names, including the words on a download button.
-    private var otherNames: [String] {
+    private func otherNames(for shownEars: [SecondEar.Language]) -> [String] {
         switch self {
         case .whoIsHeard, .voice: [L10n.tr("Voice Lock")]
-        case .checksWordsTwice: ["accurate", SecondEarWords.title(for: [.russian, .english])]
+        case .checksWordsTwice:
+            ["accurate"] + shownEars.map { SecondEarWords.title(for: [$0]) }
+                + (shownEars.count > 1 ? [SecondEarWords.title(for: shownEars)] : [])
         case .keep, .everything: [L10n.tr("History")]
         case .permissions: [L10n.tr("Accessibility")]
         case .recordKeys: [L10n.tr("Record")]
@@ -93,11 +95,12 @@ enum Setting: String, CaseIterable, Identifiable {
     }
 
     /// The settings that a search finds, in the order of the page.
-    static func matching(_ query: String, showsSecondEars: Bool = true) -> [Setting] {
+    static func matching(_ query: String, shownEars: [SecondEar.Language] = SecondEar.Language.allCases) -> [Setting] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         return allCases.filter { setting in
-            setting.isShown(showsSecondEars: showsSecondEars) && ([setting.title] + setting.otherNames).contains {
+            guard setting.isShown(showsSecondEars: !shownEars.isEmpty) else { return false }
+            return ([setting.title] + setting.otherNames(for: shownEars)).contains {
                 $0.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
         }

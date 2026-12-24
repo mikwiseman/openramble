@@ -261,7 +261,7 @@ final class WindowPicturesTests: XCTestCase {
         for language in [AppLanguage.english, .russian] {
             L10n.shared.language = language
             let title = language == .english ? "Better text in noise" : "Лучше слышать в шуме"
-            let setting = try XCTUnwrap(Setting.matching(title, showsSecondEars: world.state.secondEars.isAnyShown).first)
+            let setting = try XCTUnwrap(Setting.matching(title, shownEars: world.state.secondEars.shown).first)
             XCTAssertEqual(setting.title, title)
             XCTAssertEqual(setting.group, .dictation)
             for dark in [false, true] {

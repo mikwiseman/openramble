@@ -40,6 +40,13 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertTrue(list.finds.isEmpty)
     }
 
+    func testSearchKnowsTheDownloadNamesThatAreHere() {
+        let english = SecondEarWords.title(for: [.english])
+        XCTAssertEqual(Setting.matching(english, shownEars: [.english]), [.checksWordsTwice])
+        XCTAssertEqual(Setting.matching(english, shownEars: [.russian, .english]), [.checksWordsTwice])
+        XCTAssertFalse(Setting.matching("English", shownEars: [.russian]).contains(.checksWordsTwice))
+    }
+
     func testTheGroupBeingReadIsTheLastThatHasBegun() {
         XCTAssertEqual(SettingsPlan.read(begun: [], isAtEnd: false), .dictation)
         XCTAssertEqual(SettingsPlan.read(begun: [.dictation, .recordings, .shortcuts], isAtEnd: false), .shortcuts)

@@ -285,7 +285,7 @@ struct SpeechModelRow: View {
                     .disabled(state.personalModel.directory == nil)
             }
             // Only for the languages this person speaks.
-            ForEach(SecondEar.Language.allCases.filter { state.secondEars.isShown($0) }, id: \.self) { language in
+            ForEach(state.secondEars.shown, id: \.self) { language in
                 SecondEarRow(ears: state.secondEars, language: language)
             }
         }
@@ -317,8 +317,7 @@ struct SpeechModelRow: View {
     }
 }
 
-/// The second model for one language. It has no switch: it is used while it is
-/// here, and removing it is switching it off.
+/// The files for one language stay available here even when the switch is off.
 private struct SecondEarRow: View {
     let ears: SecondEars
     let language: SecondEar.Language
