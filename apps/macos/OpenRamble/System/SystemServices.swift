@@ -19,8 +19,10 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
     private let center: NotificationCenter
     private var observer: (any NSObjectProtocol)?
     private var target: TargetApplication?
+    private let visit: WritingVisit?
 
-    init(workspace: NSWorkspace = .shared) {
+    init(workspace: NSWorkspace = .shared, visit: WritingVisit? = nil) {
+        self.visit = visit
         center = workspace.notificationCenter
         observer = center.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
@@ -49,7 +51,7 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
 
     func current() -> TargetApplication? {
         guard let app = lock.withLock({ target }) else { return nil }
-        return app.guardingFocus()
+        return visit?.placeOfThePerson(whileInFront: app) ?? app.guardingFocus()
     }
 
     private func store(_ application: NSRunningApplication, onlyIfEmpty: Bool) {
@@ -61,6 +63,7 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
         lock.withLock {
             if !onlyIfEmpty || target == nil { target = snapshot }
         }
+        if !onlyIfEmpty { visit?.cameToTheFront(snapshot) }
     }
 }
 

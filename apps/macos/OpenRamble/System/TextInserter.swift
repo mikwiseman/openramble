@@ -669,6 +669,88 @@ final class TextInsertionLane: @unchecked Sendable {
     }
 }
 
+/// Ramble has another window come forward, writes in it and goes back.
+///
+/// A press of the key in that moment is meant for the window the person was
+/// looking at, and gets it back. Without this it took the window in front, and
+/// the second dictation landed after the first one.
+///
+/// Read on the way of the key: a lock, and no question to the system. So two
+/// windows of one application are not told apart here, and somebody who opens
+/// a third one of it in that moment counts as still being in theirs.
+public final class WritingVisit: @unchecked Sendable {
+    /// How long after its last step a visit still counts. The way back may be
+    /// reported late, and one that was given up has no way back at all.
+    static let grace = Duration.milliseconds(500)
+
+    private struct Stay {
+        let window: TargetApplication
+        let from: TargetApplication
+        var hasArrived = false
+    }
+
+    private let lock = NSLock()
+    private let now: @Sendable () -> ContinuousClock.Instant
+    private var stay: Stay?
+    private var steps = 0
+    private var lastStepAt: ContinuousClock.Instant
+
+    public convenience init() { self.init(now: { .now }) }
+
+    init(now: @escaping @Sendable () -> ContinuousClock.Instant) {
+        self.now = now
+        lastStepAt = now()
+    }
+
+    /// The place to write for, if `front` is only there because of Ramble.
+    func placeOfThePerson(whileInFront front: TargetApplication) -> TargetApplication? {
+        lock.withLock {
+            guard let stay, front.isSameApplication(as: stay.window),
+                  steps > 0 || now() < lastStepAt + Self.grace else { return nil }
+            return stay.from
+        }
+    }
+
+    /// Before anything is asked to come forward.
+    func begin(in window: TargetApplication, from: TargetApplication) {
+        lock.withLock { stay = Stay(window: window, from: from) }
+    }
+
+    /// Whoever comes to the front after the window written in ends the visit:
+    /// the way back, or a person who has gone on.
+    func cameToTheFront(_ application: TargetApplication) {
+        lock.withLock {
+            guard let stay else { return }
+            if application.isSameApplication(as: stay.window) {
+                self.stay?.hasArrived = true
+            } else if stay.hasArrived {
+                self.stay = nil
+            }
+        }
+    }
+
+    /// The words, the Return and the way back are steps of one visit.
+    func stepBegan() { lock.withLock { steps += 1 } }
+
+    func stepEnded() {
+        lock.withLock {
+            steps -= 1
+            lastStepAt = now()
+        }
+    }
+
+    /// New words begin where the person is.
+    func forget() { lock.withLock { stay = nil } }
+}
+
+extension TargetApplication {
+    /// A process identifier can be reused after the original app exits.
+    fileprivate func isSameApplication(as other: TargetApplication) -> Bool {
+        processIdentifier == other.processIdentifier
+            && (other.bundleIdentifier == nil || bundleIdentifier == other.bundleIdentifier)
+    }
+}
+
 /// Insert recognized text into the active application.
 ///
 /// Works via the clipboard and synthetic pressing ⌘V: this is the only one
@@ -727,17 +809,20 @@ public struct TextInserter: TextInserting {
     private let readLimit: Duration
     private let restoreReporter: ClipboardRestoreReporter?
     private let operationLane: TextInsertionLane
+    private let visit: WritingVisit
 
     public init(
         system: any InputSystem = SystemInput(),
         pasteboard: any DictationPasteboard = HostOnlyPasteboard(),
-        restoreReporter: ClipboardRestoreReporter? = nil
+        restoreReporter: ClipboardRestoreReporter? = nil,
+        visit: WritingVisit = WritingVisit()
     ) {
         self.init(
             system: system,
             pasteboard: pasteboard,
             restoreReporter: restoreReporter,
-            operationLane: .shared
+            operationLane: .shared,
+            visit: visit
         )
     }
 
@@ -748,7 +833,8 @@ public struct TextInserter: TextInserting {
         readFloor: Duration = Self.readFloor,
         readLimit: Duration = Self.readLimit,
         restoreReporter: ClipboardRestoreReporter? = nil,
-        operationLane: TextInsertionLane
+        operationLane: TextInsertionLane,
+        visit: WritingVisit = WritingVisit()
     ) {
         self.system = system
         self.pasteboard = pasteboard
@@ -757,6 +843,7 @@ public struct TextInserter: TextInserting {
         self.readLimit = readLimit
         self.restoreReporter = restoreReporter
         self.operationLane = operationLane
+        self.visit = visit
     }
 
     public func frontmostApplication() -> TargetApplication? {
@@ -783,6 +870,9 @@ public struct TextInserter: TextInserting {
             throw TextInsertionError.insertionInProgress
         }
         defer { operationLane.release() }
+        visit.forget()
+        visit.stepBegan()
+        defer { visit.stepEnded() }
 
         // Protected typing (secure input) is no reason to hold back. It keeps
         // other apps from watching the keyboard; it does not stop a posted
@@ -927,6 +1017,8 @@ public struct TextInserter: TextInserting {
             throw TextInsertionError.insertionInProgress
         }
         defer { operationLane.release() }
+        visit.stepBegan()
+        defer { visit.stepEnded() }
         try validateAccessibility()
         // Return goes where the paste went, and only while the dictation's
         // application is still in front: it is irreversible.
@@ -944,7 +1036,7 @@ public struct TextInserter: TextInserting {
     private func bringForward(
         _ target: TargetApplication, leaving lookedAt: inout TargetApplication?
     ) async throws {
-        if !isInFront(target) { lookedAt = await system.placeInFront() }
+        if !isInFront(target) { lookedAt = await setOut(for: target) }
         guard await system.activate(target) else {
             throw TextInsertionError.targetUnavailable
         }
@@ -953,15 +1045,24 @@ public struct TextInserter: TextInserting {
         } catch {
             // The right application, with another window in front.
             guard let raiseWindow = target.raiseWindow, isInFront(target) else { throw error }
-            if lookedAt == nil { lookedAt = await system.placeInFront() }
+            if lookedAt == nil { lookedAt = await setOut(for: target) }
             await raiseWindow()
             try await validateTarget(target)
         }
     }
 
+    /// Where the person is, remembered before anything moves.
+    private func setOut(for target: TargetApplication) async -> TargetApplication? {
+        guard let place = await system.placeInFront() else { return nil }
+        visit.begin(in: target, from: place)
+        return place
+    }
+
     /// Only from the target: a person who has gone somewhere else meanwhile
     /// stays there.
     public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {
+        visit.stepBegan()
+        defer { visit.stepEnded() }
         guard let target, isInFront(target), await system.activate(lookedAt) else { return }
         if let matches = lookedAt.hasOriginalFocus, !(await matches()) { await lookedAt.raiseWindow?() }
     }
@@ -975,10 +1076,7 @@ public struct TextInserter: TextInserting {
     }
 
     private func isInFront(_ target: TargetApplication) -> Bool {
-        // A process identifier can be reused after the original app exits.
-        guard let active = system.frontmostApplication() else { return false }
-        return active.processIdentifier == target.processIdentifier
-            && (target.bundleIdentifier == nil || active.bundleIdentifier == target.bundleIdentifier)
+        system.frontmostApplication()?.isSameApplication(as: target) ?? false
     }
 
     private func validateAccessibility() throws {

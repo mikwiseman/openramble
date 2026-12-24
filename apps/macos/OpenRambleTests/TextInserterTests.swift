@@ -8,6 +8,7 @@ final class TextInserterTests: XCTestCase {
     private var system: FakeInputSystem!
     private var pasteboard: FakePasteboard!
     private var inserter: TextInserter!
+    private var visit: WritingVisit!
 
     private let target = TargetApplication(
         bundleIdentifier: "com.apple.TextEdit",
@@ -19,13 +20,15 @@ final class TextInserterTests: XCTestCase {
         log = CallLog()
         system = FakeInputSystem(log: log)
         pasteboard = FakePasteboard(log: log)
+        visit = WritingVisit()
         inserter = TextInserter(
             system: system,
             pasteboard: pasteboard,
             readQuiet: .zero,
             readFloor: .zero,
             readLimit: .seconds(1),
-            operationLane: TextInsertionLane()
+            operationLane: TextInsertionLane(),
+            visit: visit
         )
         system.setFrontmost(target)
     }
@@ -435,6 +438,93 @@ final class TextInserterTests: XCTestCase {
 
         await inserter.goBack(to: try XCTUnwrap(marks.lookedAt), from: target)
         XCTAssertEqual(system.frontmostApplication(), notes)
+    }
+
+    // MARK: - The key is pressed while Ramble writes in another window
+
+    /// The words of the first dictation go to the app it was begun in. Pressed
+    /// at that moment, the key begins one for the app the person is in.
+    func testAPressWhileTheWordsLandElsewhereIsForTheWindowThePersonIsIn() async throws {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+        let place = PlaceOfAPress(system: system, visit: visit)
+        system.onPost = { place.press() }
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        place.press()
+        try await inserter.pressReturn(into: target)
+        place.press()
+        await inserter.goBack(to: try XCTUnwrap(marks.lookedAt), from: target)
+        place.press()
+
+        XCTAssertEqual(place.found, [browser, browser, browser, browser, browser])
+    }
+
+    /// Two windows of one app: which app is in front says nothing here, only
+    /// the place the person was in.
+    func testAPressWhileTheWordsLandInAnotherWindowOfTheSameAppIsForTheirs() async throws {
+        let keyboard = Keyboard(at: 1)
+        var first = target
+        first.hasOriginalFocus = { keyboard.at == 1 }
+        first.raiseWindow = { keyboard.at = 1 }
+        var second = target
+        second.hasOriginalFocus = { keyboard.at == 2 }
+        second.raiseWindow = { keyboard.at = 2 }
+        keyboard.at = 2
+        system.setFrontmost(second)
+        let place = PlaceOfAPress(system: system, visit: visit)
+        system.onPost = {
+            XCTAssertEqual(keyboard.at, 1)
+            place.press()
+        }
+
+        try await inserter.insert("hello", into: first)
+
+        XCTAssertEqual(keyboard.at, 2, "they have their window back")
+        let isTheirs = await place.found.first?.hasOriginalFocus?()
+        XCTAssertEqual(isTheirs, true)
+    }
+
+    /// Nobody was elsewhere: the app in front is the answer.
+    func testAPressWhileThePersonStaysIsForTheAppInFront() async throws {
+        let place = PlaceOfAPress(system: system, visit: visit)
+        system.onPost = { place.press() }
+        try await inserter.insert("hello", into: target)
+        XCTAssertEqual(place.found, [target])
+        XCTAssertNil(visit.placeOfThePerson(whileInFront: target))
+    }
+
+    /// The visit is over with the first other app that comes forward: whoever
+    /// goes to the first window by themselves then dictates there.
+    func testAVisitEndsWhenAnotherAppComesForward() {
+        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 78, localizedName: "Notes")
+        for next in [browser, notes] {
+            visit.stepBegan()
+            visit.begin(in: target, from: browser)
+            // The person's own way to the browser, reported late.
+            visit.cameToTheFront(browser)
+            visit.cameToTheFront(target)
+            XCTAssertEqual(visit.placeOfThePerson(whileInFront: target), browser)
+            XCTAssertNil(visit.placeOfThePerson(whileInFront: notes), "a third app is where the person is")
+            visit.cameToTheFront(next)
+            XCTAssertNil(visit.placeOfThePerson(whileInFront: target))
+            visit.stepEnded()
+        }
+    }
+
+    /// A dictation that is given up brings nobody back: the person stays in the
+    /// window in front, and a moment later their words belong there.
+    func testAVisitThatWasGivenUpIsForgotten() {
+        let clock = SteppedClock()
+        let visit = WritingVisit(now: { clock.now })
+        visit.stepBegan()
+        visit.begin(in: target, from: browser)
+        clock.advance(by: .seconds(4))
+        XCTAssertEqual(visit.placeOfThePerson(whileInFront: target), browser, "it is still writing")
+        visit.stepEnded()
+        XCTAssertEqual(visit.placeOfThePerson(whileInFront: target), browser, "the way back begins now")
+        clock.advance(by: WritingVisit.grace)
+        XCTAssertNil(visit.placeOfThePerson(whileInFront: target))
     }
 
     /// The system kept the other app in front: not a letter goes there.
@@ -1580,6 +1670,41 @@ private final class Keyboard: @unchecked Sendable {
         get { lock.withLock { field } }
         set { lock.withLock { field = newValue } }
     }
+}
+
+/// What a press of the key at this moment takes as its place: the app, as the
+/// app keeps it ahead of the key, and the visit.
+private final class PlaceOfAPress: @unchecked Sendable {
+    private let lock = NSLock()
+    private let system: FakeInputSystem
+    private let visit: WritingVisit
+    private var places: [TargetApplication] = []
+
+    init(system: FakeInputSystem, visit: WritingVisit) {
+        self.system = system
+        self.visit = visit
+    }
+
+    var found: [TargetApplication] { lock.withLock { places } }
+
+    func press() {
+        guard let app = system.frontmostApplication() else { return }
+        let front = TargetApplication(
+            bundleIdentifier: app.bundleIdentifier,
+            processIdentifier: app.processIdentifier,
+            localizedName: app.localizedName
+        )
+        lock.withLock { places.append(visit.placeOfThePerson(whileInFront: front) ?? front) }
+    }
+}
+
+/// A clock that moves only when it is told to.
+private final class SteppedClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var time = ContinuousClock.now
+
+    var now: ContinuousClock.Instant { lock.withLock { time } }
+    func advance(by duration: Duration) { lock.withLock { time += duration } }
 }
 
 private final class Answers: @unchecked Sendable {
