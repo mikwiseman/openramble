@@ -79,10 +79,10 @@ The browser version (`web/ramble`) has one:
 `web/voices` is not Ramble. It is a game of its own that is played with the
 voice. What a person read may teach Ramble only after they agreed to it on a page
 that says what for. The app sends nothing: it makes a file, and the person sends
-that file by themselves. The tool that takes
-the files in, `web/voices/mac/voices.py`, has no network either. `apps/voices-mac`
-shows the same pages in a window of its own: that window opens the app's own files
-and nothing else, and Ramble's bundle identifier and keys have no part in it.
+that file by themselves. The tool that takes the files in,
+`web/voices/mac/voices.py`, has no network either. `apps/voices-mac` shows the
+same pages in a window of its own: that window opens the app's own files and
+nothing else, and Ramble's bundle identifier and keys have no part in it.
 
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
