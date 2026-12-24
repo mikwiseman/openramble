@@ -55,13 +55,14 @@ export const drop = (id) => within(["takes", "pieces"], "readwrite", (takes, pie
 /** The take was sent long ago, or room is needed: its sound goes, and what it was stays. */
 export const letGo = (take) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.put({ ...take, state: "gone" })), asked(pieces.delete(piecesOf(take.id)))]));
 
-/** The sound of a take, as the 16 bit samples it was written in. */
+/** The sound of a take, as the bytes it was written in. */
 export const pieces = (id) => within(["pieces"], "readonly", (store) => asked(store.getAll(piecesOf(id))));
 
 export const forget = () => within(["person", "takes", "pieces"], "readwrite", (...stores) => Promise.all(stores.map((store) => asked(store.clear()))));
 
-/** One channel of 16 bit samples as a WAV file, in parts. */
-export function wav(parts, rate) {
+/** Samples as a WAV file, in parts. */
+export function wav(parts, { rate, channels = 1, bits = 16 }) {
+  const whole = channels * bits / 8;
   const bytes = parts.reduce((sum, part) => sum + part.byteLength, 0);
   const head = new DataView(new ArrayBuffer(44));
   const word = (at, text) => [...text].forEach((letter, by) => head.setUint8(at + by, letter.charCodeAt(0)));
@@ -70,11 +71,11 @@ export function wav(parts, rate) {
   word(8, "WAVEfmt ");
   head.setUint32(16, 16, true);
   head.setUint16(20, 1, true);
-  head.setUint16(22, 1, true);
+  head.setUint16(22, channels, true);
   head.setUint32(24, rate, true);
-  head.setUint32(28, rate * 2, true);
-  head.setUint16(32, 2, true);
-  head.setUint16(34, 16, true);
+  head.setUint32(28, rate * whole, true);
+  head.setUint16(32, whole, true);
+  head.setUint16(34, bits, true);
   word(36, "data");
   head.setUint32(40, bytes, true);
   return [head, ...parts];

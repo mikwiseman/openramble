@@ -29,6 +29,24 @@ is asked to.
 What `lay.mjs` made are plain files. Any web server with https can give them out,
 and it learns nothing: the page asks nobody for anything after that.
 
+## On a Mac
+
+```bash
+./apps/voices-mac/build.sh ~/Desktop         # "Voices for Ramble.app", a try
+swift test --package-path apps/voices-mac
+```
+
+The app shows these same pages in a window and gives them two things that a
+browser doesn't have: the three microphones of a MacBook, and the Mac's own share
+menu, with "Save the file" on top. For real people `build.sh` takes the same file
+as `lay.mjs`. An app that was built on another Mac opens only when Apple has
+notarized it, which needs a Developer ID: `IDENTITY="Developer ID Application: …"`.
+
+macOS gives the three microphones only while its voice processing is on, so the
+app switches that on, takes the three raw channels past it, and tells macOS not
+to turn the music down. With other microphones, or when the three don't come, it
+records the one channel that every app gets.
+
 ## From the person to the Mac
 
 At the end the app makes one file, `ramble-voice-3f2a-1.zip`, and the person sends
@@ -60,7 +78,10 @@ rsync -a --delete ~/"Ramble Voices"/ /Volumes/DISK/"Ramble Voices"/
 ## What is recorded
 
 Each sentence and each talk is a WAV of its own: one channel, 16 bits, at the
-microphone's own rate, as raw as the browser gives it. The browser's removal of
+microphone's own rate, as raw as the browser gives it. The Mac app writes 24 bits
+and up to three channels, one for each microphone, side by side and untouched.
+Each of the three is about 28 dB quieter than a Mac's usual sound, so 28 dB are
+added to what is measured and nothing to what is kept. The browser's removal of
 noise and echo and its loudness control are off, because what they take away
 can't be put back. Beside it lies a JSON file:
 
@@ -71,7 +92,9 @@ can't be put back. Beside it lies a JSON file:
 | `noise` | `kind`: none, song, cafe or talk. `from`: this device or another. `verdict`, `level`, `volume`, and with music from this device `file` and `at`, the place in it |
 | `loudness` | in dB: `voice`, `room`; in seconds: `spoken`; `clipped` |
 | `part`, `cut` | a talk in several pieces; one that broke off |
-| `device`, `rate`, `seconds`, `time`, `consent` | which version of the papers was signed |
+| `app`, `device`, `model` | web or mac, and which Mac |
+| `rate`, `channels`, `bits`, `seconds` | how the sound is written |
+| `time`, `consent` | when, and which version of the papers was signed |
 
 Singing is also a voice, so every recording says what was on. For a talk `text` is
 the topic and not what was said.

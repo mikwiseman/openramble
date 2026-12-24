@@ -3,6 +3,7 @@
 // that dies loses its last second and no more.
 
 import { decibels, FRAME } from "./loud.js";
+import { isMacApp, listen } from "./shell.js";
 
 /** The sound as the room is: what a browser does to it can't be undone later. */
 const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -25,6 +26,41 @@ async function ear(context) {
   return new AudioWorkletNode(context, "voices-ear", { numberOfOutputs: 0 });
 }
 
+/** The browser's microphone: one channel of 16 bit samples. */
+async function browsers(hear, gone) {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no microphone"), { name: "NotFoundError" });
+  const context = new AudioContext({ latencyHint: "interactive" });
+  let stream;
+  let node;
+  try {
+    [stream, node] = await Promise.all([navigator.mediaDevices.getUserMedia({ audio: RAW }), ear(context)]);
+    // A browser without a sound device never starts it.
+    await Promise.race([context.resume(), new Promise((_, gone) => setTimeout(gone, 8_000, new Error("no sound device")))]);
+  } catch (error) {
+    stream?.getTracks().forEach((track) => track.stop());
+    context.close().catch(() => {});
+    throw error;
+  }
+  node.port.onmessage = ({ data }) => hear(data, Int16Array.from(data, (sample) => Math.max(-32768, Math.min(32767, Math.round(sample * 32768)))));
+  context.createMediaStreamSource(stream).connect(node);
+
+  const [track] = stream.getAudioTracks();
+  const hidden = () => { if (document.hidden && matchMedia("(pointer: coarse)").matches) gone(); };
+  track.addEventListener("ended", gone);
+  track.addEventListener("mute", gone);
+  context.addEventListener("statechange", () => { if (context.state === "interrupted") gone(); });
+  // An iPhone closes the microphone of a page that is not on the screen.
+  document.addEventListener("visibilitychange", hidden);
+  return {
+    shape: { rate: context.sampleRate, channels: 1, bits: 16 },
+    close() {
+      document.removeEventListener("visibilitychange", hidden);
+      track.stop();
+      context.close().catch(() => {});
+    },
+  };
+}
+
 /** What one take has heard so far. */
 class Take {
   parts = [];
@@ -41,19 +77,23 @@ class Take {
     this.write = write;
   }
 
-  hear(part) {
-    this.parts.push(part);
-    this.waiting += part.length;
-    for (const sample of part) if (Math.abs(sample) >= 0.999) this.clipped += 1;
+  /** `sound` is what is measured, and `kept` the same moment as it is written down. */
+  hear(sound, kept) {
+    this.parts.push(kept);
+    this.waiting += sound.length;
+    for (const sample of sound) if (Math.abs(sample) >= 0.999) this.clipped += 1;
     if (this.waiting >= this.rate * PIECE) this.flush();
   }
 
   flush() {
     if (!this.waiting) return;
-    const piece = new Int16Array(this.waiting);
+    const piece = new Uint8Array(this.parts.reduce((sum, part) => sum + part.byteLength, 0));
     let at = 0;
-    for (const part of this.parts) for (const sample of part) piece[at++] = Math.max(-32768, Math.min(32767, Math.round(sample * 32768)));
-    this.samples += at;
+    for (const part of this.parts) {
+      piece.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength), at);
+      at += part.byteLength;
+    }
+    this.samples += this.waiting;
     this.parts = [];
     this.waiting = 0;
     const written = this.write(piece, this.turn++);
@@ -72,33 +112,19 @@ class Take {
  * app, a locked screen, a cable.
  */
 export async function open({ lost }) {
-  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no microphone"), { name: "NotFoundError" });
-  const context = new AudioContext({ latencyHint: "interactive" });
-  let stream;
-  let node;
-  try {
-    [stream, node] = await Promise.all([navigator.mediaDevices.getUserMedia({ audio: RAW }), ear(context)]);
-    // A browser without a sound device never starts it.
-    await Promise.race([context.resume(), new Promise((_, gone) => setTimeout(gone, 8_000, new Error("no sound device")))]);
-  } catch (error) {
-    stream?.getTracks().forEach((track) => track.stop());
-    context.close().catch(() => {});
-    throw error;
-  }
-
-  const rate = context.sampleRate;
-  const frame = Math.round(rate * FRAME);
   const recent = []; // the loudness of the last three seconds
+  const running = new Set();
+  let isOpen = true;
+  let frame = Infinity;
   let sum = 0;
   let count = 0;
   let level = 0;
-  const running = new Set();
-  let isOpen = true;
+  let rate = 0;
 
-  node.port.onmessage = ({ data }) => {
-    if (!isOpen) return;
+  const hear = (sound, kept) => {
+    if (!isOpen || !rate) return;
     let power = 0;
-    for (const sample of data) {
+    for (const sample of sound) {
       power += sample * sample;
       sum += sample * sample;
       count += 1;
@@ -111,30 +137,24 @@ export async function open({ lost }) {
       }
     }
     // -60 is a quiet room, -20 a voice close by, on a phone that lifts nothing.
-    const now = Math.min(1, Math.max(0, (decibels(power / data.length) + 60) / 40));
-    level = Math.max(now, level * Math.exp(-data.length / rate / 0.08));
-    for (const take of running) take.hear(data);
+    const now = Math.min(1, Math.max(0, (decibels(power / sound.length) + 60) / 40));
+    level = Math.max(now, level * Math.exp(-sound.length / rate / 0.08));
+    for (const take of running) take.hear(sound, kept);
   };
-  context.createMediaStreamSource(stream).connect(node);
-
-  const [track] = stream.getAudioTracks();
-  const gone = () => { if (isOpen) lost(); };
-  const hidden = () => { if (document.hidden && matchMedia("(pointer: coarse)").matches) gone(); };
-  track.addEventListener("ended", gone);
-  track.addEventListener("mute", gone);
-  context.addEventListener("statechange", () => { if (context.state === "interrupted") gone(); });
-  // An iPhone closes the microphone of a page that is not on the screen.
-  document.addEventListener("visibilitychange", hidden);
+  const source = await (isMacApp ? listen : browsers)(hear, () => { if (isOpen) lost(); });
+  rate = source.shape.rate;
+  frame = Math.round(rate * FRAME);
 
   return {
-    rate,
+    /** How a take is written down: `rate`, `channels` and `bits`. */
+    shape: source.shape,
     level: () => level,
     /** The loudness of the last `seconds`, frame by frame. */
     recent: (seconds) => recent.slice(-Math.round(seconds / FRAME)),
     forget: () => { recent.length = 0; },
     /**
-     * Begins a take. `write(piece, turn)` keeps a second of it, as 16 bit
-     * samples. Two takes can run at once: the end of one is still in the air
+     * Begins a take. `write(piece, turn)` keeps a second of it, as
+     * bytes. Two takes can run at once: the end of one is still in the air
      * when the next one begins.
      */
     begin(write) {
@@ -157,9 +177,7 @@ export async function open({ lost }) {
     },
     close() {
       isOpen = false;
-      document.removeEventListener("visibilitychange", hidden);
-      track.stop();
-      context.close().catch(() => {});
+      source.close();
     },
   };
 }

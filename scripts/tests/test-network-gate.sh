@@ -49,6 +49,8 @@ copy() {
   mkdir -p "$tree/web/voices/mac"
   cp "$REPOSITORY_ROOT"/web/voices/*.* "$tree/web/voices/"
   cp "$REPOSITORY_ROOT/web/voices/mac/voices.py" "$tree/web/voices/mac/"
+  mkdir -p "$tree/apps/voices-mac"
+  cp -R "$REPOSITORY_ROOT/apps/voices-mac/Sources" "$REPOSITORY_ROOT/apps/voices-mac/Voices.entitlements" "$tree/apps/voices-mac/"
   cp -R "$REPOSITORY_ROOT/apps/desktop/ui" "$tree/apps/desktop/ui"
   cp "$REPOSITORY_ROOT/apps/desktop/src-tauri/tauri.conf.json" "$tree/apps/desktop/src-tauri/"
   echo "$tree"
@@ -221,6 +223,22 @@ expect_fail "$tree" "a recording app that may connect to any address passed"
 tree=$(copy)
 echo 'import urllib.request' >> "$tree/web/voices/mac/voices.py"
 expect_fail "$tree" "a tool on the Mac that can call out passed"
+
+tree=$(copy)
+echo 'let answer = try await URLSession.shared.data(from: address)' >> "$tree/apps/voices-mac/Sources/VoicesMac/Shell.swift"
+expect_fail "$tree" "the recording app on a Mac asking a server passed"
+
+tree=$(copy)
+echo 'func more() { view.load(URLRequest(url: elsewhere)) }' >> "$tree/apps/voices-mac/Sources/VoicesMac/Shell.swift"
+expect_fail "$tree" "the recording app's window opening another page passed"
+
+tree=$(copy)
+sed -i.bak 's#scheme == Pages.scheme ? .allow : .cancel#scheme == Pages.scheme ? .allow : .allow#' "$tree/apps/voices-mac/Sources/VoicesMac/Shell.swift"
+expect_fail "$tree" "the recording app's window following any link passed"
+
+tree=$(copy)
+sed -i.bak 's#com.apple.security.device.audio-input#com.apple.security.network.client#' "$tree/apps/voices-mac/Voices.entitlements"
+expect_fail "$tree" "the recording app with the right to use the network passed"
 
 tree=$(copy)
 expect_pass "$tree" "the clean tree fails with cargo available"

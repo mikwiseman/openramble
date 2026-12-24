@@ -36,8 +36,8 @@ from pathlib import Path
 
 HOME = Path.home() / "Ramble Voices"
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-LARGEST_SOUND = 100 << 20
-"""The app cuts a talk after five minutes, which is 29 MB."""
+LARGEST_SOUND = 200 << 20
+"""The app cuts a talk after five minutes: 29 MB, and 130 MB with three microphones."""
 LARGEST_LETTER = 32 << 20
 
 
@@ -92,7 +92,7 @@ class Parcel:
             if len(sound) != take["bytes"] or zlib.crc32(sound) != take["crc"]:
                 return None
             with wave.open(io.BytesIO(sound)) as made:
-                right = (made.getnchannels(), made.getsampwidth(), made.getframerate()) == (1, 2, take["rate"])
+                right = (made.getnchannels(), made.getsampwidth() * 8, made.getframerate()) == (take.get("channels", 1), take.get("bits", 16), take["rate"])
             return sound if right else None
         except (KeyError, ValueError, EOFError, wave.Error):
             return None

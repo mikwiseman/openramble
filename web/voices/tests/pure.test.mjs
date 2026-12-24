@@ -98,7 +98,7 @@ test("music is loud enough when it is level with a quiet voice", () => {
 
 test("the WAV holds every sample", async () => {
   const parts = [Int16Array.of(1, -2, 32767), Int16Array.of(-32768)];
-  const bytes = Buffer.from(await new Blob(wav(parts, 48_000)).arrayBuffer());
+  const bytes = Buffer.from(await new Blob(wav(parts, { rate: 48_000 })).arrayBuffer());
   assert.equal(bytes.length, 52);
   assert.equal(bytes.toString("latin1", 0, 4) + bytes.toString("latin1", 8, 16), "RIFFWAVEfmt ");
   assert.equal(bytes.readUInt32LE(24), 48_000);

@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const desktop = join(here, "../../apps/desktop/ui");
-const OWN = ["index.html", "page.css", "app.js", "dom.js", "ear.js", "keep.js", "loud.js", "microphone.js", "parcel.js", "plan.js", "signature.js", "sounds.js", "texts"];
+const OWN = ["index.html", "page.css", "app.js", "dom.js", "ear.js", "keep.js", "loud.js", "microphone.js", "parcel.js", "plan.js", "shell.js", "signature.js", "sounds.js", "texts"];
 const LOOK = ["tokens.css", "blocks.css", "appearance.js", "field.js", "reeds.js", "window/controls.css", "fonts/Onest-Regular.woff2", "fonts/Onest-Medium.woff2", "fonts/Onest-Bold.woff2", "fonts/Onest-OFL.txt"];
 
 export async function lay(out, place) {

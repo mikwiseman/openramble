@@ -25,7 +25,8 @@ export function signature(svg, changed) {
   });
   svg.addEventListener("pointermove", (event) => {
     if (!line) return;
-    for (const one of event.getCoalescedEvents?.() ?? [event]) line.push(place(one));
+    const between = event.getCoalescedEvents?.() ?? [];
+    for (const one of between.length ? between : [event]) line.push(place(one));
     draw();
   });
   for (const name of ["pointerup", "pointercancel"]) svg.addEventListener(name, () => { line = null; changed?.(); });

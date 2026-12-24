@@ -4,6 +4,7 @@
 // recording. mac/voices.py takes it in.
 
 import { wav } from "./keep.js";
+import { isMacApp, share } from "./shell.js";
 
 /** More than this goes into a second file: messengers take 2 GB, and a phone has to hold it. */
 export const MOST = 300e6;
@@ -53,7 +54,7 @@ function file(person, word, letter, sounds = []) {
 /** The first of `takes` that fit into one file. */
 export function fitting(takes, most = MOST) {
   let bytes = 0;
-  const end = takes.findIndex((take) => (bytes += take.seconds * take.rate * 2) > most);
+  const end = takes.findIndex((take) => (bytes += take.seconds * take.rate * (take.channels ?? 1) * (take.bits ?? 16) / 8) > most);
   return end < 0 ? takes : takes.slice(0, Math.max(end, 1));
 }
 
@@ -65,7 +66,7 @@ export async function pack({ person, number, signed, isTry, takes, before, sound
   const sounds = [];
   const about = [];
   for (const { state, sent, ...take } of takes) {
-    const parts = wav(await soundOf(take.id), take.rate);
+    const parts = wav(await soundOf(take.id), take);
     const [body, crc] = [new Blob(parts), crc32(parts)];
     sounds.push({ name: `${take.id}.wav`, body, crc });
     about.push({ ...take, bytes: body.size, crc });
@@ -83,12 +84,17 @@ export const farewell = (person) => file(person, "delete", { time: new Date().to
  * and ZIP is not one of them, so there it is saved.
  */
 export function way(parcel) {
+  if (isMacApp) return "share";
   const isChromium = Boolean(navigator.userAgentData) || /Chrom(e|ium)\//.test(navigator.userAgent);
   return !isChromium && navigator.canShare?.({ files: [parcel] }) ? "share" : "save";
 }
 
 /** Gives the file away. Says "share" or "save" for how it went, and null when the person said no. */
-export async function give(parcel) {
+export async function give(parcel, saveWords) {
+  if (isMacApp) {
+    await save(parcel);
+    return share(parcel.name, saveWords);
+  }
   if (way(parcel) === "share") {
     try {
       await navigator.share({ files: [parcel] });
@@ -106,7 +112,7 @@ export async function give(parcel) {
   }
 }
 
-export async function save(parcel) {
+async function save(parcel) {
   // A page of claude.ai can't save by itself and asks for it.
   if (window.claude?.use) return (await window.claude.use("downloads")).save({ filename: parcel.name, data: parcel });
   const address = URL.createObjectURL(parcel);

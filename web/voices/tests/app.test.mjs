@@ -31,6 +31,7 @@ before(async () => {
   await lay(join(work, "app/try"));
   server = createServer(async (request, answer) => {
     const path = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
+    if (path === "/ear") return ear(answer);
     const body = await readFile(join(work, "app", path)).catch(() => null);
     answer.writeHead(body ? 200 : 404, { "Content-Type": KINDS[extname(path)] ?? "text/plain" }).end(body ?? "");
   });
@@ -43,6 +44,22 @@ after(async () => {
   server?.close();
   await rm(work, { recursive: true, force: true });
 });
+
+/** What the Mac app's ear gives: three quiet microphones side by side, 24 bit, in crooked pieces. */
+function ear(answer) {
+  answer.writeHead(200, { "Content-Type": "application/octet-stream" });
+  let at = 0;
+  const every = setInterval(() => {
+    const frames = Buffer.alloc(4_800 * 9);
+    for (let frame = 0; frame < 4_800; frame += 1, at += 1) {
+      const isWord = at % 24_000 < 18_000;
+      for (let channel = 0; channel < 3; channel += 1) frames.writeIntLE(Math.round((isWord ? 80_000 : 80) * Math.sin(at / 20 + channel)), (frame * 3 + channel) * 3, 3);
+    }
+    answer.write(frames.subarray(0, 10_000));
+    answer.write(frames.subarray(10_000));
+  }, 100);
+  answer.on("close", () => clearInterval(every));
+}
 
 let people = 0;
 /** A person in front of the app, with a Mac of their own that takes in what they send. */
@@ -423,6 +440,43 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("Finish");
     const takes = await anna.kept();
     assert.deepEqual(takes.map(({ noise }) => `${noise.kind} ${noise.from ?? ""}`).sort(), [...Array(9).fill("none "), "song other"]);
+    await anna.leaves();
+  });
+
+  test("in the Mac app three microphones are kept side by side, and the Mac's own menu opens", { timeout: 60_000 }, async () => {
+    const anna = await visit();
+    await anna.context.addInitScript(() => {
+      window.asked = [];
+      window.webkit = { messageHandlers: { voices: { async postMessage(what) {
+        window.asked.push(what);
+        if (what.ask === "listen" && window.isBlocked) throw new Error("NotAllowedError");
+        return { listen: { rate: 48_000, channels: 3, lift: 28, model: "Mac16,8" }, share: "share" }[what.ask] ?? null;
+      } } } };
+    });
+    await anna.page.reload();
+    await anna.signs();
+    await anna.press("Read");
+    await anna.reads(1);
+    await anna.press("Finish");
+    await anna.press("Send");
+    await anna.sees("any way you like");
+    await anna.saves("Send");
+    await anna.sees("Thank you, this helps a lot.");
+    const asked = await anna.page.evaluate(() => window.asked);
+    assert.deepEqual(asked.map(({ ask }) => ask), ["listen", "stop", "share"]);
+    assert.match(asked[2].name, /^ramble-voice-.*\.zip$/);
+    assert.equal(anna.receives().status, 0);
+    const [take] = await anna.box();
+    assert.deepEqual([take.app, take.model, take.channels, take.bits, take.sound.readUInt16LE(22), take.sound.readUInt16LE(34)], ["mac", "Mac16,8", 3, 24, 3, 24]);
+    assert.ok(Math.abs(take.loudness.voice - (20 * Math.log10(80_000 / 8_388_608) - 3 + 28)) < 1, `${take.loudness.voice} dB`);
+    // Each microphone stays in its own place, one step after the other.
+    const [one, two] = [0, 1].map((channel) => take.sound.readIntLE(44 + (9_600 * 3 + channel) * 3, 3));
+    assert.ok(one !== two);
+    assert.ok(Math.abs((take.sound.length - 44) / 9 / take.rate - take.seconds) < 0.06, "every second is there");
+    await anna.press("Done");
+    await anna.page.evaluate(() => { window.isBlocked = true; });
+    await anna.press("Read");
+    await anna.sees("Your Mac blocks the microphone.");
     await anna.leaves();
   });
 

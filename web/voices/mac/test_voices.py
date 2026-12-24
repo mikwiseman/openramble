@@ -37,7 +37,7 @@ class MacTests(unittest.TestCase):
         """A file as the app makes it. Gives the names of the recordings in it."""
         ids = [str(uuid.uuid4()) for _ in range(takes)] if isinstance(takes, int) else takes
         sounds = {one: sound() for one in ids}
-        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one])} for one in ids]
+        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": 1, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one])} for one in ids]
         whole = {"version": 1, "person": person, "signed": PAPERS, "takes": about, "all": [*before, *ids], **letter}
         path = (folder or self.downloads) / f"ramble-voice-{person[:4]}-{name}.zip"
         with zipfile.ZipFile(path, "w") as made:

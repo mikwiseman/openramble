@@ -79,7 +79,9 @@ The browser version (`web/ramble`) has one:
 `web/voices` is not Ramble. It is an app of its own in which invited people
 record their voice for teaching, after they signed for it. It asks nobody: it
 makes a file, and the person sends that file by themselves. The tool that takes
-the files in, `web/voices/mac/voices.py`, has no network either.
+the files in, `web/voices/mac/voices.py`, has no network either. `apps/voices-mac`
+shows the same pages in a window of its own: that window opens the app's own files
+and nothing else, and Ramble's bundle identifier and keys have no part in it.
 
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
@@ -133,6 +135,11 @@ the public privacy description in `README.md` if this boundary ever changes.
   `mac/voices.py` checks it and sorts it in.
   Texts, consent and questions of law are in `web/voices/README.md`.
   `./scripts/test-voices.sh` tests all of it.
+- `apps/voices-mac` is the recording app for a Mac, a small Swift package around
+  those pages: `MacEar.swift` opens a MacBook's three microphones, `Pages.swift`
+  gives the window its files and the sound, `ShareMenu.swift` is the Mac's own
+  menu. `swift test --package-path apps/voices-mac` walks through it, and
+  `apps/voices-mac/build.sh` builds the app.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   one window in `UI/Window`), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and

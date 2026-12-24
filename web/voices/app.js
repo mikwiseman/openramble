@@ -6,8 +6,9 @@ import * as keep from "./keep.js";
 import { grow, growDays } from "./look/field.js";
 import { isGone, judge, mean, measure, percentile, trouble } from "./loud.js";
 import { open } from "./microphone.js";
-import { farewell, fitting, give, pack, save, way } from "./parcel.js";
+import { farewell, fitting, give, pack, way } from "./parcel.js";
 import { round, topic } from "./plan.js";
+import { isMacApp } from "./shell.js";
 import { HIGH, signature, WIDE } from "./signature.js";
 import { KINDS, player } from "./sounds.js";
 
@@ -178,7 +179,7 @@ function copy() {
   return `<!doctype html><html lang="${me.signed.language}"><meta charset="utf-8"><title>Ramble</title><style>${style}</style>${inside.outerHTML}</html>`;
 }
 async function keepCopy() {
-  await save(new File([copy()], "ramble-consent.html", { type: "text/html" }));
+  await give(new File([copy()], "ramble-consent.html", { type: "text/html" }), say("saveFile"));
 }
 
 function signedPage() {
@@ -210,7 +211,7 @@ function goodbye() {
   show("", {
     inside: [el("h1", {}, say("noteTitle")), el("p", { class: "say" }, say(isShared ? "noteShare" : "noteSave", { file: note.name }))],
     acts: [pill(say(isShared ? "noteSend" : "saveFile"), async () => {
-      if (!(await give(note).catch(troubled))) return;
+      if (!(await give(note, say("saveFile")).catch(troubled))) return;
       await keep.forget();
       me = {};
       ended();
@@ -262,7 +263,7 @@ async function sending(takes) {
   const part = fitting(takes);
   const minutes = Math.floor(part.reduce((sum, take) => sum + take.seconds, 0) / 60);
   const go = pill(say("send"), async () => {
-    const how = await give(parcel).catch(troubled);
+    const how = await give(parcel, say("saveFile")).catch(troubled);
     if (!how) return;
     const sent = new Date().toISOString();
     for (const take of part) await keep.saveTake({ ...take, state: "sent", sent });
@@ -340,7 +341,7 @@ async function listening() {
     if (asked !== shown) { next.close(); return false; }
     ear = next;
   } catch (error) {
-    const words = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "noMicrophone" }[error.name] ?? "broken";
+    const words = { NotAllowedError: isMacApp ? "blockedMac" : "blocked", SecurityError: "blocked", NotFoundError: "noMicrophone" }[error.name] ?? "broken";
     problem(say(words), step);
     return false;
   }
@@ -385,8 +386,8 @@ const onward = () => { now.at += 1; step(); };
 /** Begins a take of what is on the page. */
 function begin(one) {
   const record = {
-    id: crypto.randomUUID(), state: "open", version: 1, app: place.app ?? "web", consent: me.signed.version,
-    time: new Date().toISOString(), device, rate: ear.rate, kind: one.kind, language: one.language, name: one.name, text: one.text,
+    id: crypto.randomUUID(), state: "open", version: 1, app: isMacApp ? "mac" : "web", consent: me.signed.version,
+    time: new Date().toISOString(), device, ...ear.shape, kind: one.kind, language: one.language, name: one.name, text: one.text,
     ...(one.part ? { part: one.part } : {}),
     noise: one.loud && now.noise ? { ...now.noise, ...(music ? music.place() : {}) } : { kind: "none" },
   };
@@ -442,7 +443,7 @@ async function unkept(record, error) {
 
 /** Keeps what is on the disk of a talk that broke off. A sentence is read again as a whole. */
 async function rescue(record) {
-  const seconds = (await keep.pieces(record.id)).reduce((sum, piece) => sum + piece.length, 0) / record.rate;
+  const seconds = (await keep.pieces(record.id)).reduce((sum, piece) => sum + piece.byteLength, 0) / (record.rate * (record.channels ?? 1) * (record.bits ?? 16) / 8);
   if (record.kind === "talk" && seconds >= 2) await keep.saveTake({ ...record, state: "ready", cut: true, seconds: Math.round(seconds * 10) / 10 });
   else await keep.drop(record.id);
 }
