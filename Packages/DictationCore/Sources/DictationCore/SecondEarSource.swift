@@ -30,6 +30,9 @@ public struct SecondEarSource: Sendable {
     let readers: [SecondEar.Language: Reader]
     /// Whether a text in Latin letters is English, as the system sees it.
     let isEnglish: @Sendable (_ text: String) -> Bool
+    /// The longest a person waits for so many samples. Tests in which the second
+    /// one answers give it more: a busy Mac can take a second to run anything.
+    public var limit: @Sendable (_ samples: Int) -> Duration = { Self.limit(forSamples: $0) }
 
     public init(
         taught: [DictionaryReplacement],
@@ -91,7 +94,7 @@ public struct SecondEarSource: Sendable {
         guard samples.count > Self.longestTake else {
             early?.cancel()
             guard let read = readers[language] else { return nil }
-            return try? await withTranscriptionDeadline(Self.limit(forSamples: samples.count)) { await read(samples) }
+            return try? await withTranscriptionDeadline(limit(samples.count)) { await read(samples) }
         }
         guard let early else { return nil }
         early.close(keeping: stretches.map(\.range))
@@ -99,7 +102,7 @@ public struct SecondEarSource: Sendable {
         // that is read whole.
         let missing = stretches.filter { isFor($0) && !early.progress(of: $0.range).isDone }
         let count = min(missing.reduce(0) { $0 + $1.range.count }, Self.longestTake)
-        let end = ContinuousClock.now + Self.limit(forSamples: count)
+        let end = ContinuousClock.now + limit(count)
         var texts: [String] = []
         var heardAny = false
         for stretch in stretches {

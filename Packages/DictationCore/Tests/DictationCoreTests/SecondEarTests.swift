@@ -520,13 +520,19 @@ final class SecondEarTests: XCTestCase {
             return DictionaryReplacement(spoken: word, written: word)
         }
 
+        // This thread's own work: what else a busy Mac does isn't counted.
+        func worked() -> Duration {
+            var time = timespec()
+            clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
+            return .seconds(time.tv_sec) + .nanoseconds(time.tv_nsec)
+        }
         var best = Duration.seconds(1)
         for _ in 0..<20 {
-            best = min(best, ContinuousClock().measure {
-                let kept = SecondEar.keeping(in: text, afterDictionary: text, taught: taught)
-                let outcome = SecondEar.respell(text, words: words, pieces: pieces, other: other, keeping: kept)
-                XCTAssertEqual(outcome.changes.count, 6)
-            })
+            let before = worked()
+            let kept = SecondEar.keeping(in: text, afterDictionary: text, taught: taught)
+            let outcome = SecondEar.respell(text, words: words, pieces: pieces, other: other, keeping: kept)
+            best = min(best, worked() - before)
+            XCTAssertEqual(outcome.changes.count, 6)
         }
         print("SecondEar, a long take: \(best)")
         #if DEBUG

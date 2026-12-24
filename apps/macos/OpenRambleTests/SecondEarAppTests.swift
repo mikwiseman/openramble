@@ -266,6 +266,7 @@ final class SecondEarAppTests: XCTestCase {
         await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 32_000))
         let state = harness.makeState()
         state.secondEars.memory = memory
+        state.secondEars.limit = .seconds(20)
         state.secondEars.makeEar = { [ear, weak self] _, file in
             self?.opened.append(file)
             ear.file = file
