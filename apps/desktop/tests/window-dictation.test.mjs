@@ -412,6 +412,27 @@ const middle = async (page, selector) => {
 };
 const cover = (page) => page.evaluate(() => import("/window/app.js").then(({ setPreference }) => setPreference("set_cover_history", { enabled: true })));
 
+test("the lines of the voices stay in the list while the words are covered and shown again", { skip }, async () => {
+  const page = await open("model=ready");
+  // A line that is painted has its width.
+  await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll(".row .row-line")];
+    return lines.length > 1 && lines.every((line) => line.style.width);
+  });
+  const stay = (isCovered) =>
+    page.evaluate(async (enabled) => {
+      const lines = [...document.querySelectorAll(".row .row-line")];
+      const { setPreference } = await import("/window/app.js");
+      setPreference("set_cover_history", { enabled });
+      while (Boolean(document.querySelector(".row .cover")) !== enabled) await new Promise(requestAnimationFrame);
+      return [lines.length, lines.filter((line) => line.isConnected).length];
+    }, isCovered);
+  for (const isCovered of [true, false]) {
+    const [before, after] = await stay(isCovered);
+    assert.equal(after, before, isCovered ? "covered" : "shown again");
+  }
+});
+
 test("Show text shows covered words for as long as it is held", { skip }, async () => {
   const page = await open("model=ready&othervoice=1");
   const hold = async () => {

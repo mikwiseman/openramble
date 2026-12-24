@@ -525,7 +525,8 @@ class OpenRambleImeService : InputMethodService() {
         stateJob = serviceScope.launch {
             // The snippets can come a moment after the keys.
             launch {
-                combine(c.dictation.ui, c.wordBook.snippets) { ui, _ -> ui }.collect {
+                val isOpen = c.dictation.sound.map { it.isOpen }.distinctUntilChanged()
+                combine(c.dictation.ui, c.wordBook.snippets, isOpen) { ui, _, _ -> ui }.collect {
                     rebuildChips()
                     show(it)
                 }
@@ -545,7 +546,9 @@ class OpenRambleImeService : InputMethodService() {
         discardButton?.visibility = if (rec) View.VISIBLE else View.INVISIBLE
         reedsView?.show(
             when (mic) {
-                ImeMic.LISTENING -> ReedField.Phase.LISTENING
+                // They stand up when the microphone hears, a moment after the key was pressed.
+                ImeMic.LISTENING ->
+                    if (container()?.dictation?.sound?.value?.isOpen == true) ReedField.Phase.LISTENING else ReedField.Phase.RESTING
                 ImeMic.WRITING -> ReedField.Phase.WRITING
                 else -> ReedField.Phase.RESTING
             },

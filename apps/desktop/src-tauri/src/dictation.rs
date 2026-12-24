@@ -13,7 +13,7 @@ use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
 use crate::said::{Lengths, Look};
 use crate::session::{heard_nothing, heard_only_silence, Outcome, Refusal};
-use crate::stream::{finish_streamed, Heard, LiveWords, Shown, StreamedTake};
+use crate::stream::{finish_streamed, Answer, Heard, LiveWords, Shown, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
@@ -22,7 +22,7 @@ use ramble_audio::wind::{self, Wind};
 use ramble_core::segmenter::{self, SpeechSegmenter};
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
-use ramble_engine::{Engine, EngineError, Recognized, SpeakerConditioning, Watch};
+use ramble_engine::{Engine, EngineError, SpeakerConditioning, Watch};
 use ramble_history::flags::MomentFlag;
 use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
@@ -820,9 +820,14 @@ impl Dictation {
         }
         accepted();
 
-        let engine_dir = self.active_store().engine_directory();
+        let store = self.active_store();
+        let engine_dir = store.engine_directory();
+        let holds_a_crowd = Self::holds_a_crowd(store);
         let engine_ref = Arc::clone(&self.engine);
-        let engine_use = Arc::clone(&self.engine_use);
+        // The whole take comes first and not only while its pieces are
+        // recognized: the engine keeps the sound of the last one, to be asked
+        // how its words sounded.
+        let dictating = self.engine_use.recording();
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
         let live = self.live.begin();
@@ -833,25 +838,22 @@ impl Dictation {
             &mut files,
             SpeechSegmenter::new,
             |sample_rate, device_uid| {
-                let (stream, sink) = StreamedTake::start(move |segment, watch| {
-                    let resampled =
-                        ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
-                    let _dictating = engine_use.dictation();
-                    Self::recognize_slot(
-                        &engine_ref,
-                        &vocab_ref,
-                        &engine_dir,
-                        &resampled,
-                        Some((&voice_lock_ref, device_uid.as_deref())),
-                        false,
-                        watch,
-                    )
-                    .map(|(recognized, _)| {
-                        live.hear(&recognized.text);
-                        recognized
-                    })
-                    .map_err(|error| error.to_string())
-                });
+                let (stream, sink) =
+                    StreamedTake::start(sample_rate, live, move |segment, whole, watch| {
+                        dictating.has_sound();
+                        let resampled = ramble_audio::resample(segment, sample_rate)
+                            .map_err(|e| e.to_string())?;
+                        Self::recognize_slot(
+                            &engine_ref,
+                            &vocab_ref,
+                            &engine_dir,
+                            &resampled,
+                            Some((&voice_lock_ref, device_uid.as_deref())),
+                            whole && holds_a_crowd,
+                            watch,
+                        )
+                        .map_err(|error| error.to_string())
+                    });
                 started_stream = Some(stream);
                 sink
             },
@@ -942,7 +944,7 @@ impl Dictation {
                     watch,
                 )
             });
-            heard.ok().map(|(recognized, _)| recognized.text)
+            heard.ok().map(|answer| answer.recognized.text)
         }))
     }
 
@@ -1166,8 +1168,9 @@ impl Dictation {
             return Outcome::SilentInput;
         }
 
-        // Try streamed pause-bounded segments first (only decoding the tail at
-        // key-up). Any failure or unstreamed short take falls back cleanly to
+        // Try what was recognized while the person spoke first: the whole take
+        // at its last pause, or pause-bounded segments (only decoding the tail
+        // at key-up). Any failure or unstreamed short take falls back cleanly to
         // whole-take recognition so words are never lost.
         //
         // The whole take at the engine's rate is for that, for Voice Lock and
@@ -1177,17 +1180,22 @@ impl Dictation {
         let (streamed_recognized, samples) = std::thread::scope(|scope| {
             let whole = scope.spawn(|| ramble_audio::resample(&raw_samples, rate));
             let streamed = active_stream.and_then(|stream| {
-                let outcome = stream.finish();
+                let mut outcome = stream.finish(&raw_samples);
                 let is_silent = |after| self.is_silent_after(&raw_samples, rate, after);
+                let whole = outcome.whole_take(is_silent);
+                if let Some(whole) = whole.filter(|whole| self.is_last_heard(whole.run)) {
+                    return Some((whole.recognized, false, whole.review && !truncated));
+                }
                 finish_streamed(outcome, &raw_samples, rate, is_silent, |tail| {
                     let resampled =
                         ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
                     self.recognize_for_dictation(&resampled, device_uid.as_deref(), false, now)
-                        .map(|(recognized, _)| recognized)
+                        .map(|answer| answer.recognized)
                         .map_err(|error| error.to_string())
                 })
                 .ok()
                 .flatten()
+                .map(|recognized| (recognized, true, false))
             });
             let whole = whole.join().expect("resampling does not panic");
             (streamed, whole)
@@ -1199,12 +1207,12 @@ impl Dictation {
         };
         drop(raw_samples);
         let (recognized, used_streamed, review) = match streamed_recognized {
-            Some(recognized) => (recognized, true, false),
+            Some(streamed) => streamed,
             None => {
                 let device_uid = device_uid.as_deref();
                 let spoken = self.without_silent_end(&samples);
                 match self.recognize_for_dictation(spoken, device_uid, !truncated, now) {
-                    Ok((recognized, review)) => (recognized, false, review),
+                    Ok(heard) => (heard.recognized, false, heard.review),
                     Err(error) => {
                         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
                         return self.failed(error.to_string(), &samples, rate, files);
@@ -1276,7 +1284,9 @@ impl Dictation {
         watch: Watch<'_>,
     ) -> Result<(String, String, bool), EngineError> {
         let spoken = self.without_silent_end(samples);
-        let (recognized, review) = self.recognize_for_dictation(spoken, device_uid, true, watch)?;
+        let Answer {
+            recognized, review, ..
+        } = self.recognize_for_dictation(spoken, device_uid, true, watch)?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -2245,7 +2255,7 @@ impl Dictation {
         voice_lock: Option<(&VoiceLockService, Option<&str>)>,
         check_pause: bool,
         watch: Watch<'_>,
-    ) -> Result<(Recognized, bool), EngineError> {
+    ) -> Result<Answer, EngineError> {
         let vocab = vocabulary
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -2262,6 +2272,10 @@ impl Dictation {
             None => Vec::new(),
         };
         let _ = loaded.set_languages(&languages);
+        // Whose voice it is takes a while to find, and nothing stops that.
+        if watch.stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
+            return Err(EngineError::Cancelled);
+        }
         let filter_mode =
             VoiceLockFilterMode::resolve(loaded.has_speaker_cond(), voice_lock.is_some());
         let prepared_cond = if filter_mode.use_native_cond {
@@ -2295,7 +2309,16 @@ impl Dictation {
                 })
             })
             && voice_lock.is_some_and(|(vl, uid)| vl.can_hold_take(samples, uid));
-        Ok((heard, review))
+        Ok(Answer {
+            recognized: heard,
+            review,
+            run: loaded.runs(),
+        })
+    }
+
+    /// Only Voice 5.2 writes down a crowd, so only its takes are held for it.
+    fn holds_a_crowd(store: &ModelStore) -> bool {
+        store.manifest.model_id == "openramble-voice-v5-2-gguf"
     }
 
     fn recognize_for_dictation(
@@ -2304,24 +2327,33 @@ impl Dictation {
         device_uid: Option<&str>,
         whole: bool,
         watch: Watch<'_>,
-    ) -> Result<(Recognized, bool), EngineError> {
-        let active = self.active_store();
-        let directory = active.engine_directory();
-        let check_pause = whole && active.manifest.model_id == "openramble-voice-v5-2-gguf";
+    ) -> Result<Answer, EngineError> {
+        let store = self.active_store();
         Self::recognize_slot(
             &self.engine,
             &self.vocabulary,
-            &directory,
+            &store.engine_directory(),
             samples,
             Some((&self.voice_lock, device_uid)),
-            check_pause,
+            whole && Self::holds_a_crowd(store),
             watch,
         )
     }
 
+    /// Whether the engine still has the sound of this recognition, and can be
+    /// asked how a word of it sounded: nothing was recognized since.
+    fn is_last_heard(&self, run: u64) -> bool {
+        let slot = self
+            .engine
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        slot.as_ref()
+            .is_some_and(|(_, loaded)| loaded.runs() == run)
+    }
+
     /// Whether nobody speaks after the first `cut` samples, as the Mac decides
-    /// it: where it is not quite still, only the engine's ear for speech may
-    /// say so, because a last word can be whispered.
+    /// it: where it is not quite still, nothing may stand out from the room and
+    /// the engine's ear has to hear nobody, because a last word can be soft.
     fn is_silent_after(&self, samples: &[f32], rate: u32, cut: usize) -> bool {
         if !segmenter::can_skip_silent_tail(samples, cut, segmenter::DEFAULT_SPEECH_PEAK) {
             return false;
@@ -2334,12 +2366,16 @@ impl Dictation {
             return false;
         };
         let cut = (cut - start) as u64 * u64::from(ramble_audio::ENGINE_SAMPLE_RATE);
+        let cut = (cut / u64::from(rate)) as usize;
+        if ramble_audio::pauses::stands_out_after(&heard, cut) {
+            return false;
+        }
         let slot = self
             .engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         slot.as_ref().is_some_and(|(_, loaded)| {
-            let speaks = loaded.has_speech_after((cut / u64::from(rate)) as usize, &heard);
+            let speaks = loaded.has_speech_after(cut, &heard);
             matches!(speaks, Ok(Some(false)))
         })
     }
@@ -2392,7 +2428,7 @@ impl Dictation {
             )
         });
         match heard {
-            Ok((recognized, _)) => Ok(recognized.text),
+            Ok(heard) => Ok(heard.recognized.text),
             Err(error) => Err(error.to_string()),
         }
     }

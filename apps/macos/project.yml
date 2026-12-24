@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.67.1"
-    CURRENT_PROJECT_VERSION: "135"
+    MARKETING_VERSION: "0.68.0"
+    CURRENT_PROJECT_VERSION: "136"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -241,6 +241,9 @@ targets:
       - path: OpenRamble/System/MeetingStore.swift
       - path: OpenRamble/System/MeetingAudioExporter.swift
       - path: OpenRamble/System/RecordingPage.swift
+      # `openramble meetings get` gives an agent the pictures the app gives it.
+      - path: OpenRamble/System/FilmPictures.swift
+      - path: OpenRamble/System/LocalRecordingAsset.swift
       - path: OpenRamble/UI/RecordingTime.swift
     dependencies:
       - package: DictationCore

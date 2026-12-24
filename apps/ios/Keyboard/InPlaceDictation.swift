@@ -213,7 +213,8 @@ final class InPlaceDictation {
         }
         let writer = writer
         let quiet = QuietTake()
-        // The marks the engine adds afterwards would come and go in a look.
+        // The marks the engine adds afterwards would come and go in a look
+        // into speech. At a breath they stay: the take may end with that look.
         let hear: @Sendable (Bool, [Float], @escaping @Sendable () -> Bool) async throws -> ASRResult = {
             marks, samples, shouldYield in
             try await ready.value
@@ -226,6 +227,7 @@ final class InPlaceDictation {
         let live = LiveWriting(
             listen: { try await hear(true, $0, $1) },
             look: { try await hear(false, $0, $1) },
+            hasSpeech: { try await writer.hasSpeech(after: $0, in: $1) },
             polish: polish
         )
         self.live = live

@@ -10,6 +10,9 @@ import SwiftUI
 @Observable
 final class ListModel {
     private(set) var contents = ListContents()
+    /// The rows of it, kept because the rows are asked for more often than the
+    /// list is sorted.
+    private(set) var lines: [ListLine] = []
     /// Where a search found its words, by item.
     private(set) var passages: [UUID: RecallPassage] = [:]
     private(set) var finds: [ListFind] = []
@@ -35,6 +38,7 @@ final class ListModel {
 
     func sort(_ state: AppState, _ window: WindowModel) {
         contents = window.listContents(of: state.history, state.recordings)
+        lines = contents.lines
         let results = window.search.results
         let matches = (results?.exact ?? []) + (results?.related ?? [])
         passages = Dictionary(matches.map { ($0.id, $0.passage) }, uniquingKeysWith: { first, _ in first })
@@ -184,7 +188,11 @@ struct WindowList: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
-            .background(PaintsNoChoice())
+            // The table makes no row lower than 32 points, or 40 where the icons
+            // of sidebars are large in System Settings. A heading is 26. Before
+            // macOS 26 the table is left alone, see `isExact`.
+            .transformEnvironment(\.sidebarRowSize) { if ListHeading.isExact { $0 = .small } }
+            .background(TendsTheTable(list: list))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
@@ -253,7 +261,7 @@ struct WindowList: View {
         guard let id = window.page.open, let recording = state.recordings.first(where: { $0.id == id }),
               list.contents.order.contains(id)
         else { return false }
-        reader.scrollTo(id)
+        reader.scrollTo(ListLine.ID.item(id))
         list.beginNaming(recording, in: state)
         return true
     }
@@ -269,8 +277,14 @@ struct WindowList: View {
     /// down the list.
     private func show(_ id: UUID?, _ reader: ScrollViewProxy) {
         guard let id else { return }
-        // The rows are there after this turn.
-        Task { @MainActor in reader.scrollTo(id) }
+        // The rows are there after this turn. In a new list the table has only
+        // guessed how high they are, so the first jump ends too far up. By the
+        // second one it has measured those around the row.
+        Task { @MainActor in
+            reader.scrollTo(ListLine.ID.item(id))
+            await Task.yield()
+            reader.scrollTo(ListLine.ID.item(id))
+        }
     }
 }
 
@@ -371,28 +385,22 @@ private struct ListRows: View {
                 .selectionDisabled()
                 .listRowSeparator(.hidden)
         }
-        ForEach(list.contents.parts) { part in
-            Section {
-                ForEach(part.items) { item in row(item) }
-            } header: {
-                ListHeading(title: part.title)
-            }
-        }
+        ForEach(list.lines) { line in row(line) }
     }
 
     /// Settings and words of the dictionary that the search holds.
     @ViewBuilder
     private var found: some View {
         if !list.finds.isEmpty {
-            Section {
-                ForEach(list.finds) { find in
-                    FindRow(find: find, window: window, list: list)
-                        .selectionDisabled()
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(FindGround(find: find, list: list))
-                }
-            } header: {
-                ListHeading(title: L10n.mac("Settings and dictionary"))
+            ListHeading(title: L10n.mac("Settings and dictionary"), isFirst: true)
+                .selectionDisabled()
+                .listRowInsets(ListHeading.room)
+                .listRowSeparator(.hidden)
+            ForEach(list.finds) { find in
+                FindRow(find: find, window: window, list: list)
+                    .selectionDisabled()
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(FindGround(find: find, list: list))
             }
         }
     }
@@ -407,17 +415,27 @@ private struct ListRows: View {
         }
     }
 
-    private func row(_ item: LibraryItem) -> some View {
-        ListRow(
-            item: item,
-            passage: list.passages[item.id],
-            saysSeconds: list.contents.saysSeconds.contains(item.id),
+    /// A heading has everything that a row has, so that every line is a view of
+    /// one kind and the table can count them without making them. It just can't
+    /// be chosen.
+    private func row(_ line: ListLine) -> some View {
+        let item = line.item
+        return LineRow(
+            line: line,
+            passage: item.flatMap { list.passages[$0.id] },
+            saysSeconds: item.map { list.contents.saysSeconds.contains($0.id) } ?? false,
+            isFirst: line.id == list.lines.first?.id && list.finds.isEmpty && state.liveRecording == nil,
             state: state, window: window, player: player, list: list
         )
-        .tag(item.id)
+        .tag(item?.id ?? Self.nothing)
+        .selectionDisabled(item == nil)
+        .listRowInsets(item == nil ? ListHeading.room : nil)
         .listRowSeparator(.hidden)
-        .listRowBackground(RowGround(id: item.id, window: window, list: list))
+        .listRowBackground(LineGround(id: item?.id, window: window, list: list))
     }
+
+    /// What a heading stands for in the choice, where it never comes.
+    private static let nothing = UUID()
 
     private var note: String? {
         let isSearching = !window.search.isBlank
@@ -432,17 +450,63 @@ private struct ListRows: View {
     }
 }
 
+/// A heading or something that was said, in one container for both.
+private struct LineRow: View {
+    let line: ListLine
+    let passage: RecallPassage?
+    let saysSeconds: Bool
+    /// Nothing stands above it in the list.
+    let isFirst: Bool
+    var state: AppState
+    let window: WindowModel
+    let player: RecordingPlayer
+    let list: ListModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch line {
+            case let .heading(kind):
+                ListHeading(title: kind.title, isFirst: isFirst)
+            case let .item(item):
+                ListRow(
+                    item: item, passage: passage, saysSeconds: saysSeconds,
+                    state: state, window: window, player: player, list: list
+                )
+            }
+        }
+    }
+}
+
+private struct LineGround: View {
+    let id: UUID?
+    let window: WindowModel
+    let list: ListModel
+
+    var body: some View {
+        if let id { RowGround(id: id, window: window, list: list) } else { Color.clear }
+    }
+}
+
 private struct ListHeading: View {
+    /// Whether it stands to the point where the design has it. macOS 15 needs
+    /// 19 seconds to open 5,000 dictations when the table is told to do that, and
+    /// one second when it is not. There a heading may be 2 to 6 points higher.
+    static let isExact = if #available(macOS 26, *) { true } else { false }
+    /// Without a word about it the table gives a row 4 points above and below.
+    static let room: EdgeInsets? = isExact ? EdgeInsets() : nil
+    private static let given: CGFloat = isExact ? 0 : 4
+
     let title: String
+    /// Every other one keeps a distance from the part above it.
+    let isFirst: Bool
 
     var body: some View {
         Text(title)
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
-            // The table begins a heading two points before its rows.
-            .padding(.leading, ListRow.inset + 2)
-            .padding(.top, 8)
-            .padding(.bottom, 2)
+            .padding(.leading, ListRow.inset)
+            .padding(.top, (isFirst ? 8 : 21) - Self.given)
+            .padding(.bottom, 2 - Self.given)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -481,27 +545,64 @@ private struct ListEnd: View {
     }
 }
 
-/// The table under the list keeps choosing, by click and by key, and stops
-/// painting its own mark, so the rows can draw the raised ground.
-private struct PaintsNoChoice: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ view: NSView, context: Context) {}
+/// What SwiftUI leaves undone in the table under the list. It is apart from the
+/// list, so a part that comes or goes does not draw the list again.
+private struct TendsTheTable: View {
+    let list: ListModel
 
-    private final class Probe: NSView {
+    var body: some View {
+        TableProbe(parts: list.contents.parts.map(\.id), hasFinds: !list.finds.isEmpty)
+    }
+}
+
+/// The table keeps choosing, by click and by key, and stops painting its own
+/// mark, so the rows can draw the raised ground.
+///
+/// It also guesses how high a row is before the row is there. When a part comes
+/// into a list that stands, it often keeps the guess: the heading is cut off
+/// and a dictation has no time under it. So it is asked to look again.
+private struct TableProbe: NSViewRepresentable {
+    let parts: [ListPart.Kind]
+    let hasFinds: Bool
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ probe: Probe, context: Context) {
+        guard probe.shown?.parts != parts || probe.shown?.hasFinds != hasFinds else { return }
+        probe.shown = self
+        // The table has the new rows one turn later.
+        DispatchQueue.main.async { [weak probe] in probe?.measureRowsInSight() }
+    }
+
+    final class Probe: NSView {
+        var shown: TableProbe?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            // The nearest table: the list this probe sits behind.
             DispatchQueue.main.async { [weak self] in
-                var ancestor = self?.superview
-                while let view = ancestor {
-                    let tables = Self.tables(in: view)
-                    if !tables.isEmpty {
-                        tables.forEach { $0.selectionHighlightStyle = .none }
-                        return
-                    }
-                    ancestor = view.superview
+                self?.tables.forEach { $0.selectionHighlightStyle = .none }
+            }
+        }
+
+        func measureRowsInSight() {
+            for table in tables {
+                guard let rows = Range(table.rows(in: table.visibleRect)), !rows.isEmpty else { continue }
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 0
+                    table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: rows))
                 }
             }
+        }
+
+        /// The nearest table: the list this probe sits behind.
+        private var tables: [NSTableView] {
+            var ancestor = superview
+            while let view = ancestor {
+                let tables = Self.tables(in: view)
+                if !tables.isEmpty { return tables }
+                ancestor = view.superview
+            }
+            return []
         }
 
         private static func tables(in view: NSView) -> [NSTableView] {

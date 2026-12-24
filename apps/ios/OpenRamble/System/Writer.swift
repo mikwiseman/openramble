@@ -222,6 +222,13 @@ actor Writer {
         )
     }
 
+    /// Whether anything is said in `samples` from the sample `after` on, as the
+    /// model's own speech detector hears it. `nil` when it has none.
+    func hasSpeech(after: Int, in samples: [Float]) async throws -> Bool? {
+        guard isReady else { return nil }
+        return try await transcriber.hasSpeechAfter(cutSample: after, in: samples)
+    }
+
     /// A whole recording: a file the person opened, a take whose writing was
     /// interrupted, or a take written again. Passing `maxSegmentSeconds` caps
     /// every piece the engine is given, cut at pauses as the file is read

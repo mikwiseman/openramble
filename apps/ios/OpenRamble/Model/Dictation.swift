@@ -2609,7 +2609,8 @@ final class Dictation {
     /// What writes the words of one take while it is spoken.
     private func listener(on deviceUID: String?) -> LiveWriting {
         let quiet = QuietTake()
-        // The marks the engine adds afterwards would come and go in a look.
+        // The marks the engine adds afterwards would come and go in a look
+        // into speech. At a breath they stay: the take may end with that look.
         let hear: @Sendable (Bool, [Float], @escaping @Sendable () -> Bool) async throws -> ASRResult = {
             [weak self, writer] marks, samples, shouldYield in
             // Voice Lock knows the voice as the microphone hears it.
@@ -2624,6 +2625,7 @@ final class Dictation {
         let live = LiveWriting(
             listen: { try await hear(true, $0, $1) },
             look: { try await hear(false, $0, $1) },
+            hasSpeech: { [writer] in try await writer.hasSpeech(after: $0, in: $1) },
             polish: polish
         )
         checkLiveSpeaker(live, deviceUID: deviceUID)

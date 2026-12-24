@@ -325,7 +325,10 @@ final class OreAdapterTests: XCTestCase {
         let rawPeak = raw.reduce(Float(0)) { max($0, abs($1)) }
         let scale: Float = rawPeak > 1e-6 ? (0.25 / rawPeak) : 1.0
         let speech = raw.prefix(3 * 16_000).map { $0 * scale } // -12 dBFS
-        let quietWord = raw.prefix(16_000).map { $0 * scale * 0.25 } // -24 dBFS
+        // The loudest second: a clip may begin with a breath or a pause.
+        func energy(_ start: Int) -> Float { raw[start..<start + 16_000].reduce(0) { $0 + $1 * $1 } }
+        let loudest = try XCTUnwrap(stride(from: 0, through: raw.count - 16_000, by: 4_000).max { energy($0) < energy($1) })
+        let quietWord = raw[loudest..<loudest + 16_000].map { $0 * scale * 0.25 } // -24 dBFS
 
         let adapter = OreAdapter()
         try await adapter.loadModels(from: directory)
