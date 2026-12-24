@@ -6828,10 +6828,14 @@ public final class AppState {
             let accessibility = reader.accessibilityGranted
             let microphone = reader.microphoneGranted
             let refused = !microphone && reader.microphoneRefused
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
                 // A grant can land between the two microphone reads. Confirm a loss before ending the take.
-                if awaitingGameGrant, !microphone, self?.microphoneGranted == true { self?.pollPermissions(); return }
-                self?.applyPermissionSnapshot(
+                if awaitingGameGrant, !microphone, microphoneGranted {
+                    pollPermissions()
+                    return
+                }
+                applyPermissionSnapshot(
                     accessibility: accessibility,
                     microphone: microphone,
                     microphoneRefused: refused
