@@ -372,7 +372,7 @@ final class LipReadingControllerTests: XCTestCase {
         duration: TimeInterval,
         engineRun: UInt64? = 1,
         usedVoiceLock: Bool = false,
-        pipeline: TextPipeline = TextPipeline(),
+        pipeline: any TextProcessing = TextPipeline(),
         scoreSpan: AcousticSpanScorer? = nil,
         lipSource: (@MainActor () -> LipReadingSource?)?
     ) -> DictationController {
@@ -1184,7 +1184,7 @@ final class LipReadingControllerTests: XCTestCase {
         usedVoiceLock: Bool = false,
         camera: ScriptedLipCamera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: 2)),
         joiner: ScriptedLipJoiner = ScriptedLipJoiner(),
-        pipeline: TextPipeline = TextPipeline(),
+        pipeline: any TextProcessing = TextPipeline(),
         scoreSpan: AcousticSpanScorer? = nil,
         deadline: Duration = .seconds(1),
         isVoiceLockOn: @escaping @MainActor @Sendable () -> Bool = { false }
@@ -1463,6 +1463,39 @@ final class LipReadingControllerTests: XCTestCase {
         let pasted = await take.inserter.insertedTexts
         XCTAssertEqual(pasted, ["The bat sat"])
         XCTAssertEqual(joiner.requests.count, 1)
+    }
+
+    func testSlowFormattingCannotHoldTodaysTextPastTheDeadline() async {
+        struct Stalled: TextProcessing {
+            let entered = DispatchSemaphore(value: 0)
+            let release = DispatchSemaphore(value: 0)
+            func run(_ recognized: String) -> TextPipeline.Run {
+                if recognized.contains("cat") {
+                    entered.signal()
+                    _ = release.wait(timeout: .now() + 2)
+                }
+                return TextPipeline().run(recognized)
+            }
+        }
+        let pipeline = Stalled()
+        defer { pipeline.release.signal() }
+        let take = makeBatTake(pipeline: pipeline, deadline: .milliseconds(300))
+        let started = ContinuousClock.now
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        XCTAssertLessThan(started.duration(to: .now), .seconds(1))
+        XCTAssertEqual(pipeline.entered.wait(timeout: .now()), .success)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat"])
+    }
+
+    func testInvalidTimeFallsBackEvenWithASpellingScorer() async {
+        var words = timed("the bat sat")
+        words[1] = ASRResult.Word(text: "bat", start: .nan, end: .infinity)
+        let take = makeBatTake(words: words, scoreSpan: { _, _, _ in nil })
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat"])
+        XCTAssertTrue(take.joiner.requests.isEmpty)
     }
 
     func testReaderThatIsSlowToStopTakesNothingFromAnAnswerInTime() async {

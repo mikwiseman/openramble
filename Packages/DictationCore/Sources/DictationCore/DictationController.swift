@@ -224,7 +224,7 @@ private struct LipTake {
 
 /// What the lips made of a finished take. It waits beside today's text, which
 /// goes its own way as if there were no camera, until one of the two is pasted.
-private struct LipsVersion {
+private struct LipsVersion: Sendable {
     let words: [ASRResult.Word]
     let run: TextPipeline.Run
     let due: ContinuousClock.Instant
@@ -1739,20 +1739,24 @@ public final class DictationController {
     private static func processed(
         _ text: String, words: [ASRResult.Word], by pipeline: any TextProcessing, scorer: AcousticSpanScorer?
     ) async -> TextPipeline.Run {
-        if let scorer, !words.isEmpty {
-            let timedWords = words.map {
-                TimedWordSpan(
-                    text: $0.text,
-                    startMs: Int64(($0.start * 1000.0).rounded()),
-                    endMs: Int64(($0.end * 1000.0).rounded())
-                )
-            }
-            return await Task.detached(priority: .userInitiated) {
-                pipeline.run(text, timedWords: timedWords, scoreSpan: scorer)
-            }.value
+        if text.utf8.count <= longText, scorer == nil || words.isEmpty { return pipeline.run(text) }
+        return await Task.detached(priority: .userInitiated) {
+            runPipeline(text, words: words, by: pipeline, scorer: scorer)
+        }.value
+    }
+
+    private nonisolated static func runPipeline(
+        _ text: String, words: [ASRResult.Word], by pipeline: any TextProcessing, scorer: AcousticSpanScorer?
+    ) -> TextPipeline.Run {
+        guard let scorer, !words.isEmpty else { return pipeline.run(text) }
+        var timed: [TimedWordSpan] = []
+        timed.reserveCapacity(words.count)
+        for word in words {
+            guard let start = Int64(exactly: (word.start * 1000).rounded()),
+                  let end = Int64(exactly: (word.end * 1000).rounded()) else { return pipeline.run(text) }
+            timed.append(TimedWordSpan(text: word.text, startMs: start, endMs: end))
         }
-        guard text.utf8.count > longText else { return pipeline.run(text) }
-        return await Task.detached(priority: .userInitiated) { pipeline.run(text) }.value
+        return pipeline.run(text, timedWords: timed, scoreSpan: scorer)
     }
 
     /// `SecondEarSource.respelled`, off the main thread where the first
@@ -2396,14 +2400,21 @@ public final class DictationController {
                 if resolution.source != .today { joined = resolution.text }
             }
             if let joined, ContinuousClock.now < due {
-                let words = LipReadingCoordinator.realignWords(effectiveWords, to: joined)
-                let run = await Self.processed(
-                    ParagraphBreaks.mark(joined, words: words), words: words, by: activePipeline, scorer: scorer
-                )
-                byLips = LipsVersion(words: words, run: run, due: due)
-            } else {
-                endLips()
+                let heard = effectiveWords
+                byLips = try? await withTranscriptionDeadline(ContinuousClock.now.duration(to: due)) {
+                    try Task.checkCancellation()
+                    let words = LipReadingCoordinator.realignWords(heard, to: joined)
+                    let marked = ParagraphBreaks.mark(joined, words: words)
+                    let run = Self.runPipeline(marked, words: words, by: activePipeline, scorer: scorer)
+                    return LipsVersion(words: words, run: run, due: due)
+                }
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return
+                }
             }
+            if byLips == nil { endLips() }
         }
 
         // A long pause after a sentence marks a paragraph; the pipeline decides
