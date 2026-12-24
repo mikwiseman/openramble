@@ -1,6 +1,62 @@
 import XCTest
 @testable import DictationCore
 
+/// One sender, one waiter. Finishing before the waiter arrives also works.
+private struct LipSignal: Sendable {
+    private let pair = AsyncStream.makeStream(of: Void.self)
+
+    func send() { pair.continuation.finish() }
+    func wait() async { for await _ in pair.stream {} }
+}
+
+/// Independent of both host speed and the capture timestamps. A watchdog
+/// which starts after advance() still observes the same absolute deadline.
+private final class ManualLipClock: LipDeadlineClock, @unchecked Sendable {
+    typealias Instant = ContinuousClock.Instant
+    let minimumResolution: Duration = .nanoseconds(1)
+    private let lock = NSLock()
+    private var fired: [Instant] = []
+    var expiredDeadlines: [Instant] { lock.withLock { fired } }
+
+    private var instant = ContinuousClock.now
+    private var sleepers: [UUID: (deadline: Instant, signal: LipSignal)] = [:]
+
+    var now: Instant { lock.withLock { instant } }
+
+    func advance(by duration: Duration) {
+        let due = lock.withLock {
+            instant = instant.advanced(by: duration)
+            return sleepers.values.filter { $0.deadline <= instant }.map { $0.signal }
+        }
+        for signal in due { signal.send() }
+    }
+
+    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+        let id = UUID()
+        let signal = LipSignal()
+        let waiting = lock.withLock {
+            guard instant < deadline else { return false }
+            sleepers[id] = (deadline, signal)
+            return true
+        }
+        if waiting {
+            // AsyncStream also ends on task cancellation.
+            await signal.wait()
+            _ = lock.withLock { sleepers.removeValue(forKey: id) }
+        }
+        try Task.checkCancellation()
+        lock.withLock { fired.append(deadline) }
+    }
+}
+
+private extension LipReadingSource {
+    func withClock(_ clock: any LipDeadlineClock) -> Self {
+        var source = self
+        source.deadlineClock = clock
+        return source
+    }
+}
+
 /// End-to-end `DictationController` and `LipReadingCoordinator` tests with a
 /// made-up camera and made-up reader (REVIEW-1 #5, #6, #7, #8, #9, #10).
 ///
@@ -246,7 +302,7 @@ final class LipReadingControllerTests: XCTestCase {
         enum Behavior: Sendable {
             case rewrite(from: String, to: String)
             case fixed(String)
-            case slow(Duration, cancellationDeaf: Bool)
+            case cancellationDeaf(Duration, clock: ManualLipClock, entered: LipSignal)
             case throwError
             case returnNil
             case gated(Gate, replacement: String)
@@ -263,6 +319,8 @@ final class LipReadingControllerTests: XCTestCase {
         private var _feedCutCalls = 0
         private var _gridStarts: [Double] = []
         private var _cancelledSessions: [DictationSessionID] = []
+        private var _stalledSession: DictationSessionID?
+        let cancelledWhileStalled = LipSignal()
         private let cancelTakes: Duration
 
         init(
@@ -286,6 +344,7 @@ final class LipReadingControllerTests: XCTestCase {
         var requests: [LipPieceJoinRequest] { lock.withLock { _requests } }
         var cancelCount: Int { lock.withLock { _cancelledSessions.count } }
         var cancelledSessions: [DictationSessionID] { lock.withLock { _cancelledSessions } }
+        var stalledSession: DictationSessionID? { lock.withLock { _stalledSession } }
 
         func setBehavior(_ behavior: Behavior) { lock.withLock { self.behavior = behavior } }
 
@@ -301,7 +360,11 @@ final class LipReadingControllerTests: XCTestCase {
         }
 
         func cancelTake(session: DictationSessionID) async {
-            lock.withLock { _cancelledSessions.append(session) }
+            let stalled = lock.withLock {
+                _cancelledSessions.append(session)
+                return _stalledSession == session
+            }
+            if stalled { cancelledWhileStalled.send() }
             if cancelTakes > .zero { try? await Task.sleep(for: cancelTakes) }
         }
 
@@ -316,19 +379,15 @@ final class LipReadingControllerTests: XCTestCase {
                 return LipPieceJoinResult(joinedText: joined, lipsBest: joined)
             case let .fixed(text):
                 return LipPieceJoinResult(joinedText: text, lipsBest: text)
-            case let .slow(delay, cancellationDeaf):
-                if cancellationDeaf {
-                    await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-                        DispatchQueue.global(qos: .utility).asyncAfter(
-                            deadline: .now() + .milliseconds(Int(delay.components.seconds * 1000)
-                                + Int(delay.components.attoseconds / 1_000_000_000_000_000))
-                        ) {
-                            cont.resume()
-                        }
-                    }
-                } else {
-                    try await Task.sleep(for: delay)
-                }
+            case let .cancellationDeaf(delay, clock, entered):
+                let end = clock.now.advanced(by: delay)
+                // The caller cannot cancel this separate sleep. Only the test
+                // advances to its end, after checking the fallback.
+                let stall = Task.detached { try await clock.sleep(until: end, tolerance: nil) }
+                lock.withLock { _stalledSession = request.sessionID }
+                defer { lock.withLock { _stalledSession = nil } }
+                entered.send()
+                try await stall.value
                 return LipPieceJoinResult(joinedText: "late result", lipsBest: nil)
             case .throwError:
                 throw FakeReaderError()
@@ -362,6 +421,29 @@ final class LipReadingControllerTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(2))
         }
         XCTFail("timed out waiting for condition")
+    }
+
+    /// Same three-second deadlock guard as waitUntil. Only the manual clock
+    /// decides whether a lip answer is early or late.
+    private func expectSignal(_ signal: LipSignal, file: StaticString = #filePath, line: UInt = #line) async {
+        do {
+            try await withTranscriptionDeadline(.seconds(3)) { await signal.wait() }
+        } catch {
+            XCTFail("missing signal", file: file, line: line)
+        }
+    }
+
+    private func waitForState(_ state: DictationState, of controller: DictationController) async {
+        guard controller.state != state else { return }
+        let reached = LipSignal()
+        let previous = controller.onStateChange
+        controller.onStateChange = { next in
+            previous?(next)
+            if next == state { reached.send() }
+        }
+        defer { controller.onStateChange = previous }
+        await expectSignal(reached)
+        XCTAssertEqual(controller.state, state)
     }
 
     private func makeController(
@@ -570,7 +652,7 @@ final class LipReadingControllerTests: XCTestCase {
         }
     }
 
-    func testSlowCancellationDeafReaderTimesOutWithinOneSecondAndReturnsTodayText() async {
+    func testSlowCancellationDeafReaderTimesOutWithinOneSecondAndReturnsTodayText() async throws {
         let duration = 2.0
         let samples = makeAudio(seconds: duration, loudRoom: true)
         let capture = ScriptedAudioCapture(duration: duration, samples: samples)
@@ -578,7 +660,10 @@ final class LipReadingControllerTests: XCTestCase {
         let clock = ManualClock()
         let camera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: duration))
         // Cancellation-deaf 5 s stall must be cut off at the 150 ms deadline (and well under 1 s).
-        let joiner = ScriptedLipJoiner(behavior: .slow(.seconds(5), cancellationDeaf: true))
+        let budget = ManualLipClock()
+        let entered = LipSignal()
+        let joiner = ScriptedLipJoiner(behavior: .cancellationDeaf(.seconds(5), clock: budget, entered: entered))
+        defer { budget.advance(by: .seconds(5)) }
         let tightConfig = LipReadingPolicy.Configuration(
             isSwitchOn: true,
             developerModelPath: "/tmp/local-flare-q8.gguf",
@@ -599,22 +684,29 @@ final class LipReadingControllerTests: XCTestCase {
             duration: duration
         ) {
             LipReadingSource(config: tightConfig, camera: camera, joiner: joiner, nowSeconds: { clock.now })
+                .withClock(budget)
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitUntil { controller.state == .listening }
+        await waitForState(.listening, of: controller)
         clock.advance(by: duration)
-        let released = ContinuousClock.now
+        let released = budget.now
         controller.stop()
-        await waitUntil { controller.state == .idle }
-        let elapsed = released.duration(to: .now)
+        await expectSignal(entered)
+        let request = try XCTUnwrap(joiner.requests.first)
+        XCTAssertEqual(request.deadline, .milliseconds(150))
+        budget.advance(by: .milliseconds(150))
+        await waitForState(.idle, of: controller)
+        let elapsed = released.duration(to: budget.now)
 
         let pasted = await inserter.insertedTexts
         XCTAssertEqual(pasted, ["The bat sat"])
         XCTAssertEqual(joiner.requests.count, 1)
-        if let session = joiner.requests.first?.sessionID {
-            await waitUntil { joiner.cancelledSessions.contains(session) }
-        }
+        await expectSignal(joiner.cancelledWhileStalled)
+        XCTAssertEqual(joiner.stalledSession, request.sessionID)
+        XCTAssertTrue(joiner.cancelledSessions.contains(request.sessionID))
+        XCTAssertEqual(budget.expiredDeadlines, [released.advanced(by: .milliseconds(150))])
+        XCTAssertEqual(elapsed, .milliseconds(150))
         XCTAssertLessThan(elapsed, .seconds(1), "must return today's text within 1 s even when reader hangs")
     }
 
@@ -794,7 +886,7 @@ final class LipReadingControllerTests: XCTestCase {
         await take1Gate.open()
     }
 
-    func testDirectResolveTakeSecondTakeSupersedesCancellationDeafFirstTakeImmediately() async {
+    func testDirectResolveTakeSecondTakeSupersedesCancellationDeafFirstTakeImmediately() async throws {
         let duration = 2.0
         let samples = makeAudio(seconds: duration, loudRoom: true)
         let words = [
@@ -819,7 +911,10 @@ final class LipReadingControllerTests: XCTestCase {
         let coordinator = LipTakeCoordinator()
         let camera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: duration))
         // Cancellation-deaf 5 s hang on Take 1; Take 2 should finish fast and supersede Take 1 immediately.
-        let joiner = ScriptedLipJoiner(behavior: .slow(.seconds(5), cancellationDeaf: true))
+        let budget = ManualLipClock()
+        let entered = LipSignal()
+        let joiner = ScriptedLipJoiner(behavior: .cancellationDeaf(.seconds(5), clock: budget, entered: entered))
+        defer { budget.advance(by: .seconds(5)) }
         let longDeadlineConfig = LipReadingPolicy.Configuration(
             isSwitchOn: true,
             developerModelPath: "/tmp/local-flare-q8.gguf",
@@ -832,7 +927,7 @@ final class LipReadingControllerTests: XCTestCase {
             camera: camera,
             joiner: joiner,
             coordinator: coordinator
-        )
+        ).withClock(budget)
 
         let session1 = DictationSessionID()
         let take1Number = coordinator.beginTake(sessionID: session1)
@@ -853,16 +948,22 @@ final class LipReadingControllerTests: XCTestCase {
                 coordinator: coordinator
             )
         }
-        await waitUntil { joiner.requests.count == 1 }
-        XCTAssertLessThanOrEqual(joiner.requests[0].deadline, .seconds(5))
+        await expectSignal(entered)
+        XCTAssertEqual(joiner.requests.count, 1)
+        let request = try XCTUnwrap(joiner.requests.first)
+        XCTAssertLessThanOrEqual(request.deadline, .seconds(5))
 
         // Take 2 starts while Take 1 is wedged in its 5 s cancellation-deaf call.
         joiner.setBehavior(.rewrite(from: "bat", to: "cat"))
-        let startedTake2 = ContinuousClock.now
+        let startedTake2 = budget.now
         let session2 = DictationSessionID()
         let take2Number = coordinator.beginTake(sessionID: session2)
         XCTAssertEqual(take2Number, 2)
 
+        await expectSignal(joiner.cancelledWhileStalled)
+        guard joiner.cancelledSessions.contains(session1) else {
+            return XCTFail("Take 1 was not cancelled while its reader was stalled")
+        }
         let res1 = await take1Task.value
         let res2 = await LipReadingCoordinator.resolveTake(
             todayText: "the bat sat",
@@ -877,13 +978,16 @@ final class LipReadingControllerTests: XCTestCase {
             takeNumber: take2Number,
             coordinator: coordinator
         )
-        let elapsed = startedTake2.duration(to: .now)
+        let elapsed = startedTake2.duration(to: budget.now)
 
+        XCTAssertEqual(elapsed, .zero, "both answers arrived while the first reader was still stalled")
+        XCTAssertTrue(budget.expiredDeadlines.isEmpty)
         XCTAssertLessThan(elapsed, .milliseconds(500), "Take 2 must immediately supersede Take 1 without waiting 5 s")
         XCTAssertEqual(res1, .init(text: "the bat sat", source: .today, skipReason: .cancelled))
         XCTAssertEqual(res2, .init(text: "the cat sat", source: .joined, skipReason: nil))
         XCTAssertEqual(joiner.requests.map(\.sessionID), [session1, session2])
-        await waitUntil { joiner.cancelledSessions.contains(session1) }
+        XCTAssertEqual(joiner.stalledSession, session1)
+        XCTAssertTrue(joiner.cancelledSessions.contains(session1))
     }
 
     func testShortTakeOf03SecondsIsHandledSafelyWithoutCrashOrLeak() async {

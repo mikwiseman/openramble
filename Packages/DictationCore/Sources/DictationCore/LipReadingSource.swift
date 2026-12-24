@@ -112,6 +112,12 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     }
 }
 
+/// One clock for the whole lip budget, including formatting and the final
+/// paste check. The camera's timestamps have a separate origin.
+protocol LipDeadlineClock: Clock where Instant == ContinuousClock.Instant {}
+
+extension ContinuousClock: LipDeadlineClock {}
+
 /// Per-take bundle of lip-reading dependencies supplied by the Mac app to
 /// `DictationController` when the hidden switch is on and eligible.
 ///
@@ -127,6 +133,7 @@ public struct LipReadingSource: Sendable {
     public let keyboardLanguage: String?
     public let isEnglishDetector: (@Sendable (String) -> Bool)?
     public let nowSeconds: @Sendable () -> Double
+    var deadlineClock: any LipDeadlineClock = ContinuousClock()
     /// Whether Voice Lock is on. Asked when today's text is ready, not at the
     /// key-down: the person may turn it on while they speak.
     public let isVoiceLockOn: @MainActor @Sendable () -> Bool
@@ -376,7 +383,8 @@ public enum LipReadingCoordinator {
         coordinator: LipTakeCoordinator? = nil,
         until due: ContinuousClock.Instant? = nil
     ) async -> LipReadingPolicy.Resolution {
-        let end = due ?? ContinuousClock.now.advanced(by: source.config.deadline)
+        let clock = source.deadlineClock
+        let end = due ?? clock.now.advanced(by: source.config.deadline)
         let today: @Sendable (LipReadingPolicy.SkipReason) -> LipReadingPolicy.Resolution = {
             .init(text: todayText, source: .today, skipReason: $0)
         }
@@ -386,7 +394,7 @@ public enum LipReadingCoordinator {
 
         // What costs nothing to know.
         if case let .skip(reason) = LipReadingPolicy.shouldCapture(source.config) { return today(reason) }
-        guard ContinuousClock.now < end else { return today(.timedOut) }
+        guard clock.now < end else { return today(.timedOut) }
         guard !samples.isEmpty, sampleRate > 0 else { return today(.acousticsUnknown) }
         guard Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * Double(sampleRate) else {
             return today(.takeTooLong)
@@ -413,7 +421,7 @@ public enum LipReadingCoordinator {
             ))
         }
         let timer = Task.detached(priority: .userInitiated) {
-            try? await Task.sleep(until: end, clock: .continuous)
+            try? await clock.sleep(until: end, tolerance: nil)
             if !Task.isCancelled { answer.give(today(.timedOut)) }
         }
         let resolution = await withTaskCancellationHandler {
@@ -429,7 +437,7 @@ public enum LipReadingCoordinator {
             work.cancel()
             Task.detached(priority: .userInitiated) { await source.joiner.cancelTake(session: sessionID) }
         }
-        if resolution.source != .today, ContinuousClock.now >= end { return today(.timedOut) }
+        if resolution.source != .today, clock.now >= end { return today(.timedOut) }
         // A newer take may have begun while the answer was on its way.
         if resolution.source != .today, let coordinator, !coordinator.isCurrent(takeNumber: takeNumber) {
             return today(.cancelled)
@@ -490,7 +498,7 @@ public enum LipReadingCoordinator {
         guard case let .read(_, lipWeight, wordBonus, _, _) = decision else {
             return LipReadingPolicy.resolve(todayText: todayText, decision: decision, outcome: nil)
         }
-        let outcome = await join(spans, by: source.joiner, until: end) { range, crops, text, left in
+        let outcome = await join(spans, by: source, until: end) { range, crops, text, left in
             let from = Double(range.lowerBound) / Double(sampleRate)
             let to = Double(range.upperBound) / Double(sampleRate)
             return LipPieceJoinRequest(
@@ -514,7 +522,7 @@ public enum LipReadingCoordinator {
     /// with the lips. One stretch that fails keeps the whole of today's text.
     private static func join(
         _ spans: [LipVisibilityPlanner.Span],
-        by joiner: any LipPieceJoining,
+        by source: LipReadingSource,
         until end: ContinuousClock.Instant,
         request: (Range<Int>, LipCropSequence, String, Duration) -> LipPieceJoinRequest
     ) async -> LipReadingPolicy.LipReadingOutcome {
@@ -526,9 +534,9 @@ public enum LipReadingCoordinator {
             case let .earOnly(text, _):
                 texts.append(text.trimmingCharacters(in: .whitespacesAndNewlines))
             case let .audioVisual(range, crops, text, _):
-                let left = ContinuousClock.now.duration(to: end)
+                let left = source.deadlineClock.now.duration(to: end)
                 guard left > .zero else { return .timedOut }
-                guard let joined = try? await joiner.joinPiece(request(range, crops, text, left)) else {
+                guard let joined = try? await source.joiner.joinPiece(request(range, crops, text, left)) else {
                     return .failed
                 }
                 let written = joined.joinedText.trimmingCharacters(in: .whitespacesAndNewlines)

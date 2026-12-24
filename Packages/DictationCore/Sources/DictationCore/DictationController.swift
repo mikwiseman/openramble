@@ -2374,7 +2374,8 @@ public final class DictationController {
         // selection is the ear's alone.
         var byLips: LipsVersion?
         if let lips {
-            let due = ContinuousClock.now.advanced(by: lips.source.config.deadline)
+            let clock = lips.source.deadlineClock
+            let due = clock.now.advanced(by: lips.source.config.deadline)
             var joined: String?
             if let pictures = lips.pictures, let bufferedSamples, !filterTookWords, transformBeforeInsert == nil {
                 let resolution = await LipReadingCoordinator.resolveTake(
@@ -2399,9 +2400,12 @@ public final class DictationController {
                 }
                 if resolution.source != .today { joined = resolution.text }
             }
-            if let joined, ContinuousClock.now < due {
+            let remaining = clock.now.duration(to: due)
+            if let joined, remaining > .zero {
                 let heard = effectiveWords
-                byLips = try? await withTranscriptionDeadline(ContinuousClock.now.duration(to: due)) {
+                byLips = try? await withTranscriptionDeadline(remaining, sleep: {
+                    try await clock.sleep(until: due, tolerance: nil)
+                }) {
                     try Task.checkCancellation()
                     let words = LipReadingCoordinator.realignWords(heard, to: joined)
                     let marked = ParagraphBreaks.mark(joined, words: words)
@@ -2562,7 +2566,7 @@ public final class DictationController {
         if let byLips, let lips,
            !byLips.run.output.text.isEmpty, byLips.run.output.command == finalOutput.command,
            recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
-           lips.coordinator.isCurrent(takeNumber: lips.number), ContinuousClock.now < byLips.due {
+           lips.coordinator.isCurrent(takeNumber: lips.number), lips.source.deadlineClock.now < byLips.due {
             run = byLips.run
             finalOutput = run.output
             effectiveWords = byLips.words
