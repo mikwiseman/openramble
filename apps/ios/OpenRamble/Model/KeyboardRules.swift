@@ -281,7 +281,10 @@ enum Stretches {
         var words: [ASRResult.Word] = []
         var processing = 0.0
         for piece in FilePiecePlanner.pieces(of: samples, atMost: maxSeconds) {
-            let heard = try await listen(Array(samples[piece]), shouldYield)
+            let cut = RecognitionCut.piece(before: piece.lowerBound > 0, after: piece.upperBound < samples.count)
+            let heard = try await RecognitionCut.$current.withValue(cut) {
+                try await listen(Array(samples[piece]), shouldYield)
+            }
             let shift = Double(piece.lowerBound) / Double(rate)
             let text = heard.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty { texts.append(text) }

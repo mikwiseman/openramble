@@ -1206,7 +1206,9 @@ public final class AppState {
     public private(set) var dictionaryProblem: ReplacementsStore.Problem?
 
     /// Voice snippets: spoken triggers that expand into exact links, addresses, or templates.
-    public private(set) var snippets: [VoiceSnippet] = []
+    public private(set) var snippets: [VoiceSnippet] = [] {
+        didSet { publishVocabulary() }
+    }
     public private(set) var snippetsProblem: ReplacementsStore.Problem?
 
     // Settings.
@@ -1659,8 +1661,11 @@ public final class AppState {
     func publishVocabulary() {
         let base = Self.vocabularyTerms(from: replacements)
         let dictationTerms = effectiveRecognitionVocabulary
+        let forms = TaughtForm.forms(for: replacements, snippets: snippets)
         Task { [transcriber, importRecognizer] in
+            await transcriber?.setTaught(forms)
             await transcriber?.setVocabulary(dictationTerms)
+            await importRecognizer?.setTaught(forms)
             await importRecognizer?.setVocabulary(base)
         }
     }

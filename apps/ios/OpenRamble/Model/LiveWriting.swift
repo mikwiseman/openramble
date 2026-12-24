@@ -235,7 +235,12 @@ final class LiveWriting {
                 if steady === look { steady = nil }
                 if breath === look { breath = nil }
             }
-            guard !look.isStopped, let heard = try? await listen(snapshot, { look.isStopped }) else { return }
+            guard !look.isStopped else { return }
+            let cut = RecognitionCut.piece(before: offset > 0, after: true)
+            let result = try? await RecognitionCut.$current.withValue(cut) {
+                try await listen(snapshot, { look.isStopped })
+            }
+            guard let heard = result else { return }
             look.heard = heard
             guard !ended, epoch == self.epoch else { return }
             if isBreath {
@@ -312,7 +317,12 @@ final class LiveWriting {
         guard !failed, !gaveUp else { return }
         do {
             var heard = await known(of: samples, from: early)
-            if heard == nil { heard = try await listen(samples) { false } }
+            if heard == nil {
+                let cut = RecognitionCut.piece(before: offset > 0, after: !isTail)
+                heard = try await RecognitionCut.$current.withValue(cut) {
+                    try await listen(samples) { false }
+                }
+            }
             guard let heard else { return }
             let shift = Double(offset) / 16_000
             let piece = Heard(

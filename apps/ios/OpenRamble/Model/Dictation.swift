@@ -1021,8 +1021,7 @@ final class Dictation {
         let ownNames = polish.ownNames
         polish = Polish(replacements: replacements, snippets: snippets)
         polish.ownNames = ownNames
-        let terms = polish.vocabulary
-        Task { await writer.know(terms) }
+        Task { [writer, polish] in await writer.know(polish) }
         syncKeyboardSnapshot()
         // The keyboard writes words down itself, so it is given the same book.
         if let file = try? DictionaryTransfer.export(replacements, snippets: snippets) {
