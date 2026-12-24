@@ -62,12 +62,14 @@ const colours = Object.entries(notes.colour).map(([name, usage]) => {
   return { name, value: { light, dark, "light-contrast": lightContrast, "dark-contrast": darkContrast }, usage };
 });
 
-/** `--w-title: 400 1.75rem/1.286 var(--text)` in controls.css. */
-const controls = read("apps/desktop/ui/window/controls.css");
-const swift = read("apps/macos/OpenRamble/UI/Window/WindowType.swift");
+/** `--w-title: 400 1.75rem/1.2857 var(--text)` in tokens.css, generated from design/tokens.json. */
+const tokensCss = read("apps/desktop/ui/tokens.css");
+const swift = read("apps/macos/OpenRamble/UI/Tokens.swift");
+const windowTypeSwift = swift.match(/enum WindowType \{([\s\S]*?)\n    \}/)[1];
+const windowSizeSwift = swift.match(/enum WindowSize \{([\s\S]*?)\n    \}/)[1];
 const windowStyles = Object.entries(notes.type).filter(([name]) => !name.startsWith("$")).map(([name, { is, for: usage, sample }]) => {
-  const [, weight, size, line] = controls.match(new RegExp(`--${name}: (\\d+) ([\\d.]+)rem/([\\d.]+)`));
-  const [, tall, high, tracking] = swift.match(new RegExp(`let ${is} = Role\\(face: \\.\\w+, size: (\\d+), lineHeight: (\\d+), tracking: ([\\d.-]+)`));
+  const [, weight, size, line] = tokensCss.match(new RegExp(`--${name}: (\\d+) ([\\d.]+)rem/([\\d.]+)`));
+  const [, tall, high, tracking] = windowTypeSwift.match(new RegExp(`let ${is} = Role\\(face: \\.\\w+, size: (\\d+), lineHeight: (\\d+), tracking: ([\\d.-]+)`));
   if (Number(size) * 16 !== Number(tall) || Math.round(size * 16 * line) !== Number(high)) throw new Error(`${name} is ${size}rem/${line} on Windows and ${tall}/${high} on the Mac`);
   return { name, fontSize: `${tall}px`, lineHeight: `${high}px`, fontWeight: Number(weight), ...(Number(tracking) && { letterSpacing: `${tracking}em` }), usage, sample };
 });
@@ -83,7 +85,7 @@ const sheet = (name) => read(`apps/desktop/ui/window/${name}`);
 function sizes(group) {
   return Object.entries(notes.size[group]).map(([name, { value, token, swift: is, in: where, for: usage }]) => {
     if (token && `${tokens[token].value}px` !== value) throw new Error(`${name} is not ${value} in design/tokens.json`);
-    if (is && !swift.includes(`static let ${is}: CGFloat = ${parseFloat(value)}\n`)) throw new Error(`${name} is not ${value} in WindowType.swift`);
+    if (is && !windowSizeSwift.includes(`static let ${is}: CGFloat = ${parseFloat(value)}\n`)) throw new Error(`${name} is not ${value} in Tokens.swift`);
     if (where && !sheet(where[0]).includes(where[1])) throw new Error(`${where[0]} has no "${where[1]}" any more`);
     return { name, value, usage };
   });

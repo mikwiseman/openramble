@@ -7,6 +7,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SYSTEM = ROOT / "design/system"
 CONTROLS_CSS = "apps/desktop/ui/window/controls.css"
+TOKENS_CSS = "apps/desktop/ui/tokens.css"
+MAC_TOKENS = "apps/macos/OpenRamble/UI/Tokens.swift"
 WINDOW_TYPE = "apps/macos/OpenRamble/UI/Window/WindowType.swift"
 
 # The type of the window by its name on the Mac, and by its name on Windows and Linux.
@@ -89,14 +91,47 @@ class DesignSystemTests(unittest.TestCase):
             self.assertRegex(blob, pattern, f"colour {name} (--{kb}) is painted nowhere in apps, web or design")
 
     def test_the_window_writes_in_the_same_sizes_everywhere(self):
-        mac = {name: (face, float(size), float(line)) for name, face, size, line in re.findall(r"static let (\w+) = Role\(face: \.(\w+), size: ([\d.]+), lineHeight: ([\d.]+)", read(WINDOW_TYPE))}
-        css = {name: (weight, float(rem) * 16, float(rem) * 16 * float(line)) for name, weight, rem, line in re.findall(r"--w-([\w-]+): (\d+) ([\d.]+)rem/([\d.]+)", read(CONTROLS_CSS))}
-        self.assertEqual(set(SAME_TYPE.values()), set(css), f"a size of type in {CONTROLS_CSS} that the Mac has not")
+        tokens = json.loads(read("design/tokens.json"))
+        window_type_src = read(WINDOW_TYPE)
+        self.assertIn("typealias WindowType = Bauspiel.WindowType", window_type_src)
+        self.assertIn("typealias WindowSize = Bauspiel.WindowSize", window_type_src)
+        self.assertNotIn("static let sentence", window_type_src, "WindowType.swift must not duplicate values from design/tokens.json")
+        self.assertNotRegex(read(CONTROLS_CSS), r"--w-(?:sentence|title|words|long|lead|text|row|button|small|tiny):", "controls.css must not duplicate --w-* type roles from tokens.css")
+
+        mac_tokens = read(MAC_TOKENS)
+        window_type_block = re.search(r"enum WindowType \{([\s\S]*?)\n    \}", mac_tokens)
+        self.assertIsNotNone(window_type_block, "Bauspiel.WindowType missing from Mac Tokens.swift")
+        mac = {name: (face, float(size), float(line)) for name, face, size, line in re.findall(r"static let (\w+) = Role\(face: \.(\w+), size: ([\d.]+), lineHeight: ([\d.]+)", window_type_block.group(1))}
+        css = {name: (weight, float(rem) * 16, float(rem) * 16 * float(line)) for name, weight, rem, line in re.findall(r"--w-([\w-]+): (\d+) ([\d.]+)rem/([\d.]+)", read(TOKENS_CSS))}
+        self.assertEqual(set(SAME_TYPE.values()), set(css), f"a size of type in {TOKENS_CSS} that the Mac has not")
         for name, other in SAME_TYPE.items():
             with self.subTest(type=name):
                 self.assertEqual({"text": "400", "label": "500"}[mac[name][0]], css[other][0], "weight")
                 self.assertAlmostEqual(mac[name][1], css[other][1], places=2, msg="size")
                 self.assertAlmostEqual(mac[name][2], css[other][2], delta=0.1, msg="height of a line")
+
+        window_size_block = re.search(r"enum WindowSize \{([\s\S]*?)\n    \}", mac_tokens)
+        self.assertIsNotNone(window_size_block, "Bauspiel.WindowSize missing from Mac Tokens.swift")
+        mac_sizes = {name: float(val) for name, val in re.findall(r"static let (\w+): CGFloat = ([\d.]+)", window_size_block.group(1))}
+        css_sizes = {name: float(val) for name, val in re.findall(r"--(w-[\w-]+): ([\d.]+)px;", read(TOKENS_CSS))}
+        desktop_css = "\n".join(read(f"apps/desktop/ui/window/{name}") for name in ("controls.css", "frame.css", "home.css"))
+        for name, spec in tokens["window"]["size"].items():
+            if name.startswith("$"):
+                continue
+            with self.subTest(size=name):
+                self.assertEqual(mac_sizes.get(name), float(spec["value"]), f"Mac WindowSize.{name}")
+                if "css" in spec:
+                    self.assertEqual(css_sizes.get(spec["css"]), float(spec["value"]), f"tokens.css --{spec['css']}")
+                    self.assertIn(f"var(--{spec['css']})", desktop_css, f"window CSS should read var(--{spec['css']})")
+
+        notes = json.loads((SYSTEM / "notes.json").read_text(encoding="utf-8"))
+        for group in ("space", "size", "radius"):
+            for note_name, info in notes["size"][group].items():
+                if "swift" in info:
+                    self.assertEqual(mac_sizes.get(info["swift"]), float(info["value"].removesuffix("px")), note_name)
+                if "in" in info:
+                    sheet_path = (ROOT / "apps/desktop/ui/window" / info["in"][0]).resolve()
+                    self.assertIn(info["in"][1], sheet_path.read_text(encoding="utf-8"), note_name)
 
     def test_pill_padding_matches_between_mac_and_desktop(self):
         swift = read("apps/macos/OpenRamble/UI/Window/WindowControls.swift")

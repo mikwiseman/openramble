@@ -19,8 +19,7 @@ The name in the code, and the file. A part without a name on a phone is the syst
 
 ## Where the values are
 
-- `design/tokens.json` holds the colours, the lines, the durations and the sizes of the phones. `python3 scripts/generate-tokens.py` writes them out for each platform: `Tokens.swift`, `BauspielTokens.kt` and `tokens.css`. In Swift they are `Bauspiel.Palette.ink`, in Kotlin `palette.ink`, in CSS `var(--ink)`.
-- The type and the sizes of the window are in `WindowType.swift` for the Mac and at the top of `window/controls.css` for Windows and Linux. A test holds the two together.
+- `design/tokens.json` holds the colours, the lines, the durations, the sizes of the phones, and the type and sizes of the window. `python3 scripts/generate-tokens.py` writes them out for each platform: `Tokens.swift`, `BauspielTokens.kt` and `tokens.css`. In Swift they are `Bauspiel.Palette.ink` (and `WindowType` / `WindowSize` on the Mac), in Kotlin `palette.ink`, in CSS `var(--ink)`.
 - The reeds are drawn in `apps/desktop/ui/reeds.js`, `line.js` and `poster.js`, and the Swift and Kotlin versions are tested against them.
 - The signs are in `design/icons/signs`, the six marks in `design/marks/states`.
 - `Bauspiel` in names of types is the old name of the palette. It means nothing more.

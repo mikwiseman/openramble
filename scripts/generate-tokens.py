@@ -301,6 +301,26 @@ enum Bauspiel {{
         w(f"        static let {name} = Role({', '.join(args)})\n")
     w("    }\n\n")
 
+    if mac and "window" in tokens:
+        w("    /// The sizes the one window writes in, all Onest.\n")
+        w("    enum WindowType {\n")
+        w("        typealias Role = Typography.Role\n\n")
+        for name, role in entries(tokens["window"]["type"]):
+            w(doc(comment(role), "        "))
+            w(
+                f"        static let {name} = Role(face: .{role['face']}, "
+                f"size: {number(role['size'])}, lineHeight: {number(role['lineHeight'])}, "
+                f"tracking: {number(role['tracking'])}, tabular: {'true' if role.get('tabular') else 'false'})\n"
+            )
+        w("    }\n\n")
+
+        w("    /// The dimensions of the one window, in points.\n")
+        w("    enum WindowSize {\n")
+        for name, spec in entries(tokens["window"]["size"]):
+            w(doc(comment(spec), "        "))
+            w(f"        static let {name}: CGFloat = {number(spec['value'])}\n")
+        w("    }\n\n")
+
     # motion
     motion = tokens["motion"]
     curves = {k: v["value"] for k, v in entries(motion["curves"])}
@@ -406,6 +426,21 @@ def css(tokens: dict) -> str:
     w("\n  /* size, Windows */\n")
     for name, value in entries(tokens["size"]["windows"]):
         w(f"  --size-{kebab(name)}: {number(value)}px;\n")
+
+    if "window" in tokens:
+        w("\n  /* window type */\n")
+        for name, role in entries(tokens["window"]["type"]):
+            if "css" not in role:
+                continue
+            face = tokens["type"]["faces"][role["face"]]
+            size, line = role["size"], role["lineHeight"]
+            w(f"  --{role['css']}: {face['weight']} {number(size / 16)}rem/{number(line / size)} var(--{face['css']});\n")
+
+        w("\n  /* window size */\n")
+        for name, spec in entries(tokens["window"]["size"]):
+            if "css" not in spec:
+                continue
+            w(f"  --{spec['css']}: {number(spec['value'])}px;\n")
 
     motion = tokens["motion"]
     w("\n  /* motion */\n")

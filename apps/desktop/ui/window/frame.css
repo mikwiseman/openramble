@@ -14,7 +14,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 
 /* ---------- the sheet ---------- */
 .sheet {
-  position: absolute; inset: 8px; border-radius: 20px; overflow: hidden; background: var(--sheet); outline: none;
+  position: absolute; inset: var(--w-margin); border-radius: var(--w-sheet-radius); overflow: hidden; background: var(--sheet); outline: none;
   box-shadow: 0 1px 2px rgba(25, 26, 30, .05), 0 6px 24px rgba(25, 26, 30, .05);
 }
 .sheet:focus-visible { outline: none; }
@@ -35,16 +35,16 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .side { position: absolute; z-index: 10; inset-block: 0; inset-inline-start: 0; width: var(--side); display: flex; flex-direction: column; visibility: hidden; }
 .has-list .side { visibility: visible; }
 .veil { position: absolute; z-index: 9; inset: 0; background: rgba(15, 16, 19, .28); visibility: hidden; opacity: 0; transition: opacity var(--quick), visibility var(--quick); }
-.is-narrow .side { background: var(--ground); border-start-end-radius: 20px; border-end-end-radius: 20px; translate: calc(var(--toward) * -100%) 0; transition: translate var(--move) var(--out), visibility var(--move); }
+.is-narrow .side { background: var(--ground); border-start-end-radius: var(--w-sheet-radius); border-end-end-radius: var(--w-sheet-radius); translate: calc(var(--toward) * -100%) 0; transition: translate var(--move) var(--out), visibility var(--move); }
 /* Seen at once when it comes: what is not visible yet cannot take the keyboard. */
 .is-narrow.has-list .side { translate: none; transition: translate var(--move) var(--out); box-shadow: 0 0 40px rgba(15, 16, 19, .25); }
 .is-narrow.has-list .veil { visibility: visible; opacity: 1; }
 
 .side-top { display: flex; align-items: center; gap: 4px; padding: 12px 8px 8px 12px; flex: none; }
 [dir="rtl"] .side-top { padding: 12px 12px 8px 8px; }
-.search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 12px; background: var(--well); color: var(--secondary); cursor: text; }
+.search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: var(--w-row-height); padding: 0 12px; border-radius: var(--w-row-radius); background: var(--well); color: var(--secondary); cursor: text; }
 .search:focus-within { outline: 2px solid var(--ink); outline-offset: 0; }
-.search input { appearance: none; border: 0; margin: 0; padding: 0; flex: 1; min-width: 0; height: 36px; background: none; color: var(--ink); font: var(--w-row); }
+.search input { appearance: none; border: 0; margin: 0; padding: 0; flex: 1; min-width: 0; height: var(--w-row-height); background: none; color: var(--ink); font: var(--w-row); }
 .search input:focus-visible { outline: none; }
 /* On the darker ground of the field the colour of a caption is too pale. */
 .side .search input::placeholder, .side .search kbd { color: var(--secondary); }
@@ -53,7 +53,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .clear .ic { width: 14px; height: 14px; }
 .places { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; flex: none; }
 .place, .find {
-  appearance: none; border: 0; margin: 0; width: 100%; min-height: 36px; padding: 6px 12px; cursor: pointer; border-radius: 12px;
+  appearance: none; border: 0; margin: 0; width: 100%; min-height: var(--w-row-height); padding: 6px 12px; cursor: pointer; border-radius: var(--w-row-radius);
   display: flex; align-items: center; gap: 12px; background: none; color: var(--ink); font: var(--w-button); text-align: start; transition: background-color 120ms;
 }
 .place:hover, .find:hover, .row:hover { background: var(--well); --caption: var(--secondary); }
@@ -71,7 +71,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 .find { height: 2.25rem; min-height: 0; justify-content: space-between; font: var(--w-row); contain: strict; }
 .find > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .find small { flex: none; font: var(--w-tiny); color: var(--caption); }
-.row { height: 3.4375rem; padding: .5rem 12px .4375rem; border-radius: 12px; cursor: pointer; contain: strict; transition: background-color 120ms; }
+.row { height: 3.4375rem; padding: .5rem 12px .4375rem; border-radius: var(--w-row-radius); cursor: pointer; contain: strict; transition: background-color 120ms; }
 /* Whoever moves by keys sees where the arrows go on from, and whoever clicks does not: see side.js. */
 .list:focus-visible { outline: none; }
 .list.is-by-keys:focus .is-active { outline: 2px solid var(--ink); outline-offset: -2px; }
@@ -100,8 +100,8 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
 :root.is-win11:not(.solid) .list.is-scrolled { --start: transparent 6px, #000 12px; }
 
 /* ---------- Record ---------- */
-.record { position: absolute; z-index: 12; bottom: 16px; inset-inline-start: 12px; min-width: 264px; }
-.record-pill { display: flex; align-items: center; height: 50px; padding: 4px; border-radius: 25px; background: var(--raised); box-shadow: 0 0 0 1px var(--hairline), 0 1px 2px rgba(25, 26, 30, .06), 0 8px 24px rgba(25, 26, 30, .12); }
+.record { position: absolute; z-index: 12; bottom: 16px; inset-inline-start: 12px; min-width: var(--w-record-width); }
+.record-pill { display: flex; align-items: center; height: var(--w-record-height); padding: 4px; border-radius: 25px; background: var(--raised); box-shadow: 0 0 0 1px var(--hairline), 0 1px 2px rgba(25, 26, 30, .06), 0 8px 24px rgba(25, 26, 30, .12); }
 :root.dark .record-pill { box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(0, 0, 0, .35); }
 /* Over the page it is smaller, and stands in the corner at the end, clear of what is written. */
 .window:not(.has-list) .record, .window.is-narrow:not(.has-list) .record { inset-inline: auto 24px; bottom: 24px; width: auto; min-width: 176px; }
@@ -129,7 +129,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
    recording runs. The clock beside it says that it does. */
 
 .record-notes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-.record-note { width: 264px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 8px; min-height: 44px; padding: 4px 4px 4px 16px; border-radius: 16px; background: var(--raised); color: var(--ink); font: var(--w-small); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(25, 26, 30, .12); animation: come var(--quick) var(--out); }
+.record-note { width: var(--w-record-width); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 8px; min-height: 44px; padding: 4px 4px 4px 16px; border-radius: 16px; background: var(--raised); color: var(--ink); font: var(--w-small); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(25, 26, 30, .12); animation: come var(--quick) var(--out); }
 [dir="rtl"] .record-note { padding: 4px 16px 4px 4px; }
 /* Where not even its longest word fits beside the button, as in large text, the button goes under the words. */
 .record-note > span { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; text-wrap: pretty; padding-block: 6px; }

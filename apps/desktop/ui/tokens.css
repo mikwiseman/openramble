@@ -163,6 +163,32 @@
   --size-capsule-small-height: 32px;
   --size-capsule-tiny-height: 18px;
 
+  /* window type */
+  --w-sentence: 400 2.375rem/1.3684 var(--text);
+  --w-title: 400 1.75rem/1.2857 var(--text);
+  --w-words: 400 1.75rem/1.4643 var(--text);
+  --w-long: 400 1.25rem/1.55 var(--text);
+  --w-lead: 400 1rem/1.5625 var(--text);
+  --w-text: 400 0.9375rem/1.4 var(--text);
+  --w-row: 400 0.875rem/1.3571 var(--text);
+  --w-button: 500 0.875rem/1.3571 var(--face);
+  --w-small: 400 0.8125rem/1.3846 var(--text);
+  --w-tiny: 400 0.75rem/1.3333 var(--text);
+
+  /* window size */
+  --w-margin: 8px;
+  --w-sheet-radius: 20px;
+  --w-row-height: 36px;
+  --w-row-radius: 12px;
+  --w-pill: 36px;
+  --w-pill-large: 44px;
+  --w-field: 44px;
+  --w-setting-row: 52px;
+  --w-record-height: 50px;
+  --w-record-width: 264px;
+  --w-page: 860px;
+  --w-days: 300px;
+
   /* motion */
   --press-in: cubic-bezier(0.2, 0, 0, 1);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);

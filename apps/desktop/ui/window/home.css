@@ -6,7 +6,7 @@
  * numbers. The numbers of HomeLayout on the Mac. */
 .home {
   --sheet-high: calc(100vh - 16px);
-  --days: clamp(120px, calc((var(--sheet-high) - 312px) / .86), 300px);
+  --days: clamp(120px, calc((var(--sheet-high) - 312px) / .86), var(--w-days));
   --lift: calc(var(--days) * .86 + 28px);
   display: flex; flex-direction: column; overflow-x: hidden;
 }
@@ -79,7 +79,7 @@
 .home-year:hover { scale: 1.06; rotate: -2deg; }
 .home-year canvas { display: block; width: 100%; height: 100%; }
 .home-room { flex: 0 1 var(--lift); min-height: 0; position: relative; }
-.home-days { position: absolute; z-index: 1; inset: 20px 12px 8px; padding-inline: calc(var(--page-side) - 12px); border-radius: 12px; touch-action: pan-y; }
+.home-days { position: absolute; z-index: 1; inset: 20px 12px 8px; padding-inline: calc(var(--page-side) - 12px); border-radius: var(--w-row-radius); touch-action: pan-y; }
 .home-days.leads { cursor: pointer; }
 .home .home-days:focus-visible { outline-offset: -2px; }
 /* The tallest reeds reach over the field, up to the numbers. */
