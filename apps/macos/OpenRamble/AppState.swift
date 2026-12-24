@@ -1918,6 +1918,10 @@ public final class AppState {
     @ObservationIgnored var lipDelayStore: LipDelayCalibrationStore?
     @ObservationIgnored private var activeLipCameraSession: DictationSessionID?
     @ObservationIgnored private var pendingLipTakeSnapshots: [LipCameraTakeSnapshot] = []
+    @ObservationIgnored private var lipDelayResetGeneration: UInt64 = 0
+    /// Optional synchronization hook used only by tests to hold an in-flight
+    /// detached lip-take evaluation across a setting toggle or calibration reset.
+    @ObservationIgnored var lipTakeEvaluationHook: (@Sendable () async -> Void)?
     @ObservationIgnored private var isScreenLocked = false
     @ObservationIgnored private var isSystemSleeping = false
     private let voiceLockGate = VoiceLockGate()
@@ -8209,6 +8213,7 @@ public final class AppState {
     }
 
     private func clearLipDelayCalibrations() {
+        lipDelayResetGeneration &+= 1
         try? lipDelayStore?.clear()
     }
 
@@ -8266,7 +8271,11 @@ public final class AppState {
             return nil
         }
 
+        let generation = lipDelayResetGeneration
         guard let samples = await samplesProvider(), !samples.isEmpty else {
+            return nil
+        }
+        guard !Task.isCancelled, generation == lipDelayResetGeneration else {
             return nil
         }
 
@@ -8274,9 +8283,10 @@ public final class AppState {
         let words = recognized.words
         let fddt = recognized.speakerConditioningFDDT
         let pictures = snapshot.pictures
+        let evaluationHook = lipTakeEvaluationHook
 
         let outcome = await Task.detached(priority: .userInitiated) {
-            LipVoiceTakeEvaluator(weights: weights).evaluate(
+            let result = LipVoiceTakeEvaluator(weights: weights).evaluate(
                 words: words,
                 fddt: fddt,
                 samples: samples,
@@ -8285,12 +8295,18 @@ public final class AppState {
                 calibration: priorCalibration,
                 enabled: true
             )
+            if let evaluationHook {
+                await evaluationHook()
+            }
+            return result
         }.value
 
         if let updated = outcome.updatedCalibration,
+           !Task.isCancelled,
            lipsVoiceBuildEnabled,
            lipsVoiceEnabled,
-           isVoiceLockActive {
+           isVoiceLockActive,
+           generation == lipDelayResetGeneration {
             try? lipDelayStore?.save(updated, for: pair)
         }
         return outcome.keptIndices

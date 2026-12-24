@@ -476,4 +476,92 @@ final class AppStateLipsVoiceTests: XCTestCase {
             XCTAssertEqual(inserted, ["Hello mic"])
         }
     }
+
+    func testResettingMyLipsWhileEvaluationIsInFlightDoesNotResurrectDeletedCalibrationFile() async throws {
+        actor EvaluationGate {
+            private var arrived = false
+            private var released = false
+            private var continuation: CheckedContinuation<Void, Never>?
+
+            var isWaiting: Bool { arrived }
+
+            func pause() async {
+                arrived = true
+                guard !released else { return }
+                await withCheckedContinuation { continuation = $0 }
+            }
+
+            func release() {
+                released = true
+                continuation?.resume()
+                continuation = nil
+            }
+        }
+
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true)
+        defer { harness.tearDown() }
+        state.lipsVoiceEnabled = true
+
+        let start = ContinuousClock.now
+        let nPictures = 50
+        let samples = (0..<(nPictures * LipVoiceMatcher.samplesPerPicture)).map { i -> Float in
+            let t = Double(i) / 16_000.0
+            let env = 0.5 + 0.5 * sin(2.0 * .pi * 3.5 * t)
+            return Float(0.35 * env * sin(2.0 * .pi * 160.0 * t))
+        }
+        let pictures: [TimedLipPicture] = (0..<nPictures).map { i in
+            let open = Float(0.05 + 0.1 * (0.5 + 0.5 * sin(2.0 * .pi * 3.5 * Double(i) / 25.0)))
+            let pixels = [UInt8](repeating: UInt8(100 + (i % 40)), count: LipVoiceWeights.mouthPixelCount)
+            return TimedLipPicture(
+                capturedAt: start + .milliseconds(i * 40 + 20),
+                picture: LipPicture(seen: true, opening: open, width: 0.35, mouthPixels: pixels)
+            )
+        }
+        let ownerStep = VoiceConditioningStep(shortSimilarity: 0.85, longSimilarity: 0.85, loudness: 0.0, voiced: 1.0)
+        harness.lipCamera.setSnapshot(LipCameraTakeSnapshot(cameraUID: "FaceTime-HD", pictures: pictures))
+        harness.transcription.text = "Hello"
+        harness.transcription.words = [ASRResult.Word(text: "Hello", start: 0.16, end: 0.80)]
+        harness.transcription.speakerConditioningFDDT = Array(repeating: ownerStep, count: 25)
+        await harness.capture.setBufferedSamples(samples)
+        await harness.capture.setFirstFrameAt(start)
+
+        // Seed an existing calibration file so turning My lips off genuinely deletes it.
+        let store = try XCTUnwrap(state.lipDelayStore)
+        let pair = LipVoiceDevicePair(cameraUID: "FaceTime-HD", microphoneUID: "test-mic")
+        try store.save(LipDelayCalibration(), for: pair)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.fileURL.path))
+
+        let gate = EvaluationGate()
+        state.lipTakeEvaluationHook = { await gate.pause() }
+
+        state.controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await waitUntil { state.dictationState == .listening }
+        state.controller?.stop()
+
+        // Wait until the detached evaluation has computed updatedCalibration and paused.
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !(await gate.isWaiting) {
+            if ContinuousClock.now > deadline {
+                XCTFail("timed out waiting for in-flight lip evaluation")
+                await gate.release()
+                return
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        // Toggle My lips off (deletes lips-voice-delay.json) and back on BEFORE the
+        // in-flight evaluation returns. Without the reset-generation check, the stale
+        // result sees lipsVoiceEnabled == true and resurrects lips-voice-delay.json!
+        state.lipsVoiceEnabled = false
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.fileURL.path))
+        state.lipsVoiceEnabled = true
+
+        await gate.release()
+        try await waitUntil { state.dictationState == .idle }
+
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: store.fileURL.path),
+            "in-flight calibration from before reset must not resurrect deleted lips-voice-delay.json"
+        )
+    }
 }
