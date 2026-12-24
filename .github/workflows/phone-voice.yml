@@ -21,8 +21,8 @@ defaults:
     shell: bash
 
 env:
-  BASE: 27e83615
-  TREE: 553b9e6c056b088e7a4b01ef38dc500d68d2e74e
+  BASE: "27e83615705724a7cfb90e1cb28fe883b6a9078b"
+  TREE: "553b9e6c056b088e7a4b01ef38dc500d68d2e74e"
 
 jobs:
   android:
