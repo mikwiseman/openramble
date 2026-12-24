@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import Foundation
 import LocalASR
@@ -17,8 +18,10 @@ enum RambleLinks {
 enum SettingsPlan {
     private static let groups = Dictionary(grouping: Setting.allCases, by: \.group)
 
-    static func rows(of group: SettingsGroup, showsSecondEars: Bool = true) -> [Setting] {
-        (groups[group] ?? []).filter { $0.isShown(showsSecondEars: showsSecondEars) }
+    static func rows(
+        of group: SettingsGroup, showsSecondEars: Bool = true, hasAudioProcesses: Bool = SystemAudioAvailability.isSupported
+    ) -> [Setting] {
+        (groups[group] ?? []).filter { $0.isShown(showsSecondEars: showsSecondEars, hasAudioProcesses: hasAudioProcesses) }
     }
 
     /// The group being read: the last one that has begun above the line under

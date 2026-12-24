@@ -77,7 +77,15 @@ enum Setting: String, CaseIterable, Identifiable {
         }
     }
 
-    func isShown(showsSecondEars: Bool) -> Bool { self != .checksWordsTwice || showsSecondEars }
+    /// Before macOS 14.2 nothing tells a call from music, so the sound is
+    /// never turned down there, and its switch is not on the page.
+    func isShown(showsSecondEars: Bool, hasAudioProcesses: Bool = SystemAudioAvailability.isSupported) -> Bool {
+        switch self {
+        case .checksWordsTwice: showsSecondEars
+        case .quieterSound: hasAudioProcesses
+        default: true
+        }
+    }
 
     /// Other names, including the words on a download button.
     private func otherNames(for shownEars: [SecondEar.Language]) -> [String] {
@@ -95,11 +103,14 @@ enum Setting: String, CaseIterable, Identifiable {
     }
 
     /// The settings that a search finds, in the order of the page.
-    static func matching(_ query: String, shownEars: [SecondEar.Language] = SecondEar.Language.allCases) -> [Setting] {
+    static func matching(
+        _ query: String, shownEars: [SecondEar.Language] = SecondEar.Language.allCases,
+        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported
+    ) -> [Setting] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         return allCases.filter { setting in
-            guard setting.isShown(showsSecondEars: !shownEars.isEmpty) else { return false }
+            guard setting.isShown(showsSecondEars: !shownEars.isEmpty, hasAudioProcesses: hasAudioProcesses) else { return false }
             return ([setting.title] + setting.otherNames(for: shownEars)).contains {
                 $0.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }

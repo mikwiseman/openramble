@@ -606,14 +606,17 @@ final class QuieterSoundTests: XCTestCase {
 
     @MainActor
     func testTheSoundSwitchNeedsProcessInformation() {
-        let rows = SettingsPlan.rows(of: .dictation)
-        XCTAssertEqual(rows.filter { SettingsPage.supports($0, hasAudioProcesses: false) },
-                       rows.filter { $0 != .quieterSound })
-        XCTAssertEqual(rows.filter { SettingsPage.supports($0, hasAudioProcesses: true) }, rows)
+        let rows = SettingsPlan.rows(of: .dictation, hasAudioProcesses: true)
+        XCTAssertTrue(rows.contains(.quieterSound))
+        XCTAssertEqual(SettingsPlan.rows(of: .dictation, hasAudioProcesses: false), rows.filter { $0 != .quieterSound })
+        // The search offers only what the page has.
+        let title = Setting.quieterSound.title
+        XCTAssertEqual(Setting.matching(title, hasAudioProcesses: true), [.quieterSound])
+        XCTAssertEqual(Setting.matching(title, hasAudioProcesses: false), [])
         if #available(macOS 14.2, *) {
-            XCTAssertTrue(SettingsPage.supports(.quieterSound))
+            XCTAssertEqual(SettingsPlan.rows(of: .dictation), rows)
         } else {
-            XCTAssertFalse(SettingsPage.supports(.quieterSound))
+            XCTAssertFalse(SettingsPlan.rows(of: .dictation).contains(.quieterSound))
         }
     }
 
