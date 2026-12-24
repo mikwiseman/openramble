@@ -249,6 +249,28 @@ By the rule written before, that is a win. A second look the same morning took i
   not supported), and three only while voice processing is on. So the ways can't all be recorded in one reading. In version 2 of the app the two readings follow each other directly.
 - Apple's own voice processing could not be counted with the added room: 11 wrong words against 10 as recorded.
 
+**Second reading, 24 December: not sure.** The same person, twenty sentences (twelve English, eight Russian), real loud music and talk, both readings of a sentence directly after each other,
+rule written before (`macbook/RULE.md`). Wrong words of 100, Voice Lock on, the change against today's sound with the range chance leaves:
+
+| | Both languages | English | Russian |
+|---|---|---|---|
+| Today's sound | 15.9 (45 of 283) | 13.0 | 21.2 |
+| One of the three microphones alone | 15.2, -4% (-46 to +47) | 8.2 | 28.3 |
+| **Three joined, marks from Voice Lock, with the check** | **11.0, -31% (-68 to +17)** | 4.3 | 23.2 |
+| Three joined, marks from the network | 10.6, -33% (-69 to +17) | 5.4 | 20.2 |
+| Today's sound, cleaned by the network | 12.0, -24% (-45 to 0) | 10.9 | 14.1 |
+| Apple's own voice processing, 9 sentences | 25.4, against 13.8 of the three joined | | |
+| Three joined, the room made equal | 11.3 against 19.1, -41% (-73 to +3) | 4.8 against 16.2 | 23.5 against 24.5 |
+| Three joined against one of them, the same take | -28% (-55 to -3) | -47% | -18% |
+
+- The rule asks for 25% with the range below zero in both languages. That isn't met, so it is "not sure" and nothing goes into the app.
+- It holds in both orders (-26 and -36%), and joining beats one plain microphone for the second time.
+- An extra thought of after the count, so it decides nothing: every take heard eight times, each time up to 70 ms later. That takes out the luck of one hearing: today's sound 17.0, three joined 8.4
+  (-50%, -78 to -15), Russian 20.6 to 17.8. The counted hearing was the worst of the eight for the three. Both readings together: 10.8 to 6.3 (-42%, -67 to -7).
+- Russian: in three of the eight sentences the noise happened to be 2 to 8 dB stronger in the microphones' reading. In the first reading Russian gained most. So this is more likely chance than language.
+- With its cleaning off Apple's path is the first raw microphone, sample for sample. It says nothing about today's sound.
+- What would settle it: the very same sound for both ways. Two loudspeakers can do that, one with voices and one with a room, both repeating themselves while the Mac changes the way.
+
 ## Against the rule written before the first result
 
 | Keep needs | Found |
