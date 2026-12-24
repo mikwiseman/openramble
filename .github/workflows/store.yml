@@ -1,5 +1,5 @@
 name: Probe, Ramble as a Store package
-# Second try. Not to be merged: packs the app as the Microsoft Store would, installs it and lives its first minute.
+# Third try: Windows asks for the microphone, and the probe answers. Not to be merged: packs the app as the Microsoft Store would, installs it and lives its first minute.
 on:
   push:
     branches: [claude/project-thread-fdu20i]
@@ -40,13 +40,14 @@ jobs:
           foreach ($side in 44, 50, 150) { $small = [Drawing.Bitmap]::new($side, $side); $pen = [Drawing.Graphics]::FromImage($small); $pen.InterpolationMode = 'HighQualityBicubic'; $pen.DrawImage($icon, 0, 0, $side, $side); $small.Save("$PWD/pack/Assets/$side.png") }
           @'
           <?xml version="1.0" encoding="utf-8"?>
-          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap uap5 rescap">
             <Identity Name="Probe.OpenRamble" Publisher="CN=Probe" Version="0.67.0.0" ProcessorArchitecture="x64"/>
             <Properties><DisplayName>OpenRamble</DisplayName><PublisherDisplayName>Probe</PublisherDisplayName><Logo>Assets\50.png</Logo></Properties>
             <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
             <Resources><Resource Language="en-us"/></Resources>
             <Applications><Application Id="Ramble" Executable="openramble-desktop.exe" EntryPoint="Windows.FullTrustApplication">
               <uap:VisualElements DisplayName="OpenRamble" Description="Dictation for noisy rooms" BackgroundColor="transparent" Square150x150Logo="Assets\150.png" Square44x44Logo="Assets\44.png"/>
+              <Extensions><uap5:Extension Category="windows.startupTask" Executable="openramble-desktop.exe" EntryPoint="Windows.FullTrustApplication"><uap5:StartupTask TaskId="Ramble" Enabled="false" DisplayName="Ramble"/></uap5:Extension></Extensions>
             </Application></Applications>
             <Capabilities><rescap:Capability Name="runFullTrust"/><DeviceCapability Name="microphone"/></Capabilities>
           </Package>
@@ -78,8 +79,12 @@ jobs:
         shell: powershell
         run: |
           function Kept { foreach ($root in @("$env:LOCALAPPDATA/OpenRamble", "$env:LOCALAPPDATA/is.waiwai.dictation.desktop") + @(Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object FullName)) { if (Test-Path $root) { $files = Get-ChildItem $root -Recurse -File -Force -ErrorAction Ignore; "{0}: {1} files, {2:n0} MB" -f $root, @($files).Count, (($files | Measure-Object Length -Sum).Sum / 1MB) } } }
-          Kept; Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object { Get-ChildItem "$_/LocalCache" -Recurse -Depth 3 -Directory | ForEach-Object FullName }
+          Kept; Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object { Get-ChildItem "$($_.FullName)/LocalCache" -Recurse -Depth 3 -Directory | ForEach-Object FullName }
           Get-Process openramble-desktop -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 2
+          # The way Windows offers a package to start with the computer, asked from inside the package.
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1 | Out-Null
+          Invoke-CommandInDesktopPackage -PackageFamilyName (Get-AppxPackage Probe.OpenRamble).PackageFamilyName -AppId Ramble -Command powershell.exe -Args "-NoProfile -ExecutionPolicy Bypass -File $PWD\probe\startup.ps1 $PWD\startup.txt" -ErrorAction Continue
+          Start-Sleep 12; Get-Content startup.txt -ErrorAction Continue
           Get-AppxPackage Probe.OpenRamble | Remove-AppxPackage; 'after it was removed:'; Kept
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

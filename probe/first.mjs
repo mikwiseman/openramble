@@ -35,7 +35,10 @@ let asked;
 await step("download", async () => { await press("download"); asked = Date.now(); await wait(1500); });
 await step("the lesson is offered", async () => { await page.locator('[data-does="teach"]:visible:not([disabled]):not([aria-disabled="true"])').first().waitFor({ timeout: 120_000 }); await photo("lesson-offered"); });
 await step("the lesson", async () => {
-  await press("teach"); await wait(700); await button("Start"); const start = Date.now();
+  await press("teach"); await wait(700); await button("Start"); await wait(2500); await photo("windows-asks");
+  await shell("-File", "probe/answer.ps1", "846", "558"); await wait(1500); await photo("answered-yes"); at(await says());
+  if (await page.getByRole("button", { name: "Start", exact: true }).first().isVisible().catch(() => false)) { at("Start has to be pressed again"); await button("Start"); }
+  const start = Date.now();
   const said = (async () => { for (const line of lesson) { await windows("say", resolve(line)); if (await page.getByText("Ramble knows your voice").first().isVisible().catch(() => false)) break; } })();
   await wait(6000); await photo("reading");
   await page.getByText("Ramble knows your voice").first().waitFor({ timeout: 60_000 }); at(`the voice is known, ${((Date.now() - start) / 1000).toFixed(1)} s after Start`);
@@ -47,7 +50,7 @@ await step("back to the first page", async () => {
 });
 await step("the café is offered", async () => {
   if (await page.locator(".cafe-with").first().isVisible().catch(() => false)) return;
-  await page.locator('[data-does="visit-cafe"]:visible').first().waitFor({ timeout: 300_000 }); at(`the model is here, ${((Date.now() - asked) / 1000).toFixed(1)} s after the press`);
+  await page.locator('[data-does="visit-cafe"]:visible').first().waitFor({ timeout: 90_000 }); at(`the model is here, ${((Date.now() - asked) / 1000).toFixed(1)} s after the press`);
   await photo("cafe-offered"); await press("visit-cafe");
 });
 await step("the café", async () => {
@@ -68,5 +71,10 @@ await step("start with the computer", async () => {
   const invoke = (what, more) => page.evaluate(([w, m]) => window.__TAURI__?.core?.invoke(w, m) ?? window.__TAURI_INTERNALS__.invoke(w, m), [what, more]);
   await invoke("set_start_at_login", { enabled: true }); at(`the app believes: ${await invoke("start_at_login")}`);
   at(`Windows has: ${await shell("-Command", "(Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Run' | Select-Object * -ExcludeProperty PS* | Out-String).Trim()")}`);
+});
+await step("somebody who answers No", async () => {
+  const key = `HKCU:/Software/Microsoft/Windows/CurrentVersion/CapabilityAccessManager/ConsentStore/microphone/${name.split("!")[0]}`;
+  at(`Windows keeps: ${await shell("-Command", `(Get-ItemProperty '${key}').Value; Set-ItemProperty '${key}' Value Deny`)}`); await wait(1500);
+  await windows("front"); await windows("dictate", resolve(sentence)); await wait(4000); await photo("answered-no"); at(await says());
 });
 process.exit(0);
