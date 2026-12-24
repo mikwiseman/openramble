@@ -266,6 +266,7 @@ struct Take {
 @MainActor
 final class Microphones {
     nonisolated static let pretend = ProcessInfo.processInfo.environment["THREE_PRETEND"] != nil
+    nonisolated static let pretendGo = pretend && ProcessInfo.processInfo.environment["THREE_PRETEND_GO"] == "1"
 
     private var device = AudioDeviceID(0)
     private var proc: AudioDeviceIOProcID?
@@ -720,6 +721,7 @@ final class Walk {
     private let folder: URL
     private var film: URL?
     private var tries = 0
+    private var autoRunning = false
     private(set) var busy = false
 
     init() {
@@ -808,6 +810,39 @@ final class Walk {
     func again() {
         guard case .reading(let index) = step, listening, !busy else { return }
         run { try await self.read(index) }
+    }
+
+    /// Presses the buttons automatically when THREE_PRETEND=1 and THREE_PRETEND_GO=1.
+    func go() {
+        guard Microphones.pretendGo, !autoRunning else { return }
+        autoRunning = true
+        Task {
+            while true {
+                switch step {
+                case .welcome, .camera:
+                    if !busy { next() }
+                case .sample, .practice:
+                    if !busy, listening { next() }
+                case .reading:
+                    if !busy, listening, !goesOnByItself { next() }
+                case .noise:
+                    if !busy, noise != nil { next() }
+                case .hush:
+                    break
+                case .done:
+                    let kinds = Dictionary(grouping: session.rows, by: { $0.kind.rawValue }).mapValues(\.count)
+                        .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+                    let out = "Thank you\nfolder: \(folder.path(percentEncoded: false))\nrows: \(session.rows.count) (\(kinds))\n"
+                    try? FileHandle.standardOutput.write(contentsOf: Data(out.utf8))
+                    try? await Task.sleep(for: .milliseconds(100))
+                    exit(0)
+                case .problem(let text):
+                    try? FileHandle.standardError.write(contentsOf: Data("error: \(text)\n".utf8))
+                    exit(1)
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 
     private func run(_ work: @escaping @MainActor () async throws -> Void) {
@@ -954,6 +989,7 @@ struct WalkView: View {
         .padding(48)
         .frame(minWidth: 860, minHeight: 540)
         .background(Color(nsColor: .textBackgroundColor))
+        .onAppear { walk.go() }
     }
 
     @ViewBuilder private var page: some View {

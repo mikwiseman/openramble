@@ -105,6 +105,8 @@ final class Listening {
     private var session = PlayedSession()
     private var work: Task<Void, Never>?
     private var awake: (any NSObjectProtocol)?
+    private var foundMarks: [(blockStart: Double, alike: Double)] = []
+    private var autoRunning = false
 
     init(plan: Plan) {
         self.plan = plan
@@ -141,6 +143,38 @@ final class Listening {
 
     /// What is finished counts, also when it is stopped early.
     func stop() { work?.cancel() }
+
+    /// Presses Start automatically when THREE_PRETEND=1 and THREE_PRETEND_GO=1.
+    func go() {
+        guard Microphones.pretendGo, !autoRunning else { return }
+        autoRunning = true
+        Task {
+            while true {
+                switch step {
+                case .welcome:
+                    if work == nil { start() }
+                case .loudness, .person:
+                    break
+                case .done:
+                    var lines = [
+                        "Thank you",
+                        "folder: \(folder.path(percentEncoded: false))",
+                        "finished: \(finished) of \(plan.blocks.count)",
+                    ]
+                    for (index, mark) in foundMarks.enumerated() {
+                        lines.append(String(format: "mark %d: alike=%.3f threshold=%.2f", index + 1, mark.alike, Mark.threshold))
+                    }
+                    try? FileHandle.standardOutput.write(contentsOf: Data((lines.joined(separator: "\n") + "\n").utf8))
+                    try? await Task.sleep(for: .milliseconds(100))
+                    exit(0)
+                case .problem(let text):
+                    try? FileHandle.standardError.write(contentsOf: Data("error: \(text)\n".utf8))
+                    exit(1)
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
 
     private var now: Double { CMClockGetHostTimeClock().time.seconds }
 
@@ -180,9 +214,12 @@ final class Listening {
                 throw Problem(words: "The microphone speaks a format this test does not know.")
             }
             // Two seconds are looked at together, so that the tone is never cut in half.
-            if !kept.isEmpty, let place = Mark.find(in: kept + sound, rate: take.rate) {
+            if !kept.isEmpty, let match = Mark.best(in: kept + sound, rate: take.rate), match.alike > Mark.threshold {
                 let before = Double(kept.count) / take.rate
-                return (place < before ? keptFrom + place : start + place - before) - plan.mark
+                let place = match.at
+                let blockStart = (place < before ? keptFrom + place : start + place - before) - plan.mark
+                foundMarks.append((blockStart: blockStart, alike: match.alike))
+                return blockStart
             }
             (kept, keptFrom) = (sound, start)
             if step == .loudness {
@@ -263,6 +300,7 @@ struct ListeningView: View {
         .padding(48)
         .frame(minWidth: 860, minHeight: 540)
         .background(Color(nsColor: .textBackgroundColor))
+        .onAppear { listening.go() }
     }
 
     @ViewBuilder private var page: some View {
