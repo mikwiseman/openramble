@@ -18,6 +18,7 @@ protocol DirectedASREngineAdapting: BatchASREngineAdapting {
         speakerConditioning: SpeakerConditioning?,
         marks: Bool,
         certainty: Bool,
+        isDictation: Bool,
         shouldYield: @escaping @Sendable () -> Bool
     ) async throws -> [Result<ASRResult, ASREngineError>]
 }
