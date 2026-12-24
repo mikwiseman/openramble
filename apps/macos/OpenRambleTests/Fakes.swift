@@ -353,6 +353,26 @@ actor FakeCapture: AudioCapturing {
         for start in held { start.resume() }
     }
 
+    /// The same for the moment after: the microphone runs and hears nothing.
+    private var isHoldingWake = false
+    private var heldWakes: [CheckedContinuation<Void, Never>] = []
+
+    func holdWake() { isHoldingWake = true }
+
+    func releaseWake() {
+        isHoldingWake = false
+        let held = heldWakes
+        heldWakes = []
+        for wake in held { wake.resume() }
+    }
+
+    func waitUntilAwake() async -> Bool {
+        if isHoldingWake {
+            await withCheckedContinuation { heldWakes.append($0) }
+        }
+        return true
+    }
+
     func startRecording(session: DictationSessionID, disposition: RecordingDisposition) async throws -> URL {
         self.session = session
         return try await startRecording()
