@@ -2,7 +2,7 @@
 // them a microphone that hears a speaker, the noise of a room, music from
 // another device, and what the page itself plays. `room` turns each of them.
 (() => {
-  const room = (window.room = { speech: 0.5, hum: 0.0006, other: 0, coupling: 0.5, tracks: [], played: null, asleep: 0 });
+  const room = (window.room = { speech: 0.5, hum: 0.0006, other: 0, coupling: 0.5, tracks: [], played: null, asleep: 0, clock: () => performance.now() / 1_000 });
 
   class Player extends EventTarget {
     volume = 1;
@@ -35,7 +35,6 @@
   let speech;
   navigator.mediaDevices.getUserMedia = async (wanted) => {
     room.wanted = wanted;
-    const asked = performance.now();
     if (room.refuses) throw new DOMException("", room.refuses);
     const context = new AudioContext();
     speech ??= brisk(context, await context.decodeAudioData(await (await fetch("speech.wav")).arrayBuffer()));
@@ -62,14 +61,7 @@
     turn();
     const [track] = out.stream.getAudioTracks();
     room.tracks.push(track);
-    // Whether the made-up room itself keeps up: its clock against the real one, and what is in the air.
-    const ear = context.createAnalyser();
-    context.createMediaStreamSource(out.stream).connect(ear);
-    room.sound = () => {
-      const now = new Float32Array(ear.fftSize);
-      ear.getFloatTimeDomainData(now);
-      return { state: context.state, clock: context.currentTime, real: (performance.now() - asked) / 1_000, rate: context.sampleRate, speech: speech.duration, voice: voice.value, loudest: Math.max(...now) };
-    };
+    room.clock = () => context.currentTime;
     const every = setInterval(() => { turn(); if (track.readyState === "ended") { clearInterval(every); context.close(); } }, 20);
     return out.stream;
   };

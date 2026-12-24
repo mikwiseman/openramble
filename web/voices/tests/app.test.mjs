@@ -97,17 +97,22 @@ async function visit({ path = "", ...traits } = {}) {
       }
       await person.sees("All signed. Now your voice.");
     },
+    /** Speaks for so long by the clock of the made-up sound, which a busy machine holds up at times. */
+    speaks: async (seconds) => {
+      const until = seconds + await page.evaluate(() => window.room.clock());
+      await page.waitForFunction((until) => window.room.clock() >= until, until);
+    },
     /** Reads what is on the page and goes on: as long as it takes to say it. */
     async reads(times = 1) {
       for (let turn = 0; turn < times; turn += 1) {
         const text = await page.locator(".words").textContent();
         await page.locator("#foot .is-ink:enabled").waitFor();
-        await page.waitForTimeout(400 + text.length * 55);
+        await person.speaks(0.4 + text.length * 0.055);
         await person.press("Next");
         await page.waitForFunction((text) => document.querySelector(".words")?.textContent !== text || document.querySelector(".hint")?.textContent, text);
         // Whoever read it all is not asked again.
-        const [hint, sound] = await page.evaluate(() => [document.querySelector(".words") && document.querySelector(".hint")?.textContent, window.room.sound()]);
-        assert.ok(!hint, `sentence ${turn + 1}, ${text.length} letters: "${hint}" ${JSON.stringify(sound)}`);
+        const hint = await page.evaluate(() => document.querySelector(".words") && document.querySelector(".hint")?.textContent);
+        assert.ok(!hint, `sentence ${turn + 1}, ${text.length} letters: "${hint}"`);
       }
     },
     /** What this device holds, once the last take is written down. */
@@ -166,7 +171,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.reads(8);
     await anna.sees("Leave the music on, and say it as it comes.");
     await anna.press("Talk");
-    await anna.page.waitForTimeout(3_000);
+    await anna.speaks(3);
     await anna.press("Done");
     await anna.sees("Thank you, this helps a lot.");
     assert.equal(await anna.page.evaluate(() => window.room.played.paused), true, "the music stops");
@@ -226,7 +231,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.signs();
     await anna.press("Just talk");
     await anna.press("Talk");
-    await anna.page.waitForTimeout(5_500);
+    await anna.speaks(5.5);
     const crashed = await anna.context.newCDPSession(anna.page);
     crashed.send("Page.crash").catch(() => {});
     await anna.page.waitForEvent("crash");
@@ -246,7 +251,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("Just talk");
     await anna.press("Talk");
     await anna.page.getByRole("button", { name: "Done" }).waitFor();
-    await anna.page.waitForTimeout(2_500);
+    await anna.speaks(2.5);
     await anna.press("Done");
     await anna.sees("Thank you, this helps a lot.");
     const [take] = await anna.kept();
@@ -273,7 +278,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("Done");
     await anna.press("Just talk");
     await anna.press("Talk");
-    await anna.page.waitForTimeout(2_500);
+    await anna.speaks(2.5);
     await anna.press("Done");
     await anna.press("Later");
     await anna.press("Send");
@@ -315,13 +320,13 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("Just talk");
     const topic = await anna.page.locator(".words").textContent();
     await anna.press("Talk");
-    await anna.page.waitForTimeout(2_500);
+    await anna.speaks(2.5);
     await anna.page.evaluate(() => window.room.tracks.at(-1).dispatchEvent(new Event("mute")));
     await anna.sees("Paused. The microphone is closed.");
     await anna.press("Continue");
     assert.equal(await anna.page.locator(".words").textContent(), topic);
     await anna.press("Talk");
-    await anna.page.waitForTimeout(2_500);
+    await anna.speaks(2.5);
     await anna.press("Done");
     await anna.sees("Thank you, this helps a lot.");
     const takes = await anna.kept();
@@ -418,7 +423,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.signs();
     await anna.press("Just talk");
     await anna.press("Talk");
-    await anna.page.waitForTimeout(2_500);
+    await anna.speaks(2.5);
     await anna.press("Done");
     await anna.press("Send");
     await anna.sees("Send it to the person who invited you, any way you like.");
