@@ -196,6 +196,13 @@ typedef struct {
     int             span_pre_valid;
     int             span_pre_n;
     int             span_pre_ids[8];
+    // What the last questions to ore_score_span asked the joint about one
+    // stretch of frames, see `span_columns` in ore_decoder.c.
+    ore_buf         span_proj, span_val;
+    int *           span_from;     // [2 * span_cap]: the text a column adds a piece to, and that piece
+    uint8_t *       span_known;    // [span_cap][span_F]
+    int             span_n, span_cap, span_F;
+    int             span_key_n, span_key[8];
     ore_raw_token * raw;
     int             n_raw, cap_raw;
     struct ore_trie * boost;   // NULL when no vocabulary is set
@@ -410,6 +417,9 @@ int ore_drop_timeless_tail(const struct ore_model * m, ore_raw_token * raw, int 
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
 int  ore_boost_set_weighted(struct ore_session * s, const void * entries, int n_entries);
 void ore_boost_free(struct ore_trie * b);
+
+// Lets go of what the last questions to ore_score_span left behind.
+void ore_span_free(ore_dec * d);
 
 // Forced-aligns `text` over the cached single-segment projection frames covering
 // [t0_ms, t1_ms]. Returns ORE_OK, ORE_ERR_INVALID, or ORE_ERR_MEMORY.
