@@ -102,10 +102,9 @@ final class ShellTests: XCTestCase {
             let got = try await person.js("return fetch(address).then(() => 'reached', () => 'refused')", ["address": address]) as? String
             XCTAssertEqual(got, "refused", address)
         }
-        for path in ["/../place.json", "/%2e%2e/place.json", "/..%2fplace.json", "/ear", "/sounds"] {
+        for path in ["/..%2fplace.json", "/ear", "/sounds"] {
             let got = try await person.js("return fetch(path).then((answer) => answer.status)", ["path": path]) as? Int
-            // The browser itself takes ".." away, and then it is the app's own place.json.
-            XCTAssertTrue(got == 404 || path.hasSuffix("place.json"), "\(path): \(got ?? 0)")
+            XCTAssertEqual(got, 404, path)
         }
         _ = try await person.js("location.href = 'https://example.com/'")
         try await Task.sleep(for: .milliseconds(500))

@@ -2,7 +2,7 @@
 // them a microphone that hears a speaker, the noise of a room, music from
 // another device, and what the page itself plays. `room` turns each of them.
 (() => {
-  const room = (window.room = { speech: 0.5, hum: 0.0006, other: 0, coupling: 0.5, tracks: [], played: null });
+  const room = (window.room = { speech: 0.5, hum: 0.0006, other: 0, coupling: 0.5, tracks: [], played: null, asleep: 0 });
 
   class Player extends EventTarget {
     volume = 1;
@@ -47,10 +47,13 @@
       Object.assign(source, { buffer, loop: true });
       source.connect(gain).connect(out);
       source.start();
+      gain.gain.value = 0;
       return gain.gain;
     };
     const [voice, hum, music] = [add(speech), add(noise), add(noise)];
+    const opened = performance.now();
     const turn = () => {
+      if (performance.now() - opened < room.asleep) { for (const one of [voice, hum, music]) one.value = 0; return; }
       voice.value = room.speech;
       hum.value = room.hum;
       music.value = room.other + (room.played && !room.played.paused ? room.played.volume * room.coupling : 0);

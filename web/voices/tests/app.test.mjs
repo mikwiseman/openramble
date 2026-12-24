@@ -236,6 +236,25 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.leaves();
   });
 
+  test("a microphone that wakes up slowly loses no first words", { timeout: 30_000 }, async () => {
+    const anna = await visit();
+    await anna.signs();
+    await anna.room({ asleep: 2_000 });
+    await anna.press("Just talk");
+    await anna.press("Talk");
+    await anna.page.getByRole("button", { name: "Done" }).waitFor();
+    await anna.page.waitForTimeout(2_500);
+    await anna.press("Done");
+    await anna.sees("Thank you, this helps a lot.");
+    const [take] = await anna.kept();
+    const silence = await anna.page.evaluate(async (id) => {
+      const [first] = await (await import("./keep.js")).pieces(id);
+      return new Int16Array(first.buffer).findIndex((sample) => sample !== 0);
+    }, take.id);
+    assert.ok(silence >= 0 && silence < 0.1 * take.rate, `${silence} silent samples`);
+    await anna.leaves();
+  });
+
   test("a file that got lost is noticed on the Mac and sent again", { timeout: 60_000 }, async () => {
     const anna = await visit();
     await anna.signs();

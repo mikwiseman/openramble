@@ -120,9 +120,16 @@ export async function open({ lost }) {
   let count = 0;
   let level = 0;
   let rate = 0;
+  let awake;
+  const isAwake = new Promise((done) => { awake = done; });
 
   const hear = (sound, kept) => {
     if (!isOpen || !rate) return;
+    if (awake) {
+      if (sound.every((sample) => sample === 0)) return;
+      awake();
+      awake = null;
+    }
     let power = 0;
     for (const sample of sound) {
       power += sample * sample;
@@ -144,6 +151,11 @@ export async function open({ lost }) {
   const source = await (isMacApp ? listen : browsers)(hear, () => { if (isOpen) lost(); });
   rate = source.shape.rate;
   frame = Math.round(rate * FRAME);
+  // A microphone gives nothing at all while it wakes up, a wireless one for a
+  // second or two, and nobody should speak into that. One that is switched off
+  // stays like this: then the page goes on, and says that it heard nothing.
+  await Promise.race([isAwake, new Promise((done) => setTimeout(done, 4_000))]);
+  awake = null;
 
   return {
     /** How a take is written down: `rate`, `channels` and `bits`. */

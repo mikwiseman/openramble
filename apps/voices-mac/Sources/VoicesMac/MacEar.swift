@@ -86,6 +86,7 @@ public final class MacEar: Ear {
     // MARK: - Listening
 
     private func listen(hear: @escaping @Sendable (Data) -> Void, lost: @escaping @MainActor () -> Void) throws -> Shape {
+        let device = device
         guard let format = Self.format(of: device), format.mBitsPerChannel == 32, format.mFormatFlags & kAudioFormatFlagIsFloat != 0 else { throw EarTrouble.broken }
         let heard = Int(format.mChannelsPerFrame)
         let kept = engine == nil ? 1 : heard
@@ -102,7 +103,6 @@ public final class MacEar: Ear {
         proc = made
         guard AudioDeviceStart(device, made) == noErr else { throw EarTrouble.broken }
 
-        let device = device
         watch(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice) { if Self.defaultInput() != device { once.run() } }
         for selector in [kAudioDevicePropertyDeviceIsAlive, kAudioDevicePropertyNominalSampleRate] {
             watch(device, selector) { if Self.format(of: device)?.mSampleRate != format.mSampleRate { once.run() } }
