@@ -129,10 +129,11 @@ the public privacy description in `README.md` if this boundary ever changes.
   Chromium with the real model; `tests/any-browser.html` does it in whatever
   browser opens it. A server has to send COOP and COEP headers.
 - `web/voices` is the recording app: plain files like `web/ramble`, with the
-  desktop app's look laid beside them by `lay.mjs`. `plan.js` and `loud.js`
-  decide what is read and whether music is loud enough, `keep.js` holds every
-  take on the device, `parcel.js` makes the file that a person sends, and
-  `mac/voices.py` checks it and sorts it in.
+  desktop app's look laid beside them by `lay.mjs`. It is a game: `game/play.js`
+  runs a story that is read aloud while the page itself plays more and more noise,
+  `game/rules.js` decides what came through, `plan.js` what is read next,
+  `keep.js` holds every take on the device, `parcel.js` makes the file that a
+  person sends, and `mac/voices.py` checks it and sorts it in.
   Texts, consent and questions of law are in `web/voices/README.md`.
   `./scripts/test-voices.sh` tests all of it.
 - `apps/voices-mac` is the recording app for a Mac, a small Swift package around

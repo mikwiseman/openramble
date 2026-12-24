@@ -47,6 +47,7 @@ copy() {
   mkdir -p "$tree/web/ramble"
   cp "$REPOSITORY_ROOT"/web/ramble/*.* "$tree/web/ramble/"
   mkdir -p "$tree/web/voices/mac"
+  cp -R "$REPOSITORY_ROOT/web/voices/game" "$tree/web/voices/game"
   cp "$REPOSITORY_ROOT"/web/voices/*.* "$tree/web/voices/"
   cp "$REPOSITORY_ROOT/web/voices/mac/voices.py" "$tree/web/voices/mac/"
   mkdir -p "$tree/apps/voices-mac"
@@ -211,6 +212,10 @@ expect_fail "$tree" "a page that may connect to any address passed"
 tree=$(copy)
 echo 'await fetch(where, { method: "PUT", body: sound });' >> "$tree/web/voices/parcel.js"
 expect_fail "$tree" "the recording app sending a recording by itself passed"
+
+tree=$(copy)
+echo 'await fetch("https://example.com/best", { method: "POST", body: lines });' >> "$tree/web/voices/game/play.js"
+expect_fail "$tree" "the game of the recording app telling a server about a result passed"
 
 tree=$(copy)
 echo 'navigator.sendBeacon("./arrived", name);' >> "$tree/web/voices/app.js"

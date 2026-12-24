@@ -1,4 +1,4 @@
-// What needs no browser: the plan of a round, and what is loud enough.
+// What needs no browser: what is read, the rules of the game, and what is loud enough.
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -6,47 +6,48 @@ import { test } from "node:test";
 
 import { wav } from "../keep.js";
 import { agreement, crc32, fitting, shareable, zip } from "../parcel.js";
-import { FRAME, isGone, judge, mean, measure, trouble } from "../loud.js";
-import { PART, nameOf, round, topic } from "../plan.js";
+import { comer, expected, areGone, GUESTS, guestsAt, PACE, PAGES, Reader, result, shares, tune, UNDER } from "../game/rules.js";
+import { FRAME, mean, measure, trouble } from "../loud.js";
+import { choose, nameOf, topic } from "../plan.js";
 
 const read = async (name) => JSON.parse(await readFile(new URL(`../texts/${name}.json`, import.meta.url), "utf8"));
 const texts = { ru: { sentences: await read("sentences-ru"), topics: await read("topics-ru") }, en: { sentences: await read("sentences-en"), topics: await read("topics-en") } };
+const stories = Object.fromEntries(await Promise.all(["ru", "en"].map(async (one) => [one, await read(`../game/stories-${one}`)])));
 const words = await read("words");
 const consent = await read("consent");
 const offered = await read("offer");
 
-test("a round is quiet, music, loud, and a talk, half in each language", () => {
-  const steps = round({ texts, languages: ["ru", "en"], used: {} });
-  assert.deepEqual(steps.map((step) => step.kind), [...Array(PART).fill("read"), "music", ...Array(PART).fill("read"), "talk"]);
-  for (const loud of [false, true]) {
-    const part = steps.filter((step) => step.kind === "read" && step.loud === loud);
-    assert.equal(part.filter((step) => step.language === "ru").length, PART / 2);
-    assert.equal(part.length, PART);
-  }
-});
+/** As many sentences as a story has pages. */
+const WHOLE = (GUESTS.length + 1) * PAGES;
 
 test("nobody reads a sentence twice before all were read once", () => {
   const all = Object.values(texts.en.sentences).flat().length;
   const used = {};
-  for (let turn = 0; turn < Math.floor(all / (2 * PART)) - 2; turn += 1) {
-    for (const step of round({ texts, languages: ["en"], used, talks: turn })) {
-      if (step.kind === "music") continue;
-      assert.equal(used[step.name], undefined, step.text);
-      used[step.name] = 1;
+  for (let turn = 0; turn < Math.floor(all / WHOLE); turn += 1) {
+    for (const { name, text } of choose(texts.en.sentences, "en", WHOLE, used)) {
+      assert.equal(used[name], undefined, text);
+      used[name] = 1;
     }
   }
 });
 
-test("when everything was read, the round goes on with what was read least", () => {
+test("when everything was read, it goes on with what was read least", () => {
   const used = Object.fromEntries(Object.values(texts.ru.sentences).flat().map((text) => [nameOf("ru", text), 3]));
   const spare = texts.ru.sentences.work[5];
   used[nameOf("ru", spare)] = 2;
-  const steps = Array.from({ length: 40 }, () => round({ texts, languages: ["ru"], used })).flat();
-  assert.ok(steps.some((step) => step.text === spare));
+  assert.equal(choose(texts.ru.sentences, "ru", WHOLE, used)[0].text, spare);
+  const talks = Object.fromEntries(texts.ru.topics.slice(1).map(([text]) => [nameOf("ru", text), 1]));
+  assert.equal(topic(texts.ru.topics, "ru", talks).text, texts.ru.topics[0][0]);
 });
 
-test("the language of a talk changes with every talk", () => {
-  assert.deepEqual([0, 1, 2].map((talks) => topic(texts, ["ru", "en"], {}, talks).language), ["ru", "en", "ru"]);
+test("every story has a page for everybody, short enough for one breath of attention, and an open end", () => {
+  assert.deepEqual(stories.ru.map(({ id }) => id), stories.en.map(({ id }) => id));
+  for (const [language, all] of Object.entries(stories)) for (const { id, title, pages, end } of all) {
+    assert.ok(title && pages.length === WHOLE && end.length === 4, `${language} ${id}`);
+    for (const page of pages) assert.ok(page.length >= 45 && page.length <= 100, `${language} ${id}: ${page.length} letters in "${page}"`);
+    assert.equal(new Set(pages).size, WHOLE);
+  }
+  for (const table of Object.values(words)) for (const guest of GUESTS) for (const kind of ["comes", "beaten", "lost", "missing"]) assert.ok(table[`${kind}.${guest}`], `${kind}.${guest}`);
 });
 
 test("every text is there once and has a name of its own", () => {
@@ -103,18 +104,74 @@ test("a sentence that was read is taken, and one that was not is asked for again
   assert.ok(Math.abs(measure(spoken).spoken - 2.4) < 0.01);
 });
 
-test("music is loud enough when it is level with a quiet voice", () => {
-  const quiet = { voice: -32, room: -62 };
-  assert.equal(judge({ ...quiet, now: -61 }), "none");
-  assert.equal(judge({ ...quiet, now: -48 }), "weak");
-  assert.equal(judge({ ...quiet, now: -38 }), "good");
-  assert.equal(judge({ ...quiet, now: -30 }), "good");
-  assert.equal(judge({ ...quiet, now: -22 }), "strong");
-  // A phone that lifts nothing hears everything 22 dB lower: the same answer.
-  assert.equal(judge({ voice: -54, room: -84, now: -60 }), "good");
-  assert.ok(isGone({ before: -36, room: -60 }));
-  assert.ok(!isGone({ before: -36, room: -45 }));
-  assert.ok(Math.abs(mean([-30, -30, -30]) + 30) < 1e-9);
+test("somebody joins in after every second page, and all together are as loud as they should be", () => {
+  assert.deepEqual([0, 1].map((at) => guestsAt(at)), [[], []]);
+  assert.deepEqual(Array.from({ length: WHOLE }, (_, at) => comer(at)).filter(Boolean), GUESTS);
+  assert.deepEqual(guestsAt(WHOLE - 1), GUESTS);
+  const share = shares(GUESTS);
+  assert.ok(Math.abs(Math.hypot(...Object.values(share)) - 1) < 1e-9);
+  assert.equal(Math.max(...Object.values(share)), share.goose, "the new one stands out");
+});
+
+const PAGE = "The residents have voted. Nineteen for the goose, two for the stairs, and one for a second goose.";
+/** Lets a reader hear `seconds` of `level` over `noise`. */
+const hears = (reader, seconds, level, noise, isQuiet = false) => { for (const one of frames(seconds, level)) if (!reader.verdict) reader.feed(one, noise, isQuiet); return reader; };
+
+test("a page is over when it was read and it is quiet again, for slow readers and for fast ones", () => {
+  for (const [pace, noise] of [11, PACE, 19].flatMap((one) => [[one, -62], [one, -44]])) {
+    const isQuiet = noise === -62;
+    const reader = new Reader(PAGE);
+    const long = PAGE.length / pace;
+    // Two breaths in the middle of it end nothing.
+    for (let part = 0; part < 3; part += 1) {
+      hears(reader, long / 3, -30, noise, isQuiet);
+      assert.equal(reader.verdict, null);
+      if (part < 2) hears(reader, 0.6, noise, noise, isQuiet);
+    }
+    assert.equal(hears(reader, 2.7, noise, noise, isQuiet).verdict, "through", `${pace} letters a second`);
+    if (isQuiet) assert.ok(Math.abs(reader.read - pace) < 0.5, "how fast somebody reads is learned in quiet");
+  }
+});
+
+test("half a page is lost, noise alone is nothing, and an empty page waits", () => {
+  assert.equal(hears(hears(new Reader(PAGE), 2, -30, -44), 3, -44, -44).verdict, "lost");
+  assert.equal(hears(new Reader(PAGE), 20, -43, -44).verdict, null);
+  assert.equal(hears(new Reader(PAGE), 20, -60, -62, true).verdict, null);
+  const reader = hears(new Reader(PAGE), 3, -30, -44);
+  assert.ok(reader.inked > 6 && reader.inked < reader.words);
+  assert.ok(hears(new Reader(PAGE), 20, -30, -44).inked < reader.words, "the last word waits");
+});
+
+test("a page that was read louder stands taller", () => {
+  const height = (level) => hears(new Reader(PAGE), 6, level, -44).height;
+  assert.ok(height(-24) > height(-32) && height(-32) > height(-40));
+  assert.ok(height(-24) <= 1 && height(-40) > 0);
+});
+
+test("the noise finds its own loudness in two steps, on any computer", () => {
+  for (const way of [-30, -12, 3]) for (const guest of GUESTS) {
+    const [room, voice] = [-62, -32];
+    let volume = 0.14;
+    const hear = () => 10 * Math.log10(10 ** (room / 10) + 10 ** ((-17 + 20 * Math.log10(volume) + way) / 10));
+    for (let turn = 0; turn < 3; turn += 1) volume = tune({ heard: hear(), room, voice, volume, under: UNDER[guest] }).volume;
+    const wanted = voice - UNDER[guest];
+    if (volume < 1) assert.ok(Math.abs(hear() - wanted) < 1.5, `${guest} over ${way}: ${hear()}`);
+    else assert.ok(-17 + way < wanted + 1, "it plays as loud as it can");
+  }
+  assert.equal(tune({ heard: -61, room: -62, voice: -32, volume: 1, under: 10 }).isThere, false);
+});
+
+test("sound that was turned off is noticed, and a pause in a song isn't", () => {
+  const wanted = expected([-34, -36, -90], -8, -62);
+  assert.ok(Math.abs(wanted + 42) < 0.5, "the loudest of the last moments counts, because sound arrives late");
+  assert.ok(areGone({ heard: frames(1.2, -62), wanted, room: -62 }));
+  assert.ok(!areGone({ heard: frames(1.2, -46), wanted, room: -62 }));
+  assert.ok(!areGone({ heard: frames(1.2, -62), wanted: expected([-90], -8, -62), room: -62 }));
+});
+
+test("beaten is who was there while a page came through", () => {
+  const lines = Array.from({ length: WHOLE }, (_, at) => ({ verdict: at === 10 || at === 11 || at === 4 ? "lost" : "through", height: 0.5 }));
+  assert.deepEqual(result(lines), { through: WHOLE - 3, of: WHOLE, beaten: ["radio", "cafe", "neighbours", "band"] });
 });
 
 test("the WAV holds every sample", async () => {

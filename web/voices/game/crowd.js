@@ -29,6 +29,7 @@ export function crowd(language) {
     return decibels(sum / samples.length);
   };
 
+  context.resume(); // while the press that began the game still counts
   const list = files(language);
   const sounds = new Map();
   const load = (name) => {

@@ -8,7 +8,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <title>Voices for Ramble</title>
+    <title>Reed aloud</title>
     <meta name="robots" content="noindex" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
@@ -20,16 +20,16 @@
     <script type="module" src="app.js"></script>
   </head>
   <body class="window">
-    <!-- The meadow in a light breeze, and the field that a voice moves: it has a
-         red sun, and is there only while the microphone is open. -->
-    <canvas id="meadow" aria-hidden="true"></canvas>
-    <canvas id="field" aria-hidden="true"></canvas>
+    <!-- The field of reeds with whoever makes noise in it. It has a red sun only
+         while the microphone is open. -->
+    <div id="stage" aria-hidden="true"></div>
     <canvas id="given" aria-hidden="true"></canvas>
     <header>
       <span class="name">
         <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 3.5H4.5V5.5C5.6 3.3 7.4 2 9.5 2V6.5C6.4 6.5 5 8 5 11V14H1Z" /><circle cx="13" cy="4.25" r="1.75" /></svg>
         Ramble
       </span>
+      <div id="middle"></div>
       <div id="corner"></div>
     </header>
     <main id="page"></main>

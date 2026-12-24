@@ -51,21 +51,3 @@ export function trouble({ levels, peaks, text }) {
   if (voice - room < 6 || spoken < fastest(text)) return "little";
   return null;
 }
-
-/**
- * Whether music is loud enough to read against. `voice` is how loud the person
- * was in quiet, `room` how loud the room was then, `now` what is heard while
- * nobody speaks. People raise their voice against music by 8 dB and more, so
- * music that is level with their quiet voice is right, and a little less will do.
- */
-export const WEAK = 9;
-export const STRONG = -5;
-export function judge({ voice, room, now }) {
-  if (now < room + 6 || now <= SILENT) return "none";
-  if (voice - now > WEAK) return "weak";
-  if (voice - now < STRONG) return "strong";
-  return "good";
-}
-
-/** The music that was `before` is gone from a take whose quiet frames are at `room`. */
-export const isGone = ({ before, room }) => room < before - 15;

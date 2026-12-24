@@ -4,7 +4,7 @@
 // is open, the words turn to ink as far as the voice comes through, and when it
 // is quiet again the next page comes by itself.
 
-import { el, pill } from "../dom.js";
+import { el, pill, SVG } from "../dom.js";
 import { FRAME, mean, measure, percentile, trouble } from "../loud.js";
 import { crowd } from "./crowd.js";
 import { draw } from "./folk.js";
@@ -28,14 +28,14 @@ const FACES = { read: "talks", listen: "hushes", good: "smiles", lost: "sighs" }
 
 /** Twelve small reeds: what came through stands, bent as a voice bends it, what was lost lies. */
 export function drawPages(lines, of) {
-  const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const node = document.createElementNS(SVG, "svg");
   node.setAttribute("viewBox", `0 0 ${of * 11} 26`);
   node.setAttribute("class", "pages");
   node.setAttribute("aria-hidden", "true");
   for (let at = 0; at < of; at += 1) {
     const line = lines[at];
     const x = 4 + at * 11;
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const path = document.createElementNS(SVG, "path");
     const tall = line ? 8 + line.height * 16 : 0;
     path.setAttribute("d", !line ? `M${x} 25v-4` : line.verdict === "lost" ? `M${x - 3} 24.5h8` : `M${x} 25Q${x} ${25 - tall * 0.6} ${x + 4.5} ${25 - tall}`);
     path.setAttribute("class", line ? `is-${line.verdict}` : at === lines.length ? "is-next" : "");
@@ -221,7 +221,7 @@ export function play(app, { story, language, pace = null }) {
       people(names);
       const place = isQuiet ? null : sounds.place();
       take = app.begin({
-        kind: "read", language, text, name: `${language}-${story.id}-${at + 1}`,
+        kind: "read", language, text, name: story.names?.[at] ?? `${language}-${story.id}-${at + 1}`,
         game: { story: story.id, page: at + 1, guests: names },
         noise: isQuiet ? { kind: "none" } : {
           ...place.at(-1), share: undefined, from: "this", verdict: "good", volume: Math.round(sounds.volume() * 1000) / 1000,
@@ -277,11 +277,12 @@ export function play(app, { story, language, pace = null }) {
       }
       app.finish(mine);
       lines.push({ verdict: what, height: reader.height, guests: guests().length });
-      if (what === "through") {
+      if (what === "through" && !guests().length) {
         paces.push(reader.read);
         pace = percentile(paces.slice(-4), 0.5);
         app.learned(pace);
-        if (!guests().length) { voices.push(loud); voice = mean(voices); }
+        voices.push(loud);
+        voice = mean(voices);
       }
       for (const span of document.querySelectorAll("#words span")) if (what === "through") span.className = "is-ink";
       makeFace(what === "through" ? "good" : "lost");

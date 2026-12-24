@@ -587,7 +587,7 @@ jobs:
       # Without the music, which comes from other places.
       - name: Build the app and open it
         run: |
-          for name in song-1 song-2 cafe talk-ru talk-en; do touch "web/voices/sounds/$name.mp3"; done
+          for name in song-1 song-2 cafe talk-ru talk-en band goose; do touch "web/voices/sounds/$name.mp3"; done
           ./apps/voices-mac/build.sh "$RUNNER_TEMP"
           codesign --verify --strict "$RUNNER_TEMP/Voices for Ramble.app"
           open "$RUNNER_TEMP/Voices for Ramble.app"

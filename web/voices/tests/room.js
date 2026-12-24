@@ -1,21 +1,21 @@
 // A room for the tests: it stands in front of the page's own scripts and gives
-// them a microphone that hears a speaker, the noise of a room, music from
-// another device, and what the page itself plays. `room` turns each of them.
+// them a microphone that hears a speaker, the noise of a room, and what the page
+// itself plays. `room` turns each of them; with `coupling` 0 the page plays into
+// headphones.
 (() => {
-  const room = (window.room = { speech: 0.5, hum: 0.0006, other: 0, coupling: 0.5, tracks: [], played: null, asleep: 0, clock: () => performance.now() / 1_000 });
+  const room = (window.room = { speech: 0, hum: 0.0006, coupling: 0.5, tracks: [], asleep: 0, clock: () => performance.now() / 1_000 });
 
-  class Player extends EventTarget {
-    volume = 1;
-    paused = true;
-    ended = false;
-    loop = false;
-    currentTime = 0;
-    async play() { this.paused = false; room.played = this; }
-    pause() { this.paused = true; }
-    removeAttribute() {}
-    load() {}
-  }
-  window.Audio = Player;
+  // Whatever a page of this browser sends to its loudspeakers arrives in this room.
+  const loudspeakers = new Map(); // a context: what it plays, as a stream
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...more) {
+    if (to instanceof AudioDestinationNode) {
+      if (!loudspeakers.has(this.context)) loudspeakers.set(this.context, this.context.createMediaStreamDestination());
+      connect.call(this, loudspeakers.get(this.context));
+      room.plugIn?.();
+    }
+    return connect.call(this, to, ...more);
+  };
 
   /** The speaker without the long pauses of a speech. */
   function brisk(context, whole) {
@@ -50,13 +50,23 @@
       gain.gain.value = 0;
       return gain.gain;
     };
-    const [voice, hum, music] = [add(speech), add(noise), add(noise)];
+    const [voice, hum] = [add(speech), add(noise)];
+    const page = context.createGain();
+    connect.call(page, out);
+    const plugged = new Set();
+    room.plugIn = () => {
+      for (const { stream } of loudspeakers.values()) {
+        if (!plugged.has(stream) && context.state !== "closed") connect.call(context.createMediaStreamSource(stream), page);
+        plugged.add(stream);
+      }
+    };
+    room.plugIn();
     const opened = performance.now();
     const turn = () => {
-      if (performance.now() - opened < room.asleep) { for (const one of [voice, hum, music]) one.value = 0; return; }
+      if (performance.now() - opened < room.asleep) { for (const one of [voice, hum, page.gain]) one.value = 0; return; }
       voice.value = room.speech;
       hum.value = room.hum;
-      music.value = room.other + (room.played && !room.played.paused ? room.played.volume * room.coupling : 0);
+      page.gain.value = room.coupling;
     };
     turn();
     const [track] = out.stream.getAudioTracks();

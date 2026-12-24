@@ -21,7 +21,7 @@ const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const MAC = at("../mac/voices.py");
 const KINDS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg" };
-const PLACE = { play: "voices.example/play", ru: { who: "Проба", contact: "a@b.example", country: "Нигде" }, en: { who: "Test Person", contact: "a@b.example", country: "Nowhere" } };
+const PLACE = { ru: { who: "Проба", contact: "a@b.example", country: "Нигде" }, en: { who: "Test Person", contact: "a@b.example", country: "Nowhere" } };
 
 let work, home, server, browser;
 
@@ -61,31 +61,21 @@ function ear(answer) {
   answer.on("close", () => clearInterval(every));
 }
 
-/** Puts the offer on the page as a game would, with the takes that are there. Runs in the browser. */
-async function offerHere(person) {
-  const [{ offer }, keep] = await Promise.all([import("./offer.js"), import("./keep.js")]);
-  const [texts, place] = await Promise.all(["texts/offer.json", "place.json"].map(async (path) => (await fetch(path)).json()));
-  offer({
-    texts, place, person, language: document.documentElement.lang, number: 1, before: [], takes: await keep.takes(), soundOf: keep.pieces,
-    shared: (takes) => Promise.all(takes.map((take) => keep.saveTake({ ...take, state: "sent" }))),
-    kept: () => { window.kept = true; },
-    show(look, { inside, acts = [] }) {
-      document.body.className = `window ${look}`;
-      document.getElementById("page").replaceChildren(...inside);
-      document.getElementById("foot").replaceChildren(...acts);
-      document.getElementById("corner").replaceChildren();
-    },
-  });
-}
-
 let people = 0;
-/** A person in front of the app, with a Mac of their own that takes in what they send. */
-async function visit({ path = "", ...traits } = {}) {
+/**
+ * A person in front of the app, with a Mac of their own that takes in what they
+ * send. With `pages` the first story ends after so many: a whole one takes two minutes.
+ */
+async function visit({ path = "", pages = null, ...traits } = {}) {
   const mac = join(work, `mac-${people += 1}`);
   await mkdir(join(mac, "Downloads"), { recursive: true });
   const context = await browser.newContext({ locale: "en-GB", viewport: { width: 1100, height: 800 }, ...traits });
   await context.addInitScript({ path: at("./room.js") });
   await context.route("**/speech.wav", async (route) => route.fulfill({ body: await readFile(at("../../ramble/tests/inaugural.wav")), contentType: "audio/wav" }));
+  if (pages) await context.route("**/game/stories-en.json", async (route) => {
+    const [first, ...rest] = JSON.parse(await readFile(at("../game/stories-en.json"), "utf8"));
+    await route.fulfill({ json: [{ ...first, pages: first.pages.slice(0, pages) }, ...rest] });
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   const [troubles, asked] = [[], []];
@@ -99,8 +89,8 @@ async function visit({ path = "", ...traits } = {}) {
     press: (words) => page.getByRole("button", { name: words, exact: true }).click(),
     sees: (words) => page.getByText(words).first().waitFor(),
     room: (change) => page.evaluate((change) => Object.assign(window.room, change), change),
+    /** Signs both papers. */
     async signs(name = "Anna Example") {
-      await person.press("Begin");
       for (const isFirst of [true, false]) {
         if (isFirst) await page.fill("input", name);
         const field = page.locator(".sign-here svg");
@@ -112,25 +102,39 @@ async function visit({ path = "", ...traits } = {}) {
         await page.mouse.up();
         await page.locator(".signs .is-ink").click();
       }
-      await person.sees("All signed. Now your voice.");
     },
     /** Speaks for so long by the clock of the made-up sound, which a busy machine holds up at times. */
-    speaks: async (seconds) => {
-      const until = seconds + await page.evaluate(() => window.room.clock());
+    async speaks(seconds) {
+      // As everybody does, they raise their voice when it gets loud: by 2 dB for each who makes noise.
+      const until = seconds + await page.evaluate(() => {
+        const guests = [...document.querySelectorAll(".crowd .folk")].filter((one) => one.style.visibility === "visible").length;
+        window.room.speech = 0.3 * 10 ** (guests / 10);
+        return window.room.clock();
+      });
       await page.waitForFunction((until) => window.room.clock() >= until, until);
+      await page.evaluate(() => { window.room.speech = 0; });
     },
-    /** Reads what is on the page and goes on: as long as it takes to say it. */
+    /** Waits for the next page of the story, and gives what stands on it. */
+    async turns() {
+      await page.waitForFunction(() => document.querySelector(".cue span")?.textContent === "Read aloud" && document.querySelector(".words"));
+      return page.locator(".words").textContent();
+    },
+    /** Reads pages aloud, each as long as it takes to say it. Nobody presses anything. */
     async reads(times = 1) {
       for (let turn = 0; turn < times; turn += 1) {
-        const text = await page.locator(".words").textContent();
-        await page.locator("#foot .is-ink:enabled").waitFor();
-        await person.speaks(0.4 + text.length * 0.055);
-        await person.press("Next");
+        const text = await person.turns();
+        await person.speaks(text.length / 15);
         await page.waitForFunction((text) => document.querySelector(".words")?.textContent !== text || document.querySelector(".hint")?.textContent, text);
         // Whoever read it all is not asked again.
         const hint = await page.evaluate(() => document.querySelector(".words") && document.querySelector(".hint")?.textContent);
-        assert.ok(!hint, `sentence ${turn + 1}, ${text.length} letters: "${hint}"`);
+        assert.ok(!hint, `page ${turn + 1}, ${text.length} letters: "${hint}"`);
       }
+    },
+    async talks(seconds) {
+      await person.press("Just talk");
+      await person.press("Talk");
+      await page.getByRole("button", { name: "Done" }).waitFor();
+      await person.speaks(seconds);
     },
     /** What this device holds, once the last take is written down. */
     kept: () => page.evaluate(async () => {
@@ -171,46 +175,37 @@ function loudness(sound) {
 }
 
 describe("the app", { concurrency: 5 }, () => {
-  test("a whole round: signed, read in quiet, read with music, a talk, and all of it on the Mac", { timeout: 170_000 }, async () => {
-    const anna = await visit();
-    await anna.signs();
-    await anna.press("Read");
-    await anna.reads(8);
-    await anna.sees("Now some music.");
+  test("a whole story: nobody presses anything, everybody joins in, and all of it arrives on the Mac", { timeout: 280_000 }, async () => {
+    const anna = await visit({ path: "#invited" });
+    await anna.press("Play");
+    for (const guest of ["quiet room", "radio joins in", "café as well", "neighbours start", "brass band", "the goose"]) {
+      await anna.sees(guest);
+      assert.equal(await anna.page.locator(".cue span").textContent(), "Say nothing for a moment");
+      await anna.reads(2);
+    }
+    await anna.sees("The goose respects you now.");
+    await anna.sees("12 of 12 pages came through. That is your best.");
     // The microphone is raw: the browser's own cleaning can't be undone later.
     assert.deepEqual((await anna.page.evaluate(() => window.room.wanted)).audio, { echoCancellation: false, noiseSuppression: false, autoGainControl: false });
-    await anna.room({ speech: 0 });
-    await anna.press("Play");
-    await anna.sees("Good. Leave it like this.");
-    const volume = await anna.page.evaluate(() => window.room.played.volume);
-    await anna.press("Read on");
-    await anna.room({ speech: 0.5 });
-    await anna.reads(8);
-    await anna.sees("Leave the music on, and say it as it comes.");
-    await anna.press("Talk");
-    await anna.speaks(3);
-    await anna.press("Done");
-    await anna.sees("Thank you, this helps a lot.");
-    assert.equal(await anna.page.evaluate(() => window.room.played.paused), true, "the music stops");
     assert.equal(await anna.page.evaluate(() => window.room.tracks.every((track) => track.readyState === "ended")), true, "the microphone is closed");
-    await anna.press("Send");
+    const [picture] = await Promise.all([anna.page.waitForEvent("download"), anna.press("Save the picture")]);
+    assert.match(picture.suggestedFilename(), /\.png$/);
+
+    await anna.press("Share it");
+    await anna.signs();
     assert.match(await anna.saves(), /^ramble-voice-[0-9a-f]{4}-1\.zip$/);
     await anna.sees("The file is in your downloads.");
-    await anna.press("Done");
-    await anna.sees("Everything is sent.");
-
     const { status, stdout } = anna.receives();
-    assert.match(stdout, /^001, Anna Example: 17 new recordings, \d\.\d minutes\.\n$/);
+    assert.match(stdout, /^001, Anna Example: 12 new recordings, \d\.\d minutes\.\n$/);
     assert.equal(status, 0);
     const [paper] = await anna.papers();
     assert.deepEqual(paper.signed.documents.map(({ id }) => id), ["data", "use"]);
     assert.match(paper.signed.documents[0].text, /I give this consent to Test Person\./);
     assert.match(paper.signed.documents[1].signature, /^M\d+ \d+L/);
-    const takes = await anna.box();
-    assert.equal(takes.length, 17);
-    const [quiet, loud] = ["none", "song"].map((kind) => takes.filter((take) => take.kind === "read" && take.noise.kind === kind));
-    assert.deepEqual([quiet.length, loud.length], [8, 8]);
-    for (const { noise } of loud) assert.deepEqual([noise.from, noise.verdict, noise.volume, noise.file], ["this", "good", Math.round(volume * 100) / 100, "song-1"]);
+    const takes = (await anna.box()).sort((one, two) => one.game.page - two.game.page);
+    assert.deepEqual(takes.map(({ noise }) => noise.kind), ["none", "none", "song", "song", "cafe", "cafe", "talk", "talk", "band", "band", "goose", "goose"]);
+    assert.deepEqual(takes[11].noise.all.map(({ kind }) => kind), ["song", "cafe", "talk", "band", "goose"]);
+    for (const { noise } of takes.slice(2)) assert.ok(noise.from === "this" && noise.volume > 0 && noise.all.every(({ file, at }) => file && at >= 0));
     for (const take of takes) {
       assert.equal(take.person, "001");
       assert.equal(take.consent, paper.signed.version);
@@ -218,43 +213,80 @@ describe("the app", { concurrency: 5 }, () => {
       assert.ok(loudness(take.sound) > -40, "somebody speaks");
       assert.doesNotMatch(JSON.stringify({ ...take, sound: 0 }), /Anna/);
     }
-    assert.ok(loud[0].loudness.room > quiet[0].loudness.room + 15, "the music is in the recordings");
-    assert.equal(new Set(takes.map((take) => take.name)).size, 17);
+    assert.ok(takes[2].loudness.room > takes[1].loudness.room + 8, "the radio is in the recording");
+    assert.ok(takes[11].loudness.room > takes[2].loudness.room + 6, "and in the end it is much louder");
+    assert.equal(new Set(takes.map((take) => take.name)).size, 12);
     await anna.leaves();
   });
 
-  test("a sentence nobody read is asked for again, once", { timeout: 60_000 }, async () => {
+  test("a page nobody reads asks, half a page is asked for once more, and then the story goes on", { timeout: 90_000 }, async () => {
     const anna = await visit();
-    await anna.signs();
-    await anna.room({ speech: 0 });
-    await anna.press("Read");
-    const text = await anna.page.locator(".words").textContent();
-    await anna.page.waitForTimeout(1_500);
-    await anna.press("Next");
+    await anna.press("Play");
+    const text = await anna.turns();
+    await anna.sees("Your turn: read the words above.");
+    await anna.speaks(1.5);
     await anna.sees("I heard very little.");
-    assert.equal(await anna.page.locator(".words").textContent(), text);
-    await anna.room({ speech: 0.5 });
-    await anna.press("Again");
+    assert.equal(await anna.turns(), text);
+    await anna.speaks(1.5);
+    await anna.sees("That one got lost");
+    assert.notEqual(await anna.turns(), text);
     await anna.reads(1);
     await anna.press("Finish");
-    await anna.sees("That is a start.");
+    await anna.sees("Can you out-read a goose?");
+    assert.equal((await anna.kept()).length, 2);
+    await anna.leaves();
+  });
+
+  test("a noise that can't be heard is said at once, and it goes on by itself or without noise", { timeout: 120_000 }, async () => {
+    const anna = await visit();
+    await anna.room({ coupling: 0 });
+    await anna.press("Play");
+    await anna.reads(2);
+    await anna.sees("I can’t hear the radio.");
+    await anna.sees("With headphones on, only you can hear it");
+    await anna.room({ coupling: 0.5 });
+    await anna.reads(1);
+    // In the middle of a page somebody turns the sound off.
+    const text = await anna.turns();
+    await anna.speaks(1);
+    await anna.room({ coupling: 0 });
+    await anna.sees("I can’t hear the radio.");
+    await anna.press("Go on without noise");
+    assert.equal(await anna.turns(), text);
+    await anna.reads(1);
+    await anna.reads(1);
+    await anna.press("Finish");
     const takes = await anna.kept();
-    assert.deepEqual(takes.map((take) => take.text), [text]);
+    assert.deepEqual(takes.sort((one, two) => one.game.page - two.game.page).map(({ noise }) => noise.kind), ["none", "none", "song", "none", "none"]);
+    await anna.leaves();
+  });
+
+  test("a call takes the microphone in the middle of a page: it is read again as a whole", { timeout: 60_000 }, async () => {
+    const anna = await visit();
+    await anna.press("Play");
+    await anna.reads(1);
+    const text = await anna.turns();
+    await anna.speaks(1);
+    await anna.page.evaluate(() => window.room.tracks.at(-1).dispatchEvent(new Event("mute")));
+    await anna.sees("Paused. The microphone is closed.");
+    await anna.press("Continue");
+    assert.equal(await anna.turns(), text);
+    await anna.reads(1);
+    await anna.press("Finish");
+    assert.deepEqual((await anna.kept()).map(({ game }) => game.page).sort(), [1, 2]);
     await anna.leaves();
   });
 
   test("a page that dies in the middle of a talk loses its last second and no more", { timeout: 60_000 }, async () => {
     const anna = await visit();
-    await anna.signs();
-    await anna.press("Just talk");
-    await anna.press("Talk");
-    await anna.speaks(5.5);
+    await anna.talks(5.5);
     const crashed = await anna.context.newCDPSession(anna.page);
     crashed.send("Page.crash").catch(() => {});
     await anna.page.waitForEvent("crash");
     const next = await anna.context.newPage();
     await next.goto(home);
-    await next.getByText("That is a start.").waitFor();
+    await next.getByRole("button", { name: "My voice" }).click();
+    await next.getByText("Your voice, less than a minute.").waitFor();
     const [take] = await next.evaluate(async () => (await (await import("./keep.js")).takes()));
     assert.equal(take.cut, true);
     assert.ok(take.seconds >= 3.5, `${take.seconds} seconds`);
@@ -263,14 +295,10 @@ describe("the app", { concurrency: 5 }, () => {
 
   test("a microphone that wakes up slowly loses no first words", { timeout: 30_000 }, async () => {
     const anna = await visit();
-    await anna.signs();
     await anna.room({ asleep: 2_000 });
-    await anna.press("Just talk");
-    await anna.press("Talk");
-    await anna.page.getByRole("button", { name: "Done" }).waitFor();
-    await anna.speaks(2.5);
+    await anna.talks(2.5);
     await anna.press("Done");
-    await anna.sees("Thank you, this helps a lot.");
+    await anna.sees("That was good to hear.");
     const [take] = await anna.kept();
     const silence = await anna.page.evaluate(async (id) => {
       const [first] = await (await import("./keep.js")).pieces(id);
@@ -281,23 +309,24 @@ describe("the app", { concurrency: 5 }, () => {
   });
 
   test("a file that got lost is noticed on the Mac and sent again", { timeout: 60_000 }, async () => {
-    const anna = await visit();
-    await anna.signs();
-    await anna.press("Read");
+    const anna = await visit({ path: "#invited" });
+    await anna.press("Play");
     // The app needs nobody once its page is open.
     await anna.context.setOffline(true);
     await anna.reads(1);
     await anna.press("Finish");
-    await anna.sees("So far this is only on this device.");
+    await anna.press("My voice");
+    await anna.sees("All of it is only on this device.");
     await anna.press("Send");
+    await anna.signs();
     const [lost] = await Promise.all([anna.page.waitForEvent("download"), anna.press("Save the file")]);
     await lost.delete();
     await anna.press("Done");
-    await anna.press("Just talk");
-    await anna.press("Talk");
-    await anna.speaks(2.5);
+    await anna.press("Back");
+    await anna.talks(2.5);
     await anna.press("Done");
-    await anna.press("Later");
+    await anna.press("Done");
+    await anna.press("My voice");
     await anna.press("Send");
     await anna.saves();
     let { status, stdout } = anna.receives();
@@ -314,38 +343,39 @@ describe("the app", { concurrency: 5 }, () => {
   });
 
   test("what was sent keeps its sound for a month, and then only its name", { timeout: 60_000 }, async () => {
-    const anna = await visit();
-    await anna.signs();
-    await anna.press("Read");
-    await anna.reads(1);
-    await anna.press("Finish");
+    const anna = await visit({ path: "#invited" });
+    await anna.talks(2.5);
+    await anna.press("Done");
+    await anna.press("Done");
+    await anna.press("My voice");
     await anna.press("Send");
+    await anna.signs();
     await anna.saves();
     const sound = () => anna.page.evaluate(async () => { const keep = await import("./keep.js"); const [take] = await keep.takes(); return [take.state, (await keep.pieces(take.id)).length > 0]; });
     assert.deepEqual(await sound(), ["sent", true]);
     await anna.page.evaluate(async () => { const keep = await import("./keep.js"); const [take] = await keep.takes(); await keep.saveTake({ ...take, sent: new Date(Date.now() - 31 * 86_400_000).toISOString() }); });
     await anna.page.reload();
-    await anna.sees("That is a start.");
+    await anna.press("My voice");
+    await anna.sees("Your voice, less than a minute.");
     assert.deepEqual(await sound(), ["gone", false]);
     assert.equal(await anna.page.getByText("Send it again").count(), 0);
     await anna.leaves();
   });
 
-  test("a call takes the microphone: what was said is kept, and the talk goes on", { timeout: 60_000 }, async () => {
+  test("a call takes the microphone in a talk: what was said is kept, and the talk goes on", { timeout: 60_000 }, async () => {
     const anna = await visit();
-    await anna.signs();
-    await anna.press("Just talk");
+    await anna.talks(2.5);
     const topic = await anna.page.locator(".words").textContent();
-    await anna.press("Talk");
-    await anna.speaks(2.5);
     await anna.page.evaluate(() => window.room.tracks.at(-1).dispatchEvent(new Event("mute")));
     await anna.sees("Paused. The microphone is closed.");
+    await anna.kept();
     await anna.press("Continue");
     assert.equal(await anna.page.locator(".words").textContent(), topic);
     await anna.press("Talk");
+    await anna.page.getByRole("button", { name: "Done" }).waitFor();
     await anna.speaks(2.5);
     await anna.press("Done");
-    await anna.sees("Thank you, this helps a lot.");
+    await anna.sees("That was good to hear.");
     const takes = await anna.kept();
     assert.deepEqual(takes.map(({ part, cut }) => [part ?? 0, Boolean(cut)]).sort(), [[0, true], [1, false]]);
     await anna.leaves();
@@ -353,7 +383,6 @@ describe("the app", { concurrency: 5 }, () => {
 
   test("a full device says so, keeps what it has, and goes on when there is room", { timeout: 60_000 }, async () => {
     const anna = await visit();
-    await anna.signs();
     await anna.page.evaluate(() => {
       const put = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (...all) {
@@ -361,46 +390,41 @@ describe("the app", { concurrency: 5 }, () => {
         return put.apply(this, all);
       };
     });
-    await anna.press("Read");
+    await anna.press("Play");
     await anna.reads(1);
+    const text = await anna.turns();
     await anna.page.evaluate(async () => { const { takes } = await import("./keep.js"); while (!(await takes()).some((take) => take.state === "ready")); });
     await anna.room({ full: true });
     await anna.sees("This device is out of space.");
     assert.equal((await anna.kept()).length, 1);
     await anna.room({ full: false });
     await anna.press("Try again");
-    // The disk fills up while the last sentence is written and the next one is on the page.
-    await anna.reads(1);
-    await anna.room({ full: true });
-    await anna.sees("This device is out of space.");
-    await anna.room({ full: false });
-    await anna.press("Try again");
+    assert.equal(await anna.turns(), text);
     await anna.reads(1);
     await anna.press("Finish");
-    await anna.sees("That is a start.");
     assert.equal((await anna.kept()).length, 2);
     await anna.leaves();
   });
 
   test("a closed microphone says what to do", { timeout: 30_000 }, async () => {
     const anna = await visit();
-    await anna.signs();
     await anna.room({ refuses: "NotAllowedError" });
-    await anna.press("Read");
+    await anna.press("Play");
     await anna.sees("The browser blocks the microphone.");
     await anna.room({ refuses: null });
     await anna.press("Try again");
-    await anna.page.locator("#foot .is-ink:enabled").waitFor();
+    await anna.turns();
     await anna.leaves();
   });
 
   test("a person takes everything back", { timeout: 60_000 }, async () => {
-    const anna = await visit();
-    await anna.signs();
-    await anna.press("Read");
-    await anna.reads(1);
-    await anna.press("Finish");
+    const anna = await visit({ path: "#invited" });
+    await anna.talks(2.5);
+    await anna.press("Done");
+    await anna.press("Done");
+    await anna.press("My voice");
     await anna.press("Send");
+    await anna.signs();
     await anna.saves();
     anna.receives();
     assert.equal((await anna.box()).length, 1);
@@ -410,6 +434,7 @@ describe("the app", { concurrency: 5 }, () => {
     const kept = await readFile(await copy.path(), "utf8");
     assert.match(kept, /Anna Example/);
     assert.match(kept, /Permission to teach with my recordings/);
+    await anna.press("Back");
     await anna.press("Delete all my recordings");
     await anna.press("Delete everything");
     await anna.sees("Everything here is deleted.");
@@ -422,12 +447,12 @@ describe("the app", { concurrency: 5 }, () => {
     assert.deepEqual(await anna.box(), []);
     assert.ok((await anna.papers())[0].withdrawn);
     await anna.page.reload();
-    await anna.sees("Lend Ramble your voice.");
+    await anna.sees("Can you out-read a goose?");
     await anna.leaves();
   });
 
   test("an iPhone opens its own sheet, and closing it loses nothing", { timeout: 60_000 }, async () => {
-    const anna = await visit({ ...devices["iPhone 15"], locale: "en-GB" });
+    const anna = await visit({ path: "#invited", ...devices["iPhone 15"], locale: "en-GB" });
     await anna.page.evaluate(() => {
       Object.defineProperty(navigator, "userAgentData", { value: undefined });
       navigator.canShare = ({ files }) => files.length === 1;
@@ -437,12 +462,12 @@ describe("the app", { concurrency: 5 }, () => {
         window.room.shared = [file.name, file.type, Object.keys(more).length];
       };
     });
-    await anna.signs();
-    await anna.press("Just talk");
-    await anna.press("Talk");
-    await anna.speaks(2.5);
+    await anna.talks(2.5);
     await anna.press("Done");
+    await anna.press("Done");
+    await anna.press("My voice");
     await anna.press("Send");
+    await anna.signs();
     await anna.sees("Send it to the person who invited you, any way you like.");
     await anna.room({ closes: true });
     await anna.press("Send");
@@ -457,38 +482,8 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.leaves();
   });
 
-  test("on a phone the music comes from another device, or not at all", { timeout: 120_000 }, async () => {
-    const anna = await visit({ ...devices["iPhone 15"], locale: "en-GB" });
-    await anna.signs();
-    await anna.press("Read");
-    await anna.reads(8);
-    await anna.sees("voices.example/play");
-    assert.equal(await anna.page.getByRole("button", { name: "Play", exact: true }).count(), 0);
-    await anna.room({ speech: 0 });
-    await anna.sees("I can’t hear any music yet.");
-    await anna.room({ other: 0.03 });
-    await anna.sees("Louder, please.");
-    await anna.room({ other: 0.9 });
-    await anna.sees("A little quieter, please.");
-    await anna.room({ other: 0.16 });
-    await anna.sees("Good. Leave it like this.");
-    await anna.press("Read on");
-    await anna.room({ speech: 0.5 });
-    await anna.reads(1);
-    // The other device falls asleep: the next sentence would be marked wrong.
-    await anna.room({ other: 0 });
-    await anna.reads(1);
-    await anna.sees("The music has stopped.");
-    await anna.press("Without music");
-    await anna.reads(1);
-    await anna.press("Finish");
-    const takes = await anna.kept();
-    assert.deepEqual(takes.map(({ noise }) => `${noise.kind} ${noise.from ?? ""}`).sort(), [...Array(9).fill("none "), "song other"]);
-    await anna.leaves();
-  });
-
   test("in the Mac app three microphones are kept side by side, and the Mac's own menu opens", { timeout: 60_000 }, async () => {
-    const anna = await visit();
+    const anna = await visit({ path: "#invited" });
     await anna.context.addInitScript(() => {
       window.asked = [];
       window.webkit = { messageHandlers: { voices: { async postMessage(what) {
@@ -498,11 +493,15 @@ describe("the app", { concurrency: 5 }, () => {
       } } } };
     });
     await anna.page.reload();
-    await anna.signs();
-    await anna.press("Read");
-    await anna.reads(1);
-    await anna.press("Finish");
+    await anna.press("Just talk");
+    await anna.press("Talk");
+    await anna.page.getByRole("button", { name: "Done" }).waitFor();
+    await anna.page.waitForTimeout(3_000);
+    await anna.press("Done");
+    await anna.press("Done");
+    await anna.press("My voice");
     await anna.press("Send");
+    await anna.signs();
     await anna.sees("any way you like");
     await anna.saves("Send");
     await anna.sees("Thank you, this helps a lot.");
@@ -518,20 +517,26 @@ describe("the app", { concurrency: 5 }, () => {
     assert.ok(one !== two);
     assert.ok(Math.abs((take.sound.length - 44) / 9 / take.rate - take.seconds) < 0.06, "every second is there");
     await anna.press("Done");
+    await anna.press("Back");
     await anna.page.evaluate(() => { window.isBlocked = true; });
-    await anna.press("Read");
+    await anna.press("Play");
     await anna.sees("Your Mac blocks the microphone.");
     await anna.leaves();
   });
 
-  test("a guest shares with one tick, without a name, and the Mac marks it", { timeout: 60_000 }, async () => {
-    const guest = await visit();
-    await guest.signs(); // The door of this app. In Ramble the game stands there.
-    await guest.press("Read");
+  test("a guest shares with one tick, without a name, the Mac marks it, and it can be taken back", { timeout: 90_000 }, async () => {
+    const guest = await visit({ pages: 2 });
+    await guest.press("Play");
     await guest.reads(2);
-    await guest.press("Finish");
-    await guest.kept();
-    await guest.page.evaluate(offerHere, crypto.randomUUID());
+    await guest.sees("2 of 2 pages came through.");
+    // What somebody tells is theirs: only the pages of the story are offered.
+    await guest.press("And then? You tell the rest.");
+    await guest.press("Talk");
+    await guest.page.getByRole("button", { name: "Done" }).waitFor();
+    await guest.speaks(2.5);
+    await guest.press("Done");
+    await guest.press("Done");
+    await guest.press("Share it");
     const yes = guest.page.getByRole("button", { name: "I agree and share" });
     assert.ok(await yes.isDisabled(), "nobody agrees by accident");
     await guest.page.getByRole("checkbox").check();
@@ -547,27 +552,41 @@ describe("the app", { concurrency: 5 }, () => {
     assert.match(paper.signed.text, /I'm 18 or older/);
     assert.ok(!/[{}]/.test(paper.signed.text) && !JSON.stringify(paper).includes("Anna"));
     await guest.press("Done");
-    assert.equal(await guest.page.evaluate(() => window.kept), true);
+    await guest.sees("2 of 2 pages came through.");
+    assert.equal(await guest.page.getByText("Share it").count(), 0, "nobody is asked twice");
+    await guest.press("Done");
+    await guest.press("My voice");
+    await guest.press("Take it back");
+    await guest.press("Delete everything");
+    assert.match(await guest.saves(), /-delete\.zip$/);
+    assert.match(guest.receives().stdout, /took the consent back: 2 recordings were deleted here\./);
     await guest.leaves();
   });
 
-  test("the play page only plays", { timeout: 30_000 }, async () => {
-    const phone = await visit({ path: "#play", ...devices["iPhone 15"] });
-    await phone.press("Play");
-    assert.equal(await phone.page.evaluate(() => window.room.played.paused), false);
-    await phone.leaves();
+  test("a guest who shared nothing deletes everything at once", { timeout: 60_000 }, async () => {
+    const guest = await visit();
+    await guest.talks(2.5);
+    await guest.press("Done");
+    await guest.press("Done");
+    await guest.press("My voice");
+    assert.equal(await guest.page.getByRole("button", { name: "Send" }).count(), 0, "only who was invited sends everything");
+    await guest.press("Delete all my recordings");
+    await guest.press("Delete everything");
+    await guest.sees("Can you out-read a goose?");
+    assert.deepEqual(await guest.kept(), []);
+    await guest.leaves();
   });
 
   test("a try shows what the consent still misses, and the Mac doesn't take it for real", { timeout: 60_000 }, async () => {
-    const mik = await visit({ path: "try/" });
-    await mik.press("Begin");
-    assert.equal(await mik.page.locator(".is-blank").count(), 3);
-    await mik.page.reload();
-    await mik.signs("Mik");
-    await mik.press("Read");
-    await mik.reads(1);
-    await mik.press("Finish");
+    const mik = await visit({ path: "try/#invited" });
+    await mik.talks(2.5);
+    await mik.press("Done");
+    await mik.press("Done");
+    await mik.press("My voice");
     await mik.press("Send");
+    await mik.sees("Before you send it, please sign.");
+    assert.equal(await mik.page.locator(".is-blank").count(), 3);
+    await mik.signs("Mik");
     await mik.saves();
     assert.match(mik.receives().stdout, /its documents have blanks/);
     assert.match(mik.receives("--try").stdout, /^001, Mik: 1 new recordings/);

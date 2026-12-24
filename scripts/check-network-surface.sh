@@ -711,12 +711,13 @@ if [[ -d web/voices ]]; then
     # What is left once the page's own files, the policy and the name of SVG are taken out.
     rest=$(sed -E \
       -e 's/^(web\/voices\/app\.js:.*)fetch\(new URL\(path, import\.meta\.url\)\)/\1/' \
-      -e 's/^(web\/voices\/app\.js:.*)"http:\/\/www\.w3\.org\/2000\/svg"/\1/' \
+      -e 's/^(web\/voices\/dom\.js:.*)"http:\/\/www\.w3\.org\/2000\/svg"/\1/' \
+      -e 's/^(web\/voices\/game\/crowd\.js:.*)fetch\(new URL\(`\.\.\/sounds\/\$\{file\}\.mp3`, import\.meta\.url\)\)/\1/' \
       -e 's/^(web\/voices\/microphone\.js:.*)fetch\(address\)/\1/' \
       -e 's/^(web\/voices\/shell\.js:.*)fetch\(new URL\("\.\/ear", import\.meta\.url\)\)/\1/' \
       -e "s/^(web\/voices\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
     grep -qE "$PAGE_FORBIDDEN" <<< "${rest#*:*:}" && voices_violation "$hit"
-  done < <(grep -nE "$PAGE_FORBIDDEN" web/voices/*.js web/voices/*.css web/voices/index.html | grep -vE '^[^:]+:[0-9]+: *(//|/?\*)' || true)
+  done < <(grep -nE "$PAGE_FORBIDDEN" web/voices/*.js web/voices/game/*.js web/voices/*.css web/voices/index.html | grep -vE '^[^:]+:[0-9]+: *(//|/?\*)' || true)
   for required in \
     "web/voices/index.html|content=\"default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'\"" \
     'web/voices/microphone.js|const address = new URL("./ear.js", import.meta.url);'; do

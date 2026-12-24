@@ -12,10 +12,12 @@ export const PAGES = 2;
 
 /**
  * So much louder than everybody together is the voice that a person has in a
- * quiet room. They raise it by some dB against noise without knowing it, so at
- * the last one they still stand clear of it.
+ * quiet room. They raise it by 8 to 10 dB against noise without knowing it.
+ * Counted with real speech and these sounds, 300 pages each: whoever raises it
+ * by 6 dB loses no page before the goose, and one in twenty to her. Whoever
+ * doesn't raise it at all loses a quarter to the band and nearly all to her.
  */
-export const UNDER = { radio: 13, cafe: 10, neighbours: 7, band: 4, goose: 1 };
+export const UNDER = { radio: 14, cafe: 11, neighbours: 8, band: 5, goose: 2 };
 /** The new one is heard over those who are there already. */
 const OLD = 0.45;
 
@@ -35,15 +37,15 @@ export function shares(guests) {
 export const together = (...levels) => decibels(levels.reduce((sum, level) => sum + 10 ** (level / 10), 0));
 
 /** So much must a frame stand over the noise to be a voice, in dB. In a room that is quiet, more. */
-const ABOVE = 3.5;
+const ABOVE = 3;
 const ABOVE_ROOM = 9;
 /** Everybody reads at a pace of their own: letters in a second of voice. */
 export const PACE = 14.5;
 const PACES = [9, 24];
-/** Between two words nobody is silent: such a gap is still speech, in seconds. */
-const GAP = 0.3;
+/** Between two words nobody is silent: such a gap is still speech, in seconds. Noise swallows whole words out of a voice, so there it may be longer. */
+const GAP = { quiet: 0.3, loud: 0.8 };
 /** So long nothing is said once a page was read. Who has just begun gets longer, because their pace isn't known. */
-const OVER = { known: 1.0, fresh: 1.5 };
+const OVER = { known: 1.1, fresh: 1.5 };
 /** So long nothing is said and most of the page is missing: the noise was louder, or the person stopped. */
 const GIVEN_UP = 2.6;
 /** The part of a page that has to come through. */
@@ -54,6 +56,7 @@ export class Reader {
   heard = 0; // seconds of speech
   still = 0; // seconds since the last of it
   waited = 0; // seconds since the page came
+  gap = GAP.quiet;
   over = []; // how far the voice stood over the noise, frame by frame
 
   /** `pace` is how fast this person reads, or null as long as nobody knows. */
@@ -65,17 +68,18 @@ export class Reader {
 
   /** `level` is what the microphone hears, `noise` what it would hear without the person. Without guests that is the room. */
   feed(level, noise, isQuiet) {
+    this.gap = isQuiet ? GAP.quiet : GAP.loud;
     this.waited += FRAME;
     const above = level - noise;
     if (above >= (isQuiet ? ABOVE_ROOM : ABOVE)) {
-      this.heard += FRAME + (this.heard && this.still <= GAP ? this.still : 0);
+      this.heard += FRAME + (this.heard && this.still <= this.gap ? this.still : 0);
       this.still = 0;
       // The part of the loudness that is the voice alone.
       this.over.push(decibels(Math.max(1e-12, 10 ** (level / 10) - 10 ** (noise / 10))) - noise);
     } else this.still += FRAME;
   }
 
-  get isVoice() { return this.heard > 0 && this.still <= GAP; }
+  get isVoice() { return this.heard > 0 && this.still <= GAP.quiet; }
   /** The part of the page that has come through, 0...1. */
   get part() { return Math.min(1, (this.heard * (this.pace ?? PACE)) / this.letters); }
   /** So many of its words are ink. The last one waits until the page is over. */

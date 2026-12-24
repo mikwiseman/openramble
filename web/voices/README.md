@@ -1,12 +1,17 @@
 # Voices for Ramble
 
-An app in which people who were invited give their voice, so that the speech
-model learns to understand people where it is noisy. It is an app of its own and
-no part of Ramble: nobody meets it by using Ramble.
+A game that is played with the voice, called "Reed aloud" on the page. A person
+reads a silly story aloud, and after every second page somebody noisier joins in:
+a radio, a café, the neighbours, a brass band, a goose. In the end they see how
+many of twelve pages came through, and can keep a picture of it. What they read
+teaches a speech model to understand people where it is noisy, if they give it.
+Those who like it calmer just talk about something.
 
-A person opens the link they were sent, signs two short papers, reads eight sentences in
-quiet, turns music on, reads eight more against it, and talks about something. On
-a walk they only talk. That is all there is.
+It is an app of its own and no part of Ramble. Everybody can play; nobody has to
+give anything. Whoever was invited to give their voice opens the link with
+`#invited` at its end: then "My voice" sends everything they said, after two short
+papers were signed. Anybody else is asked once, after a story, whether they want
+to share what they just read: see "Somebody whom nobody invited".
 
 ## Trying it
 
@@ -19,15 +24,40 @@ python3 -m http.server -d web/voices/dist 8787 --bind 127.0.0.1
 Then open `http://localhost:8787/`. `./scripts/test-voices.sh` tests the rules,
 the tool on the Mac, and a walk through the app in Chromium.
 
-For real people `lay.mjs` takes a second argument, a file with the address of the
-play page and, in both languages, who is responsible (name and address), where to
-write, and in which country the recordings lie. Without all of that it refuses:
+For real people `lay.mjs` takes a second argument, a file that says in both
+languages who is responsible (name and address), where to write, and in which
+country the recordings lie. Without all of that it refuses:
 nobody signs a paper with a hole in it. Without the file it lays out a try, whose
 papers show their blanks, and the Mac doesn't take in what a try made unless it
 is asked to.
 
 What `lay.mjs` made are plain files. Any web server with https can give them out,
 and it learns nothing: the page asks nobody for anything after that.
+
+## The game
+
+- **Nobody turns anything on or off.** The page plays every noise itself, and knows
+  at every moment what it plays (`game/crowd.js`). The small face beside the words
+  does what the person should do: a finger on its lips, or an open mouth that moves
+  with their voice.
+- **It hears whether the noise is there.** Before somebody joins in, the app listens
+  for two seconds and makes them just loud enough for this person, this room and
+  this computer. Sound that is off, or that goes into headphones, is noticed at once,
+  also in the middle of a page, and it goes on by itself when it is back.
+- **A page turns itself.** Words become black as the voice comes through. When enough
+  of them have, and it is quiet for a second, the next page comes. Half a page is
+  asked for once more, and then the story goes on: nobody gets stuck.
+- **What "came through" means.** The app compares how loud the microphone is with what
+  the noise alone would be there (`game/rules.js`). It counts how long a voice stands
+  over it. It doesn't know which words were said; that takes a speech model, which
+  the game would have inside Ramble.
+- **The stories** are in `game/stories-*.json`, twelve pages each, written the way
+  people dictate. `This and that` puts single sentences of `texts/sentences-*.json`
+  together, those that were read the fewest times.
+- **The guests** are drawn in `game/folk.js` and stand in the field of `game/stage.js`.
+  They move only with the sound that they make, and the reeds only with the voice.
+- **Nothing is won by sharing**, and nothing is counted against anybody. The best
+  result is the only number that is kept, on this device.
 
 ## On a Mac
 
@@ -89,7 +119,8 @@ can't be put back. Beside it lies a JSON file:
 |---|---|
 | `person` | a number, never a name: the Mac adds it |
 | `kind`, `language`, `name`, `text` | read or talk, what stood on the page |
-| `noise` | `kind`: none, song, cafe or talk. `from`: this device or another. `verdict`, `level`, `volume`, and with music from this device `file` and `at`, the place in it |
+| `noise` | `kind`: none, song, cafe, talk, band or goose, whoever came last. `from`: this device. `volume` and `level` of all together. `all` names everybody who played: `file`, `at`, the place in it, and `share`, their part of the loudness |
+| `game` | which story and page, and who was there |
 | `loudness` | in dB: `voice`, `room`; in seconds: `spoken`; `clipped` |
 | `part`, `cut` | a talk in several pieces; one that broke off |
 | `app`, `device`, `model` | web or mac, and which Mac |
@@ -100,20 +131,15 @@ can't be put back. Beside it lies a JSON file:
 Singing is also a voice, so every recording says what was on. For a talk `text` is
 the topic and not what was said.
 
-## Where the music comes from
+## How loud the noise is
 
-A computer can play it itself, and finds the right loudness alone. Better is a
-phone a metre or two away, because a laptop's loudspeakers sit beside its
-microphones: that is one word on the page, "on a phone nearby", and the phone
-opens the play page.
+With nobody but the radio, the noise stands 14 dB under the person's own quiet
+voice, and with the goose 2 dB. People raise their voice against noise by 8 to 10
+dB without knowing it, so what is left in the recording is about 10 dB in the end.
 
-A phone that records can't also play. With a raw microphone an iPhone sends what
-it plays to the earpiece, hardly to be heard. So on a phone the music comes from
-another device or not at all.
-
-"Loud enough" means level with the person's own quiet voice, 9 dB less at most.
-People raise their voice against music, so what is left in the recording is about
-10 to 15 dB between voice and music.
+A phone that records can hardly play. With a raw microphone an iPhone sends what it
+plays to the earpiece. Then the app says that it can't hear the radio, and the story
+goes on in quiet.
 
 ## Nothing is lost
 

@@ -1,5 +1,8 @@
 // The few things every page here is made of.
 
+/** The name of a drawing's elements. It is only a name, and nobody asks it for anything. */
+export const SVG = "http://www.w3.org/2000/svg";
+
 /** An element: `el("p", { class: "say" }, "words", another)`. */
 export function el(name, traits = {}, ...inside) {
   const made = document.createElement(name);

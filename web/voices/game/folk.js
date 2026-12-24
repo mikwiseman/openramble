@@ -3,6 +3,8 @@
 // dots for eyes. They have no motion of their own: `move` puts them where the
 // sound is that they make at this moment.
 
+import { SVG } from "../dom.js";
+
 const LINE = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
 
 /** A turn, a size and a place for a part of a drawing, seen from the point `x`, `y`. */
@@ -139,10 +141,9 @@ export const placeOf = (name) => DRAWINGS[name];
 /** The lines of a drawing as a picture of its own, for a canvas. */
 export function picture(name, { ink, page, stroke = 4.5 }) {
   const { box: [wide, high], lines } = DRAWINGS[name];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 ${wide + 16} ${high + 16}" width="${wide * 2}" height="${high * 2}" stroke-width="${stroke}">${lines(ink, page).replace(/<g data-part="(shut|talks|sighs|hushes)"[\s\S]*?<\/g>/g, "")}</svg>`;
+  return `<svg xmlns="${SVG}" viewBox="-8 -8 ${wide + 16} ${high + 16}" width="${wide * 2}" height="${high * 2}" stroke-width="${stroke}">${lines(ink, page).replace(/<g data-part="(shut|talks|sighs|hushes)"[\s\S]*?<\/g>/g, "")}</svg>`;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
 /** A drawing on the page. `move(loud, time)` puts its parts where the sound is, `sleep` shuts its eyes. */
 export function draw(name) {
   const { box: [wide, high], lines, move } = DRAWINGS[name];
