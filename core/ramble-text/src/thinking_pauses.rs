@@ -633,6 +633,20 @@ mod tests {
     }
 
     #[test]
+    fn capitalized_openers_with_commas_keep_their_stop() {
+        let samples = sound(&[1.0, -2.0, 1.0]);
+        for opener in ["Первое,", "Затем,"] {
+            let take = [
+                ("План", 100),
+                ("готов.", 500),
+                (opener, 3_100),
+                ("позвонить.", 3_600),
+            ];
+            assert!(doubted(&take, &samples).is_empty(), "{opener}");
+        }
+    }
+
+    #[test]
     fn a_pause_is_shortened_and_near_ones_are_heard_at_once() {
         let near = words(&[
             ("Мы", 100),

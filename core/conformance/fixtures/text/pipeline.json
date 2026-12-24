@@ -28984,5 +28984,32 @@
 
     ],
     "text" : "План готов."
+  },
+  {
+    "afterDictionary" : "План готов. Первое, позвонить.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Первое, позвонить.",
+    "name" : "a capitalized list opener keeps its stop at a pause",
+    "pause" : {
+      "again" : "готов первое,",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План готов. Первое, позвонить."
   }
 ]

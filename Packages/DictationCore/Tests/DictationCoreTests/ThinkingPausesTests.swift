@@ -56,6 +56,14 @@ final class ThinkingPausesTests: XCTestCase {
         }
     }
 
+    func testCapitalizedOpenersWithCommasKeepTheirStop() {
+        let samples = sound(1, -2, 1)
+        for opener in ["Первое,", "Затем,"] {
+            let take = words([("План", 0.1), ("готов.", 0.5), (opener, 3.1), ("позвонить.", 3.6)])
+            XCTAssertTrue(ThinkingPauses.doubts(in: take, samples: samples).isEmpty, opener)
+        }
+    }
+
     // MARK: - What is heard again
 
     func testThePauseIsShortenedAndItsMiddleIsKnown() {

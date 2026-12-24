@@ -192,7 +192,7 @@ pub(crate) fn opens_its_own_sentence<'a>(words: impl Iterator<Item = &'a str> + 
         .clone()
         .next()
         .and_then(|word| word.strip_suffix(','))
-        .is_some_and(|word| OPENERS_WITH_A_COMMA.contains(&word));
+        .is_some_and(|word| OPENERS_WITH_A_COMMA.contains(&word.to_lowercase().as_str()));
     with_a_comma
         || openings(words)
             .iter()

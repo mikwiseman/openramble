@@ -146,7 +146,7 @@ enum FalseStops {
     /// Whether what `words` begin is no second half of a sentence: a command or
     /// one of the openers.
     static func opensItsOwnSentence(_ words: [Substring]) -> Bool {
-        if let first = words.first, first.last == ",", openersWithAComma.contains(String(first.dropLast())) {
+        if let first = words.first, first.last == ",", openersWithAComma.contains(first.dropLast().lowercased()) {
             return true
         }
         return openings(words).contains { commands.contains($0.said) || openers.contains($0.said) }
