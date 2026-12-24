@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Makes the sounds that people read against in web/voices: songs with singing,
-# a café, and people talking. Each is cut, brought to one loudness and written
-# as MP3 into web/voices/sounds. They are not committed: 11 MB.
+# a café, people talking, a brass band and geese. Each is cut, brought to one loudness and written
+# as MP3 into web/voices/sounds. They are not committed: 14 MB.
 # Whose they are and what allows us to use them: web/voices/sounds/SOURCES.md.
 #
 #   ./scripts/voices-sounds.sh
@@ -36,4 +36,6 @@ make song-2 "$ARCHIVE/josh-woodward-sandcastles/JoshWoodward-LittleMissLovelyEye
 make cafe https://cdn.freesound.org/previews/422/422097_1661766-hq.mp3 60 200 200 96 "" &
 make talk-ru "$ARCHIVE/predlozhenie_1404_librivox/predlozhenie_01_chekhov.mp3" 60 200 280 80 "$BRISK" &
 make talk-en "$ARCHIVE/importanceofbeingearnest_1311_librivox/importanceofbeingearnest_01_wilde_64kb.mp3" 90 200 280 80 "$BRISK" &
+make band "$ARCHIVE/TheGladiator/TheGladiator.mp3" 6 150 150 80 "" &
+make goose https://cdn.freesound.org/previews/583/583856_3902754-hq.mp3 1 60 90 80 "highpass=120,silenceremove=stop_periods=-1:stop_duration=0.3:stop_threshold=-34dB:stop_silence=0.2" &
 for job in $(jobs -p); do wait "$job"; done
