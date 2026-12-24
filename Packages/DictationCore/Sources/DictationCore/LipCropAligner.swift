@@ -16,7 +16,14 @@ public struct LipPictureGrid: Sendable, Equatable {
 
     /// The nearest slot. Nil for a time that is none or lies hours away.
     public func slot(at time: Double) -> Int? {
-        let slot = ((time - start) * fps + 0.5).rounded(.down)
+        guard fps > 0 else { return nil }
+        let lower = ((time - start) * fps).rounded(.down)
+        // Compare on the camera's clock. Subtracting a large start can put
+        // successive half-slot ties on opposite sides of the midpoint.
+        // Allow one representable step for adding the delay and frame time
+        // separately. A tie belongs to the later half-open bin.
+        let midpoint = start + (lower + 0.5) / fps
+        let slot = time >= midpoint.nextDown ? lower + 1 : lower
         return abs(slot) < 1e9 ? Int(slot) : nil
     }
 

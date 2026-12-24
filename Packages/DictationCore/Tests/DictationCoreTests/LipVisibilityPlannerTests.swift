@@ -31,6 +31,18 @@ final class LipVisibilityPlannerTests: XCTestCase {
         return out
     }
 
+    func testConsecutiveHalfSlotTiesAlwaysGoToTheLaterSlot() {
+        for start in [0.0, 10.0, 1_000_000.0] {
+            let grid = LipPictureGrid(start: start)
+            for i in 0..<75 {
+                let t = start + 0.5 + Double(i) / 25
+                XCTAssertEqual(grid.slot(at: t), 13 + i)
+                XCTAssertEqual(grid.slot(at: t - 0.000_001), 12 + i)
+                XCTAssertEqual(grid.slot(at: t + 0.000_001), 13 + i)
+            }
+        }
+    }
+
     func testCameraLateByHalfSecondMarksMissingFramesAndScoresFirstWordsByEarAlone() {
         let duration = 3.0
         let samples = [Float](repeating: 0.2, count: Int(duration * Double(sampleRate)))
@@ -44,6 +56,8 @@ final class LipVisibilityPlannerTests: XCTestCase {
         let firstSeen = crops.faceSeen.firstIndex(of: true)
         XCTAssertNotNil(firstSeen)
         XCTAssertGreaterThanOrEqual(firstSeen ?? 0, 12)
+        XCTAssertEqual(firstSeen, 13)
+        XCTAssertTrue(crops.faceSeen.dropFirst(13).allSatisfy { $0 })
         for missingIdx in 0..<(firstSeen ?? 0) {
             XCTAssertFalse(crops.faceSeen[missingIdx])
             let off = missingIdx * LipCropSequence.pixelsPerFrame
