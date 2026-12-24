@@ -183,7 +183,7 @@ jobs:
       - name: Check release policy, bootstrap and notary credentials
         if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
         run: |
-          python3 -m unittest scripts.tests.test_release_symbols
+          python3 -m unittest scripts.tests.test_release_symbols scripts.tests.test_play_publish
           ./scripts/tests/test-release-policy.sh
           ./scripts/tests/test-notary-credentials.sh
           ./scripts/tests/test-bootstrap-release-secrets.sh
@@ -330,6 +330,12 @@ jobs:
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           sleep 20
           ./scripts/test-android-start.sh
+
+      - name: Record with its microphone, faster than it opens
+        run: |
+          PATH="$ANDROID_HOME/platform-tools:$PATH"
+          (cd apps/android && JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew -PopenramblePhoneTest=RealMicrophone assembleDebugAndroidTest --no-daemon --quiet)
+          ./scripts/test-android-microphone.sh
 
   shared-core:
     name: Shared core
@@ -590,6 +596,7 @@ jobs:
           swift test --package-path Packages/RambleCoreFFI
           ./scripts/generate-tokens.py --check
           python3 scripts/tests/test_paper.py
+          python3 scripts/tests/test_design_system.py
 
       - name: Core matches macOS
         run: |

@@ -9,6 +9,8 @@ struct HomePage: View {
     let window: WindowModel
     @State private var microphones = Microphones()
     @State private var need: HomeNeed?
+    /// How much room the words take while nobody speaks, once that is known.
+    @State private var words: CGSize?
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -16,7 +18,7 @@ struct HomePage: View {
         let isTaking = state.dictationState != .idle
         GeometryReader { place in
             let sheet = place.size.height
-            let field = HomeLayout.days(in: sheet, hasCard: need != nil)
+            let field = HomeLayout.days(in: sheet, hasCard: need != nil, words: words?.height)
             PageWithFoot(foot: HomeLayout.foot(days: field)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -31,9 +33,19 @@ struct HomePage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, shape.side)
                     .padding(.top, shape.top)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 24)
+                    // Measured again when the person is done: the card may have
+                    // gone meanwhile.
+                    .onGeometryChange(for: CGSize?.self) { isTaking ? nil : $0.size } action: { new in
+                        guard let new, new != words else { return }
+                        // At the same width a card came or went, and the days
+                        // go along with it. At another one the page opens, or
+                        // the window is drawn wider, and they keep up at once.
+                        withAnimation(still || new.width != words?.width ? nil : Bauspiel.Motion.move) { words = new }
+                    }
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
             } bottom: {
                 // It stays where it is while the person speaks, so the reeds of
                 // the days do not grow again after every dictation.

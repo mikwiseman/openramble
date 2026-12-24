@@ -116,6 +116,8 @@ fun SettingsScreen(
     val upgradePhase by modelSetup.upgradePhase.collectAsState()
 
     var confirmClearTakes by rememberSaveable { mutableStateOf(false) }
+    // A shorter time to keep dictations, until the person agrees to what it deletes.
+    var askedKeeping by rememberSaveable { mutableStateOf<KeepDictations?>(null) }
     var confirmRemoveModel by rememberSaveable { mutableStateOf(false) }
     var confirmResetVoiceLock by rememberSaveable { mutableStateOf(false) }
     val megabytes = DownloadPace.megabytes(activeManifest.totalBytes + modelSetup.speakerByteCount)
@@ -286,9 +288,8 @@ fun SettingsScreen(
                     options = KeepDictations.entries,
                     label = ::keepDictationsLabel,
                     selected = state.keepDictations,
-                    onSelect = { retention ->
-                        settings.setKeepDictations(retention)
-                        dictation.applyRetention()
+                    onSelect = { choice ->
+                        if (dictation.deletesDictations(choice)) askedKeeping = choice else settings.setKeepDictations(choice)
                     },
                 )
                 ToggleRow(
@@ -355,6 +356,44 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = ROW_EDGE, end = ROW_EDGE, top = 12.dp, bottom = 32.dp),
             )
         }
+    }
+
+    askedKeeping?.let { choice ->
+        AlertDialog(
+            onDismissRequest = { askedKeeping = null },
+            containerColor = palette.card,
+            title = {
+                Text(
+                    labelResource(
+                        if (choice == KeepDictations.NEVER) R.string.settings_clear_title else R.string.settings_clear_older_title,
+                    ),
+                    style = Bauspiel.Typography.heading.textStyle(),
+                    color = palette.ink,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.settings_clear_older_body),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                )
+            },
+            confirmButton = {
+                DangerButton(
+                    text = stringResource(
+                        if (choice == KeepDictations.NEVER) R.string.settings_clear_all else R.string.action_delete,
+                    ),
+                    onClick = {
+                        askedKeeping = null
+                        settings.setKeepDictations(choice)
+                        dictation.applyRetention()
+                    },
+                )
+            },
+            dismissButton = {
+                QuietButton(text = stringResource(R.string.action_cancel), onClick = { askedKeeping = null })
+            },
+        )
     }
 
     if (confirmClearTakes) {

@@ -21,9 +21,15 @@ import Foundation
 ///   taught "Segment", and "Алиса" stays "Алиса" for one who taught "Alisa".
 /// - **An entry with a Russian spelling of its own is left out.** What a
 ///   person or the built-in list wrote down is better than a guess.
+///
+/// A brand is no ordinary word, however often it is said: "яндекс" is Yandex
+/// for a person who taught Yandex. `RussianBrands` holds those.
 enum HeardNames {
     /// Below five letters too many short words sound alike.
     static let minimumLetters = 5
+
+    /// A brand is known by its spelling, so a shorter name can be told: "озон".
+    static let minimumBrandLetters = 4
 
     /// The most a match may cost, in hundredths, for each letter of the name.
     static let limitPerLetter = 8
@@ -50,7 +56,8 @@ enum HeardNames {
         let odd = words.map { word -> [UInt16]? in
             guard !protected.contains(where: { $0.overlaps(word) }) else { return nil }
             guard let letters = russianLetters(characters[word]), letters.count >= 3,
-                  !RussianWords.common.contains(letters) else { return nil }
+                  !RussianWords.common.contains(letters) || RussianBrands.known.contains(letters)
+            else { return nil }
             return letters
         }
         guard odd.contains(where: { $0 != nil }) else { return text }
@@ -108,7 +115,7 @@ enum HeardNames {
                   written.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == " " || $0 == "-") }),
                   !spelled.contains(written.lowercased()), seen.insert(written).inserted else { continue }
             let letters = written.lowercased().utf8.filter { $0 >= 0x61 && $0 <= 0x7A }
-            guard letters.count >= minimumLetters else { continue }
+            guard letters.count >= minimumBrandLetters else { continue }
             found.append(Name(written: written, sound: SpokenLatin(Array(letters))))
         }
         return found
@@ -150,11 +157,12 @@ enum HeardNames {
             }
             heard += letters
         }
-        guard heard.count >= minimumLetters else { return nil }
+        let isBrand = size == 1 && RussianBrands.known.contains(heard)
+        guard heard.count >= minimumLetters || isBrand else { return nil }
 
         var best: (cost: Int, name: Name)?
         var tied = false
-        for name in names {
+        for name in names where name.sound.count >= minimumLetters || isBrand {
             let limit = limitPerLetter * name.sound.count
             guard let cost = name.sound.cost(heardAs: heard, limit: limit) else { continue }
             // The nearer name wins, judged for each letter; two equally near
@@ -368,7 +376,7 @@ struct RussianWords: Sendable {
         return words
     }
 
-    private static let endings: [[UInt16]] = [
+    static let endings: [[UInt16]] = [
         "й", "ь", "ами", "ями", "ой", "ей", "ом", "ем", "ов", "ев", "ам", "ям", "ах", "ях",
         "а", "е", "и", "ы", "у", "ю", "я",
     ].map { Array($0.utf16) }
@@ -394,6 +402,41 @@ struct RussianWords: Sendable {
         return (0..<probes).allSatisfy { probe in
             let place = (first + probe * step) % size
             return bits[Int(place >> 3)] & (1 << UInt8(place & 7)) != 0
+        }
+    }
+}
+
+/// Brands that Russians write in their own letters, "яндекс" and "самсунг".
+///
+/// Speech holds them as often as ordinary words, so `RussianWords` knows them
+/// and would keep a taught name out. The list is `Resources/ru-brands.txt`.
+struct RussianBrands: Sendable {
+    static let known = RussianBrands.load()
+
+    /// A shorter stem would make "убери" a case of "убер".
+    private static let shortestStem = 5
+
+    private let forms: Set<[UInt16]>
+
+    init(_ text: String) {
+        forms = Set(text.split(whereSeparator: \.isNewline).filter { !$0.hasPrefix("#") }.flatMap { line in
+            line.split(separator: " ").map { Array($0.utf16) }
+        })
+    }
+
+    /// Without its list no word is a brand, and the pass does what it did.
+    private static func load() -> RussianBrands {
+        guard let url = Bundle.module.url(forResource: "ru-brands", withExtension: "txt"),
+              let data = FileManager.default.contents(atPath: url.path) else { return RussianBrands("") }
+        return RussianBrands(String(decoding: data, as: UTF8.self))
+    }
+
+    /// `letters`: a word in small Russian letters, "ё" already "е".
+    func contains(_ letters: [UInt16]) -> Bool {
+        if forms.contains(letters) { return true }
+        return RussianWords.endings.contains { ending in
+            letters.count - ending.count >= Self.shortestStem && letters.suffix(ending.count).elementsEqual(ending)
+                && forms.contains(Array(letters.dropLast(ending.count)))
         }
     }
 }

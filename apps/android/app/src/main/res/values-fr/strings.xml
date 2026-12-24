@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Tout supprimer</string>
     <string name="settings_clear_title">Supprimer toutes les dictées ?</string>
     <string name="settings_clear_body">Toutes les dictées et leur audio seront supprimés définitivement.</string>
+    <string name="settings_clear_older_title">Supprimer les dictées plus anciennes ?</string>
+    <string name="settings_clear_older_body">Cette action est irréversible.</string>
     <string name="settings_remove_model_title">Supprimer le modèle vocal ?</string>
     <string name="settings_remove_model_body">Libère %1$d Mo. Vous pourrez le retélécharger à tout moment.</string>
     <string name="settings_section_language">Langue de l’app</string>

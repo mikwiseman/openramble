@@ -1,0 +1,8 @@
+<!-- @dsCard group="Settings" height=370 width=720 subtitle="What it can be, or what can be done with it" -->
+<div class="window is-part" id="here"></div>
+<script>
+  const { Pill, make } = Ramble;
+  const more = Pill({ icon: "il-more", title: "More", "aria-haspopup": "menu" });
+  here.append(make("div", { className: "is-row" }, more));
+  Ramble.Menu(more, [{ label: "Play", keys: "Space" }, { label: "Copy", keys: "Ctrl C" }, { label: "Continue it", hint: "What you say next is added to it" }, null, { label: "Everyone", isChosen: true }, { label: "Only me", isChosen: false }, null, { label: "Delete", isDanger: true, keys: "Delete" }], { name: "More" });
+</script>
