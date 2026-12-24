@@ -19101,5 +19101,158 @@
       "again": "",
       "againStarts": []
     }
+  },
+  {
+    "name": "a surviving sentence keeps the CamelCase brand protected",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мой гитхаб",
+        "expansion": "моя подпись"
+      },
+      {
+        "trigger": "моя подпись",
+        "expansion": "АДРЕС"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "План готов. Договор подписан. Удали последнее. Мой GitHub.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ],
+      "again": "готов договор",
+      "againStarts": [
+        500,
+        1600
+      ]
+    }
+  },
+  {
+    "name": "a protected brand beside an independent shortcut",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мой гитхаб",
+        "expansion": "моя подпись"
+      },
+      {
+        "trigger": "моя подпись",
+        "expansion": "АДРЕС"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мой GitHub и моя подпись."
+  },
+  {
+    "name": "a whole GitHub shortcut left after a take-back expands only once",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мой гитхаб",
+        "expansion": "моя подпись"
+      },
+      {
+        "trigger": "моя подпись",
+        "expansion": "АДРЕС"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Договор подписан. Удали последнее. Мой GitHub."
+  },
+  {
+    "name": "a spelled shortcut after a paused take-back expands only once",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мой имейл",
+        "expansion": "моя подпись"
+      },
+      {
+        "trigger": "моя подпись",
+        "expansion": "АДРЕС"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "План готов. Договор подписан. Удали последнее. Мой email.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ],
+      "again": "готов договор",
+      "againStarts": [
+        500,
+        1600
+      ]
+    }
+  },
+  {
+    "name": "a spelled shortcut beside its spoken expansion",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мой имейл",
+        "expansion": "моя подпись"
+      },
+      {
+        "trigger": "моя подпись",
+        "expansion": "АДРЕС"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мой email и моя подпись."
+  },
+  {
+    "name": "an explicit mixed script shortcut wins over a spelling",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мой гитхаб",
+        "expansion": "АЛЬТЕРНАТИВА"
+      },
+      {
+        "trigger": "мой GitHub",
+        "expansion": "ПРОФИЛЬ"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мой GitHub."
+  },
+  {
+    "name": "a Latin spelling cannot choose between two Russian shortcuts",
+    "dictionary": [],
+    "snippets": [
+      {
+        "trigger": "мой имейл",
+        "expansion": "ЛИЧНЫЙ"
+      },
+      {
+        "trigger": "мой емейл",
+        "expansion": "РАБОЧИЙ"
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мой email."
   }
 ]
