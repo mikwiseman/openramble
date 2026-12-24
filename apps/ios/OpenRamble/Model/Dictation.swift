@@ -382,6 +382,7 @@ final class Dictation {
     private var current: Take?
     private var listening: Task<Void, Never>?
     private var polish = Polish()
+    @ObservationIgnored private var ownNamesSearch: Task<Void, Never>?
     private var metering: Task<Void, Never>?
     /// Asks "Still recording?" after two quiet minutes and stops a take
     /// nobody answers for. Runs while a take records.
@@ -534,6 +535,7 @@ final class Dictation {
         applyRetention(atLaunch: true)
         takeUpInterrupted()
         store.onChange = { [weak self] in self?.takesChanged() }
+        findOwnNames()
         if spotlightIndexingEnabled { spotlight.rebuild(takesForSpotlight) }
         // The next save that succeeds clears it, often before anybody looked.
         if let failure = store.saveFailure { show(.message(failure), for: nil) }
@@ -541,7 +543,23 @@ final class Dictation {
 
     private func takesChanged() {
         if spotlightIndexingEnabled { spotlight.follow(takesForSpotlight) }
+        findOwnNames()
     }
+
+    /// Names the person says, spelled as the takes already have them. Worked
+    /// out from the takes alone and never saved.
+    private func findOwnNames() {
+        let texts = store.takes.reversed().filter { $0.voiceLockSuppressed != true }.map(\.text)
+        ownNamesSearch?.cancel()
+        ownNamesSearch = Task { [weak self] in
+            let found = await Task.detached(priority: .utility) { OwnNames.found(in: texts) }.value
+            guard !Task.isCancelled else { return }
+            self?.polish.ownNames = found
+        }
+    }
+
+    /// Waits until the names of the last change to the takes are known (tests).
+    func ownNamesFound() async { await ownNamesSearch?.value }
 
     /// Waits until Spotlight has been filled again (tests).
     func spotlightSettled() async { await spotlight.settle() }
@@ -693,7 +711,8 @@ final class Dictation {
         guard let embedding = await backend.voiceEmbedding(samples) else { throw TeachingError.unavailable }
         try Task.checkCancellation()
         let updated = try voiceLockGate.enrollChecked(
-            profile: previous, embedding: embedding, stats: stats, activeDeviceUID: deviceUID
+            profile: previous, embedding: embedding,
+            stats: stats.readAloud(seconds: Double(samples.count) / 16_000), activeDeviceUID: deviceUID
         ).get()
         let ready = updated.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
         if ready || !replacing {
@@ -937,15 +956,19 @@ final class Dictation {
         }
         guard active, !lookedForExpired, phase == .idle, writing.isEmpty else { return }
         lookedForExpired = true
-        if keepDictations != .never { return applyRetention() }
+        if keepDictations != .never {
+            applyRetention()
+            packSounds()
+            return
+        }
         delete(Set(store.takes.filter { $0.countsFrom != nil && !$0.lacksWords && isOver($0) }.map(\.id)))
     }
 
     /// Not at the moment the person comes to do something, and never while the
     /// app hears or writes.
     ///
-    /// Nobody calls this yet. 1.13 reads packed sounds everywhere, the next
-    /// version starts to pack, so that there is always one to go back to.
+    /// 1.13 reads packed sounds and never makes one, so that there is always a
+    /// version to go back to.
     private func packSounds() {
         packing?.cancel()
         packing = Task { [weak self] in
@@ -988,7 +1011,9 @@ final class Dictation {
     /// them from now on, and the engine leans toward dictionary spellings.
     func learn(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {
         cachedSnippets = snippets
+        let ownNames = polish.ownNames
         polish = Polish(replacements: replacements, snippets: snippets)
+        polish.ownNames = ownNames
         let terms = polish.vocabulary
         Task { await writer.know(terms) }
         syncKeyboardSnapshot()

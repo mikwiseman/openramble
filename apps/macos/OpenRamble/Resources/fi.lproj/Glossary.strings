@@ -80,6 +80,8 @@
 "Hear you" = "Kuulee sinut";
 "Type for you" = "Kirjoittaa puolestasi";
 "Know the words" = "Osaa sanat";
+"Know your voice" = "Tuntee äänesi";
+"Optional. In a loud room Ramble then hears only you." = "Valinnainen. Meluisassa huoneessa Ramble kuulee silloin vain sinut.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kun olet valmis, paina %@. Escape kumoaa sanelun.";
@@ -221,6 +223,12 @@
 "Ramble hears" = "Ramble kuulee";
 "My voice" = "Oma ääni";
 "Where the words show" = "Missä sanat näkyvät";
+"Size of the listening window" = "Saneluikkunan koko";
+"Normal" = "Normaali";
+"Small" = "Pieni";
+"Tiny" = "Pikkuruinen";
+"Like this" = "Näin";
+"It still grows when something needs you" = "Kasvaa silti, kun jokin vaatii huomiota";
 "Finish when I stop talking" = "Lopeta, kun lakkaan puhumasta";
 "Pause music while I talk" = "Keskeytä musiikki, kun puhun";
 "Write in the app I started in" = "Kirjoita appiin, jossa aloitin";
@@ -249,6 +257,11 @@
 
 /* VoicePage */
 "Read it again" = "Lue uudelleen";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble tuntee äänesi. Kahvilassa, jossa tuntematon puhuu vieressäsi, se kirjoittaa näin:";
+"Without your voice it would write this:" = "Ilman ääntäsi se kirjoittaisi näin:";
+"Without your voice it would write nothing." = "Ilman ääntäsi se ei kirjoittaisi mitään.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Tehty tällä Macilla siitä, mitä juuri luit. Se katoaa, kun poistut tältä sivulta.";
+"Try it in a café" = "Kokeile kahvilassa";
 
 /* SettingsRecordings */
 "None yet" = "Ei vielä yhtään";
@@ -302,6 +315,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble tuntee äänesi. Meluisassa huoneessa se kuulee nyt vain sinut.";
+"Learned from your latest dictations on this Mac." = "Opittu viimeisimmistä saneluistasi tällä Macilla.";
+"Read it aloud instead" = "Lue mieluummin ääneen";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lue tämä ääneen niin kuin yleensä puhut. Se kestää noin 15 sekuntia, ja vain tämän kerran.";
 
 /* HomeRules */

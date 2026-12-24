@@ -80,6 +80,8 @@
 "Hear you" = "Vous entendre";
 "Type for you" = "Écrire pour vous";
 "Know the words" = "Connaître les mots";
+"Know your voice" = "Connaître votre voix";
+"Optional. In a loud room Ramble then hears only you." = "Facultatif. Dans un endroit bruyant, Ramble n’entend alors plus que vous.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Appuyez sur %@ quand vous avez fini. Échap annule la dictée.";
@@ -221,6 +223,12 @@
 "Ramble hears" = "Ramble entend";
 "My voice" = "Ma voix";
 "Where the words show" = "Où s’affichent les mots";
+"Size of the listening window" = "Taille de la fenêtre de dictée";
+"Normal" = "Normale";
+"Small" = "Petite";
+"Tiny" = "Minuscule";
+"Like this" = "Comme ça";
+"It still grows when something needs you" = "S’agrandit quand même si quelque chose demande de l’attention";
 "Finish when I stop talking" = "Terminer quand j’arrête de parler";
 "Pause music while I talk" = "Suspendre la musique pendant que je parle";
 "Write in the app I started in" = "Écrire dans l’app où j’ai commencé";
@@ -249,6 +257,11 @@
 
 /* VoicePage */
 "Read it again" = "Relire";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble connaît votre voix. Dans un café, avec un inconnu qui parle à côté de vous, il écrit ceci :";
+"Without your voice it would write this:" = "Sans votre voix, il écrirait ceci :";
+"Without your voice it would write nothing." = "Sans votre voix, il n’écrirait rien.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Fait sur ce Mac à partir de ce que vous venez de lire. Tout disparaît quand vous quittez cette page.";
+"Try it in a café" = "Essayer dans un café";
 
 /* SettingsRecordings */
 "None yet" = "Encore aucune";
@@ -302,6 +315,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble connaît votre voix. Dans un endroit bruyant, il n’entend plus que vous.";
+"Learned from your latest dictations on this Mac." = "Apprise à partir de vos dernières dictées sur ce Mac.";
+"Read it aloud instead" = "Lire plutôt à voix haute";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lisez ceci à voix haute, comme vous parlez d’habitude. Environ 15 secondes, une seule fois.";
 
 /* HomeRules */

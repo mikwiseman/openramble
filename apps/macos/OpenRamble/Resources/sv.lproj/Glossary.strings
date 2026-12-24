@@ -80,6 +80,8 @@
 "Hear you" = "Höra dig";
 "Type for you" = "Skriva åt dig";
 "Know the words" = "Kunna orden";
+"Know your voice" = "Känna igen din röst";
+"Optional. In a loud room Ramble then hears only you." = "Valfritt. I ett bullrigt rum hör Ramble då bara dig.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Tryck på %@ när du är klar. Escape avbryter dikteringen.";
@@ -221,6 +223,12 @@
 "Ramble hears" = "Ramble hör";
 "My voice" = "Min röst";
 "Where the words show" = "Var orden visas";
+"Size of the listening window" = "Dikteringsfönstrets storlek";
+"Normal" = "Normal";
+"Small" = "Liten";
+"Tiny" = "Pytteliten";
+"Like this" = "Så här";
+"It still grows when something needs you" = "Det växer ändå när något kräver uppmärksamhet";
 "Finish when I stop talking" = "Avsluta när jag slutar prata";
 "Pause music while I talk" = "Pausa musik medan jag pratar";
 "Write in the app I started in" = "Skriv i appen jag började i";
@@ -249,6 +257,11 @@
 
 /* VoicePage */
 "Read it again" = "Läs igen";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble känner igen din röst. På ett kafé, där en främling pratar bredvid dig, skriver den så här:";
+"Without your voice it would write this:" = "Utan din röst skulle den skriva så här:";
+"Without your voice it would write nothing." = "Utan din röst skulle den inte skriva något.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Gjort på den här Macen av det du nyss läste. Det försvinner när du lämnar sidan.";
+"Try it in a café" = "Prova på ett kafé";
 
 /* SettingsRecordings */
 "None yet" = "Inga än";
@@ -302,6 +315,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble känner igen din röst. I ett bullrigt rum hör den nu bara dig.";
+"Learned from your latest dictations on this Mac." = "Inlärd från dina senaste dikteringar på den här Macen.";
+"Read it aloud instead" = "Läs högt i stället";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Läs det här högt, så som du brukar prata. Det tar ungefär 15 sekunder, en enda gång.";
 
 /* HomeRules */

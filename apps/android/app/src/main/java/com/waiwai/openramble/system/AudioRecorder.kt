@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioRecordingConfiguration
 import android.media.MediaRecorder
+import android.os.SystemClock
 import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
@@ -311,18 +312,25 @@ open class AudioRecorder {
     var activeInputDeviceName: String? = null
         private set
 
-    /** Android hands this app only silence: a call or another app has the microphone. */
+    /** Since when Android hands this app only silence, because a call or another app has the microphone. 0 if it does not. */
     @Volatile
-    private var silenced = false
+    private var awaySince = 0L
+
+    /** For how long the microphone has been with a call or another app. 0 while it hears. */
+    internal open val awayMs: Long
+        get() = awaySince.let { if (it == 0L) 0L else (SystemClock.elapsedRealtime() - it).coerceAtLeast(1L) }
 
     /** Why the recording ended by itself, until the next one starts. */
     @Volatile
     internal open var brokenOff: CaptureEnd? = null
 
     private val silence = object : AudioManager.AudioRecordingCallback() {
-        override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
-            if (configs.any { it.isClientSilenced }) silenced = true
-        }
+        override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) =
+            silenced(configs.any { it.isClientSilenced })
+    }
+
+    private fun silenced(isSilenced: Boolean) {
+        if (!isSilenced) awaySince = 0L else if (awaySince == 0L) awaySince = SystemClock.elapsedRealtime()
     }
 
     private val ringLock = Any()
@@ -384,12 +392,14 @@ open class AudioRecorder {
         activeInputDeviceName = null
         outputFile = destination
         audioRecord = record
-        silenced = false
+        awaySince = 0L
         brokenOff = null
         try {
             record.startRecording()
             check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone did not start" }
             record.registerAudioRecordingCallback({ it.run() }, silence)
+            // During a call it begins like that, and nothing changes that Android would tell.
+            if (record.activeRecordingConfiguration?.isClientSilenced == true) silenced(true)
         } catch (failure: Throwable) {
             record.release()
             audioRecord = null
@@ -449,7 +459,8 @@ open class AudioRecorder {
                 read = { record.read(it, 0, it.size) },
                 destination = destination,
                 previousBytes = previousBytes,
-                running = { recording.get() && !silenced },
+                running = recording::get,
+                isAway = { awaySince != 0L },
                 onSound = { samples, count -> heard(record, samples, count, onFrame) },
             )
         } finally {
@@ -502,7 +513,9 @@ open class AudioRecorder {
 
         /**
          * Writes what [read] hears into [destination] while [running], and says why it ended. However it
-         * ends, the file is a whole recording of everything heard until then.
+         * ends, the file is a whole recording of everything heard until then. While the microphone [isAway]
+         * the silence Android hands out instead is left out, and nothing else: it says so a moment too late
+         * at both ends.
          */
         internal fun capture(
             read: (ShortArray) -> Int,
@@ -510,6 +523,7 @@ open class AudioRecorder {
             previousBytes: Long,
             running: () -> Boolean,
             onSound: (ShortArray, Int) -> Unit,
+            isAway: () -> Boolean = { false },
             pause: () -> Unit = { Thread.sleep(20L) },
         ): CaptureEnd {
             val samples = ShortArray(1600) // 100 ms chunks at 16 kHz
@@ -521,7 +535,8 @@ open class AudioRecorder {
                     if (previousBytes == 0L) WavFile.writeHeader(out, 0L)
                     while (running()) {
                         val count = read(samples)
-                        if (count == 0 && ++empty < EMPTY_READS) {
+                        val away = isAway()
+                        if (count == 0 && (away || ++empty < EMPTY_READS)) {
                             pause()
                             continue
                         }
@@ -530,6 +545,7 @@ open class AudioRecorder {
                             break
                         }
                         empty = 0
+                        if (away && (0 until count).all { samples[it] == 0.toShort() }) continue
                         bytes.clear()
                         for (i in 0 until count) bytes.putShort(samples[i])
                         out.write(bytes.array(), 0, count * 2)

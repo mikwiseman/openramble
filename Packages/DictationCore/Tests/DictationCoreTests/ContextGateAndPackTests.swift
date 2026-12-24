@@ -179,6 +179,18 @@ final class ContextGateAndPackTests: XCTestCase {
         }
     }
 
+    func testAnOrdinaryEnglishWordIsNotTheNameItSoundsLike() {
+        let names = ["OpenAI", "Klaus", "CORS", "Mondi"]
+        let pipeline = TextPipeline(
+            replacements: names.map { DictionaryReplacement(spoken: $0, written: $0) },
+            context: DictationContext(fieldTerms: names, useBuiltInPack: true)
+        )
+        for ordinary in ["Please open the door.", "Take the course with the class.", "I don't mind."] {
+            XCTAssertEqual(pipeline.process(ordinary).text, ordinary)
+        }
+        XCTAssertEqual(pipeline.process("Ask mondee about it.").text, "Ask Mondi about it.")
+    }
+
     func testProtectedSpansAreNeverRewrittenByContextResolver() {
         let pipeline = TextPipeline(context: DictationContext(fieldTerms: ["Qwen"], useBuiltInPack: true))
         XCTAssertEqual(pipeline.process("Check `queen` in /tmp/codecs/file.txt.").text, "Check `queen` in /tmp/codecs/file.txt.")

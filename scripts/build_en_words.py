@@ -4,8 +4,8 @@
     scripts/build_en_words.py SCOWL_DIRECTORY \
         Packages/DictationCore/Sources/DictationCore/Resources/en-words.bloom
 
-A word that stands in a window with a capital is taken for a name only if
-English does not know it, so `WindowNames.swift` asks this file first. The input
+A word that only sounds like a name becomes that name if English does not know
+it, so the text steps ask this file first. The input
 is the directory `final` of SCOWL (http://wordlist.aspell.net), its lower case
 words up to size 50, British and American.
 

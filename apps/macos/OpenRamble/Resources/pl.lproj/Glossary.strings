@@ -80,6 +80,8 @@
 "Hear you" = "Aby Cię słyszeć";
 "Type for you" = "Aby pisać za Ciebie";
 "Know the words" = "Aby rozumieć słowa";
+"Know your voice" = "Aby znać Twój głos";
+"Optional. In a loud room Ramble then hears only you." = "Opcjonalnie. W głośnym pokoju Ramble będzie wtedy słyszeć tylko Ciebie.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Naciśnij %@, gdy skończysz. Escape anuluje dyktowanie.";
@@ -221,6 +223,12 @@
 "Ramble hears" = "Ramble słyszy";
 "My voice" = "Mój głos";
 "Where the words show" = "Gdzie pokazywać słowa";
+"Size of the listening window" = "Rozmiar okna dyktowania";
+"Normal" = "Normalny";
+"Small" = "Mały";
+"Tiny" = "Malutki";
+"Like this" = "Właśnie tak";
+"It still grows when something needs you" = "I tak urośnie, gdy coś wymaga uwagi";
 "Finish when I stop talking" = "Kończ, gdy przestanę mówić";
 "Pause music while I talk" = "Wstrzymuj muzykę, gdy mówię";
 "Write in the app I started in" = "Pisz w aplikacji, w której zaczynam";
@@ -249,6 +257,11 @@
 
 /* VoicePage */
 "Read it again" = "Przeczytaj jeszcze raz";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble zna Twój głos. W kawiarni, gdy obok mówi ktoś obcy, zapisuje to:";
+"Without your voice it would write this:" = "Bez Twojego głosu zapisałby to:";
+"Without your voice it would write nothing." = "Bez Twojego głosu nie zapisałby nic.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Powstało na tym Macu z tego, co zostało przed chwilą przeczytane. Zniknie, gdy opuścisz tę stronę.";
+"Try it in a café" = "Wypróbuj w kawiarni";
 
 /* SettingsRecordings */
 "None yet" = "Na razie brak";
@@ -302,6 +315,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble zna Twój głos. Nawet w głośnym pokoju słyszy teraz tylko Ciebie.";
+"Learned from your latest dictations on this Mac." = "Poznany z twoich ostatnich dyktowań na tym Macu.";
+"Read it aloud instead" = "Przeczytaj na głos zamiast tego";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Przeczytaj to na głos, tak jak mówisz na co dzień. Wystarczy raz, zajmie to około 15 sekund.";
 
 /* HomeRules */

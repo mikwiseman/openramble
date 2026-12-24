@@ -80,6 +80,8 @@
 "Hear you" = "Dzirdēt jūs";
 "Type for you" = "Rakstīt jūsu vietā";
 "Know the words" = "Saprast vārdus";
+"Know your voice" = "Pazīt jūsu balsi";
+"Optional. In a loud room Ramble then hears only you." = "Nav obligāti. Trokšņainā telpā Ramble tad dzird tikai jūs.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad viss pateikts, nospiediet taustiņu %@. Escape atceļ diktēšanu.";
@@ -221,6 +223,12 @@
 "Ramble hears" = "Ramble dzird";
 "My voice" = "Mana balss";
 "Where the words show" = "Kur rādīt vārdus";
+"Size of the listening window" = "Diktēšanas loga izmērs";
+"Normal" = "Parasts";
+"Small" = "Mazs";
+"Tiny" = "Pavisam mazs";
+"Like this" = "Šādi";
+"It still grows when something needs you" = "Tik un tā palielinās, kad kaut kam vajag uzmanību";
 "Finish when I stop talking" = "Beigt, kad pārstāju runāt";
 "Pause music while I talk" = "Pauzēt mūziku, kamēr runāju";
 "Write in the app I started in" = "Rakstīt lietotnē, kurā sāku";
@@ -249,6 +257,11 @@
 
 /* VoicePage */
 "Read it again" = "Nolasīt vēlreiz";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pazīst jūsu balsi. Kafejnīcā, kur blakus runā svešinieks, tas pieraksta šo:";
+"Without your voice it would write this:" = "Bez jūsu balss tas pierakstītu šo:";
+"Without your voice it would write nothing." = "Bez jūsu balss tas nepierakstītu neko.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Izveidots šajā Mac no tā, ko tikko izlasījāt. Pazūd, kad aizverat šo lapu.";
+"Try it in a café" = "Izmēģināt kafejnīcā";
 
 /* SettingsRecordings */
 "None yet" = "Vēl nav";
@@ -302,6 +315,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble pazīst jūsu balsi. Skaļā telpā tagad tiks dzirdēta tikai tā.";
+"Learned from your latest dictations on this Mac." = "Apgūta no jūsu jaunākajiem diktātiem šajā Mac.";
+"Read it aloud instead" = "Labāk nolasīt skaļi";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Nolasiet to skaļi, tāpat kā parasti runājat. Tas aizņem apmēram 15 sekundes, un pietiek ar vienu reizi.";
 
 /* HomeRules */

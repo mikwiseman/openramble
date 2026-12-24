@@ -1,11 +1,13 @@
 name: Probe reading a window
 
-# Not to be merged. Reads made-up windows on GitHub's Macs and says how long it took.
+# Reads made-up windows on GitHub's Macs and says how long it took. It runs only
+# from .github/workflows of a branch: copy it there, name the branch, and never
+# merge the copy.
 
 on:
   push:
-    branches: [claude/project-thread-hd3jrr]
-    paths: [.github/workflows/probe-window-names.yml, scripts/probe-window/**]
+    branches: [your-branch]
+    paths: [.github/workflows/probe-window-names.yml, research/window-names-2026-12/probe/**]
 
 permissions:
   contents: read
@@ -18,17 +20,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
+        os: [macos-15, macos-26, macos-26-intel]
     steps:
       - uses: actions/checkout@v4
       - name: Build
         run: |
           sw_vers; sysctl -n machdep.cpu.brand_string
-          cp apps/macos/OpenRamble/System/WindowReader.swift scripts/probe-window/Sources/probe/
-          cd scripts/probe-window && swift build -c release 2>&1 | grep -vE "^\[|warning: unre" | tail -40
+          cp apps/macos/OpenRamble/System/WindowReader.swift research/window-names-2026-12/probe/Sources/probe/
+          cd research/window-names-2026-12/probe && swift build -c release 2>&1 | grep -vE "^\[|warning: unre" | tail -40
           cp -R "$(swift build -c release --show-bin-path)" "$RUNNER_TEMP/bin"; ls "$RUNNER_TEMP/bin" | head -30
-      - {name: Safari, run: scripts/probe-window/read.sh safari, timeout-minutes: 8, if: always()}
-      - {name: Chrome, run: scripts/probe-window/read.sh chrome, timeout-minutes: 6, if: always()}
+      - {name: Safari, run: research/window-names-2026-12/probe/read.sh safari, timeout-minutes: 8, if: always()}
+      - {name: Chrome, run: research/window-names-2026-12/probe/read.sh chrome, timeout-minutes: 6, if: always()}
       - name: Words of another app, and an agent that teaches
         if: always() && matrix.os == 'macos-15'
         timeout-minutes: 14

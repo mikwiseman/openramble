@@ -5,8 +5,9 @@
 #
 # It opens a screen, a sound server and a text window of its own, in an empty
 # home, and closes them again. It dictates twice, checks the typed text, the
-# clipboard, History and the log, then kills the app while it records and
-# looks whether the dictation comes back. It takes about a minute.
+# clipboard, History and the log. It looks at a second window before the words
+# of the third dictation come. Then it kills the app while it records and looks
+# whether the dictation comes back. It takes about a minute.
 #
 # The models folder is the `models` folder of an installed Ramble
 # (~/.local/share/openramble/models): nothing is downloaded. The speech is
@@ -74,16 +75,19 @@ import json, os, re, signal, subprocess, sys, threading, time
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk
+from gi.repository import GdkX11, GLib, Gtk
 from Xlib import XK, X, display
 from Xlib.ext import xtest
+from Xlib.protocol import event
 
 app, speech, root = sys.argv[1:]
 support = os.environ["XDG_DATA_HOME"] + "/openramble"
 log = open(root + "/log", "ab")
 screen = display.Display()
 right_ctrl = screen.keysym_to_keycode(XK.XK_Control_R)
-typed = Gtk.TextView()
+typed, other = Gtk.TextView(), Gtk.TextView()
+numbers = {}
+in_front = screen.intern_atom("_NET_ACTIVE_WINDOW")
 failed = []
 
 
@@ -102,11 +106,25 @@ def start():
     return subprocess.Popen([app], stdout=log, stderr=log)
 
 
-def text():
+def look_at(view):
+    # As a click in the taskbar does.
+    to = screen.create_resource_object("window", numbers[view])
+    ask = event.ClientMessage(window=to, client_type=in_front, data=(32, [2, X.CurrentTime, 0, 0, 0]))
+    root = screen.screen().root
+    root.send_event(ask, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+    return until(lambda: is_in_front(view), 5)
+
+
+def is_in_front(view):
+    now = screen.screen().root.get_full_property(in_front, X.AnyPropertyType)
+    return bool(now) and now.value[0] == numbers[view]
+
+
+def text(view=typed):
     got, done = [], threading.Event()
 
     def read():
-        buffer = typed.get_buffer()
+        buffer = view.get_buffer()
         got.append(buffer.get_text(*buffer.get_bounds(), True))
         done.set()
 
@@ -155,6 +173,21 @@ def walk():
         time.sleep(1.5)
     say(clipboard() == "mine", "the clipboard is the person's again")
 
+    look_at(typed)
+    before = text()
+    key(True)
+    time.sleep(0.3)
+    subprocess.run(["paplay", "--device=voice", speech], check=True)
+    time.sleep(0.3)
+    key(False)
+    say(look_at(other), "the person looks at another window before the words come")
+    say(until(lambda: text() != before, 60), "the words land in the window where the key went down")
+    say(until(lambda: is_in_front(other), 5), "the person has the other window again")
+    say(until(lambda: len(rows()) == 3, 5), "History has it")
+    time.sleep(1.5)
+    say(text(other) == "", "not a letter is in the other window")
+    say(clipboard() == "mine", "the clipboard is the person's again")
+
     key(True)
     time.sleep(0.3)
     voice = subprocess.Popen(["paplay", "--device=voice", speech])
@@ -165,7 +198,7 @@ def walk():
     voice.wait()
     time.sleep(1.5)
     ramble = start()
-    back = until(lambda: len(rows()) == 3 and rows()[0].get("text"), 60)
+    back = until(lambda: len(rows()) == 4 and rows()[0].get("text"), 60)
     say(back, "killed while it recorded: the dictation is back, with words")
     ramble.terminate()
     ramble.wait(20)
@@ -183,10 +216,12 @@ def run():
     GLib.idle_add(Gtk.main_quit)
 
 
-window = Gtk.Window(title="Text")
-window.set_default_size(700, 400)
-window.add(typed)
-window.show_all()
+for title, view in (("Something to read", other), ("Text", typed)):
+    window = Gtk.Window(title=title)
+    window.set_default_size(700, 400)
+    window.add(view)
+    window.show_all()
+    numbers[view] = GdkX11.X11Window.get_xid(window.get_window())
 threading.Thread(target=run, daemon=True).start()
 Gtk.main()
 for child in (failed and [root + "/log"]) or []:

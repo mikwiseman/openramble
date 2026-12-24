@@ -397,6 +397,91 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V), CGKeyCode(kVK_Return)])
     }
 
+    // MARK: - The person has looked away
+
+    private let browser = TargetApplication(
+        bundleIdentifier: "com.apple.Safari", processIdentifier: 77, localizedName: "Safari"
+    )
+
+    /// Started in one app, read in another while speaking: the words and Return
+    /// go to the first, and only then does the person get the second back.
+    func testWordsLandWhereTheyWereStartedAndThePersonGetsTheirWindowBack() async throws {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        XCTAssertEqual(marks.lookedAt, browser)
+        XCTAssertEqual(system.frontmostApplication(), target)
+        try await inserter.pressReturn(into: target)
+        await inserter.goBack(to: browser, from: target)
+
+        XCTAssertEqual(system.frontmostApplication(), browser)
+        XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V), CGKeyCode(kVK_Return)])
+    }
+
+    func testNothingMovesForAPersonWhoStayed() async throws {
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        XCTAssertNil(marks.lookedAt)
+        XCTAssertEqual(log.entries, ["activate", "pasteboard", "post", "restore"])
+    }
+
+    /// They went to a third window while the words landed: they stay there.
+    func testAPersonWhoMovedOnIsNotPulledBack() async throws {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 78, localizedName: "Notes")
+        system.setFrontmost(notes)
+
+        await inserter.goBack(to: try XCTUnwrap(marks.lookedAt), from: target)
+        XCTAssertEqual(system.frontmostApplication(), notes)
+    }
+
+    /// The system kept the other app in front: not a letter goes there.
+    func testWordsWaitWhenTheAppDoesNotComeForward() async {
+        system.setFrontmost(browser)
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: target), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(pasteboard.writtenTexts.isEmpty)
+        XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
+    /// Another window of the same app: the one they began in comes forward, and
+    /// its field with it.
+    func testTheWindowOfTheSameAppComesForward() async throws {
+        let keyboard = Keyboard(at: 1)
+        let take = target.guardingFocus(raise: { window in keyboard.at = window - 100 }) {
+            FocusReading.place(field: keyboard.at, window: keyboard.at + 100)
+        }
+        let began = await take.hasOriginalFocus?()
+        XCTAssertEqual(began, true)
+        keyboard.at = 2
+
+        let marks = try await inserter.insertReportingMarks("hello", into: take)
+        XCTAssertEqual(keyboard.at, 1)
+        XCTAssertEqual(marks.lookedAt, target)
+        XCTAssertEqual(system.postedKeys.count, 1)
+    }
+
+    /// Another tab of the same window, or one that was closed: the window has
+    /// come forward without its field, and the words wait.
+    func testWordsWaitWhenTheWindowShowsAnotherTabAndThePersonGetsTheirsBack() async {
+        system.activatePutsInFront = true
+        system.setFrontmost(browser)
+        let keyboard = Keyboard(at: 1)
+        let take = target.guardingFocus(raise: { _ in }) { FocusReading.place(field: keyboard.at, window: 9) }
+        _ = await take.hasOriginalFocus?()
+        keyboard.at = 2
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: take), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(pasteboard.writtenTexts.isEmpty)
+        XCTAssertTrue(system.postedKeys.isEmpty)
+        XCTAssertEqual(system.frontmostApplication(), browser)
+    }
+
     /// "Send it." presses Return where the paste went: both keys take the same
     /// route, so a panel over a terminal never gets the text while the terminal
     /// runs whatever was on its command line.
@@ -1484,6 +1569,19 @@ final class LandedPasteRestoreFailureTests: XCTestCase {
 }
 
 /// Hands out prepared answers in order, then repeats the last one.
+/// Which field has the keyboard.
+private final class Keyboard: @unchecked Sendable {
+    private let lock = NSLock()
+    private var field: Int
+
+    init(at field: Int) { self.field = field }
+
+    var at: Int {
+        get { lock.withLock { field } }
+        set { lock.withLock { field = newValue } }
+    }
+}
+
 private final class Answers: @unchecked Sendable {
     private let lock = NSLock()
     private var left: [FocusReading<Int>]

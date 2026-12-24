@@ -288,6 +288,40 @@ final class CleanVerbatimTests: XCTestCase {
         XCTAssertEqual(CleanVerbatim.clean("Это сделал он, он сам признался."), "Это сделал он, он сам признался.")
     }
 
+    /// Small words whose double is a slip in English, and the same words where
+    /// both copies are meant. Chosen on twenty meetings of the AMI corpus, where
+    /// every repeat is marked by hand, and checked on twenty others.
+    func testKeepsOneCopyOfAnEnglishWordSaidTwice() {
+        let cases = [
+            ("And and then we tested it.", "And then we tested it."),
+            ("That's what what I meant.", "That's what I meant."),
+            ("They ship on Monday or or on Tuesday.", "They ship on Monday or on Tuesday."),
+            ("I know how how they did it.", "I know how they did it."),
+            ("Take the file from from the server.", "Take the file from the server."),
+            ("So my my feeling is that we wait.", "So my feeling is that we wait."),
+            ("Let’s let’s try it again.", "Let’s try it again."),
+            ("If you you need more, call me.", "If you need more, call me."),
+            ("It it works because it it has to.", "It works because it has to."),
+        ]
+        for (input, expected) in cases {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+        }
+        for text in [
+            "I'll tell you you can go home.",
+            "When I saw it it was too late.",
+            "If you start using it it says hello.",
+            "My my how you have grown.",
+            "The keyword from from the query is missing.",
+            "Write or or and in the filter.",
+            "What it is is a test.",
+            "I log in in the morning.",
+            "I am not not happy.",
+            "Tu as as et roi.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text, text)
+        }
+    }
+
     // MARK: - Words broken off
 
     /// A word that broke off before it was said whole, and the hesitations
@@ -299,6 +333,11 @@ final class CleanVerbatimTests: XCTestCase {
             ("Uh uh uh, the design is ready.", "The design is ready."),
             ("We could uh um uh uh ship the build.", "We could ship the build."),
             ("The uh uh uh the design is ready.", "The design is ready."),
+            ("I asked them and uh uh they won't.", "I asked them and they won't."),
+            ("The buttons are uh uh soft rubber, I think.", "The buttons are soft rubber, I think."),
+            ("Because um it was late.", "Because it was late."),
+            ("Um so we're ready.", "So we're ready."),
+            ("I've been there two days um last year.", "I've been there two days last year."),
             ("Well th that was the idea.", "Well that was the idea."),
             ("th th there are some", "there are some"),
             ("Th there are some left.", "There are some left."),
@@ -345,7 +384,11 @@ final class CleanVerbatimTests: XCTestCase {
     func testKeepsLettersThatAreMeant() {
         for text in [
             "Uh uh, I don't think so.",
-            "I asked them and uh uh they won't.",
+            "I asked them and, uh uh, they won't.",
+            "He said uh uh to that.",
+            "They want this? I think uh uh.",
+            "Das Meeting ist um drei.",
+            "Die WHO tagt um drei.",
             "I think uh uh uh huh means yes.",
             "Take vitamin c cream with you.",
             "Go with plan b build and the rest.",
@@ -397,7 +440,7 @@ final class CleanVerbatimTests: XCTestCase {
             "Mm.",
             "W w wir gehen und das ist gut.",
             "S s small.",
-            "Ну в п п правилах это есть.",
+            "Но в п п правилах это есть.",
             "Купи 5 л л лимонада.",
             "Це п п потім зробимо.",
             "Това п п после.",
@@ -1056,6 +1099,18 @@ final class CleanVerbatimTests: XCTestCase {
             ("Я, как бы, не против.", "Я не против."),
             ("В общем, давайте перенесём релиз.", "Давайте перенесём релиз."),
             ("Мы тут, в общем, собираемся на дачу. Мы, ну, поедем в субботу.", "Мы тут собираемся на дачу. Мы поедем в субботу."),
+            ("Ну вот я нашёл старые фотографии.", "Вот я нашёл старые фотографии."),
+            ("Там ну соседи опять шумят.", "Там соседи опять шумят."),
+            ("Ну и давайте начнём.", "И давайте начнём."),
+            ("Он приедет к нам, там, завтра вечером.", "Он приедет к нам завтра вечером."),
+            ("Такое у них теперь правило, да, для новых людей.", "Такое у них теперь правило для новых людей."),
+            ("Вот, я нашёл ключи.", "Я нашёл ключи."),
+            ("Он, вот, сегодня приехал.", "Он сегодня приехал."),
+            ("Собственно, я об этом и говорю.", "Я об этом и говорю."),
+            ("Это, так сказать, первый вариант.", "Это первый вариант."),
+            ("Он, знаете, давно не звонил.", "Он давно не звонил."),
+            ("Вот эти вот старые книги.", "Вот эти старые книги."),
+            ("Здесь вот есть калькулятор.", "Здесь есть калькулятор."),
         ] {
             XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
             XCTAssertEqual(CleanVerbatim.clean(expected), expected, "idempotent: \(input)")
@@ -1066,6 +1121,25 @@ final class CleanVerbatimTests: XCTestCase {
     /// correction, the noun, the conclusion, the answer.
     func testHedgesThatMightBeMeantStay() {
         for text in [
+            "Ну что, поехали?",
+            "Ну как тебе фильм?",
+            "А ну иди сюда.",
+            "Да ну его.",
+            "Это было ну очень вкусно.",
+            "Ну и что ты сделал?",
+            "Ну и ну, сколько снега.",
+            "Ну да, это он.",
+            "Ну вот.",
+            "Встретимся вечером, там, за рекой.",
+            "Он сидит там, где всегда.",
+            "Да, приходи завтра.",
+            "Я бы пошёл с вами, но, да, конечно, занят.",
+            "Мы завтра идём в кино, да, Маша?",
+            "Это вот тот дом.",
+            "Вы знаете, где он живёт?",
+            "Это вот так работает.",
+            "И вот мы приехали.",
+            "Это вот этот дом.",
             "I like the new design. It looks like rain. He was like, no way.",
             "The build takes like 10 minutes and it took, like, 10 minutes today.",
             "I'm running like fifteen minutes late. It took like a week, or like half of it.",

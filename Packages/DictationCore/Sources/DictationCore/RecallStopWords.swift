@@ -19,6 +19,9 @@ enum RecallStopWords {
         return best.dropFirst().reduce(best.first ?? []) { $0.intersection($1) }
     }
 
+    /// Every word of every list.
+    static let all: Set<String> = lists.values.reduce(into: []) { $0.formUnion($1) }
+
     static let lists: [String: Set<String>] = {
         guard let url = Bundle.module.url(forResource: "recall-stop-words", withExtension: "tsv"),
               let data = try? LocalFile.read(url),

@@ -80,6 +80,8 @@
 "Hear you" = "Oírte";
 "Type for you" = "Escribir por ti";
 "Know the words" = "Conocer las palabras";
+"Know your voice" = "Conocer tu voz";
+"Optional. In a loud room Ramble then hears only you." = "Opcional. Así, en un lugar ruidoso, Ramble te oye solo a ti.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Pulsa %@ cuando termines. Esc cancela el dictado.";
@@ -221,6 +223,12 @@
 "Ramble hears" = "Ramble oye";
 "My voice" = "Mi voz";
 "Where the words show" = "Dónde aparecen las palabras";
+"Size of the listening window" = "Tamaño de la ventana de dictado";
+"Normal" = "Normal";
+"Small" = "Pequeño";
+"Tiny" = "Diminuto";
+"Like this" = "Así";
+"It still grows when something needs you" = "Aun así crece cuando algo requiere atención";
 "Finish when I stop talking" = "Terminar cuando deje de hablar";
 "Pause music while I talk" = "Pausar la música mientras hablo";
 "Write in the app I started in" = "Escribir en la app donde empecé";
@@ -249,6 +257,11 @@
 
 /* VoicePage */
 "Read it again" = "Leer otra vez";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble conoce tu voz. En una cafetería, con un desconocido hablando a tu lado, escribe esto:";
+"Without your voice it would write this:" = "Sin tu voz escribiría esto:";
+"Without your voice it would write nothing." = "Sin tu voz no escribiría nada.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Hecho en este Mac con lo que acabas de leer. Desaparece al salir de esta página.";
+"Try it in a café" = "Probar en una cafetería";
 
 /* SettingsRecordings */
 "None yet" = "Aún ninguna";
@@ -302,6 +315,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble conoce tu voz. Ahora, en un lugar ruidoso, te oye solo a ti.";
+"Learned from your latest dictations on this Mac." = "Aprendida de tus últimos dictados en este Mac.";
+"Read it aloud instead" = "Mejor leer en voz alta";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lee esto en voz alta, como hablas normalmente. Son unos 15 segundos, una sola vez.";
 
 /* HomeRules */

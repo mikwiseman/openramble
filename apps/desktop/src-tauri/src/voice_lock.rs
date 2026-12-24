@@ -566,8 +566,12 @@ impl VoiceLockService {
         if let Some(reason) = self.gate.diagnose_enrollment(&stats) {
             return Err(NotTaught::Rejected(reason));
         }
+        let seconds = samples_16k.len() as f64 / f64::from(SAMPLE_RATE);
         match self.embedder.embed(samples_16k) {
-            Some(embedding) => Ok(Heard { embedding, stats }),
+            Some(embedding) => Ok(Heard {
+                embedding,
+                stats: stats.read_aloud(seconds),
+            }),
             None => Err(NotTaught::Failed(io::Error::other(
                 "the speaker model did not answer",
             ))),

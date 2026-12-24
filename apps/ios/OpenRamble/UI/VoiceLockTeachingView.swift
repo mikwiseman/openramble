@@ -14,11 +14,12 @@ struct VoiceLockTeachingView: View {
     let onSkip: () -> Void
     let onCompleted: () -> Void
 
+    /// In the order of the Mac.
     private static let readAloudLines: [LocalizedStringKey] = [
-        "Coffee machines, open offices and trains are all fine by me.",
-        "I talk, Ramble types, and the room stays out of it.",
         "This is my voice on an ordinary day, at an ordinary pace.",
         "When someone else speaks, leave their words where they are.",
+        "Coffee machines, open offices and trains are all fine by me.",
+        "I talk, Ramble types, and the room stays out of it.",
     ]
 
     private var state: Dictation.VoiceLockTeachingState { dictation.voiceLockTeachingState }

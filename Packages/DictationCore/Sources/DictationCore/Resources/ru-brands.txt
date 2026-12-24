@@ -6,6 +6,7 @@
 #
 # In small letters, "е" for "ё". Five letters and more are known in every case.
 # Shorter ones are listed form by form, so that "убери" (clear away) isn't Uber.
+# A name of three letters or fewer stands beside it, so that "вк" isn't VC.
 # Brands with another everyday meaning stay out: "зум", "хром", "лада", "опера",
 # "курсор", "пума", "кодекс".
 авито айклауд айпад айфон алиэкспресс амазон андроид асус аэрофлот
@@ -44,3 +45,6 @@
 убер убера уберу убере убером
 форд форда форду форде фордом
 хабр хабра хабре хабру хабром
+вк vk
+иви ivi
+теле

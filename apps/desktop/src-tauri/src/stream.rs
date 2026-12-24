@@ -17,6 +17,7 @@ use ramble_core::segmenter::{
     DEFAULT_SPEECH_PEAK,
 };
 use ramble_engine::{Recognized, Watch, Word};
+use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
@@ -521,7 +522,7 @@ impl LiveTake {
         if !text.is_empty() {
             text.push(' ');
         }
-        text.push_str(piece);
+        text.push_str(&going_on(&so_far, piece));
         if is_finished {
             so_far.clone_from(&text);
         }
@@ -530,6 +531,39 @@ impl LiveTake {
             text,
         });
     }
+}
+
+/// The engine often begins a piece with a capital, also in the middle of a
+/// sentence. After a piece without an end a little word ("in", "но", "und") is
+/// written small. Any other word stays as it is: it may be a name, and names
+/// begin a piece as often as wrong capitals do.
+fn going_on<'a>(so_far: &str, piece: &'a str) -> Cow<'a, str> {
+    let before = so_far.trim_end_matches(['"', '\'', '”', '’', '»', ')']);
+    if before.is_empty() || before.ends_with(['.', '?', '!', '…', ':']) {
+        return Cow::Borrowed(piece);
+    }
+    let (word, rest) = piece.split_at(
+        piece
+            .find(|letter: char| !letter.is_alphabetic())
+            .unwrap_or(piece.len()),
+    );
+    let mut letters = word.chars();
+    let begins_large = letters.next().is_some_and(char::is_uppercase);
+    // "I", also in "I'm", "NASA", and "Ihnen" said politely.
+    if !begins_large
+        || !letters.all(char::is_lowercase)
+        || word == "I"
+        || ["Ihr", "Ihre", "Ihnen", "Sie"].contains(&word)
+    {
+        return Cow::Borrowed(piece);
+    }
+    // The words right before tell the language.
+    let sentence = before.rfind(['.', '?', '!', '…']).map_or(0, |end| end + 1);
+    let around = format!("{} {rest}", before.get(sentence..).unwrap_or(before));
+    if !ramble_recall::is_little_word(word, &around) {
+        return Cow::Borrowed(piece);
+    }
+    Cow::Owned(word.to_lowercase() + rest)
 }
 
 impl Drop for LiveTake {
@@ -890,6 +924,40 @@ mod tests {
         assert_eq!(
             shown().as_deref(),
             Some("Ship it on Friday. And tell Anna.")
+        );
+    }
+
+    /// "wheels, In seventeen sixty seven" stood in the window.
+    #[test]
+    fn a_sentence_goes_on_small_after_a_pause() {
+        for (so_far, piece, shown) in [
+            ("replaced by iron wheels,", "In 1767", "in 1767"),
+            ("человек были ранены", "Но цифры", "но цифры"),
+            ("Dinosauriers handelt und", "Das Gefieder", "das Gefieder"),
+            ("we talked about", "A plan", "a plan"),
+            // It may be a name.
+            ("a skier from the", "Park finished", "Park finished"),
+            ("Das ist für", "Anna und", "Anna und"),
+            ("Das ist für", "Sie und", "Sie und"),
+            ("and what", "I think", "I think"),
+            ("and what", "I'm told", "I'm told"),
+            ("from the", "US and", "US and"),
+            ("in", "2026 we", "2026 we"),
+            ("She came.", "The door", "The door"),
+            ("«Ты придёшь?»", "Но он", "Но он"),
+            ("", "The door", "The door"),
+        ] {
+            assert_eq!(going_on(so_far, piece), shown, "after {so_far:?}");
+        }
+        let live = Arc::new(LiveWords::default());
+        let heard = live.listen();
+        let take = live.begin();
+        take.hear("Wooden rails were replaced,");
+        take.hear_early("In seventeen");
+        take.hear("In 1767 it was iron.");
+        assert_eq!(
+            heard.iter().take(3).last().unwrap().text,
+            "Wooden rails were replaced, in 1767 it was iron."
         );
     }
 

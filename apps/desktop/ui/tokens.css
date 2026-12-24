@@ -173,6 +173,8 @@
   --size-capsule-radius: 8px;
   --size-capsule-min-width: 120px;
   --size-capsule-max-width: 420px;
+  --size-capsule-small-height: 32px;
+  --size-capsule-tiny-height: 18px;
 
   /* motion */
   --press-in: cubic-bezier(0.2, 0, 0, 1);

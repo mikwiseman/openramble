@@ -91,6 +91,11 @@ struct OverlayContent: Equatable {
     var elapsedTimer: String?
     /// True while a hands-free ramble is paused via Spacebar.
     var isPaused: Bool = false
+    /// How large the person wants the window while they speak. Takes only.
+    var size = DictationOverlaySize.normal
+    /// Nobody speaks: the window shows itself, because its size or its place
+    /// was just changed.
+    var isSample = false
 
     /// Takes shorter than or equal to this show the sign and state alone;
     /// takes longer than this show the running `MM:SS` timer.
@@ -129,11 +134,11 @@ struct OverlayContent: Equatable {
 
     /// The dictation key's cap stands beside the clock: the way out of a
     /// take that runs with the key let go.
-    var showsKeyCap: Bool { mark == .handsFree }
+    var showsKeyCap: Bool { mark == .handsFree && size.showsKeys }
 
     /// While the take is paused, the cap of the key that goes on. Without it
     /// only VoiceOver heard how.
-    var resumeKey: String? { isPaused ? L10n.tr("Space") : nil }
+    var resumeKey: String? { isPaused && size.showsKeys ? L10n.tr("Space") : nil }
 
     /// A fixed width, or `nil` for the capsule, which is as wide as what it
     /// holds, between its least and greatest width. A sentence needs room to
@@ -164,6 +169,7 @@ struct OverlayContent: Equatable {
     /// is open: they only grow.
     var reeds: ReedField.Phase {
         if isPaused { return .paused }
+        if isSample { return .listening }
         switch mark {
         case .starting, .recording, .handsFree: return .listening
         case .closed, .loading, .working: return .writing
@@ -188,6 +194,7 @@ struct OverlayContent: Equatable {
     ///   - outcome: how a waiting take just ended.
     ///   - livePreview: live rolling words while speaking, or `nil`.
     ///   - key: the dictation key, as drawn and as spoken.
+    ///   - size: how large the window is while somebody speaks.
     static func make(
         state: DictationState,
         notice: DictationNotice?,
@@ -199,7 +206,8 @@ struct OverlayContent: Equatable {
         outcome: TakeOutcome? = nil,
         livePreview: String? = nil,
         key: DictationHotkey = SettingsDefaults.hotkey,
-        isPaused: Bool = false
+        isPaused: Bool = false,
+        size: DictationOverlaySize = .normal
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
         if let outcome {
@@ -237,6 +245,43 @@ struct OverlayContent: Equatable {
             )
         }
 
+        return take(
+            state: state, elapsed: elapsed, isWaitingForEngine: isWaitingForEngine, hasLingered: hasLingered,
+            handsFreeFinishKey: handsFreeFinishKey, livePreview: livePreview, isPaused: isPaused
+        ).inSize(size)
+    }
+
+    /// The window with nobody speaking: the reeds in ink, because red says that
+    /// the microphone is open.
+    static func sample(in size: DictationOverlaySize) -> OverlayContent {
+        OverlayContent(
+            title: L10n.mac("Like this"), accessibilityLabel: L10n.mac("Like this"), isSample: true
+        ).inSize(size)
+    }
+
+    /// The same in the size the person chose. Without words the reeds say it:
+    /// red while the microphone is open, pale in a pause, and lying down as
+    /// writing. VoiceOver hears the same in every size.
+    private func inSize(_ size: DictationOverlaySize) -> OverlayContent {
+        var content = self
+        content.size = size
+        if !size.saysWhatHappens {
+            content.title = nil
+            content.elapsedTimer = nil
+        }
+        return content
+    }
+
+    /// One dictation, from the key going down to its words.
+    private static func take(
+        state: DictationState,
+        elapsed: TimeInterval,
+        isWaitingForEngine: Bool,
+        hasLingered: Bool,
+        handsFreeFinishKey: String?,
+        livePreview: String?,
+        isPaused: Bool
+    ) -> OverlayContent {
         switch state {
         case .idle:
             return OverlayContent(

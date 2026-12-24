@@ -113,6 +113,8 @@ Made-up windows in real applications on GitHub's machines, 24 December 2026: mac
 | a page of 1,500 elements | 112 to 211 | 126 to 192 | ends at the limit | 41 to 56 |
 | TextEdit, Terminal, Preview | 4 to 38 | 3 to 21 | no answer in time | 20, 8, 10 |
 
+Repeat it with `probe/`, which opens the windows and reads them with the reader of the app.
+
 The first look at an application takes longer, 25 to 270 ms. The limit was 300 ms, but it is looked at between two answers and one answer may take 100 ms, so the very long page took up to 344 ms on the Intel Mac and
 the first look at Finder 403 ms on macOS 15. The limit is 200 ms now: the long page ends after 201 to 210 ms there, with the same 56 names. An application that is busy gives no names, and nothing waits for it.
 
@@ -143,6 +145,8 @@ What is thinner than four points is left out now.
 
 - Real windows of real people. All windows here are made up or put together from names.
 - Slack, Notion and other apps built with Electron with their real pages.
+- The counts above were taken before Ramble began to find names by their sound (pull request 302). The two together are not counted yet.
+- A dictation begun while the one before is still written gets its names later, when its turn comes. The recognizer has heard its beginning without them, and only the text steps can use them there.
 
 ## The neighbours of the idea
 
