@@ -1501,13 +1501,96 @@ impl VoiceLockGate {
     }
 }
 
+/// A take in which nothing resembles the owner has its nearest stretch under
+/// this likeness, in the short window and in the long one.
+pub const STRANGER_ALONE_LIKENESS: f32 = 0.22;
+/// From this many decibels between loud and soft a take counts as clear sound. A
+/// crowd or music fills the gaps, and there the owner's own likeness drops.
+pub const STRANGER_ALONE_CLEAR_DB: f64 = 18.0;
+/// Under this share of sound above 5 kHz a take is a phone-quality call, where
+/// the owner's likeness drops too.
+pub const STRANGER_ALONE_NARROW_DB: f64 = -55.0;
+
+/// Whether a whole take is somebody else's: clear sound in which no part
+/// resembles the owner. A model that knows the owner still writes such a take
+/// now and then, because nobody else is there to compare with.
+///
+/// `fddt` are the features the recognizer already got, four a step of 80 ms:
+/// short and long likeness, log10 level against the middle level, voiced.
+/// `samples` are the same take at 16 kHz. Only for a whole take, never for single
+/// words, and only to hold it back in History, never to throw it away.
+/// The numbers were chosen and tested in `research/voice-lock-price-2026-12`.
+pub fn is_stranger_alone(fddt: &[f32], samples: &[f32]) -> bool {
+    if fddt.is_empty() || fddt.len() % 4 != 0 || !fddt.iter().all(|v| v.is_finite()) {
+        return false;
+    }
+    // The short window sees one word of the owner between two of a stranger.
+    for window in 0..2 {
+        let mut likeness: Vec<f32> = fddt.chunks_exact(4).map(|step| step[window]).collect();
+        likeness.sort_by(|a, b| b.total_cmp(a));
+        let nearest = &likeness[..likeness.len().min(3)];
+        if nearest.iter().sum::<f32>() / nearest.len() as f32 >= STRANGER_ALONE_LIKENESS {
+            return false;
+        }
+    }
+    let levels: Vec<f64> = fddt
+        .chunks_exact(4)
+        .map(|step| 20.0 * f64::from(step[2]))
+        .collect();
+    percentile(&levels, 0.95) - percentile(&levels, 0.10) >= STRANGER_ALONE_CLEAR_DB
+        && share_above_five_khz(samples) >= STRANGER_ALONE_NARROW_DB
+}
+
+/// Sound between 5 and 7.5 kHz against 300 to 3400 Hz in decibels, over the
+/// louder half of a 16 kHz take. Nothing to measure counts as narrow.
+fn share_above_five_khz(samples: &[f32]) -> f64 {
+    const SIZE: usize = 512;
+    let energies: Vec<f64> = samples
+        .chunks_exact(SIZE)
+        .map(|frame| frame.iter().map(|&x| f64::from(x) * f64::from(x)).sum())
+        .collect();
+    if energies.is_empty() {
+        return f64::NEG_INFINITY;
+    }
+    let middle = percentile(&energies, 0.5);
+    let plan = Radix2Fft::new(SIZE);
+    let (mut re, mut im) = (vec![0.0_f64; SIZE], vec![0.0_f64; SIZE]);
+    let (mut low, mut high) = (0.0_f64, 0.0_f64);
+    for (frame, _) in samples
+        .chunks_exact(SIZE)
+        .zip(&energies)
+        .filter(|(_, &e)| e >= middle)
+    {
+        for (n, &x) in frame.iter().enumerate() {
+            let turn = 2.0 * std::f64::consts::PI * n as f64 / (SIZE - 1) as f64;
+            re[n] = f64::from(x) * (0.5 - 0.5 * turn.cos());
+            im[n] = 0.0;
+        }
+        plan.forward(&mut re, &mut im);
+        for k in 0..=SIZE / 2 {
+            let hz = k as f64 * f64::from(SAMPLE_RATE) / SIZE as f64;
+            let power = re[k] * re[k] + im[k] * im[k];
+            if (300.0..=3400.0).contains(&hz) {
+                low += power;
+            } else if (5000.0..=7500.0).contains(&hz) {
+                high += power;
+            }
+        }
+    }
+    10.0 * ((high + 1e-12) / (low + 1e-12)).log10()
+}
+
 fn percentile95(values: &[f64]) -> f64 {
+    percentile(values, 0.95)
+}
+
+fn percentile(values: &[f64], q: f64) -> f64 {
     if values.is_empty() {
         return 0.0;
     }
     let mut sorted = values.to_vec();
     sorted.sort_by(|a, b| a.total_cmp(b));
-    let position = 0.95 * (sorted.len() - 1) as f64;
+    let position = q * (sorted.len() - 1) as f64;
     let lower = position.floor() as usize;
     let upper = (lower + 1).min(sorted.len() - 1);
     let fraction = position - lower as f64;
@@ -2116,5 +2199,68 @@ mod tests {
             .enroll_checked(Some(&p2), &owner, &clean, Some("MicA"), "t4")
             .expect("third owner sample finishes 12s");
         assert!(p3.is_ready_with(gate.required_enrolled_seconds));
+    }
+
+    /// Steps of 80 ms with this likeness, every fourth one a pause this much softer.
+    fn take(likeness: &[f32], pause_db: f32) -> Vec<f32> {
+        likeness
+            .iter()
+            .enumerate()
+            .flat_map(|(t, &near)| {
+                let level = if t % 4 == 3 { -pause_db / 20.0 } else { 0.0 };
+                [near, near, level, 1.0]
+            })
+            .collect()
+    }
+
+    fn tones(hz: &[f64]) -> Vec<f32> {
+        (0..32_000)
+            .map(|n| {
+                let t = f64::from(n) / f64::from(SAMPLE_RATE);
+                hz.iter()
+                    .map(|f| 0.1 * (2.0 * std::f64::consts::PI * f * t).sin())
+                    .sum::<f64>() as f32
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_stranger_alone_is_clear_sound_in_which_nothing_resembles_the_owner() {
+        let wide = tones(&[500.0, 1200.0, 6000.0]);
+        let stranger = take(&[0.2; 40], 30.0);
+        assert!(is_stranger_alone(&stranger, &wide));
+
+        // One short reply of the owner is enough to keep the take.
+        let mut answered = [0.2; 40];
+        answered[20..23].fill(0.6);
+        assert!(!is_stranger_alone(&take(&answered, 30.0), &wide));
+        // Also when only the short window sees it.
+        let mut one_word = stranger.clone();
+        (20..23).for_each(|step| one_word[4 * step] = 0.6);
+        assert!(!is_stranger_alone(&one_word, &wide));
+        // Just over the limit it stays.
+        assert!(!is_stranger_alone(
+            &take(&[STRANGER_ALONE_LIKENESS + 0.01; 40], 30.0),
+            &wide
+        ));
+    }
+
+    #[test]
+    fn a_take_in_a_crowd_or_on_a_call_is_never_taken_for_a_stranger() {
+        let wide = tones(&[500.0, 1200.0, 6000.0]);
+        let crowd = take(&[0.2; 40], 15.0);
+        assert!(!is_stranger_alone(&crowd, &wide));
+
+        let call = tones(&[500.0, 1200.0]);
+        assert!(!is_stranger_alone(&take(&[0.2; 40], 30.0), &call));
+    }
+
+    #[test]
+    fn features_that_cannot_be_read_hold_nothing_back() {
+        let wide = tones(&[500.0, 6000.0]);
+        assert!(!is_stranger_alone(&[], &wide));
+        assert!(!is_stranger_alone(&[0.1, 0.1, -1.0], &wide));
+        assert!(!is_stranger_alone(&[0.1, f32::NAN, -1.0, 1.0], &wide));
+        assert!(!is_stranger_alone(&take(&[0.2; 40], 30.0), &[]));
     }
 }

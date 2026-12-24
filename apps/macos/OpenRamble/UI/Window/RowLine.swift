@@ -86,6 +86,9 @@ extension LibraryItem {
 extension HistoryEntry {
     var isJustMade: Bool { abs((continuedAt ?? date).timeIntervalSinceNow) < 4 }
 
+    /// Voice Lock heard only somebody else, or missed its own person.
+    var isLeftOutWhole: Bool { text.isEmpty && voiceLockDeviceKey != nil && isUnfinished != true }
+
     /// What stands where the words would be when the take has none.
     var wordlessTitle: String {
         if isUnfinished == true { return L10n.mac("Not written down yet") }

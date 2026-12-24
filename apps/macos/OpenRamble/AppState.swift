@@ -2412,6 +2412,8 @@ public final class AppState {
                         shouldYield: { false }
                     )
                     let waited = handedOver.duration(to: .now)
+                    let strangerAlone = result.usedSpeakerConditioning
+                        ? await self?.isStrangerAlone(samples, speakerCond) ?? false : false
                     return ASRResult(
                         text: result.text,
                         words: result.words,
@@ -2429,7 +2431,8 @@ public final class AppState {
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
-                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                        usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        strangerAlone: strangerAlone
                     )
                 }
                 hasSpeechAfter = { cutSample, samples in
@@ -2458,6 +2461,8 @@ public final class AppState {
                             dictationURL: url,
                             speakerConditioning: speakerCond
                         )
+                        let strangerAlone = result.usedSpeakerConditioning
+                            ? await self.isStrangerAlone(samples, speakerCond) : false
                         return ASRResult(
                             text: result.text,
                             words: result.words,
@@ -2471,7 +2476,8 @@ public final class AppState {
                             melDuration: result.melDuration,
                             encodeDuration: result.encodeDuration,
                             decodeDuration: result.decodeDuration,
-                            usedSpeakerConditioning: result.usedSpeakerConditioning
+                            usedSpeakerConditioning: result.usedSpeakerConditioning,
+                            strangerAlone: strangerAlone
                         )
                     }
                     return try await baseTranscribeFile(url)
@@ -3345,7 +3351,9 @@ public final class AppState {
     /// "Send it." left off where it went to a terminal. Only the text is kept;
     /// nothing is pressed or inserted.
     ///
-    /// A take Voice Lock left words out of stays held to the same voice.
+    /// A take Voice Lock left words out of stays held to the same voice. One it
+    /// left out whole is written down as it is: the person sees that their voice
+    /// wasn't heard and asks for the words, and only they know whose take it was.
     public func retranscribeHistoryEntry(_ entry: HistoryEntry) {
         guard !isRetranscribing else { return }
         guard let audio = historyAudioURL(for: entry) else {
@@ -3361,7 +3369,13 @@ public final class AppState {
             defer { Task { @MainActor in self?.isRetranscribing = false } }
             do {
                 let result = try await transcriber.transcribe(dictationURL: audio, speakerConditioning: nil)
-                guard let own = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
+                let own: (text: String, words: [ASRResult.Word])
+                if entry.isLeftOutWhole {
+                    own = (result.text, result.words)
+                } else {
+                    guard let allowed = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
+                    own = allowed
+                }
                 let text = self?.makePipeline(for: entry.appCategory ?? .unknown)
                     .run(ParagraphBreaks.mark(own.text, words: own.words))
                     .output.text ?? own.text
@@ -8011,6 +8025,21 @@ public final class AppState {
             profile: profile,
             modelDirectory: modelDir
         )
+    }
+
+    /// Whether these samples are clear speech of somebody else, and a take the
+    /// voice may be judged by: not a whisper, not too short or too quiet.
+    private func isStrangerAlone(_ samples: [Float], _ conditioning: SpeakerConditioning?) async -> Bool {
+        let key = VoiceLockProfileStore.deviceKey(for: activeInputDeviceUID(preferredInputDeviceID))
+        guard voiceLockEnabled, let conditioning, let profile = voiceLockProfiles[key] else { return false }
+        let gate = voiceLockGate
+        return await Task.detached(priority: .userInitiated) {
+            VoiceLockGate.isStrangerAlone(fddt: conditioning.fddt, samples: samples)
+                && gate.precheckFailOpen(
+                    stats: VoiceLockGate.analyzeAudio(samples: samples),
+                    activeDeviceUID: profile.enrolledDeviceUID, profile: profile
+                ) == nil
+        }.value
     }
 
     private func evaluateVoiceLockWordsForCurrentTake(

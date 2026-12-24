@@ -154,6 +154,22 @@ final class EmptyTakeTests: XCTestCase {
         XCTAssertTrue(notices.isEmpty)
     }
 
+    /// Clear speech of somebody else that the model wrote all the same.
+    func testWordsOfAStrangerAloneAreNotTypedAndTheSoundStays() async throws {
+        await capture.setBufferedSamples(quiet + [0.1] + quiet)
+        controller = makeController(capture: capture, transcribeSamples: { _ in
+            ASRResult(text: "Can I get a latte?", audioDuration: 2, processingDuration: 0.1,
+                      usedSpeakerConditioning: true, strangerAlone: true)
+        })
+        try await dictate(expectsNotice: false)
+        let inserted = await inserter.insertedTexts
+        let notices = await overlay.notices
+        XCTAssertTrue(inserted.isEmpty)
+        XCTAssertEqual(archived.map(\.text), [""], "the sound, without a word")
+        XCTAssertEqual(archived.map(\.url.lastPathComponent), ["fake-take.wav"])
+        XCTAssertTrue(notices.isEmpty)
+    }
+
     /// Words were recognized and the lock took them all out, so the take was
     /// speech, even when it never got as loud as the silence floor.
     func testQuietSpeechTheLockRejectedIsNotCalledSilence() async throws {

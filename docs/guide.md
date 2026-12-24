@@ -87,7 +87,7 @@ Teach it once by reading a few lines aloud in a quiet place. Four lines are enou
 
 On the Mac, Windows and Linux Ramble then shows you what that is good for: the lines you just read, mixed with a café and a stranger, as it writes them with your voice and without it. That sound is never saved.
 
-When Ramble hears only another voice, it usually types nothing, and the sound stays in the list of your dictations, in case it was you. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
+When Ramble hears only another voice, it usually types nothing, and the sound stays in the list of your dictations. If it was you, press **Transcribe again** there and the words are written down. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
 
 [How well it works, with numbers](../research/crowded-rooms-2026-12/results/voice-v5.1.md)
 
