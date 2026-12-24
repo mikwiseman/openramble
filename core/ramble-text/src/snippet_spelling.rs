@@ -43,6 +43,9 @@ pub(crate) fn add_aliases(active: &mut Vec<VoiceSnippet>, text: &str) {
         }
     }
     input.retain(|word| !embedded.contains(word));
+    // A word like "link" in English prose needs an explicit trigger.
+    let allow_single = text.chars().any(crate::cyrillic::is_russian_letter)
+        || text.split_whitespace().nth(1).is_none();
     let mut taken = HashSet::new();
     let mut aliases = Vec::new();
     let mut seen = HashSet::new();
@@ -57,7 +60,7 @@ pub(crate) fn add_aliases(active: &mut Vec<VoiceSnippet>, text: &str) {
                 _ => word,
             })
             .collect();
-        if words != alternate {
+        if words != alternate && (allow_single || words.len() > 1) {
             let trigger = alternate.join(" ");
             if !seen.insert(trigger.clone()) {
                 taken.insert(trigger.clone());
