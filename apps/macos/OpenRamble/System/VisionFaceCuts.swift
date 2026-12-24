@@ -177,8 +177,10 @@ public struct FaceDetection: Sendable, Equatable {
             return nil
         }
 
-        let leftEye = centroid(of: raw.leftEye)
-        let rightEye = centroid(of: raw.rightEye)
+        // Left and right in the picture, whichever eye the finder calls the left one:
+        // the wrong way round, the chin would lie above the eyes.
+        let eyes = [centroid(of: raw.leftEye), centroid(of: raw.rightEye)].sorted { $0.x < $1.x }
+        let (leftEye, rightEye) = (eyes[0], eyes[1])
         let eyeMid = (leftEye + rightEye) * 0.5
 
         // Face-local horizontal axis (viewer left -> viewer right) and downward axis (forehead -> chin).

@@ -916,6 +916,23 @@ final class AppStateLipsVoiceTests: XCTestCase {
         XCTAssertLessThan(lipPicture.mouthPixels[6 * 18 + 9], lipPicture.mouthPixels[0])
     }
 
+    func testAFaceMeasuresTheSameWhicheverEyeIsCalledTheLeftOne() throws {
+        let eyes = ([Point2D(x: 36, y: 34)], [Point2D(x: 60, y: 34)])
+        func face(_ left: [Point2D], _ right: [Point2D]) -> FaceDetection? {
+            FaceDetection.from(raw: RawFaceLandmarks(
+                boundingBox: Rect2D(x: 16, y: 12, width: 64, height: 72),
+                leftEye: left,
+                rightEye: right,
+                outerLips: [Point2D(x: 36, y: 62), Point2D(x: 48, y: 56), Point2D(x: 60, y: 62), Point2D(x: 48, y: 68)],
+                innerLips: [Point2D(x: 40, y: 62), Point2D(x: 48, y: 58), Point2D(x: 56, y: 62), Point2D(x: 48, y: 66)],
+                faceContour: [Point2D(x: 16, y: 40), Point2D(x: 48, y: 84), Point2D(x: 80, y: 40)]
+            ))
+        }
+        let straight = try XCTUnwrap(face(eyes.0, eyes.1))
+        XCTAssertEqual(straight.faceHeight, 80, accuracy: 1e-9, "1.6 times from the eyes to the chin")
+        XCTAssertEqual(face(eyes.1, eyes.0), straight)
+    }
+
     func testVisionFaceFinderSelectsLargestFaceDeterministically() throws {
         func makeDetection(box: Rect2D, confidence: Float = 0.9) throws -> FaceDetection {
             let cx = box.x + box.width * 0.5
