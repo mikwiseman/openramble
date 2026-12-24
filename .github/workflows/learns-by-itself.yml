@@ -1,0 +1,157 @@
+name: Learns the voice by itself
+
+# Not to be merged. What 0.69 does by itself in the finished image: old sounds
+# are packed without losing a sample, and Voice Lock learns the voice from the
+# dictations that are there.
+
+on:
+  push:
+    branches: [claude/project-thread-qifoog]
+    paths: [.github/workflows/learns-by-itself.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  new:
+    name: Learns (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: probe-0.69.0
+    steps:
+      - name: The made-up library lives in Moscow
+        run: |
+          sudo systemsetup -settimezone Europe/Moscow > /dev/null 2>&1
+          sudo ln -sfn /var/db/timezone/zoneinfo/Europe/Moscow /etc/localtime; date
+      - name: Click
+        run: |
+          set +e
+          cd "$RUNNER_TEMP"; mkdir -p get out
+          cat > press.swift <<'S'
+          import ApplicationServices
+          import Foundation
+          // press X Y [one|right|two|hold|command|shift]    press PID "words" [kind]    press PID list
+          let words = CommandLine.arguments
+          var place = CGPoint(x: Double(words[1])!, y: Double(words[2]) ?? 0)
+          if Double(words[2]) == nil {
+              func text(_ e: AXUIElement, _ name: String) -> String {
+                  var v: CFTypeRef?; AXUIElementCopyAttributeValue(e, name as CFString, &v); return v as? String ?? ""
+              }
+              func frame(_ e: AXUIElement) -> CGRect {
+                  var v: CFTypeRef?; var r = CGRect.zero
+                  AXUIElementCopyAttributeValue(e, "AXFrame" as CFString, &v)
+                  if let v { AXValueGetValue(v as! AXValue, .cgRect, &r) }
+                  return r
+              }
+              var found: CGRect?, near: CGRect?
+              func walk(_ e: AXUIElement, _ depth: Int) {
+                  guard depth < 40, found == nil else { return }
+                  let role = text(e, "AXRole"), all = [text(e, "AXTitle"), text(e, "AXDescription"), text(e, "AXValue")]
+                  if words[2] == "list" { if all.contains(where: { !$0.isEmpty }) { print(String(repeating: " ", count: depth), role, all, frame(e)) } }
+                  else if all.contains(words[2]), role != "AXWindow", role != "AXHeading", role != "AXStaticText" || words.contains("text"), frame(e).midY < 725 { found = frame(e); return }
+                  else if near == nil, all.contains(where: { $0.hasPrefix(words[2]) }), role == "AXButton", frame(e).midY < 725 { near = frame(e) }
+                  var kids: CFTypeRef?; AXUIElementCopyAttributeValue(e, "AXChildren" as CFString, &kids)
+                  for kid in kids as? [AXUIElement] ?? [] { walk(kid, depth + 1) }
+              }
+              var windows: CFTypeRef?
+              AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid_t(words[1])!), "AXWindows" as CFString, &windows)
+              for w in windows as? [AXUIElement] ?? [] { walk(w, 0) }
+              if words[2] == "list" { exit(0) }
+              guard let found = found ?? near, found.width > 0 else { print("NOT FOUND: \(words[2])"); exit(1) }
+              place = CGPoint(x: found.midX, y: found.midY)
+              print("\(words[2]) at \(Int(place.x)),\(Int(place.y))")
+          }
+          func send(_ type: CGEventType, _ button: CGMouseButton = .left, count: Int64 = 1, flags: CGEventFlags = []) {
+              let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: place, mouseButton: button)
+              event?.setIntegerValueField(.mouseEventClickState, value: count)
+              event?.flags = flags
+              event?.post(tap: .cghidEventTap)
+              usleep(120_000)
+          }
+          send(.mouseMoved)
+          let kinds = words.dropFirst(3)
+          if kinds.contains("right") { send(.rightMouseDown, .right); send(.rightMouseUp, .right) }
+          else if kinds.contains("two") { for n in 1...2 { send(.leftMouseDown, count: Int64(n)); send(.leftMouseUp, count: Int64(n)) } }
+          else if kinds.contains("hold") { send(.leftMouseDown); usleep(2_500_000); send(.leftMouseUp) }
+          else {
+              let flags: CGEventFlags = kinds.contains("command") ? .maskCommand : kinds.contains("shift") ? .maskShift : []
+              send(.leftMouseDown, flags: flags); send(.leftMouseUp, flags: flags)
+          }
+          S
+          swiftc -o press press.swift
+          gh release download "$TAG" --pattern '*.dmg' --dir get
+          gh release download "$TAG" --pattern world.zip --dir get
+          hdiutil attach -nobrowse -mountpoint "$PWD/dmg" get/*.dmg > /dev/null; cp -R dmg/OpenRamble.app /Applications/; hdiutil detach dmg > /dev/null
+          app=/Applications/OpenRamble.app; id=is.waiwai.dictation; settings=()
+          for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write $id $key -bool NO; done
+          for key in onboardingCompleted systemAudioIntroShown; do defaults write $id $key -bool YES; done
+          ditto -xk get/world.zip world
+          root=$(dirname "$(find world -name arguments -maxdepth 3 | head -1)")
+          home="$HOME/Library/Application Support/OpenRamble"
+          mkdir -p "$(dirname "$home")"; cp -R "$root/OpenRamble" "$home"
+          while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
+          [[ $(sw_vers -productVersion) == 15.* ]] && rm -f "$home/ramble-stats.json"
+          # Fourteen dictations get a real voice, always the same one.
+          cat > voices.py <<'Y'
+          import json, os, subprocess, sys, glob, wave
+          home = sys.argv[1]
+          lists = [p for p in glob.glob(home + "/**/*.json", recursive=True) if "audioFileName" in open(p, encoding="utf8", errors="ignore").read()]
+          print("lists", lists)
+          lines = ["Please move the meeting with the designers to Thursday afternoon and tell everybody about it.",
+                   "The new version reads the settings when it starts, so nobody has to open the window again.",
+                   "I looked at the numbers this morning, and the second week was better than the first one.",
+                   "Write to the printer that we need two hundred cards before the end of the month.",
+                   "When the train is late again we should simply begin without them and send the notes.",
+                   "The kitchen light flickers, the switch is old, and somebody has to look at it soon.",
+                   "Remember the birds at the lake, they came back earlier than in any other year."]
+          done = 0
+          for path in lists:
+              data = json.load(open(path, encoding="utf8"))
+              entries = data if isinstance(data, list) else next(v for v in data.values() if isinstance(v, list))
+              for entry in entries:
+                  name = entry.get("audioFileName") if isinstance(entry, dict) else None
+                  if not name or not name.endswith(".wav") or done >= 14: continue
+                  for at in glob.glob(home + "/**/" + name, recursive=True):
+                      # `say` puts a block of filling before the sound. Ramble's own recorder writes the
+                      # plain header of 44 bytes, and only such a sound is ever packed.
+                      subprocess.run(["say", "-v", "Samantha", "-r", str(165 + done), "-o", "said.wav", "--file-format=WAVE", "--data-format=LEI16@16000", lines[done % 7]], check=True)
+                      with wave.open("said.wav") as said, wave.open(at, "wb") as plain:
+                          plain.setparams(said.getparams()); plain.writeframes(said.readframes(said.getnframes()))
+                      assert os.path.getsize(at) == 44 + len(wave.open(at).readframes(1 << 30))
+                      done += 1
+          print("voices", done)
+          Y
+          python3 voices.py "$home"
+          mkdir before; find "$home" -name '*.wav' -exec cp {} before/ \;
+          count() { echo "$1: wav $(find "$home" -name '*.wav' | wc -l | xargs) flac $(find "$home" -name '*.flac' | wc -l | xargs) bytes $(find "$home" \( -name '*.wav' -o -name '*.flac' \) -exec stat -f %z {} + | awk '{s+=$1} END {print s}')"; }
+          ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'$id'")' -e "$1" -e 'end tell' 2>&1; }
+          keys() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
+          pid() { pgrep -f "$app/Contents/MacOS" | head -1; }
+          on() { ./press "$(pid)" "$@"; }
+          list() { ./press "$(pid)" list > "out/$n-$1.txt"; }
+          n=10
+          photo() { sleep 2; screencapture -x "out/$n-$1.png"; echo "$n $1: $(ask 'get name of windows')"; n=$((n+1)); }
+          shasum -a 256 get/*.dmg; defaults read $app/Contents/Info CFBundleVersion
+          count before
+          open $app --args ${settings[@]+"${settings[@]}"}; sleep 8; open $app; sleep 6
+          ask 'set frontmost to true'; ask 'set position of window 1 to {0, 30}'; ask 'set size of window 1 to {1000, 700}'; sleep 2
+          photo home
+          on "Settings"; sleep 3; list settings-dictation; photo settings-dictation
+          on "Teach"; sleep 3; photo teach; on "Download"
+          for turn in 1 2 3 4 5 6; do sleep 15; photo "after-$((turn * 15))-s"; list "after-$((turn * 15))-s"; done
+          on "Settings"; sleep 3; photo settings; list settings
+          grep -h -i "voice\|teach\|hears" out/*settings.txt | head -20
+          log show --last 12m --predicate 'process == "OpenRamble" AND messageType >= error' --style compact 2>/dev/null | cut -c1-220 | tail -30
+          cp ~/Library/Logs/DiagnosticReports/OpenRamble* out/ 2>/dev/null; true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: learns-${{ matrix.os }}
+          path: ${{ runner.temp }}/out
