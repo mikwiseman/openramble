@@ -3210,7 +3210,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-cli"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "httparse",
  "ramble-audio",
@@ -3225,7 +3225,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-desktop"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "arboard",
  "chrono",
@@ -3740,7 +3740,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "ramble-audio"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "hound",
  "rubato",
@@ -3751,7 +3751,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-core"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3759,7 +3759,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-engine"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "cc",
  "ramble-audio",
@@ -3769,7 +3769,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-ffi"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "getrandom 0.3.4",
  "ramble-core",
@@ -3785,7 +3785,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-history"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "ramble-model",
  "serde",
@@ -3795,7 +3795,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-model"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3805,7 +3805,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-page"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -3815,7 +3815,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-recall"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "ramble-text",
  "serde",
@@ -3825,7 +3825,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-sync"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "base64 0.22.1",
  "chacha20poly1305",
@@ -3840,7 +3840,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-text"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3848,7 +3848,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-web"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "ramble-audio",
  "ramble-model",
