@@ -135,6 +135,9 @@ public enum LipJoin {
         associatedtype Prefix: Hashable
 
         var initialPrefix: Prefix { get }
+        /// A reader that can't answer returns a score that isn't finite. The
+        /// search then ends without a sentence, because a word nobody looked
+        /// at must not count as a word that didn't fit.
         func word(after prefix: Prefix, word: String) -> (score: Double, next: Prefix)
         func end(after prefix: Prefix) -> Double
     }
@@ -440,7 +443,7 @@ public enum LipJoin {
         guard frameCount >= 0, beam > 0, decoder.vocabSize > 2 else { return [] }
         decoder.reset()
         let root = decoder.step(parentNode: -1, token: 2)
-        guard root.node >= 0, !root.logProbs.isEmpty else { return [] }
+        guard root.node >= 0, isUsable(root.logProbs) else { return [] }
         var nodeCache: [[Int]: (node: Int, logProbs: [Double])] = [[]: root]
 
         var active: [(ids: [Int], score: Double)] = [([], 0.0)]
@@ -460,7 +463,7 @@ public enum LipJoin {
                         return []
                     }
                     let stepped = decoder.step(parentNode: parentNode, token: prefix.last!)
-                    guard stepped.node >= 0, !stepped.logProbs.isEmpty else {
+                    guard stepped.node >= 0, isUsable(stepped.logProbs) else {
                         return []
                     }
                     nodeCache[prefix] = stepped
@@ -547,6 +550,8 @@ public enum LipJoin {
         let kTop = min(top, nt)
         let useLips = lips != nil && lipWeight != 0.0
 
+        var lipsAnswer = true
+
         typealias WHyp = WriteHypothesis<R.State, R.Prediction, L.Prefix>
 
         func score(_ h: inout WHyp) {
@@ -559,6 +564,7 @@ public enum LipJoin {
                     h.n += 1
                     if useLips, let lips, let pre = h.pre {
                         let (q, nextPre) = lips.word(after: pre, word: w)
+                        if !q.isFinite { lipsAnswer = false }
                         h.pre = nextPre
                         h.l += q
                     }
@@ -646,6 +652,7 @@ public enum LipJoin {
                     guard row.count == nt + durs.count else { return [] }
                     let q = logSoftmax(row[0..<nt])
                     let du = logSoftmax(row[nt..<row.count])
+                    guard !q.isEmpty, !du.isEmpty else { return [] }
 
                     let durOrder = du.indices.sorted { lhs, rhs in
                         if du[lhs] != du[rhs] { return du[lhs] > du[rhs] }
@@ -713,6 +720,7 @@ public enum LipJoin {
                         }
                     }
                 }
+                guard lipsAnswer else { return [] }
                 active = nx.isEmpty ? [] : prune(nx)
                 same += 1
             }
@@ -722,10 +730,13 @@ public enum LipJoin {
         for idx in finished.indices {
             close(&finished[idx])
             if useLips, let lips, let pre = finished[idx].pre {
-                finished[idx].l += endWeight * lips.end(after: pre)
+                let q = lips.end(after: pre)
+                if !q.isFinite { lipsAnswer = false }
+                finished[idx].l += endWeight * q
             }
             score(&finished[idx])
         }
+        guard lipsAnswer else { return [] }
         let best = stableSortDescending(finished) { $0.tot }
         return best.prefix(max(1, nbest)).map { h in
             Candidate(
@@ -877,6 +888,8 @@ public enum LipJoin {
             nxtCanEnd[i] = (j == kCount)
         }
 
+        var lipsAnswer = true
+
         typealias Hyp = Hypothesis<R.State, R.Prediction, L.Prefix>
 
         func score(_ h: inout Hyp) {
@@ -941,6 +954,7 @@ public enum LipJoin {
                 g.n += 1
                 if let lips, let pre = g.pre {
                     let (q, nextPre) = lips.word(after: pre, word: w)
+                    if !q.isFinite { lipsAnswer = false }
                     g.pre = nextPre
                     g.l += q
                 }
@@ -985,6 +999,7 @@ public enum LipJoin {
                     guard row.count == nt + durs.count else { return [] }
                     let q = logSoftmax(row[0..<nt])
                     let du = logSoftmax(row[nt..<row.count])
+                    guard !q.isEmpty, !du.isEmpty else { return [] }
 
                     let durOrder = du.indices.sorted { lhs, rhs in
                         if du[lhs] != du[rhs] { return du[lhs] > du[rhs] }
@@ -1086,6 +1101,7 @@ public enum LipJoin {
                         }
                     }
                 }
+                guard lipsAnswer else { return [] }
                 active = nx.isEmpty ? [] : prune(nx)
                 same += 1
             }
@@ -1095,11 +1111,14 @@ public enum LipJoin {
         if let lips {
             for idx in finished.indices {
                 if let pre = finished[idx].pre {
-                    finished[idx].l += lips.end(after: pre)
+                    let q = lips.end(after: pre)
+                    if !q.isFinite { lipsAnswer = false }
+                    finished[idx].l += q
                     score(&finished[idx])
                 }
             }
         }
+        guard lipsAnswer else { return [] }
         let best = stableSortDescending(finished) { $0.tot }
         return best.prefix(4).map { h in
             Candidate(
@@ -1146,6 +1165,10 @@ public enum LipJoin {
 
     // MARK: - Math helpers
 
+    private static func isUsable(_ logProbs: [Double]) -> Bool {
+        !logProbs.isEmpty && logProbs.allSatisfy { $0 < .infinity }
+    }
+
     private static func logAddExp(_ a: Double, _ b: Double) -> Double {
         if a == b { return a + log(2.0) }
         let hi = max(a, b)
@@ -1153,12 +1176,15 @@ public enum LipJoin {
         return hi + log1p(exp(lo - hi))
     }
 
+    /// Empty when the row holds a number that is none: a damaged model gives
+    /// such rows, and no sentence may come out of one.
     private static func logSoftmax(_ slice: ArraySlice<Double>) -> [Double] {
         guard let maxVal = slice.max() else { return [] }
         var sumExp = 0.0
         for v in slice {
             sumExp += exp(v - maxVal)
         }
+        guard sumExp.isFinite else { return [] }
         let logSum = log(sumExp)
         return slice.map { ($0 - maxVal) - logSum }
     }

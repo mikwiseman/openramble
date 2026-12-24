@@ -684,4 +684,87 @@ final class LipJoinTests: XCTestCase {
         XCTAssertEqual(first.first?.text, "the cat sat")
         XCTAssertEqual(second.first?.text, "the bat sat")
     }
+
+    // MARK: - Damaged models and a reader that is gone
+
+    /// A damaged model returns a row of the right size with a number in it that
+    /// is none. Both searches used to reach into an empty list there and crash,
+    /// before today's text had arrived.
+    func testDamagedEarRowsGiveNoSentence() {
+        let good = [
+            MockEar.frame([0: -2.0, 2: 2.0]),
+            MockEar.frame([0: -2.0, 4: 1.8, 3: 1.3]),
+            MockEar.frame([0: -2.0, 5: 2.0]),
+        ]
+        let slots = LipJoin.slots(["the bat sat", "the cat sat"])
+        let lastDuration = MockEar.pieces.count + 4
+        for damage in [Double.nan, .infinity] {
+            for place in [0, 5, MockEar.pieces.count, lastDuration] {
+                var frames = good
+                frames[1][place] = damage
+                let ear = MockEar(frames: frames)
+                XCTAssertEqual(
+                    LipJoin.chooseWithoutLips(ear: ear, frameCount: 3, slots: slots), [],
+                    "\(damage) at \(place)"
+                )
+                XCTAssertEqual(LipJoin.earSentences(ear: ear, frameCount: 3, nbest: 8), [], "\(damage) at \(place)")
+            }
+        }
+    }
+
+    /// Answers the first questions and is gone for the rest.
+    private final class LeavingLips: LipJoin.LipWordScoring {
+        private var answersLeft: Int
+        var initialPrefix: [String] { [] }
+
+        init(answers: Int) { answersLeft = answers }
+
+        private func score() -> Double {
+            answersLeft -= 1
+            return answersLeft >= 0 ? -0.5 : -.infinity
+        }
+
+        func word(after prefix: [String], word: String) -> (score: Double, next: [String]) {
+            (score(), prefix + [word])
+        }
+
+        func end(after prefix: [String]) -> Double { score() }
+    }
+
+    /// The reader can be unloaded in the middle of a search. Its missing answers
+    /// used to count as the worst score a word can have, which made the shorter
+    /// sentence win.
+    func testReaderThatLeavesInTheMiddleGivesNoSentence() {
+        let ear = MockEar(frames: [
+            MockEar.frame([0: -2.0, 2: 2.0]),
+            MockEar.frame([0: -2.0, 4: 1.8, 3: 1.3]),
+            MockEar.frame([0: -2.0, 5: 2.0]),
+        ])
+        let slots = LipJoin.slots(["the bat sat", "the cat sat"])
+        let stays = LipJoin.choose(ear: ear, frameCount: 3, lips: LeavingLips(answers: 1_000), slots: slots)
+        XCTAssertFalse(stays.isEmpty)
+        for answers in 0...6 {
+            XCTAssertEqual(
+                LipJoin.choose(ear: ear, frameCount: 3, lips: LeavingLips(answers: answers), slots: slots), [],
+                "gone after \(answers) answers"
+            )
+        }
+    }
+
+    func testSayRefusesScoresThatAreNoNumbers() {
+        let vocab = ["<s>", "<pad>", "</s>", "<unk>", "\u{2581}cat"]
+        let good = [-9.0, -9.0, -0.5, -9.0, -0.6]
+        let damaged = [-9.0, -9.0, -0.5, -9.0, .nan]
+        XCTAssertFalse(
+            LipJoin.say(decoder: MockLipDecoder(vocab: vocab, steps: [:], fallback: good), frameCount: 6, beam: 2).isEmpty
+        )
+        XCTAssertEqual(
+            LipJoin.say(decoder: MockLipDecoder(vocab: vocab, steps: [:], fallback: damaged), frameCount: 6, beam: 2), []
+        )
+        XCTAssertEqual(
+            LipJoin.say(
+                decoder: MockLipDecoder(vocab: vocab, steps: [[4]: damaged], fallback: good), frameCount: 6, beam: 2
+            ), []
+        )
+    }
 }
