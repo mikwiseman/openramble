@@ -1,11 +1,16 @@
 #!/bin/sh
 # Builds "Three Microphones.app" into the folder given, or ~/.openramble/three-mics.
 # With a plan.json from played/make.py as the second word: "Three Microphones Alone.app", in which nobody reads.
+# With the word whispers: "Three Microphones Whispers.app", a short round for the camera, all in quiet.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-"$HOME/.openramble/three-mics"}
-plan=${2:-}
-name="Three Microphones${plan:+ Alone}"
+plan='' reading='' name="Three Microphones"
+case ${2:-} in
+    '') ;;
+    whispers) reading=whispers name="$name Whispers" ;;
+    *) plan=$2 name="$name Alone" ;;
+esac
 app="$out/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -21,6 +26,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>3</string>
 <key>CFBundleVersion</key><string>3</string>
+<key>Reading</key><string>$reading</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSCameraReactionEffectGesturesEnabledDefault</key><false/>

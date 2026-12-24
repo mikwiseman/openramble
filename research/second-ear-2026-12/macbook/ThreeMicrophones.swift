@@ -58,6 +58,36 @@ let sentences: [Sentence] = [
     ("en", "If you are not sure what I mean, ask me before you build the whole thing."),
 ].enumerated().map { Sentence(id: String(format: "%02d", $0.offset + 1), language: $0.element.0, text: $0.element.1) }
 
+/// For the whispering round (build.sh OUT whispers): twenty to whisper, six for the lips alone.
+let quietSentences: [Sentence] = [
+    "Can you send me the notes from yesterday's call before I leave the office?",
+    "Anna will be at the airport at seven, so please book a taxi for her.",
+    "I'd like to change the title of the second chapter to something shorter.",
+    "There are fourteen people on the list, but only nine of them have answered.",
+    "Ask Peter if the new keyboard has arrived and where he has put the box.",
+    "The kitchen light is broken again, so please call somebody to look at it.",
+    "Let's keep the blue one and throw away the other three before Monday.",
+    "My phone is almost empty, so I will call you when I'm back home.",
+    "Write to Maria that the contract is fine and that we can sign it tomorrow.",
+    "We spent two hundred and fifty euros on tickets, and the hotel was free.",
+    "What was the name of that small restaurant behind the old bridge?",
+    "Please make the text on the last page a little darker and much easier to read.",
+    "I forgot my umbrella on the bus, and now it is raining even harder.",
+    "The baby is finally sleeping, so please don't ring the bell when you come.",
+    "Open the file from Thomas and check if the numbers on page six are right.",
+    "She wants to learn the piano, but she has never had enough time for it.",
+    "Tell the team that the release moves to Friday because of two small mistakes.",
+    "How long does the soup have to cook if I put the potatoes in first?",
+    "My flight to Lisbon leaves at half past ten from the second terminal.",
+    "Let's not talk about money today, we should first agree on what we build.",
+    "Could you close the window, it is getting really cold in here.",
+    "I need five more minutes and then we can go for a walk.",
+    "Put the book back on the shelf next to the green lamp.",
+    "Please don't tell David about the party until I have talked to him.",
+    "The doctor said that I should sleep more and drink less coffee.",
+    "We met twelve years ago on a beach in the south of Italy.",
+].enumerated().map { Sentence(id: String($0.offset + 31), language: "en", text: $0.element) }
+
 enum Kind: String, Codable, Sendable {
     case aloud, whispered, lips, covered, away, silent
 }
@@ -72,6 +102,8 @@ struct Item: Sendable {
     var bypass = true
     /// What the page says, if it isn't the sentence.
     var page: String?
+    /// Goes on by itself after so many seconds.
+    var seconds: Double?
 
     private static func first(_ count: Int, _ language: String, _ kind: Kind) -> [Item] {
         sentences.filter { $0.language == language }.prefix(count).map { Item(sentence: $0, kind: kind, way: .today) }
@@ -105,9 +137,17 @@ struct Item: Sendable {
     /// they had, and with that session's voice sample. The one of 24 December: ("2026-12-24-112542", ["08", "10", "12", "14", "16", "25", "26", "27", "28", "29", "30"]).
     static let again: (session: String, sentences: Set<String>)? = nil
 
-    static let all = again.map { again in loud.filter { again.sentences.contains($0.sentence.id) } } ?? quiet + loud + camera
-    /// The first sentence in noise.
-    static let firstLoud = again == nil ? quiet.count : 0
+    /// The whispering round: all of it in quiet, and at the end a face that moves without saying anything.
+    static let whispering = Bundle.main.object(forInfoDictionaryKey: "Reading") as? String == "whispers"
+    static let whispers: [Item] = quietSentences.prefix(20).map { Item(sentence: $0, kind: .whispered, way: .today) }
+        + quietSentences.dropFirst(20).map { Item(sentence: $0, kind: .lips, way: .today) }
+        + [("smile", "Say nothing. Smile and look around until the next page comes"), ("chew", "Say nothing. Chew or drink something until the next page comes")].map {
+            Item(sentence: Sentence(id: $0.0, language: "en", text: ""), kind: .silent, way: .today, page: $0.1, seconds: 15)
+        }
+
+    static let all = whispering ? whispers : again.map { again in loud.filter { again.sentences.contains($0.sentence.id) } } ?? quiet + loud + camera
+    /// The first sentence in noise, if there is one.
+    static let firstLoud: Int? = whispering ? nil : again == nil ? quiet.count : 0
 }
 
 // MARK: - The microphones
@@ -665,6 +705,9 @@ final class Walk {
     /// after the practice sentence it is known.
     var distance: Double? { noise.map { (tries > 0 ? session.raisedLevel : session.speechLevel + 8) - $0 } }
 
+    /// The page ends without the space bar.
+    var goesOnByItself: Bool { if case .reading(let index) = step { Item.all[index].seconds != nil } else { false } }
+
     /// The space bar.
     func next() {
         if let event = NSApplication.shared.currentEvent, event.type == .keyDown, event.isARepeat { return }
@@ -680,7 +723,7 @@ final class Walk {
                 try await self.camera.ready()
                 try FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 self.step = .camera
-                try await self.microphones.thereAndBack()
+                if !Item.whispering { try await self.microphones.thereAndBack() }
                 self.session.bypassed = self.microphones.canBypass
             case .camera:
                 guard let again = Item.again else {
@@ -702,30 +745,7 @@ final class Walk {
                 self.session.speechLevel = loudness(take.channels[0], rate: take.rate, speechOnly: true)
                 try await self.read(0)
             case .reading(let index):
-                let item = Item.all[index]
-                let (take, pictures) = try await self.taken()
-                guard take.whole else {
-                    self.microphones.stop()
-                    try await self.read(index)
-                    return
-                }
-                // A take counts only with the noise on. Asked for at most twice, in case the noise stays lower than it was.
-                let first = loudness(Array(take.channels[0].prefix(Int(0.8 * take.rate))), rate: take.rate, speechOnly: false)
-                if item.kind == .aloud, let room = self.rooms[item.way], first < room - 9, self.asked < 2 {
-                    self.asked += 1
-                    try await self.read(index)
-                    return
-                }
-                self.asked = 0
-                try self.keep(take, pictures, item, name: "\(item.sentence.id)-\(item.kind.rawValue)-\(item.way.rawValue)")
-                switch index + 1 {
-                case Item.firstLoud: try await self.hearNoise()
-                case Item.all.count:
-                    self.microphones.stop()
-                    self.camera.stop()
-                    self.step = .done
-                default: try await self.read(index + 1)
-                }
+                try await self.finished(index)
             case .noise:
                 guard self.noise != nil else { return }
                 self.step = .practice
@@ -745,7 +765,7 @@ final class Walk {
                     try await self.hearNoise()
                 } else {
                     try await self.hush()
-                    try await self.read(Item.firstLoud)
+                    try await self.read(Item.firstLoud ?? 0)
                 }
             case .hush:
                 break
@@ -780,6 +800,37 @@ final class Walk {
         step = .reading(index)
         let item = Item.all[index]
         try await listen(item.way, bypass: item.bypass, film: "\(item.sentence.id)-\(item.kind.rawValue)-\(item.way.rawValue).mov")
+        guard let seconds = item.seconds else { return }
+        try await Task.sleep(for: .seconds(Microphones.pretend ? 1 : seconds))
+        try await finished(index)
+    }
+
+    /// Keeps what was read and goes on.
+    private func finished(_ index: Int) async throws {
+        let item = Item.all[index]
+        let (take, pictures) = try await taken()
+        guard take.whole else {
+            microphones.stop()
+            try await read(index)
+            return
+        }
+        // A take counts only with the noise on. Asked for at most twice, in case the noise stays lower than it was.
+        let first = loudness(Array(take.channels[0].prefix(Int(0.8 * take.rate))), rate: take.rate, speechOnly: false)
+        if item.kind == .aloud, let room = rooms[item.way], first < room - 9, asked < 2 {
+            asked += 1
+            try await read(index)
+            return
+        }
+        asked = 0
+        try keep(take, pictures, item, name: "\(item.sentence.id)-\(item.kind.rawValue)-\(item.way.rawValue)")
+        switch index + 1 {
+        case let next where next == Item.firstLoud: try await hearNoise()
+        case Item.all.count:
+            microphones.stop()
+            camera.stop()
+            step = .done
+        default: try await read(index + 1)
+        }
     }
 
     private func listen(_ way: Way, bypass: Bool = true, film name: String?) async throws {
@@ -879,8 +930,10 @@ struct WalkView: View {
     @ViewBuilder private var page: some View {
         switch walk.step {
         case .welcome:
-            words("Three microphones and your lips", """
-                \(Item.again == nil
+            words(Item.whispering ? "Your lips" : "Three microphones and your lips", """
+                \(Item.whispering
+                    ? "You whisper 20 short sentences and then only move your lips for 6 more. It has to be quiet, no music. It takes about 4 minutes."
+                    : Item.again == nil
                     ? "You read short sentences, first in quiet and then in loud noise, there each one twice. It takes about 7 minutes."
                     : "A few sentences once more, each one twice, this time all in loud noise. It takes about 4 minutes.")
 
@@ -925,11 +978,12 @@ struct WalkView: View {
                 case .away: reading(item.page ?? item.sentence.text, "No sentence this time", .purple)
                 case .aloud where walk.asked > 0: reading(item.sentence.text, "The noise has stopped. Turn it on again, loud. Then press R and read this", .red)
                 case .aloud where item.round == 2: reading(item.sentence.text, "Once more, the same way", .orange)
-                case .aloud, .silent: reading(item.sentence.text, "Read it aloud", .secondary)
+                case .silent: reading(item.page ?? "", "No sentence this time", .purple)
+                case .aloud: reading(item.sentence.text, "Read it aloud", .secondary)
                 }
             }
         case .done:
-            words("Thank you", "That was all. You can turn off the noise. Claude sees that you have finished and starts to count.")
+            words("Thank you", "That was all. \(Item.whispering ? "" : "You can turn off the noise. ")Claude sees that you have finished and starts to count.")
         case .problem(let text):
             words("That did not work", text)
         }
@@ -941,7 +995,7 @@ struct WalkView: View {
                 .keyboardShortcut(.space, modifiers: [])
                 .controlSize(.extraLarge)
                 .buttonStyle(.borderedProminent)
-                .disabled(walk.step == .hush || walk.step == .camera && walk.busy)
+                .disabled(walk.step == .hush || walk.goesOnByItself || walk.step == .camera && walk.busy)
             if case .reading = walk.step {
                 Button("Read it again", action: walk.again)
                     .keyboardShortcut("r", modifiers: [])
@@ -964,6 +1018,7 @@ struct WalkView: View {
     private var hint: String {
         switch walk.step {
         case .sample, .practice: "Press the space bar when you have read it"
+        case .reading where walk.goesOnByItself: "Only 15 seconds"
         case .reading(let index) where Item.all[index].kind == .away: "Look back and press the space bar when you have finished"
         case .reading: "Space bar: next.  Need a break? Then press R before you go on"
         default: ""
