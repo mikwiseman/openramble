@@ -15,29 +15,6 @@
 .window .ic, .menu .ic { width: 18px; height: 18px; }
 :root[dir="rtl"] :is(.il-arrow, .il-side) { scale: -1 1; }
 
-/* ---------- a pill is pressed ---------- */
-.pill {
-  appearance: none; border: 0; margin: 0; cursor: pointer; flex: none;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: var(--w-pill); min-width: var(--w-pill); padding: 6px 16px; border-radius: 22px;
-  background: var(--well); color: var(--ink); font: var(--w-button); white-space: nowrap;
-  -webkit-user-select: none; user-select: none;
-  transition: background-color var(--quick), opacity var(--quick), translate var(--release) var(--out);
-}
-.pill:hover { background: var(--well-hi); }
-.pill:active { translate: 0 1px; transition: translate var(--press) var(--press-in); }
-.pill.is-quiet { background: transparent; }
-.pill.is-quiet:hover { background: var(--well); }
-.pill.is-ink { background: var(--ink); color: var(--on-ink); }
-.pill.is-ink:hover { background: var(--ink-2); }
-.pill.is-danger { color: var(--danger); }
-.pill.is-danger.is-ink { background: var(--danger); color: var(--sheet); }
-.pill.is-large { min-height: var(--w-pill-large); padding-inline: 20px; }
-.pill.is-round { width: var(--w-pill); padding: 0; }
-.pill.is-round.is-large { width: var(--w-pill-large); }
-.pill:disabled, .pill:disabled:hover { background: var(--well); color: var(--caption); cursor: default; translate: none; }
-.pill.is-quiet:disabled, .pill.is-quiet:disabled:hover { background: transparent; }
-
 /* ---------- an underlined word is changed ---------- */
 .change {
   appearance: none; border: 0; margin: 0; padding: 0 0 .06em; cursor: pointer; background: none; color: var(--ink);
@@ -145,14 +122,13 @@ textarea.well { height: auto; min-height: var(--w-field); padding-block: 11px; r
 .well:focus-visible { outline-offset: -1px; }
 
 @media (prefers-contrast: more) {
-  .pill:not(.is-ink, :disabled), .well, .search { box-shadow: inset 0 0 0 1px var(--edge); }
+  .well, .search { box-shadow: inset 0 0 0 1px var(--edge); }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.window, .menu), :is(.window, .menu) * { animation: none !important; transition-duration: 1ms !important; }
-  .pill:active { translate: none; }
 }
 @media (forced-colors: active) {
-  .pill, .well, .search, .menu { border: 1px solid ButtonText; }
+  .well, .search, .menu { border: 1px solid ButtonText; }
   .switch { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
   .switch::after { background: CanvasText; }
   .switch:checked { background: Highlight; }

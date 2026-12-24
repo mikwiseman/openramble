@@ -267,7 +267,7 @@ function keepForAnotherTry(take, byHand) {
   text.textContent = say.say("web.failed");
   const again = document.createElement("button");
   again.type = "button";
-  again.className = "btn soft";
+  again.className = "pill";
   again.textContent = say.label("voice.retry");
   again.onclick = () => {
     row.remove();

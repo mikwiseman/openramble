@@ -78,8 +78,8 @@
     "space": {
       "grid": { "value": "4px", "token": "grid", "for": "Every edge stands on it." },
       "window-margin": { "value": "8px", "swift": "margin", "in": ["frame.css", "inset: var(--w-margin)"], "for": "Between the sheet and the edge of the window." },
-      "pill-gap": { "value": "8px", "in": ["controls.css", "gap: 8px;"], "for": "Between two pills, and between the sign and the word in one." },
-      "pill-padding": { "value": "16px", "in": ["controls.css", "padding: 6px 16px;"], "for": "From the edge of a pill to its word." },
+      "pill-gap": { "value": "8px", "in": ["../blocks.css", "gap: 8px;"], "for": "Between two pills, and between the sign and the word in one." },
+      "pill-padding": { "value": "16px", "in": ["../blocks.css", "padding: 6px 16px;"], "for": "From the edge of a pill to its word." },
       "tabs-gap": { "value": "22px", "in": ["controls.css", "gap: 4px 22px;"], "for": "Between two text tabs." },
       "page-side": { "value": "56px", "in": ["frame.css", "--page-side: 56px"], "for": "From the edge of the sheet to the words. 28 in a narrow window." },
       "page-top": { "value": "48px", "in": ["frame.css", "--page-top: 48px"], "for": "Over the first line of a page. 72 where the button of the list stands there." }
@@ -88,8 +88,8 @@
       "side": { "value": "288px", "in": ["frame.css", "--side: 288px"], "for": "The list on the left." },
       "page-most": { "value": "860px", "swift": "page", "in": ["controls.css", "max-width: var(--w-page)"], "for": "No page is read wider than this." },
       "place": { "value": "36px", "swift": "row", "in": ["frame.css", "min-height: var(--w-row-height)"], "for": "Home, Dictionary and Settings in the list, and the search over them." },
-      "pill": { "value": "36px", "swift": "pill", "in": ["controls.css", "min-height: var(--w-pill)"], "for": "A pill. A finger and a pointer both hit it." },
-      "pill-large": { "value": "44px", "swift": "pillLarge", "in": ["controls.css", "min-height: var(--w-pill-large)"], "for": "The one pill of a page that asks for one thing." },
+      "pill": { "value": "36px", "swift": "pill", "in": ["../blocks.css", "min-height: var(--w-pill)"], "for": "A pill. A finger and a pointer both hit it." },
+      "pill-large": { "value": "44px", "swift": "pillLarge", "in": ["../blocks.css", "min-height: var(--w-pill-large)"], "for": "The one pill of a page that asks for one thing." },
       "field": { "value": "44px", "swift": "field", "in": ["controls.css", "height: var(--w-field)"], "for": "A field to write in." },
       "setting": { "value": "52px", "swift": "settingRow", "in": ["controls.css", "min-height: var(--w-setting-row)"], "for": "A row of Settings, at least." },
       "record-high": { "value": "50px", "swift": "recordHeight", "in": ["frame.css", "height: var(--w-record-height)"], "for": "The Record button." },
@@ -102,7 +102,7 @@
       "menu-round": { "value": "16px", "in": ["controls.css", "border-radius: 16px"], "for": "A menu, a question, and what stands over Record." },
       "item-round": { "value": "10px", "in": ["controls.css", "border-radius: 10px"], "for": "An item inside a menu." },
       "card-round": { "value": "24px", "in": ["home.css", "border-radius: 24px"], "for": "The card of what needs the person." },
-      "pill-round": { "value": "22px", "in": ["controls.css", "border-radius: 22px"], "for": "A pill: round at both ends." }
+      "pill-round": { "value": "22px", "in": ["../blocks.css", "border-radius: 22px"], "for": "A pill: round at both ends." }
     }
   },
   "shadow": {

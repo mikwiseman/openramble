@@ -114,7 +114,7 @@ class DesignSystemTests(unittest.TestCase):
         self.assertIsNotNone(window_size_block, "Bauspiel.WindowSize missing from Mac Tokens.swift")
         mac_sizes = {name: float(val) for name, val in re.findall(r"static let (\w+): CGFloat = ([\d.]+)", window_size_block.group(1))}
         css_sizes = {name: float(val) for name, val in re.findall(r"--(w-[\w-]+): ([\d.]+)px;", read(TOKENS_CSS))}
-        desktop_css = "\n".join(read(f"apps/desktop/ui/window/{name}") for name in ("controls.css", "frame.css", "home.css"))
+        desktop_css = "\n".join(read(path) for path in ("apps/desktop/ui/blocks.css", CONTROLS_CSS, "apps/desktop/ui/window/frame.css", "apps/desktop/ui/window/home.css"))
         for name, spec in tokens["window"]["size"].items():
             if name.startswith("$"):
                 continue
@@ -135,7 +135,7 @@ class DesignSystemTests(unittest.TestCase):
 
     def test_pill_padding_matches_between_mac_and_desktop(self):
         swift = read("apps/macos/OpenRamble/UI/Window/WindowControls.swift")
-        css = read(CONTROLS_CSS)
+        css = read("apps/desktop/ui/blocks.css")
         mac_match = re.search(r"style\.height > WindowSize\.pill \? (\d+) : (\d+)", swift)
         self.assertIsNotNone(mac_match, "could not find PillButtonStyle horizontal padding in WindowControls.swift")
         mac_large, mac_regular = int(mac_match.group(1)), int(mac_match.group(2))
@@ -145,6 +145,24 @@ class DesignSystemTests(unittest.TestCase):
         self.assertIsNotNone(css_large_match, "could not find .pill.is-large padding-inline")
         self.assertEqual(mac_regular, int(css_regular_match.group(1)), "regular pill horizontal padding")
         self.assertEqual(mac_large, int(css_large_match.group(1)), "large pill horizontal padding")
+
+    def test_one_button_family_across_desktop_and_web(self):
+        blocks = read("apps/desktop/ui/blocks.css")
+        controls = read(CONTROLS_CSS)
+        self.assertRegex(blocks, re.compile(r"^\.pill\s*\{", re.M), ".pill belongs in shared blocks.css")
+        self.assertNotRegex(controls, re.compile(r"^\.pill\b", re.M), ".pill must not be duplicated in window/controls.css")
+        for path in (
+            "apps/desktop/ui/blocks.css",
+            CONTROLS_CSS,
+            "apps/desktop/ui/take.html",
+            "web/ramble/index.html",
+            "web/ramble/page.css",
+            "web/ramble/app.js",
+        ):
+            text = read(path)
+            self.assertNotRegex(text, r'(?:^|[^a-zA-Z0-9_-])\.btn(?![\w-])|class="[^"]*(?<![\w-])btn(?![\w-])|className\s*=\s*"[^"]*(?<![\w-])btn(?![\w-])', f"legacy .btn still present in {path}")
+        self.assertIn('class="pill is-ink"', read("apps/desktop/ui/take.html"))
+        self.assertIn('class="pill is-ink"', read("web/ramble/index.html"))
 
     def test_focus_ring_uses_tokens_everywhere(self):
         tokens = json.loads(read("design/tokens.json"))
