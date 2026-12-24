@@ -441,6 +441,23 @@ test("a sample shows the size that was chosen, and no open microphone", { skip }
   }
 });
 
+test("without a word beside them the lines of writing can be seen", { skip }, async () => {
+  const darkest = (page) => page.$eval("#reeds", (canvas) => {
+    const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }).getContext("2d", { willReadFrequently: true });
+    copy.drawImage(canvas, 0, 0);
+    const { data } = copy.getImageData(0, 0, canvas.width, canvas.height);
+    let most = 0;
+    for (let at = 3; at < data.length; at += 4) most = Math.max(most, data[at] / 255);
+    return Math.round(most * 10) / 10;
+  });
+  for (const [size, ink] of [["normal", 0.1], ["small", 0.5], ["tiny", 0.5]]) {
+    const page = await openBlock(`block=recording&size=${size}`, { reducedMotion: "reduce" });
+    await emit(page, "take-block", { kind: "take", mark: "working", elapsedMs: 0, size });
+    await page.waitForTimeout(100);
+    assert.equal(await darkest(page), ink, size);
+  }
+});
+
 test("nothing of a dictation runs on in the block once it is over", { skip }, async () => {
   const page = await openBlock("block=recording", { before: counts });
   await page.waitForFunction(() => document.querySelector("#clock").textContent.startsWith("0:0"));

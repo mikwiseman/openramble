@@ -14,6 +14,8 @@ public final class ReedMotion {
     /// How loud the microphone is now, 0 to 1. It is set as often as sound
     /// arrives and read once for every picture.
     public var level = 0.0
+    /// How dark its lines of writing are.
+    public var written = 0.1
 
     public let size: ReedField.Size
     /// Whether a microphone stands behind this field. Without one it is only a
@@ -99,6 +101,7 @@ public final class ReedMotion {
             field = field?.replanted(width: width, height: height, seed: seed)
                 ?? .planted(width: width, height: height, size: size, seed: seed)
         }
+        field?.written = written
         if still {
             field?.stand(level: hears ? level : 0, phase: phase)
         } else {

@@ -8,6 +8,7 @@ import com.waiwai.openramble.engine.EngineWork
 import com.waiwai.openramble.engine.NativeBridge
 import com.waiwai.openramble.engine.NativeSpeakerEmbedder
 import com.waiwai.openramble.engine.NativeSpeechSegmenter
+import com.waiwai.openramble.engine.NativeThinkingPauses
 import com.waiwai.openramble.engine.NativeTimedWord
 import com.waiwai.openramble.engine.PipelineConfigInput
 import com.waiwai.openramble.engine.PipelineReplacementInput
@@ -29,6 +30,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -593,7 +595,44 @@ class DictationController(
 
     private fun listenForPhrases(id: String): LiveSegmentStream {
         val segmenter = NativeSpeechSegmenter(WavFile.SAMPLE_RATE)
-        return LiveSegmentStream(scope, StreamEngine(id), segmenter::observe, segmenter::close)
+        return LiveSegmentStream(
+            scope, StreamEngine(id), segmenter::observe, segmenter::close,
+            pauses = runCatching { NativeThinkingPauses() }.getOrNull(),
+        )
+    }
+
+    /**
+     * [text] and its [words] without the full stops of thinking pauses. What nobody has heard again yet, from the
+     * sample [from] and the word [firstWord] on, is heard now, for [PAUSE_PATIENCE_MS] at most.
+     */
+    private suspend fun settlePauses(
+        pauses: ThinkingPauses,
+        text: String,
+        words: List<NativeTimedWord>,
+        sound: LongSound,
+        from: Int,
+        firstWord: Int,
+        deviceUid: String?,
+    ): Pair<String, List<NativeTimedWord>> {
+        if (sound.samples - from <= LONGEST_END) {
+            val offset = from * 1000L / WavFile.SAMPLE_RATE
+            val end = words.drop(firstWord).map { it.copy(t0Ms = it.t0Ms - offset, t1Ms = it.t1Ms - offset) }
+            pauses.hear(end, sound.read(from, sound.samples), from, isKept = false)
+        }
+        val work = EngineWork()
+        coroutineScope {
+            val limit = launch {
+                delay(PAUSE_PATIENCE_MS)
+                engine.callOff(work)
+            }
+            pauses.listen({ !work.isOver }) { samples ->
+                val voice = speakerConditioning(samples, deviceUid)
+                NativeBridge.raise(samples, NativeBridge.quietGain(samples))
+                engine.recognize(samples, voice?.first, voice?.second, owner = work)
+            }
+            limit.cancel()
+        }
+        return pauses.settled(text, words) ?: (text to words)
     }
 
     /** Recognition ended without words; [failure] says whether it was cut short or went wrong. */
@@ -618,6 +657,7 @@ class DictationController(
         scope.launch {
             if (engine.isReady) {
                 engine.setVocabulary(wordBook.acousticVocabulary())
+                engine.setLanguages(AppLanguage.deviceTags(context))
             }
         }
     }
@@ -883,6 +923,7 @@ class DictationController(
                 targetPackage = field?.app,
                 waits = field != null,
             )
+            streamed?.pauses?.close()
             if (field != null) {
                 when {
                     !written.isNullOrBlank() && field.write(written) -> handedOver(id)
@@ -1224,6 +1265,8 @@ class DictationController(
         _ui.value = _ui.value.copy(isTranscribing = true)
         opening?.join()
         var reading: LongSound? = null
+        val pauses = streamed?.pauses
+            ?: if (fromMicrophone) runCatching { NativeThinkingPauses() }.getOrNull() else null
         return try {
             val sound = withContext(Dispatchers.IO) { WavFile.Reader.open(file) }?.let(::LongSound)
             if (sound == null || sound.samples == 0) {
@@ -1233,7 +1276,9 @@ class DictationController(
             reading = sound
 
             val allText = StringBuilder()
-            val allWords = mutableListOf<NativeTimedWord>()
+            var allWords = mutableListOf<NativeTimedWord>()
+            // The phrases whose words are as they were heard while the recording went on.
+            var phrasesKept = 0
             val gain = if (fromMicrophone) sound.quietGain() else 1f
 
             var usedStreamed = false
@@ -1263,6 +1308,7 @@ class DictationController(
                     }.isSuccess
                     if (tailOk) {
                         usedStreamed = true
+                        phrasesKept = if (all != null) streamed?.texts?.size ?: 0 else kept
                     } else {
                         allText.clear()
                         allWords.clear()
@@ -1275,8 +1321,20 @@ class DictationController(
                     recognizeFrom(id, sound, 0, allText, allWords, fromMicrophone, deviceUid, gain)
             }
 
-            val raw = allText.toString().trim()
+            var raw = allText.toString().trim()
             if (raw.isEmpty()) return nothingHeard()
+            if (pauses != null) {
+                runCatching {
+                    settlePauses(
+                        pauses, raw, allWords, sound, deviceUid = deviceUid,
+                        from = streamed?.sampleCounts.orEmpty().take(phrasesKept).sum(),
+                        firstWord = streamed?.words.orEmpty().take(phrasesKept).sumOf { it.size },
+                    )
+                }.onSuccess { (text, words) ->
+                    raw = text
+                    allWords = words.toMutableList()
+                }
+            }
 
             val voice = if (fromMicrophone) {
                 followVoice(raw, allWords, sound, usedSpeakerConditioning, deviceUid)
@@ -1397,6 +1455,7 @@ class DictationController(
         } catch (t: Throwable) {
             failed((t as? RecognitionStopped)?.failure ?: TakeFailure.NOT_WRITTEN)
         } finally {
+            pauses?.close()
             reading?.close()
             clearProgressAndDraft(id)
             endWriting()
@@ -1604,6 +1663,12 @@ class DictationController(
 
     private companion object {
         const val UNDO_MS = 5_000
+
+        /** As on the Mac: a wrong full stop is a smaller harm than a wait. */
+        const val PAUSE_PATIENCE_MS = 400L
+
+        /** So much of the end of a recording is looked through for pauses at most. */
+        const val LONGEST_END = 60 * WavFile.SAMPLE_RATE
 
         /** How often the microphone is asked how loud it is, and whether it is still there. */
         const val LOOK_MS = 50L

@@ -14,7 +14,7 @@
 //! platform offers.
 
 use arboard::Clipboard;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 // X11 loses the selection when the last clipboard handle is dropped. Keep a
@@ -95,6 +95,26 @@ impl Target {
         }
     }
 
+    /// Whether it is a window of this very program.
+    fn is_ours(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            let process = |screen: &X11Clipboard| {
+                let whose = screen.atom(b"_NET_WM_PID")?;
+                screen.number(self.active, whose)
+            };
+            on_screen(process) == Some(std::process::id())
+        }
+        #[cfg(windows)]
+        {
+            self.window.process() == std::process::id()
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
+        {
+            false
+        }
+    }
+
     /// Construct a target with an explicit foreground app identifier for tests.
     #[cfg(test)]
     pub(crate) fn for_app_id(app_id: impl Into<String>) -> Self {
@@ -110,18 +130,86 @@ impl Target {
     }
 }
 
+/// The window the person is in, which is where words they begin to say belong.
+///
+/// It is the one in front, except in the moment in which Ramble has another one
+/// come forward to write in it. A press in that moment is meant for the window
+/// the person was looking at, and gets it back.
 pub fn target() -> Option<Target> {
+    match visit().as_ref() {
+        Some(visit) => visit.place_of_the_person(front()),
+        None => front(),
+    }
+}
+
+/// The same, and none where it is one of Ramble's own windows: the person did
+/// not go there when it opened.
+pub fn target_of_another_app() -> Option<Target> {
+    target().filter(|target| !target.is_ours())
+}
+
+/// Ramble has another window come forward, writes in it and goes back.
+struct Visit {
+    window: Target,
+    /// Where the person was looking.
+    from: Option<Target>,
+}
+
+impl Visit {
+    /// Whoever has gone to a third window meanwhile is there. No window at all
+    /// means that one is still on its way.
+    fn place_of_the_person(&self, front: Option<Target>) -> Option<Target> {
+        front
+            .filter(|front| !front.is_same_window(&self.window))
+            .or_else(|| self.from.clone())
+    }
+}
+
+/// The visit of this moment.
+fn visit() -> MutexGuard<'static, Option<Visit>> {
+    static VISIT: Mutex<Option<Visit>> = Mutex::new(None);
+    VISIT.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+/// Ends the visit when the words are written, however that went.
+struct Visiting;
+
+impl Visiting {
+    fn begin(window: &Target, from: &Option<Target>) -> Self {
+        *visit() = Some(Visit {
+            window: window.clone(),
+            from: from.clone(),
+        });
+        Self
+    }
+}
+
+impl Drop for Visiting {
+    fn drop(&mut self) {
+        *visit() = None;
+    }
+}
+
+/// Ask the screen something.
+///
+/// Not through the clipboard: the words of the last dictation may be on their
+/// way into a window that is slow to answer, and the microphone of the next one
+/// waits for this.
+#[cfg(target_os = "linux")]
+fn on_screen<T>(ask: impl FnOnce(&X11Clipboard) -> Option<T>) -> Option<T> {
+    static SCREEN: Mutex<Option<X11Clipboard>> = Mutex::new(None);
+    let mut screen = SCREEN.lock().unwrap_or_else(|error| error.into_inner());
+    if screen.is_none() {
+        *screen = X11Clipboard::connect();
+    }
+    ask(screen.as_ref()?)
+}
+
+/// The window in front, whoever put it there.
+fn front() -> Option<Target> {
     #[cfg(target_os = "linux")]
     {
-        // Not through the clipboard: the words of the last dictation may be on
-        // their way into a window that is slow to answer, and the microphone of
-        // the next one waits for this.
-        static SCREEN: Mutex<Option<X11Clipboard>> = Mutex::new(None);
-        let mut screen = SCREEN.lock().unwrap_or_else(|error| error.into_inner());
-        if screen.is_none() {
-            *screen = X11Clipboard::connect();
-        }
-        screen.as_ref()?.focused_window()
+        on_screen(X11Clipboard::focused_window)
     }
     #[cfg(windows)]
     {
@@ -142,7 +230,7 @@ impl ClipboardState {
         }
         #[cfg(not(target_os = "linux"))]
         {
-            target()
+            front()
         }
     }
 
@@ -605,10 +693,11 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
     }
 
     let target = target.ok_or(InjectError::NoTarget)?;
-    let looked_at = self::target();
+    let looked_at = front();
     if looked_at.as_ref() == Some(&target) {
         return paste(text, &target);
     }
+    let _visiting = Visiting::begin(&target, &looked_at);
     bring_forward(&target);
     let pasted = paste(text, &target);
     if pasted.is_ok() {
@@ -618,7 +707,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
     }
     // Whoever has gone to a third window meanwhile stays there. A window that
     // came forward without taking the keyboard does not keep the person.
-    let elsewhere = self::target().is_some_and(|front| !front.is_same_window(&target));
+    let elsewhere = front().is_some_and(|front| !front.is_same_window(&target));
     if let (Some(place), false) = (looked_at, elsewhere) {
         bring_forward(&place);
     }
@@ -633,7 +722,7 @@ fn bring_forward(window: &Target) {
         Ok(())
     });
     let end = Instant::now() + FRONT_LIMIT;
-    while asked.is_ok() && target().as_ref() != Some(window) && Instant::now() < end {
+    while asked.is_ok() && front().as_ref() != Some(window) && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(10));
     }
 }
@@ -930,6 +1019,35 @@ mod tests {
         assert!(busy != window && busy.is_same_window(&window));
         busy.active = 7;
         assert!(!busy.is_same_window(&window));
+    }
+
+    /// The first words are being written in the chat while the person, who is in
+    /// the letter already, presses the key again.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_press_during_a_visit_is_meant_for_the_window_the_person_is_in() {
+        let place = |active| Target {
+            focus: active,
+            active,
+            app_id: None,
+        };
+        let [chat, letter, notes] = [1, 2, 3].map(place);
+        let visit = Visit {
+            window: chat.clone(),
+            from: Some(letter.clone()),
+        };
+        let mut busy = chat.clone();
+        busy.focus = 9;
+        for (front, person, why) in [
+            (Some(&chat), &letter, "Ramble brought the chat forward"),
+            (Some(&busy), &letter, "and it takes the keyboard late"),
+            (None, &letter, "one goes and the next is not there yet"),
+            (Some(&letter), &letter, "it has the letter back"),
+            (Some(&notes), &notes, "the person has gone on to a third"),
+        ] {
+            let found = visit.place_of_the_person(front.cloned());
+            assert!(found.as_ref() == Some(person), "{why}");
+        }
     }
 
     #[cfg(not(windows))]

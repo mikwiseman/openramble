@@ -94,6 +94,11 @@ impl PasteTarget {
         unsafe { SetForegroundWindow(window) };
     }
 
+    /// The program the window belongs to, or 0 for one that is gone.
+    pub(super) fn process(&self) -> u32 {
+        process_of(self.0 as HWND)
+    }
+
     pub(super) fn wait_for_input(&self) {
         // SAFETY: Windows resolves the opaque window handle. WM_NULL has
         // no parameters, and we do not need the window procedure's result.
@@ -134,12 +139,17 @@ fn window_class_name(window: HWND) -> String {
     String::from_utf16_lossy(&buffer[..len])
 }
 
-fn window_process_path(window: HWND) -> Option<String> {
+fn process_of(window: HWND) -> DWORD {
     let mut pid: DWORD = 0;
-    // SAFETY: `window` is a live foreground HWND and `pid` is a valid stack pointer.
+    // SAFETY: Windows resolves the opaque handle and `pid` is a valid stack pointer.
     unsafe {
         GetWindowThreadProcessId(window, &mut pid);
     }
+    pid
+}
+
+fn window_process_path(window: HWND) -> Option<String> {
+    let pid = process_of(window);
     if pid == 0 {
         return None;
     }

@@ -14,6 +14,7 @@ public enum KeyboardBridge {
     private static let pendingFileName = "pending.json"
     private static let wordsFileName = "words.json"
     private static let toneProfileFileName = "tone-profile.txt"
+    private static let languagesFileName = "languages.txt"
     private static let arrivedFileName = "keyboard-arrived"
 
     public struct RecentTake: Codable, Sendable, Equatable, Identifiable {
@@ -149,6 +150,24 @@ public enum KeyboardBridge {
               !raw.isEmpty
         else { return nil }
         return raw
+    }
+
+    /// Hands the keyboard the languages the person writes in, as codes such
+    /// as "en" and "ru".
+    public static func saveLanguages(_ codes: [String], container: URL? = nil) {
+        guard let folder = bridgeDirectory(container: container) else { return }
+        try? Data(codes.joined(separator: " ").utf8).write(
+            to: folder.appending(path: languagesFileName),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    /// Empty when the app never said.
+    public static func loadLanguages(container: URL? = nil) -> [String] {
+        guard let folder = bridgeDirectory(container: container),
+              let data = FileManager.default.contents(atPath: folder.appending(path: languagesFileName).path)
+        else { return [] }
+        return String(decoding: data, as: UTF8.self).split(separator: " ").map(String.init)
     }
 
     // Carry only a random one-use request ID through the URL. The document

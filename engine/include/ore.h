@@ -62,6 +62,16 @@ void          ore_session_close(ore_session * session);
 // copied. Passing NULL or 0 clears the list.
 ore_status ore_session_set_vocabulary(ore_session * session, const char * const * terms, int n_terms);
 
+// The languages the person writes in, as their keyboards say: "en", "ru-RU".
+// One to four words that came out as no language spells, or in a-z when one of
+// theirs has another alphabet, are read again in their letters, and that
+// reading stays when it is nearly as likely. More words are not touched, nor is
+// a word of another language with the same alphabet. With Polish, Czech, Slovak,
+// Slovenian or Croatian in the list, a-z stays a-z. NULL or 0 clears the list.
+// A language the engine has no letters for turns this off, because its speaker
+// would be read as somebody else.
+ore_status ore_session_set_languages(ore_session * session, const char * const * codes, int n);
+
 // Returns 1 when the loaded model carries native Target-Speaker conditioning
 // weights (global 256-d owner FiLM and/or 80 ms FDDT), or 0 for legacy models.
 int ore_model_has_speaker_cond(const ore_model * model);
@@ -104,6 +114,13 @@ void ore_session_set_token_reward(ore_session * session, float reward);
 // (Voice 5.1). On by default. 0 leaves the text as the model wrote it, which is
 // for measuring.
 void ore_session_set_marks(ore_session * session, int enabled);
+
+// English words in a Russian text come out in the letters people type them in:
+// "digital" and not "диджитал", but "деплой" and not "deploy". `table` says how
+// often people type a spelling (LocalASR/Resources/spelling.bin). It is not copied and
+// has to outlive the session. Returns 1, or 0 when it is no such table, and
+// then, or with NULL, words stay as the model wrote them. Off by default.
+int ore_session_set_spelling(ore_session * session, const void * table, size_t size);
 
 // Leaves out the words an editor would cross out because they only came out
 // while the next thought loaded: a filler "like", a repeat, a start that was
@@ -264,6 +281,7 @@ int          ore_session_threads(const ore_session * session);
 #endif
 
 #include "ore_dsp.h"
+#include "ore_ear.h"
 #include "ore_heads.h"
 #include "ore_lm.h"
 #include "ore_speaker.h"

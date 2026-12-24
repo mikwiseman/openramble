@@ -76,9 +76,11 @@ final class ScreenMovieWriterTests: XCTestCase {
         let shown = try await video.load(.timeRange)
         XCTAssertEqual(shown.start.seconds, 0, accuracy: 0.05, "no black beginning")
         let generator = AVAssetImageGenerator(asset: asset)
-        generator.requestedTimeToleranceBefore = .positiveInfinity
+        // Exactly the moment the light picture came: with any tolerance the
+        // generator may hand out the dark one before it.
+        generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
-        let last = try await generator.image(at: shown.end).image
+        let last = try await generator.image(at: CMTime(value: 6, timescale: 1)).image
         XCTAssertGreaterThan(try brightness(of: last), 180)
 
         let sounds = try await asset.loadTracks(withMediaType: .audio)

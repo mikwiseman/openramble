@@ -276,6 +276,8 @@
   "settings.pauseMusic": "Ставить музыку на паузу, пока я говорю",
   "settings.privacy": "Приватность",
   "settings.privacyNote": "Речь распознаётся на этом компьютере. Ramble подключается к интернету только для загрузки речевой модели.",
+  "settings.quieterSound": "Делать звук тише, пока я говорю",
+  "settings.quieterSoundNote": "Не в наушниках и никогда во время звонка",
   "settings.quit": "Выйти",
   "settings.showMe": "Показать",
   "settings.teachAgain": "Обучить заново…",

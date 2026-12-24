@@ -228,6 +228,7 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
     keepDictations: asked.has("never") ? "never" : "forever",
     toneProfile: "auto",
     mediaAutoPause: false,
+    quieterSound: true,
     windowSize: "normal",
   };
 
@@ -895,6 +896,7 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
         transparencyEnabled: forced === "win11" && asked.get("solid") !== "1",
         solidSurfaces: Boolean(prefs.solidSurfaces),
         canPauseMedia: os === "linux" && !asked.has("noplayerctl"),
+        canTurnDownSound: os !== "macos",
         tray: !asked.has("notray"),
       };
     },
@@ -1011,6 +1013,10 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
     },
     set_media_auto_pause: ({ enabled }) => {
       prefs = { ...prefs, mediaAutoPause: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_quieter_sound: ({ enabled }) => {
+      prefs = { ...prefs, quieterSound: Boolean(enabled) };
       return { ...prefs };
     },
     search_everything: ({ query }) => {

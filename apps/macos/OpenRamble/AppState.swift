@@ -65,6 +65,8 @@ public struct AppEnvironment {
     /// A seventh, for dual-action Shape/Command dictation.
     /// Local media transport driver for auto-pausing playback during dictation.
     public var mediaTransportDriver: any MediaTransportDriving
+    /// The volume of the Mac's own sound, turned down during dictation.
+    public var soundVolumeDriver: any SoundVolumeDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
@@ -251,6 +253,7 @@ public struct AppEnvironment {
         editSelectionShortcutMonitor: (any ShortcutMonitoring)? = nil,
         momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
         mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
+        soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver(),
         spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
         protectedInputDevice: @escaping @Sendable (AudioRoutingPolicy) -> AudioDeviceID? = { _ in nil },
         intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
@@ -348,6 +351,7 @@ public struct AppEnvironment {
         self.editSelectionShortcutMonitor = editSelectionShortcutMonitor
         self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
         self.mediaTransportDriver = mediaTransportDriver
+        self.soundVolumeDriver = soundVolumeDriver
         self.spacebarPauseInterceptor = spacebarPauseInterceptor
         self.protectedInputDevice = protectedInputDevice
         self.intelligence = intelligence
@@ -400,7 +404,8 @@ public struct AppEnvironment {
     public static func system() -> AppEnvironment {
         let transcriber = LocalTranscriber()
         let restoreReporter = ClipboardRestoreReporter()
-        let activeApplication = ActiveApplicationSnapshot()
+        let visit = WritingVisit()
+        let activeApplication = ActiveApplicationSnapshot(visit: visit)
         let sharedMicrophoneFeed = SharedMicrophoneFeed()
         return AppEnvironment(
             defaults: .standard,
@@ -418,9 +423,10 @@ public struct AppEnvironment {
             editSelectionShortcutMonitor: CarbonShortcutMonitor(identifier: 4),
             momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
             mediaTransportDriver: SystemMediaTransportDriver(),
+            soundVolumeDriver: SystemSoundVolumeDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
-            inserter: TextInserter(restoreReporter: restoreReporter),
+            inserter: TextInserter(restoreReporter: restoreReporter, visit: visit),
             targetApplicationSnapshot: { activeApplication.current() },
             overlay: DictationOverlay(),
             makeSounds: { SystemSounds(enabled: $0) },
@@ -704,6 +710,8 @@ public final class AppState {
             Task { await refreshModelState() }
         }
     }
+    /// The recognizers that read a dictation once more, one for a language.
+    let secondEars = SecondEars()
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -1408,6 +1416,15 @@ public final class AppState {
     public var isRamblePaused = false
     public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
+    /// The Mac's own sound goes down while the person dictates.
+    public var quieterSound: Bool {
+        didSet {
+            guard oldValue != quieterSound else { return }
+            defaults.set(quieterSound, forKey: RoadmapKeys.quieterSound)
+            if !quieterSound { quieterSoundController.dictationEnded() }
+        }
+    }
+
     public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
@@ -1488,6 +1505,7 @@ public final class AppState {
     @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
+    let quieterSoundController: QuieterSoundController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
@@ -1637,6 +1655,14 @@ public final class AppState {
             await transcriber?.setVocabulary(dictationTerms)
             await importRecognizer?.setVocabulary(base)
         }
+    }
+
+    /// The recognizer for dictation learns which languages the person writes
+    /// in. The one for files doesn't: a file can hold anybody's voice.
+    private func publishLanguages() {
+        let keyboards = keyboardLanguages()
+        let languages = PersonLanguages.codes(keyboards: keyboards.enabled, preferred: keyboards.preferred)
+        Task { [transcriber] in await transcriber?.setLanguages(languages) }
     }
 
     private func captureFieldContextIfEnabled() {
@@ -1798,7 +1824,7 @@ public final class AppState {
     /// The personal version the engine refused. A newer one lies in another
     /// folder and is tried again.
     @ObservationIgnored private var refusedPersonalModel: URL?
-    private let keyboardLanguages: @MainActor () -> KeyboardLanguages
+    let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
     @ObservationIgnored private var activeModel: ActiveModelDirectory?
@@ -1990,6 +2016,14 @@ public final class AppState {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
+        quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
+            ?? SettingsDefaults.quieterSound
+        let quieterSoundController = QuieterSoundController(
+            driver: environment.soundVolumeDriver,
+            note: try? environment.paths.volumeNote()
+        )
+        quieterSoundController.appLaunched()
+        self.quieterSoundController = quieterSoundController
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
@@ -2138,6 +2172,7 @@ public final class AppState {
         // Observers do not run in an initializer; the loaded dictionary still
         // has to reach the recognizers.
         publishVocabulary()
+        publishLanguages()
         reconcileCallDetector()
 
         // We inform you after the build: before it there would have been nowhere to show the message.
@@ -2302,6 +2337,8 @@ public final class AppState {
             hebrewStore = ModelStore(manifest: hebrewManifest, layout: hebrewLayout, downloader: modelDownloader)
             hebrewEngineDirectory = hebrewLayout.engineDirectory
             hebrewModelMegabytes = Int(hebrewManifest.totalByteCount / 1_000_000)
+            connectSecondEars()
+            secondEars.open(SecondEarModel.all(), in: try paths.models(), downloader: modelDownloader)
 
             if let diarizationManifest = try? ModelManifest.bundledDiarization(),
                let diarizationLayout = try? ModelInstallLayout(manifest: diarizationManifest, root: try paths.models()) {
@@ -2515,17 +2552,25 @@ public final class AppState {
             }
             controller.onTakeReachesRecognizer = { quietTake.begin() }
             controller.onMicrophoneAwake = { [weak self] in self?.microphoneHears = true }
+            controller.secondEar = { [weak self] in self?.secondEarSource() }
+            controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.onStateChange = { [weak self] state in
                 // A take said while the one before it was written: the
                 // recognizer may have heard its first pieces already.
                 let followed = self?.controller?.followedAnotherTake == true
                 if state == .preparing {
                     if !followed { quietTake.begin() }
+                    self?.secondEars.prepare()
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
-                if state == .listening { self?.noteVoiceLockMicrophone() }
+                if state == .listening {
+                    self?.noteVoiceLockMicrophone()
+                    self?.turnSoundDown()
+                } else if state != .preparing {
+                    self?.quieterSoundController.dictationEnded()
+                }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
@@ -4032,6 +4077,7 @@ public final class AppState {
         // is a switch of models; see `HebrewModelRule`.
         for name in KeyboardLanguages.changes {
             observe(keyboardNotifications, name) { state in
+                state.publishLanguages()
                 Task { await state.refreshModelState() }
             }
         }
@@ -4347,6 +4393,7 @@ public final class AppState {
         else { return }
         engineLog.notice("engine idle unload")
         guard await transcriber.unloadIfIdle() else { return }
+        secondEars.rest()
         isEngineReady = false
         // Unloading crosses an actor boundary. Record may have been pressed
         // while it was in flight, when beginTranscription still saw a warm
@@ -6928,6 +6975,7 @@ public final class AppState {
         // The first look at a new version reads all of it. While the switch is
         // off nothing waits for that but its own row in Settings.
         if !usesPersonalModel { await refreshPersonalModel() }
+        await secondEars.refresh()
     }
 
     /// Somebody spoke and no word came. It can be the take, and it can be a
@@ -6957,7 +7005,7 @@ public final class AppState {
     /// A look at the disk finds no model after a failed download, which is no
     /// news. The reason stays, with its Try again, until something is tried: a
     /// switch of keyboards or a visit to Settings used to take it away unread.
-    private static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
+    static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
         if case .failed = said, found == .notInstalled { return said }
         return found
     }

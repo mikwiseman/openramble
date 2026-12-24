@@ -163,6 +163,12 @@ function windowSize() {
   });
 }
 
+const quieterSound = () =>
+  turnRow({
+    id: "quieterSound", title: "settings.quieterSound", says: () => app.say.say("settings.quieterSoundNote"),
+    isOn: () => app.preferences.quieterSound !== false, turn: (enabled) => setPreference("set_quieter_sound", { enabled }),
+  });
+
 const pauseMusic = () =>
   turnRow({
     id: "pauseMusic", title: "settings.pauseMusic", says: () => app.say.say("dictating.mediaAutoPauseNote"),
@@ -181,4 +187,4 @@ function folder() {
     }));
 }
 
-export const dictationRows = { key, microphone, whoIsHeard: hears, voice, style, windowSize, pauseMusic, folder };
+export const dictationRows = { key, microphone, whoIsHeard: hears, voice, style, windowSize, quieterSound, pauseMusic, folder };

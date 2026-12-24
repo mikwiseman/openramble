@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "• Numbers, prices, dates and email addresses the way you type them.\n• \"Um\", doubled words and starts you gave up go.\n• Not sure what it heard? Ramble listens again by itself.\n• A call pauses a dictation and no longer ends it.\n• Whole sentences go missing far less often in long talk.\n• A long pause starts a new paragraph.\n• Names keep one spelling, and search finds them also where they were written as heard.\n• Teaching Ramble your voice takes 15 seconds."
+  "releaseNotesEnUs": "• Think aloud: in Russian a pause to find the word far less often ends your sentence.\n• A short answer stays in your language: \"два\" comes out as \"dva\" less often.\n• English words in a Russian sentence come out the way people type them.\n• Names from your dictionary are recognised in more of the ways they come out, also those with \"ё\".\n• Sums keep their numbers: \"6 на 8, ой, 48\" stays as you said it."
 }

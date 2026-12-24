@@ -91,9 +91,14 @@ final class ReedsViewTests: XCTestCase {
 
         window.isSeen = false
         NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
-        try await Task.sleep(for: .milliseconds(100))
-        let time = motion.field?.time
-        try await Task.sleep(for: .milliseconds(300))
-        XCTAssertEqual(motion.field?.time, time)
+        // It stands with one last picture, and on a busy Mac that one comes late.
+        // One that went on would be somewhere else after each of these pauses.
+        var stands = false
+        for _ in 0..<5 where !stands {
+            let time = motion.field?.time
+            try await Task.sleep(for: .milliseconds(300))
+            stands = motion.field?.time == time
+        }
+        XCTAssertTrue(stands, "the field still moves although nobody sees it")
     }
 }

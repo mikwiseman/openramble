@@ -37,6 +37,11 @@ struct RawWord {
     t1_ms: i64,
 }
 
+/// How often people type a spelling, so that English words in a Russian text
+/// come out in the letters people type them in.
+static SPELLING: &[u8] =
+    include_bytes!("../../../Packages/LocalASR/Sources/LocalASR/Resources/spelling.bin");
+
 const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
@@ -53,6 +58,11 @@ extern "C" {
         terms: *const *const c_char,
         n_terms: c_int,
     ) -> c_int;
+    fn ore_session_set_languages(
+        session: *mut RawSession,
+        codes: *const *const c_char,
+        n: c_int,
+    ) -> c_int;
     fn ore_model_has_speaker_cond(model: *const RawModel) -> c_int;
     fn ore_speaker_use_post_filter(model: *const RawModel, voice_lock_enabled: c_int) -> c_int;
     fn ore_session_set_speaker_cond(
@@ -65,6 +75,11 @@ extern "C" {
     fn ore_session_set_blank_bias(session: *mut RawSession, bias: f32);
     fn ore_session_set_token_reward(session: *mut RawSession, reward: f32);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_spelling(
+        session: *mut RawSession,
+        table: *const c_void,
+        size: usize,
+    ) -> c_int;
     fn ore_session_set_crossing_out(session: *mut RawSession, enabled: c_int);
     fn ore_session_set_listening_again(session: *mut RawSession, extra_ms: c_int);
     fn ore_session_set_awaited(session: *mut RawSession, awaited: c_int);
@@ -318,6 +333,7 @@ pub(crate) struct Recognizer {
     model: std::sync::Arc<Model>,
     session: *mut RawSession,
     applied_vocabulary: Vec<String>,
+    applied_languages: Vec<String>,
     attached_lm: Option<std::sync::Arc<BpeLm>>,
 }
 
@@ -351,10 +367,16 @@ impl Recognizer {
         if session.is_null() {
             return Err("not enough memory to start the recognizer".into());
         }
+        // SAFETY: the session is open, and the table is there as long as the
+        // program.
+        let known =
+            unsafe { ore_session_set_spelling(session, SPELLING.as_ptr().cast(), SPELLING.len()) };
+        debug_assert_eq!(known, 1, "spelling.bin is damaged");
         Ok(Recognizer {
             model,
             session,
             applied_vocabulary: Vec::new(),
+            applied_languages: Vec::new(),
             attached_lm: None,
         })
     }
@@ -405,6 +427,30 @@ impl Recognizer {
             }
             ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for vocabulary")),
             _ => Err(Failure::Other("failed to set vocabulary")),
+        }
+    }
+
+    /// Set the languages the person writes in. An empty slice clears the list.
+    /// Re-applying an identical list is a no-op.
+    pub(crate) fn set_languages(&mut self, codes: &[String]) -> Result<(), Failure> {
+        if self.applied_languages == codes {
+            return Ok(());
+        }
+        let c_codes: Vec<CString> = codes
+            .iter()
+            .filter_map(|code| CString::new(code.as_str()).ok())
+            .collect();
+        let ptrs: Vec<*const c_char> = c_codes.iter().map(|s| s.as_ptr()).collect();
+        let count =
+            c_int::try_from(ptrs.len()).map_err(|_| Failure::Other("too many languages"))?;
+        // SAFETY: `ptrs` points into `c_codes` which stays alive for the call,
+        // and the engine keeps none of the strings.
+        match unsafe { ore_session_set_languages(self.session, ptrs.as_ptr(), count) } {
+            ORE_OK => {
+                self.applied_languages = codes.to_vec();
+                Ok(())
+            }
+            _ => Err(Failure::Other("not enough memory for the languages")),
         }
     }
 

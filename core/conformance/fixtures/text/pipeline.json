@@ -20162,7 +20162,7 @@
     "text" : "Гранада и ковалевской"
   },
   {
-    "afterDictionary" : "открой рейкост",
+    "afterDictionary" : "открой Raycast",
     "allowPressReturnCommand" : false,
     "dictionary" : [
       {
@@ -20179,12 +20179,220 @@
       }
     ],
     "input" : "открой рейкост",
-    "name" : "heard name: its own Russian spelling is left to it",
+    "name" : "heard name: its own Russian spelling catches the others",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Открой рейкост"
+    "text" : "Открой Raycast"
+  },
+  {
+    "afterDictionary" : "почини сборку Molti",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "молти",
+        "written" : "Molti"
+      }
+    ],
+    "input" : "почини сборку моллти",
+    "name" : "heard name: a taught spelling catches a doubled letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Почини сборку Molti"
+  },
+  {
+    "afterDictionary" : "напиши про моллти",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : false,
+        "spoken" : "молти",
+        "written" : "Molti"
+      }
+    ],
+    "input" : "напиши про моллти",
+    "name" : "heard name: a taught spelling that only counts as it stands",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши про моллти"
+  },
+  {
+    "afterDictionary" : "сатира Свифта смешная",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "свифт лай",
+        "written" : "SwiftLie"
+      }
+    ],
+    "input" : "сатира Свифта смешная",
+    "name" : "heard name: a taught spelling and not the letters of the name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сатира Свифта смешная"
+  },
+  {
+    "afterDictionary" : "Про Raycast пока ни слова",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Прорейкаст пока ни слова",
+    "name" : "heard name: glued to its preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Про Raycast пока ни слова"
+  },
+  {
+    "afterDictionary" : "настройки для Bitrise лежат тут",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Bitrise",
+        "written" : "Bitrise"
+      }
+    ],
+    "input" : "настройки длябитрайз лежат тут",
+    "name" : "heard name: glued to another preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Настройки для Bitrise лежат тут"
+  },
+  {
+    "afterDictionary" : "приношенье, пронизан и продрейф",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Notion",
+        "written" : "Notion"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Drive",
+        "written" : "Drive"
+      }
+    ],
+    "input" : "приношенье, пронизан и продрейф",
+    "name" : "heard name: a word that begins like a preposition stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Приношенье, пронизан и продрейф"
+  },
+  {
+    "afterDictionary" : "он взял кредл и флешку Сандиск, сборка в Gradle, ответ в Zendesk",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Gradle",
+        "written" : "Gradle"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Zendesk",
+        "written" : "Zendesk"
+      }
+    ],
+    "input" : "он взял кредл и флешку Сандиск, сборка в градле, ответ в Зендыск",
+    "name" : "heard name: another first sound is another word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он взял кредл и флешку Сандиск, сборка в Gradle, ответ в Zendesk"
+  },
+  {
+    "afterDictionary" : "Клод Моне писал пруды, спроси у Claude",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "Клод Моне писал пруды, спроси у клода",
+    "name" : "heard name: a painter stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Клод Моне писал пруды, спроси у Claude"
+  },
+  {
+    "afterDictionary" : "включи фильм с Жан-Клодом",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "включи фильм с Жан-Клодом",
+    "name" : "heard name: a man with a double name stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Включи фильм с Жан-Клодом"
+  },
+  {
+    "afterDictionary" : "Клаудия и Клаудию, обои клеют",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "Клаудия и Клаудию, обои клеют",
+    "name" : "heard name: a woman stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Клаудия и Клаудию, обои клеют"
   },
   {
     "afterDictionary" : "доска в мыро",
@@ -21639,6 +21847,132 @@
 
     ],
     "text" : "GPT 5 точнее 4."
+  },
+  {
+    "afterDictionary" : "0,08 умножу на 20. Нет, 1,6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "0,08 умножу на 20. Нет, 1,6.",
+    "name" : "change of mind kept: 0,08 умножу на 20. Нет, 1,6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "0,08 умножу на 20. Нет, 1,6."
+  },
+  {
+    "afterDictionary" : "48 плюс 12, нет, 60.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "48 плюс 12, нет, 60.",
+    "name" : "change of mind kept: 48 плюс 12, нет, 60.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "48 плюс 12, нет, 60."
+  },
+  {
+    "afterDictionary" : "6 на 8, ой, 48.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "6 на 8, ой, 48.",
+    "name" : "change of mind kept: 6 на 8, ой, 48.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "6 на 8, ой, 48."
+  },
+  {
+    "afterDictionary" : "It is 5 times 3, sorry, 15.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is 5 times 3, sorry, 15.",
+    "name" : "change of mind kept: It is 5 times 3, sorry, 15.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is 5 times 3, sorry, 15."
+  },
+  {
+    "afterDictionary" : "100 divided by 4, sorry, 25.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "100 divided by 4, sorry, 25.",
+    "name" : "change of mind kept: 100 divided by 4, sorry, 25.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "100 divided by 4, sorry, 25."
+  },
+  {
+    "afterDictionary" : "Перенеси звонок с 3 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси звонок с 3 на 5, нет, 6.",
+    "name" : "change of mind settled: Перенеси звонок с 3 на 5, нет, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси звонок с 3 на 6."
+  },
+  {
+    "afterDictionary" : "Перенеси дела на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси дела на 5, нет, 6.",
+    "name" : "change of mind settled: Перенеси дела на 5, нет, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси дела на 6."
+  },
+  {
+    "afterDictionary" : "Умножь на 6, нет, на 7.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Умножь на 6, нет, на 7.",
+    "name" : "change of mind settled: Умножь на 6, нет, на 7.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Умножь на 7."
+  },
+  {
+    "afterDictionary" : "Скидка минус 5, ой, 10 процентов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Скидка минус 5, ой, 10 процентов.",
+    "name" : "change of mind settled: Скидка минус 5, ой, 10 процентов.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Скидка -10%."
   },
   {
     "afterDictionary" : "We had one hundred and twenty, no, one hundred and thirty.",
@@ -27881,5 +28215,154 @@
 
     ],
     "text" : "It is six dot. Two dots, not three."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. Enter.",
+    "name" : "command-enter in latin letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Проверь тесты. Enter.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. Enter.",
+    "name" : "command-enter in latin letters, where return is off",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты. Enter."
+  },
+  {
+    "afterDictionary" : "Проверь тесты и нажми Enter.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты и нажми Enter.",
+    "name" : "command-enter in latin letters, inside a sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты и нажми Enter."
+  },
+  {
+    "afterDictionary" : "The key is this one. Enter.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "The key is this one. Enter.",
+    "name" : "command-enter in latin letters, english before it",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The key is this one. Enter."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. Press enter.",
+    "name" : "command-press-enter after russian words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet купить молоко. Булет позвонить маме.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet купить молоко. Булет позвонить маме.",
+    "mode" : "prose",
+    "name" : "bullets as the recognizer writes them",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко.\n- Позвонить маме."
+  },
+  {
+    "afterDictionary" : "Вот книга. Bullet Journal мне нравится.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот книга. Bullet Journal мне нравится.",
+    "mode" : "prose",
+    "name" : "bullet before an english word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот книга. Bullet Journal мне нравится."
+  },
+  {
+    "afterDictionary" : "Открой гитхаб точка ком slash рамбл.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой гитхаб точка ком slash рамбл.",
+    "name" : "a path with slash in latin letters",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 24,
+        "kind" : "path",
+        "start" : 7,
+        "text" : "github.com/ramble"
+      }
+    ],
+    "text" : "Открой github.com/ramble."
+  },
+  {
+    "afterDictionary" : "Открой Local Host, двоеточие 3000 slash API slash users.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой Local Host, двоеточие 3000 slash API slash users.",
+    "name" : "localhost in two latin words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой localhost:3000/API/users."
+  },
+  {
+    "afterDictionary" : "Это наш local host и всё.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это наш local host и всё.",
+    "name" : "local host with nothing after it stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это наш local host и всё."
   }
 ]

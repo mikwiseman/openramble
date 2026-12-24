@@ -364,6 +364,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     s->dec.n_raw         = ore_drop_timeless_tail(m, s->dec.raw, s->dec.n_raw);
     const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
     const int    opens   = before == '.' || before == '?' || before == '!';
+    ore_usual_spelling(s);
     ore_drop_stray_letters(s);
     ore_cross_out(s, opens);
     ore_restore_marks(s, opens);
@@ -648,6 +649,7 @@ static void free_session_scratch(ore_session * s) {
     ore_qact_free(&d->span_qact);
     d->span_pre_valid = 0;
     d->span_pre_n     = 0;
+    ore_span_free(d);
     free(d->pm_slot);
     d->pm_slot      = NULL;
     d->pm_mask      = 0;
@@ -680,6 +682,7 @@ void ore_session_close(ore_session * s) {
     s->owner_fddt_T = 0;
     s->has_owner    = 0;
     free(s->dec.raw);
+    free(s->letters);
     ore_boost_free(s->dec.boost);
     ore_heads_free_session(s);
     result_free((ore_result *) s->res);
@@ -768,8 +771,19 @@ void ore_session_set_token_reward(ore_session * s, float reward) {
     s->token_reward = reward;
 }
 
+ore_status ore_session_set_languages(ore_session * s, const char * const * codes, int n) {
+    if (!s || n < 0 || (n > 0 && !codes)) return ORE_ERR_INVALID;
+    return ore_letters_set(s, codes, n) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
 void ore_session_set_marks(ore_session * s, int enabled) {
     if (s) s->marks_off = !enabled;
+}
+
+int ore_session_set_spelling(ore_session * s, const void * table, size_t size) {
+    if (!s) return 0;
+    s->spelling = ore_spelling_valid((const uint8_t *) table, size) ? (const uint8_t *) table : NULL;
+    return s->spelling != NULL;
 }
 
 void ore_session_set_crossing_out(ore_session * s, int enabled) {

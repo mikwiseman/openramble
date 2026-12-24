@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Így is megnő, ha valami figyelmet kér";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
+"Turn sound down while I talk" = "Hang halkítása, amíg beszélek";
+"Not in headphones, and never in a call" = "Fejhallgatóban nem, és hívás közben soha";
 "Write in the app I started in" = "Írás abba az alkalmazásba, ahol elkezdtem";
 "Space after each dictation" = "Szóköz minden diktálás után";
 "Sound when words did not land" = "Hangjelzés, ha a szavak nem értek célba";
@@ -350,3 +352,11 @@
 "Not written down yet" = "Még nincs leírva";
 "An unfinished dictation is in your list again, with its sound." = "Egy befejezetlen diktálás a hangjával együtt újra a listában van.";
 "Unfinished dictations in your list again, with their sound: %@" = "Befejezetlen diktálások újra a listában, a hangjukkal együtt: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Pontosabb orosz";
+"More accurate English" = "Pontosabb angol";
+"More accurate Russian and English" = "Pontosabb orosz és angol";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Egy második beszédmodell ellenőrzi azokat a szavakat, amelyekben a Ramble nem biztos. A szöveg egy pillanattal később érkezik.";
+"Remove the second model?" = "Eltávolítja a második modellt?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "A diktálás nélküle is működik. A visszaállításához újra le kell tölteni %@ MB-ot.";

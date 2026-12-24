@@ -308,6 +308,7 @@ pub fn run() {
             commands::take_block_later,
             commands::set_tone_profile,
             commands::set_media_auto_pause,
+            commands::set_quieter_sound,
             commands::set_window_size,
             commands::search_everything,
             commands::numbers,
@@ -389,6 +390,7 @@ pub fn run() {
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
             runner.write_beside();
+            runner.look_after_a_press(adapters::inject::target_of_another_app);
             app.manage(Arc::clone(&runner));
             let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {

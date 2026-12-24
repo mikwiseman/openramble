@@ -5,6 +5,7 @@
 //! shared library (`libopenramble_android.so`). No network.
 
 mod devices;
+mod pauses;
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -65,6 +66,11 @@ struct RawTimings {
     decode_ms: f64,
 }
 
+/// How often people type a spelling, so that English words in a Russian text
+/// come out in the letters people type them in.
+static SPELLING: &[u8] =
+    include_bytes!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/spelling.bin");
+
 const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
@@ -87,6 +93,11 @@ extern "C" {
         session: *mut RawSession,
         terms: *const *const c_char,
         n_terms: c_int,
+    ) -> c_int;
+    fn ore_session_set_languages(
+        session: *mut RawSession,
+        codes: *const *const c_char,
+        n: c_int,
     ) -> c_int;
     fn ore_model_has_speaker_cond(model: *const RawModel) -> c_int;
     fn ore_session_set_speaker_cond(
@@ -114,6 +125,11 @@ extern "C" {
     fn ore_session_set_active_threads(session: *mut RawSession, threads: c_int);
     fn ore_session_trim(session: *mut RawSession);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_spelling(
+        session: *mut RawSession,
+        table: *const c_void,
+        size: usize,
+    ) -> c_int;
     fn ore_session_set_crossing_out(session: *mut RawSession, enabled: c_int);
     fn ore_session_set_listening_again(session: *mut RawSession, extra_ms: c_int);
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
@@ -542,6 +558,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOpen
         throw_runtime(&mut env, "not enough memory to start the recognizer");
         return 0;
     }
+    unsafe { ore_session_set_spelling(session, SPELLING.as_ptr().cast(), SPELLING.len()) };
 
     let abort_flag = Arc::new(AtomicBool::new(false));
     unsafe {
@@ -603,6 +620,24 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeClea
     engine.abort_flag.store(false, Ordering::Relaxed);
 }
 
+/// The strings of a Java array, without those C cannot hold.
+fn c_strings(env: &mut JNIEnv, array: &JObjectArray) -> Vec<CString> {
+    let len = env.get_array_length(array).unwrap_or(0).max(0);
+    let mut strings = Vec::with_capacity(len as usize);
+    for i in 0..len {
+        if let Ok(obj) = env.get_object_array_element(array, i) {
+            let jstr = JString::from(obj);
+            if let Ok(s) = env.get_string(&jstr) {
+                let text: String = s.into();
+                if let Ok(cs) = CString::new(text) {
+                    strings.push(cs);
+                }
+            };
+        }
+    }
+    strings
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetVocabulary(
     mut env: JNIEnv,
@@ -613,22 +648,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetV
     if handle == 0 {
         return;
     }
-    let len = match env.get_array_length(&terms) {
-        Ok(n) if n > 0 => n,
-        _ => 0,
-    };
-    let mut cstrings: Vec<CString> = Vec::with_capacity(len as usize);
-    for i in 0..len {
-        if let Ok(obj) = env.get_object_array_element(&terms, i) {
-            let jstr = JString::from(obj);
-            if let Ok(s) = env.get_string(&jstr) {
-                let text: String = s.into();
-                if let Ok(cs) = CString::new(text) {
-                    cstrings.push(cs);
-                }
-            };
-        }
-    }
+    let cstrings = c_strings(&mut env, &terms);
     let ptrs: Vec<*const c_char> = cstrings.iter().map(|s| s.as_ptr()).collect();
     let engine = unsafe { &*(handle as *const EngineHandle) };
     if let Ok(guard) = engine.inner.lock() {
@@ -638,6 +658,26 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetV
             } else {
                 ore_session_set_vocabulary(guard.session, ptrs.as_ptr(), ptrs.len() as c_int);
             }
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetLanguages(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    codes: JObjectArray,
+) {
+    if handle == 0 {
+        return;
+    }
+    let cstrings = c_strings(&mut env, &codes);
+    let ptrs: Vec<*const c_char> = cstrings.iter().map(|s| s.as_ptr()).collect();
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    if let Ok(guard) = engine.inner.lock() {
+        unsafe {
+            ore_session_set_languages(guard.session, ptrs.as_ptr(), ptrs.len() as c_int);
         }
     }
 }

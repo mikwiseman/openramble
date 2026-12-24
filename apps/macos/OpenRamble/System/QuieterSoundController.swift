@@ -1,0 +1,237 @@
+import AudioToolbox
+import CoreAudio
+import DictationCore
+import Foundation
+
+/// The output that plays now, as a dictation starts.
+public struct SoundOutput: Sendable, Equatable {
+    public var device: String
+    /// Where its volume control stands, from 0 to 1.
+    public var volume: Double
+    public var sound: PlayingSound
+
+    public init(device: String, volume: Double, sound: PlayingSound) {
+        self.device = device
+        self.volume = volume
+        self.sound = sound
+    }
+}
+
+/// Platform boundary for the volume of the Mac's own sound.
+public protocol SoundVolumeDriving: Sendable {
+    /// `nil` where nothing can be said about the sound or its volume cannot be set.
+    func output(isMusicPaused: Bool) -> SoundOutput?
+    func volume(of device: String) -> Double?
+    /// Where the control of `device` stands at so many decibels.
+    func volume(at decibels: Double, of device: String) -> Double?
+    func setVolume(_ volume: Double, of device: String)
+}
+
+/// Used in unit tests, so that no test run turns the Mac's real sound down.
+public struct NoOpSoundVolumeDriver: SoundVolumeDriving {
+    public init() {}
+    public func output(isMusicPaused: Bool) -> SoundOutput? { nil }
+    public func volume(of device: String) -> Double? { nil }
+    public func volume(at decibels: Double, of device: String) -> Double? { nil }
+    public func setVolume(_ volume: Double, of device: String) {}
+}
+
+/// Turns the Mac's own sound down while the person dictates, and gives it back.
+///
+/// What the loudspeakers play reaches the microphone. The play key pauses a
+/// player, but no browser and no game. They all play through one volume.
+///
+/// Everything happens on a queue of its own. The dictation never waits for it.
+public final class QuieterSoundController: @unchecked Sendable {
+    private let driver: any SoundVolumeDriving
+    /// Where the volume that was found is kept until the sound is back.
+    private let note: URL?
+    /// Two dictations close together keep the sound down in between.
+    private let delay: DispatchTimeInterval
+    private let queue = DispatchQueue(label: "is.waiwai.dictation.quieter-sound", qos: .userInitiated)
+
+    // From here on everything belongs to `queue`.
+    private var held: TurnedDownVolume?
+    private var comingBack: DispatchWorkItem?
+
+    public init(driver: any SoundVolumeDriving, note: URL?, delay: DispatchTimeInterval = .milliseconds(350)) {
+        self.driver = driver
+        self.note = note
+        self.delay = delay
+    }
+
+    /// A run that ended in the middle of a dictation may have left the Mac quiet.
+    public func appLaunched() {
+        queue.async { [self] in
+            guard held == nil, let note, let data = FileManager.default.contents(atPath: note.path) else { return }
+            held = try? JSONDecoder().decode(TurnedDownVolume.self, from: data)
+            giveBack()
+        }
+    }
+
+    public func dictationStarted(isMusicPaused: Bool) {
+        queue.async { [self] in turnDown(isMusicPaused: isMusicPaused) }
+    }
+
+    /// Can be called more than once for a dictation.
+    public func dictationEnded() {
+        queue.async { [self] in
+            guard held != nil, comingBack == nil else { return }
+            let work = DispatchWorkItem { [self] in giveBack() }
+            comingBack = work
+            queue.asyncAfter(deadline: .now() + delay, execute: work)
+        }
+    }
+
+    /// The process is about to end, so this one waits, but not for long.
+    public func appQuits() {
+        let done = DispatchSemaphore(value: 0)
+        queue.async { [self] in
+            giveBack()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + .seconds(1))
+    }
+
+    /// Waits until everything asked so far has been done.
+    func settleForTests() { queue.sync {} }
+
+    private func turnDown(isMusicPaused: Bool) {
+        comingBack?.cancel()
+        comingBack = nil
+        let output = driver.output(isMusicPaused: isMusicPaused)
+        // The last dictation's volume still holds.
+        if let held, let output, output.device == held.device, held.isUntouched(at: output.volume) { return }
+        giveBack()
+        guard held == nil, let output, let decibels = QuieterSoundPolicy.volume(during: output.sound),
+              let quieter = driver.volume(at: decibels, of: output.device), quieter < output.volume
+        else { return }
+        var turned = TurnedDownVolume(device: output.device, before: output.volume, during: quieter)
+        // Without a note there would be no way back after a crash.
+        guard write(turned) else { return }
+        driver.setVolume(quieter, of: output.device)
+        // A device may take the nearest step it has.
+        if let taken = driver.volume(of: output.device), taken != quieter {
+            turned.deviceTook(taken)
+            write(turned)
+        }
+        held = turned
+    }
+
+    private func giveBack() {
+        comingBack?.cancel()
+        comingBack = nil
+        // A device that is gone is asked again at the next dictation or launch.
+        guard let held, let now = driver.volume(of: held.device) else { return }
+        if held.isUntouched(at: now) { driver.setVolume(held.before, of: held.device) }
+        self.held = nil
+        if let note { try? FileManager.default.removeItem(at: note) }
+    }
+
+    @discardableResult
+    private func write(_ turned: TurnedDownVolume) -> Bool {
+        guard let note, let data = try? JSONEncoder().encode(turned) else { return false }
+        return (try? data.write(to: note, options: .atomic)) != nil
+    }
+}
+
+/// The volume of the default output, through Core Audio. It asks which
+/// processes play and listen. No audio is touched and nothing needs a permission.
+public struct SystemSoundVolumeDriver: SoundVolumeDriving {
+    public init() {}
+
+    /// Before macOS 14.2 nothing tells a call from music, so nothing is turned down.
+    public func output(isMusicPaused: Bool) -> SoundOutput? {
+        guard #available(macOS 14.2, *),
+              let device = AudioInputDevices.defaultOutputDescriptor()?.id,
+              let id = AudioInputDevices.outputID(forUID: device),
+              let position = volume(of: device),
+              let decibels = convert(position, kAudioDevicePropertyVolumeScalarToDecibels, on: id),
+              let lowest = softest(of: id)
+        else { return nil }
+        let processes = AudioInputDevices.audioProcesses()
+        return SoundOutput(device: device, volume: position, sound: PlayingSound(
+            route: route(of: id, device),
+            isPlaying: !isMuted(id) && PausableMedia.isHeard(processes, isMusicPaused: isMusicPaused),
+            isInCall: processes.contains(where: \.isUsingMicrophone),
+            volume: decibels,
+            softest: lowest
+        ))
+    }
+
+    public func volume(of device: String) -> Double? {
+        guard let id = AudioInputDevices.outputID(forUID: device) else { return nil }
+        var address = Self.mainVolume
+        var settable: DarwinBoolean = false
+        guard AudioObjectHasProperty(id, &address),
+              AudioObjectIsPropertySettable(id, &address, &settable) == noErr, settable.boolValue
+        else { return nil }
+        return read(Float32(0), address, of: id).map(Double.init)
+    }
+
+    public func volume(at decibels: Double, of device: String) -> Double? {
+        AudioInputDevices.outputID(forUID: device).flatMap {
+            convert(decibels, kAudioDevicePropertyVolumeDecibelsToScalar, on: $0)
+        }
+    }
+
+    public func setVolume(_ volume: Double, of device: String) {
+        guard let id = AudioInputDevices.outputID(forUID: device) else { return }
+        var address = Self.mainVolume
+        var value = Float32(min(max(volume, 0), 1))
+        AudioObjectSetPropertyData(id, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &value)
+    }
+
+    /// The volume of the keyboard and the menu bar. It keeps the balance.
+    private static var mainVolume: AudioObjectPropertyAddress {
+        property(kAudioHardwareServiceDeviceProperty_VirtualMainVolume)
+    }
+
+    private static func property(
+        _ selector: AudioObjectPropertySelector, _ element: AudioObjectPropertyElement = kAudioObjectPropertyElementMain
+    ) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioDevicePropertyScopeOutput, mElement: element)
+    }
+
+    /// Headphones in the Mac's own socket are built in too. The source tells
+    /// them apart, or their name where a Mac has a device for each.
+    private func route(of id: AudioDeviceID, _ device: String) -> MediaOutputRoute {
+        let route = AudioInputDevices.defaultOutputMediaRoute()
+        guard route == .speakers else { return route }
+        let headphones: UInt32 = 0x6864_706E // 'hdpn', kIOAudioOutputPortSubTypeHeadphones
+        let source = read(UInt32(0), Self.property(kAudioDevicePropertyDataSource), of: id)
+        return source == headphones || device.localizedCaseInsensitiveContains("headphone") ? .wired : .speakers
+    }
+
+    private func isMuted(_ id: AudioDeviceID) -> Bool {
+        read(UInt32(0), Self.property(kAudioDevicePropertyMute), of: id) == 1
+    }
+
+    private func softest(of id: AudioDeviceID) -> Double? {
+        read(AudioValueRange(), Self.property(kAudioDevicePropertyVolumeRangeDecibels, channel(of: id)), of: id)?.mMinimum
+    }
+
+    /// Core Audio takes the number in the place where it puts the answer.
+    private func convert(_ number: Double, _ selector: AudioObjectPropertySelector, on id: AudioDeviceID) -> Double? {
+        read(Float32(number), Self.property(selector, channel(of: id)), of: id).map(Double.init)
+    }
+
+    /// Some devices have one volume for all channels, others one for each.
+    private func channel(of id: AudioDeviceID) -> AudioObjectPropertyElement {
+        var address = Self.property(kAudioDevicePropertyVolumeScalar)
+        return AudioObjectHasProperty(id, &address) ? kAudioObjectPropertyElementMain : 1
+    }
+
+    /// `nil` where the device does not have the property.
+    private func read<Value>(
+        _ start: Value, _ property: AudioObjectPropertyAddress, of id: AudioDeviceID
+    ) -> Value? {
+        var (value, property) = (start, property)
+        var size = UInt32(MemoryLayout<Value>.size)
+        guard AudioObjectHasProperty(id, &property) else { return nil }
+        let status = withUnsafeMutablePointer(to: &value) {
+            AudioObjectGetPropertyData(id, &property, 0, nil, &size, $0)
+        }
+        return status == noErr ? value : nil
+    }
+}

@@ -2,7 +2,7 @@
 
 Speak as it comes. You can go on while your last words are still being written, and it reads as if you had typed it.
 
-- The next thought needn't wait. Press the key again while the last dictation is still being written: Ramble listens at once, and both texts land in order, each where you began it. Before, the second one was lost.
+- The next thought needn't wait. Press the key again while the last dictation is still being written: Ramble listens at once, and both texts land in order, each where you began it. One that can't be written there is kept for you. Before, the second one was lost.
 - The words land in the window where you began, also when you looked at another one since and in hands-free dictations. If that window can't come forward, nothing is pasted and the words wait for you.
 - Numbers, addresses and code the way you type them: `25%`, `$1,500`, `6:30 p.m.`, `version 2.4.1`, `anna_lee@gmail.com`, `--dry-run`, PDF. One to nine stay words.
 - "Um", "uh uh", doubled small words and starts you gave up go. "I like it" and "Uh uh, don't merge that" stay. In Russian the "ну", "вот" and "так сказать" that mean nothing go too.

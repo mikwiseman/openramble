@@ -1,0 +1,246 @@
+import DictationCore
+import Foundation
+import LocalASR
+import NaturalLanguage
+import Observation
+
+/// The recognizer a dictation is read with once more; see `OreSecondEar` and
+/// `CohereSecondEar`.
+protocol SecondEarReading: Sendable {
+    var file: URL { get }
+    func prepare(isWhole: (@Sendable (Bool) -> Void)?)
+    func read(_ samples: [Float]) async -> String?
+    func rest()
+}
+
+extension OreSecondEar: SecondEarReading {}
+extension CohereSecondEar: SecondEarReading {}
+
+/// The second recognizers on this Mac, one for each language that has one.
+///
+/// A dictation is written by Ramble's own model. Then the one for its language
+/// reads it again, and a word the first was unsure of may be respelled; see
+/// `SecondEar`. Live words, files, recordings and "Transcribe again" in History
+/// stay as they are.
+///
+/// All of them are additions. Without one, or when anything about it is wrong,
+/// a dictation is what it always was. There is no switch: one that is here is
+/// used, and whoever doesn't want it any more removes it.
+@MainActor
+@Observable
+final class SecondEars {
+    /// What the disk holds of each one that this Mac can have.
+    private(set) var states: [SecondEar.Language: ModelState] = [:]
+    /// The languages the person dictated in lately; see `SecondEarOffer`.
+    private(set) var spoken: Set<SecondEar.Language> = []
+    /// The languages of this Mac and its keyboards.
+    private(set) var known: Set<SecondEar.Language> = []
+
+    /// For tests.
+    @ObservationIgnored var makeEar: (SecondEar.Language, URL) -> any SecondEarReading = { language, file in
+        switch language {
+        case .russian: OreSecondEar(file: file)
+        case .english: CohereSecondEar(file: file)
+        }
+    }
+    @ObservationIgnored var memory = ProcessInfo.processInfo.physicalMemory
+    /// Longer than people wait for it (`SecondEarSource.limit`): for tests, which
+    /// run on busy Macs.
+    @ObservationIgnored var limit: Duration?
+    /// The texts of the last dictations, and languages such as "ru-RU" of this
+    /// Mac and its keyboards.
+    @ObservationIgnored var person: () -> (dictations: [String], languages: [String]) = { ([], []) }
+    /// Called when one has come or gone.
+    @ObservationIgnored var onChange: () async -> Void = {}
+
+    @ObservationIgnored private(set) var models: [SecondEarModel] = []
+    @ObservationIgnored private var folder: URL?
+    @ObservationIgnored private var stores: [SecondEar.Language: ModelStore] = [:]
+    @ObservationIgnored private var ears: [SecondEar.Language: any SecondEarReading] = [:]
+    /// Downloading or being removed: the store's own word is final until then.
+    @ObservationIgnored private var busy: Set<SecondEar.Language> = []
+    /// The one that was asked last. The next dictation is most likely for it too.
+    @ObservationIgnored private var last: SecondEar.Language?
+
+    /// - Parameter folder: where the speech models are.
+    func open(_ models: [SecondEarModel], in folder: URL, downloader: any ModelDownloading) {
+        self.models = models
+        self.folder = folder
+        for model in models {
+            guard let manifest = model.manifest,
+                  let layout = try? ModelInstallLayout(manifest: manifest, root: folder) else { continue }
+            stores[model.language] = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
+        }
+    }
+
+    // MARK: What there is
+
+    func state(of language: SecondEar.Language) -> ModelState { states[language] ?? .notInstalled }
+
+    /// Whether Ramble can download it. If not, it can't bring it back either.
+    func canDownload(_ language: SecondEar.Language) -> Bool { stores[language] != nil }
+
+    /// What its button downloads.
+    func megabytes(of language: SecondEar.Language) -> Int {
+        let bytes = models.first { $0.language == language }?.manifest?.totalByteCount ?? 0
+        return Int((bytes + 500_000) / 1_000_000)
+    }
+
+    /// Whether Settings speaks of it: something of it is here, or it can be had
+    /// and the person knows the language.
+    func isShown(_ language: SecondEar.Language) -> Bool {
+        guard let state = states[language] else { return false }
+        return state != .notInstalled || canDownload(language) && (known.contains(language) || spoken.contains(language))
+    }
+
+    /// The ones Home may offer: the person dictates in the language, and there
+    /// is nothing of it yet.
+    var offered: [SecondEar.Language] {
+        SecondEar.Language.allCases.filter {
+            states[$0] == .notInstalled && canDownload($0) && spoken.contains($0)
+        }
+    }
+
+    /// Whether any dictation would be read again.
+    var isAnyReady: Bool { states.values.contains(where: \.isReady) }
+
+    /// Looks at the disk, and at what the person speaks.
+    func refresh() async {
+        guard let folder, SecondEarModel.isPossible(memory: memory) else { return }
+        let person = person()
+        known = SecondEarOffer.known(from: person.languages)
+        for model in models where !busy.contains(model.language) {
+            let found = await stores[model.language]?.refreshState() ?? .notInstalled
+            // Meanwhile the person may have pressed its button.
+            guard !busy.contains(model.language) else { continue }
+            if case let .ready(directory) = found, let file = model.manifest?.files.first {
+                use(directory.appending(path: file.path, directoryHint: .notDirectory), for: model.language)
+            } else if let file = model.placedFile(inModels: folder) {
+                use(file, for: model.language)
+            } else {
+                ears[model.language] = nil
+                states[model.language] = AppState.keepingFailure(state(of: model.language), over: found)
+            }
+        }
+        restAllButOne()
+        await onChange()
+        // Only an offer depends on it.
+        guard models.contains(where: { states[$0.language] == .notInstalled && canDownload($0.language) }) else { return }
+        let dictations = person.dictations
+        spoken = await Task.detached { SecondEarOffer.spoken(in: dictations, isEnglish: SecondEars.isEnglish) }.value
+    }
+
+    private func use(_ file: URL, for language: SecondEar.Language) {
+        let isNew = ears[language]?.file != file
+        if isNew { ears[language] = makeEar(language, file) }
+        // A damaged one may have been replaced meanwhile. The reader looks into
+        // a file again only when it has changed.
+        guard isNew || !state(of: language).isReady else { return }
+        states[language] = .ready(directory: file.deletingLastPathComponent())
+        ears[language]?.prepare { [weak self] isWhole in
+            guard !isWhole else { return }
+            Task { @MainActor in
+                guard let self, self.ears[language]?.file == file else { return }
+                self.states[language] = .repairRequired("the file is not the published one")
+                await self.onChange()
+            }
+        }
+    }
+
+    // MARK: Getting and removing one
+
+    func install(_ language: SecondEar.Language) {
+        guard let store = stores[language], busy.insert(language).inserted else { return }
+        let wasDamaged = state(of: language).requiresRepair
+        Task {
+            let latest = await store.refreshState()
+            if !latest.isReady || wasDamaged {
+                let states = await store.states()
+                let monitor = Task { @MainActor in
+                    for await state in states { self.states[language] = state }
+                }
+                if latest.isReady || latest.requiresRepair { await store.repair() } else { await store.install() }
+                monitor.cancel()
+            }
+            // The store's own last word: a look at the disk after a failure
+            // would erase the reason before anyone could read it.
+            states[language] = await store.currentState()
+            // A new file under the same name is another file.
+            ears[language] = nil
+            busy.remove(language)
+            await refresh()
+        }
+    }
+
+    func cancelInstall(_ language: SecondEar.Language) {
+        guard busy.contains(language), let store = stores[language] else { return }
+        Task { await store.cancelInstall() }
+    }
+
+    func remove(_ language: SecondEar.Language) {
+        guard let store = stores[language], busy.insert(language).inserted else { return }
+        ears[language]?.rest()
+        ears[language] = nil
+        states[language] = .deleting
+        Task {
+            await store.delete()
+            states[language] = await store.currentState()
+            busy.remove(language)
+            await refresh()
+        }
+    }
+
+    // MARK: Being asked
+
+    /// What a dictation may ask, for every language that is ready.
+    var readers: [SecondEar.Language: SecondEarSource.Reader] {
+        var readers: [SecondEar.Language: SecondEarSource.Reader] = [:]
+        for language in ears.keys where state(of: language).isReady {
+            readers[language] = { [weak self] samples in await self?.read(samples, language) }
+        }
+        return readers
+    }
+
+    /// A dictation begins: what it will most likely ask is brought into memory
+    /// while the person speaks, so that nobody waits for the disk afterwards.
+    func prepare() {
+        let ready = ears.filter { state(of: $0.key).isReady }
+        guard !ready.isEmpty else { return }
+        if SecondEarModel.mayStayOpenTogether(memory: memory) {
+            ready.values.forEach { $0.prepare(isWhole: nil) }
+        } else if let next {
+            ready[next]?.prepare(isWhole: nil)
+        }
+    }
+
+    /// Gives all memory back.
+    func rest() { ears.values.forEach { $0.rest() } }
+
+    private func read(_ samples: [Float], _ language: SecondEar.Language) async -> String? {
+        guard let ear = ears[language] else { return nil }
+        last = language
+        restAllButOne()
+        return await ear.read(samples)
+    }
+
+    private var next: SecondEar.Language? {
+        let ready = SecondEar.Language.allCases.filter { ears[$0] != nil && state(of: $0).isReady }
+        return last.flatMap { ready.contains($0) ? $0 : nil } ?? ready.first
+    }
+
+    private func restAllButOne() {
+        guard !SecondEarModel.mayStayOpenTogether(memory: memory) else { return }
+        for (language, ear) in ears where language != next { ear.rest() }
+    }
+
+    // MARK: English
+
+    /// Whether the system takes a text in Latin letters for English. It was
+    /// measured with this number: it finds 98.5 to 99.7 of 100 English
+    /// dictations and takes 2 of 1,000 in 25 other languages for English.
+    nonisolated static func isEnglish(_ text: String) -> Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        return (recognizer.languageHypotheses(withMaximum: 1)[.english] ?? 0) >= 0.8
+    }
+}

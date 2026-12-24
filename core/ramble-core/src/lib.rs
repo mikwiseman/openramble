@@ -10,6 +10,7 @@
 //! what makes the whole thing testable without a machine attached.
 
 pub mod hotkey;
+pub mod quieter;
 pub mod segmenter;
 pub mod session;
 pub mod voice_lock;
