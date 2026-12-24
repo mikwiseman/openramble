@@ -797,6 +797,37 @@ static void softmax_neon(float * s, int n) {
     for (; i < n; ++i) s[i] = s[i] * inv;
 }
 
+static float log_sum_exp_neon(const float * v, int n) {
+    float32x4_t top = vdupq_n_f32(v[0]);
+    int         i   = 0;
+    for (; i + 4 <= n; i += 4) {
+        // Only what is larger, so what is not a number is passed over as in the plain loop.
+        const float32x4_t x = vld1q_f32(v + i);
+        top                 = vbslq_f32(vcgtq_f32(x, top), x, top);
+    }
+    float mx = vmaxvq_f32(top);
+    for (; i < n; ++i) {
+        if (v[i] > mx) mx = v[i];
+    }
+    const float32x4_t most = vdupq_n_f32(mx), least = vdupq_n_f32(-14.0f);
+    float64x2_t       s0 = vdupq_n_f64(0), s1 = s0;
+    for (i = 0; i + 4 <= n; i += 4) {
+        const float32x4_t d     = vsubq_f32(vld1q_f32(v + i), most);
+        const uint32x4_t  count = vcgtq_f32(d, least);
+        if (vmaxvq_u32(count) == 0) continue;
+        const float32x4_t near = vreinterpretq_f32_u32(vandq_u32(count, vreinterpretq_u32_f32(d)));
+        const float32x4_t e    = vreinterpretq_f32_u32(vandq_u32(count, vreinterpretq_u32_f32(vexp(near))));
+        s0                     = vaddq_f64(s0, vcvt_f64_f32(vget_low_f32(e)));
+        s1                     = vaddq_f64(s1, vcvt_high_f64_f32(e));
+    }
+    double sum = vaddvq_f64(vaddq_f64(s0, s1));
+    for (; i < n; ++i) {
+        const float d = v[i] - mx;
+        if (d > -14.0f) sum += (double) ore_expf(d);
+    }
+    return sum < 512.0 ? mx + (float) log(sum) : ore_kernels_generic.log_sum_exp(v, n);
+}
+
 static void dwconv_bn_silu_neon(const float * const * taps, const float * w, int k, int n, const float * scale,
                                 const float * bias, float * out) {
     int c = 0;
@@ -1040,7 +1071,7 @@ static void q3k_to_q80_neon(const uint8_t * w, size_t blocks, uint8_t * out) {
 
 const ore_kernels ore_kernels_neon = {
     "neon",        quantize_q8k_neon, quantize_q80_neon, gemm_q4k_neon, gemm_q80_neon, gemm_f32_neon,
-    layer_norm_neon, silu_neon,       glu_neon,          softmax_neon,  dwconv_bn_silu_neon, dwconv_bias_neon,
+    layer_norm_neon, silu_neon,       glu_neon,          softmax_neon,  log_sum_exp_neon, dwconv_bn_silu_neon, dwconv_bias_neon,
     gemv_f32_neon, gemv_q80_neon,     gemv_q80_nvec_neon, q3k_to_q80_neon,
 };
 

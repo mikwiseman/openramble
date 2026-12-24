@@ -286,6 +286,40 @@ static void test_kernels(const ore_kernels * k) {
     float sum = 0;
     for (int i = 0; i < 137; ++i) sum += r[3 * N + i];
     CHECK(fabsf(sum - 1.0f) < 1e-5f, "softmax does not sum to one (%g)", (double) sum);
+    // The same bits as the plain loop, without fused multiply-add too: at the
+    // edge of what counts, with nothing or too much in it, and with as much that
+    // the order of adding matters.
+    {
+        enum { WIDE = 8193 };
+        const struct { int n; float at0, at1, last, rest; } rows[] = {
+            { 1, 3.0f, 0, 0, 0 },
+            { 37, 0.0f, -14.0f, -13.99f, -14.01f },
+            { 37, 1.0f, NAN, NAN, 1.0f },
+            { 32, NAN, 1.0f, 1.0f, 1.0f },
+            { 37, -INFINITY, -INFINITY, -INFINITY, -INFINITY },
+            { 37, 1.0f, INFINITY, 2.0f, 3.0f },
+            { 37, -3.4e38f, 3.4e38f, 0.0f, -3.4e38f },
+            { WIDE, 0.0f, -8.27915478f, -0.3f, -13.99f },
+            { WIDE, 0.0f, -5.98635054f, 0.0f, -0.0137f },
+        };
+        float * v = (float *) ore_alloc(sizeof(float) * WIDE);
+        for (size_t t = 0; t < sizeof(rows) / sizeof(rows[0]) + 64; ++t) {
+            int n = 1 + (int) t * 131 % 300;
+            if (t < sizeof(rows) / sizeof(rows[0])) {
+                n = rows[t].n;
+                for (int i = 0; i < n; ++i) v[i] = i < n / 4 ? rows[t].at0 : rows[t].rest;
+                v[0] = rows[t].at0;
+                if (n > 2) v[n / 2] = rows[t].at1, v[n - 1] = rows[t].last;
+            } else {
+                if (t % 4 == 0) n = WIDE;
+                for (int i = 0; i < n; ++i) v[i] = rnd_f() * (float) (1 << t % 5);
+            }
+            const float want = ref->log_sum_exp(v, n), got = k->log_sum_exp(v, n);
+            CHECK(memcmp(&want, &got, sizeof(float)) == 0 || (isnan(want) && isnan(got)),
+                  "%s: log_sum_exp row %d differs (%.9g, not %.9g)", k->name, (int) t, (double) got, (double) want);
+        }
+        ore_free(v);
+    }
     ore_free(x);
     ore_free(r);
     ore_free(o);
@@ -1383,6 +1417,33 @@ static void test_boost_beam_and_span_score(void) {
             s.dec.span_n = 0;
             CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &alone) == ORE_OK && alone == together[i],
                   "span: '%s' scores %.7f after others, %.7f alone", texts[i].text, together[i], alone);
+        }
+        // Long texts too: the room grows while there is something to keep, and past
+        // its limit everything is asked again. Neither changes an answer.
+        {
+            enum { TEXTS = 14, WORDS = 40 };
+            char  text[TEXTS][5 * WORDS];
+            float in_a_row[TEXTS];
+            int   most = 0, began_again = 0;
+            s.dec.span_n = 0;
+            for (int i = 0; i < TEXTS; ++i) {
+                for (int w = 0; w < WORDS; ++w) {
+                    memcpy(text[i] + 5 * w, (w < 4 && i >> w & 1) || (w == 39 && i % 3) ? "Quen " : "Qwen ", 5);
+                }
+                text[i][5 * WORDS - 1] = 0;
+                const int had          = s.dec.span_n;
+                CHECK(ore_score_span(&s, text[i], 0, FRAMES * 80, &in_a_row[i]) == ORE_OK, "span: long text %d has no score", i);
+                began_again += s.dec.span_n < had;
+                most = ORE_MAX(most, s.dec.span_n);
+            }
+            CHECK(most > 900 && most <= 1024 && began_again == 1, "span: %d columns at most, begun again %d times", most,
+                  began_again);
+            for (int i = 0; i < TEXTS; ++i) {
+                float alone  = 0.0f;
+                s.dec.span_n = 0;
+                CHECK(ore_score_span(&s, text[i], 0, FRAMES * 80, &alone) == ORE_OK && alone == in_a_row[i],
+                      "span: long text %d scores %.7f after others, %.7f alone", i, in_a_row[i], alone);
+            }
         }
         // Other frames of the same length are not taken for these.
         float before = 0.0f, after = 0.0f;

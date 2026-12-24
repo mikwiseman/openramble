@@ -2295,6 +2295,7 @@ static ore_status listen_again(ore_session * s, const float * samples, int n_sam
 
 ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     if (!s || !samples || n_samples < 0) return ORE_ERR_INVALID;
+    ore_span_free(&s->dec);  // what was asked about the last take, up to 25 MB of it
     const struct ore_model * m = s->m;
     s->dec.n_raw               = 0;
     s->dec.last_proj           = NULL;

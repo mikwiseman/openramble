@@ -80,6 +80,11 @@ typedef struct ore_kernels {
     void (*glu)(const float * a, const float * b, float * out, size_t n);
     // s = softmax(s) over n values, in place.
     void (*softmax)(float * s, int n);
+    // log(sum_i exp(v[i])), without the values more than 14 below the largest.
+    // Texts are judged by it, so every table gives the bits of the plain loop:
+    // what is added has no bit below 2^-44, so up to a sum of 512 a double holds
+    // all of it in any order, and beyond that the plain loop itself is asked.
+    float (*log_sum_exp)(const float * v, int n);
     // One frame of a depthwise convolution followed by the folded batch norm
     // and SiLU: acc[c] = sum_j w[j * n + c] * taps[j][c] in order of j (a NULL
     // tap is a frame outside the clip and counts as zero);
