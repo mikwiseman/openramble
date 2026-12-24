@@ -55,7 +55,9 @@
 //!    бы", "в общем", "короче" only where commas set them apart.
 //! 3. **Stutters.** A short function word said twice in a row, from a list of
 //!    words whose doubles are never grammatical ("the the", "я я", "I, I",
-//!    "it's it's"), and a restart of up to four words, with a comma between the copies or
+//!    "it's it's"), in English also "and and then" and "what what I mean" but
+//!    not "use and and or", and "you you" where a clause opens but not "tell
+//!    you you can"; and a restart of up to four words, with a comma between the copies or
 //!    none ("we need to we need to finish"). Without a comma the first copy
 //!    stops where a phrase cannot end, is three words long, or opens the
 //!    sentence with a subject or a question; "again and again and again" and
@@ -741,6 +743,22 @@ const RUN_ON_STUTTER_WORDS: &[&str] = &[
     "to", "a", "an", "if", "just", "because", "like", "this", "этот", "эта", "эти", "это",
 ];
 const ENGLISH_STUTTER_WORDS: &[&str] = &["to", "a", "an", "if", "just", "because", "like"];
+
+/// English words whose double, running on into the sentence, was a slip every
+/// time in twenty hand-marked meetings ("and and then", "what what I mean").
+/// Not here, because their doubles are also grammar or meant: "that that",
+/// "is is", "log in in the morning", "very very", "for for", "not not".
+const ENGLISH_RUN_ON_STUTTER_WORDS: &[&str] = &[
+    "and", "or", "what", "how", "then", "about", "which", "some", "my", "than", "why", "would",
+    "from", "as", "through", "any", "let's",
+];
+
+/// The ones that are also words of code: "use and and or".
+const CODE_WORDS: &[&str] = &["and", "or", "then", "from", "as", "any"];
+
+/// "you you" and "it it" are grammar after a verb ("I'll tell you you can",
+/// "when I saw it it was late"), so they go only where a clause opens.
+const CLAUSE_OPENING_STUTTER_WORDS: &[&str] = &["you", "it"];
 
 /// Russian letter names: "эс эм эс" is spelled, not hesitated.
 const LETTER_NAMES: &[&str] = &[
@@ -2701,6 +2719,17 @@ impl<'a> Tokens<'a> {
         }
     }
 
+    /// Whether "you" or "it" at `index` does something and has nothing done to
+    /// it: a clause opens, or a comma or a joining word stands before it.
+    fn is_a_subject(&self, index: usize) -> bool {
+        self.clause_opens(index) || {
+            let before = &self.items[index - 1];
+            before.punctuation() == ","
+                || (before.punctuation().is_empty()
+                    && SUBJECT_LEADS.contains(&before.word().as_str()))
+        }
+    }
+
     /// Where a run of bare hesitations starting at `index` ends, when it has
     /// "uh" three times, or twice inside a phrase: "uh uh" that stands for
     /// itself can be "no".
@@ -3525,6 +3554,25 @@ impl<'a> Tokens<'a> {
                 return current.punctuation().is_empty()
                     && (!ENGLISH_STUTTER_WORDS.contains(&word.as_str())
                         || self.reads_as_english());
+            }
+            let written = word.replace('\u{2019}', "'");
+            if ENGLISH_RUN_ON_STUTTER_WORDS.contains(&written.as_str()) {
+                // "Use and and or" and "the keyword from from" name the word.
+                let named = CODE_WORDS.contains(&word.as_str())
+                    && (self.speaks_of_letters()
+                        || self
+                            .word_at(Some(index + 1))
+                            .is_some_and(|next| ["and", "or", "not"].contains(&next.as_str())));
+                // "My my" opening a sentence is said in wonder.
+                return current.punctuation().is_empty()
+                    && !named
+                    && !(word == "my" && self.opens_sentence(index - 1))
+                    && self.reads_as_english();
+            }
+            if CLAUSE_OPENING_STUTTER_WORDS.contains(&word.as_str()) {
+                return current.punctuation().is_empty()
+                    && self.is_a_subject(index - 1)
+                    && self.reads_as_english();
             }
             return STUTTER_WORDS.contains(&word.as_str());
         }
@@ -4623,6 +4671,53 @@ mod tests {
             "You and I, I think, should talk.",
             "Send it to New York New York by Friday.",
             "Count one two one two three.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
+    /// The same cases as `testKeepsOneCopyOfAnEnglishWordSaidTwice`.
+    #[test]
+    fn keeps_one_copy_of_an_english_word_said_twice() {
+        for (input, expected) in [
+            ("And and then we tested it.", "And then we tested it."),
+            ("That's what what I meant.", "That's what I meant."),
+            (
+                "They ship on Monday or or on Tuesday.",
+                "They ship on Monday or on Tuesday.",
+            ),
+            ("I know how how they did it.", "I know how they did it."),
+            (
+                "Take the file from from the server.",
+                "Take the file from the server.",
+            ),
+            (
+                "So my my feeling is that we wait.",
+                "So my feeling is that we wait.",
+            ),
+            ("Let’s let’s try it again.", "Let’s try it again."),
+            (
+                "If you you need more, call me.",
+                "If you need more, call me.",
+            ),
+            (
+                "It it works because it it has to.",
+                "It works because it has to.",
+            ),
+        ] {
+            assert_eq!(plain(input), expected, "input: {input:?}");
+        }
+        for text in [
+            "I'll tell you you can go home.",
+            "When I saw it it was too late.",
+            "If you start using it it says hello.",
+            "My my how you have grown.",
+            "The keyword from from the query is missing.",
+            "Write or or and in the filter.",
+            "What it is is a test.",
+            "I log in in the morning.",
+            "I am not not happy.",
+            "Tu as as et roi.",
         ] {
             assert_eq!(plain(text), text);
         }

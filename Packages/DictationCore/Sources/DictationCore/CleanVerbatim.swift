@@ -70,7 +70,9 @@ import Foundation
 ///    медленно", never "два типа", "сделай короче", "Ну, конечно").
 /// 3. **Stutters.** A short function word said twice in a row, from a list of
 ///    words whose doubles are never grammatical ("the the", "я я", "I, I",
-///    "it's it's"), and a restart of up to four words, with a comma between the copies
+///    "it's it's"), in English also "and and then" and "what what I mean" but
+///    not "use and and or", and "you you" where a clause opens but not "tell
+///    you you can"; and a restart of up to four words, with a comma between the copies
 ///    ("we need to, we need to finish", "I think we, we should") or none
 ///    ("we need to we need to finish"). Without a comma the first copy stops
 ///    where a phrase cannot end, is three words long, or opens the sentence
@@ -397,6 +399,22 @@ enum CleanVerbatim {
         "to", "a", "an", "if", "just", "because", "like", "this", "этот", "эта", "эти", "это",
     ]
     static let englishStutterWords: Set<String> = ["to", "a", "an", "if", "just", "because", "like"]
+
+    /// English words whose double, running on into the sentence, was a slip
+    /// every time in twenty hand-marked meetings ("and and then", "what what I
+    /// mean"). Not here, because their doubles are also grammar or meant: "that
+    /// that", "is is", "log in in the morning", "very very", "for for", "not not".
+    static let englishRunOnStutterWords: Set<String> = [
+        "and", "or", "what", "how", "then", "about", "which", "some", "my", "than", "why", "would",
+        "from", "as", "through", "any", "let's",
+    ]
+
+    /// The ones that are also words of code: "use and and or".
+    static let codeWords: Set<String> = ["and", "or", "then", "from", "as", "any"]
+
+    /// "you you" and "it it" are grammar after a verb ("I'll tell you you can",
+    /// "when I saw it it was late"), so they go only where a clause opens.
+    static let clauseOpeningStutterWords: Set<String> = ["you", "it"]
 
     /// Russian letter names: "эс эм эс" is spelled, not hesitated.
     static let letterNames: Set<String> = [
@@ -1101,6 +1119,15 @@ extension CleanVerbatim {
                 || (["", ","].contains(items[index - 1].punctuation)
                     && CleanVerbatim.clauseLeads.contains(items[index - 1].word)
                     && !(items[index - 1].word == "but" && index >= 3 && items[index - 3].word == "not"))
+        }
+
+        /// Whether "you" or "it" at `index` does something and has nothing done
+        /// to it: a clause opens, or a comma or a joining word stands before it.
+        private func isASubject(at index: Int) -> Bool {
+            if clauseOpens(at: index) { return true }
+            let before = items[index - 1]
+            return before.punctuation == ","
+                || (before.punctuation.isEmpty && CleanVerbatim.subjectLeads.contains(before.word))
         }
 
         /// Where a run of bare hesitations starting at `index` ends, when it
@@ -2102,6 +2129,17 @@ extension CleanVerbatim {
                 if CleanVerbatim.runOnStutterWords.contains(word) {
                     return current.punctuation.isEmpty
                         && (!CleanVerbatim.englishStutterWords.contains(word) || readsAsEnglish)
+                }
+                if CleanVerbatim.englishRunOnStutterWords.contains(word.replacingOccurrences(of: "\u{2019}", with: "'")) {
+                    // "Use and and or" and "the keyword from from" name the word.
+                    let named = CleanVerbatim.codeWords.contains(word)
+                        && (speaksOfLetters || ["and", "or", "not"].contains(self.word(at: index + 1)))
+                    // "My my" opening a sentence is said in wonder.
+                    return current.punctuation.isEmpty && !named
+                        && !(word == "my" && opensSentence(at: index - 1)) && readsAsEnglish
+                }
+                if CleanVerbatim.clauseOpeningStutterWords.contains(word) {
+                    return current.punctuation.isEmpty && isASubject(at: index - 1) && readsAsEnglish
                 }
                 return CleanVerbatim.stutterWords.contains(word)
             }

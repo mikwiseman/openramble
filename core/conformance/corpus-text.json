@@ -16576,5 +16576,138 @@
     "phoneticMatching": true,
     "context": {"leavesYoOut": true},
     "input": "мы еще ждем с Семеном"
+  },
+  {
+    "name": "a word said twice keeps one copy: And and then we tested it.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "And and then we tested it."
+  },
+  {
+    "name": "a word said twice keeps one copy: That's what what I meant.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "That's what what I meant."
+  },
+  {
+    "name": "a word said twice keeps one copy: They ship on Monday or or on Tuesday.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "They ship on Monday or or on Tuesday."
+  },
+  {
+    "name": "a word said twice keeps one copy: I know how how they did it.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I know how how they did it."
+  },
+  {
+    "name": "a word said twice keeps one copy: Take the file from from the server.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Take the file from from the server."
+  },
+  {
+    "name": "a word said twice keeps one copy: So my my feeling is that we wait.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "So my my feeling is that we wait."
+  },
+  {
+    "name": "a word said twice keeps one copy: Let’s let’s try it again.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Let’s let’s try it again."
+  },
+  {
+    "name": "a word said twice keeps one copy: If you you need more, call me.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "If you you need more, call me."
+  },
+  {
+    "name": "a word said twice keeps one copy: It it works because it it has to.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It it works because it it has to."
+  },
+  {
+    "name": "a word twice that is meant stays: I'll tell you you can go home.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I'll tell you you can go home."
+  },
+  {
+    "name": "a word twice that is meant stays: When I saw it it was too late.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "When I saw it it was too late."
+  },
+  {
+    "name": "a word twice that is meant stays: If you start using it it says hello.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "If you start using it it says hello."
+  },
+  {
+    "name": "a word twice that is meant stays: My my how you have grown.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "My my how you have grown."
+  },
+  {
+    "name": "a word twice that is meant stays: The keyword from from the query is missing.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The keyword from from the query is missing."
+  },
+  {
+    "name": "a word twice that is meant stays: Write or or and in the filter.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Write or or and in the filter."
+  },
+  {
+    "name": "a word twice that is meant stays: What it is is a test.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "What it is is a test."
+  },
+  {
+    "name": "a word twice that is meant stays: I log in in the morning.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I log in in the morning."
+  },
+  {
+    "name": "a word twice that is meant stays: I am not not happy.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I am not not happy."
+  },
+  {
+    "name": "a word twice that is meant stays: Tu as as et roi.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Tu as as et roi."
   }
 ]

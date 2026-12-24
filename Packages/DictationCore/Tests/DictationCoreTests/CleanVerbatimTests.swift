@@ -288,6 +288,40 @@ final class CleanVerbatimTests: XCTestCase {
         XCTAssertEqual(CleanVerbatim.clean("Это сделал он, он сам признался."), "Это сделал он, он сам признался.")
     }
 
+    /// Small words whose double is a slip in English, and the same words where
+    /// both copies are meant. Chosen on twenty meetings of the AMI corpus, where
+    /// every repeat is marked by hand, and checked on twenty others.
+    func testKeepsOneCopyOfAnEnglishWordSaidTwice() {
+        let cases = [
+            ("And and then we tested it.", "And then we tested it."),
+            ("That's what what I meant.", "That's what I meant."),
+            ("They ship on Monday or or on Tuesday.", "They ship on Monday or on Tuesday."),
+            ("I know how how they did it.", "I know how they did it."),
+            ("Take the file from from the server.", "Take the file from the server."),
+            ("So my my feeling is that we wait.", "So my feeling is that we wait."),
+            ("Let’s let’s try it again.", "Let’s try it again."),
+            ("If you you need more, call me.", "If you need more, call me."),
+            ("It it works because it it has to.", "It works because it has to."),
+        ]
+        for (input, expected) in cases {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+        }
+        for text in [
+            "I'll tell you you can go home.",
+            "When I saw it it was too late.",
+            "If you start using it it says hello.",
+            "My my how you have grown.",
+            "The keyword from from the query is missing.",
+            "Write or or and in the filter.",
+            "What it is is a test.",
+            "I log in in the morning.",
+            "I am not not happy.",
+            "Tu as as et roi.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text, text)
+        }
+    }
+
     // MARK: - Words broken off
 
     /// A word that broke off before it was said whole, and the hesitations
