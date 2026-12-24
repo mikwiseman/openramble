@@ -25,9 +25,9 @@ Then open `http://localhost:8787/`. `./scripts/test-voices.sh` tests the rules,
 the tool on the Mac, and a walk through the app in Chromium.
 
 For real people `lay.mjs` takes a second argument, a file that says in both
-languages who is responsible (name and address), where to write, and in which
-country the recordings lie. Without all of that it refuses:
-nobody signs a paper with a hole in it. Without the file it lays out a try, whose
+languages which company is responsible (full name and address, and its short name),
+where to write, and in which country the recordings lie. Without all of that it
+refuses: nobody signs a paper with a hole in it. Without the file it lays out a try, whose
 papers show their blanks, and the Mac doesn't take in what a try made unless it
 is asked to.
 
@@ -195,6 +195,14 @@ This is what was read in the laws in December 2026, not a lawyer's advice.
   stands in Russia can be the first place, and one that travels can't always. No
   official word about laptops was found, and whether a foreign messenger on the
   way breaks the rule is disputed.
+- **Not from Russia, not from Illinois.** Both kinds of givers say that they live in
+  neither, as long as no first copy lies in Russia, and because of Illinois' law on
+  voiceprints, see below.
+- **Rented computers stand in the EU.** Data that shows somebody's voiceprint may
+  leave it only with more papers, in some countries after telling the authority
+  (GDPR, articles 9 and 44 to 49).
+- **Nothing else.** Another use of a voiceprint needs another consent, so the papers
+  name every use.
 - **The voice does not identify.** It teaches how to tell voices apart, and is not
   used to find out who somebody is. If that ever changes, it needs another consent.
 
@@ -230,11 +238,12 @@ teaches, because anybody can send a file.
   Illinois wants a written notice and a signed release for that (740 ILCS 14), an
   electronic signature is enough, and people there sue by themselves. So the page
   uses the word, says for how long, and leaves out Illinois.
-- **Russia** is left out as long as the first copy isn't stored there, see above.
 - **Three years**, where the papers for invited people say ten: a guest can't be
   asked again.
 - **From outside the EU** a representative in the EU is needed to offer this to
-  people there, except for rare processing with little risk (GDPR, article 27).
+  people there, except for rare processing with little risk (GDPR, article 27). A
+  company from elsewhere whose recordings are looked after by somebody who works in
+  the EU for good counts as being there (EDPB, guidelines 3/2018), and needs none.
 
 Mail carries it: 20 MB is what every large service takes, and a file grows by a
 third on its way, so `LETTER` is 14 MB, more than two minutes of reading. "Take it

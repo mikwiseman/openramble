@@ -15,7 +15,7 @@ final class ShellTests: XCTestCase {
     override func setUp() async throws {
         work = FileManager.default.temporaryDirectory.appending(path: "voices-tests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work.appending(path: "Downloads"), withIntermediateDirectories: true)
-        let someone = ["who": "Test Person", "contact": "a@b.example", "country": "Nowhere"]
+        let someone = ["who": "Test, 1 Street", "name": "Test", "contact": "a@b.example", "country": "in Nowhere"]
         let place = work.appending(path: "place.json")
         try JSONSerialization.data(withJSONObject: ["play": "voices.example/play", "ru": someone, "en": someone]).write(to: place)
         try run("node", Self.repository.appending(path: "web/voices/lay.mjs").path, work.appending(path: "pages").path, place.path)

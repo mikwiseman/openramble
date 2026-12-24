@@ -74,7 +74,7 @@ test("a guest's page says the same in both languages, and nothing is left open i
   const shape = (page) => Object.entries(page).map(([id, one]) => [id, Array.isArray(one) ? one.length : Object.keys(one).length * (typeof one === "object")]);
   assert.deepEqual(shape(offered.ru), shape(offered.en));
   for (const language of ["ru", "en"]) {
-    const text = agreement(offered[language], { who: "W", contact: "C", country: "L", count: 3 });
+    const text = agreement(offered[language], { who: "W", name: "N", contact: "C", country: "L", count: 3 });
     assert.ok(!/[{}[\]]/.test(text), text);
     assert.ok(text.includes("18"));
   }
