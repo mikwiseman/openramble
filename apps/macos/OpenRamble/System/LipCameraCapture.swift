@@ -26,19 +26,29 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     }
 
     private let faceFinder: any LipFaceFinding
+    private let isCameraAuthorized: @Sendable () -> Bool
     private let queue = DispatchQueue(label: "is.waiwai.openramble.lips-camera", qos: .userInitiated)
     private let lock = NSLock()
     private var state = State()
     private var session: AVCaptureSession?
 
-    public init(faceFinder: any LipFaceFinding = UnavailableLipFaceFinder()) {
+    public convenience init(faceFinder: any LipFaceFinding = UnavailableLipFaceFinder()) {
+        self.init(
+            faceFinder: faceFinder,
+            isCameraAuthorized: { AVCaptureDevice.authorizationStatus(for: .video) == .authorized }
+        )
+    }
+
+    init(
+        faceFinder: any LipFaceFinding,
+        isCameraAuthorized: @escaping @Sendable () -> Bool
+    ) {
         self.faceFinder = faceFinder
+        self.isCameraAuthorized = isCameraAuthorized
         super.init()
     }
 
     public func start(session sessionID: DictationSessionID) {
-        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
-
         lock.withLock {
             state = State(activeSession: sessionID, cameraUID: nil, pictures: [], lastProcessedAt: nil)
         }
@@ -113,6 +123,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     private func startOnCameraQueue(sessionID: DictationSessionID) {
         stopOnCameraQueue()
         guard lock.withLock({ state.activeSession == sessionID }) else { return }
+        guard isCameraAuthorized() else { return }
         guard let device = AVCaptureDevice.default(for: .video) else { return }
 
         let captureSession = AVCaptureSession()

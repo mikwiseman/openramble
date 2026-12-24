@@ -651,11 +651,15 @@ final class AppHarness {
     var cleanupLegacyAgentStaging: @Sendable () throws -> Void = {}
     var screenCameraPermission: Permissions.CaptureState = .granted
     var screenMicrophonePermission: Permissions.CaptureState = .granted
+    private(set) var screenCapturePermissionReadCount = 0
     var screenDisplays = [ScreenDisplayOption(id: 1, name: "Built-in Retina Display")]
     var lipsVoiceBuildEnabled = true
     let lipCamera = FakeLipCameraCapture()
     var cameraAccessGranted = true
     var cameraAccessRequestCount = 0
+    var lipVoiceWeightsOverride: LipVoiceWeights?
+    private let lipVoiceWeightsLoads = OSAllocatedUnfairLock(initialState: 0)
+    var lipVoiceWeightsLoadCount: Int { lipVoiceWeightsLoads.withLock { $0 } }
 
     /// Every prompt the "Still recording?" capsule was asked to show.
     var stillRecordingPrompts: [AppState.StillRecordingPrompt?] = []
@@ -883,7 +887,8 @@ final class AppHarness {
                     return screenCapture
                 },
                 readScreenCapturePermissionState: { [weak self] in
-                    (
+                    self?.screenCapturePermissionReadCount += 1
+                    return (
                         self?.screenCameraPermission ?? .granted,
                         self?.screenMicrophonePermission ?? .granted
                     )
@@ -917,6 +922,10 @@ final class AppHarness {
                     self.cameraAccessRequestCount += 1
                     self.screenCameraPermission = self.cameraAccessGranted ? .granted : .denied
                     return self.cameraAccessGranted
+                },
+                loadLipVoiceWeights: { [lipVoiceWeightsLoads, lipVoiceWeightsOverride] in
+                    lipVoiceWeightsLoads.withLock { $0 += 1 }
+                    return lipVoiceWeightsOverride ?? LipVoiceWeights.bundled
                 }
             )
         )

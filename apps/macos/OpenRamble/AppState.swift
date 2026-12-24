@@ -255,6 +255,7 @@ public struct AppEnvironment {
     public var requestCameraAccess: @MainActor () async -> Bool
     /// Bundled linear lips-and-voice weights (`final.pkl`).
     public var lipVoiceWeights: LipVoiceWeights?
+    public var loadLipVoiceWeights: @Sendable () -> LipVoiceWeights?
     /// Shared with the worker supervisor so its off-main recovery loop can
     /// read the pressure tier without hopping through AppState.
 
@@ -359,7 +360,8 @@ public struct AppEnvironment {
         lipsVoiceBuildEnabled: Bool = AppEnvironment.defaultLipsVoiceBuildEnabled,
         lipCameraCapture: (any LipCameraCapturing)? = nil,
         requestCameraAccess: @escaping @MainActor () async -> Bool = { await Permissions.requestCamera() },
-        lipVoiceWeights: LipVoiceWeights? = LipVoiceWeights.bundled
+        lipVoiceWeights: LipVoiceWeights? = nil,
+        loadLipVoiceWeights: @escaping @Sendable () -> LipVoiceWeights? = { LipVoiceWeights.bundled }
     ) {
         self.defaults = defaults
         self.paths = paths
@@ -424,6 +426,7 @@ public struct AppEnvironment {
             ?? (lipsVoiceBuildEnabled ? LipCameraCapture() : NoOpLipCameraCapture())
         self.requestCameraAccess = requestCameraAccess
         self.lipVoiceWeights = lipVoiceWeights
+        self.loadLipVoiceWeights = loadLipVoiceWeights
     }
 
     /// Real edges are what a working application is built from.
@@ -830,9 +833,10 @@ public final class AppState {
         )
     }
 
-    /// Whether macOS has refused or restricted camera access for "My lips".
+    /// Whether macOS has refused or restricted camera access while "My lips"
+    /// is turned on.
     public var isLipsCameraDenied: Bool {
-        lipsCameraPermission == .denied || lipsCameraPermission == .restricted
+        lipsVoiceEnabled && (lipsCameraPermission == .denied || lipsCameraPermission == .restricted)
     }
 
     private var isScreenRecordingActive: Bool {
@@ -844,7 +848,13 @@ public final class AppState {
     /// Whether a dictation may start the lips camera right now. A release
     /// build always returns `false`, even if the preference is somehow on.
     public var shouldStartLipCamera: Bool {
-        LipVoiceFeatureGate.shouldStartCamera(
+        guard lipsVoiceBuildEnabled,
+              isVoiceLockActive,
+              lipsVoiceEnabled,
+              !isScreenRecordingActive else {
+            return false
+        }
+        return LipVoiceFeatureGate.shouldStartCamera(
             isDevelopmentBuild: lipsVoiceBuildEnabled,
             isVoiceLockActive: isVoiceLockActive,
             lipsEnabled: lipsVoiceEnabled,
@@ -1368,6 +1378,8 @@ public final class AppState {
         didSet {
             guard oldValue != lipsVoiceEnabled else { return }
             defaults.set(lipsVoiceEnabled, forKey: Keys.lipsVoiceEnabled)
+            lipsFDDTNeeded.withLock { $0 = lipsVoiceBuildEnabled && lipsVoiceEnabled }
+            syncLipsVoiceHook()
             if !lipsVoiceEnabled {
                 cancelLipCameraCapture()
                 clearLipDelayCalibrations()
@@ -1892,6 +1904,9 @@ public final class AppState {
     private let lipCameraCapture: any LipCameraCapturing
     private let requestCameraAccess: @MainActor () async -> Bool
     private let lipVoiceWeights: LipVoiceWeights?
+    private let loadLipVoiceWeights: @Sendable () -> LipVoiceWeights?
+    @ObservationIgnored private let lipsFDDTNeeded = OSAllocatedUnfairLock(initialState: false)
+    var isLipsFDDTNeeded: Bool { lipsFDDTNeeded.withLock { $0 } }
     @ObservationIgnored var lipDelayStore: LipDelayCalibrationStore?
     @ObservationIgnored private var activeLipCameraSession: DictationSessionID?
     @ObservationIgnored private var pendingLipTakeSnapshots: [LipCameraTakeSnapshot] = []
@@ -2189,7 +2204,7 @@ public final class AppState {
         lipCameraCapture = environment.lipCameraCapture
         requestCameraAccess = environment.requestCameraAccess
         lipVoiceWeights = environment.lipVoiceWeights
-        lipsCameraPermission = environment.readScreenCapturePermissionState().camera
+        loadLipVoiceWeights = environment.loadLipVoiceWeights
         playSystemAudioProbe = environment.playSystemAudioProbe
 
         hotkey = DictationHotkey(rawValue: environment.defaults.string(forKey: Keys.hotkey) ?? "")
@@ -2253,6 +2268,7 @@ public final class AppState {
             ?? SettingsDefaults.voiceLockEnabled
         lipsVoiceEnabled = environment.defaults.object(forKey: Keys.lipsVoiceEnabled) as? Bool
             ?? SettingsDefaults.lipsVoiceEnabled
+        lipsFDDTNeeded.withLock { $0 = lipsVoiceBuildEnabled && lipsVoiceEnabled }
         usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
             ?? SettingsDefaults.usesPersonalModel
         let loaded = replacementsStore.load()
@@ -2528,6 +2544,7 @@ public final class AppState {
             let scoreSpan: AcousticSpanScorer?
 
             let quietTake = QuietTake()
+            let lipsFDDTNeeded = self.lipsFDDTNeeded
             if let transcriber {
                 transcribeSamples = { [weak self] samples in
                     // Voice Lock knows the voice as the microphone hears it.
@@ -2569,7 +2586,7 @@ public final class AppState {
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
                         usedSpeakerConditioning: result.usedSpeakerConditioning,
-                        speakerConditioningFDDT: result.usedSpeakerConditioning
+                        speakerConditioningFDDT: (result.usedSpeakerConditioning && lipsFDDTNeeded.withLock { $0 })
                             ? speakerCond.map { VoiceConditioningStep.fromFlatFDDT($0.fddt).map(Optional.some) } ?? []
                             : []
                     )
@@ -2614,7 +2631,7 @@ public final class AppState {
                             encodeDuration: result.encodeDuration,
                             decodeDuration: result.decodeDuration,
                             usedSpeakerConditioning: result.usedSpeakerConditioning,
-                            speakerConditioningFDDT: result.usedSpeakerConditioning
+                            speakerConditioningFDDT: (result.usedSpeakerConditioning && lipsFDDTNeeded.withLock { $0 })
                                 ? VoiceConditioningStep.fromFlatFDDT(speakerCond.fddt).map(Optional.some)
                                 : []
                         )
@@ -2977,14 +2994,7 @@ public final class AppState {
                 default: return .suppressAll(score: 0)
                 }
             }
-            controller.filterLipsVoiceWords = { [weak self] recognized, firstFrameAt, samplesProvider in
-                guard let self else { return nil }
-                return await self.evaluateLipsVoiceWordsForCurrentTake(
-                    recognized: recognized,
-                    firstFrameAt: firstFrameAt,
-                    samplesProvider: samplesProvider
-                )
-            }
+            syncLipsVoiceHook(on: controller)
             // The paste landed, but the person's own clipboard could not be put
             // back. The insertion still counts as one; losing what they had
             // copied is said here, on the side, rather than swallowed.
@@ -6799,7 +6809,9 @@ public final class AppState {
 
     public func refreshPermissions() {
         let microphone = permissions.microphoneGranted
-        lipsCameraPermission = readScreenCapturePermissionState().camera
+        if lipsVoiceBuildEnabled && lipsVoiceEnabled {
+            lipsCameraPermission = readScreenCapturePermissionState().camera
+        }
         applyPermissionSnapshot(
             accessibility: permissions.accessibilityGranted,
             microphone: microphone,
@@ -8171,6 +8183,22 @@ public final class AppState {
         try? lipDelayStore?.clear()
     }
 
+    private func syncLipsVoiceHook(on target: DictationController? = nil) {
+        guard let controller = target ?? self.controller else { return }
+        if lipsVoiceBuildEnabled && lipsVoiceEnabled {
+            controller.filterLipsVoiceWords = { [weak self] recognized, firstFrameAt, samplesProvider in
+                guard let self else { return nil }
+                return await self.evaluateLipsVoiceWordsForCurrentTake(
+                    recognized: recognized,
+                    firstFrameAt: firstFrameAt,
+                    samplesProvider: samplesProvider
+                )
+            }
+        } else {
+            controller.filterLipsVoiceWords = nil
+        }
+    }
+
     private func evaluateLipsVoiceWordsForCurrentTake(
         recognized: ASRResult,
         firstFrameAt: ContinuousClock.Instant?,
@@ -8190,11 +8218,11 @@ public final class AppState {
               isVoiceLockActive,
               lipsVoiceEnabled,
               !isScreenRecordingActive,
-              let weights = lipVoiceWeights,
               let snapshot,
               !snapshot.pictures.isEmpty,
               !recognized.speakerConditioningFDDT.isEmpty,
-              let firstFrameAt else {
+              let firstFrameAt,
+              let weights = lipVoiceWeights ?? loadLipVoiceWeights() else {
             return nil
         }
 

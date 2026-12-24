@@ -1,4 +1,6 @@
 import DictationCore
+import Foundation
+import os
 import XCTest
 
 @MainActor
@@ -177,5 +179,62 @@ final class AppStateLipsVoiceTests: XCTestCase {
 
         XCTAssertEqual(harness.lipCamera.startCount, 1)
         XCTAssertEqual(harness.lipCamera.finishCount, 1)
+    }
+
+    func testSwitchOffDoesZeroCameraTCCReadsZeroWeightLoadsAndInstallsNoLipsHook() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true, lipsOnInDefaults: false)
+        defer { harness.tearDown() }
+
+        XCTAssertEqual(harness.screenCapturePermissionReadCount, 0, "init/setUp must not query camera TCC while My lips is off")
+        XCTAssertEqual(harness.lipVoiceWeightsLoadCount, 0, "weights must not load while My lips is off")
+        XCTAssertNil(state.controller?.filterLipsVoiceWords, "lips hook must stay uninstalled while My lips is off")
+        XCTAssertFalse(state.isLipsFDDTNeeded, "FDDT extraction must stay off while My lips is off")
+
+        state.refreshPermissions()
+        XCTAssertEqual(harness.screenCapturePermissionReadCount, 0, "refreshPermissions must not query camera TCC while My lips is off")
+
+        try await runDictation(state)
+
+        XCTAssertEqual(harness.screenCapturePermissionReadCount, 0, "dictating with My lips off must never query camera TCC")
+        XCTAssertEqual(harness.lipVoiceWeightsLoadCount, 0, "dictating with My lips off must never load lip weights")
+        XCTAssertNil(state.controller?.filterLipsVoiceWords)
+        XCTAssertEqual(harness.lipCamera.startCount, 0)
+    }
+
+    func testReleaseBuildWithSwitchForcedOnDoesZeroCameraTCCReadsZeroWeightLoadsAndInstallsNoLipsHook() async throws {
+        let state = try makeState(lipsVoiceBuildEnabled: false, voiceLockOn: true, lipsOnInDefaults: true)
+        defer { harness.tearDown() }
+
+        XCTAssertEqual(harness.screenCapturePermissionReadCount, 0, "release build must never query camera TCC")
+        XCTAssertEqual(harness.lipVoiceWeightsLoadCount, 0, "release build must never load lip weights")
+        XCTAssertNil(state.controller?.filterLipsVoiceWords, "release build must never install lips hook")
+        XCTAssertFalse(state.isLipsFDDTNeeded, "release build must never request FDDT for lips")
+
+        state.refreshPermissions()
+        XCTAssertEqual(harness.screenCapturePermissionReadCount, 0)
+
+        try await runDictation(state)
+
+        XCTAssertEqual(harness.screenCapturePermissionReadCount, 0)
+        XCTAssertEqual(harness.lipVoiceWeightsLoadCount, 0)
+        XCTAssertEqual(harness.lipCamera.startCount, 0)
+    }
+
+    func testLipCameraCaptureDoesNotCheckCameraAuthorizationSynchronouslyOnStart() async throws {
+        let authState = OSAllocatedUnfairLock(initialState: (checked: false, onMainThread: false))
+        let capture = LipCameraCapture(
+            faceFinder: UnavailableLipFaceFinder(),
+            isCameraAuthorized: {
+                let onMain = Thread.isMainThread
+                authState.withLock {
+                    $0.checked = true
+                    $0.onMainThread = onMain
+                }
+                return false
+            }
+        )
+        capture.start(session: DictationSessionID())
+        try await waitUntil { authState.withLock { $0.checked } }
+        XCTAssertFalse(authState.withLock { $0.onMainThread }, "camera authorization must run off the main thread")
     }
 }
