@@ -155,6 +155,30 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertFalse(driver.playing)
     }
 
+    func testWiredHeadphonesBetweenTakesKeepTheOriginalResume() {
+        let driver = FakeMediaDriver()
+        driver.route = .speakers
+        let media = MediaPlaybackController(driver: driver, isEnabled: true)
+        media.handleDictationStarted()
+        media.handleDictationEnded()
+        driver.route = .wired
+        media.handleDictationStarted()
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 0)
+
+        media.rules.resumeDelaySeconds = 0
+        media.handleDictationEnded()
+        media.handleDictationEnded()
+        XCTAssertEqual(driver.resumeCount, 1)
+        XCTAssertTrue(driver.playing)
+
+        // A new take entirely on the wire still leaves playback alone.
+        media.handleDictationStarted()
+        media.handleDictationEnded()
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 1)
+    }
+
     func testAirPodsA2DPShieldAndAutoPauseMedia() {
         let btOutput = AudioDeviceDescriptor(
             id: "airpods-out",

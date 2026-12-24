@@ -186,20 +186,12 @@ public final class MediaPlaybackController {
     }
 
     public func handleDictationStarted() {
-        // The last take's pause still holds, so there is nothing to pause
-        // again: a second press of the one key would start the music.
-        let isStillPaused = pendingResumeTask != nil
+        // The route decides whether to start a pause. A pause already in
+        // effect still needs its one resume, even if the route changed.
         pendingResumeTask?.cancel()
         pendingResumeTask = nil
-        guard isEnabled else {
-            policy.reset()
-            return
-        }
+        guard isEnabled, !policy.didPauseMediaForCurrentSession else { return }
         let route = driver.activeOutputRoute()
-        if isStillPaused {
-            _ = policy.onDictationStarted(isMediaActivelyPlaying: true, outputRoute: route)
-            return
-        }
         let players = driver.activePlayerCount()
         let action = policy.onDictationStarted(
             isMediaActivelyPlaying: players > 0,
