@@ -1,0 +1,60 @@
+To see whether the Mac has macOS 15, ggml asks the compiler. For that Apple's
+compiler adds a function of its own that looks up another one by its name, with
+dlsym, and the finished library may name nothing that loads code. Here the
+system is asked.
+
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -24,6 +24,16 @@
+ #define GGML_METAL_HAS_RESIDENCY_SETS 1
+ #endif
+ 
++#if defined(GGML_METAL_HAS_RESIDENCY_SETS)
++// @available would bring dlsym into the program
++static bool ggml_metal_is_macos_15(void) {
++    const NSOperatingSystemVersion version = { 15, 0, 0 };
++    return [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:version];
++}
++// the compiler only knows @available
++#pragma clang diagnostic ignored "-Wunguarded-availability-new"
++#endif
++
+ // overload of MTLGPUFamilyMetalX (not available in some environments)
+ static const NSInteger MTLGPUFamilyMetal3_GGML = 5001;
+ static const NSInteger MTLGPUFamilyMetal4_GGML = 5002;
+@@ -1005,7 +1015,7 @@ ggml_metal_rsets_t ggml_metal_rsets_init(ggml_metal_device_t dev) {
+     dispatch_queue_t d_queue = dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0);
+     dispatch_group_async(res->d_group, d_queue, ^{
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+-        if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
++        if (ggml_metal_is_macos_15()) {
+               while (!atomic_load_explicit(&res->d_stop, memory_order_relaxed)) {
+                   if (atomic_load_explicit(&res->d_loop, memory_order_relaxed) > 0) {
+                       [res->lock lock];
+@@ -1029,7 +1039,7 @@ ggml_metal_rsets_t ggml_metal_rsets_init(ggml_metal_device_t dev) {
+     });
+ 
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+-    if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
++    if (ggml_metal_is_macos_15()) {
+         // workaround for residency set memory not being released if no GPU operation occurs
+         // https://developer.apple.com/forums/thread/839089
+         // https://github.com/ggml-org/llama.cpp/issues/25937
+@@ -2126,7 +2136,7 @@ static bool ggml_metal_buffer_rset_init(ggml_metal_buffer_t buf) {
+     }
+ 
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+-    if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
++    if (ggml_metal_is_macos_15()) {
+         MTLResidencySetDescriptor * desc = [[MTLResidencySetDescriptor alloc] init];
+         desc.label = @"ggml_metal";
+         desc.initialCapacity = buf->n_buffers;
+@@ -2158,7 +2168,7 @@ static bool ggml_metal_buffer_rset_init(ggml_metal_buffer_t buf) {
+ // rset free
+ static void ggml_metal_buffer_rset_free(ggml_metal_buffer_t buf) {
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+-    if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
++    if (ggml_metal_is_macos_15()) {
+         if (buf->rset) {
+             [buf->rset endResidency];
+             [buf->rset removeAllAllocations];

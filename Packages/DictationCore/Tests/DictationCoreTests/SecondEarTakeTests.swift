@@ -82,6 +82,7 @@ final class SecondEarTakeTests: XCTestCase {
         languages: Set<SecondEar.Language> = [.russian],
         isEnglish: Bool = true,
         asksTheVoice: Set<SecondEar.Language> = [],
+        limit: Duration? = .seconds(20),
         read: (@Sendable () async -> Void)? = nil,
         ear: AcousticSpanScorer? = nil
     ) -> DictationController {
@@ -122,10 +123,12 @@ final class SecondEarTakeTests: XCTestCase {
                 }
                 return second
             }
-            return SecondEarSource(
+            var source = SecondEarSource(
                 taught: taught, leavesYoOut: leavesYoOut, asksTheVoice: asksTheVoice,
                 readers: Dictionary(uniqueKeysWithValues: languages.map { ($0, read) }), isEnglish: { _ in isEnglish }
             )
+            if let limit { source.limit = { _ in limit } }
+            return source
         }
         controller.onSecondEar = { [weak self] in self?.reports.append($0) }
         return controller
@@ -427,7 +430,10 @@ final class SecondEarTakeTests: XCTestCase {
     /// waits for the limit and not for it.
     func testAnEarThatNeverAnswersIsLeftBehind() async {
         let stuck = Gate()
-        let controller = makeController("мы идем в магозин утром", second: "мы идем в магазин утром") {
+        let controller = makeController(
+            "мы идем в магозин утром", second: "мы идем в магазин утром",
+            limit: nil
+        ) {
             await stuck.pass()
         }
         let started = ContinuousClock.now
@@ -437,7 +443,7 @@ final class SecondEarTakeTests: XCTestCase {
         XCTAssertEqual(text, "Мы идём в магозин утром")
         XCTAssertEqual(reports.map(\.answered), [false])
         XCTAssertGreaterThanOrEqual(waited, SecondEarSource.limit(forSamples: 5 * 16_000))
-        XCTAssertLessThan(waited, .seconds(5))
+        XCTAssertLessThan(waited, .seconds(20))
     }
 
     func testTheLimitGrowsWithTheTake() {

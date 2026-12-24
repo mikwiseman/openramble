@@ -34,7 +34,7 @@ extension AppState {
     func secondEarSource() -> SecondEarSource? {
         let readers = secondEars.readers
         guard !readers.isEmpty else { return nil }
-        return SecondEarSource(
+        var source = SecondEarSource(
             // The words that call a snippet are taught as well.
             taught: replacements + snippets.map {
                 DictionaryReplacement(spoken: $0.trigger, written: $0.trigger, inflects: false)
@@ -48,6 +48,8 @@ extension AppState {
             readers: readers,
             isEnglish: SecondEars.isEnglish
         )
+        if let limit = secondEars.limit { source.limit = { _ in limit } }
+        return source
     }
 
     /// Numbers only: never what was said, nor what became of it.
