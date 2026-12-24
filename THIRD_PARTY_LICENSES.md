@@ -362,6 +362,32 @@ The DMG includes the complete license texts as `ore-NOTICE.txt` and
 The CC BY 4.0 text for the base models is included as
 `Parakeet-CC-BY-4.0.txt`.
 
+The Mac app's second recognizer for English, a trial that is off until a person
+puts its file there, runs on transcribe.cpp, built from its source with the
+patches in `Packages/CohereEar/patches` by `scripts/build-cohere-ear.sh`. Only
+its model of Cohere Transcribe 2.0 is in the app, for Apple silicon. An app
+built without that script has none of it.
+
+| Component | Version | License | Purpose |
+|---|---|---|---|
+| [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | 0.6.0, `fcdf11ce393741db1bf7a84c9d3b6d74c6684866` | MIT | Reading the clip |
+| [ggml](https://github.com/ggml-org/ggml), as transcribe.cpp carries it | 1.1.0, `2ca32666e16586ff4e8008b8c92f2e534b8e4f51` | MIT | Computing on the graphics processor |
+
+transcribe.cpp: Copyright (c) 2026 The transcribe.cpp authors. ggml: Copyright
+(c) 2023-2026 The ggml authors. In ggml, the matrix products of tinyBLAS:
+Copyright 2024 Mozilla Foundation, and YaRN: Copyright (c) 2023 Jeffrey Quesnelle
+and Bowen Peng. In transcribe.cpp, the Unicode helpers come from llama.cpp:
+Copyright (c) 2023-2026 The ggml authors, and the segments of speech from Silero
+VAD: Copyright (c) 2020-present Silero Team. Each of them comes under the MIT
+terms printed above. The exponential and the logarithms that place the words
+follow [SLEEF](https://github.com/shibatch/sleef), Copyright Naoki Shibata and
+contributors, Boost Software License 1.0.
+
+The recognizer's weights are Cohere Transcribe 2.0
+([`CohereLabs/cohere-transcribe-2.0`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0),
+Apache 2.0), converted to GGUF and packed to 3 or 8 bits. They are neither in
+the app nor downloaded by it.
+
 ## Data bundled with the applications
 
 | Component | Version | License | Purpose |

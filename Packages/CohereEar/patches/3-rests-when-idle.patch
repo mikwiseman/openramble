@@ -1,0 +1,67 @@
+ggml keeps the weights resident with a thread that wakes 200 times a second from
+the first use until the program ends. Here it wakes five times a second while
+there is something to keep, for three minutes after the last use, and then waits
+until it is asked again.
+
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -941,6 +941,9 @@
+     atomic_int  d_loop;
+ 
+     dispatch_group_t d_group;
++
++    // where the thread waits while there is nothing to keep
++    dispatch_semaphore_t d_wake;
+ };
+ 
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+@@ -986,7 +989,7 @@
+         res->keep_alive_s = 3*60;
+     }
+ 
+-    res->time_per_loop_ms = 5;
++    res->time_per_loop_ms = 200;
+     res->loops_per_s = 1000/res->time_per_loop_ms;
+ 
+     GGML_LOG_INFO("%s: creating a residency set collection (keep_alive = %d s)\n", __func__, res->keep_alive_s);
+@@ -995,6 +998,7 @@
+     atomic_store_explicit(&res->d_loop, res->loops_per_s*res->keep_alive_s, memory_order_relaxed);
+ 
+     res->d_group = dispatch_group_create();
++    res->d_wake  = dispatch_semaphore_create(0);
+ 
+     // start a background thread that periodically requests residency for all the currently active sets in the collection
+     // the requests stop after a certain amount of time (keep_alive_s) of inactivity
+@@ -1013,6 +1017,9 @@
+                       atomic_fetch_sub_explicit(&res->d_loop, 1, memory_order_relaxed);
+ 
+                       [res->lock unlock];
++                  } else {
++                      dispatch_semaphore_wait(res->d_wake, DISPATCH_TIME_FOREVER);
++                      continue;
+                   }
+ 
+                   usleep(res->time_per_loop_ms * 1000);
+@@ -1042,9 +1049,11 @@
+     GGML_ASSERT([rsets->data count] == 0);
+ 
+     atomic_store_explicit(&rsets->d_stop, true, memory_order_relaxed);
++    dispatch_semaphore_signal(rsets->d_wake);
+ 
+     dispatch_group_wait(rsets->d_group, DISPATCH_TIME_FOREVER);
+     dispatch_release(rsets->d_group);
++    dispatch_release(rsets->d_wake);
+ 
+     [rsets->data release];
+     [rsets->lock release];
+@@ -1442,7 +1451,9 @@
+         return;
+     }
+ 
+-    atomic_store_explicit(&dev->rsets->d_loop, dev->rsets->loops_per_s*dev->rsets->keep_alive_s, memory_order_relaxed);
++    if (atomic_exchange_explicit(&dev->rsets->d_loop, dev->rsets->loops_per_s*dev->rsets->keep_alive_s, memory_order_relaxed) <= 0) {
++        dispatch_semaphore_signal(dev->rsets->d_wake);
++    }
+ }
+ 
+ struct ggml_metal_event {

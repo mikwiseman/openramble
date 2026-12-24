@@ -1,0 +1,298 @@
+One family of models instead of all of them. The others are a large part of the
+library, and what is not there can't be reached by a file that names it.
+
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -38,21 +38,6 @@
+     transcribe-bin-loader.cpp
+     transcribe-batch-util.cpp
+     conformer/conformer.cpp
+-    sanm/sanm.cpp
+-    causal_lm/causal_lm.cpp
+-    granite_conformer/shaw_attn.cpp
+-    arch/parakeet/model.cpp
+-    arch/parakeet/longform.cpp
+-    arch/parakeet/multitalker.cpp
+-    arch/parakeet/capabilities.cpp
+-    arch/parakeet/weights.cpp
+-    arch/parakeet/encoder.cpp
+-    arch/parakeet/decoder.cpp
+-    arch/cohere/model.cpp
+-    arch/cohere/capabilities.cpp
+-    arch/cohere/weights.cpp
+-    arch/cohere/encoder.cpp
+-    arch/cohere/decoder.cpp
+     arch/cohere_v2/model.cpp
+     arch/cohere_v2/capabilities.cpp
+     arch/cohere_v2/weights.cpp
+@@ -61,115 +46,6 @@
+     arch/cohere_v2/longform.cpp
+     arch/cohere_v2/text.cpp
+     arch/cohere_v2/align.cpp
+-    arch/canary/model.cpp
+-    arch/canary/capabilities.cpp
+-    arch/canary/weights.cpp
+-    arch/canary/encoder.cpp
+-    arch/canary/decoder.cpp
+-    arch/qwen3_asr/model.cpp
+-    arch/qwen3_asr/capabilities.cpp
+-    arch/qwen3_asr/weights.cpp
+-    arch/qwen3_asr/encoder.cpp
+-    arch/qwen3_asr/decoder.cpp
+-    arch/moss/model.cpp
+-    arch/moss/capabilities.cpp
+-    arch/moss/diarize.cpp
+-    arch/moss/weights.cpp
+-    arch/moss/encoder.cpp
+-    arch/moss/decoder.cpp
+-    arch/sortformer/model.cpp
+-    arch/sortformer/stream.cpp
+-    arch/sortformer/weights.cpp
+-    arch/nemotron3_diar/model.cpp
+-    arch/nemotron3_diar/stream.cpp
+-    arch/nemotron3_diar/weights.cpp
+-    arch/ecapa_tdnn/graph.cpp
+-    arch/ecapa_tdnn/model.cpp
+-    arch/ecapa_tdnn/weights.cpp
+-    arch/silero_vad/decoder.cpp
+-    arch/silero_vad/encoder.cpp
+-    arch/silero_vad/model.cpp
+-    arch/silero_vad/weights.cpp
+-    arch/smart_turn/model.cpp
+-    arch/sava/graph.cpp
+-    arch/sava/model.cpp
+-    arch/sava/weights.cpp
+-    arch/voxtral/model.cpp
+-    arch/voxtral/capabilities.cpp
+-    arch/voxtral/weights.cpp
+-    arch/voxtral/encoder.cpp
+-    arch/voxtral/decoder.cpp
+-    arch/voxtral_realtime/model.cpp
+-    arch/voxtral_realtime/capabilities.cpp
+-    arch/voxtral_realtime/weights.cpp
+-    arch/voxtral_realtime/encoder.cpp
+-    arch/voxtral_realtime/decoder.cpp
+-    arch/canary_qwen/model.cpp
+-    arch/canary_qwen/capabilities.cpp
+-    arch/canary_qwen/weights.cpp
+-    arch/canary_qwen/encoder.cpp
+-    arch/canary_qwen/decoder.cpp
+-    arch/whisper/model.cpp
+-    arch/whisper/capabilities.cpp
+-    arch/whisper/weights.cpp
+-    arch/whisper/encoder.cpp
+-    arch/whisper/decoder.cpp
+-    arch/whisper/bin_load.cpp
+-    arch/whisper/public.cpp
+-    arch/moonshine/model.cpp
+-    arch/moonshine/capabilities.cpp
+-    arch/moonshine/weights.cpp
+-    arch/moonshine/encoder.cpp
+-    arch/moonshine/decoder.cpp
+-    arch/moonshine_streaming/model.cpp
+-    arch/moonshine_streaming/capabilities.cpp
+-    arch/moonshine_streaming/weights.cpp
+-    arch/moonshine_streaming/encoder.cpp
+-    arch/moonshine_streaming/decoder.cpp
+-    arch/sensevoice/model.cpp
+-    arch/sensevoice/capabilities.cpp
+-    arch/sensevoice/weights.cpp
+-    arch/sensevoice/encoder.cpp
+-    arch/funasr_nano/model.cpp
+-    arch/funasr_nano/capabilities.cpp
+-    arch/funasr_nano/weights.cpp
+-    arch/funasr_nano/encoder.cpp
+-    arch/funasr_nano/decoder.cpp
+-    arch/funasr_nano/adaptor.cpp
+-    arch/gigaam/model.cpp
+-    arch/gigaam/capabilities.cpp
+-    arch/gigaam/weights.cpp
+-    arch/gigaam/encoder.cpp
+-    arch/gigaam/decoder.cpp
+-    arch/gigaam/mel.cpp
+-    arch/granite/model.cpp
+-    arch/granite/diarize.cpp
+-    arch/granite/capabilities.cpp
+-    arch/granite/weights.cpp
+-    arch/granite/encoder.cpp
+-    arch/granite/projector.cpp
+-    arch/granite/decoder.cpp
+-    arch/granite5_ctc/model.cpp
+-    arch/granite5_ctc/capabilities.cpp
+-    arch/granite5_ctc/weights.cpp
+-    arch/granite5_ctc/encoder.cpp
+-    arch/granite5_ctc/decoder.cpp
+-    arch/granite_nar/model.cpp
+-    arch/granite_nar/capabilities.cpp
+-    arch/granite_nar/weights.cpp
+-    arch/granite_nar/encoder.cpp
+-    arch/granite_nar/projector.cpp
+-    arch/granite_nar/decoder.cpp
+-    arch/medasr/model.cpp
+-    arch/medasr/capabilities.cpp
+-    arch/medasr/weights.cpp
+-    arch/medasr/encoder.cpp
+-    # Vendored miniz (src/third_party/miniz, see its UPSTREAM file): the
+-    # deflate compressor behind Whisper's compression-ratio heuristic. Compiled
+-    # into libtranscribe itself so the static/shared artifact is self-contained
+-    # (no external zlib to find, link, or stage). Trim flags + warning
+-    # suppression are set below.
+-    third_party/miniz/miniz.c
+ )
+ 
+ target_include_directories(transcribe
+--- a/src/transcribe-arch.cpp
++++ b/src/transcribe-arch.cpp
+@@ -15,124 +15,16 @@
+ namespace transcribe {
+ 
+ // Per-family Arch instances. Defined in src/arch/<family>/model.cpp.
+-namespace parakeet {
+-extern const Arch arch;
+-}
+-
+-namespace cohere {
+-extern const Arch arch;
+-}
+-
+ namespace cohere_v2 {
+ extern const Arch arch;
+ }
+ 
+-namespace canary {
+-extern const Arch arch;
+-}
+-
+-namespace qwen3_asr {
+-extern const Arch arch;
+-}
+-
+-namespace moss {
+-extern const Arch arch;
+-}
+-
+-namespace voxtral {
+-extern const Arch arch;
+-}
+-
+-namespace voxtral_realtime {
+-extern const Arch arch;
+-}
+-
+-namespace canary_qwen {
+-extern const Arch arch;
+-}
+-
+-namespace whisper {
+-extern const Arch arch;
+-}
+-
+-namespace moonshine {
+-extern const Arch arch;
+-}
+-
+-namespace moonshine_streaming {
+-extern const Arch arch;
+-}
+-
+-namespace sensevoice {
+-extern const Arch arch;
+-}
+-
+-namespace funasr_nano {
+-extern const Arch arch;
+-}
+-
+-namespace gigaam {
+-extern const Arch arch;
+-}
+-
+-namespace granite {
+-extern const Arch arch;
+-}
+-
+-namespace granite_nar {
+-extern const Arch arch;
+-}
+-
+-namespace granite5_ctc {
+-extern const Arch arch;
+-}
+-
+-namespace medasr {
+-extern const Arch arch;
+-}
+-
+-namespace sortformer {
+-extern const Arch arch;
+-}
+-
+-namespace nemotron3_diar {
+-extern const Arch arch;
+-}
+-
+-namespace ecapa_tdnn {
+-extern const Arch arch;
+-}
+-
+-namespace silero_vad {
+-extern const Arch arch;
+-}
+-
+-namespace smart_turn {
+-extern const Arch arch;
+-}
+-
+-namespace sava {
+-extern const Arch arch;
+-}
+-
+ const Arch * find_arch(const char * name) {
+     if (name == nullptr) {
+         return nullptr;
+     }
+ 
+     static const Arch * const k_archs[] = {
+-        &parakeet::arch,     &cohere::arch,
+-        &canary::arch,       &qwen3_asr::arch,
+-        &voxtral::arch,      &voxtral_realtime::arch,
+-        &canary_qwen::arch,  &whisper::arch,
+-        &moonshine::arch,    &moonshine_streaming::arch,
+-        &sensevoice::arch,   &funasr_nano::arch,
+-        &gigaam::arch,       &granite::arch,
+-        &granite_nar::arch,  &medasr::arch,
+-        &moss::arch,         &sortformer::arch,
+-        &granite5_ctc::arch, &ecapa_tdnn::arch,
+-        &silero_vad::arch,   &smart_turn::arch,
+-        &sava::arch,         &nemotron3_diar::arch,
+         &cohere_v2::arch,
+     };
+     constexpr size_t k_n = sizeof(k_archs) / sizeof(k_archs[0]);
+--- a/src/transcribe.cpp
++++ b/src/transcribe.cpp
+@@ -17,8 +17,6 @@
+ 
+ #include "transcribe.h"
+ 
+-#include "arch/silero_vad/silero_vad.h"
+-#include "arch/whisper/bin_load.h"
+ #include "ggml-backend.h"
+ #include "ggml.h"  // ggml_log_set: route ggml diagnostics into our sink
+ #include "transcribe-abi.h"
+@@ -1146,15 +1144,7 @@
+     }
+ 
+     if (magic == 0x67676d6cu) {
+-        auto header = [&](transcribe_model ** out) {
+-            return silero_bin ? transcribe::silero_vad::load_from_bin_header(path, out) :
+-                                transcribe::whisper::load_from_bin_header(path, out);
+-        };
+-        auto weights = [&](transcribe_model * model) {
+-            return silero_bin ? transcribe::silero_vad::load_from_bin_weights(params, model) :
+-                                transcribe::whisper::load_from_bin_weights(params, model);
+-        };
+-        return load_phases(params, header, weights, out_model);
++        return TRANSCRIBE_ERR_UNSUPPORTED_ARCH;
+     }
+ 
+     // Header-only GGUF inspection. The Loader is stack-allocated; if

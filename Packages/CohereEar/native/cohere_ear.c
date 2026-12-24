@@ -1,0 +1,139 @@
+// The recognizer behind cohere_ear.h, on the C interface of transcribe.cpp.
+// scripts/build-cohere-ear.sh compiles it into the framework.
+//
+// How it reads was measured with exactly these settings: the whole clip at
+// once, English, every word as it was said, with the times of the words, on the
+// graphics processor. Another setting is another recognizer and is measured
+// again. The times are not used, but what looks for them runs beside the rest.
+#include "cohere_ear.h"
+#include "transcribe.h"
+
+#include <pthread.h>
+#include <stdatomic.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct cohere_ear {
+    struct transcribe_model *   model;
+    struct transcribe_session * session;
+    bool (*stops)(void * user);
+    void *       user;
+    char *       text;
+    cohere_ear * next;
+};
+
+// Held by whoever opens, closes or reads.
+static pthread_mutex_t at_work = PTHREAD_MUTEX_INITIALIZER;
+static cohere_ear *    open_ears;
+static atomic_bool     is_ending;
+
+static bool is_stopped(void * user) {
+    const cohere_ear * ear = user;
+    return atomic_load(&is_ending) || (ear->stops && ear->stops(ear->user));
+}
+
+static void give_back(cohere_ear * ear) {
+    transcribe_session_free(ear->session);
+    transcribe_model_free(ear->model);
+}
+
+// ggml ends the program with a crash report when a model is still open as it
+// exits. So a reading that is going on is stopped, every model is closed, and
+// nothing begins any more: the lock is kept.
+static void end(void) {
+    atomic_store(&is_ending, true);
+    pthread_mutex_lock(&at_work);
+    for (cohere_ear * ear = open_ears; ear; ear = ear->next) give_back(ear);
+}
+
+// The library's messages would go to the error output.
+static void say_nothing(transcribe_log_level level, const char * message, void * user) {
+    (void) level, (void) message, (void) user;
+}
+
+static void begin(void) { transcribe_log_set(say_nothing, NULL); }
+
+bool cohere_ear_is_built(void) { return true; }
+
+cohere_ear * cohere_ear_open(const char * path) {
+    static pthread_once_t once = PTHREAD_ONCE_INIT;
+    pthread_once(&once, begin);
+
+    cohere_ear * ear = calloc(1, sizeof *ear);
+    if (!ear) return NULL;
+
+    struct transcribe_model_load_params model;
+    transcribe_model_load_params_init(&model);
+    model.backend = TRANSCRIBE_BACKEND_METAL;
+    struct transcribe_session_params session;
+    transcribe_session_params_init(&session);
+
+    pthread_mutex_lock(&at_work);
+    if (transcribe_model_load_file(path, &model, &ear->model) != TRANSCRIBE_OK ||
+        transcribe_session_init(ear->model, &session, &ear->session) != TRANSCRIBE_OK) {
+        give_back(ear);
+        free(ear);
+        ear = NULL;
+    } else {
+        // Behind the first model, and with that before ggml's own end.
+        static bool is_registered;
+        if (!is_registered) is_registered = atexit(end) == 0;
+        transcribe_set_abort_callback(ear->session, is_stopped, ear);
+        ear->next = open_ears;
+        open_ears = ear;
+    }
+    pthread_mutex_unlock(&at_work);
+    return ear;
+}
+
+void cohere_ear_close(cohere_ear * ear) {
+    if (!ear) return;
+    pthread_mutex_lock(&at_work);
+    for (cohere_ear ** p = &open_ears; *p; p = &(*p)->next) {
+        if (*p == ear) {
+            *p = ear->next;
+            give_back(ear);
+            free(ear->text);
+            free(ear);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&at_work);
+}
+
+cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count,
+                                 bool (*stops)(void * user), void * user) {
+    if (!ear) return COHERE_EAR_BROKEN;
+    struct transcribe_run_params run;
+    transcribe_run_params_init(&run);
+    run.language         = "en";
+    run.timestamps       = TRANSCRIBE_TIMESTAMPS_WORD;
+    run.transcript_style = TRANSCRIBE_TRANSCRIPT_STYLE_VERBATIM;
+
+    pthread_mutex_lock(&at_work);
+    free(ear->text);
+    ear->text                = NULL;
+    cohere_ear_result result = COHERE_EAR_READ;
+    // A tenth of a second holds no word, and less than two hundredths is an
+    // error to the library.
+    if (count >= 1600) {
+        ear->stops                     = stops;
+        ear->user                      = user;
+        const transcribe_status status = transcribe_run(ear->session, samples, count, &run);
+        ear->stops                     = NULL;
+        ear->user                      = NULL;
+        if (status == TRANSCRIBE_OK) {
+            const char * text = transcribe_full_text(ear->session);
+            ear->text         = strdup(text ? text : "");
+            if (!ear->text) result = COHERE_EAR_BROKEN;
+        } else if (status == TRANSCRIBE_ERR_ABORTED || status == TRANSCRIBE_ERR_OUTPUT_TRUNCATED) {
+            result = COHERE_EAR_NOTHING;
+        } else {
+            result = COHERE_EAR_BROKEN;
+        }
+    }
+    pthread_mutex_unlock(&at_work);
+    return result;
+}
+
+const char * cohere_ear_text(const cohere_ear * ear) { return ear && ear->text ? ear->text : ""; }

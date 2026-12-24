@@ -1,0 +1,25 @@
+The loader takes weights packed to 3 bits, and a packed layer for the times of
+the words. Without this it refuses second-ear-en-Q3_K_S.gguf.
+
+--- a/src/transcribe-weights-util.h
++++ b/src/transcribe-weights-util.h
+@@ -49,7 +49,7 @@
+ 
+ #define TRANSCRIBE_QUANT_LINEAR_TYPES                                                                             \
+     GGML_TYPE_F32, GGML_TYPE_F16, GGML_TYPE_BF16, GGML_TYPE_Q4_0, GGML_TYPE_Q4_1, GGML_TYPE_Q5_0, GGML_TYPE_Q5_1, \
+-        GGML_TYPE_Q8_0, GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, GGML_TYPE_Q6_K
++        GGML_TYPE_Q8_0, GGML_TYPE_Q3_K, GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, GGML_TYPE_Q6_K
+ 
+ #define TRANSCRIBE_QUANT_CONV_TYPES GGML_TYPE_F32, GGML_TYPE_F16
+ 
+--- a/src/arch/cohere_v2/weights.cpp
++++ b/src/arch/cohere_v2/weights.cpp
+@@ -559,7 +559,7 @@
+     GET_F32(w.dec_final_norm, "dec.final_norm.weight", D);
+ 
+     // ----- timestamp heads (F32 in every preset) -----
+-    GET_F32(w.ctc_w, "ts.ctc.weight", d, hp.ctc_n_classes);
++    GET_LIN(w.ctc_w, "ts.ctc.weight", d, hp.ctc_n_classes);
+     GET_F32(w.ctc_b, "ts.ctc.bias", hp.ctc_n_classes);
+     GET_F32(w.wbh_enc_proj_w, "ts.boundary.enc_proj.weight", d, H);
+     GET_F32(w.wbh_enc_proj_b, "ts.boundary.enc_proj.bias", H);
