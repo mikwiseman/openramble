@@ -19,9 +19,24 @@ private final class ManualLipClock: LipDeadlineClock, @unchecked Sendable {
     var expiredDeadlines: [Instant] { lock.withLock { fired } }
 
     private var instant = ContinuousClock.now
+    private var nextRead: Instant?
     private var sleepers: [UUID: (deadline: Instant, signal: LipSignal)] = [:]
 
-    var now: Instant { lock.withLock { instant } }
+    var now: Instant {
+        lock.withLock {
+            if let nextRead {
+                instant = nextRead
+                self.nextRead = nil
+            }
+            return instant
+        }
+    }
+
+    /// The answer wins the race. Time passes before the recipient checks
+    /// the clock, without first giving the watchdog a turn.
+    func delayPickup(by duration: Duration) {
+        lock.withLock { nextRead = instant.advanced(by: duration) }
+    }
 
     func advance(by duration: Duration) {
         let due = lock.withLock {
@@ -306,8 +321,7 @@ final class LipReadingControllerTests: XCTestCase {
             case throwError
             case returnNil
             case gated(Gate, replacement: String)
-            /// Answers "cat" for "bat" at once, while the main thread is busy.
-            case whileMainIsBusy(TimeInterval)
+            case delayedPickup(Duration, clock: ManualLipClock)
         }
 
         private let lock = NSLock()
@@ -397,10 +411,11 @@ final class LipReadingControllerTests: XCTestCase {
                 await gate.pass()
                 try Task.checkCancellation()
                 return LipPieceJoinResult(joinedText: replacement, lipsBest: replacement)
-            case let .whileMainIsBusy(seconds):
-                DispatchQueue.main.async { Thread.sleep(forTimeInterval: seconds) }
+            case let .delayedPickup(delay, clock):
                 let joined = request.todayText.replacingOccurrences(of: "bat", with: "cat")
-                return LipPieceJoinResult(joinedText: joined, lipsBest: joined)
+                let answer = LipPieceJoinResult(joinedText: joined, lipsBest: joined)
+                clock.delayPickup(by: delay)
+                return answer
             }
         }
     }
@@ -1611,14 +1626,23 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(pasted, ["The bat sat", "The cat sat"])
     }
 
-    /// The reader was in time and this thread wasn't. Late is late.
+    /// The reader answers in time. Only the recipient is delayed.
     func testAnswerThatIsPickedUpAfterTheDeadlineIsLate() async {
-        let joiner = ScriptedLipJoiner(behavior: .whileMainIsBusy(0.8))
-        let take = makeBatTake(joiner: joiner, deadline: .milliseconds(400))
-        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
-        let pasted = await take.inserter.insertedTexts
-        XCTAssertEqual(pasted, ["The bat sat"])
-        XCTAssertEqual(joiner.requests.count, 1)
+        for delay in [Duration.milliseconds(399), .milliseconds(400), .milliseconds(800)] {
+            let budget = ManualLipClock()
+            let joiner = ScriptedLipJoiner(behavior: .delayedPickup(delay, clock: budget))
+            let take = makeBatTake(joiner: joiner, deadline: .milliseconds(400), deadlineClock: budget)
+            take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await waitForState(.listening, of: take.controller)
+            take.clock.advance(by: 2)
+            take.controller.stop()
+            await waitForState(.idle, of: take.controller)
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted, [delay < .milliseconds(400) ? "The cat sat" : "The bat sat"], "\(delay)")
+            XCTAssertEqual(joiner.requests.count, 1)
+            XCTAssertEqual(joiner.requests.first?.deadline, .milliseconds(400))
+            XCTAssertTrue(budget.expiredDeadlines.isEmpty, "the reader won the race before pickup")
+        }
     }
 
     func testSlowFormattingCannotHoldTodaysTextPastTheDeadline() async {
