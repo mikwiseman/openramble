@@ -20,11 +20,13 @@ private final class FakeLipCameraBackend: LipCameraHardwareBackend, @unchecked S
     }
 
     let authorized: Bool
+    let failStart: Bool
     let cameraUID: String
     private let counters = OSAllocatedUnfairLock(initialState: Counters())
 
-    init(authorized: Bool = true, cameraUID: String = "FaceTime-HD-Test") {
+    init(authorized: Bool = true, failStart: Bool = false, cameraUID: String = "FaceTime-HD-Test") {
         self.authorized = authorized
+        self.failStart = failStart
         self.cameraUID = cameraUID
     }
 
@@ -43,6 +45,10 @@ private final class FakeLipCameraBackend: LipCameraHardwareBackend, @unchecked S
         delegate: any AVCaptureVideoDataOutputSampleBufferDelegate,
         queue: DispatchQueue
     ) -> (cameraUID: String, stop: @Sendable () -> Void)? {
+        if failStart {
+            counters.withLock { $0.startCount += 1 }
+            return nil
+        }
         counters.withLock {
             $0.startCount += 1
             $0.runningCount += 1
@@ -1000,5 +1006,47 @@ final class AppStateLipsVoiceTests: XCTestCase {
         try await waitUntil { backend.snapshot.startCount == 1 }
         _ = capture.finish(session: session)
         try await waitUntil { backend.snapshot.stopCount == 1 && countingFinder.resetCount >= 2 }
+    }
+
+    func testCameraStartFailureCleansUpImmediatelyReturnsEmptySnapshotAndStopAlwaysDetachesDelegate() async throws {
+        // 1. AVFoundation startup contract: if startRunning() leaves isRunning == false,
+        //    verifyStarted must detach the delegate, call stopRunning(), and return nil.
+        let failCounters = OSAllocatedUnfairLock(initialState: (detached: 0, stopped: 0))
+        let failed = AVFoundationLipCameraBackend.verifyStarted(
+            cameraUID: "FaceTime-HD",
+            isRunning: { false },
+            detachDelegate: { failCounters.withLock { $0.detached += 1 } },
+            stopRunning: { failCounters.withLock { $0.stopped += 1 } }
+        )
+        XCTAssertNil(failed, "a session that is not running after startRunning() must return nil")
+        XCTAssertEqual(failCounters.withLock { $0.detached }, 1, "failed start must detach sampleBufferDelegate")
+        XCTAssertEqual(failCounters.withLock { $0.stopped }, 1, "failed start must call stopRunning()")
+
+        // 2. When start succeeds, stop() must unconditionally detach delegate and call stopRunning()
+        //    (even if the session was interrupted and isRunning later became false).
+        let stopCounters = OSAllocatedUnfairLock(initialState: (detached: 0, stopped: 0))
+        let started = try XCTUnwrap(AVFoundationLipCameraBackend.verifyStarted(
+            cameraUID: "FaceTime-HD",
+            isRunning: { true },
+            detachDelegate: { stopCounters.withLock { $0.detached += 1 } },
+            stopRunning: { stopCounters.withLock { $0.stopped += 1 } }
+        ))
+        XCTAssertEqual(started.cameraUID, "FaceTime-HD")
+        started.stop()
+        XCTAssertEqual(stopCounters.withLock { $0.detached }, 1)
+        XCTAssertEqual(stopCounters.withLock { $0.stopped }, 1)
+
+        // 3. End-to-end LipCameraCapture with a backend whose camera fails to start:
+        //    clears session state, returns .empty (nil cameraUID, zero pictures), and leaves dictation fail-open.
+        let failingBackend = FakeLipCameraBackend(authorized: true, failStart: true)
+        let capture = LipCameraCapture(faceFinder: StubLipFaceFinder(), backend: failingBackend)
+        let session = DictationSessionID()
+        capture.start(session: session)
+        try await waitUntil { failingBackend.snapshot.startCount == 1 }
+        // Drain camera queue via a second check so startOnCameraQueue's failure cleanup has completed.
+        try await Task.sleep(for: .milliseconds(25))
+        let snapshot = capture.finish(session: session)
+        XCTAssertEqual(snapshot, .empty, "failed camera start must not stamp cameraUID or retain a session")
+        XCTAssertEqual(failingBackend.snapshot.runningCount, 0)
     }
 }

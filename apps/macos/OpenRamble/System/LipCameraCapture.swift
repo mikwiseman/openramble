@@ -15,9 +15,31 @@ protocol LipCameraHardwareBackend: Sendable {
     ) -> (cameraUID: String, stop: @Sendable () -> Void)?
 }
 
-private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
+struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
     private struct SendableSession: @unchecked Sendable {
-        let value: AVCaptureSession
+        let session: AVCaptureSession
+        let output: AVCaptureVideoDataOutput
+    }
+
+    /// Verifies that a started session is actually running; if startup failed,
+    /// detaches the delegate and stops the session immediately before returning
+    /// `nil`. When running, returns a stop closure that unconditionally detaches
+    /// the delegate and calls `stopRunning()` (even if interrupted/transitioning).
+    static func verifyStarted(
+        cameraUID: String,
+        isRunning: () -> Bool,
+        detachDelegate: @escaping @Sendable () -> Void,
+        stopRunning: @escaping @Sendable () -> Void
+    ) -> (cameraUID: String, stop: @Sendable () -> Void)? {
+        let cleanup: @Sendable () -> Void = {
+            detachDelegate()
+            stopRunning()
+        }
+        guard isRunning() else {
+            cleanup()
+            return nil
+        }
+        return (cameraUID: cameraUID, stop: cleanup)
     }
 
     func isAuthorized() -> Bool {
@@ -68,14 +90,12 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
         captureSession.commitConfiguration()
 
         captureSession.startRunning()
-        let box = SendableSession(value: captureSession)
-        return (
+        let box = SendableSession(session: captureSession, output: output)
+        return Self.verifyStarted(
             cameraUID: device.uniqueID,
-            stop: {
-                if box.value.isRunning {
-                    box.value.stopRunning()
-                }
-            }
+            isRunning: { box.session.isRunning },
+            detachDelegate: { box.output.setSampleBufferDelegate(nil, queue: nil) },
+            stopRunning: { box.session.stopRunning() }
         )
     }
 }
@@ -222,7 +242,14 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
         stopOnCameraQueue()
         guard lock.withLock({ state.activeSession == sessionID }) else { return }
         guard backend.isAuthorized() else { return }
-        guard let started = backend.startSession(delegate: self, queue: queue) else { return }
+        guard let started = backend.startSession(delegate: self, queue: queue) else {
+            lock.withLock {
+                if state.activeSession == sessionID {
+                    state = State()
+                }
+            }
+            return
+        }
 
         let stillActive: Bool = lock.withLock {
             guard state.activeSession == sessionID else { return false }
