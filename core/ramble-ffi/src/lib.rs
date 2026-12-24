@@ -1,5 +1,5 @@
-//! The boundary the Swift apps call across: the Mac for its text pipeline, and
-//! the Mac and the iPhone for the person's other devices.
+//! The boundary the Swift apps call across: the Mac for its text pipeline and
+//! Reed aloud, and the Mac and the iPhone for the person's other devices.
 //!
 //! The types here deliberately mirror the core's rather than re-exporting them.
 //! That is not duplication for its own sake: it keeps the published surface an
@@ -11,6 +11,8 @@
 // is the single, deliberate exception. No hand-written `unsafe` belongs here:
 // everything below is safe Rust delegating to the core.
 #![allow(unsafe_code)]
+
+mod game;
 
 use std::sync::Mutex;
 use std::time::Duration;

@@ -3772,6 +3772,7 @@ version = "0.69.0"
 dependencies = [
  "getrandom 0.3.4",
  "ramble-core",
+ "ramble-game",
  "ramble-history",
  "ramble-model",
  "ramble-page",
