@@ -6,6 +6,7 @@ While the key is held a small capsule floats over the other app: the reeds, red 
 - When the words could not land, it becomes a small panel that keeps them, and says so.
 - It comes in three sizes, chosen in Settings. Normal is the one from the start. **Small** is the reeds alone, 84 by 32, and with the hands free the key that finishes. **Tiny** is 44 by 18 and only ever the reeds.
 - Only a dictation that goes well is made smaller. A notice, words that wait and how they ended look the same in every size: the window grows for them. A screen reader hears the same in every size.
+- While it writes, the lines of writing are half ink in the two smaller sizes, a contrast of at least 3 to 1: no word is there to say it.
 - Who chooses a size in Settings sees the capsule itself for two seconds, where it will stand. Its reeds are in ink then, because red says that the microphone is open.
 - A new feature does not write into the capsule. What it has to say waits on Home.
 
