@@ -284,6 +284,33 @@ final class AppStateLipsVoiceTests: XCTestCase {
         XCTAssertEqual(harness.lipCamera.startCount, 0)
     }
 
+    func testLipsFDDTNeededTracksInitialDefaultAndToggleInDevAndStaysFalseInRelease() throws {
+        do {
+            let state = try makeState(lipsVoiceBuildEnabled: true, voiceLockOn: true, lipsOnInDefaults: true)
+            defer { harness.tearDown() }
+            XCTAssertTrue(state.isLipsFDDTNeeded, "dev build with My lips saved on must enable FDDT capture on init")
+            XCTAssertNotNil(state.controller?.filterLipsVoiceWords)
+
+            state.lipsVoiceEnabled = false
+            XCTAssertFalse(state.isLipsFDDTNeeded)
+            XCTAssertNil(state.controller?.filterLipsVoiceWords)
+
+            state.lipsVoiceEnabled = true
+            XCTAssertTrue(state.isLipsFDDTNeeded)
+            XCTAssertNotNil(state.controller?.filterLipsVoiceWords)
+        }
+
+        do {
+            let state = try makeState(lipsVoiceBuildEnabled: false, voiceLockOn: true, lipsOnInDefaults: true)
+            defer { harness.tearDown() }
+            XCTAssertFalse(state.isLipsFDDTNeeded)
+            state.lipsVoiceEnabled = false
+            state.lipsVoiceEnabled = true
+            XCTAssertFalse(state.isLipsFDDTNeeded, "release build must keep FDDT capture disabled even when toggled")
+            XCTAssertNil(state.controller?.filterLipsVoiceWords)
+        }
+    }
+
     func testLipCameraCaptureDoesNotCheckCameraAuthorizationSynchronouslyOnStart() async throws {
         let backend = FakeLipCameraBackend(authorized: false)
         let capture = LipCameraCapture(faceFinder: StubLipFaceFinder(), backend: backend)

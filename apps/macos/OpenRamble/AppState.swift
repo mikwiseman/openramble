@@ -1386,7 +1386,8 @@ public final class AppState {
         didSet {
             guard oldValue != lipsVoiceEnabled else { return }
             defaults.set(lipsVoiceEnabled, forKey: Keys.lipsVoiceEnabled)
-            lipsFDDTNeeded.withLock { $0 = lipsVoiceBuildEnabled && lipsVoiceEnabled }
+            let needed = lipsVoiceBuildEnabled && lipsVoiceEnabled
+            lipsFDDTNeeded.withLock { $0 = needed }
             syncLipsVoiceHook()
             if !lipsVoiceEnabled {
                 cancelLipCameraCapture()
@@ -2282,7 +2283,8 @@ public final class AppState {
             ?? SettingsDefaults.voiceLockEnabled
         lipsVoiceEnabled = environment.defaults.object(forKey: Keys.lipsVoiceEnabled) as? Bool
             ?? SettingsDefaults.lipsVoiceEnabled
-        lipsFDDTNeeded.withLock { $0 = lipsVoiceBuildEnabled && lipsVoiceEnabled }
+        let initialLipsFDDTNeeded = lipsVoiceBuildEnabled && lipsVoiceEnabled
+        lipsFDDTNeeded.withLock { $0 = initialLipsFDDTNeeded }
         usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
             ?? SettingsDefaults.usesPersonalModel
         let loaded = replacementsStore.load()
