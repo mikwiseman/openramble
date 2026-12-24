@@ -258,14 +258,17 @@ final class WindowPicturesTests: XCTestCase {
         let world = try await makeWorld(.ordinary)
         try world.harness.offerRussian(world.state.secondEars)
         await world.state.secondEars.refresh()
-        for language in [AppLanguage.english, .russian] {
+        let titles: [(AppLanguage, String)] = [
+            (.english, "Better text in noise"), (.russian, "Лучше слышать в шуме"), (.hebrew, "זיהוי דיבור מדויק יותר ברעש"),
+        ]
+        for (language, title) in titles {
             L10n.shared.language = language
-            let title = language == .english ? "Better text in noise" : "Лучше слышать в шуме"
+            let size = language.isRightToLeft ? Look.narrow : Look.wide
             let setting = try XCTUnwrap(Setting.matching(title, shownEars: world.state.secondEars.shown).first)
             XCTAssertEqual(setting.title, title)
             XCTAssertEqual(setting.group, .dictation)
             for dark in [false, true] {
-                let stage = try await show(world, Look(size: Look.wide, isDark: dark))
+                let stage = try await show(world, Look(size: size, isDark: dark))
                 try await see("settings-noise-\(language.rawValue)", on: stage) { $0.open(.setting(setting)) }
             }
         }

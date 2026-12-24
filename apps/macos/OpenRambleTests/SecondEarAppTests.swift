@@ -95,6 +95,21 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
     }
 
+    func testTurningOnWhileSpeakingCanCheckTheFinalWords() async throws {
+        try putFile()
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = try await started()
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        XCTAssertEqual(ear.preparations, 0)
+        state.checksWordsTwice = true
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Мы идём в магазин утром"])
+        XCTAssertEqual(ear.readings, 1)
+    }
+
     func testSwitchingOffWhileSpeakingKeepsTheWordsAndStopsEvenAnEarlierReader() async throws {
         try putFile()
         harness.defaults.set(true, forKey: "secondEarHearsLongTakes")
@@ -356,6 +371,25 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertFalse(ears.state(of: .russian).isReady)
         XCTAssertTrue(ears.readers.isEmpty)
         XCTAssertTrue(harness.downloader.requestedURLs.allSatisfy { $0.host() == "huggingface.co" })
+    }
+
+    func testCancellingWhileOffLeavesOnlyTheSettingsButton() async throws {
+        let ears = try publishedEars()
+        ears.person = { (Array(repeating: "Мы идём домой.", count: 5), ["ru"]) }
+        await ears.refresh()
+        XCTAssertEqual(ears.offered, [.russian])
+        defer { harness.downloader.release() }
+        ears.install(.russian)
+        try await waitUntil { self.harness.downloader.hasStarted && ears.state(of: .russian).progress != nil }
+        ears.isEnabled = false
+        XCTAssertNotNil(ears.state(of: .russian).progress)
+        ears.cancelInstall(.russian)
+        try await waitUntil { ears.state(of: .russian) == .notInstalled }
+        XCTAssertTrue(ears.isShown(.russian))
+        XCTAssertTrue(ears.offered.isEmpty)
+        ears.isEnabled = true
+        XCTAssertTrue(ears.readers.isEmpty)
+        XCTAssertEqual(ears.offered, [.russian])
     }
 
     /// The store keeps it in a folder inside the one it calls ready.
