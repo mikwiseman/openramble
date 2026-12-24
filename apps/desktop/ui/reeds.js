@@ -137,7 +137,7 @@ export function brush(field, x, speed) {
  */
 export function replant(field, { width, height, seed = 7 }) {
   const next = plant({ width, height, size: field.size, seed });
-  for (const name of ["time", "grown", "down", "lying", "room", "level", "heard"]) next[name] = field[name];
+  for (const name of ["time", "grown", "down", "lying", "written", "room", "level", "heard"]) next[name] = field[name];
   goOn(next, field);
   return next;
 }
@@ -187,6 +187,7 @@ function bare({ width, height, size, reeds }) {
     grown: 0, // 0 bare ground, 1 the full field
     down: 0, // 0 the sun is up, 1 it has set (paused)
     lying: 0, // 0 standing, 1 lying as lines of text
+    written: 0.1, // how dark those lines are
     room: 0, // how loud the place is when nobody speaks close by
     level: 0,
     heard: new Float32Array(128), // the loudness of the last second, newest first
@@ -267,7 +268,7 @@ export function pose(field, reed) {
   const belly = [foot[0] + Math.sin(low) * long * 0.56, foot[1] - Math.cos(low) * long * 0.56];
   // A leaning reed turns its face to the light, so a gust is a bright wave.
   const light = reed === reeds[field.chosen] || reed.across <= field.played ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
-  const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, 0.1, lying);
+  const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, field.written, lying);
   return { grown, lying, foot, belly, tip, ink };
 }
 

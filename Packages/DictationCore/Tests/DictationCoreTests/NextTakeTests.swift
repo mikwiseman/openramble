@@ -105,6 +105,8 @@ private final class QueueInserter: TextInserting, @unchecked Sendable {
     private var landed: [String] = []
     private var refused: Set<String> = []
     private var isHoldingOn = false
+    private var clicked = false
+    private var waits = 0
 
     var pasted: [String] { lock.withLock { landed } }
     func setHeld(_ value: Bool) { lock.withLock { held = value } }
@@ -112,6 +114,14 @@ private final class QueueInserter: TextInserting, @unchecked Sendable {
     func refuse(_ text: String) { lock.withLock { _ = refused.insert(text) } }
     /// Keep the clipboard after the paste until told to let go.
     func holdOn(_ value: Bool) { lock.withLock { isHoldingOn = value } }
+    /// They have just clicked, and the system still says the old window.
+    func setClicked(_ value: Bool) { lock.withLock { clicked = value } }
+    var isWaitingOutAClick: Bool { lock.withLock { waits > 0 && clicked } }
+
+    func waitOutAClick() async {
+        lock.withLock { waits += 1 }
+        while lock.withLock({ clicked }) { try? await Task.sleep(for: .milliseconds(2)) }
+    }
 
     func insert(_ text: String, into target: TargetApplication?) async throws {
         for turn in 0... {
@@ -262,6 +272,32 @@ final class NextTakeTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(700))
         XCTAssertEqual(inserter.pasted, [])
         XCTAssertEqual(controller.state, .transcribing)
+        XCTAssertEqual(notices, [])
+
+        release(controller)
+        try await until("all words") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Chat"])
+        XCTAssertEqual(notices, [])
+    }
+
+    /// The first words are ready just as the person clicks into another window
+    /// and goes on there. Until the system knows that window they are not
+    /// pasted, so the press finds them waiting, and both land.
+    func testAClickAndTheKeyJustBeforeThePasteLoseNothing() async throws {
+        let controller = makeController()
+        inserter.setClicked(true)
+        await recognizer.letWrite(1)
+        await recognizer.letWrite(2)
+        press(controller)
+        try await until("the microphone") { controller.state == .listening }
+        release(controller)
+        try await until("the wait") { inserter.isWaitingOutAClick }
+
+        press(controller, in: "Chat")
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        inserter.setClicked(false)
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(inserter.pasted, [], "the key is still down")
         XCTAssertEqual(notices, [])
 
         release(controller)

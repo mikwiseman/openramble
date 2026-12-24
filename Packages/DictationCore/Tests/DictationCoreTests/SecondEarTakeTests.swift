@@ -247,6 +247,32 @@ final class SecondEarTakeTests: XCTestCase {
         XCTAssertEqual(reports.suffix(2).map(\.decided), [nil, nil])
     }
 
+    /// In English the ear left out too many words in a café, on recordings that
+    /// nobody chose it with. So where it is on for Russian, an English take is
+    /// written by the rule, and the engine isn't asked anything.
+    func testTheEarForRussianLeavesEnglishToTheRule() async {
+        let first = "we will all eat at noon", second = "stop will all eat at noon"
+        let questions = MeasurementBox<Int>()
+        let near: AcousticSpanScorer = { _, _, _ in
+            questions.set((questions.get() ?? 0) + 1)
+            return -1
+        }
+        func take(_ languages: Set<SecondEar.Language>) async -> String? {
+            await dictate(makeController(
+                first, second: second, languages: [.russian, .english], asksTheVoice: languages, ear: near
+            ))
+        }
+        let russian = await take([.russian])
+        XCTAssertEqual(russian, "We will all eat at noon")
+        XCTAssertNil(questions.get())
+        XCTAssertEqual(reports.map(\.language), [.english])
+        XCTAssertEqual(reports.map(\.decided), [nil])
+
+        // The same take does tell the two apart.
+        let english = await take([.english])
+        XCTAssertEqual(english, "Stop will all eat at noon")
+    }
+
     /// The engine has only its last piece at hand, so the words decide as they
     /// do without an ear.
     func testATakeReadInPiecesIsNotScored() async {

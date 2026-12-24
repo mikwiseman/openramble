@@ -161,4 +161,11 @@ if grep -Fq 'codesign --force "${CODESIGN_KEYCHAIN_ARGS[@]}"' "$BUILD_SCRIPT"; t
   fail_test "legacy Developer ID codesign still expands an empty keychain array under nounset"
 fi
 
+# The second recognizer for English may be in a build for one Mac, never in a
+# public one, and nobody has to remember that: both scripts look for it.
+grep -Fq '[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_ENGLISH_HELPER:-0}" != "1" ]]' "$RELEASE_SCRIPT" \
+  || fail_test "release.sh would publish the second recognizer for English"
+grep -Fq 'elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then' "$BUILD_SCRIPT" \
+  || fail_test "build-dmg.sh takes the second recognizer for English without being asked"
+
 printf 'PASS: autonomous release keeps machine-verifiable artifact gates\n'
