@@ -216,7 +216,7 @@ private struct SettingsRow: View {
         case .microphone: MicrophoneRow(state: state)
         case .whoIsHeard: HearsRow(state: state, window: window)
         case .voice: VoiceRow(state: state, window: window)
-        #if DEBUG
+        #if DEBUG || LIPS_TRIAL
         case .lips: LipsRow(state: state)
         #endif
         case .liveWords: LiveWordsRow(state: state)

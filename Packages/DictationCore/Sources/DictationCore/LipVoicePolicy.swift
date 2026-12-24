@@ -33,7 +33,7 @@ public struct LipVoiceDevicePair: Hashable, Codable, Sendable, Equatable {
 /// camera may start (`ANSWERS.md` points 4 & 5).
 public enum LipVoiceFeatureGate {
     /// Shown only in development builds while Voice Lock hears "Only me"
-    /// (until Job 2 Vision weights pass).
+    /// (until the lips have passed their test).
     public static func isRowShown(
         isDevelopmentBuild: Bool,
         isVoiceLockActive: Bool

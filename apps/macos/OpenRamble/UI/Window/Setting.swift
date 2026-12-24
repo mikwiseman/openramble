@@ -4,7 +4,7 @@ import Foundation
 /// Every setting there is, by the name it has on the page. The page draws them
 /// from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable {
-    #if DEBUG
+    #if DEBUG || LIPS_TRIAL
     case key, microphone, whoIsHeard, voice, lips, liveWords, wordsPlace, windowSize, handsFreeEnd, quieterSound, pauseMusic
     #else
     case key, microphone, whoIsHeard, voice, liveWords, wordsPlace, windowSize, handsFreeEnd, quieterSound, pauseMusic
@@ -20,7 +20,7 @@ enum Setting: String, CaseIterable, Identifiable {
 
     var group: SettingsGroup {
         switch self {
-        #if DEBUG
+        #if DEBUG || LIPS_TRIAL
         case .key, .microphone, .whoIsHeard, .voice, .lips, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
              .quieterSound, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
         #else
@@ -41,7 +41,7 @@ enum Setting: String, CaseIterable, Identifiable {
         case .microphone: L10n.tr("Microphone")
         case .whoIsHeard: L10n.mac("Ramble hears")
         case .voice: L10n.mac("My voice")
-        #if DEBUG
+        #if DEBUG || LIPS_TRIAL
         case .lips: L10n.mac("My lips")
         #endif
         case .liveWords: L10n.mac("Show words while I talk")

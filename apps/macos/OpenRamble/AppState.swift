@@ -238,11 +238,11 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
-    /// Whether this build exposes "My lips". True only in development builds
-    /// until Job 2 (Vision weights) passes; release builds keep it hidden and
-    /// never start the dictation camera even if the preference is set.
+    /// Whether this build has "My lips". Release builds hide it and never start
+    /// the camera for a dictation, even if the preference is set. A release
+    /// build for trying it out is made with the condition LIPS_TRIAL.
     public static var defaultLipsVoiceBuildEnabled: Bool {
-        #if DEBUG
+        #if DEBUG || LIPS_TRIAL
         return true
         #else
         return false
@@ -253,7 +253,7 @@ public struct AppEnvironment {
     public var lipCameraCapture: (any LipCameraCapturing)?
     /// Camera permission prompt invoked only when toggling "My lips" on.
     public var requestCameraAccess: @MainActor () async -> Bool
-    /// Bundled linear lips-and-voice weights (`final.pkl`).
+    /// Bundled linear lips-and-voice weights.
     public var lipVoiceWeights: LipVoiceWeights?
     public var loadLipVoiceWeights: @Sendable () -> LipVoiceWeights?
     /// Shared with the worker supervisor so its off-main recovery loop can
@@ -825,7 +825,7 @@ public final class AppState {
     public private(set) var lipsCameraPermission: Permissions.CaptureState = .notDetermined
 
     /// Whether the "My lips" row appears in Settings (development builds only
-    /// until Job 2 passes, and only while Ramble hears "Only me").
+    /// until the lips have passed their test, and only while Ramble hears "Only me").
     public var showsLipsSetting: Bool {
         LipVoiceFeatureGate.isRowShown(
             isDevelopmentBuild: lipsVoiceBuildEnabled,
@@ -1380,7 +1380,7 @@ public final class AppState {
     }
 
     /// Optional camera-assisted Voice Lock ("My lips"). Off by default, hidden
-    /// and inert in release builds until Job 2 passes. Turning it off deletes
+    /// and inert in release builds until the lips have passed their test. Turning it off deletes
     /// saved per-(camera, microphone) delay numbers immediately.
     public var lipsVoiceEnabled: Bool {
         didSet {

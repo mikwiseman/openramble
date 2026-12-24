@@ -2,7 +2,8 @@ import Foundation
 
 /// Trained parameters for the linear lips-and-voice matcher (8,400 numbers:
 /// `V`, `A`, `B`) and the two logistic 80 ms evidence heads (`voice`, `both`),
-/// exported verbatim from `final.pkl` (`LVW1` little-endian binary format).
+/// written by `scripts/generate_lips_voice_fixtures.py` (`LVW1` little-endian
+/// binary format). They are taught on the face points of Apple's Vision.
 ///
 /// Weights were trained on the AMI Meeting Corpus (CC BY 4.0); see
 /// `Resources/LIPS-VOICE-ATTRIBUTION.md`.

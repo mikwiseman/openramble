@@ -74,6 +74,27 @@ def load_original_python_functions(scripts_dir: Path) -> dict[str, Any]:
     return ns
 
 
+def load_weights(path: Path) -> dict[str, Any]:
+    """The weights as `export_weights_binary` takes them, from a pickle or from plain JSON numbers."""
+    if path.suffix != ".json":
+        return pickle.load(open(path, "rb"))
+    raw = json.load(open(path, encoding="utf-8"))
+
+    def array(x: dict[str, Any]) -> np.ndarray:
+        return np.asarray(x["values"], dtype=x["dtype"]).reshape(x["shape"])
+
+    def head(x: dict[str, Any]) -> tuple[Any, ...]:
+        return array(x["mu"]), array(x["sd"]), array(x["clf"]["coef_"]), array(x["clf"]["intercept_"])
+
+    matcher = raw["N"]
+    return {
+        **{name: array(matcher[name]) for name in ("V", "A", "B")},
+        "mp": matcher["mp"],
+        "mq": matcher["mq"],
+        **{name: head(raw["M"][name]) for name in ("voice", "both")},
+    }
+
+
 def export_weights_binary(final_pkl: dict[str, Any], out_path: Path) -> dict[str, Any]:
     """Export final.pkl verbatim into compact little-endian binary LVW1 format."""
     V = np.asarray(final_pkl["V"], dtype="<f4")
@@ -705,6 +726,11 @@ def main() -> None:
         default=Path(__file__).resolve().parents[1],
         help="Path to app/ directory",
     )
+    parser.add_argument(
+        "--weights",
+        type=Path,
+        help="Weights as a pickle or as JSON numbers (default: final.pkl in lab-dir/data)",
+    )
     args = parser.parse_args()
 
     scripts_dir = args.lab_dir / "scripts"
@@ -712,7 +738,7 @@ def main() -> None:
     readings_dir = args.lab_dir / "readings"
 
     ns = load_original_python_functions(scripts_dir)
-    final_pkl = pickle.load(open(data_dir / "final.pkl", "rb"))
+    final_pkl = load_weights(args.weights or data_dir / "final.pkl")
 
     # 1. Export bundled weights
     weights_path = (
@@ -726,7 +752,7 @@ def main() -> None:
     )
     w_info = export_weights_binary(final_pkl, weights_path)
 
-    # Instantiate original Lin matcher with real final.pkl weights
+    # Instantiate original Lin matcher with the same weights
     net = ns["Lin"]()
     net.V = final_pkl["V"]
     net.mp = final_pkl["mp"]
