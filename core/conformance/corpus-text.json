@@ -19103,6 +19103,60 @@
     }
   },
   {
+    "name": "an exact taught name still applies after a second listen",
+    "dictionary": [
+      {
+        "spoken": "рейкост",
+        "written": "Raycast",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы хотели. Открыть рейкост.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3800
+      ],
+      "again": "хотели открыть",
+      "againStarts": [
+        500,
+        1600
+      ]
+    }
+  },
+  {
+    "name": "a taught phrase spans a thinking pause",
+    "dictionary": [
+      {
+        "spoken": "реал тайм",
+        "written": "RealTime",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Выбери реал. Тайм сегодня.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3800
+      ],
+      "again": "реал тайм",
+      "againStarts": [
+        500,
+        1600
+      ]
+    }
+  },
+  {
     "name": "a surviving sentence keeps the CamelCase brand protected",
     "dictionary": [],
     "snippets": [

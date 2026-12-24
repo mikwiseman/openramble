@@ -196,6 +196,38 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertLessThan(started.duration(to: .now), .seconds(20))
     }
 
+    func testATaughtPhraseAcrossAPauseKeepsItsCutOnlyOnThePieces() async {
+        let first = result([("Выбери", 0.1), ("реал.", 0.5)])
+        let second = result([("Тайм", 1.1), ("сегодня.", 1.8)])
+        let again = result([("реал", 0.5), ("тайм", 1.6)])
+        let ear = Ear()
+        let stream = StreamedSegmentRecognizer { samples in
+            ear.note(samples)
+            let cut = RecognitionCut.current
+            switch ear.lengths.count {
+            case 1:
+                XCTAssertFalse(cut.before)
+                XCTAssertTrue(cut.after)
+                return first
+            case 2:
+                XCTAssertTrue(cut.before && cut.after)
+                return second
+            default:
+                XCTAssertFalse(cut.before || cut.after)
+                return again
+            }
+        }
+        stream.submit(sound(1, -1))
+        stream.submit(sound(-1, 1))
+        guard case let .recognized(parts) = await stream.finish() else { return XCTFail("the take is lost") }
+        XCTAssertEqual(parts, [first.text, second.text])
+        let take = result([("Выбери", 0.1), ("реал.", 0.5), ("Тайм", 3.1), ("сегодня.", 3.8)])
+        let settled = await stream.settled(take, samples: sound(1, -2, 1))
+        let pipeline = TextPipeline(replacements: [.init(spoken: "реал тайм", written: "RealTime")])
+        XCTAssertEqual(pipeline.process(settled.text).text, "Выбери RealTime сегодня.")
+        XCTAssertEqual(ear.lengths.count, 3)
+    }
+
     func testFinishDoesNotWaitForAnUninterruptiblePause() async {
         let first = result([("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5)])
         let second = result([("Поехать", 1.1), ("туда", 2.0), ("летом.", 6.5)])

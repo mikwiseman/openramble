@@ -128,6 +128,7 @@ public protocol ASREngineAdapting: Sendable {
     /// Words the person taught, which the engine may lean toward while it
     /// decodes. An engine with no such mechanism ignores them.
     func setVocabulary(_ terms: [String]) async
+    func setTaught(_ forms: [TaughtForm]) async
 
     /// The languages the person writes in, such as "en" and "ru". A take of a
     /// few words that came out in somebody else's letters is read again in
@@ -161,6 +162,7 @@ public protocol ASREngineAdapting: Sendable {
 
 extension ASREngineAdapting {
     public func setVocabulary(_ terms: [String]) async {}
+    public func setTaught(_ forms: [TaughtForm]) async {}
     public func setLanguages(_ codes: [String]) async {}
     public func setGPUEnabled(_ enabled: Bool) async {}
     public func setActiveCPUThreads(_ count: Int) async {}

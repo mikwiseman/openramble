@@ -646,20 +646,47 @@ class DictationController(
         }
         runCatching {
             engine.open(file, threads = 0)
-            syncVocabulary()
+            // Before anybody's words are recognized: without it one that they taught could be lost.
+            tellEngine()
             _ui.value = _ui.value.copy(kernels = engine.lastKernels.ifEmpty { NativeBridge.processorKernels() })
         }.onFailure {
             showNotice(Notice.Error(text(R.string.notice_model_not_opened)), 4000L)
         }.getOrThrow()
     }
 
+    // A second edit must not be overwritten by the first one finishing late.
+    private val vocabularyUpdate = Mutex()
+
     fun syncVocabulary() {
         scope.launch {
-            if (engine.isReady) {
-                engine.setVocabulary(wordBook.acousticVocabulary())
-                engine.setLanguages(AppLanguage.deviceTags(context))
+            runCatching { tellEngine() }.onFailure {
+                showNotice(Notice.Error(text(R.string.notice_model_not_opened)), 4000L)
             }
         }
+    }
+
+    private suspend fun tellEngine() = vocabularyUpdate.withLock {
+        if (engine.isReady) {
+            wordBook.load()
+            engine.setVocabulary(wordBook.acousticVocabulary())
+            engine.setTaught(ownReplacements(), ownSnippets())
+            engine.setLanguages(AppLanguage.deviceTags(context))
+        }
+    }
+
+    private fun ownReplacements() = wordBook.entries.value.map {
+        PipelineReplacementInput(
+            id = it.id,
+            spoken = it.spoken,
+            written = it.written,
+            inflects = it.inflects,
+            noAcousticBoost = it.noAcousticBoost,
+            allowsPhoneticMatching = it.allowsPhoneticMatching,
+        )
+    }
+
+    private fun ownSnippets() = wordBook.snippets.value.map {
+        PipelineSnippetInput(id = it.id, trigger = it.trigger, expansion = it.expansion)
     }
 
     private var continuationTargetId: String? = null
@@ -1151,8 +1178,9 @@ class DictationController(
         var anyChunk = false
         sound.pieces(from, follow = if (follows) { stretch -> speakerConditioning(stretch, deviceUid) } else null) { piece ->
             NativeBridge.raise(piece.samples, gain)
+            val work = EngineWork(cutBefore = piece.from > 0, cutAfter = piece.to < sound.samples)
             val res = engine.recognize(
-                piece.samples, piece.voice, piece.voiceOverTime, fromMicrophone = fromMicrophone,
+                piece.samples, piece.voice, piece.voiceOverTime, owner = work, fromMicrophone = fromMicrophone,
             )
             if (res.status != "ok") {
                 throw RecognitionStopped(failureOf(res.status))
@@ -1500,19 +1528,8 @@ class DictationController(
             return raw
         }
         val cfg = PipelineConfigInput(
-            replacements = wordBook.entries.value.map {
-                PipelineReplacementInput(
-                    id = it.id,
-                    spoken = it.spoken,
-                    written = it.written,
-                    inflects = it.inflects,
-                    noAcousticBoost = it.noAcousticBoost,
-                    allowsPhoneticMatching = it.allowsPhoneticMatching,
-                )
-            },
-            snippets = wordBook.snippets.value.map {
-                PipelineSnippetInput(id = it.id, trigger = it.trigger, expansion = it.expansion)
-            },
+            replacements = ownReplacements(),
+            snippets = ownSnippets(),
             words = words,
             includeStarter = true,
             proseMode = effectiveStyle != ToneStyle.CODE_TERMINAL,

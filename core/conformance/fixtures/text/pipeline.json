@@ -29294,6 +29294,75 @@
     "text" : "Мы хотели. Поехать туда."
   },
   {
+    "afterDictionary" : "Мы хотели открыть Raycast.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "рейкост",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Мы хотели. Открыть рейкост.",
+    "name" : "an exact taught name still applies after a second listen",
+    "pause" : {
+      "again" : "хотели открыть",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели открыть Raycast."
+  },
+  {
+    "afterDictionary" : "Выбери RealTime сегодня.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "реал тайм",
+        "written" : "RealTime"
+      }
+    ],
+    "input" : "Выбери реал. Тайм сегодня.",
+    "name" : "a taught phrase spans a thinking pause",
+    "pause" : {
+      "again" : "реал тайм",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 15,
+        "kind" : "identifier",
+        "start" : 7,
+        "text" : "RealTime"
+      }
+    ],
+    "text" : "Выбери RealTime сегодня."
+  },
+  {
     "afterDictionary" : "План готов. Договор подписан. Удали последнее. Мой GitHub.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
