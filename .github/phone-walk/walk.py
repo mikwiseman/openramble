@@ -146,7 +146,7 @@ def open_app():
 def first_start(megabytes):
     open_app()
     picture("welcome")
-    find(rf".*\b{megabytes} MB\b.*")
+    find(rf"One {megabytes} MB download.*")
     tap("Get started")
     # Given only now: with the microphone allowed, the app begins at its second page.
     for right in ("RECORD_AUDIO", "POST_NOTIFICATIONS"):
@@ -176,7 +176,7 @@ def main():
     for clip, _ in clips:
         adb("push", f"{CLIPS}/{clip}", f"/data/local/tmp/{clip}")
         adb("shell", f"run-as {APP} mkdir -p files; cat /data/local/tmp/{clip} | run-as {APP} sh -c 'cat > files/{clip}'")
-    first_start(489)
+    first_start(497)
     wait_for_voices(["openramble-voice-v5-gguf"], 900)
     time.sleep(8)
     past_first_start()
@@ -221,7 +221,7 @@ def main():
     adb("install", "-t", NEW)
     for clip, _ in clips:
         adb("shell", f"run-as {APP} mkdir -p files; cat /data/local/tmp/{clip} | run-as {APP} sh -c 'cat > files/{clip}'")
-    first_start(489)
+    first_start(497)
     wait_for_voices(["openramble-voice-v5-1-gguf"], 900)
     time.sleep(8)
     past_first_start()
