@@ -447,12 +447,12 @@ final class TextInserterTests: XCTestCase {
         XCTAssertTrue(system.postedKeys.isEmpty)
     }
 
-    /// Another window of the same app: the field they began in takes the
-    /// keyboard back.
-    func testTheFieldOfTheSameAppTakesTheKeyboardBack() async throws {
+    /// Another window of the same app: the one they began in comes forward, and
+    /// its field with it.
+    func testTheWindowOfTheSameAppComesForward() async throws {
         let keyboard = Keyboard(at: 1)
-        let take = target.guardingFocus(return: { _ in keyboard.at = 1 }) {
-            FocusReading.place(field: keyboard.at, window: 9)
+        let take = target.guardingFocus(raise: { window in keyboard.at = window - 100 }) {
+            FocusReading.place(field: keyboard.at, window: keyboard.at + 100)
         }
         let began = await take.hasOriginalFocus?()
         XCTAssertEqual(began, true)
@@ -464,12 +464,13 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(system.postedKeys.count, 1)
     }
 
-    /// A tab that was closed: its field cannot come back, and the words wait.
-    func testWordsWaitWhenTheFieldIsGoneAndThePersonGetsTheirWindowBack() async {
+    /// Another tab of the same window, or one that was closed: the window has
+    /// come forward without its field, and the words wait.
+    func testWordsWaitWhenTheWindowShowsAnotherTabAndThePersonGetsTheirsBack() async {
         system.activatePutsInFront = true
         system.setFrontmost(browser)
         let keyboard = Keyboard(at: 1)
-        let take = target.guardingFocus(return: { _ in }) { FocusReading.place(field: keyboard.at, window: 9) }
+        let take = target.guardingFocus(raise: { _ in }) { FocusReading.place(field: keyboard.at, window: 9) }
         _ = await take.hasOriginalFocus?()
         keyboard.at = 2
 

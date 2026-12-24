@@ -594,9 +594,10 @@ public struct TargetApplication: Sendable, Equatable {
     /// Optional live check for destinations with a more precise identity.
     /// This callback is per take. It does not change application equality.
     public var hasOriginalFocus: (@Sendable () async -> Bool)?
-    /// Gives the keyboard back to that same place, in an application that is
-    /// in front and has it elsewhere. `hasOriginalFocus` says whether it did.
-    public var takeFocusBack: (@Sendable () async -> Void)?
+    /// Brings the window of that place forward, in an application that is in
+    /// front with another one. `hasOriginalFocus` says whether the keyboard
+    /// came back with it.
+    public var raiseWindow: (@Sendable () async -> Void)?
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.processIdentifier == rhs.processIdentifier &&

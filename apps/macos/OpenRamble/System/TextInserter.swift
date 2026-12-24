@@ -951,10 +951,10 @@ public struct TextInserter: TextInserting {
         do {
             try await validateTarget(target)
         } catch {
-            // The right application, with another window or field in front.
-            guard let takeFocusBack = target.takeFocusBack, isInFront(target) else { throw error }
+            // The right application, with another window in front.
+            guard let raiseWindow = target.raiseWindow, isInFront(target) else { throw error }
             if lookedAt == nil { lookedAt = await system.placeInFront() }
-            await takeFocusBack()
+            await raiseWindow()
             try await validateTarget(target)
         }
     }
@@ -963,7 +963,7 @@ public struct TextInserter: TextInserting {
     /// stays there.
     public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {
         guard let target, isInFront(target), await system.activate(lookedAt) else { return }
-        if let matches = lookedAt.hasOriginalFocus, !(await matches()) { await lookedAt.takeFocusBack?() }
+        if let matches = lookedAt.hasOriginalFocus, !(await matches()) { await lookedAt.raiseWindow?() }
     }
 
     private func validateTarget(_ target: TargetApplication) async throws {
