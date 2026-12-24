@@ -271,6 +271,9 @@ rule written before (`macbook/RULE.md`). Wrong words of 100, Voice Lock on, the 
 - With its cleaning off Apple's path is the first raw microphone, sample for sample. It says nothing about today's sound.
 - What would settle it: the very same sound for both ways. `macbook/played/make.py` makes it for two phones, one that speaks and one that plays a cafe, and `macbook/Played.swift`
   listens to it in 24 minutes without anybody reading. Rule: the last part of `macbook/RULE.md`. Not played in a real room yet.
+- **If it ever goes into Ramble, the start is the hard part.** Changing to the three microphones took 0.6 to 1.15 seconds in the test app, 0.3 of it a fixed wait that isn't needed. An idea, not tried: begin
+  at once with today's sound, start the three beside it, and go on with them as soon as they come, best in the silence before the first word. Open: today's sound is about 27 dB louder and has another
+  colour, and nobody knows if it runs on without a hole while macOS changes. One minute with a microphone would tell.
 
 ## Against the rule written before the first result
 
