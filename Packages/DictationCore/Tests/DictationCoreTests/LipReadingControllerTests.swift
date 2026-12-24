@@ -1647,23 +1647,41 @@ final class LipReadingControllerTests: XCTestCase {
 
     func testSlowFormattingCannotHoldTodaysTextPastTheDeadline() async {
         struct Stalled: TextProcessing {
-            let entered = DispatchSemaphore(value: 0)
+            let entered = LipSignal()
             let release = DispatchSemaphore(value: 0)
-            func run(_ recognized: String) -> TextPipeline.Run {
+            nonisolated func run(_ recognized: String) -> TextPipeline.Run {
                 if recognized.contains("cat") {
-                    entered.signal()
-                    _ = release.wait(timeout: .now() + 2)
+                    // Only the synchronous formatter blocks. Keep it blocked
+                    // through the paste, even if its task is cancelled.
+                    entered.send()
+                    release.wait()
                 }
                 return TextPipeline().run(recognized)
             }
         }
         let pipeline = Stalled()
         defer { pipeline.release.signal() }
-        let take = makeBatTake(pipeline: pipeline, deadline: .milliseconds(300))
-        let started = ContinuousClock.now
-        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
-        XCTAssertLessThan(started.duration(to: .now), .seconds(1))
-        XCTAssertEqual(pipeline.entered.wait(timeout: .now()), .success)
+        let budget = ManualLipClock()
+        // Spend part of the same budget before the formatter starts.
+        let joiner = ScriptedLipJoiner(behavior: .delayedPickup(.milliseconds(100), clock: budget))
+        let take = makeBatTake(
+            joiner: joiner, pipeline: pipeline, deadline: .milliseconds(300), deadlineClock: budget
+        )
+        let started = budget.now
+        take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await waitForState(.listening, of: take.controller)
+        take.clock.advance(by: 2)
+        take.controller.stop()
+        await expectSignal(pipeline.entered)
+        XCTAssertEqual(take.joiner.requests.first?.deadline, .milliseconds(300))
+        XCTAssertEqual(started.duration(to: budget.now), .milliseconds(100))
+        let before = await take.inserter.insertedTexts
+        XCTAssertTrue(before.isEmpty)
+        budget.advance(by: .milliseconds(200))
+        await waitForState(.idle, of: take.controller)
+        XCTAssertEqual(budget.expiredDeadlines, [started.advanced(by: .milliseconds(300))])
+        XCTAssertEqual(started.duration(to: budget.now), .milliseconds(300))
+        XCTAssertLessThan(started.duration(to: budget.now), .seconds(1))
         let pasted = await take.inserter.insertedTexts
         XCTAssertEqual(pasted, ["The bat sat"])
     }
