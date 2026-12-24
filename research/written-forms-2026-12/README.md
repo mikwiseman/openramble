@@ -85,7 +85,22 @@ to 75 seconds with such cuts, company calls in English and podcasts in Russian, 
 | Wrong words, in the same order | 1689, 1679, 1683, 1638 of 12,671 | 220, 220, 226, 221 of 3,151 |
 
 Reading again takes away some wrong stops and loses as many real ones. The words don't change beyond
-chance (English from 5.4 fewer to 0.6 more of 100 wrong ones for the longer pieces). Not built.
+chance (English from 5.4 fewer to 0.6 more of 100 wrong ones for the longer pieces). Not built like this.
+
+Built instead on 24 December (`ThinkingPauses.swift`): only a full stop before a capital Russian word is
+looked at, at a quiet stretch of 0.7 seconds or more, and the quiet is shortened to half a second before
+it is heard again. Only the mark and the size of the next letter are taken from that, never a word. On
+314 public Russian recordings with every short pause made two seconds long:
+
+| Full stops | Before | Gone or softer after |
+| --- | --- | --- |
+| Wrong, at a cut | 50 | 36 |
+| Wrong, inside a piece | 95 | 39 |
+| Real ones | 123 | 17 became a comma, none was lost |
+
+The rule was chosen on half of the recordings and held on the other half. The long pauses are made, not
+spoken. In English the same step took real ends away and repaired next to nothing, so English stays as
+it was.
 
 ## Not done
 
