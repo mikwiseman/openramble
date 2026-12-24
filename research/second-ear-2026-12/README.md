@@ -283,7 +283,8 @@ choosing isn't worth building. And the board's own rule removes what needs the p
    and whether they are three microphones or one sound three times (done on 24 December: three microphones). Then ten minutes in a cafe: the same twenty sentences
    with today's microphone and with the three channels. Also to watch: voice processing takes longer to start than Ramble's own way (48 ms),
    and it lowers other sound.
-2. **The owner's-voice network.** A network that may ship. This one's weights have no confirmed licence, and it needs 4.6 seconds for
+2. **The owner's-voice network.** A network that may ship. The makers publish this one's weights on ModelScope (wenet/wesep_pretrained_models) as Apache 2.0, though their docs say that
+   models follow the licence of their data, CC BY 4.0 for VoxCeleb; a second one of the same shape taught on real rooms (TaurenMountain/PS4, Apache 2.0) does as well. What is left is speed: it needs 4.6 seconds for
    ten seconds of speech on four cores of a cloud machine. A small one, taught on open voices, is a training job. The independent judge reads the sealed clips last.
 
 If the phone ever comes back, the way without a tap is Apple's Continuity: a locked iPhone lying near the Mac is offered to it as a
@@ -298,7 +299,7 @@ the app is on the phone's screen, and its protocol leaves sound out on purpose.
 | LibriSpeech | CC BY 4.0 | what LibriWASN plays, and ten seconds of each owner's voice |
 | [NOTSOFAR-1](https://huggingface.co/datasets/microsoft/NOTSOFAR), sets 240825.1 | CC BY 4.0 | real people: 20 meetings, several devices on one table; and 23 of its evaluation meetings for the last table. Voice 5.1 heard far recordings of this set while it was trained, as background voices |
 | The board's development clips (LibriSpeech, Common Voice, RuLS) | CC BY 4.0, CC0, public domain | the simulated cafes, English and Russian |
-| [WeSep BSRNN with ECAPA](https://huggingface.co/yaleh/wesep-bsrnn-ecapa-onnx), 115 MB | code Apache 2.0, **weights: licence not confirmed** | the network that knows the owner's voice. For tests only, it can't ship as it is |
+| [WeSep BSRNN with ECAPA](https://huggingface.co/yaleh/wesep-bsrnn-ecapa-onnx), 115 MB | code Apache 2.0, weights Apache 2.0 by the makers' field on ModelScope, see above | the network that knows the owner's voice. For tests only, it can't ship as it is |
 
 No person's own dictations were used. Nothing was trained, nothing was paid.
 
