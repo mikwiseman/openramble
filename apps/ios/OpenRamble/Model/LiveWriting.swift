@@ -55,6 +55,12 @@ final class LiveWriting {
     /// The same for a look into speech, whose words may still change.
     @ObservationIgnored private let lookListen: Listen
     @ObservationIgnored private let hasSpeech: HasSpeech?
+    /// Hears the thinking pauses a second time, after a breath or a piece, so
+    /// that a full stop in the middle of a sentence goes.
+    @ObservationIgnored private let pauses: PauseListener
+    @ObservationIgnored private let pausesMayRun: Switch
+    /// The end of the take, when it was recognized as a piece of its own.
+    @ObservationIgnored private var tail: (heard: ASRResult, samples: [Float], offset: Int)?
     @ObservationIgnored private let polish: Polish
     @ObservationIgnored private var rule: LiveTake
     /// Audio heard and not yet kept as a piece.
@@ -83,6 +89,9 @@ final class LiveWriting {
         polish: Polish = Polish(), rule: LiveTake = LiveTake()
     ) {
         self.listen = listen
+        let mayRun = Switch()
+        pausesMayRun = mayRun
+        pauses = PauseListener { samples in try await listen(samples) { !mayRun.isOn } }
         lookListen = look ?? listen
         self.hasSpeech = hasSpeech
         self.polish = polish
@@ -126,6 +135,7 @@ final class LiveWriting {
         // words are what matter.
         let early = lastLook(within: tail.count)
         stopLooks()
+        pausesMayRun.isOn = false
         if gaveUp || tail.isEmpty && keptSamples == 0 {
             await queue?.value
             return nil
@@ -139,15 +149,38 @@ final class LiveWriting {
             let isHeard = pieces.last.map { !$0.text.isEmpty || $0.usedSpeakerConditioning } ?? false
             if nothingSaid, isHeard, await isQuiet(piece + tail, after: piece.count) { return }
             if offset == 0 || rule.standsAlone(tail.count) {
-                await recognize(tail, at: offset, replacingNewest: false, early: early)
+                await recognize(tail, at: offset, replacingNewest: false, early: early, isTail: true)
             } else if !tail.isEmpty {
                 // Too short to be trusted alone: recognized again together with
                 // the piece before it.
-                await recognize(piece + tail, at: offset - piece.count, replacingNewest: true)
+                await recognize(piece + tail, at: offset - piece.count, replacingNewest: true, isTail: true)
             }
         }
         await queue?.value
-        return failed ? nil : joined(pieces)
+        return failed ? nil : await settled(joined(pieces))
+    }
+
+    /// The take without the full stops that thinking pauses put into its
+    /// sentences. What nobody has heard again yet is heard now, for a short time.
+    private func settled(_ take: Heard) async -> Heard {
+        pausesMayRun.isOn = true
+        await pauses.listenToTheEnd(
+            tail?.heard, samples: tail?.samples ?? [], baseOffset: tail?.offset ?? 0, peak: rule.speech
+        )
+        pausesMayRun.isOn = false
+        tail = nil
+        let result = pauses.settled(
+            ASRResult(text: take.text, words: take.words, audioDuration: 0, processingDuration: 0)
+        )
+        return Heard(text: result.text, words: result.words, usedSpeakerConditioning: take.usedSpeakerConditioning)
+    }
+
+    /// Hears the pauses in what was just recognized again, unless the take ends.
+    private func hearPauses(in heard: ASRResult, _ samples: [Float], at offset: Int, isKept: Bool) async {
+        let mayRun = pausesMayRun
+        await pauses.listen(
+            to: heard, samples: samples, baseOffset: offset, isKept: isKept, peak: rule.speech
+        ) { mayRun.isOn }
     }
 
     /// Waits until everything asked for so far has been recognized.
@@ -160,6 +193,7 @@ final class LiveWriting {
         guard !ended else { return }
         ended = true
         stopLooks()
+        pausesMayRun.isOn = false
         waiting = []
         newestPiece = []
     }
@@ -187,7 +221,8 @@ final class LiveWriting {
         let look = Look(count: count)
         // At a breath the look may be the end, so it is recognized as the end is.
         let listen = rule.ending == nil ? lookListen : listen
-        if rule.ending == nil {
+        let isBreath = rule.ending != nil, offset = keptSamples
+        if !isBreath {
             steady = look
         } else {
             // A look into speech gives way: this one says all it would, and more.
@@ -203,6 +238,9 @@ final class LiveWriting {
             guard !look.isStopped, let heard = try? await listen(snapshot, { look.isStopped }) else { return }
             look.heard = heard
             guard !ended, epoch == self.epoch else { return }
+            if isBreath {
+                enqueue { [self] in await hearPauses(in: heard, snapshot, at: offset, isKept: false) }
+            }
             guard await previewCheck?(snapshot, heard.words) != false else {
                 if epoch == self.epoch { tentative = "" }
                 return
@@ -269,7 +307,7 @@ final class LiveWriting {
     }
 
     private func recognize(
-        _ samples: [Float], at offset: Int, replacingNewest: Bool, early: Look? = nil
+        _ samples: [Float], at offset: Int, replacingNewest: Bool, early: Look? = nil, isTail: Bool = false
     ) async {
         guard !failed, !gaveUp else { return }
         do {
@@ -292,7 +330,16 @@ final class LiveWriting {
             } else {
                 pieces.append(piece)
             }
-            guard !ended else { return }
+            guard !isTail else {
+                tail = (heard, samples, offset)
+                return
+            }
+            guard !ended else {
+                // Only remembered: the end is heard together with it.
+                await hearPauses(in: heard, samples, at: offset, isKept: true)
+                return
+            }
+            enqueue { [self] in await hearPauses(in: heard, samples, at: offset, isKept: true) }
             if await previewCheck?(samples, heard.words) != false {
                 visiblePieces.append(piece)
             }
@@ -322,6 +369,15 @@ final class LiveWriting {
         queue = Task { @MainActor in
             await previous?.value
             await work()
+        }
+    }
+
+    /// On until it is switched off, and asked on the engine's thread.
+    private final class Switch: Sendable {
+        private let state = OSAllocatedUnfairLock(initialState: true)
+        var isOn: Bool {
+            get { state.withLock { $0 } }
+            set { state.withLock { $0 = newValue } }
         }
     }
 

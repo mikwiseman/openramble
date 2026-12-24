@@ -33,6 +33,7 @@ pub mod span;
 pub mod spelled;
 pub mod spoken_marks;
 pub mod starter;
+pub mod thinking_pauses;
 pub mod tone;
 pub mod typography;
 pub mod word_fix;

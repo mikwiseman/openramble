@@ -1819,6 +1819,10 @@ public final class DictationController {
             let streamed = streamedSegments
             let consumedSamples = recording.consumedSampleCount
             let hasSpeechAfter = self.hasSpeechAfter
+            // The pauses are looked at last, when the words are safe.
+            let settled: @Sendable ([Float], ASRResult) async -> ASRResult = { samples, result in
+                await streamed?.settled(result, samples: samples) ?? result
+            }
             let framedRecognition: @Sendable () async throws -> ASRResult = {
                 [transcribe, transcribeSamples, readSamples, streamed, consumedSamples, hasSpeechAfter] in
                 pickedUpBox.set(dispatchedAt.duration(to: clockNow()))
@@ -1858,7 +1862,7 @@ public final class DictationController {
                             )
                             if let speculative {
                                 speculativeEngineBox.set(speculative.result.processingDuration)
-                                return try await Self.joinStreamed(
+                                return try await settled(bufferedSamples, Self.joinStreamed(
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
                                     segmentConditioned: streamed?.recognizedConditioned ?? [],
@@ -1868,7 +1872,7 @@ public final class DictationController {
                                     speculativeTail: speculative,
                                     hasSpeechAfter: hasSpeechAfter,
                                     transcribe: transcribeSamples
-                                )
+                                ))
                             }
                             if !texts.isEmpty {
                                 let silentTail = await Self.tailIsVerifiedSilent(
@@ -1876,7 +1880,7 @@ public final class DictationController {
                                     consumedSamples: consumedSamples,
                                     hasSpeechAfter: hasSpeechAfter
                                 )
-                                return try await Self.joinStreamed(
+                                return try await settled(bufferedSamples, Self.joinStreamed(
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
                                     segmentConditioned: streamed?.recognizedConditioned ?? [],
@@ -1886,7 +1890,7 @@ public final class DictationController {
                                     skipSilentTail: silentTail,
                                     hasSpeechAfter: hasSpeechAfter,
                                     transcribe: transcribeSamples
-                                )
+                                ))
                             }
                         }
                         // A take with no cuts is the ordinary path, not a
@@ -1898,7 +1902,7 @@ public final class DictationController {
                         // whole take is recognized here exactly as it always
                         // was — a stream that could not finish costs latency,
                         // never words.
-                        return try await transcribeSamples(bufferedSamples)
+                        return try await settled(bufferedSamples, transcribeSamples(bufferedSamples))
                     }
                     let readableStart = clockNow()
                     stageBox.set((.readableFile, .now))
@@ -1934,7 +1938,7 @@ public final class DictationController {
                                 hasSpeechAfter: hasSpeechAfter
                             )
                             : false
-                        return try await Self.joinStreamed(
+                        return try await settled(samples, Self.joinStreamed(
                             texts: texts,
                             segmentWords: streamed?.recognizedWords ?? [],
                             segmentConditioned: streamed?.recognizedConditioned ?? [],
@@ -1947,7 +1951,7 @@ public final class DictationController {
                             skipSilentTail: silentTail,
                             hasSpeechAfter: hasSpeechAfter,
                             transcribe: transcribeSamples
-                        )
+                        ))
                     }
                     if case let .failed(error) = outcome {
                         fallbackBox.set((.segmentFailed, error))
@@ -2228,7 +2232,8 @@ public final class DictationController {
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
         let run: TextPipeline.Run
-        if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
+        if let scoreSpan, streamedSegmentCount == 0, streamedSegments?.hasListenedToPauses != true,
+           !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
             let timedWords = effectiveWords.map {
                 TimedWordSpan(
                     text: $0.text,

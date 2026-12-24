@@ -20162,7 +20162,7 @@
     "text" : "Гранада и ковалевской"
   },
   {
-    "afterDictionary" : "открой рейкост",
+    "afterDictionary" : "открой Raycast",
     "allowPressReturnCommand" : false,
     "dictionary" : [
       {
@@ -20179,12 +20179,220 @@
       }
     ],
     "input" : "открой рейкост",
-    "name" : "heard name: its own Russian spelling is left to it",
+    "name" : "heard name: its own Russian spelling catches the others",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Открой рейкост"
+    "text" : "Открой Raycast"
+  },
+  {
+    "afterDictionary" : "почини сборку Molti",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "молти",
+        "written" : "Molti"
+      }
+    ],
+    "input" : "почини сборку моллти",
+    "name" : "heard name: a taught spelling catches a doubled letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Почини сборку Molti"
+  },
+  {
+    "afterDictionary" : "напиши про моллти",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : false,
+        "spoken" : "молти",
+        "written" : "Molti"
+      }
+    ],
+    "input" : "напиши про моллти",
+    "name" : "heard name: a taught spelling that only counts as it stands",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши про моллти"
+  },
+  {
+    "afterDictionary" : "сатира Свифта смешная",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "свифт лай",
+        "written" : "SwiftLie"
+      }
+    ],
+    "input" : "сатира Свифта смешная",
+    "name" : "heard name: a taught spelling and not the letters of the name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сатира Свифта смешная"
+  },
+  {
+    "afterDictionary" : "Про Raycast пока ни слова",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Прорейкаст пока ни слова",
+    "name" : "heard name: glued to its preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Про Raycast пока ни слова"
+  },
+  {
+    "afterDictionary" : "настройки для Bitrise лежат тут",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Bitrise",
+        "written" : "Bitrise"
+      }
+    ],
+    "input" : "настройки длябитрайз лежат тут",
+    "name" : "heard name: glued to another preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Настройки для Bitrise лежат тут"
+  },
+  {
+    "afterDictionary" : "приношенье, пронизан и продрейф",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Notion",
+        "written" : "Notion"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Drive",
+        "written" : "Drive"
+      }
+    ],
+    "input" : "приношенье, пронизан и продрейф",
+    "name" : "heard name: a word that begins like a preposition stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Приношенье, пронизан и продрейф"
+  },
+  {
+    "afterDictionary" : "он взял кредл и флешку Сандиск, сборка в Gradle, ответ в Zendesk",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Gradle",
+        "written" : "Gradle"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Zendesk",
+        "written" : "Zendesk"
+      }
+    ],
+    "input" : "он взял кредл и флешку Сандиск, сборка в градле, ответ в Зендыск",
+    "name" : "heard name: another first sound is another word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он взял кредл и флешку Сандиск, сборка в Gradle, ответ в Zendesk"
+  },
+  {
+    "afterDictionary" : "Клод Моне писал пруды, спроси у Claude",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "Клод Моне писал пруды, спроси у клода",
+    "name" : "heard name: a painter stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Клод Моне писал пруды, спроси у Claude"
+  },
+  {
+    "afterDictionary" : "включи фильм с Жан-Клодом",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "включи фильм с Жан-Клодом",
+    "name" : "heard name: a man with a double name stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Включи фильм с Жан-Клодом"
+  },
+  {
+    "afterDictionary" : "Клаудия и Клаудию, обои клеют",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "Клаудия и Клаудию, обои клеют",
+    "name" : "heard name: a woman stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Клаудия и Клаудию, обои клеют"
   },
   {
     "afterDictionary" : "доска в мыро",

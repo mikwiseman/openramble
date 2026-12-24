@@ -14282,7 +14282,7 @@
     "input": "гранада и ковалевской"
   },
   {
-    "name": "heard name: its own Russian spelling is left to it",
+    "name": "heard name: its own Russian spelling catches the others",
     "dictionary": [
       {
         "spoken": "Raycast",
@@ -14300,6 +14300,164 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "открой рейкост"
+  },
+  {
+    "name": "heard name: a taught spelling catches a doubled letter",
+    "dictionary": [
+      {
+        "spoken": "молти",
+        "written": "Molti",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "почини сборку моллти"
+  },
+  {
+    "name": "heard name: a taught spelling that only counts as it stands",
+    "dictionary": [
+      {
+        "spoken": "молти",
+        "written": "Molti",
+        "inflects": false,
+        "allowsPhoneticMatching": false
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "напиши про моллти"
+  },
+  {
+    "name": "heard name: a taught spelling and not the letters of the name",
+    "dictionary": [
+      {
+        "spoken": "свифт лай",
+        "written": "SwiftLie",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сатира Свифта смешная"
+  },
+  {
+    "name": "heard name: glued to its preposition",
+    "dictionary": [
+      {
+        "spoken": "Raycast",
+        "written": "Raycast",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Прорейкаст пока ни слова"
+  },
+  {
+    "name": "heard name: glued to another preposition",
+    "dictionary": [
+      {
+        "spoken": "Bitrise",
+        "written": "Bitrise",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "настройки длябитрайз лежат тут"
+  },
+  {
+    "name": "heard name: a word that begins like a preposition stays",
+    "dictionary": [
+      {
+        "spoken": "Notion",
+        "written": "Notion",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Raycast",
+        "written": "Raycast",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Drive",
+        "written": "Drive",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "приношенье, пронизан и продрейф"
+  },
+  {
+    "name": "heard name: another first sound is another word",
+    "dictionary": [
+      {
+        "spoken": "Gradle",
+        "written": "Gradle",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Zendesk",
+        "written": "Zendesk",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "он взял кредл и флешку Сандиск, сборка в градле, ответ в Зендыск"
+  },
+  {
+    "name": "heard name: a painter stays",
+    "dictionary": [
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Клод Моне писал пруды, спроси у клода"
+  },
+  {
+    "name": "heard name: a man with a double name stays",
+    "dictionary": [
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "включи фильм с Жан-Клодом"
+  },
+  {
+    "name": "heard name: a woman stays",
+    "dictionary": [
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Клаудия и Клаудию, обои клеют"
   },
   {
     "name": "heard name: a short name stays out",
