@@ -13,13 +13,14 @@ permissions:
 
 jobs:
   new:
-    name: Update (${{ matrix.os }})
+    name: Update (${{ matrix.os }}, ${{ matrix.turn }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [macos-26-intel, macos-15-intel]
+        turn: [1, 2]
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -144,7 +145,15 @@ jobs:
           photo home
           version() { echo "$1: $(defaults read $app/Contents/Info CFBundleShortVersionString) ($(defaults read $app/Contents/Info CFBundleVersion)), running: $(pid)"; }
           version before
-          on "Settings"; sleep 3; on "General"; sleep 2; on "Check now"; sleep 12; photo found; list found
+          on "Settings"; sleep 3; on "General"; sleep 2; on "Check now"
+          net() { echo "net $1: feed $(curl -m 15 -s -o /dev/null -w '%{http_code} in %{time_total} s' https://mikwiseman.github.io/openramble/appcast.xml), file $(curl -m 15 -sIL -o /dev/null -w '%{http_code} in %{time_total} s' https://github.com/mikwiseman/openramble/releases/download/v0.69.0/OpenRamble-0.69.0.dmg)"; }
+          stand() { sample "$(pid)" 2 -mayDie -file "out/$1.txt" > /dev/null 2>&1; echo "== $1"; grep -m1 -A45 'main-thread\|Main Thread' "out/$1.txt" | cut -c1-150; ps -axo pid,etime,command | grep -i "sparkle\|Autoupdate\|Updater\|syspolicyd\|XProtect\|UserNotificationCenter\|CoreServicesUIAgent" | grep -v grep | cut -c1-160; }
+          for turn in 1 2 3 4 5 6 7 8; do
+            sleep 6; screencapture -x "out/11-check-$turn.png"; names=$(ask 'get name of windows'); echo "check $turn: windows [$names]"
+            [[ -z $names ]] && { stand "stands-$turn"; net "$turn"; }
+            ./press "$(pid)" list > out/now.txt; grep -q "Install Update" out/now.txt && break
+          done
+          photo found; list found
           on "Install Update"; for turn in 1 2 3; do sleep 12; photo "loading-$turn"; done; list loaded
           on "Install and Relaunch"; for turn in 1 2 3; do sleep 12; version "after $((turn * 12)) s"; done
           photo new-version; list new-version
@@ -157,5 +166,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: update-${{ matrix.os }}
+          name: update-${{ matrix.os }}-${{ matrix.turn }}
           path: ${{ runner.temp }}/out
