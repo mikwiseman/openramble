@@ -1,5 +1,5 @@
 name: Probe, Ramble as a Store package
-# Not to be merged: packs the app as the Microsoft Store would, installs it and lives its first minute.
+# Second try. Not to be merged: packs the app as the Microsoft Store would, installs it and lives its first minute.
 on:
   push:
     branches: [claude/project-thread-fdu20i]

@@ -12,6 +12,24 @@ jobs:
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: The window of the disk image
+        run: |
+          set -x; root=$PWD; cd "$RUNNER_TEMP"; mkdir -p out stage
+          python3 -m venv v && v/bin/pip -q install ds_store==1.3.4 mac_alias==2.2.4
+          curl -sL -o old.dmg https://github.com/mikwiseman/openramble/releases/download/v0.67.1/OpenRamble-0.67.1.dmg
+          hdiutil attach -nobrowse -mountpoint "$PWD/old" old.dmg > /dev/null; cp -R old/OpenRamble.app stage/; hdiutil detach old
+          ln -s /Applications stage/Applications; mkdir stage/.background; cp "$root/apps/macos/DiskImage/background.png" stage/.background/
+          hdiutil create -volname OpenRamble -srcfolder stage -ov -format UDRW rw.dmg > /dev/null
+          hdiutil attach -nobrowse rw.dmg; v/bin/python "$root/scripts/lay-out-dmg.py" /Volumes/OpenRamble; ls -la /Volumes/OpenRamble; cp /Volumes/OpenRamble/.DS_Store out/DS_Store; sync; hdiutil detach /Volumes/OpenRamble
+          cp out/DS_Store stage/.DS_Store
+          hdiutil create -volname OpenRamble -srcfolder stage -ov -format UDZO new.dmg > /dev/null; ls -l old.dmg new.dmg
+          look() { (open "$1" &); sleep 20; ls -A /Volumes/OpenRamble; screencapture -x "out/$2.png"; osascript -e 'tell application "Finder" to close every window'; hdiutil detach /Volumes/OpenRamble; sleep 2; }
+          look new.dmg light
+          defaults write -g AppleInterfaceStyle Dark; osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; killall Finder; sleep 4
+          look new.dmg dark; look old.dmg dark-old
+          defaults delete -g AppleInterfaceStyle; osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false'; killall Finder; sleep 4
+          look old.dmg light-old
+          true
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
         with:
           workspaces: ". -> target"
@@ -115,10 +133,10 @@ jobs:
           tap Download
           until_seen "Teach, Know your voice" 60; photo offered; tap Teach; sleep 2; photo lesson
           read_aloud() { for f in "$@"; do afplay "$f"; sleep 0.6; done; }
-          say -v Samantha -r 170 -o line1.aiff "Coffee machines, open offices and trains are all fine by me."
-          say -v Samantha -r 170 -o line2.aiff "I talk, Ramble types, and the room stays out of it."
-          say -v Samantha -r 170 -o line3.aiff "This is my voice on an ordinary day, at an ordinary pace."
-          say -v Samantha -r 170 -o line4.aiff "When someone else speaks, leave their words where they are."
+          say -v Samantha -r 170 -o line3.aiff "Coffee machines, open offices and trains are all fine by me."
+          say -v Samantha -r 170 -o line4.aiff "I talk, Ramble types, and the room stays out of it."
+          say -v Samantha -r 170 -o line1.aiff "This is my voice on an ordinary day, at an ordinary pace."
+          say -v Samantha -r 170 -o line2.aiff "When someone else speaks, leave their words where they are."
           tap Start; read_aloud line1.aiff line2.aiff line3.aiff line4.aiff line1.aiff line2.aiff & sleep 7; photo reading; wait %%
           until_seen "Ramble knows your voice" 20; photo taught
           tap Done; sleep 1; photo after-the-lesson

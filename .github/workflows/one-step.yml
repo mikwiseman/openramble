@@ -1,5 +1,5 @@
 name: Probe, the Windows installer in one step
-# Not to be merged: opens the new installer on a real Windows as a person does.
+# Second try. Not to be merged: opens the new installer on a real Windows as a person does.
 on:
   push:
     branches: [claude/project-thread-fdu20i]
