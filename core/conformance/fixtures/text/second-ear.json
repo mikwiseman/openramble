@@ -13,6 +13,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "sounds alike",
       "other" : "Мы идем в магазин утром.",
@@ -108,6 +109,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "does not sound alike",
       "other" : "мы идем в магазин утром",
@@ -203,6 +205,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "certain from 0.98 on",
       "other" : "мы идем в магазин утром",
@@ -303,6 +306,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "just below 0.98",
       "other" : "мы идем в магазин утром",
@@ -403,6 +407,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "one unsure word of two in a place",
       "other" : "вот домик стоял там давно",
@@ -503,6 +508,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "the least certain piece decides",
       "other" : "магазин открыт",
@@ -569,6 +575,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "letters the engine added",
       "other" : "ее домик стоит",
@@ -636,6 +643,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "letters the engine added, a certain word",
       "other" : "ее домик стоит",
@@ -708,6 +716,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "two words in a row with letters the engine added",
       "other" : "елка ей",
@@ -761,6 +770,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "no pieces at all",
       "other" : "мой домик",
@@ -815,6 +825,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "half of the words in common",
       "other" : "домик стоит",
@@ -868,6 +879,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "less than half in common",
       "other" : "домик стоял там",
@@ -935,6 +947,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "another take",
       "other" : "вы видели магазин",
@@ -1030,6 +1043,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "words only the other has",
       "other" : "алло мы идем скорее домой пока",
@@ -1097,6 +1111,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "words only the first has",
       "other" : "мы идем домой",
@@ -1178,6 +1193,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a word in Latin letters",
       "other" : "это деплой завтра",
@@ -1250,6 +1266,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "exactly half alike",
       "other" : "вот бг тут",
@@ -1317,6 +1334,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "less than half alike",
       "other" : "вот бгд тут",
@@ -1389,6 +1407,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "two words more",
       "other" : "вот не со мной тут",
@@ -1466,6 +1485,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "three words more",
       "other" : "вот не со мной там тут",
@@ -1538,6 +1558,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "fewer words",
       "other" : "вот не туда там",
@@ -1628,6 +1649,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "repeated words are laid side by side the measured way",
       "other" : "да нет да да домик да да нет",
@@ -1779,6 +1801,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "an empty answer",
       "other" : "",
@@ -1832,6 +1855,7 @@
     "kept" : [
 
     ],
+    "language" : "english",
     "take" : {
       "name" : "nothing for the second ear",
       "other" : "Ви ар гоинг хоум.",
@@ -2085,6 +2109,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "marks around a place",
       "other" : "мы идем в магазин. Утром?",
@@ -2185,6 +2210,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a mark between as many words",
       "other" : "вот домик стоял там давно",
@@ -2285,6 +2311,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a mark only the other has",
       "other" : "вот домик, стоял там давно",
@@ -2385,6 +2412,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "marks of another number of words",
       "other" : "вот нет, да тут давно",
@@ -2476,6 +2504,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a hyphen that comes in",
       "other" : "вот какой-таки дом",
@@ -2557,6 +2586,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a hyphen that goes",
       "other" : "вот какой таки дом",
@@ -2634,6 +2664,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "half of a word with a hyphen",
       "other" : "скажи по русски это",
@@ -2706,6 +2737,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "two places in one word",
       "other" : "вот севера-и-западный ветер и дождь",
@@ -2806,6 +2838,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a name in the middle",
       "other" : "Вчера Настя пришла домой.",
@@ -2892,6 +2925,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a capital that was wrong",
       "other" : "вчера роса выпала утром",
@@ -2978,6 +3012,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a sentence begins here",
       "other" : "да, домик стоит там",
@@ -3064,6 +3099,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a sentence begins there",
       "other" : "Да. Домик стоит там",
@@ -3150,6 +3186,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "the first word grows",
       "other" : "не со мной он там стоит",
@@ -3246,6 +3283,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a name in capitals",
       "other" : "Да. МГУ стоит там",
@@ -3332,6 +3370,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "ё comes with a changed word",
       "other" : "вот чёрный дом",
@@ -3399,6 +3438,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "ё alone is no change",
       "other" : "вот чёрный дом",
@@ -3471,6 +3511,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a dash and wide spaces",
       "other" : "Мы идем в магазин утром",
@@ -3585,6 +3626,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "no times",
       "other" : "мой домик",
@@ -3620,6 +3662,7 @@
     "kept" : [
       1
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a taught word as spoken",
       "other" : "это вайваш сегодня",
@@ -3691,6 +3734,7 @@
     "kept" : [
       1
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a taught word as written",
       "other" : "это Вайваш сегодня",
@@ -3762,6 +3806,7 @@
     "kept" : [
       1
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a taught word in a case",
       "other" : "отдай Гришиной письмо",
@@ -3838,6 +3883,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a taught word that does not decline",
       "other" : "отдай Гришиной письмо",
@@ -3911,6 +3957,7 @@
       2,
       3
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a taught phrase",
       "other" : "сделай пуль в мастер сегодня",
@@ -4015,6 +4062,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a word of a taught phrase alone",
       "other" : "вот пуля на столе",
@@ -4100,6 +4148,7 @@
     "kept" : [
       1
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a name the name step puts in",
       "other" : "поставь рейка вместо поиска",
@@ -4190,6 +4239,7 @@
     "kept" : [
       1
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a changed word beside a taught one",
       "other" : "отдай Гришину письма магазин открыт",
@@ -4290,6 +4340,7 @@
       3,
       4
     ],
+    "language" : "russian",
     "take" : {
       "name" : "a command at the end",
       "other" : "Мы идем домой. Новое строго",
@@ -4385,6 +4436,7 @@
     "kept" : [
 
     ],
+    "language" : "russian",
     "take" : {
       "name" : "words that are not the text",
       "other" : "мой домик",
@@ -4416,6 +4468,3392 @@
         "мой",
         0,
         1
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        4,
+        5,
+        4,
+        5
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: sounds alike",
+      "other" : "We meet at the harbor tomorrow.",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁meet",
+          0.5
+        ],
+        [
+          "▁at",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁harber",
+          0.5
+        ],
+        [
+          "▁tomorrow",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we meet at the harber tomorrow",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "meet",
+          1,
+          1.5
+        ],
+        [
+          "at",
+          2,
+          2.5
+        ],
+        [
+          "the",
+          3,
+          3.5
+        ],
+        [
+          "harber",
+          4,
+          4.5
+        ],
+        [
+          "tomorrow",
+          5,
+          5.5
+        ]
+      ]
+    },
+    "text" : "we meet at the harbor tomorrow",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "meet",
+        1,
+        1.5
+      ],
+      [
+        "at",
+        2,
+        2.5
+      ],
+      [
+        "the",
+        3,
+        3.5
+      ],
+      [
+        "harbor",
+        4,
+        4.5
+      ],
+      [
+        "tomorrow",
+        5,
+        5.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        7,
+        8,
+        7,
+        8
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: nearly the same text, a word inside need not sound alike",
+      "other" : "Please send the invoice to our new office before lunch.",
+      "pieces" : [
+        [
+          "▁please",
+          0.5
+        ],
+        [
+          "▁send",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁invoice",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁our",
+          0.5
+        ],
+        [
+          "▁new",
+          0.5
+        ],
+        [
+          "▁client",
+          0.5
+        ],
+        [
+          "▁before",
+          0.5
+        ],
+        [
+          "▁lunch",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "please send the invoice to our new client before lunch",
+      "words" : [
+        [
+          "please",
+          0,
+          0.5
+        ],
+        [
+          "send",
+          1,
+          1.5
+        ],
+        [
+          "the",
+          2,
+          2.5
+        ],
+        [
+          "invoice",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "our",
+          5,
+          5.5
+        ],
+        [
+          "new",
+          6,
+          6.5
+        ],
+        [
+          "client",
+          7,
+          7.5
+        ],
+        [
+          "before",
+          8,
+          8.5
+        ],
+        [
+          "lunch",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "please send the invoice to our new office before lunch",
+    "words" : [
+      [
+        "please",
+        0,
+        0.5
+      ],
+      [
+        "send",
+        1,
+        1.5
+      ],
+      [
+        "the",
+        2,
+        2.5
+      ],
+      [
+        "invoice",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "our",
+        5,
+        5.5
+      ],
+      [
+        "new",
+        6,
+        6.5
+      ],
+      [
+        "office",
+        7,
+        7.5
+      ],
+      [
+        "before",
+        8,
+        8.5
+      ],
+      [
+        "lunch",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: nearly the same text, the last word must sound alike",
+      "other" : "Please send the invoice to our new client before nine.",
+      "pieces" : [
+        [
+          "▁please",
+          0.5
+        ],
+        [
+          "▁send",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁invoice",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁our",
+          0.5
+        ],
+        [
+          "▁new",
+          0.5
+        ],
+        [
+          "▁client",
+          0.5
+        ],
+        [
+          "▁before",
+          0.5
+        ],
+        [
+          "▁lunch",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "please send the invoice to our new client before lunch",
+      "words" : [
+        [
+          "please",
+          0,
+          0.5
+        ],
+        [
+          "send",
+          1,
+          1.5
+        ],
+        [
+          "the",
+          2,
+          2.5
+        ],
+        [
+          "invoice",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "our",
+          5,
+          5.5
+        ],
+        [
+          "new",
+          6,
+          6.5
+        ],
+        [
+          "client",
+          7,
+          7.5
+        ],
+        [
+          "before",
+          8,
+          8.5
+        ],
+        [
+          "lunch",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "please send the invoice to our new client before lunch",
+    "words" : [
+      [
+        "please",
+        0,
+        0.5
+      ],
+      [
+        "send",
+        1,
+        1.5
+      ],
+      [
+        "the",
+        2,
+        2.5
+      ],
+      [
+        "invoice",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "our",
+        5,
+        5.5
+      ],
+      [
+        "new",
+        6,
+        6.5
+      ],
+      [
+        "client",
+        7,
+        7.5
+      ],
+      [
+        "before",
+        8,
+        8.5
+      ],
+      [
+        "lunch",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: nearly the same text, the first word must sound alike",
+      "other" : "Quickly send the invoice to our new client before lunch.",
+      "pieces" : [
+        [
+          "▁please",
+          0.5
+        ],
+        [
+          "▁send",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁invoice",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁our",
+          0.5
+        ],
+        [
+          "▁new",
+          0.5
+        ],
+        [
+          "▁client",
+          0.5
+        ],
+        [
+          "▁before",
+          0.5
+        ],
+        [
+          "▁lunch",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "please send the invoice to our new client before lunch",
+      "words" : [
+        [
+          "please",
+          0,
+          0.5
+        ],
+        [
+          "send",
+          1,
+          1.5
+        ],
+        [
+          "the",
+          2,
+          2.5
+        ],
+        [
+          "invoice",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "our",
+          5,
+          5.5
+        ],
+        [
+          "new",
+          6,
+          6.5
+        ],
+        [
+          "client",
+          7,
+          7.5
+        ],
+        [
+          "before",
+          8,
+          8.5
+        ],
+        [
+          "lunch",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "please send the invoice to our new client before lunch",
+    "words" : [
+      [
+        "please",
+        0,
+        0.5
+      ],
+      [
+        "send",
+        1,
+        1.5
+      ],
+      [
+        "the",
+        2,
+        2.5
+      ],
+      [
+        "invoice",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "our",
+        5,
+        5.5
+      ],
+      [
+        "new",
+        6,
+        6.5
+      ],
+      [
+        "client",
+        7,
+        7.5
+      ],
+      [
+        "before",
+        8,
+        8.5
+      ],
+      [
+        "lunch",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: nearly the same text, a sure word stays",
+      "other" : "Please send the invoice to our new office before lunch.",
+      "pieces" : [
+        [
+          "▁please",
+          0.5
+        ],
+        [
+          "▁send",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁invoice",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁our",
+          0.5
+        ],
+        [
+          "▁new",
+          0.5
+        ],
+        [
+          "▁client",
+          0.99
+        ],
+        [
+          "▁before",
+          0.5
+        ],
+        [
+          "▁lunch",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "please send the invoice to our new client before lunch",
+      "words" : [
+        [
+          "please",
+          0,
+          0.5
+        ],
+        [
+          "send",
+          1,
+          1.5
+        ],
+        [
+          "the",
+          2,
+          2.5
+        ],
+        [
+          "invoice",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "our",
+          5,
+          5.5
+        ],
+        [
+          "new",
+          6,
+          6.5
+        ],
+        [
+          "client",
+          7,
+          7.5
+        ],
+        [
+          "before",
+          8,
+          8.5
+        ],
+        [
+          "lunch",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "please send the invoice to our new client before lunch",
+    "words" : [
+      [
+        "please",
+        0,
+        0.5
+      ],
+      [
+        "send",
+        1,
+        1.5
+      ],
+      [
+        "the",
+        2,
+        2.5
+      ],
+      [
+        "invoice",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "our",
+        5,
+        5.5
+      ],
+      [
+        "new",
+        6,
+        6.5
+      ],
+      [
+        "client",
+        7,
+        7.5
+      ],
+      [
+        "before",
+        8,
+        8.5
+      ],
+      [
+        "lunch",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        1,
+        3,
+        1,
+        3
+      ],
+      [
+        6,
+        7,
+        6,
+        7
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: three words of ten differ",
+      "other" : "One big fish sat on the new gate near home.",
+      "pieces" : [
+        [
+          "▁one",
+          0.5
+        ],
+        [
+          "▁red",
+          0.5
+        ],
+        [
+          "▁bird",
+          0.5
+        ],
+        [
+          "▁sat",
+          0.5
+        ],
+        [
+          "▁on",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁old",
+          0.5
+        ],
+        [
+          "▁gate",
+          0.5
+        ],
+        [
+          "▁near",
+          0.5
+        ],
+        [
+          "▁home",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "one red bird sat on the old gate near home",
+      "words" : [
+        [
+          "one",
+          0,
+          0.5
+        ],
+        [
+          "red",
+          1,
+          1.5
+        ],
+        [
+          "bird",
+          2,
+          2.5
+        ],
+        [
+          "sat",
+          3,
+          3.5
+        ],
+        [
+          "on",
+          4,
+          4.5
+        ],
+        [
+          "the",
+          5,
+          5.5
+        ],
+        [
+          "old",
+          6,
+          6.5
+        ],
+        [
+          "gate",
+          7,
+          7.5
+        ],
+        [
+          "near",
+          8,
+          8.5
+        ],
+        [
+          "home",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "one big fish sat on the new gate near home",
+    "words" : [
+      [
+        "one",
+        0,
+        0.5
+      ],
+      [
+        "big",
+        1,
+        1.5
+      ],
+      [
+        "fish",
+        2,
+        2.5
+      ],
+      [
+        "sat",
+        3,
+        3.5
+      ],
+      [
+        "on",
+        4,
+        4.5
+      ],
+      [
+        "the",
+        5,
+        5.5
+      ],
+      [
+        "new",
+        6,
+        6.5
+      ],
+      [
+        "gate",
+        7,
+        7.5
+      ],
+      [
+        "near",
+        8,
+        8.5
+      ],
+      [
+        "home",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: four words of ten differ, only what sounds alike is taken",
+      "other" : "One big fish lay on the new gate near home.",
+      "pieces" : [
+        [
+          "▁one",
+          0.5
+        ],
+        [
+          "▁red",
+          0.5
+        ],
+        [
+          "▁bird",
+          0.5
+        ],
+        [
+          "▁sat",
+          0.5
+        ],
+        [
+          "▁on",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁old",
+          0.5
+        ],
+        [
+          "▁gate",
+          0.5
+        ],
+        [
+          "▁near",
+          0.5
+        ],
+        [
+          "▁home",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "one red bird sat on the old gate near home",
+      "words" : [
+        [
+          "one",
+          0,
+          0.5
+        ],
+        [
+          "red",
+          1,
+          1.5
+        ],
+        [
+          "bird",
+          2,
+          2.5
+        ],
+        [
+          "sat",
+          3,
+          3.5
+        ],
+        [
+          "on",
+          4,
+          4.5
+        ],
+        [
+          "the",
+          5,
+          5.5
+        ],
+        [
+          "old",
+          6,
+          6.5
+        ],
+        [
+          "gate",
+          7,
+          7.5
+        ],
+        [
+          "near",
+          8,
+          8.5
+        ],
+        [
+          "home",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "one red bird sat on the old gate near home",
+    "words" : [
+      [
+        "one",
+        0,
+        0.5
+      ],
+      [
+        "red",
+        1,
+        1.5
+      ],
+      [
+        "bird",
+        2,
+        2.5
+      ],
+      [
+        "sat",
+        3,
+        3.5
+      ],
+      [
+        "on",
+        4,
+        4.5
+      ],
+      [
+        "the",
+        5,
+        5.5
+      ],
+      [
+        "old",
+        6,
+        6.5
+      ],
+      [
+        "gate",
+        7,
+        7.5
+      ],
+      [
+        "near",
+        8,
+        8.5
+      ],
+      [
+        "home",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : false,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: less than half in common",
+      "other" : "a rain sleeves at night from my nation",
+      "pieces" : [
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁train",
+          0.5
+        ],
+        [
+          "▁leaves",
+          0.5
+        ],
+        [
+          "▁at",
+          0.5
+        ],
+        [
+          "▁nine",
+          0.5
+        ],
+        [
+          "▁from",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁station",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "the train leaves at nine from the station",
+      "words" : [
+        [
+          "the",
+          0,
+          0.5
+        ],
+        [
+          "train",
+          1,
+          1.5
+        ],
+        [
+          "leaves",
+          2,
+          2.5
+        ],
+        [
+          "at",
+          3,
+          3.5
+        ],
+        [
+          "nine",
+          4,
+          4.5
+        ],
+        [
+          "from",
+          5,
+          5.5
+        ],
+        [
+          "the",
+          6,
+          6.5
+        ],
+        [
+          "station",
+          7,
+          7.5
+        ]
+      ]
+    },
+    "text" : "the train leaves at nine from the station",
+    "words" : [
+      [
+        "the",
+        0,
+        0.5
+      ],
+      [
+        "train",
+        1,
+        1.5
+      ],
+      [
+        "leaves",
+        2,
+        2.5
+      ],
+      [
+        "at",
+        3,
+        3.5
+      ],
+      [
+        "nine",
+        4,
+        4.5
+      ],
+      [
+        "from",
+        5,
+        5.5
+      ],
+      [
+        "the",
+        6,
+        6.5
+      ],
+      [
+        "station",
+        7,
+        7.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : false,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: another take",
+      "other" : "I never said that to anybody",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁meet",
+          0.5
+        ],
+        [
+          "▁at",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁harber",
+          0.5
+        ],
+        [
+          "▁tomorrow",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we meet at the harber tomorrow",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "meet",
+          1,
+          1.5
+        ],
+        [
+          "at",
+          2,
+          2.5
+        ],
+        [
+          "the",
+          3,
+          3.5
+        ],
+        [
+          "harber",
+          4,
+          4.5
+        ],
+        [
+          "tomorrow",
+          5,
+          5.5
+        ]
+      ]
+    },
+    "text" : "we meet at the harber tomorrow",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "meet",
+        1,
+        1.5
+      ],
+      [
+        "at",
+        2,
+        2.5
+      ],
+      [
+        "the",
+        3,
+        3.5
+      ],
+      [
+        "harber",
+        4,
+        4.5
+      ],
+      [
+        "tomorrow",
+        5,
+        5.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        7,
+        8,
+        7,
+        10
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: two words longer is still nearly the same",
+      "other" : "Please send the invoice to our new very dear office before lunch.",
+      "pieces" : [
+        [
+          "▁please",
+          0.5
+        ],
+        [
+          "▁send",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁invoice",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁our",
+          0.5
+        ],
+        [
+          "▁new",
+          0.5
+        ],
+        [
+          "▁client",
+          0.5
+        ],
+        [
+          "▁before",
+          0.5
+        ],
+        [
+          "▁lunch",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "please send the invoice to our new client before lunch",
+      "words" : [
+        [
+          "please",
+          0,
+          0.5
+        ],
+        [
+          "send",
+          1,
+          1.5
+        ],
+        [
+          "the",
+          2,
+          2.5
+        ],
+        [
+          "invoice",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "our",
+          5,
+          5.5
+        ],
+        [
+          "new",
+          6,
+          6.5
+        ],
+        [
+          "client",
+          7,
+          7.5
+        ],
+        [
+          "before",
+          8,
+          8.5
+        ],
+        [
+          "lunch",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "please send the invoice to our new very dear office before lunch",
+    "words" : [
+      [
+        "please",
+        0,
+        0.5
+      ],
+      [
+        "send",
+        1,
+        1.5
+      ],
+      [
+        "the",
+        2,
+        2.5
+      ],
+      [
+        "invoice",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "our",
+        5,
+        5.5
+      ],
+      [
+        "new",
+        6,
+        6.5
+      ],
+      [
+        "very",
+        7,
+        7.166666666666667
+      ],
+      [
+        "dear",
+        7.166666666666667,
+        7.333333333333333
+      ],
+      [
+        "office",
+        7.333333333333333,
+        7.5
+      ],
+      [
+        "before",
+        8,
+        8.5
+      ],
+      [
+        "lunch",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: three words longer is not",
+      "other" : "Please send the invoice to our new very dear old office before lunch.",
+      "pieces" : [
+        [
+          "▁please",
+          0.5
+        ],
+        [
+          "▁send",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁invoice",
+          0.5
+        ],
+        [
+          "▁to",
+          0.5
+        ],
+        [
+          "▁our",
+          0.5
+        ],
+        [
+          "▁new",
+          0.5
+        ],
+        [
+          "▁client",
+          0.5
+        ],
+        [
+          "▁before",
+          0.5
+        ],
+        [
+          "▁lunch",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "please send the invoice to our new client before lunch",
+      "words" : [
+        [
+          "please",
+          0,
+          0.5
+        ],
+        [
+          "send",
+          1,
+          1.5
+        ],
+        [
+          "the",
+          2,
+          2.5
+        ],
+        [
+          "invoice",
+          3,
+          3.5
+        ],
+        [
+          "to",
+          4,
+          4.5
+        ],
+        [
+          "our",
+          5,
+          5.5
+        ],
+        [
+          "new",
+          6,
+          6.5
+        ],
+        [
+          "client",
+          7,
+          7.5
+        ],
+        [
+          "before",
+          8,
+          8.5
+        ],
+        [
+          "lunch",
+          9,
+          9.5
+        ]
+      ]
+    },
+    "text" : "please send the invoice to our new client before lunch",
+    "words" : [
+      [
+        "please",
+        0,
+        0.5
+      ],
+      [
+        "send",
+        1,
+        1.5
+      ],
+      [
+        "the",
+        2,
+        2.5
+      ],
+      [
+        "invoice",
+        3,
+        3.5
+      ],
+      [
+        "to",
+        4,
+        4.5
+      ],
+      [
+        "our",
+        5,
+        5.5
+      ],
+      [
+        "new",
+        6,
+        6.5
+      ],
+      [
+        "client",
+        7,
+        7.5
+      ],
+      [
+        "before",
+        8,
+        8.5
+      ],
+      [
+        "lunch",
+        9,
+        9.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: words only the first has stay",
+      "other" : "I think we should go now",
+      "pieces" : [
+        [
+          "▁well",
+          0.5
+        ],
+        [
+          "▁I",
+          0.5
+        ],
+        [
+          "▁think",
+          0.5
+        ],
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁should",
+          0.5
+        ],
+        [
+          "▁go",
+          0.5
+        ],
+        [
+          "▁home",
+          0.5
+        ],
+        [
+          "▁now",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "well I think we should go home now",
+      "words" : [
+        [
+          "well",
+          0,
+          0.5
+        ],
+        [
+          "I",
+          1,
+          1.5
+        ],
+        [
+          "think",
+          2,
+          2.5
+        ],
+        [
+          "we",
+          3,
+          3.5
+        ],
+        [
+          "should",
+          4,
+          4.5
+        ],
+        [
+          "go",
+          5,
+          5.5
+        ],
+        [
+          "home",
+          6,
+          6.5
+        ],
+        [
+          "now",
+          7,
+          7.5
+        ]
+      ]
+    },
+    "text" : "well I think we should go home now",
+    "words" : [
+      [
+        "well",
+        0,
+        0.5
+      ],
+      [
+        "I",
+        1,
+        1.5
+      ],
+      [
+        "think",
+        2,
+        2.5
+      ],
+      [
+        "we",
+        3,
+        3.5
+      ],
+      [
+        "should",
+        4,
+        4.5
+      ],
+      [
+        "go",
+        5,
+        5.5
+      ],
+      [
+        "home",
+        6,
+        6.5
+      ],
+      [
+        "now",
+        7,
+        7.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: words only the other has are dropped",
+      "other" : "So we should really go home now, right?",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁should",
+          0.5
+        ],
+        [
+          "▁go",
+          0.5
+        ],
+        [
+          "▁home",
+          0.5
+        ],
+        [
+          "▁now",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we should go home now",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "should",
+          1,
+          1.5
+        ],
+        [
+          "go",
+          2,
+          2.5
+        ],
+        [
+          "home",
+          3,
+          3.5
+        ],
+        [
+          "now",
+          4,
+          4.5
+        ]
+      ]
+    },
+    "text" : "we should go home now",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "should",
+        1,
+        1.5
+      ],
+      [
+        "go",
+        2,
+        2.5
+      ],
+      [
+        "home",
+        3,
+        3.5
+      ],
+      [
+        "now",
+        4,
+        4.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        2,
+        3,
+        2,
+        3
+      ],
+      [
+        7,
+        8,
+        7,
+        8
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: capitals and marks",
+      "other" : "yes the Harbor is closed we go home.",
+      "pieces" : [
+        [
+          "▁Yes,",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁harber",
+          0.5
+        ],
+        [
+          "▁is",
+          0.5
+        ],
+        [
+          "▁closed.",
+          0.5
+        ],
+        [
+          "▁We",
+          0.5
+        ],
+        [
+          "▁go",
+          0.5
+        ],
+        [
+          "▁hom",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "Yes, the harber is closed. We go hom",
+      "words" : [
+        [
+          "Yes,",
+          0,
+          0.5
+        ],
+        [
+          "the",
+          1,
+          1.5
+        ],
+        [
+          "harber",
+          2,
+          2.5
+        ],
+        [
+          "is",
+          3,
+          3.5
+        ],
+        [
+          "closed.",
+          4,
+          4.5
+        ],
+        [
+          "We",
+          5,
+          5.5
+        ],
+        [
+          "go",
+          6,
+          6.5
+        ],
+        [
+          "hom",
+          7,
+          7.5
+        ]
+      ]
+    },
+    "text" : "Yes, the Harbor is closed. We go home",
+    "words" : [
+      [
+        "Yes,",
+        0,
+        0.5
+      ],
+      [
+        "the",
+        1,
+        1.5
+      ],
+      [
+        "Harbor",
+        2,
+        2.5
+      ],
+      [
+        "is",
+        3,
+        3.5
+      ],
+      [
+        "closed.",
+        4,
+        4.5
+      ],
+      [
+        "We",
+        5,
+        5.5
+      ],
+      [
+        "go",
+        6,
+        6.5
+      ],
+      [
+        "home",
+        7,
+        7.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        3,
+        4,
+        3,
+        4
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a name in capitals",
+      "other" : "We flew over NASA last year.",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁flew",
+          0.5
+        ],
+        [
+          "▁over",
+          0.5
+        ],
+        [
+          "▁nasser",
+          0.5
+        ],
+        [
+          "▁last",
+          0.5
+        ],
+        [
+          "▁year",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we flew over nasser last year",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "flew",
+          1,
+          1.5
+        ],
+        [
+          "over",
+          2,
+          2.5
+        ],
+        [
+          "nasser",
+          3,
+          3.5
+        ],
+        [
+          "last",
+          4,
+          4.5
+        ],
+        [
+          "year",
+          5,
+          5.5
+        ]
+      ]
+    },
+    "text" : "we flew over NASA last year",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "flew",
+        1,
+        1.5
+      ],
+      [
+        "over",
+        2,
+        2.5
+      ],
+      [
+        "NASA",
+        3,
+        3.5
+      ],
+      [
+        "last",
+        4,
+        4.5
+      ],
+      [
+        "year",
+        5,
+        5.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        2,
+        3,
+        2,
+        3
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: an apostrophe",
+      "other" : "I think won't is enough for them.",
+      "pieces" : [
+        [
+          "▁I",
+          0.5
+        ],
+        [
+          "▁think",
+          0.5
+        ],
+        [
+          "▁wont",
+          0.5
+        ],
+        [
+          "▁is",
+          0.5
+        ],
+        [
+          "▁enough",
+          0.5
+        ],
+        [
+          "▁for",
+          0.5
+        ],
+        [
+          "▁them",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "I think wont is enough for them",
+      "words" : [
+        [
+          "I",
+          0,
+          0.5
+        ],
+        [
+          "think",
+          1,
+          1.5
+        ],
+        [
+          "wont",
+          2,
+          2.5
+        ],
+        [
+          "is",
+          3,
+          3.5
+        ],
+        [
+          "enough",
+          4,
+          4.5
+        ],
+        [
+          "for",
+          5,
+          5.5
+        ],
+        [
+          "them",
+          6,
+          6.5
+        ]
+      ]
+    },
+    "text" : "I think won't is enough for them",
+    "words" : [
+      [
+        "I",
+        0,
+        0.5
+      ],
+      [
+        "think",
+        1,
+        1.5
+      ],
+      [
+        "won't",
+        2,
+        2.5
+      ],
+      [
+        "is",
+        3,
+        3.5
+      ],
+      [
+        "enough",
+        4,
+        4.5
+      ],
+      [
+        "for",
+        5,
+        5.5
+      ],
+      [
+        "them",
+        6,
+        6.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        2,
+        4,
+        2,
+        3
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: two words become one",
+      "other" : "We play baseball on Sunday morning.",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁play",
+          0.5
+        ],
+        [
+          "▁base",
+          0.5
+        ],
+        [
+          "▁ball",
+          0.5
+        ],
+        [
+          "▁on",
+          0.5
+        ],
+        [
+          "▁Sunday",
+          0.5
+        ],
+        [
+          "▁morning",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we play base ball on Sunday morning",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "play",
+          1,
+          1.5
+        ],
+        [
+          "base",
+          2,
+          2.5
+        ],
+        [
+          "ball",
+          3,
+          3.5
+        ],
+        [
+          "on",
+          4,
+          4.5
+        ],
+        [
+          "Sunday",
+          5,
+          5.5
+        ],
+        [
+          "morning",
+          6,
+          6.5
+        ]
+      ]
+    },
+    "text" : "we play baseball on Sunday morning",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "play",
+        1,
+        1.5
+      ],
+      [
+        "baseball",
+        2,
+        3.5
+      ],
+      [
+        "on",
+        4,
+        4.5
+      ],
+      [
+        "Sunday",
+        5,
+        5.5
+      ],
+      [
+        "morning",
+        6,
+        6.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+      2
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a taught word",
+      "other" : "open the bramble page on my screen",
+      "pieces" : [
+        [
+          "▁open",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁brambel",
+          0.5
+        ],
+        [
+          "▁page",
+          0.5
+        ],
+        [
+          "▁on",
+          0.5
+        ],
+        [
+          "▁my",
+          0.5
+        ],
+        [
+          "▁screen",
+          0.5
+        ]
+      ],
+      "taught" : [
+        {
+          "inflects" : true,
+          "spoken" : "brambel",
+          "written" : "Brambel"
+        }
+      ],
+      "text" : "open the brambel page on my screen",
+      "words" : [
+        [
+          "open",
+          0,
+          0.5
+        ],
+        [
+          "the",
+          1,
+          1.5
+        ],
+        [
+          "brambel",
+          2,
+          2.5
+        ],
+        [
+          "page",
+          3,
+          3.5
+        ],
+        [
+          "on",
+          4,
+          4.5
+        ],
+        [
+          "my",
+          5,
+          5.5
+        ],
+        [
+          "screen",
+          6,
+          6.5
+        ]
+      ]
+    },
+    "text" : "open the brambel page on my screen",
+    "words" : [
+      [
+        "open",
+        0,
+        0.5
+      ],
+      [
+        "the",
+        1,
+        1.5
+      ],
+      [
+        "brambel",
+        2,
+        2.5
+      ],
+      [
+        "page",
+        3,
+        3.5
+      ],
+      [
+        "on",
+        4,
+        4.5
+      ],
+      [
+        "my",
+        5,
+        5.5
+      ],
+      [
+        "screen",
+        6,
+        6.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+      1,
+      2
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: a word the dictionary writes",
+      "other" : "open ray cost on my screen please",
+      "pieces" : [
+        [
+          "▁open",
+          0.5
+        ],
+        [
+          "▁ray",
+          0.5
+        ],
+        [
+          "▁cast",
+          0.5
+        ],
+        [
+          "▁on",
+          0.5
+        ],
+        [
+          "▁my",
+          0.5
+        ],
+        [
+          "▁screen",
+          0.5
+        ],
+        [
+          "▁please",
+          0.5
+        ]
+      ],
+      "taught" : [
+        {
+          "inflects" : true,
+          "spoken" : "ray cast",
+          "written" : "Raycast"
+        }
+      ],
+      "text" : "open ray cast on my screen please",
+      "words" : [
+        [
+          "open",
+          0,
+          0.5
+        ],
+        [
+          "ray",
+          1,
+          1.5
+        ],
+        [
+          "cast",
+          2,
+          2.5
+        ],
+        [
+          "on",
+          3,
+          3.5
+        ],
+        [
+          "my",
+          4,
+          4.5
+        ],
+        [
+          "screen",
+          5,
+          5.5
+        ],
+        [
+          "please",
+          6,
+          6.5
+        ]
+      ]
+    },
+    "text" : "open ray cast on my screen please",
+    "words" : [
+      [
+        "open",
+        0,
+        0.5
+      ],
+      [
+        "ray",
+        1,
+        1.5
+      ],
+      [
+        "cast",
+        2,
+        2.5
+      ],
+      [
+        "on",
+        3,
+        3.5
+      ],
+      [
+        "my",
+        4,
+        4.5
+      ],
+      [
+        "screen",
+        5,
+        5.5
+      ],
+      [
+        "please",
+        6,
+        6.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        2,
+        3,
+        2,
+        3
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "take" : {
+      "language" : "english",
+      "name" : "English: three words are nobody's",
+      "other" : "close the harbor",
+      "pieces" : [
+        [
+          "▁close",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁harber",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "close the harber",
+      "words" : [
+        [
+          "close",
+          0,
+          0.5
+        ],
+        [
+          "the",
+          1,
+          1.5
+        ],
+        [
+          "harber",
+          2,
+          2.5
+        ]
+      ]
+    },
+    "text" : "close the harbor",
+    "words" : [
+      [
+        "close",
+        0,
+        0.5
+      ],
+      [
+        "the",
+        1,
+        1.5
+      ],
+      [
+        "harbor",
+        2,
+        2.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : false,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: an empty answer",
+      "other" : "",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁meet",
+          0.5
+        ],
+        [
+          "▁at",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁harber",
+          0.5
+        ],
+        [
+          "▁tomorrow",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we meet at the harber tomorrow",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "meet",
+          1,
+          1.5
+        ],
+        [
+          "at",
+          2,
+          2.5
+        ],
+        [
+          "the",
+          3,
+          3.5
+        ],
+        [
+          "harber",
+          4,
+          4.5
+        ],
+        [
+          "tomorrow",
+          5,
+          5.5
+        ]
+      ]
+    },
+    "text" : "we meet at the harber tomorrow",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "meet",
+        1,
+        1.5
+      ],
+      [
+        "at",
+        2,
+        2.5
+      ],
+      [
+        "the",
+        3,
+        3.5
+      ],
+      [
+        "harber",
+        4,
+        4.5
+      ],
+      [
+        "tomorrow",
+        5,
+        5.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: nothing differs",
+      "other" : "We meet at the harbor tomorrow.",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁meet",
+          0.5
+        ],
+        [
+          "▁at",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁harbor",
+          0.5
+        ],
+        [
+          "▁tomorrow",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we meet at the harbor tomorrow",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "meet",
+          1,
+          1.5
+        ],
+        [
+          "at",
+          2,
+          2.5
+        ],
+        [
+          "the",
+          3,
+          3.5
+        ],
+        [
+          "harbor",
+          4,
+          4.5
+        ],
+        [
+          "tomorrow",
+          5,
+          5.5
+        ]
+      ]
+    },
+    "text" : "we meet at the harbor tomorrow",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "meet",
+        1,
+        1.5
+      ],
+      [
+        "at",
+        2,
+        2.5
+      ],
+      [
+        "the",
+        3,
+        3.5
+      ],
+      [
+        "harbor",
+        4,
+        4.5
+      ],
+      [
+        "tomorrow",
+        5,
+        5.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+      [
+        5,
+        6,
+        5,
+        6
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "english",
+    "take" : {
+      "language" : "english",
+      "name" : "English: accents are Latin letters",
+      "other" : "The café is near the hotel entrance.",
+      "pieces" : [
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁café",
+          0.5
+        ],
+        [
+          "▁is",
+          0.5
+        ],
+        [
+          "▁near",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁hotél",
+          0.5
+        ],
+        [
+          "▁entrance",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "the café is near the hotél entrance",
+      "words" : [
+        [
+          "the",
+          0,
+          0.5
+        ],
+        [
+          "café",
+          1,
+          1.5
+        ],
+        [
+          "is",
+          2,
+          2.5
+        ],
+        [
+          "near",
+          3,
+          3.5
+        ],
+        [
+          "the",
+          4,
+          4.5
+        ],
+        [
+          "hotél",
+          5,
+          5.5
+        ],
+        [
+          "entrance",
+          6,
+          6.5
+        ]
+      ]
+    },
+    "text" : "the café is near the hotel entrance",
+    "words" : [
+      [
+        "the",
+        0,
+        0.5
+      ],
+      [
+        "café",
+        1,
+        1.5
+      ],
+      [
+        "is",
+        2,
+        2.5
+      ],
+      [
+        "near",
+        3,
+        3.5
+      ],
+      [
+        "the",
+        4,
+        4.5
+      ],
+      [
+        "hotel",
+        5,
+        5.5
+      ],
+      [
+        "entrance",
+        6,
+        6.5
+      ]
+    ]
+  },
+  {
+    "asks" : false,
+    "changes" : [
+
+    ],
+    "heardOther" : false,
+    "kept" : [
+
+    ],
+    "take" : {
+      "language" : "english",
+      "name" : "Greek is nobody's",
+      "other" : "good morning how are you today",
+      "pieces" : [
+        [
+          "▁καλημέρα",
+          0.5
+        ],
+        [
+          "▁σας",
+          0.5
+        ],
+        [
+          "▁πώς",
+          0.5
+        ],
+        [
+          "▁είστε",
+          0.5
+        ],
+        [
+          "▁σήμερα",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "καλημέρα σας πώς είστε σήμερα",
+      "words" : [
+        [
+          "καλημέρα",
+          0,
+          0.5
+        ],
+        [
+          "σας",
+          1,
+          1.5
+        ],
+        [
+          "πώς",
+          2,
+          2.5
+        ],
+        [
+          "είστε",
+          3,
+          3.5
+        ],
+        [
+          "σήμερα",
+          4,
+          4.5
+        ]
+      ]
+    },
+    "text" : "καλημέρα σας πώς είστε σήμερα",
+    "words" : [
+      [
+        "καλημέρα",
+        0,
+        0.5
+      ],
+      [
+        "σας",
+        1,
+        1.5
+      ],
+      [
+        "πώς",
+        2,
+        2.5
+      ],
+      [
+        "είστε",
+        3,
+        3.5
+      ],
+      [
+        "σήμερα",
+        4,
+        4.5
+      ]
+    ]
+  },
+  {
+    "asks" : true,
+    "changes" : [
+      [
+        2,
+        3,
+        2,
+        3
+      ]
+    ],
+    "heardOther" : true,
+    "kept" : [
+
+    ],
+    "language" : "russian",
+    "take" : {
+      "language" : "russian",
+      "name" : "English with a Russian word is Russian's",
+      "other" : "we meet Анна at the station",
+      "pieces" : [
+        [
+          "▁we",
+          0.5
+        ],
+        [
+          "▁meet",
+          0.5
+        ],
+        [
+          "▁Анну",
+          0.5
+        ],
+        [
+          "▁at",
+          0.5
+        ],
+        [
+          "▁the",
+          0.5
+        ],
+        [
+          "▁station",
+          0.5
+        ]
+      ],
+      "taught" : [
+
+      ],
+      "text" : "we meet Анну at the station",
+      "words" : [
+        [
+          "we",
+          0,
+          0.5
+        ],
+        [
+          "meet",
+          1,
+          1.5
+        ],
+        [
+          "Анну",
+          2,
+          2.5
+        ],
+        [
+          "at",
+          3,
+          3.5
+        ],
+        [
+          "the",
+          4,
+          4.5
+        ],
+        [
+          "station",
+          5,
+          5.5
+        ]
+      ]
+    },
+    "text" : "we meet Анна at the station",
+    "words" : [
+      [
+        "we",
+        0,
+        0.5
+      ],
+      [
+        "meet",
+        1,
+        1.5
+      ],
+      [
+        "Анна",
+        2,
+        2.5
+      ],
+      [
+        "at",
+        3,
+        3.5
+      ],
+      [
+        "the",
+        4,
+        4.5
+      ],
+      [
+        "station",
+        5,
+        5.5
       ]
     ]
   }

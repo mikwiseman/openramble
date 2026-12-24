@@ -21,7 +21,7 @@
 
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
-use ramble_text::second_ear::{self, Piece, TimedWord};
+use ramble_text::second_ear::{self, Language, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
 use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
 use serde::Deserialize;
@@ -283,6 +283,8 @@ struct SecondEarTake {
     pieces: Vec<(String, f64)>,
     other: String,
     taught: Vec<TaughtEntry>,
+    /// Whose second recognizer answered. Absent means Russian.
+    language: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -290,6 +292,8 @@ struct SecondEarTake {
 struct SecondEarFixture {
     take: SecondEarTake,
     asks: bool,
+    /// Who may be asked when the system takes the text for English.
+    language: Option<String>,
     kept: Vec<usize>,
     text: String,
     words: Vec<(String, f64, f64)>,
@@ -303,7 +307,7 @@ fn the_second_ear_matches_the_mac() {
         "../../conformance/fixtures/text/second-ear.json"
     ))
     .expect("fixtures parse");
-    assert!(fixtures.len() >= 50, "the corpus shrank");
+    assert!(fixtures.len() >= 75, "the corpus shrank");
 
     for fixture in &fixtures {
         let (take, name) = (&fixture.take, &fixture.take.name);
@@ -342,9 +346,22 @@ fn the_second_ear_matches_the_mac() {
                 certainty: *certainty,
             })
             .collect();
-        let outcome = second_ear::respell(&take.text, &words, &pieces, &take.other, &kept);
+        let language = match take.language.as_deref() {
+            None | Some("russian") => Language::Russian,
+            Some("english") => Language::English,
+            Some(other) => panic!("{name}: no second recognizer for {other}"),
+        };
+        let outcome =
+            second_ear::respell(&take.text, &words, &pieces, &take.other, language, &kept);
 
         assert_eq!(second_ear::asks(&take.text), fixture.asks, "{name}: asks");
+        let asked = second_ear::language_of(&take.text, |_| true).map(|language| match language {
+            Language::Russian => "russian",
+            Language::English => "english",
+        });
+        assert_eq!(asked, fixture.language.as_deref(), "{name}: who is asked");
+        let nobody = second_ear::language_of(&take.text, |_| false);
+        assert_ne!(nobody, Some(Language::English), "{name}: not English");
         assert_eq!(
             kept.into_iter().collect::<Vec<_>>(),
             fixture.kept,

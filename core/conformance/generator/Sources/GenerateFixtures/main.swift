@@ -432,6 +432,8 @@ struct SecondEarCase: Codable {
     let pieces: [Piece]
     let other: String
     let taught: [Entry]
+    /// Whose second recognizer answered. Absent means Russian.
+    let language: SecondEar.Language?
 
     struct Entry: Codable {
         let spoken: String
@@ -481,6 +483,8 @@ struct SecondEarCase: Codable {
 struct SecondEarFixture: Codable {
     let take: SecondEarCase
     let asks: Bool
+    /// Who may be asked when the system takes the text for English.
+    let language: SecondEar.Language?
     let kept: [Int]
     let text: String
     let words: [SecondEarCase.Word]
@@ -501,11 +505,13 @@ let earFixtures = try JSONDecoder().decode([SecondEarCase].self, from: Data(cont
         words: take.words.map { ASRResult.Word(text: $0.text, start: $0.start, end: $0.end) },
         pieces: take.pieces.map { SecondEar.Piece(text: $0.text, certainty: $0.certainty) },
         other: take.other,
+        language: take.language ?? .russian,
         keeping: kept
     )
     return SecondEarFixture(
         take: take,
         asks: SecondEar.asks(take.text),
+        language: SecondEar.language(of: take.text) { _ in true },
         kept: kept.sorted(),
         text: outcome.text,
         words: outcome.words.map { SecondEarCase.Word(text: $0.text, start: $0.start, end: $0.end) },
