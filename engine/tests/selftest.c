@@ -2714,6 +2714,69 @@ static void test_taught(void) {
     marks_free(&c);
 }
 
+static void test_spelling_digits(void) {
+    enum { RU, LATIN, FIFTEEN, SIXTEEN, REVERSED, EXTRA, ONE, FIVE, SIX, UNK };
+    static const char * pieces[MK_NT] = {
+        "▁андроид", "▁Android", "▁15", "▁16", "▁51", "▁155", "▁1", "▁5", "▁6", "<unk>",
+        ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "<blank>",
+    };
+    uint8_t scripts[MK_NT] = { ORE_SCRIPT_CYR_RU, ORE_SCRIPT_LATIN_ASCII };
+    static const typed_word typed[] = { { "андроид", 62 }, { "android", 72 + 128 } };
+    static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
+    static marks_case c;
+    marks_model(&c, pieces, UNK);
+    c.m.vocab.tok_script = scripts;
+    const size_t size = spelling_table(table, typed, 2);
+    CHECK(ore_session_set_spelling(&c.s, table, size), "spelling: version table refused");
+
+    // Let the second look hear a different ending after choosing the Latin name.
+    const int   latin[] = { LATIN, -1, -1 };
+    const float gap[]   = { 3, 0, 0 };
+    const struct {
+        int heard, other, tail;
+        const char * want;
+    } cases[] = {
+        { FIFTEEN, SIXTEEN, MK_BLANK, " андроид 15" },
+        { FIFTEEN, MK_BLANK, MK_BLANK, " андроид 15" },
+        { MK_BLANK, FIFTEEN, MK_BLANK, " андроид" },
+        { FIFTEEN, REVERSED, MK_BLANK, " андроид 15" },
+        { FIFTEEN, EXTRA, MK_BLANK, " андроид 15" },
+        { FIFTEEN, ONE, SIX, " андроид 15" },
+        { FIFTEEN, ONE, FIVE, " Android 1 5" },
+        { FIFTEEN, FIFTEEN, MK_BLANK, " Android 15" },
+        { MK_BLANK, MK_BLANK, MK_BLANK, " Android" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        const int heard[] = { RU, cases[i].heard, MK_BLANK };
+        spelling_say(&c, heard, 3, latin, gap);
+        c.frames[MK_STEP][cases[i].other]    = 11.f;
+        c.frames[2 * MK_STEP][cases[i].tail] = 11.f;
+        ore_usual_spelling(&c.s);
+        CHECK(strcmp(marks_text(&c), cases[i].want) == 0, "spelling: version %zu: got \"%s\", expected \"%s\"",
+              i, marks_text(&c), cases[i].want);
+    }
+
+    // Protect the version in the person's rule. Its neighbour can still
+    // change script, but a second look cannot turn it into the taught version.
+    const char * forms[] = { "андроид 15" };
+    teach(&c, forms, 1, 0);
+    const int taught[] = { RU, FIFTEEN, MK_BLANK };
+    spelling_say(&c, taught, 3, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" андроид 15", "taught name and number");
+
+    const int other[] = { RU, SIXTEEN, MK_BLANK };
+    spelling_say(&c, other, 3, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Android 16", "same name with an untaught number");
+
+    spelling_say(&c, other, 3, latin, gap);
+    c.frames[MK_STEP][FIFTEEN] = 11.f;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" андроид 16", "a different number cannot become the taught one");
+    marks_free(&c);
+}
+
 static void test_vad_api(void) {
     // NULL and invalid-argument checks.
     CHECK(ore_model_has_vad(NULL) == 0, "vad: NULL model must report has_vad=0");
@@ -5497,6 +5560,7 @@ int main(int argc, char ** argv) {
     test_marks_numbers();
     test_usual_spelling();
     test_taught();
+    test_spelling_digits();
     test_vad_api();
     test_stray_letters();
     test_crossing_out();

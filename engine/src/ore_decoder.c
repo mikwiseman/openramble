@@ -4766,6 +4766,16 @@ static void next_common(const spelled_text * a, int * i, const spelled_text * b,
     *j = b->n;
 }
 
+// Words lie next to one another in text, separated by NULs. Read through
+// those too: the two looks can split the same digits into different words.
+static char next_spelling_digit(const char * text, int * at, int end) {
+    while (*at < end) {
+        const char c = text[(*at)++];
+        if (c >= '0' && c <= '9') return c;
+    }
+    return 0;
+}
+
 // Whether words [u, v) of the leaning look are how people write [i, j).
 static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int i, int j, const spelled_text * b, int u,
                              int v) {
@@ -4786,7 +4796,17 @@ static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int 
     if (other / (float) n_other <= heard / (float) n_heard) return 0;
     char         sa[ORE_SOUND], sb[ORE_SOUND];
     const size_t na = words_sound(a, i, j, sa), nb = words_sound(b, u, v, sb);
-    return sound_alike(sa, na, sb, nb);
+    if (!sound_alike(sa, na, sb, nb)) return 0;
+
+    // A close sound can change a name's spelling, never its number.
+    int       x = a->words[i].text, y = b->words[u].text;
+    const int ax = a->words[j - 1].text + a->words[j - 1].len;
+    const int by = b->words[v - 1].text + b->words[v - 1].len;
+    for (;;) {
+        const char digit = next_spelling_digit(a->text, &x, ax);
+        if (digit != next_spelling_digit(b->text, &y, by)) return 0;
+        if (!digit) return 1;
+    }
 }
 
 // Marks the words that the person's dictionary spells or puts right, and what the app's
