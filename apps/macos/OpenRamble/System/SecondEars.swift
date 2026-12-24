@@ -70,6 +70,8 @@ final class SecondEars {
     @ObservationIgnored private(set) var models: [SecondEarModel] = []
     @ObservationIgnored private var folder: URL?
     @ObservationIgnored private var stores: [SecondEar.Language: ModelStore] = [:]
+    /// Where a downloaded one lies, inside the folder its store calls ready.
+    @ObservationIgnored private var downloaded: [SecondEar.Language: URL] = [:]
     @ObservationIgnored private var ears: [SecondEar.Language: any SecondEarReading] = [:]
     /// Files found or due for another check while off, including new downloads.
     @ObservationIgnored private var unopened: [SecondEar.Language: URL] = [:]
@@ -87,6 +89,9 @@ final class SecondEars {
         for model in models {
             guard let manifest = model.manifest,
                   let layout = try? ModelInstallLayout(manifest: manifest, root: folder) else { continue }
+            downloaded[model.language] = manifest.files.first.flatMap {
+                try? layout.destination(for: $0, inside: layout.engineDirectory)
+            }
             stores[model.language] = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
         }
     }
@@ -111,7 +116,8 @@ final class SecondEars {
         return state != .notInstalled || canDownload(language) && (known.contains(language) || spoken.contains(language))
     }
 
-    var isAnyShown: Bool { SecondEar.Language.allCases.contains { isShown($0) } }
+    var shown: [SecondEar.Language] { SecondEar.Language.allCases.filter { isShown($0) } }
+    var isAnyShown: Bool { !shown.isEmpty }
 
     /// The ones Home may offer: the person dictates in the language, and there
     /// is nothing of it yet.
@@ -134,8 +140,8 @@ final class SecondEars {
             let found = await stores[model.language]?.refreshState() ?? .notInstalled
             // Meanwhile the person may have pressed its button.
             guard !busy.contains(model.language) else { continue }
-            if case let .ready(directory) = found, let file = model.manifest?.files.first {
-                use(directory.appending(path: file.path, directoryHint: .notDirectory), for: model.language)
+            if found.isReady, let file = downloaded[model.language] {
+                use(file, for: model.language)
             } else if let file = model.placedFile(inModels: folder) {
                 use(file, for: model.language)
             } else {
@@ -169,11 +175,14 @@ final class SecondEars {
         }
         if isNew { ears[language] = makeEar(language, file) }
         states[language] = ready
-        ears[language]?.prepare { [weak self] isWhole in
+        ears[language]?.prepare { [weak self, turn] isWhole in
             guard !isWhole else { return }
             Task { @MainActor in
                 guard let self, self.ears[language]?.file == file else { return }
                 self.states[language] = .repairRequired("the file is not the published one")
+                // A file seen while off can replace one still being checked.
+                // Check it on the new turn, or leave it unopened until then.
+                if turn != self.turn { self.use(file, for: language) }
                 await self.onChange()
             }
         }

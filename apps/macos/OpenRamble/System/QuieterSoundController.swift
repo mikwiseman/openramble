@@ -22,6 +22,9 @@ public protocol SoundVolumeDriving: Sendable {
     /// `nil` where nothing can be said about the sound or its volume cannot be set.
     func output(isMusicPaused: Bool) -> SoundOutput?
     func volume(of device: String) -> Double?
+    /// The original level and the device floor in decibels, even on a
+    /// device that is no longer the default.
+    func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)?
     /// Where the control of `device` stands at so many decibels.
     func volume(at decibels: Double, of device: String) -> Double?
     func setVolume(_ volume: Double, of device: String)
@@ -32,6 +35,7 @@ public struct NoOpSoundVolumeDriver: SoundVolumeDriving {
     public init() {}
     public func output(isMusicPaused: Bool) -> SoundOutput? { nil }
     public func volume(of device: String) -> Double? { nil }
+    public func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? { nil }
     public func volume(at decibels: Double, of device: String) -> Double? { nil }
     public func setVolume(_ volume: Double, of device: String) {}
 }
@@ -53,6 +57,7 @@ public final class QuieterSoundController: @unchecked Sendable {
     // From here on everything belongs to `queue`.
     private var held: TurnedDownVolume?
     private var comingBack: DispatchWorkItem?
+    private var samples: [DispatchWorkItem] = []
 
     public init(driver: any SoundVolumeDriving, note: URL?, delay: DispatchTimeInterval = .milliseconds(350)) {
         self.driver = driver
@@ -64,7 +69,9 @@ public final class QuieterSoundController: @unchecked Sendable {
     public func appLaunched() {
         queue.async { [self] in
             guard held == nil, let note, let data = FileManager.default.contents(atPath: note.path) else { return }
-            held = try? JSONDecoder().decode(TurnedDownVolume.self, from: data)
+            guard let saved = try? JSONDecoder().decode(TurnedDownVolume.self, from: data),
+                  !saved.device.isEmpty, saved.before > 0, saved.before <= 1 else { return }
+            held = saved
             giveBack()
         }
     }
@@ -77,9 +84,14 @@ public final class QuieterSoundController: @unchecked Sendable {
     public func dictationEnded() {
         queue.async { [self] in
             guard held != nil, comingBack == nil else { return }
-            let work = DispatchWorkItem { [self] in giveBack() }
-            comingBack = work
-            queue.asyncAfter(deadline: .now() + delay, execute: work)
+            giveBackLater(after: delay)
+        }
+    }
+
+    /// A retry may still have most of its delay left after sleep.
+    func macWoke() {
+        queue.async { [self] in
+            if comingBack != nil { giveBack() }
         }
     }
 
@@ -87,7 +99,7 @@ public final class QuieterSoundController: @unchecked Sendable {
     public func appQuits() {
         let done = DispatchSemaphore(value: 0)
         queue.async { [self] in
-            giveBack()
+            giveBack(retry: false)
             done.signal()
         }
         _ = done.wait(timeout: .now() + .seconds(1))
@@ -100,35 +112,105 @@ public final class QuieterSoundController: @unchecked Sendable {
         comingBack?.cancel()
         comingBack = nil
         let output = driver.output(isMusicPaused: isMusicPaused)
-        // The last dictation's volume still holds.
-        if let held, let output, output.device == held.device, held.isUntouched(at: output.volume) { return }
+        // Never lower a hand adjustment again on the next key-down.
+        if var held, let output, output.device == held.device {
+            held.deviceTook(output.volume, immediately: false)
+            self.held = held
+            // A late write can still show the starting level. Keep it for
+            // the next take only if these speakers are still eligible.
+            let pending = output.volume == held.before && held.observed == nil
+            let moved = !pending && !held.isUntouched(at: output.volume)
+            if moved || output.sound.isInCall || output.sound.route != .speakers || !output.sound.isPlaying {
+                giveBack()
+            }
+            return
+        }
         giveBack()
-        guard held == nil, let output, let decibels = QuieterSoundPolicy.volume(during: output.sound),
-              let quieter = driver.volume(at: decibels, of: output.device), quieter < output.volume
-        else { return }
-        var turned = TurnedDownVolume(device: output.device, before: output.volume, during: quieter)
+        guard held == nil, let output,
+              let quieter = target(for: output.sound, from: output.volume, on: output.device) else { return }
+        let turned = TurnedDownVolume(device: output.device, before: output.volume, during: quieter)
         // Without a note there would be no way back after a crash.
         guard write(turned) else { return }
-        driver.setVolume(quieter, of: output.device)
-        // A device may take the nearest step it has.
-        if let taken = driver.volume(of: output.device), taken != quieter {
-            turned.deviceTook(taken)
-            write(turned)
-        }
         held = turned
+        driver.setVolume(quieter, of: output.device)
+        if let now = driver.volume(of: output.device), now != turned.before {
+            held?.deviceTook(now)
+            // Neither the old level nor the request: this is the device's own step.
+            if Float(now) != Float(quieter) { return }
+        }
+        for ms in [50, 150, 320] {
+            let sample = DispatchWorkItem { [weak self] in
+                guard let self, self.held != nil,
+                      let now = self.driver.volume(of: turned.device) else { return }
+                self.held?.deviceSettled(at: now)
+            }
+            samples.append(sample)
+            queue.asyncAfter(deadline: .now() + .milliseconds(ms), execute: sample)
+        }
     }
 
-    private func giveBack() {
+    /// Keep keyboard positions on keyboard steps, including on recovery.
+    private func target(for sound: PlayingSound, from before: Double, on device: String) -> Double? {
+        guard let decibels = QuieterSoundPolicy.volume(during: sound),
+              let requested = driver.volume(at: decibels, of: device) else { return nil }
+        let steps = before * 16
+        let quieter = steps == steps.rounded() ? (requested * 16).rounded() / 16 : requested
+        return quieter > 0 && quieter < before ? quieter : nil
+    }
+
+    private func giveBackLater(after wait: DispatchTimeInterval, attempt: Int = 0) {
+        let work = DispatchWorkItem { [weak self] in self?.giveBack(attempt: attempt) }
+        comingBack = work
+        queue.asyncAfter(deadline: .now() + wait, execute: work)
+    }
+
+    /// The note stays until the volume is seen to be back. A device can refuse,
+    /// or be gone just now, and then it is asked again.
+    private func giveBack(attempt: Int = 0, retry: Bool = true) {
         comingBack?.cancel()
         comingBack = nil
-        // A device that is gone is asked again at the next dictation or launch.
-        guard let held, let now = driver.volume(of: held.device) else { return }
-        if held.isUntouched(at: now) { driver.setVolume(held.before, of: held.device) }
+        guard let held else { return }
+        guard putBack(held, attempt: attempt) else {
+            if retry {
+                let waits = [250, 1_000, 2_000, 5_000, 15_000, 30_000]
+                let wait = waits[min(attempt, waits.count - 1)]
+                giveBackLater(after: .milliseconds(wait), attempt: attempt + 1)
+            }
+            return
+        }
+        for sample in samples { sample.cancel() }
+        samples.removeAll()
         self.held = nil
         if let note { try? FileManager.default.removeItem(at: note) }
     }
 
-    @discardableResult
+    /// Returns whether the volume is where it was found, or where the person
+    /// has moved it since.
+    private func putBack(_ held: TurnedDownVolume, attempt: Int) -> Bool {
+        var held = held
+        if held.during == nil {
+            // The note proves this was playing on speakers outside a call.
+            // Today's default output and processes say nothing about that take.
+            guard let levels = driver.levels(at: held.before, of: held.device) else { return false }
+            let sound = PlayingSound(route: .speakers, isPlaying: true, isInCall: false,
+                                     volume: levels.volume, softest: levels.softest)
+            guard let quieter = target(for: sound, from: held.before, on: held.device) else { return false }
+            held = TurnedDownVolume(device: held.device, before: held.before, during: quieter)
+            self.held = held
+        }
+        // Read after any curve lookups so a hand adjustment during recovery wins.
+        guard let now = driver.volume(of: held.device) else { return false }
+        // A short take can end before the write arrives. Check again off
+        // the recording path before discarding an apparently unused note.
+        if now == held.before { return held.observed != nil || attempt >= 2 }
+        held.deviceTook(now, immediately: false)
+        self.held = held
+        guard held.isUntouched(at: now) else { return true }
+        driver.setVolume(held.before, of: held.device)
+        guard let after = driver.volume(of: held.device) else { return false }
+        return after != now && abs(after - held.before) < 0.005
+    }
+
     private func write(_ turned: TurnedDownVolume) -> Bool {
         guard let note, let data = try? JSONEncoder().encode(turned) else { return false }
         return (try? data.write(to: note, options: .atomic)) != nil
@@ -146,16 +228,15 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
               let device = AudioInputDevices.defaultOutputDescriptor()?.id,
               let id = AudioInputDevices.outputID(forUID: device),
               let position = volume(of: device),
-              let decibels = convert(position, kAudioDevicePropertyVolumeScalarToDecibels, on: id),
-              let lowest = softest(of: id)
+              let levels = levels(at: position, of: id)
         else { return nil }
         let processes = AudioInputDevices.audioProcesses()
         return SoundOutput(device: device, volume: position, sound: PlayingSound(
             route: route(of: id, device),
             isPlaying: !isMuted(id) && PausableMedia.isHeard(processes, isMusicPaused: isMusicPaused),
             isInCall: processes.contains(where: \.isUsingMicrophone),
-            volume: decibels,
-            softest: lowest
+            volume: levels.volume,
+            softest: levels.softest
         ))
     }
 
@@ -167,6 +248,16 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
               AudioObjectIsPropertySettable(id, &address, &settable) == noErr, settable.boolValue
         else { return nil }
         return read(Float32(0), address, of: id).map(Double.init)
+    }
+
+    public func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? {
+        AudioInputDevices.outputID(forUID: device).flatMap { levels(at: position, of: $0) }
+    }
+
+    private func levels(at position: Double, of id: AudioDeviceID) -> (volume: Double, softest: Double)? {
+        guard let decibels = convert(position, kAudioDevicePropertyVolumeScalarToDecibels, on: id),
+              let lowest = softest(of: id) else { return nil }
+        return (decibels, lowest)
     }
 
     public func volume(at decibels: Double, of device: String) -> Double? {

@@ -398,6 +398,7 @@ actor FakeCapture: AudioCapturing {
     /// The same for the moment after: the microphone runs and hears nothing.
     private var isHoldingWake = false
     private var heldWakes: [CheckedContinuation<Void, Never>] = []
+    var isWaitingForWake: Bool { !heldWakes.isEmpty }
 
     func holdWake() { isHoldingWake = true }
 
@@ -662,6 +663,7 @@ final class AppHarness {
     let recordingMonitor = FakeShortcutMonitor()
     let screenRecordingMonitor = FakeShortcutMonitor()
     let momentFlagMonitor = FakeShortcutMonitor()
+    var soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver()
     /// The engine imported files are transcribed with.
     let importEngine = ScriptedImportRecognizer()
     let overlay = FakeOverlay()
@@ -856,6 +858,7 @@ final class AppHarness {
                 screenRecordingShortcutMonitor: screenRecordingMonitor,
                 editSelectionShortcutMonitor: editSelectionMonitor,
                 momentFlagShortcutMonitor: momentFlagMonitor,
+                soundVolumeDriver: soundVolumeDriver,
                 protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,

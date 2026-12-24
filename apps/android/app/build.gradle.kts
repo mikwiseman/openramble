@@ -135,6 +135,7 @@ tasks.withType<Test>().configureEach {
         "../../../core/ramble-text/src/lists.rs",
         "../../../core/ramble-text/src/shape.rs",
         "../../../design/motion/golden.json",
+        "../../ios/OpenRambleTests/CursorCases.txt",
     )
 }
 

@@ -95,6 +95,21 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
     }
 
+    func testTurningOnWhileSpeakingCanCheckTheFinalWords() async throws {
+        try putFile()
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = try await started()
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        XCTAssertEqual(ear.preparations, 0)
+        state.checksWordsTwice = true
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Мы идём в магазин утром"])
+        XCTAssertEqual(ear.readings, 1)
+    }
+
     func testSwitchingOffWhileSpeakingKeepsTheWordsAndStopsEvenAnEarlierReader() async throws {
         try putFile()
         harness.defaults.set(true, forKey: "secondEarHearsLongTakes")
@@ -300,6 +315,26 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ears.english.preparations, 2, "the replacement seen while off is checked when switched on")
     }
 
+    func testAReplacementFoundWhileOffIsCheckedEvenIfTheOldFailureArrivesLast() async throws {
+        for switchOnFirst in [false, true] {
+            let ears = try twoEars(memory: 24 << 30)
+            ears.english.holdPreparation = true
+            await ears.both.refresh()
+            let finish = try XCTUnwrap(ears.english.finishPreparation)
+            ears.both.isEnabled = false
+            try Data([1]).write(to: ears.english.file, options: .atomic)
+            await ears.both.refresh()
+            XCTAssertEqual(ears.english.preparations, 1)
+            ears.english.holdPreparation = false
+            if switchOnFirst { ears.both.isEnabled = true }
+            finish(false)
+            try await waitUntil { ears.both.state(of: .english).requiresRepair || ears.english.preparations == 2 }
+            if !switchOnFirst { ears.both.isEnabled = true }
+            XCTAssertEqual(ears.english.preparations, 2)
+            XCTAssertNotNil(ears.both.readers[.english])
+        }
+    }
+
     // MARK: Getting one
 
     /// It is offered to whoever dictates in its language, and to nobody else.
@@ -338,13 +373,41 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertTrue(harness.downloader.requestedURLs.allSatisfy { $0.host() == "huggingface.co" })
     }
 
+    func testCancellingWhileOffLeavesOnlyTheSettingsButton() async throws {
+        let ears = try publishedEars()
+        ears.person = { (Array(repeating: "Мы идём домой.", count: 5), ["ru"]) }
+        await ears.refresh()
+        XCTAssertEqual(ears.offered, [.russian])
+        defer { harness.downloader.release() }
+        ears.install(.russian)
+        try await waitUntil { self.harness.downloader.hasStarted && ears.state(of: .russian).progress != nil }
+        ears.isEnabled = false
+        XCTAssertNotNil(ears.state(of: .russian).progress)
+        ears.cancelInstall(.russian)
+        try await waitUntil { ears.state(of: .russian) == .notInstalled }
+        XCTAssertTrue(ears.isShown(.russian))
+        XCTAssertTrue(ears.offered.isEmpty)
+        ears.isEnabled = true
+        XCTAssertTrue(ears.readers.isEmpty)
+        XCTAssertEqual(ears.offered, [.russian])
+    }
+
+    /// The store keeps it in a folder inside the one it calls ready.
+    func testADownloadedOneIsOpenedWhereItLies() async throws {
+        let state = try await started()
+        let download = try offerADownload(state.secondEars)
+        await state.secondEars.refresh()
+        download.held.continuation.finish()
+        state.secondEars.install(.russian)
+        try await waitUntil { !state.secondEars.readers.isEmpty }
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
+    }
+
     func testADownloadCanFinishWhileOffWithoutOpeningTheFile() async throws {
         let state = try await started()
         let ears = state.secondEars
-        let download = HeldDownload(file: harness.root.appending(path: "download"))
-        try Data([0]).write(to: download.file)
-        let digest = try ModelVerifier().sha256(of: download.file, path: "test")
-        try harness.offerRussian(ears, file: .init(path: "test", byteCount: 1, sha256: digest), using: download)
+        let download = try offerADownload(ears)
         await ears.refresh()
         var finished = false
         ears.onChange = { [weak ears] in finished = ears?.state(of: .russian).isReady == true }
@@ -477,6 +540,14 @@ final class SecondEarAppTests: XCTestCase {
         try handle.truncate(atOffset: UInt64(file.byteCount - missing))
         try handle.close()
         try skipOnIntel()
+    }
+
+    private func offerADownload(_ ears: SecondEars) throws -> HeldDownload {
+        let download = HeldDownload(file: harness.root.appending(path: "download"))
+        try Data([0]).write(to: download.file)
+        let digest = try ModelVerifier().sha256(of: download.file, path: "test")
+        try harness.offerRussian(ears, file: .init(path: "test", byteCount: 1, sha256: digest), using: download)
+        return download
     }
 
     private func waitUntil(

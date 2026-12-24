@@ -9,6 +9,7 @@ import Foundation
 struct Case: Codable {
     let name: String
     var dictionary: [Entry] = []
+    var snippets: [Snippet]?
     var allowPressReturnCommand = false
     var phoneticMatching = true
     /// Absent means on, as in the shipping dictation path.
@@ -20,6 +21,11 @@ struct Case: Codable {
     /// Optional tone profile ("casual", "prose", "codeTerminal", "literal").
     var toneProfile: String?
     let input: String
+
+    struct Snippet: Codable {
+        let trigger: String
+        let expansion: String
+    }
 
     struct Entry: Codable {
         let spoken: String
@@ -43,6 +49,7 @@ struct Case: Codable {
 struct Fixture: Codable {
     let name: String
     let dictionary: [Case.Entry]
+    let snippets: [Case.Snippet]?
     let allowPressReturnCommand: Bool
     let phoneticMatching: Bool
     let spokenCorrections: Bool?
@@ -100,6 +107,7 @@ let fixtures: [Fixture] = cases.map { testCase in
     }
     let pipeline = TextPipeline(
         replacements: replacements,
+        snippets: (testCase.snippets ?? []).map { VoiceSnippet(trigger: $0.trigger, expansion: $0.expansion) },
         allowPressReturnCommand: testCase.allowPressReturnCommand,
         phoneticMatching: testCase.phoneticMatching,
         spokenCorrections: testCase.spokenCorrections ?? true,
@@ -111,6 +119,7 @@ let fixtures: [Fixture] = cases.map { testCase in
     return Fixture(
         name: testCase.name,
         dictionary: testCase.dictionary,
+        snippets: testCase.snippets,
         allowPressReturnCommand: testCase.allowPressReturnCommand,
         phoneticMatching: testCase.phoneticMatching,
         spokenCorrections: testCase.spokenCorrections,

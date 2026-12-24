@@ -570,7 +570,6 @@ public final class AppState {
         didSet {
             guard oldValue != dictationState else { return }
             if dictationState != .listening {
-                microphoneHears = false
                 gpuKeepAwakeTask?.cancel()
                 gpuKeepAwakeTask = nil
             }
@@ -609,13 +608,13 @@ public final class AppState {
         }
     }
 
-    /// The microphone of the running take hears the room. A moment after
-    /// `.listening`, together with the panel's red dot.
+    /// The next microphone can hear the room while the previous take is written.
     private var microphoneHears = false
     /// What the menu bar's picture shows: red asks the person to speak, so it
     /// waits for the microphone as the panel does.
     var menuBarState: DictationState {
-        dictationState == .listening && !microphoneHears ? .preparing : dictationState
+        if microphoneHears { return .listening }
+        return dictationState == .listening ? .preparing : dictationState
     }
 
     private func startGPUKeepAwake() {
@@ -2709,7 +2708,14 @@ public final class AppState {
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onTakeReachesRecognizer = { quietTake.begin() }
-            controller.onMicrophoneAwake = { [weak self] in self?.microphoneHears = true }
+            controller.onMicrophoneAwake = { [weak self] in
+                self?.microphoneHears = true
+                self?.turnSoundDown()
+            }
+            controller.onMicrophoneStopped = { [weak self] in
+                self?.microphoneHears = false
+                self?.quieterSoundController.dictationEnded()
+            }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.onStateChange = { [weak self] state in
@@ -2726,9 +2732,6 @@ public final class AppState {
                 }
                 if state == .listening {
                     self?.noteVoiceLockMicrophone()
-                    self?.turnSoundDown()
-                } else if state != .preparing {
-                    self?.quieterSoundController.dictationEnded()
                 }
                 if state == .transcribing {
                     self?.finishLipCameraCaptureForCurrentTake()
@@ -4362,6 +4365,7 @@ public final class AppState {
     /// Restarting tracking is the only thing that erases the memory of the started gesture.
     private func handleWake() {
         diagnostics.record(.systemWoke)
+        quieterSoundController.macWoke()
         hotkeyMonitor.stop()
         lastTakeShortcutMonitor?.stop()
         recordingShortcutMonitor?.stop()

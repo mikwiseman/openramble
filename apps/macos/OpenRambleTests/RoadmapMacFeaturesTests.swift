@@ -109,6 +109,76 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 2. #4 AirPods A2DP Shield and Auto-Pause Media
 
+    private final class FakeMediaDriver: MediaTransportDriving, @unchecked Sendable {
+        var playing = true
+        var route: MediaOutputRoute = .bluetooth
+        var pauseCount = 0
+        var resumeCount = 0
+        func isMediaActivelyPlaying() -> Bool { playing }
+        func activeOutputRoute() -> MediaOutputRoute { route }
+        func sendPause() { pauseCount += 1; playing = false }
+        func sendResume() { resumeCount += 1; playing = true }
+    }
+
+    func testDisableOrQuitResumesAnActiveOrPendingPauseOnce() {
+        for ended in [false, true] {
+            let driver = FakeMediaDriver()
+            let media = MediaPlaybackController(driver: driver, isEnabled: true)
+            media.handleDictationStarted()
+            XCTAssertFalse(driver.playing)
+            if ended { media.handleDictationEnded() }
+
+            // The termination hook also disables the controller synchronously.
+            media.setEnabled(false)
+            XCTAssertTrue(driver.playing)
+            media.handleDictationEnded()
+            media.setEnabled(false)
+            XCTAssertEqual(driver.resumeCount, 1)
+        }
+    }
+
+    func testDisableLeavesManualPlaybackAndNoResumeRulesAlone() {
+        let driver = FakeMediaDriver()
+        let media = MediaPlaybackController(driver: driver, isEnabled: true)
+        media.handleDictationStarted()
+        media.checkForSilence()
+        media.handleDictationEnded()
+        driver.playing = true
+        media.setEnabled(false)
+        XCTAssertEqual(driver.resumeCount, 0)
+
+        media.setEnabled(true)
+        media.rules.resumeAfterDictation = false
+        media.handleDictationStarted()
+        media.setEnabled(false)
+        XCTAssertEqual(driver.resumeCount, 0)
+        XCTAssertFalse(driver.playing)
+    }
+
+    func testWiredHeadphonesBetweenTakesKeepTheOriginalResume() {
+        let driver = FakeMediaDriver()
+        driver.route = .speakers
+        let media = MediaPlaybackController(driver: driver, isEnabled: true)
+        media.handleDictationStarted()
+        media.handleDictationEnded()
+        driver.route = .wired
+        media.handleDictationStarted()
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 0)
+
+        media.rules.resumeDelaySeconds = 0
+        media.handleDictationEnded()
+        media.handleDictationEnded()
+        XCTAssertEqual(driver.resumeCount, 1)
+        XCTAssertTrue(driver.playing)
+
+        // A new take entirely on the wire still leaves playback alone.
+        media.handleDictationStarted()
+        media.handleDictationEnded()
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 1)
+    }
+
     func testAirPodsA2DPShieldAndAutoPauseMedia() {
         let btOutput = AudioDeviceDescriptor(
             id: "airpods-out",
@@ -160,17 +230,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(resolvedBuiltIn, 88)
 
         // Auto-pause media resumes ONLY what OpenRamble paused
-        final class FakeMediaDriver: MediaTransportDriving, @unchecked Sendable {
-            var playing = true
-            var route: MediaOutputRoute = .bluetooth
-            var pauseCount = 0
-            var resumeCount = 0
-            func isMediaActivelyPlaying() -> Bool { playing }
-            func activeOutputRoute() -> MediaOutputRoute { route }
-            func sendPause() { pauseCount += 1; playing = false }
-            func sendResume() { resumeCount += 1; playing = true }
-        }
-
         let driver = FakeMediaDriver()
         let media = MediaPlaybackController(driver: driver, rules: MediaAutoPauseRules(resumeDelaySeconds: 0))
         media.setEnabled(true)
@@ -217,6 +276,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(tail.presses, 4)
         XCTAssertTrue(short.didPauseMediaForCurrentSession)
         short.setEnabled(false)
+        XCTAssertEqual(tail.presses, 5, "disabling gives back the pending pause")
     }
 
     /// Once a name stood in two dictations, the next one spells it the same way.
