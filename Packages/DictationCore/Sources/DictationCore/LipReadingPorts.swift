@@ -296,45 +296,51 @@ public protocol LipAcousticClassifying: Sendable {
     func classify(samples: [Float], sampleRate: Int) -> LipReadingPolicy.AcousticCondition
 }
 
-/// Input for joining one `<= 12 s` audio-visual piece with ear + lip reader.
+/// One stretch of a take whose words were both heard and seen.
+///
+/// It carries no sound: the ear's half comes from the very run of the engine
+/// that today's text came from.
 public struct LipPieceJoinRequest: Sendable, Equatable {
-    public let samples: [Float]
+    /// The run of the engine that today's text came from (`ASRResult.engineRun`).
+    public let engineRun: UInt64
+    /// Where the stretch lies in that run's sound. Nil is all of it.
+    public let seconds: Range<Double>?
     public let crops: LipCropSequence
     public let todayText: String
     public let lipWeight: Double
     public let wordBonus: Double
+    /// Whether today's text was heard through Voice Lock. An ear that wasn't
+    /// heard the same way is refused.
     public let useVoiceLock: Bool
+    /// The take. A newer one supersedes it.
     public let sessionID: DictationSessionID
-    /// Monotonic per-take generation number (`1, 2, 3, ...`) issued when the
-    /// take begins. A newer take supersedes any older in-flight work.
-    public let takeNumber: UInt64
-    /// Post-ear deadline budget for this take (default 1 s).
+    /// What is left of the take's time.
     public let deadline: Duration
 
     public init(
-        samples: [Float],
+        engineRun: UInt64,
+        seconds: Range<Double>? = nil,
         crops: LipCropSequence,
         todayText: String,
         lipWeight: Double = LipReadingPolicy.lipWeight,
         wordBonus: Double = LipReadingPolicy.wordBonus,
-        useVoiceLock: Bool = false,
-        sessionID: DictationSessionID = DictationSessionID(),
-        takeNumber: UInt64 = 0,
+        useVoiceLock: Bool,
+        sessionID: DictationSessionID,
         deadline: Duration = LipReadingPolicy.defaultDeadline
     ) {
-        self.samples = samples
+        self.engineRun = engineRun
+        self.seconds = seconds
         self.crops = crops
         self.todayText = todayText
         self.lipWeight = lipWeight
         self.wordBonus = wordBonus
         self.useVoiceLock = useVoiceLock
         self.sessionID = sessionID
-        self.takeNumber = takeNumber
         self.deadline = deadline
     }
 }
 
-/// Output from joining one `<= 12 s` audio-visual piece.
+/// What joining one stretch gave.
 public struct LipPieceJoinResult: Sendable, Equatable {
     public let joinedText: String
     public let lipsBest: String?
@@ -345,35 +351,33 @@ public struct LipPieceJoinResult: Sendable, Equatable {
     }
 }
 
-/// Boundary protocol between the Mac app's wiring layer and the lip-reader +
-/// lattice-join engine (`OreLipsReader` + `LipJoin` + ear inner steps).
+/// Reads the lips of one take at a time and joins them with what was heard.
 ///
-/// The engine/joiner side (points 1–4 of REVIEW-1.md) implements this protocol;
-/// tests supply a fast in-memory fake.
+/// Every call names its take, and the newest take has the reader. What an older
+/// or cancelled take still asks for is refused at once, so it can neither make
+/// the newer one wait nor disturb it.
 public protocol LipPieceJoining: Sendable {
     /// Whether the local lip-reader model and acoustic scorer are ready.
     var isReady: Bool { get async }
 
-    /// Optional hook called at key-down so the visual front end can prepare or
-    /// begin incremental ConvNeXt feeding (`ore_lips_begin`).
-    func beginTake(session: DictationSessionID) async
+    /// The take is worth looking at: its pictures come from here on. `gridStart`
+    /// is where its picture clock starts (`LipPictureGrid`).
+    func beginTake(session: DictationSessionID, gridStart: Double) async
 
-    /// Optional hook called as each compact `96 x 96` cut arrives during key-hold
-    /// (`ore_lips_feed`), keeping visual front-end work ahead of key release.
+    /// One picture of the running take, in the order they were taken. Returns
+    /// when the reader is done with it.
     func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async
 
-    /// Optional hook called on cancellation or abandonment to abort and trim
-    /// session scratch buffers (`ore_lips_trim`).
+    /// The take is over for the reader, for good: stops what it does for it and
+    /// frees what it holds of it.
     func cancelTake(session: DictationSessionID) async
 
-    /// Joins one `<= 12 s` audio-visual piece (`write(nbest: 8)` + `say(beam: 10)`
-    /// + `slots` + `choose` with `lipWeight` and `wordBonus`).
-    /// Returning `nil` or throwing keeps today's text unchanged.
+    /// Joins one stretch. Nil, or an error, keeps today's text.
     func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult?
 }
 
 extension LipPieceJoining {
-    public func beginTake(session: DictationSessionID) async {}
+    public func beginTake(session: DictationSessionID, gridStart: Double) async {}
     public func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async {}
     public func cancelTake(session: DictationSessionID) async {}
 }

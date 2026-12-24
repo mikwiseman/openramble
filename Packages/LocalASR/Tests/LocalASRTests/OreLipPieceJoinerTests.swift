@@ -42,27 +42,19 @@ final class OreLipPieceJoinerTests: XCTestCase {
         private let defaultEndScore: Double
 
         private var ready: Bool
-        private var failBegin = false
-        private var failFeed = false
-        private var failFinish = false
-        private var failEncode = false
-        private var encodeDelay: Duration?
         private var finishDelay: Duration?
-        private var encodeGate: TestGate?
-        private var ignoreCancellationOnGate = false
+        private var finishGate: TestGate?
+        private var answersLeft = Int.max
 
-        private var streamingFrames = 0
+        private var take: DictationSessionID?
+        private var stopped = false
+        private var fed: [UInt8] = []
         private var encodedFrames = 0
         private var nodes: [[Int]] = []
-        private var aborted = false
 
-        private var _isReadyCalls = 0
-        private var _beginCalls = 0
-        private var _feedCalls = 0
-        private var _fedFramesTotal = 0
+        private var _begins: [DictationSessionID] = []
         private var _finishCalls = 0
-        private var _encodeCalls = 0
-        private var _cancelCalls = 0
+        private var _cancelled: [DictationSessionID] = []
         private var _restCalls = 0
 
         static func defaultCatReader(ready: Bool = true) -> FakeVisualReader {
@@ -126,124 +118,83 @@ final class OreLipPieceJoinerTests: XCTestCase {
             self.ready = ready
         }
 
-        var isReadyCalls: Int { lock.withLock { _isReadyCalls } }
-        var beginCalls: Int { lock.withLock { _beginCalls } }
-        var feedCalls: Int { lock.withLock { _feedCalls } }
-        var fedFramesTotal: Int { lock.withLock { _fedFramesTotal } }
+        /// The takes that started reading from their first picture.
+        var begins: [DictationSessionID] { lock.withLock { _begins } }
+        /// The first pixel of every picture given since the last `begin`.
+        var fedPictures: [UInt8] { lock.withLock { fed } }
         var finishCalls: Int { lock.withLock { _finishCalls } }
-        var encodeCalls: Int { lock.withLock { _encodeCalls } }
-        var cancelCalls: Int { lock.withLock { _cancelCalls } }
+        var cancelled: [DictationSessionID] { lock.withLock { _cancelled } }
         var restCalls: Int { lock.withLock { _restCalls } }
 
         func setReady(_ value: Bool) { lock.withLock { ready = value } }
-        func setEncodeDelay(_ delay: Duration?) { lock.withLock { encodeDelay = delay } }
         func setFinishDelay(_ delay: Duration?) { lock.withLock { finishDelay = delay } }
-        func setEncodeGate(_ gate: TestGate?, ignoreCancellation: Bool = false) {
-            lock.withLock {
-                encodeGate = gate
-                ignoreCancellationOnGate = ignoreCancellation
-            }
-        }
-        func setFailures(begin: Bool = false, feed: Bool = false, finish: Bool = false, encode: Bool = false) {
-            lock.withLock {
-                failBegin = begin
-                failFeed = feed
-                failFinish = finish
-                failEncode = encode
-            }
-        }
+        func setFinishGate(_ gate: TestGate?) { lock.withLock { finishGate = gate } }
+        /// The reader is gone after this many more answers, as when memory runs out.
+        func leave(after answers: Int) { lock.withLock { answersLeft = answers } }
 
-        func isReady() async -> Bool {
-            lock.withLock {
-                _isReadyCalls += 1
-                return ready
-            }
-        }
+        func isReady() async -> Bool { lock.withLock { ready } }
 
-        func begin() async -> Bool {
+        func begin(_ take: DictationSessionID) async -> Bool {
             lock.withLock {
-                _beginCalls += 1
-                aborted = false
-                streamingFrames = 0
+                _begins.append(take)
+                self.take = take
+                stopped = _cancelled.contains(take)
+                fed = []
                 encodedFrames = 0
                 nodes = []
-                return !failBegin
+                return !stopped
             }
         }
 
-        func feed(lip: [UInt8], face: [UInt8], frameCount: Int) async -> Bool {
-            let expected = frameCount * LipCropSequence.pixelsPerFrame
-            guard frameCount >= 0, lip.count == expected, face.count == expected else { return false }
+        func feed(lip: [UInt8], face: [UInt8], frameCount: Int, for take: DictationSessionID) async -> Bool {
+            let pixels = LipCropSequence.pixelsPerFrame
+            guard frameCount > 0, lip.count == frameCount * pixels, face == lip else { return false }
             return lock.withLock {
-                _feedCalls += 1
-                if failFeed || aborted { return false }
-                streamingFrames += frameCount
-                _fedFramesTotal += frameCount
+                guard take == self.take, !stopped else { return false }
+                fed += (0..<frameCount).map { lip[$0 * pixels] }
                 return true
             }
         }
 
-        func finish(within deadline: Duration?) async -> Bool {
+        func finish(_ take: DictationSessionID, within deadline: Duration?) async -> Bool {
             if let deadline, deadline <= .zero { return false }
-            let delay: Duration? = lock.withLock {
+            let (delay, gate): (Duration?, TestGate?) = lock.withLock {
                 _finishCalls += 1
-                return finishDelay
+                return (finishDelay, finishGate)
             }
-            if let delay {
-                try? await Task.sleep(for: delay)
-            }
+            if let gate { await gate.pass() }
+            if let delay { try? await Task.sleep(for: delay) }
             return lock.withLock {
-                if failFinish || aborted || streamingFrames <= 0 { return false }
-                encodedFrames = streamingFrames
-                return true
-            }
-        }
-
-        func encode(_ crops: LipCropSequence, within deadline: Duration?) async -> Bool {
-            guard crops.isValid else { return false }
-            if let deadline, deadline <= .zero { return false }
-            let (delay, gate, ignoreCancel): (Duration?, TestGate?, Bool) = lock.withLock {
-                _encodeCalls += 1
-                aborted = false
-                encodedFrames = 0
-                nodes = []
-                return (encodeDelay, encodeGate, ignoreCancellationOnGate)
-            }
-            if let gate {
-                if ignoreCancel {
-                    await gate.pass()
-                } else {
-                    await gate.pass()
-                    if Task.isCancelled { return false }
-                }
-            }
-            if let delay {
-                try? await Task.sleep(for: delay)
-            }
-            return lock.withLock {
-                if failEncode || aborted { return false }
-                encodedFrames = crops.frameCount
+                guard take == self.take, !stopped, !fed.isEmpty else { return false }
+                encodedFrames = fed.count
                 return true
             }
         }
 
         var frameCount: Int { lock.withLock { encodedFrames } }
 
-        func cancelCurrentTake() {
+        func cancel(_ take: DictationSessionID) {
             lock.withLock {
-                _cancelCalls += 1
-                aborted = true
+                _cancelled.append(take)
+                if take == self.take { stopped = true }
             }
         }
 
         func rest() {
             lock.withLock {
                 _restCalls += 1
-                aborted = true
+                stopped = true
+                fed = []
                 encodedFrames = 0
-                streamingFrames = 0
                 nodes = []
             }
+        }
+
+        /// Only under `lock`.
+        private func answers() -> Bool {
+            guard !stopped, encodedFrames > 0, answersLeft > 0 else { return false }
+            answersLeft -= 1
+            return true
         }
 
         // MARK: LipJoin.LipDecoding
@@ -256,7 +207,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
 
         func step(parentNode: Int, token: Int) -> (node: Int, logProbs: [Double]) {
             lock.withLock {
-                guard !aborted, encodedFrames > 0 else { return (-1, []) }
+                guard answers() else { return (-1, []) }
                 let seq: [Int]
                 if parentNode < 0 {
                     seq = []
@@ -281,12 +232,14 @@ final class OreLipPieceJoinerTests: XCTestCase {
         var initialPrefix: [String] { [] }
 
         func word(after prefix: [String], word: String) -> (score: Double, next: [String]) {
+            guard lock.withLock({ answers() }) else { return (-.infinity, prefix) }
             let key = prefix.joined(separator: " ") + "|" + word
             return (wordScores[key] ?? defaultWordScore, prefix + [word])
         }
 
         func end(after prefix: [String]) -> Double {
-            endScores[prefix.joined(separator: " ")] ?? defaultEndScore
+            guard lock.withLock({ answers() }) else { return -.infinity }
+            return endScores[prefix.joined(separator: " ")] ?? defaultEndScore
         }
     }
 
@@ -380,23 +333,16 @@ final class OreLipPieceJoinerTests: XCTestCase {
         private let durations = [0, 1, 2, 3, 4]
         private let cachedIndex: LipJoin.AcousticIndex
 
-        private var unconditionedFrames: [[Double]]
-        private var voiceLockFrames: [[Double]]
+        /// What the engine heard in each of its runs, and whether through Voice Lock.
+        private let runs: [UInt64: (frames: [[Double]], usedVoiceLock: Bool)]
         private var ready: Bool
-        private var grantsVoiceLock: Bool
-        private var prepareDelay: Duration?
-        private var prepareGate: TestGate?
-        private var failPrepare = false
 
-        private var _prepareCalls = 0
-        private var _requireVoiceLockFlags: [Bool] = []
+        private var _asked: [UInt64] = []
         private var _pieceCallsDuringJoin = 0
         private var _abortCallbacks: [@Sendable () -> Bool] = []
 
-        static func defaultBatVsCatEar(
-            ready: Bool = true,
-            grantsVoiceLock: Bool = true
-        ) -> FakeAcousticProvider {
+        /// Run 1 was heard without Voice Lock, run 2 with it.
+        static func defaultBatVsCatEar(ready: Bool = true) -> FakeAcousticProvider {
             let pieces: [LipJoin.Piece] = [
                 .init(text: "<blk>", startsWord: false),  // 0
                 .init(text: "<unk>", startsWord: true),   // 1
@@ -424,70 +370,47 @@ final class OreLipPieceJoinerTests: XCTestCase {
                 frame([0: -2.0, 5: 2.0]),
             ]
             return FakeAcousticProvider(
-                pieces: pieces,
-                unconditionedFrames: uncond,
-                voiceLockFrames: locked,
-                ready: ready,
-                grantsVoiceLock: grantsVoiceLock
+                pieces: pieces, runs: [1: (uncond, false), 2: (locked, true)], ready: ready
             )
         }
 
         init(
-            pieces: [LipJoin.Piece],
-            unconditionedFrames: [[Double]],
-            voiceLockFrames: [[Double]],
-            ready: Bool = true,
-            grantsVoiceLock: Bool = true
+            pieces: [LipJoin.Piece], runs: [UInt64: (frames: [[Double]], usedVoiceLock: Bool)], ready: Bool = true
         ) {
             self.pieces = pieces
-            self.unconditionedFrames = unconditionedFrames
-            self.voiceLockFrames = voiceLockFrames
+            self.runs = runs
             self.ready = ready
-            self.grantsVoiceLock = grantsVoiceLock
             self.cachedIndex = LipJoin.AcousticIndex(
                 ear: IndexSource(pieces: pieces, blankToken: 0, durations: [0, 1, 2, 3, 4])
             )
         }
 
-        var prepareCalls: Int { lock.withLock { _prepareCalls } }
-        var requireVoiceLockFlags: [Bool] { lock.withLock { _requireVoiceLockFlags } }
+        /// The runs that were asked for.
+        var asked: [UInt64] { lock.withLock { _asked } }
         var pieceCallsDuringJoin: Int { lock.withLock { _pieceCallsDuringJoin } }
-        var latestAbortTripped: Bool { lock.withLock { _abortCallbacks.last?() ?? false } }
-        var firstAbortTripped: Bool { lock.withLock { _abortCallbacks.first?() ?? false } }
+        var latestAbortTripped: Bool { lock.withLock { _abortCallbacks.last }?() ?? false }
+        var firstAbortTripped: Bool { lock.withLock { _abortCallbacks.first }?() ?? false }
 
         func setReady(_ value: Bool) { lock.withLock { ready = value } }
-        func setGrantsVoiceLock(_ value: Bool) { lock.withLock { grantsVoiceLock = value } }
-        func setPrepareDelay(_ delay: Duration?) { lock.withLock { prepareDelay = delay } }
-        func setPrepareGate(_ gate: TestGate?) { lock.withLock { prepareGate = gate } }
-        func setFailPrepare(_ value: Bool) { lock.withLock { failPrepare = value } }
 
         var isReady: Bool { lock.withLock { ready } }
 
         func prepareJointContext(
-            samples: [Float],
-            requireVoiceLock: Bool,
+            run: UInt64,
+            seconds: Range<Double>?,
             shouldAbort: @escaping @Sendable () -> Bool
-        ) async throws -> FakeEarContext? {
-            let (delay, gate, shouldFail, grants, frames): (Duration?, TestGate?, Bool, Bool, [[Double]]) = lock.withLock {
-                _prepareCalls += 1
-                _requireVoiceLockFlags.append(requireVoiceLock)
+        ) async -> FakeEarContext? {
+            lock.withLock {
+                _asked.append(run)
                 _abortCallbacks.append(shouldAbort)
-                let chosen = (requireVoiceLock && grantsVoiceLock) ? voiceLockFrames : unconditionedFrames
-                return (prepareDelay, prepareGate, failPrepare, grantsVoiceLock, chosen)
             }
-            if let gate {
-                await gate.pass()
-            }
-            if let delay {
-                try? await Task.sleep(for: delay)
-            }
-            if shouldFail || shouldAbort() { return nil }
+            guard let heard = runs[run], !shouldAbort() else { return nil }
             return FakeEarContext(
                 pieces: pieces,
                 blankToken: blankToken,
                 durations: durations,
-                frames: frames,
-                usedVoiceLock: requireVoiceLock && grants,
+                frames: heard.frames,
+                usedVoiceLock: heard.usedVoiceLock,
                 pieceIndex: cachedIndex,
                 shouldAbort: shouldAbort,
                 onPieceCall: { [weak self] in
@@ -518,272 +441,239 @@ final class OreLipPieceJoinerTests: XCTestCase {
         )
     }
 
+    private func makeRequest(
+        _ take: DictationSessionID,
+        run: UInt64 = 1,
+        crops: LipCropSequence? = nil,
+        useVoiceLock: Bool = false,
+        deadline: Duration = .seconds(5)
+    ) -> LipPieceJoinRequest {
+        LipPieceJoinRequest(
+            engineRun: run,
+            crops: crops ?? makeCrops(frameCount: 6),
+            todayText: "the bat sat",
+            useVoiceLock: useVoiceLock,
+            sessionID: take,
+            deadline: deadline
+        )
+    }
+
+    private func makeJoiner() -> (
+        joiner: OreLipPieceJoiner<FakeVisualReader, FakeAcousticProvider>,
+        reader: FakeVisualReader, ear: FakeAcousticProvider
+    ) {
+        let reader = FakeVisualReader.defaultCatReader()
+        let ear = FakeAcousticProvider.defaultBatVsCatEar()
+        return (OreLipPieceJoiner(reader: reader, ear: ear), reader, ear)
+    }
+
     // MARK: - 1. End-to-end join with fixed weights & cached AcousticIndex
 
     func testJoinsMadeUpEarAndMadeUpReaderAndReusesCachedAcousticIndex() async throws {
-        let reader = FakeVisualReader.defaultCatReader()
-        let ear = FakeAcousticProvider.defaultBatVsCatEar()
-        let joiner = OreLipPieceJoiner(reader: reader, ear: ear)
-
+        let (joiner, reader, ear) = makeJoiner()
         let ready = await joiner.isReady
         XCTAssertTrue(ready)
 
-        let request1 = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6),
-            todayText: "the bat sat",
-            lipWeight: LipJoin.lipWeight,
-            wordBonus: LipJoin.wordBonus,
-            useVoiceLock: false,
-            sessionID: DictationSessionID(),
-            takeNumber: 1,
-            deadline: .seconds(1)
-        )
-        let result1 = try await joiner.joinPiece(request1)
+        let first = DictationSessionID()
+        let result1 = try await joiner.joinPiece(makeRequest(first))
         XCTAssertEqual(result1, LipPieceJoinResult(joinedText: "the cat sat", lipsBest: "the cat sat"))
-        XCTAssertEqual(reader.encodeCalls, 1)
-        XCTAssertEqual(ear.prepareCalls, 1)
-        XCTAssertEqual(ear.requireVoiceLockFlags, [false])
+        XCTAssertEqual(reader.begins, [first])
+        XCTAssertEqual(ear.asked, [1])
 
         // Second take reuses the precomputed AcousticIndex cleanly.
-        let request2 = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6),
-            todayText: "the bat sat",
-            useVoiceLock: false,
-            sessionID: DictationSessionID(),
-            takeNumber: 2,
-            deadline: .seconds(1)
-        )
-        let result2 = try await joiner.joinPiece(request2)
+        let second = DictationSessionID()
+        let result2 = try await joiner.joinPiece(makeRequest(second))
         XCTAssertEqual(result2?.joinedText, "the cat sat")
-        XCTAssertEqual(ear.prepareCalls, 2)
+        XCTAssertEqual(reader.begins, [first, second])
         // `LipJoin.choose` receives `earCtx.pieceIndex`, so it never rescans
         // all 6 non-blank pieces per take (only `write` touches emitted tokens).
         XCTAssertLessThanOrEqual(ear.pieceCallsDuringJoin, 10)
     }
 
-    // MARK: - 2. Voice Lock rule: ear steps MUST come from Voice Lock pass
+    // MARK: - 2. The ear is the run that today's text came from
 
-    func testVoiceLockUsesConditionedEarPassAndFailsClosedWhenUnconditioned() async throws {
-        let reader = FakeVisualReader.defaultCatReader()
-        let ear = FakeAcousticProvider.defaultBatVsCatEar(grantsVoiceLock: true)
-        let joiner = OreLipPieceJoiner(reader: reader, ear: ear)
+    func testEarThatWasNotHeardTheWayTodaysTextWasIsRefused() async throws {
+        let (joiner, _, ear) = makeJoiner()
+        // Heard through Voice Lock it is "hat", without it "bat".
+        let locked = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 2, useVoiceLock: true))
+        XCTAssertEqual(locked?.joinedText, "the hat sat")
 
-        // When Voice Lock is ON and the ear provides the Voice Lock pass ("hat"),
-        // lattice joining scores the Voice Lock pass and returns "the hat sat".
-        let lockedRequest = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6),
-            todayText: "the bat sat",
-            useVoiceLock: true,
-            sessionID: DictationSessionID(),
-            takeNumber: 1,
-            deadline: .seconds(1)
-        )
-        let lockedResult = try await joiner.joinPiece(lockedRequest)
-        XCTAssertEqual(lockedResult?.joinedText, "the hat sat")
-        XCTAssertEqual(ear.requireVoiceLockFlags, [true])
-
-        // When Voice Lock is ON but the ear returns an unconditioned context
-        // (`usedVoiceLock == false`), the adapter MUST fail closed (`nil`) so
-        // today's text is kept instead of mixing unconditioned stranger audio.
-        ear.setGrantsVoiceLock(false)
-        let unconditionedLockedRequest = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6),
-            todayText: "the bat sat",
-            useVoiceLock: true,
-            sessionID: DictationSessionID(),
-            takeNumber: 2,
-            deadline: .seconds(1)
-        )
-        let refusedResult = try await joiner.joinPiece(unconditionedLockedRequest)
-        XCTAssertNil(refusedResult, "must refuse unconditioned ear context when useVoiceLock is true")
+        let withoutTheLock = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 1, useVoiceLock: true))
+        XCTAssertNil(withoutTheLock, "a stranger may be in it")
+        let withTheLock = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 2, useVoiceLock: false))
+        XCTAssertNil(withTheLock)
+        let anotherRun = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 3))
+        XCTAssertNil(anotherRun, "the engine has heard something else since")
+        XCTAssertEqual(ear.asked, [2, 1, 2, 3], "and nothing is heard a second time")
     }
 
-    // MARK: - 3. Pictures are read while the key is held (`begin` / `feed` / `finish`)
+    // MARK: - 3. Pictures are read while the key is held
 
-    func testPicturesAreReadWhileKeyIsHeldUsingBeginFeedFinishWithoutEncode() async throws {
-        let reader = FakeVisualReader.defaultCatReader()
-        let ear = FakeAcousticProvider.defaultBatVsCatEar()
-        let joiner = OreLipPieceJoiner(reader: reader, ear: ear)
-        let session = DictationSessionID()
-
-        await joiner.beginTake(session: session)
-        // Leading unseen frames (camera warming up) must NOT open/begin the reader yet.
-        await joiner.feedCut(makeCut(at: 10.00, seen: false), session: session)
-        await joiner.feedCut(makeCut(at: 10.04, seen: false), session: session)
-        XCTAssertEqual(reader.beginCalls, 0, "unseen leading frames must not start reader")
-
-        // First seen face arrives at t = 10.50 (simulating 0.5 s late camera):
-        // reader begins and streams frames while the key is still held.
-        for idx in 0..<8 {
-            await joiner.feedCut(makeCut(at: 10.50 + Double(idx) / 25.0, seen: true), session: session)
-        }
-        XCTAssertEqual(reader.beginCalls, 1)
-        XCTAssertGreaterThanOrEqual(reader.feedCalls, 7, "ConvNeXt feed must run while key is held")
-        XCTAssertEqual(reader.encodeCalls, 0)
-
-        // At key-up, LipVisibilityPlanner trims leading unseen frames so crops start at 10.50.
-        let request = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 8, firstTimestamp: 10.50),
-            todayText: "the bat sat",
-            useVoiceLock: false,
-            sessionID: session,
-            takeNumber: 1,
-            deadline: .seconds(1)
-        )
-        let result = try await joiner.joinPiece(request)
-        XCTAssertEqual(result?.joinedText, "the cat sat")
-        XCTAssertEqual(reader.finishCalls, 1, "must finish the already-streamed ConvNeXt work")
-        XCTAssertEqual(reader.fedFramesTotal, 8, "all 8 frames fed incrementally")
-        XCTAssertEqual(reader.encodeCalls, 0, "must not redundantly re-encode streamed frames")
-    }
-
-    func testTrimmedOrSecondLongTakePieceFallsBackCleanlyToEncode() async throws {
-        let reader = FakeVisualReader.defaultCatReader()
-        let ear = FakeAcousticProvider.defaultBatVsCatEar()
-        let joiner = OreLipPieceJoiner(reader: reader, ear: ear)
-        let session = DictationSessionID()
-
-        await joiner.beginTake(session: session)
-        for idx in 0..<10 {
-            await joiner.feedCut(makeCut(at: 20.0 + Double(idx) / 25.0, seen: true), session: session)
-        }
-
-        // Sub-span starting 0.8 s later does not match streamed anchor -> falls back to encode.
-        let trimmedRequest = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6, firstTimestamp: 20.80),
-            todayText: "the bat sat",
-            useVoiceLock: false,
-            sessionID: session,
-            takeNumber: 1,
-            deadline: .seconds(1)
-        )
-        let result = try await joiner.joinPiece(trimmedRequest)
-        XCTAssertEqual(result?.joinedText, "the cat sat")
+    func testReaderGoesOnWithExactlyThePicturesOfTheFinishedTake() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        let take = DictationSessionID()
+        // A camera that wakes up late, sends two pictures into one slot, leaves
+        // one out and loses the face for one.
+        let cuts = [
+            makeCut(at: 10.02, seen: false), makeCut(at: 10.05, seen: false),
+            makeCut(at: 10.53, pixel: 1), makeCut(at: 10.545, pixel: 2), makeCut(at: 10.565, pixel: 3),
+            makeCut(at: 10.60, pixel: 4), makeCut(at: 10.69, pixel: 5), makeCut(at: 10.72, seen: false),
+            makeCut(at: 10.76, pixel: 6), makeCut(at: 10.79, pixel: 7),
+        ]
+        await joiner.beginTake(session: take, gridStart: 10)
+        for cut in cuts.prefix(2) { await joiner.feedCut(cut, session: take) }
+        XCTAssertEqual(reader.begins, [], "a camera that sees nobody opens no reader")
+        for cut in cuts.dropFirst(2) { await joiner.feedCut(cut, session: take) }
+        XCTAssertEqual(reader.begins, [take])
         XCTAssertEqual(reader.finishCalls, 0)
-        XCTAssertEqual(reader.encodeCalls, 1)
+        let whileHeld = reader.fedPictures
+        XCTAssertFalse(whileHeld.isEmpty)
+
+        let whole = try XCTUnwrap(LipCropAligner.align(cuts: cuts, windowStart: 10, windowEnd: 11, gridStart: 10))
+        let first = try XCTUnwrap(whole.faceSeen.firstIndex(of: true))
+        let crops = try XCTUnwrap(whole.slice(frameRange: first..<whole.frameCount))
+        let shown = (0..<crops.frameCount).map { crops.lip[$0 * LipCropSequence.pixelsPerFrame] }
+        XCTAssertEqual(whileHeld, Array(shown.prefix(whileHeld.count)))
+
+        let result = try await joiner.joinPiece(makeRequest(take, crops: crops))
+        XCTAssertEqual(result?.joinedText, "the cat sat")
+        XCTAssertEqual(reader.begins, [take], "what was read while the key was held is not read again")
+        XCTAssertEqual(reader.fedPictures, shown)
+        XCTAssertEqual(reader.finishCalls, 1)
     }
 
-    // MARK: - 4. One take never waits for another
+    func testReaderStartsAgainWhenTheFinishedTakeShowsOtherPictures() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        let take = DictationSessionID()
+        await joiner.beginTake(session: take, gridStart: 20)
+        for slot in 0..<10 {
+            await joiner.feedCut(makeCut(at: 20 + Double(slot) / 25, pixel: 1), session: take)
+        }
+        // The plan left out what was said before 20.8.
+        let result = try await joiner.joinPiece(
+            makeRequest(take, crops: makeCrops(frameCount: 6, firstTimestamp: 20.8, pixel: 2))
+        )
+        XCTAssertEqual(result?.joinedText, "the cat sat")
+        XCTAssertEqual(reader.begins, [take, take])
+        XCTAssertEqual(reader.fedPictures, [2, 2, 2, 2, 2, 2])
+    }
+
+    func testTakeThatGetsTooLongIsGivenUp() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        let take = DictationSessionID()
+        await joiner.beginTake(session: take, gridStart: 0)
+        for slot in 0..<310 {
+            await joiner.feedCut(makeCut(at: Double(slot) / 25), session: take)
+        }
+        XCTAssertEqual(reader.cancelled, [take])
+        XCTAssertLessThanOrEqual(reader.fedPictures.count, 301)
+        let result = try await joiner.joinPiece(makeRequest(take))
+        XCTAssertNil(result)
+        XCTAssertEqual(reader.begins, [take])
+    }
+
+    // MARK: - 4. One owner for each take
+
+    func testOlderTakeNeitherReplacesNorStopsTheNewer() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        let old = DictationSessionID()
+        let new = DictationSessionID()
+        await joiner.beginTake(session: old, gridStart: 0)
+        await joiner.beginTake(session: new, gridStart: 0)
+        for slot in 0..<3 {
+            await joiner.feedCut(makeCut(at: Double(slot) / 25, pixel: 2), session: new)
+        }
+        // What was still on its way for the old take arrives now.
+        await joiner.beginTake(session: old, gridStart: 0)
+        for slot in 0..<3 {
+            await joiner.feedCut(makeCut(at: Double(slot) / 25, pixel: 1), session: old)
+        }
+        let late = try await joiner.joinPiece(makeRequest(old))
+        XCTAssertNil(late)
+        await joiner.cancelTake(session: old)
+
+        let result = try await joiner.joinPiece(makeRequest(new, crops: makeCrops(frameCount: 3, pixel: 2)))
+        XCTAssertEqual(result?.joinedText, "the cat sat")
+        XCTAssertEqual(reader.begins, [new])
+        XCTAssertEqual(reader.fedPictures, [2, 2, 2])
+    }
 
     func testSecondTakeNeverWaitsBehindWedgedFirstTake() async throws {
-        let reader = FakeVisualReader.defaultCatReader()
-        let ear = FakeAcousticProvider.defaultBatVsCatEar()
-        let joiner = OreLipPieceJoiner(reader: reader, ear: ear)
-
-        let take1Gate = TestGate()
-        reader.setEncodeGate(take1Gate, ignoreCancellation: true)
-
-        let session1 = DictationSessionID()
-        let req1 = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6),
-            todayText: "the bat sat",
-            useVoiceLock: false,
-            sessionID: session1,
-            takeNumber: 1,
-            deadline: .seconds(5)
-        )
-        let take1Task = Task { try await joiner.joinPiece(req1) }
-        for _ in 0..<500 where reader.encodeCalls == 0 {
+        let (joiner, reader, ear) = makeJoiner()
+        let gate = TestGate()
+        reader.setFinishGate(gate)
+        let first = DictationSessionID()
+        let firstRequest = makeRequest(first)
+        let firstTask = Task { try await joiner.joinPiece(firstRequest) }
+        for _ in 0..<500 where reader.finishCalls == 0 {
             try await Task.sleep(for: .milliseconds(2))
         }
-        XCTAssertEqual(reader.encodeCalls, 1)
+        XCTAssertEqual(reader.finishCalls, 1)
 
-        // Release Take 2 immediately while Take 1 is still wedged on `take1Gate`.
-        reader.setEncodeGate(nil)
-        let startedTake2 = ContinuousClock.now
-        let session2 = DictationSessionID()
-        let req2 = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6),
-            todayText: "the bat sat",
-            useVoiceLock: false,
-            sessionID: session2,
-            takeNumber: 2,
-            deadline: .seconds(1)
-        )
-        let result2 = try await joiner.joinPiece(req2)
-        let result1 = try await take1Task.value
-        let elapsed = startedTake2.duration(to: .now)
-
-        XCTAssertLessThan(elapsed, .milliseconds(500), "Take 2 must not wait for wedged Take 1")
-        XCTAssertNil(result1, "superseded Take 1 must return nil (keep today's text)")
-        XCTAssertEqual(result2?.joinedText, "the cat sat")
-        XCTAssertGreaterThanOrEqual(reader.cancelCalls, 1)
+        // The first take is still wedged in the reader while the second is joined.
+        reader.setFinishGate(nil)
+        let result = try await joiner.joinPiece(makeRequest(DictationSessionID()))
+        XCTAssertEqual(result?.joinedText, "the cat sat")
+        XCTAssertEqual(reader.cancelled, [first])
         XCTAssertTrue(ear.firstAbortTripped)
 
-        await take1Gate.open()
+        await gate.open()
+        let superseded = try await firstTask.value
+        XCTAssertNil(superseded, "today's text stands")
     }
 
-    // MARK: - 5. Strict 1-second deadline (returns nil -> today's text)
+    func testCancelledTakeIsOverForGood() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        let take = DictationSessionID()
+        await joiner.beginTake(session: take, gridStart: 0)
+        await joiner.feedCut(makeCut(at: 0), session: take)
+        await joiner.feedCut(makeCut(at: 0.04), session: take)
+        await joiner.cancelTake(session: take)
+        XCTAssertEqual(reader.cancelled, [take])
 
-    func testDeadlineTimeoutAbortsReaderAndEarAndReturnsNilWithinBudget() async throws {
-        let reader = FakeVisualReader.defaultCatReader()
-        let ear = FakeAcousticProvider.defaultBatVsCatEar()
-        reader.setEncodeDelay(.seconds(5))
-        ear.setPrepareDelay(.seconds(5))
-        let joiner = OreLipPieceJoiner(reader: reader, ear: ear)
-
-        let started = ContinuousClock.now
-        let request = LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 16_000),
-            crops: makeCrops(frameCount: 6),
-            todayText: "the bat sat",
-            useVoiceLock: false,
-            sessionID: DictationSessionID(),
-            takeNumber: 1,
-            deadline: .milliseconds(80)
-        )
-        let result = try await joiner.joinPiece(request)
-        let elapsed = started.duration(to: .now)
-
-        XCTAssertNil(result, "timed-out join must return nil so today's text is kept")
-        XCTAssertLessThan(elapsed, .milliseconds(500), "must return promptly after deadline")
-        XCTAssertGreaterThanOrEqual(reader.cancelCalls, 1, "timeout must abort reader")
-        XCTAssertTrue(ear.latestAbortTripped, "timeout must abort ear")
+        await joiner.beginTake(session: take, gridStart: 0)
+        await joiner.feedCut(makeCut(at: 0.08), session: take)
+        await joiner.feedCut(makeCut(at: 0.12), session: take)
+        let result = try await joiner.joinPiece(makeRequest(take))
+        XCTAssertNil(result)
+        XCTAssertEqual(reader.begins, [take])
     }
 
-    // MARK: - 6. Readiness, cancelTake, rest, and fail-closed edge cases
+    // MARK: - 5. Nothing works on for nobody, and a broken reader writes nothing
 
-    func testReadinessCancelTakeRestAndInvalidInputsFailClosedWithoutLoading() async throws {
-        let reader = FakeVisualReader.defaultCatReader(ready: false)
-        let ear = FakeAcousticProvider.defaultBatVsCatEar(ready: true)
-        let joiner = OreLipPieceJoiner(reader: reader, ear: ear)
+    func testAnswerAfterTheDeadlineIsNoAnswer() async throws {
+        let (joiner, reader, ear) = makeJoiner()
+        reader.setFinishDelay(.milliseconds(200))
+        let result = try await joiner.joinPiece(makeRequest(DictationSessionID(), deadline: .milliseconds(80)))
+        XCTAssertNil(result)
+        XCTAssertTrue(ear.latestAbortTripped)
+    }
 
+    func testReaderThatLeavesAnywhereInTheJoinKeepsTodaysText() async throws {
+        for answers in [0, 1, 3, 8, 10, 12] {
+            let (joiner, reader, _) = makeJoiner()
+            reader.leave(after: answers)
+            let result = try await joiner.joinPiece(makeRequest(DictationSessionID()))
+            // Whoever needs fewer answers than that has written the whole sentence.
+            if let result { XCTAssertEqual(result.joinedText, "the cat sat", "after \(answers) answers") }
+            if answers < 3 { XCTAssertNil(result, "after \(answers) answers") }
+        }
+    }
+
+    func testReadinessRestAndInvalidInputsFailClosedWithoutLoading() async throws {
+        let (joiner, reader, ear) = makeJoiner()
+        reader.setReady(false)
         let notReadyReader = await joiner.isReady
         XCTAssertFalse(notReadyReader)
-        XCTAssertEqual(reader.beginCalls, 0)
-        XCTAssertEqual(reader.encodeCalls, 0)
-        XCTAssertEqual(ear.prepareCalls, 0)
-
         reader.setReady(true)
         ear.setReady(false)
         let notReadyEar = await joiner.isReady
         XCTAssertFalse(notReadyEar)
         ear.setReady(true)
 
-        // Zero deadline, empty samples, invalid crops all return nil without touching reader/ear.
-        let zeroDeadline = try await joiner.joinPiece(LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 100),
-            crops: makeCrops(frameCount: 2),
-            todayText: "bat",
-            deadline: .zero
-        ))
+        // Zero deadline and invalid crops return nil without touching reader or ear.
+        let zeroDeadline = try await joiner.joinPiece(makeRequest(DictationSessionID(), deadline: .zero))
         XCTAssertNil(zeroDeadline)
-
-        let emptyAudio = try await joiner.joinPiece(LipPieceJoinRequest(
-            samples: [],
-            crops: makeCrops(frameCount: 2),
-            todayText: "bat"
-        ))
-        XCTAssertNil(emptyAudio)
-
         let invalidCrops = LipCropSequence(
             frameCount: 1,
             lip: [],
@@ -791,31 +681,34 @@ final class OreLipPieceJoinerTests: XCTestCase {
             faceSeen: [false],
             firstFrameTimestamp: 0
         )
-        let badCropRes = try await joiner.joinPiece(LipPieceJoinRequest(
-            samples: [Float](repeating: 0.1, count: 100),
-            crops: invalidCrops,
-            todayText: "bat"
-        ))
-        XCTAssertNil(badCropRes)
-        XCTAssertEqual(reader.encodeCalls, 0)
-        XCTAssertEqual(ear.prepareCalls, 0)
+        let badCrops = try await joiner.joinPiece(makeRequest(DictationSessionID(), crops: invalidCrops))
+        XCTAssertNil(badCrops)
+        XCTAssertEqual(reader.begins, [])
+        XCTAssertEqual(ear.asked, [])
 
-        // cancelTake on an active streamed session aborts reader cleanly.
-        let s = DictationSessionID()
-        await joiner.beginTake(session: s)
-        await joiner.feedCut(makeCut(at: 1.0, seen: true), session: s)
-        await joiner.cancelTake(session: s)
-        XCTAssertGreaterThanOrEqual(reader.cancelCalls, 1)
-
-        // rest() forwards cleanly to reader.rest().
         joiner.rest()
         XCTAssertGreaterThanOrEqual(reader.restCalls, 1)
     }
 
-    // MARK: - 7. Real OreAdapter + LocalTranscriber + OreLipsReader seam (macOS synthetic GGUFs)
+    // MARK: - 6. Real OreAdapter + LocalTranscriber + OreLipsReader seam (macOS synthetic GGUFs)
 
     #if os(macOS)
-    func testRealOreAdapterInnerStepsAndOreLipsReaderEndToEndWithSyntheticGGUFs() async throws {
+    /// The real engine with made-up models. The ear can only write "hello", and
+    /// only where the owner speaks.
+    private struct MadeUpModels {
+        let transcriber: LocalTranscriber
+        let lips: LipReadingPolicy.LocalModelPath
+        let clip: [Float]
+        let owner: SpeakerConditioning
+
+        func hear() async throws -> ASRResult {
+            try await transcriber.transcribeTimed(
+                samples: clip, speakerConditioning: owner, marks: true, shouldYield: { false }
+            )
+        }
+    }
+
+    private func withMadeUpModels(_ body: (MadeUpModels) async throws -> Void) async throws {
         let root = FileManager.default.temporaryDirectory
             .appending(path: "ore-lip-joiner-e2e-\(UUID().uuidString)", directoryHint: .isDirectory)
         let earDir = root.appending(path: "ear", directoryHint: .isDirectory)
@@ -826,12 +719,9 @@ final class OreLipPieceJoinerTests: XCTestCase {
         try Self.writeSyntheticTSParakeetGGUF(to: earModelURL)
         let lipsModelURL = root.appending(path: "tiny-flare-lips.gguf", directoryHint: .notDirectory)
         try Self.writeSyntheticFlareGGUF(to: lipsModelURL)
-        let lipsPath = try XCTUnwrap(LipReadingPolicy.LocalModelPath(lipsModelURL.path))
 
-        let ore = OreAdapter(threadCount: 1, gpuEnabled: false)
-        let transcriber = LocalTranscriber(engine: ore)
+        let transcriber = LocalTranscriber(engine: OreAdapter(threadCount: 1, gpuEnabled: false))
         try await transcriber.prepare(modelDirectory: earDir)
-
         let clip: [Float] = (0..<16_000).map { i in
             let t = Float(i) / 16_000.0
             let env = 0.5 + 0.5 * sin(2.0 * Float.pi * 3.0 * t)
@@ -841,128 +731,149 @@ final class OreLipPieceJoinerTests: XCTestCase {
                 + 0.05 * sin(2.0 * Float.pi * 1_750.0 * t)
             return env * carrier
         }
-        let owner = [Float](repeating: 1.0 / 16.0, count: OreSpeakerEngine.embeddingDimension)
         var fddt = [Float](repeating: 0, count: 13 * 4)
         fddt[0] = 1.0
         fddt[3] = 1.0
-        let cond = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: owner, fddt: fddt))
-
-        // 1. Run today's Voice-Lock-conditioned take through LocalTranscriber -> OreAdapter.
-        let today = try await transcriber.transcribeTimed(
-            samples: clip,
-            speakerConditioning: cond,
-            marks: true,
-            shouldYield: { false }
-        )
-        XCTAssertTrue(today.usedSpeakerConditioning)
-
-        // 2. Cache-only probe with Voice Lock ON hits the cached Voice Lock projection
-        //    without running a redundant `ore_run`.
-        let cachedLocked = await transcriber.prepareLipJointContext(
-            samples: clip,
-            speakerConditioning: nil,
-            requireVoiceLock: true,
-            cacheOnly: true
-        )
-        let lockedCtx = try XCTUnwrap(cachedLocked)
-        XCTAssertTrue(lockedCtx.usedVoiceLock)
-        XCTAssertGreaterThan(lockedCtx.frameCount, 0)
-        XCTAssertEqual(lockedCtx.tokenCount, 3)
-        XCTAssertEqual(lockedCtx.blankToken, 2)
-        XCTAssertEqual(lockedCtx.piece(0), LipJoin.Piece(text: "hello", startsWord: true))
-        XCTAssertEqual(lockedCtx.piece(1), LipJoin.Piece(text: "world", startsWord: true))
-
-        // 3. Cache-only probe with Voice Lock OFF must NOT reuse the Voice Lock projection.
-        let mismatchedCache = await transcriber.prepareLipJointContext(
-            samples: clip,
-            speakerConditioning: nil,
-            requireVoiceLock: false,
-            cacheOnly: true
-        )
-        XCTAssertNil(mismatchedCache)
-
-        // 4. Sub-piece with Voice Lock ON and nil SpeakerConditioning MUST fail closed.
-        let subClip = Array(clip.prefix(12_000))
-        let missingCond = await transcriber.prepareLipJointContext(
-            samples: subClip,
-            speakerConditioning: nil,
-            requireVoiceLock: true,
-            cacheOnly: false
-        )
-        XCTAssertNil(missingCond)
-
-        // 5. Sub-piece with Voice Lock ON and valid SpeakerConditioning succeeds and
-        //    carries `usedVoiceLock == true`.
-        let freshLocked = await transcriber.prepareLipJointContext(
-            samples: subClip,
-            speakerConditioning: cond.sliced(startSample: 0, endSample: subClip.count),
-            requireVoiceLock: true,
-            cacheOnly: false
-        )
-        let freshCtx = try XCTUnwrap(freshLocked)
-        XCTAssertTrue(freshCtx.usedVoiceLock)
-        XCTAssertGreaterThan(freshCtx.frameCount, 0)
-        XCTAssertEqual(freshCtx.pieceIndex, lockedCtx.pieceIndex)
-
-        // 6. Real `makeOreLipPieceJoiner` factory + readiness do not eagerly map
-        //    the lip GGUF, and streaming `beginTake` -> `feedCut` -> `joinPiece`
-        //    runs cleanly.
-        let factoryJoiner = makeOreLipPieceJoiner(
-            modelPath: lipsPath,
-            transcriber: transcriber,
-            speakerConditioning: { samples in
-                cond.sliced(startSample: 0, endSample: samples.count)
-            }
-        )
-        let factoryReady = await factoryJoiner.isReady
-        XCTAssertTrue(factoryReady)
-        (factoryJoiner as? any LipPieceJoinerResting)?.rest()
-
-        let realReader = OreLipsReader(modelPath: lipsPath)
-        let realEar = LocalTranscriberLipEar(
-            transcriber: transcriber,
-            speakerConditioning: { samples in
-                cond.sliced(startSample: 0, endSample: samples.count)
-            }
-        )
-        let realJoiner = OreLipPieceJoiner(reader: realReader, ear: realEar)
-        let ready = await realJoiner.isReady
-        let loadedBefore = await realReader.isLoaded()
-        XCTAssertTrue(ready)
-        XCTAssertFalse(loadedBefore, "isReady must not eagerly map the lip GGUF")
-
-        // Re-run today's take so cache is warm for the full clip, then stream 4 frames.
-        _ = try await transcriber.transcribeTimed(
-            samples: clip,
-            speakerConditioning: cond,
-            marks: true,
-            shouldYield: { false }
-        )
-        let session = DictationSessionID()
-        await realJoiner.beginTake(session: session)
-        for i in 0..<4 {
-            await realJoiner.feedCut(makeCut(at: Double(i) / 25.0, seen: true, pixel: UInt8(20 + i * 10)), session: session)
-        }
-        let e2eResult = try await realJoiner.joinPiece(LipPieceJoinRequest(
-            samples: clip,
-            crops: makeCrops(frameCount: 4, firstTimestamp: 0.0, pixel: 20),
-            todayText: today.text,
-            useVoiceLock: true,
-            sessionID: session,
-            takeNumber: 1,
-            deadline: .seconds(5)
+        let owner = try XCTUnwrap(SpeakerConditioning(
+            ownerEmbedding: [Float](repeating: 1.0 / 16.0, count: OreSpeakerEngine.embeddingDimension), fddt: fddt
         ))
-        // Tiny random weights may emit "hello" or empty slots; either way no crash,
-        // and if non-nil the joined text must be clean UTF-8 without special markers.
-        if let e2eResult {
-            XCTAssertFalse(e2eResult.joinedText.isEmpty)
-            XCTAssertFalse(e2eResult.joinedText.contains("<"))
-        }
-
-        realJoiner.rest()
-        let loadedAfterRest = await realReader.isLoaded()
-        XCTAssertFalse(loadedAfterRest)
+        try await body(MadeUpModels(
+            transcriber: transcriber,
+            lips: try XCTUnwrap(LipReadingPolicy.LocalModelPath(lipsModelURL.path)),
+            clip: clip,
+            owner: owner
+        ))
         await transcriber.unload()
+    }
+
+    func testEarContextIsTheRunThatWasAskedForAndKeepsItsOwnCopy() async throws {
+        try await withMadeUpModels { models in
+            let today = try await models.hear()
+            XCTAssertTrue(today.usedSpeakerConditioning)
+            let run = try XCTUnwrap(today.engineRun)
+
+            let heard = await models.transcriber.lipJointContext(run: run, seconds: nil, shouldAbort: { false })
+            let whole = try XCTUnwrap(heard)
+            XCTAssertTrue(whole.usedVoiceLock)
+            XCTAssertGreaterThan(whole.frameCount, 5)
+            XCTAssertEqual(whole.tokenCount, 3)
+            XCTAssertEqual(whole.blankToken, 2)
+            XCTAssertEqual(whole.piece(0), LipJoin.Piece(text: "hello", startsWord: true))
+            XCTAssertEqual(whole.piece(1), LipJoin.Piece(text: "world", startsWord: true))
+
+            // A part begins and ends at the edges of its 80 ms frames.
+            let cut = await models.transcriber.lipJointContext(run: run, seconds: 0.16..<0.4, shouldAbort: { false })
+            let part = try XCTUnwrap(cut)
+            XCTAssertEqual(part.frameCount, 3)
+            let start = whole.step(state: nil, lastToken: nil).prediction
+            XCTAssertEqual(
+                part.joint(frameIndex: 0, predictions: [start]), whole.joint(frameIndex: 2, predictions: [start])
+            )
+            let outside = await models.transcriber.lipJointContext(run: run, seconds: 100..<101, shouldAbort: { false })
+            XCTAssertNil(outside)
+
+            // The next run ends that: a late question gets no answer about other sound.
+            let before = whole.joint(frameIndex: 0, predictions: [start])
+            let next = try await models.transcriber.transcribeTimed(
+                samples: models.clip, speakerConditioning: nil, marks: true, shouldYield: { false }
+            )
+            XCTAssertNotEqual(next.engineRun, run)
+            let late = await models.transcriber.lipJointContext(run: run, seconds: nil, shouldAbort: { false })
+            XCTAssertNil(late)
+            XCTAssertEqual(whole.joint(frameIndex: 0, predictions: [start]), before)
+        }
+    }
+
+    /// Whatever a join waits for or works on, the engine is free.
+    func testDictationIsRecognizedWhileAJoinIsHeldUp() async throws {
+        final class HeldUp: @unchecked Sendable {
+            let release = DispatchSemaphore(value: 0)
+            private let lock = NSLock()
+            private var asked = 0
+            var isHolding: Bool { lock.withLock { asked >= 2 } }
+            /// Lets the copy be made and then holds the join.
+            func shouldAbort() -> Bool {
+                if lock.withLock({ asked += 1; return asked == 2 }) { release.wait() }
+                return false
+            }
+        }
+        try await withMadeUpModels { models in
+            let today = try await models.hear()
+            let run = try XCTUnwrap(today.engineRun)
+            let heldUp = HeldUp()
+            let transcriber = models.transcriber
+            let join = Task {
+                await transcriber.lipJointContext(run: run, seconds: nil, shouldAbort: { heldUp.shouldAbort() })
+            }
+            for _ in 0..<2_500 where !heldUp.isHolding {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            XCTAssertTrue(heldUp.isHolding)
+            // Nothing lets the join go before the next take has its words. Were it
+            // on the engine's thread, this would run into the deadline below.
+            let letGo = Task.detached {
+                try? await Task.sleep(for: .seconds(20))
+                heldUp.release.signal()
+            }
+            let started = ContinuousClock.now
+            let next = try await models.hear()
+            XCTAssertEqual(next.text, today.text)
+            XCTAssertLessThan(started.duration(to: .now), .seconds(15))
+            letGo.cancel()
+            await letGo.value
+            _ = await join.value
+        }
+    }
+
+    func testJoinsWithTheRealEngineAndLeavesItsMemoryOfTheTake() async throws {
+        try await withMadeUpModels { models in
+            // Neither the factory nor asking for readiness opens the lips' file.
+            let made = makeOreLipPieceJoiner(modelPath: models.lips, transcriber: models.transcriber)
+            let isMadeReady = await made.isReady
+            XCTAssertTrue(isMadeReady)
+            (made as? any LipPieceJoinerResting)?.rest()
+            let reader = OreLipsReader(modelPath: models.lips)
+            let joiner = OreLipPieceJoiner(reader: reader, ear: LocalTranscriberLipEar(transcriber: models.transcriber))
+            let ready = await joiner.isReady
+            XCTAssertTrue(ready)
+            let isLoadedBefore = await reader.isLoaded()
+            XCTAssertFalse(isLoadedBefore)
+
+            let today = try await models.hear()
+            XCTAssertFalse(today.text.isEmpty)
+            let score = try XCTUnwrap(models.transcriber.scoreSpanSynchronously("hello", startMs: 0, endMs: 400))
+
+            let take = DictationSessionID()
+            await joiner.beginTake(session: take, gridStart: 0)
+            for slot in 0..<4 {
+                await joiner.feedCut(makeCut(at: Double(slot) / 25, pixel: 20), session: take)
+            }
+            let isLoadedWhileHeld = await reader.isLoaded()
+            XCTAssertTrue(isLoadedWhileHeld, "the pictures are read while the key is held")
+            let request = LipPieceJoinRequest(
+                engineRun: try XCTUnwrap(today.engineRun),
+                crops: makeCrops(frameCount: 4, pixel: 20),
+                todayText: today.text,
+                useVoiceLock: true,
+                sessionID: take,
+                deadline: .seconds(30)
+            )
+            let answer = try await joiner.joinPiece(request)
+            let joined = try XCTUnwrap(answer, "the made-up ear and lips have an answer")
+            XCTAssertEqual(Set(joined.joinedText.split(separator: " ")), ["hello"])
+
+            // A join that is refused leaves the spelling check what it needs, too.
+            let refused = try await joiner.joinPiece(LipPieceJoinRequest(
+                engineRun: request.engineRun, crops: request.crops, todayText: today.text, useVoiceLock: false,
+                sessionID: DictationSessionID(), deadline: .seconds(30)
+            ))
+            XCTAssertNil(refused)
+            XCTAssertEqual(models.transcriber.scoreSpanSynchronously("hello", startMs: 0, endMs: 400), score)
+
+            joiner.rest()
+            let isLoadedAfterRest = await reader.isLoaded()
+            XCTAssertFalse(isLoadedAfterRest)
+        }
     }
 
     private static func writeSyntheticTSParakeetGGUF(to url: URL) throws {
