@@ -332,6 +332,19 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(vocabulary, ["Sentry"], "the engine leans toward the taught spelling; text-only entries stay out")
     }
 
+    func testTheEngineLearnsWhichLanguagesThePersonWritesIn() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        rig.dictation.expect(["en", "ru"])
+        for _ in 0..<100 {
+            if await rig.engine.languages == ["en", "ru"] { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let languages = await rig.engine.languages
+        XCTAssertEqual(languages, ["en", "ru"])
+        XCTAssertTrue(PersonLanguages.onThisPhone().allSatisfy { $0.count == 2 || $0.count == 3 })
+    }
+
     func testWritingATakeAgainUsesWhatWasLearnedSinceAndLeavesTheClipboardAlone() async throws {
         let rig = await Rig()
         defer { rig.clean() }

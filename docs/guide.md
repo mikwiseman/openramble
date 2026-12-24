@@ -166,6 +166,8 @@ Ramble also runs inside a browser tab, at [ramble.is/talk](https://ramble.is/tal
 
 Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. Speak one language per dictation.
 
+A word or two say little about their language, so the app also looks at which languages your computer or phone is in, and on the Mac and the iPhone at which keyboards you have. With an English and a Russian keyboard, "девять" is written in Russian letters and not as "Devite". Ramble reads only the names of the languages, never what you type.
+
 **Hebrew** has a speech model of its own, on the Mac only. Download it in Settings, under General. When your keyboard is set to Hebrew, Ramble listens in Hebrew. It is [`parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0.
 
 The app itself is in 26 languages: the 25 above and Hebrew.

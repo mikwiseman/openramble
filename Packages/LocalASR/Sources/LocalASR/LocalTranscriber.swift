@@ -593,6 +593,11 @@ public actor LocalTranscriber {
         await engine.setVocabulary(terms)
     }
 
+    /// Tell the engine which languages the person writes in; see `PersonLanguages`.
+    public func setLanguages(_ codes: [String]) async {
+        await engine.setLanguages(codes)
+    }
+
     /// Lock-safe nonisolated check for whether the currently loaded model
     /// supports native `TS-FastConformer` speaker conditioning.
     public nonisolated var hasSpeakerConditioning: Bool {

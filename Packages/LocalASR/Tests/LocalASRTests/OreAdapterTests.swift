@@ -207,6 +207,24 @@ final class OreAdapterTests: XCTestCase {
         await adapter.unload()
     }
 
+    /// The languages a person writes in change nothing in a take of many
+    /// words, whichever they are.
+    func testLanguagesLeaveALongTakeAlone() async throws {
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: try modelDirectory())
+        let samples = Array(try audioSamples().prefix(9 * 16_000))
+        let plain = try await adapter.transcribe(samples: samples)
+
+        await adapter.setLanguages(["en", "ru"])
+        let known = try await adapter.transcribe(samples: samples)
+        XCTAssertEqual(known.text, plain.text)
+
+        await adapter.setLanguages([])
+        let cleared = try await adapter.transcribe(samples: samples)
+        XCTAssertEqual(cleared.text, plain.text)
+        await adapter.unload()
+    }
+
     func testAVeryShortTakeIsAccepted() async throws {
         let adapter = OreAdapter()
         try await adapter.loadModels(from: try modelDirectory())

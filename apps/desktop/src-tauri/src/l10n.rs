@@ -247,6 +247,11 @@ pub struct Page {
     pub languages: Vec<Listed>,
 }
 
+/// The languages this computer is set to, such as "ru-RU", preferred first.
+pub fn system_languages() -> Vec<String> {
+    sys_locale::get_locales().collect()
+}
+
 /// The language in use, and where the person's choice of it is kept.
 ///
 /// Until a person chooses, the app follows the system. The choice is one
@@ -262,7 +267,7 @@ pub struct Words {
 impl Words {
     /// Read the system's languages, and the choice kept in `directory`.
     pub fn open(directory: &Path) -> Self {
-        Words::with_system(directory, sys_locale::get_locales().collect())
+        Words::with_system(directory, system_languages())
     }
 
     /// The same, with the system's languages handed in, preferred first.

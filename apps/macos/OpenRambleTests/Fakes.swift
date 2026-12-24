@@ -1186,6 +1186,10 @@ actor ScriptedImportRecognizer: DictationRecognizing {
     private(set) var vocabularies: [[String]] = []
     func setVocabulary(_ terms: [String]) { vocabularies.append(terms) }
 
+    /// The languages handed over last, nil when none ever were.
+    private(set) var languages: [String]?
+    func setLanguages(_ codes: [String]) { languages = codes }
+
     var isPrepared: Bool { loaded != nil }
     var isBusy: Bool { false }
     /// A decode is waiting for `releaseDecode()`.

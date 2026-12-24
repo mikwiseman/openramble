@@ -2265,6 +2265,13 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let loaded = Self::loaded(&mut slot, directory)?;
         let _ = loaded.set_vocabulary(&vocab);
+        // Only a dictation brings a voice to look for, and only a dictation is
+        // surely the person's own: a file can hold anybody's voice.
+        let languages = match voice_lock {
+            Some(_) => crate::l10n::system_languages(),
+            None => Vec::new(),
+        };
+        let _ = loaded.set_languages(&languages);
         // Whose voice it is takes a while to find, and nothing stops that.
         if watch.stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
             return Err(EngineError::Cancelled);
