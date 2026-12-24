@@ -27,7 +27,7 @@ final class EarlyReadingsTests: XCTestCase {
 
     private func makeReadings(beyond: Int = 0, wants: @escaping @Sendable (String) -> Bool = { _ in true })
         -> EarlyReadings<Int> {
-        EarlyReadings(beyond: beyond, wants: wants) { [ear] in await ear.read($0) }
+        EarlyReadings(beyond: beyond, wants: wants) { [ear] samples, _ in await ear.read(samples) }
     }
 
     private func sound(_ count: Int) -> [Float] { [Float](repeating: 0.5, count: count) }

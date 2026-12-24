@@ -2,9 +2,9 @@ import DictationCore
 import LocalASR
 import XCTest
 
-/// The trial of a second recognizer for Russian: it is there only for whoever
-/// put its file on their Mac, off until they switch it on, and a dictation
-/// never waits for a broken one. Every sentence is invented.
+/// The second recognizers: used while they are on this Mac, offered to whoever
+/// speaks their language, and a dictation never waits for a broken one. Every
+/// sentence is invented.
 @MainActor
 final class SecondEarAppTests: XCTestCase {
     private var harness: AppHarness!
@@ -14,72 +14,65 @@ final class SecondEarAppTests: XCTestCase {
     override func setUp() async throws { harness = try AppHarness() }
     override func tearDown() async throws { harness.tearDown() }
 
-    func testWithoutItsFileSettingsSaysNothingAndNothingIsOpened() async throws {
-        harness.defaults.set(true, forKey: "usesSecondEar")
+    // MARK: What is there
+
+    func testWithoutAFileSettingsSaysNothingAndNothingIsOpened() async throws {
         let state = try await started()
 
-        XCTAssertEqual(state.secondEarFile, .none)
-        XCTAssertNil(SecondEarRow.detail(for: state.secondEarFile))
-        XCTAssertFalse(SecondEarRow.isOn(state).wrappedValue)
+        XCTAssertFalse(state.secondEars.isShown(.russian))
+        XCTAssertFalse(state.secondEars.isShown(.english))
+        XCTAssertEqual(state.secondEars.offered, [])
         XCTAssertEqual(opened, [])
         XCTAssertNil(state.secondEarSource())
+        let inserted = try await dictate(state)
+        XCTAssertEqual(inserted, "Мы идём в магозин утром")
     }
 
     func testAFileOfAnotherSizeIsNoFile() async throws {
         try putFile(shorterBy: 1)
         let state = try await started()
-        XCTAssertEqual(state.secondEarFile, .none)
+        XCTAssertEqual(state.secondEars.state(of: .russian), .notInstalled)
+        XCTAssertNil(state.secondEarSource())
     }
 
-    func testItIsOffUntilThePersonSwitchesItOn() async throws {
+    /// Two models and the person's own apps don't fit into 8 GB.
+    func testAMacWithTooLittleMemoryHasNone() async throws {
         try putFile()
-        let state = try await started()
-
-        XCTAssertEqual(state.secondEarFile, .ready)
-        XCTAssertNotNil(SecondEarRow.detail(for: state.secondEarFile))
-        XCTAssertFalse(SecondEarRow.isOn(state).wrappedValue)
+        let state = try await started(memory: 8 << 30)
+        XCTAssertFalse(state.secondEars.isShown(.russian))
+        XCTAssertNil(state.secondEarSource())
         XCTAssertEqual(opened, [])
-
-        let inserted = try await dictate(state)
-        XCTAssertEqual(inserted, "Мы идём в магозин утром")
-        XCTAssertEqual(ear.readings, 0)
-        XCTAssertEqual(ear.preparations, 0)
     }
 
-    func testSwitchedOnItSpellsADictationAndIsRemembered() async throws {
+    func testOneThatIsHereIsUsed() async throws {
         try putFile()
         let state = try await started()
-        SecondEarRow.isOn(state).wrappedValue = true
-        try await waitUntil { self.ear.preparations == 1 }
-        XCTAssertTrue(harness.defaults.bool(forKey: "usesSecondEar"))
+        XCTAssertTrue(state.secondEars.state(of: .russian).isReady)
+        XCTAssertTrue(state.secondEars.isShown(.russian))
+        XCTAssertFalse(state.secondEars.isShown(.english))
         XCTAssertEqual(opened.map(\.lastPathComponent), ["second-ear-Q8_0.gguf"])
+        XCTAssertEqual(ear.preparations, 1)
 
         let inserted = try await dictate(state)
         XCTAssertEqual(inserted, "Мы идём в магазин утром")
         XCTAssertEqual(ear.readings, 1)
         XCTAssertEqual(ear.preparations, 2, "its file is fetched while the person still speaks")
-
-        SecondEarRow.isOn(state).wrappedValue = false
-        try await waitUntil { state.secondEarSource() == nil }
-        let after = try await dictate(state)
-        XCTAssertEqual(after, "Мы идём в магозин утром")
-        XCTAssertEqual(ear.readings, 1)
-        XCTAssertFalse(harness.defaults.bool(forKey: "usesSecondEar"))
     }
 
-    func testItHearsLongTakesUnlessItIsToldNotTo() async throws {
+    /// Pieces of a long take lost words in the first count.
+    func testItHearsLongTakesOnlyWhenItIsToldTo() async throws {
         try putFile()
-        harness.defaults.set(true, forKey: "usesSecondEar")
         let state = try await started()
-        XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
-        harness.defaults.set(false, forKey: "secondEarHearsLongTakes")
         XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, false)
+        harness.defaults.set(true, forKey: "secondEarHearsLongTakes")
+        XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
     }
+
+    // MARK: Whose words stay
 
     /// What the person taught, and what calls a snippet, is theirs.
     func testTaughtWordsAreHandedOver() async throws {
         try putFile()
-        harness.defaults.set(true, forKey: "usesSecondEar")
         let state = try await started()
         state.addReplacement(spoken: "магозин", written: "Магозин")
         let inserted = try await dictate(state)
@@ -90,7 +83,6 @@ final class SecondEarAppTests: XCTestCase {
     /// The habits Ramble learned hold for the second one's words too.
     func testAPersonWhoLeavesYoOutGetsNoneFromIt() async throws {
         try putFile()
-        harness.defaults.set(true, forKey: "usesSecondEar")
         var habits = WritingHabits()
         for _ in 0..<10 { habits.learn(typed: "Он еще идет.") }
         harness.defaults.set(try JSONEncoder().encode(habits), forKey: AppState.writingHabitsKey)
@@ -101,14 +93,15 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ear.readings, 1)
     }
 
+    // MARK: When something is wrong
+
     func testADamagedFileIsSaidAndNotUsed() async throws {
         try putFile()
         ear.isWhole = false
-        harness.defaults.set(true, forKey: "usesSecondEar")
         let state = try await started()
-        try await waitUntil { state.secondEarFile == .damaged }
+        try await waitUntil { state.secondEars.state(of: .russian).requiresRepair }
 
-        XCTAssertFalse(SecondEarRow.isOn(state).wrappedValue, "the switch shows what happens")
+        XCTAssertTrue(state.secondEars.isShown(.russian))
         let inserted = try await dictate(state)
         XCTAssertEqual(inserted, "Мы идём в магозин утром")
         XCTAssertEqual(ear.readings, 0)
@@ -116,7 +109,7 @@ final class SecondEarAppTests: XCTestCase {
         // The right file is put in its place, and the next look finds it.
         ear.isWhole = true
         await state.refreshModelState()
-        try await waitUntil { state.secondEarFile == .ready }
+        try await waitUntil { state.secondEars.state(of: .russian).isReady }
         let after = try await dictate(state)
         XCTAssertEqual(after, "Мы идём в магазин утром")
         XCTAssertEqual(opened.count, 1)
@@ -124,7 +117,6 @@ final class SecondEarAppTests: XCTestCase {
 
     func testAnEarThatFailsLeavesTheText() async throws {
         try putFile()
-        harness.defaults.set(true, forKey: "usesSecondEar")
         let state = try await started()
         ear.text = nil
         let inserted = try await dictate(state)
@@ -133,31 +125,129 @@ final class SecondEarAppTests: XCTestCase {
     }
 
     /// The recognizer says how sure it was only while somebody asks.
-    func testTheRecognizerIsAskedForItsCertaintyOnlyWhileItIsOn() async throws {
+    func testTheRecognizerIsAskedForItsCertaintyOnlyWhileOneIsHere() async throws {
         try putFile()
         let recognizer = CertaintyRecognizer()
         harness.recognizer = recognizer
         let state = try await started()
-        let before = await recognizer.reports
-        XCTAssertEqual(before, false)
+        let with = await recognizer.reports
+        XCTAssertEqual(with, true)
 
-        state.usesSecondEar = true
-        try await waitUntilAsync { await recognizer.reports == true }
-        state.usesSecondEar = false
-        try await waitUntilAsync { await recognizer.reports == false }
+        try FileManager.default.removeItem(at: OreSecondEar.folder(inModels: AppPaths(root: harness.root).models()))
+        await state.refreshModelState()
+        let without = await recognizer.reports
+        XCTAssertEqual(without, false)
+    }
+
+    // MARK: Two of them
+
+    /// With 16 GB only the one that is asked is open.
+    func testOnASmallMacOneIsOpenAtATime() async throws {
+        let ears = try twoEars(memory: 16 << 30)
+        await ears.both.refresh()
+        XCTAssertEqual(ears.english.rests, 1, "both are checked, and one stays open")
+        XCTAssertEqual(ears.russian.rests, 0)
+
+        _ = await ears.both.readers[.english]?([0])
+        XCTAssertEqual(ears.english.readings, 1)
+        XCTAssertEqual(ears.russian.rests, 1)
+
+        // The next dictation is most likely in the same language.
+        let before = (ears.russian.preparations, ears.english.preparations)
+        ears.both.prepare()
+        XCTAssertEqual(ears.russian.preparations, before.0)
+        XCTAssertEqual(ears.english.preparations, before.1 + 1)
+    }
+
+    func testOnALargeMacBothStayOpen() async throws {
+        let ears = try twoEars(memory: 24 << 30)
+        await ears.both.refresh()
+        _ = await ears.both.readers[.english]?([0])
+        _ = await ears.both.readers[.russian]?([0])
+        ears.both.prepare()
+        XCTAssertEqual([ears.russian.rests, ears.english.rests], [0, 0])
+        XCTAssertEqual([ears.russian.preparations, ears.english.preparations], [2, 2])
+
+        ears.both.rest()
+        XCTAssertEqual([ears.russian.rests, ears.english.rests], [1, 1])
+    }
+
+    // MARK: Getting one
+
+    /// It is offered to whoever dictates in its language, and to nobody else.
+    func testItIsOfferedToWhoeverSpeaksTheLanguage() async throws {
+        let ears = try publishedEars()
+        ears.person = { (Array(repeating: "Мы идём домой.", count: 5), ["de-DE"]) }
+        await ears.refresh()
+        XCTAssertEqual(ears.offered, [.russian])
+        XCTAssertTrue(ears.isShown(.russian))
+        XCTAssertEqual(ears.megabytes(of: .russian), 855)
+
+        ears.person = { (["Wir gehen nach Hause."], ["de-DE"]) }
+        await ears.refresh()
+        XCTAssertEqual(ears.offered, [])
+        XCTAssertFalse(ears.isShown(.russian))
+
+        // Nothing is kept, but there is a Russian keyboard: it stands in
+        // Settings, and Home doesn't ask.
+        ears.person = { ([], ["de-DE", "ru"]) }
+        await ears.refresh()
+        XCTAssertEqual(ears.offered, [])
+        XCTAssertTrue(ears.isShown(.russian))
+    }
+
+    func testAFailedDownloadSaysSoUntilItIsTriedAgain() async throws {
+        let ears = try publishedEars()
+        await ears.refresh()
+        ears.install(.russian)
+        try await waitUntil { if case .downloading = ears.state(of: .russian) { true } else { false } }
+        XCTAssertEqual(ears.offered, [])
+        harness.downloader.release(throwing: .cancelled)
+        try await waitUntil { if case .downloading = ears.state(of: .russian) { false } else { true } }
+        await ears.refresh()
+        XCTAssertFalse(ears.state(of: .russian).isReady)
+        XCTAssertTrue(ears.readers.isEmpty)
+        XCTAssertTrue(harness.downloader.requestedURLs.allSatisfy { $0.host() == "huggingface.co" })
+    }
+
+    // MARK: What is said
+
+    /// One that was put here by hand can't be fetched again, so it can't be
+    /// removed by a click either.
+    func testOnlyWhatCanBeFetchedAgainCanBeRemoved() {
+        let ready = ModelState.ready(directory: URL(fileURLWithPath: "/"))
+        XCTAssertEqual(ModelStatus.secondEar(state: ready, downloadMegabytes: 0, canDownload: false).actions, [])
+        XCTAssertEqual(ModelStatus.secondEar(state: ready, downloadMegabytes: 855, canDownload: true).actions, [.delete])
+        let damaged = ModelState.repairRequired("")
+        XCTAssertEqual(ModelStatus.secondEar(state: damaged, downloadMegabytes: 0, canDownload: false).actions, [])
+        XCTAssertEqual(
+            ModelStatus.secondEar(state: damaged, downloadMegabytes: 855, canDownload: true).actions, [.repair, .delete]
+        )
     }
 
     /// The log line has numbers and nothing else.
     func testTheLogLineHasNumbersOnly() {
         XCTAssertEqual(
             AppState.secondEarLine(ear.report),
-            "second ear audio=5.00s waited=0.12s answered=yes changes=2"
+            "second ear language=russian audio=5.00s waited=0.12s answered=yes changes=2"
         )
+    }
+
+    /// The system's answer, with the number that was measured.
+    func testWhatIsEnglish() {
+        for text in ["We meet at the station tomorrow.", "Can you send me the file before lunch?"] {
+            XCTAssertTrue(SecondEars.isEnglish(text), text)
+        }
+        for text in ["Wir treffen uns morgen am Bahnhof.", "Nous nous retrouvons demain à la gare.", "Nos vemos mañana en la estación."] {
+            XCTAssertFalse(SecondEars.isEnglish(text), text)
+        }
     }
 
     // MARK: Helpers
 
-    private func started(hearing text: String = "мы идем в магозин утром") async throws -> AppState {
+    private func started(
+        hearing text: String = "мы идем в магозин утром", memory: UInt64 = 16 << 30
+    ) async throws -> AppState {
         try harness.installModelMarker()
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
         harness.transcription.text = text
@@ -166,7 +256,8 @@ final class SecondEarAppTests: XCTestCase {
         }
         await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 32_000))
         let state = harness.makeState()
-        state.makeSecondEar = { [ear, weak self] file in
+        state.secondEars.memory = memory
+        state.secondEars.makeEar = { [ear, weak self] _, file in
             self?.opened.append(file)
             ear.file = file
             return ear
@@ -186,6 +277,53 @@ final class SecondEarAppTests: XCTestCase {
         return inserted.last
     }
 
+    /// One for each language, both on the disk.
+    private func twoEars(
+        memory: UInt64
+    ) throws -> (both: SecondEars, russian: ScriptedSecondEar, english: ScriptedSecondEar) {
+        let files = [SecondEar.Language.russian, .english].map {
+            ModelManifest.File(path: "\($0.rawValue).gguf", byteCount: 1, sha256: String(repeating: "0", count: 64))
+        }
+        let models = try AppPaths(root: harness.root).models(), folder = OreSecondEar.folder(inModels: models)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in files { try Data([0]).write(to: folder.appending(path: file.path)) }
+        let (both, russian, english) = (SecondEars(), ScriptedSecondEar(), ScriptedSecondEar())
+        both.memory = memory
+        both.makeEar = { language, file in
+            let ear = language == .russian ? russian : english
+            ear.file = file
+            return ear
+        }
+        both.open(
+            zip([.russian, .english], files).map { SecondEarModel(language: $0, files: [$1], manifest: nil) },
+            in: models, downloader: harness.downloader
+        )
+        try skipOnIntel()
+        return (both, russian, english)
+    }
+
+    /// The Russian one as it is once it has a public address.
+    private func publishedEars() throws -> SecondEars {
+        let ears = SecondEars()
+        ears.memory = 16 << 30
+        let manifest = ModelManifest(
+            modelID: "second-ear-russian", repository: "example/second-ear", revision: String(repeating: "a", count: 40),
+            runtimeVersion: "ore 1.0", quantization: "Q8_0", license: "MIT", files: [OreSecondEar.published[0]]
+        )
+        ears.open(
+            [SecondEarModel(language: .russian, files: OreSecondEar.published, manifest: manifest)],
+            in: try AppPaths(root: harness.root).models(), downloader: harness.downloader
+        )
+        try skipOnIntel()
+        return ears
+    }
+
+    private func skipOnIntel() throws {
+        #if !arch(arm64)
+        throw XCTSkip("only Apple silicon is fast enough for a second one")
+        #endif
+    }
+
     /// Of the right length and empty inside, so it takes no room on the disk.
     private func putFile(shorterBy missing: Int64 = 0) throws {
         let folder = OreSecondEar.folder(inModels: try AppPaths(root: harness.root).models())
@@ -195,9 +333,7 @@ final class SecondEarAppTests: XCTestCase {
         let handle = try FileHandle(forWritingTo: url)
         try handle.truncate(atOffset: UInt64(file.byteCount - missing))
         try handle.close()
-        #if !arch(arm64)
-        throw XCTSkip("the trial is for Apple silicon only")
-        #endif
+        try skipOnIntel()
     }
 
     private func waitUntil(
@@ -220,7 +356,7 @@ final class SecondEarAppTests: XCTestCase {
 /// Hears what it is told to.
 private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
     private let lock = NSLock()
-    private var counts = (preparations: 0, readings: 0)
+    private var counts = (preparations: 0, readings: 0, rests: 0)
     private var answer: String? = "мы идем в магазин утром"
     private var whole = true
     private var url = URL(fileURLWithPath: "/")
@@ -230,7 +366,8 @@ private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
     var isWhole: Bool { get { lock.withLock { whole } } set { lock.withLock { whole = newValue } } }
     var preparations: Int { lock.withLock { counts.preparations } }
     var readings: Int { lock.withLock { counts.readings } }
-    let report = SecondEarReport(audio: .seconds(5), waited: .milliseconds(120), answered: true, changes: 2)
+    var rests: Int { lock.withLock { counts.rests } }
+    let report = SecondEarReport(language: .russian, audio: .seconds(5), waited: .milliseconds(120), answered: true, changes: 2)
 
     func prepare(isWhole tell: (@Sendable (Bool) -> Void)?) {
         lock.withLock { counts.preparations += 1 }
@@ -242,7 +379,7 @@ private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
         return text
     }
 
-    func rest() {}
+    func rest() { lock.withLock { counts.rests += 1 } }
 }
 
 /// Remembers whether it was asked how sure it is.

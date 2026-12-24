@@ -18,8 +18,8 @@ import Foundation
 ///   three times the work.
 /// - A reading that fails is missing, and the first one's words stand.
 ///
-/// Several recognizers follow one take side by side, each through its own
-/// `EarlyReadings`; `wants` is where each one says which language is its own.
+/// A take may change its language between two pieces, so a reading is told what
+/// the first recognizer wrote there.
 public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
     private struct Started {
         let task: Task<Reading?, Never>
@@ -28,7 +28,7 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
 
     private let beyond: Int
     private let wants: @Sendable (_ text: String) -> Bool
-    private let read: @Sendable (_ samples: [Float]) async -> Reading?
+    private let read: @Sendable (_ samples: [Float], _ text: String) async -> Reading?
 
     private let lock = NSLock()
     /// The pieces cut so far, in samples of the take, that nobody has written yet.
@@ -37,7 +37,7 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
     /// What was written in the last pause: it may become a piece as it is.
     private var pause: (stretch: Range<Int>, text: String)?
     /// Pieces for this recognizer in a take that is still short.
-    private var waiting: [(piece: Range<Int>, samples: [Float])] = []
+    private var waiting: [(piece: Range<Int>, samples: [Float], text: String)] = []
     private var isLong = false
     private var readings: [Range<Int>: Started] = [:]
     /// The end of the chain that keeps the readings one at a time.
@@ -48,11 +48,12 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
     ///   - beyond: how many samples a take has before anything is read.
     ///   - wants: whether a piece in which the first recognizer wrote `text` is
     ///     for this one.
-    ///   - read: what it hears, or nothing. It stops when its task is cancelled.
+    ///   - read: what it hears in a piece in which the first recognizer wrote
+    ///     `text`, or nothing. It stops when its task is cancelled.
     public init(
         beyond: Int,
         wants: @escaping @Sendable (_ text: String) -> Bool,
-        read: @escaping @Sendable (_ samples: [Float]) async -> Reading?
+        read: @escaping @Sendable (_ samples: [Float], _ text: String) async -> Reading?
     ) {
         self.beyond = beyond
         self.wants = wants
@@ -127,7 +128,7 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
 
     private func written(_ text: String, piece: Range<Int>, samples: [Float]) {
         guard wants(text) else { return }
-        waiting.append((piece, samples))
+        waiting.append((piece, samples, text))
         if isLong { start() }
     }
 
@@ -138,12 +139,12 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
     }
 
     private func start() {
-        for (piece, samples) in waiting {
+        for (piece, samples, text) in waiting {
             let before = last
             let task = Task { [weak self, read] () -> Reading? in
                 _ = await before?.value
                 guard !Task.isCancelled else { return nil }
-                let reading = await read(samples)
+                let reading = await read(samples, text)
                 self?.finish(piece)
                 return reading
             }

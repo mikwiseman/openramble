@@ -350,3 +350,11 @@
 "Not written down yet" = "Még nincs leírva";
 "An unfinished dictation is in your list again, with its sound." = "Egy befejezetlen diktálás a hangjával együtt újra a listában van.";
 "Unfinished dictations in your list again, with their sound: %@" = "Befejezetlen diktálások újra a listában, a hangjukkal együtt: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Pontosabb orosz";
+"More accurate English" = "Pontosabb angol";
+"More accurate Russian and English" = "Pontosabb orosz és angol";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Egy második beszédmodell ellenőrzi azokat a szavakat, amelyekben a Ramble nem biztos. A szöveg egy pillanattal később érkezik.";
+"Remove the second model?" = "Eltávolítja a második modellt?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "A diktálás nélküle is működik. A visszaállításához újra le kell tölteni %@ MB-ot.";

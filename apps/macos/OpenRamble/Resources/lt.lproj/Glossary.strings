@@ -350,3 +350,11 @@
 "Not written down yet" = "Dar neužrašyta";
 "An unfinished dictation is in your list again, with its sound." = "Nebaigtas diktavimas vėl yra sąraše kartu su garsu.";
 "Unfinished dictations in your list again, with their sound: %@" = "Nebaigti diktavimai, kurie vėl yra sąraše kartu su garsu: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Tikslesnė rusų kalba";
+"More accurate English" = "Tikslesnė anglų kalba";
+"More accurate Russian and English" = "Tikslesnės rusų ir anglų kalbos";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Antras kalbos modelis patikrina žodžius, dėl kurių Ramble nėra tikras. Tekstas pasirodo akimirką vėliau.";
+"Remove the second model?" = "Pašalinti antrą modelį?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Diktavimas veikia ir be jo. Norint jį vėl turėti, teks dar kartą atsisiųsti %@ MB.";

@@ -350,3 +350,11 @@
 "Not written down yet" = "Aún sin transcribir";
 "An unfinished dictation is in your list again, with its sound." = "Un dictado sin terminar está otra vez en tu lista, con su audio.";
 "Unfinished dictations in your list again, with their sound: %@" = "Dictados sin terminar que están otra vez en tu lista, con su audio: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Ruso más preciso";
+"More accurate English" = "Inglés más preciso";
+"More accurate Russian and English" = "Ruso e inglés más precisos";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Un segundo modelo de voz revisa las palabras de las que Ramble no está seguro. El texto llega un instante después.";
+"Remove the second model?" = "¿Eliminar el segundo modelo?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "El dictado sigue funcionando sin él. Para recuperarlo habrá que volver a descargar %@ MB.";

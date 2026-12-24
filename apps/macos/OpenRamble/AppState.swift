@@ -704,17 +704,8 @@ public final class AppState {
             Task { await refreshModelState() }
         }
     }
-    /// The trial of a second recognizer for Russian; see `AppState+SecondEar`.
-    public internal(set) var secondEarFile: SecondEarFile = .none
-    public var usesSecondEar: Bool {
-        didSet {
-            guard oldValue != usesSecondEar else { return }
-            defaults.set(usesSecondEar, forKey: Keys.usesSecondEar)
-            Task { await refreshSecondEar() }
-        }
-    }
-    @ObservationIgnored var secondEar: (any SecondEarReading)?
-    @ObservationIgnored var makeSecondEar: (URL) -> any SecondEarReading = { OreSecondEar(file: $0) }
+    /// The recognizers that read a dictation once more, one for a language.
+    let secondEars = SecondEars()
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -1686,7 +1677,6 @@ public final class AppState {
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
         static let usesPersonalModel = "usesPersonalModel"
-        static let usesSecondEar = "usesSecondEar"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1810,7 +1800,7 @@ public final class AppState {
     /// The personal version the engine refused. A newer one lies in another
     /// folder and is tried again.
     @ObservationIgnored private var refusedPersonalModel: URL?
-    private let keyboardLanguages: @MainActor () -> KeyboardLanguages
+    let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
     @ObservationIgnored private var activeModel: ActiveModelDirectory?
@@ -2134,8 +2124,6 @@ public final class AppState {
             ?? SettingsDefaults.voiceLockEnabled
         usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
             ?? SettingsDefaults.usesPersonalModel
-        usesSecondEar = environment.defaults.object(forKey: Keys.usesSecondEar) as? Bool
-            ?? SettingsDefaults.usesSecondEar
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2316,6 +2304,8 @@ public final class AppState {
             hebrewStore = ModelStore(manifest: hebrewManifest, layout: hebrewLayout, downloader: modelDownloader)
             hebrewEngineDirectory = hebrewLayout.engineDirectory
             hebrewModelMegabytes = Int(hebrewManifest.totalByteCount / 1_000_000)
+            connectSecondEars()
+            secondEars.open(SecondEarModel.all(), in: try paths.models(), downloader: modelDownloader)
 
             if let diarizationManifest = try? ModelManifest.bundledDiarization(),
                let diarizationLayout = try? ModelInstallLayout(manifest: diarizationManifest, root: try paths.models()) {
@@ -2537,7 +2527,7 @@ public final class AppState {
                 let followed = self?.controller?.followedAnotherTake == true
                 if state == .preparing {
                     if !followed { quietTake.begin() }
-                    self?.secondEar?.prepare(isWhole: nil)
+                    self?.secondEars.prepare()
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
@@ -4364,7 +4354,7 @@ public final class AppState {
         else { return }
         engineLog.notice("engine idle unload")
         guard await transcriber.unloadIfIdle() else { return }
-        secondEar?.rest()
+        secondEars.rest()
         isEngineReady = false
         // Unloading crosses an actor boundary. Record may have been pressed
         // while it was in flight, when beginTranscription still saw a warm
@@ -6946,7 +6936,7 @@ public final class AppState {
         // The first look at a new version reads all of it. While the switch is
         // off nothing waits for that but its own row in Settings.
         if !usesPersonalModel { await refreshPersonalModel() }
-        await refreshSecondEar()
+        await secondEars.refresh()
     }
 
     /// Somebody spoke and no word came. It can be the take, and it can be a
@@ -6976,7 +6966,7 @@ public final class AppState {
     /// A look at the disk finds no model after a failed download, which is no
     /// news. The reason stays, with its Try again, until something is tried: a
     /// switch of keyboards or a visit to Settings used to take it away unread.
-    private static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
+    static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
         if case .failed = said, found == .notInstalled { return said }
         return found
     }

@@ -288,6 +288,50 @@ struct ModelStatus: Equatable {
         return status
     }
 
+    /// The second model for one language, in Settings and on Home. Dictation
+    /// works in every state of it.
+    ///
+    /// `canDownload`: whether Ramble has an address for it. One that was put
+    /// here by hand can't be fetched again, so it isn't offered for removal.
+    static func secondEar(state: ModelState, downloadMegabytes: Int, canDownload: Bool) -> ModelStatus {
+        var status = ModelStatus(
+            title: L10n.tr("Speech model"), detail: nil, progress: state.progress, progressLabel: nil,
+            actions: [], tone: .neutral, announcement: "", downloadMegabytes: downloadMegabytes, isAddition: true
+        )
+        switch state {
+        case .notInstalled:
+            status.detail = SecondEarWords.whatItDoes
+            status.actions = [.install]
+        case let .downloading(received, total):
+            status.title = L10n.tr("Downloading the speech model")
+            status.detail = L10n.tr("Dictation keeps working while it downloads.")
+            status.progressLabel = L10n.tr(
+                "%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total))
+            )
+            status.actions = [.cancel]
+        case .verifying:
+            status.title = L10n.tr("Verifying download")
+        case .ready:
+            status.title = L10n.tr("Speech model ready")
+            status.actions = canDownload ? [.delete] : []
+            status.tone = .success
+        case let .failed(error):
+            status.title = message(for: error)
+            status.detail = L10n.tr("Dictation keeps working without it.")
+            status.actions = [.retry]
+            status.tone = .failure
+        case .repairRequired:
+            status.title = L10n.tr("Speech model needs repair")
+            status.detail = L10n.tr("Dictation keeps working without it.")
+            status.actions = canDownload ? [.repair, .delete] : []
+            status.tone = .failure
+        case .deleting:
+            status.title = L10n.tr("Deleting speech model")
+        }
+        status.announcement = status.title
+        return status
+    }
+
     /// The card reads three facts, and never guesses: is the recognizer
     /// usable, is preparation actually running right now, and how far along it
     /// is. Claiming "preparing" from readiness alone is what once left a fresh

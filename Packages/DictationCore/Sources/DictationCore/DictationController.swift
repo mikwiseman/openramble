@@ -2278,14 +2278,17 @@ public final class DictationController {
         var run: TextPipeline.Run
         let stretches = stretchBox.get() ?? [TakeStretch(range: 0..<(bufferedSamples?.count ?? 0), text: effectiveText)]
         if let secondEar = secondEar?(), let samples = bufferedSamples, !filterTookWords,
-           secondEar.takes(stretches, of: samples), SecondEar.asks(marked) {
+           let language = secondEar.language(of: marked, stretches: stretches, samples: samples) {
             let asked = monotonicNow()
-            async let answer = secondEar.heard(in: samples, stretches: stretches, early: earlyReadings)
+            async let answer = secondEar.heard(
+                in: samples, language: language, stretches: stretches, early: earlyReadings
+            )
             run = await Self.processed(marked, words: effectiveWords, by: activePipeline, scorer: scorer)
             let heard = await answer
             var changes = 0
             if let heard, let outcome = secondEar.respelled(
-                marked, words: effectiveWords, heard: heard, afterDictionary: run.provenance.afterDictionary
+                marked, words: effectiveWords, heard: heard, language: language,
+                afterDictionary: run.provenance.afterDictionary
             ) {
                 let respelled = await Self.processed(
                     outcome.text, words: outcome.words, by: activePipeline, scorer: scorer
@@ -2298,6 +2301,7 @@ public final class DictationController {
                 }
             }
             onSecondEar?(SecondEarReport(
+                language: language,
                 audio: .seconds(Double(samples.count) / Double(Self.sampleRate)),
                 waited: asked.duration(to: monotonicNow()), answered: heard != nil, changes: changes
             ))

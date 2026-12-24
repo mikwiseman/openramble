@@ -284,9 +284,9 @@ struct SpeechModelRow: View {
                 SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
                     .disabled(state.personalModel.directory == nil)
             }
-            if let detail = SecondEarRow.detail(for: state.secondEarFile) {
-                SwitchRow(title: SecondEarRow.title, hint: detail, isOn: SecondEarRow.isOn(state))
-                    .disabled(state.secondEarFile == .damaged)
+            // Only for the languages this person speaks.
+            ForEach(SecondEar.Language.allCases.filter { state.secondEars.isShown($0) }, id: \.self) { language in
+                SecondEarRow(ears: state.secondEars, language: language)
             }
         }
         .task { await state.refreshModelState() }
@@ -314,6 +314,41 @@ struct SpeechModelRow: View {
             hasMirror: state.modelHasMirror,
             modelName: state.activeModelName.isEmpty ? state.availableUpgradeName : state.activeModelName
         )
+    }
+}
+
+/// The second model for one language. It has no switch: it is used while it is
+/// here, and removing it is switching it off.
+private struct SecondEarRow: View {
+    let ears: SecondEars
+    let language: SecondEar.Language
+    @State private var asksToRemove = false
+
+    var body: some View {
+        ModelRow(
+            title: SecondEarWords.title(for: [language]),
+            status: ModelStatus.secondEar(
+                state: ears.state(of: language), downloadMegabytes: ears.megabytes(of: language),
+                canDownload: ears.canDownload(language)
+            ),
+            idle: SecondEarWords.whatItDoes,
+            deleteTitle: L10n.mac("Remove…"),
+            install: { ears.install(language) },
+            cancel: { ears.cancelInstall(language) },
+            delete: { asksToRemove = true },
+            openKeyboard: {}
+        )
+        .confirmationDialog(
+            L10n.mac("Remove the second model?"), isPresented: $asksToRemove, titleVisibility: .visible
+        ) {
+            Button(L10n.tr("Remove"), role: .destructive) { ears.remove(language) }
+            Button(L10n.tr("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.mac(
+                "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                String(ears.megabytes(of: language))
+            ))
+        }
     }
 }
 

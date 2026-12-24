@@ -350,3 +350,11 @@
 "Not written down yet" = "Zatiaľ neprepísané";
 "An unfinished dictation is in your list again, with its sound." = "Nedokončený diktát je späť v zozname aj so zvukom.";
 "Unfinished dictations in your list again, with their sound: %@" = "Nedokončené diktáty späť v zozname aj so zvukom: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Presnejšia ruština";
+"More accurate English" = "Presnejšia angličtina";
+"More accurate Russian and English" = "Presnejšia ruština a angličtina";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Druhý rečový model kontroluje slová, ktorými si Ramble nie je istý. Text príde o chvíľku neskôr.";
+"Remove the second model?" = "Odstrániť druhý model?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Diktovanie funguje aj bez neho. Ak ho budete chcieť späť, bude treba znova stiahnuť %@ MB.";

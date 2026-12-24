@@ -350,3 +350,11 @@
 "Not written down yet" = "Ei vielä kirjoitettu";
 "An unfinished dictation is in your list again, with its sound." = "Keskeneräinen sanelu on taas luettelossasi äänen kanssa.";
 "Unfinished dictations in your list again, with their sound: %@" = "Keskeneräisiä saneluja taas luettelossasi äänen kanssa: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Tarkempi venäjä";
+"More accurate English" = "Tarkempi englanti";
+"More accurate Russian and English" = "Tarkempi venäjä ja englanti";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Toinen puhemalli tarkistaa sanat, joista Ramble ei ole varma. Teksti tulee hetken myöhemmin.";
+"Remove the second model?" = "Poistetaanko toinen malli?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Sanelu toimii ilman sitä. Sen palauttamiseksi pitää ladata uudelleen %@ Mt.";

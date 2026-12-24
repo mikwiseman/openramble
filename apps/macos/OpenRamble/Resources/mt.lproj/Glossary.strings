@@ -350,3 +350,11 @@
 "Not written down yet" = "Għadha ma nkitbitx";
 "An unfinished dictation is in your list again, with its sound." = "Dettatura mhux mitmuma reġgħet qiegħda fil-lista tiegħek, bl-awdjo tagħha.";
 "Unfinished dictations in your list again, with their sound: %@" = "Dettaturi mhux mitmuma li reġgħu qegħdin fil-lista tiegħek, bl-awdjo tagħhom: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Russu aktar preċiż";
+"More accurate English" = "Ingliż aktar preċiż";
+"More accurate Russian and English" = "Russu u Ingliż aktar preċiżi";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "It-tieni mudell tad-diskors jiċċekkja l-kliem li Ramble mhux ċert minnu. It-test jasal mument wara.";
+"Remove the second model?" = "Tneħħi t-tieni mudell?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Id-dettatura tibqa' taħdem mingħajru. Biex terġa' ġġibu, ikollok tniżżel %@ MB oħra.";

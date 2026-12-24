@@ -350,3 +350,11 @@
 "Not written down yet" = "Veel kirja panemata";
 "An unfinished dictation is in your list again, with its sound." = "Lõpetamata dikteerimine on koos heliga taas teie loendis.";
 "Unfinished dictations in your list again, with their sound: %@" = "Lõpetamata dikteerimisi, mis on koos heliga taas teie loendis: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Täpsem vene keel";
+"More accurate English" = "Täpsem inglise keel";
+"More accurate Russian and English" = "Täpsem vene ja inglise keel";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Teine kõnemudel kontrollib sõnu, milles Ramble pole kindel. Tekst tuleb hetk hiljem.";
+"Remove the second model?" = "Kas eemaldada teine mudel?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Dikteerimine töötab ka ilma selleta. Selle tagasisaamiseks tuleb uuesti alla laadida %@ MB.";

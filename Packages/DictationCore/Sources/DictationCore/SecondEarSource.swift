@@ -1,9 +1,14 @@
 import Foundation
 
-/// Who a dictation asks for a second hearing, while the person has it switched on.
+/// Who a dictation asks for a second hearing: at most one recognizer, the one
+/// for the language the take is in.
 ///
 /// Whatever goes wrong on this way, the first recognizer's words stand.
 public struct SecondEarSource: Sendable {
+    /// What a second recognizer hears in 16 kHz samples, or nothing when it
+    /// failed. It stops when its task is cancelled.
+    public typealias Reader = @Sendable (_ samples: [Float]) async -> String?
+
     /// The longest stretch it is given at once: 30 seconds. A longer take is the
     /// first recognizer's alone, unless `hearsLongTakes`.
     public static let longestTake = 30 * 16_000
@@ -17,33 +22,49 @@ public struct SecondEarSource: Sendable {
     public let hearsLongTakes: Bool
     /// The person writes "еще" and not "ещё" (`WritingHabits`).
     let leavesYoOut: Bool
-    /// What the second recognizer hears in 16 kHz samples, or nothing when it
-    /// failed. It stops when its task is cancelled.
-    let read: @Sendable ([Float]) async -> String?
+    /// One for each language that has one here.
+    let readers: [SecondEar.Language: Reader]
+    /// Whether a text in Latin letters is English, as the system sees it.
+    let isEnglish: @Sendable (_ text: String) -> Bool
 
     public init(
         taught: [DictionaryReplacement],
         leavesYoOut: Bool = false,
         hearsLongTakes: Bool = false,
-        read: @escaping @Sendable ([Float]) async -> String?
+        readers: [SecondEar.Language: Reader],
+        isEnglish: @escaping @Sendable (_ text: String) -> Bool = { _ in false }
     ) {
         self.taught = taught
         self.leavesYoOut = leavesYoOut
         self.hearsLongTakes = hearsLongTakes
-        self.read = read
+        self.readers = readers
+        self.isEnglish = isEnglish
+    }
+
+    /// Whose second recognizer is asked about `text`, if anybody's.
+    func language(of text: String) -> SecondEar.Language? {
+        SecondEar.language(of: text, isEnglish: { readers[.english] != nil && isEnglish($0) })
+            .flatMap { readers[$0] == nil ? nil : $0 }
+    }
+
+    /// What the recognizer for `text` hears in `samples`.
+    private func read(_ samples: [Float], as text: String) async -> String? {
+        guard let language = language(of: text), let read = readers[language] else { return nil }
+        return await read(samples)
     }
 
     /// Follows a take that begins now, in case it becomes a long one.
     func follow() -> EarlyReadings<String>? {
         guard hearsLongTakes else { return nil }
-        return EarlyReadings(beyond: Self.longestTake, wants: { SecondEar.asks($0) }) { [read] samples in
-            samples.count <= Self.longestTake ? await read(samples) : nil
+        return EarlyReadings(beyond: Self.longestTake, wants: { language(of: $0) != nil }) { samples, text in
+            samples.count <= Self.longestTake ? await read(samples, as: text) : nil
         }
     }
 
-    /// Whether a take of these stretches is for the second one at all.
-    func takes(_ stretches: [TakeStretch], of samples: [Float]) -> Bool {
-        samples.count <= Self.longestTake || hearsLongTakes && stretches.contains(where: isFor)
+    /// Whose second recognizer a take is for, if anybody's.
+    func language(of text: String, stretches: [TakeStretch], samples: [Float]) -> SecondEar.Language? {
+        guard samples.count <= Self.longestTake || hearsLongTakes && stretches.contains(where: isFor) else { return nil }
+        return language(of: text)
     }
 
     /// The longest a person waits for it. At the limit the first one's words go
@@ -55,14 +76,16 @@ public struct SecondEarSource: Sendable {
     /// What it hears in time.
     ///
     /// - Parameters:
+    ///   - language: whose second recognizer the take is for.
     ///   - stretches: how the first one read the take, piece by piece.
     ///   - early: what the second one has read while the person spoke.
-    func heard(in samples: [Float], stretches: [TakeStretch], early: EarlyReadings<String>?) async -> String? {
+    func heard(
+        in samples: [Float], language: SecondEar.Language, stretches: [TakeStretch], early: EarlyReadings<String>?
+    ) async -> String? {
         guard samples.count > Self.longestTake else {
             early?.cancel()
-            return try? await withTranscriptionDeadline(Self.limit(forSamples: samples.count)) { [read] in
-                await read(samples)
-            }
+            guard let read = readers[language] else { return nil }
+            return try? await withTranscriptionDeadline(Self.limit(forSamples: samples.count)) { await read(samples) }
         }
         guard let early else { return nil }
         early.close(keeping: stretches.map(\.range))
@@ -79,10 +102,10 @@ public struct SecondEarSource: Sendable {
                 text = await early.reading(of: stretch.range)
             } else if isFor(stretch) {
                 let left = max(.zero, ContinuousClock.now.duration(to: end))
-                text = try? await withTranscriptionDeadline(left) { [read] in
+                text = try? await withTranscriptionDeadline(left) {
                     early.progress(of: stretch.range).isStarted
                         ? await early.reading(of: stretch.range)
-                        : await read(Array(samples[stretch.range]))
+                        : await read(Array(samples[stretch.range]), as: stretch.text)
                 }
             }
             heardAny = heardAny || text != nil
@@ -94,7 +117,7 @@ public struct SecondEarSource: Sendable {
     }
 
     private func isFor(_ stretch: TakeStretch) -> Bool {
-        stretch.range.count <= Self.longestTake && SecondEar.asks(stretch.text)
+        stretch.range.count <= Self.longestTake && language(of: stretch.text) != nil
     }
 
     /// The take with the second one's spelling, or nothing when it stays as it is.
@@ -102,7 +125,7 @@ public struct SecondEarSource: Sendable {
     /// `afterDictionary` is what the pipeline made of the same text: a word it
     /// put in is kept like a taught one.
     func respelled(
-        _ text: String, words: [ASRResult.Word], heard: String, afterDictionary: String
+        _ text: String, words: [ASRResult.Word], heard: String, language: SecondEar.Language, afterDictionary: String
     ) -> SecondEar.Outcome? {
         // Both are one letter to the rule. A taught name gets its ё back from
         // the dictionary, which reads the text after this.
@@ -116,6 +139,7 @@ public struct SecondEarSource: Sendable {
             // least certain one, and that is what a word's certainty is.
             pieces: words.map { .init(text: "\u{2581}" + $0.text, certainty: $0.confidence ?? 1) },
             other: other,
+            language: language,
             keeping: SecondEar.keeping(in: text, afterDictionary: afterDictionary, taught: taught)
         )
         return outcome.changes.isEmpty ? nil : outcome
@@ -153,6 +177,8 @@ struct TakeStretch: Sendable, Equatable {
 
 /// What a second hearing did, in numbers only.
 public struct SecondEarReport: Sendable, Equatable {
+    /// Whose second recognizer it was.
+    public let language: SecondEar.Language
     /// How long the take is.
     public let audio: Duration
     /// What the person waited for it.
@@ -162,7 +188,8 @@ public struct SecondEarReport: Sendable, Equatable {
     /// How many places were respelled.
     public let changes: Int
 
-    public init(audio: Duration, waited: Duration, answered: Bool, changes: Int) {
+    public init(language: SecondEar.Language, audio: Duration, waited: Duration, answered: Bool, changes: Int) {
+        self.language = language
         self.audio = audio
         self.waited = waited
         self.answered = answered
