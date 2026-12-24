@@ -830,6 +830,19 @@ final class LipReadingAppTests: XCTestCase {
         noop.cancelAll()
     }
 
+    func testCancelledStartCannotOpenTheCamera() async {
+        let backend = FakeCameraBackend(authorized: true)
+        let camera = LipCameraCapture(cutter: SpyPixelCutter(seen: true), backend: backend)
+        let start = Task { @MainActor in
+            await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 0)
+        }
+        start.cancel()
+        let take = await start.value
+        camera.drainCameraQueueForTesting()
+        XCTAssertNil(take)
+        XCTAssertEqual(backend.startCount, 0)
+    }
+
     /// The start of take 1 is held up until take 2 has the camera. It comes too
     /// late for anything: take 2 keeps the camera and all of its pictures.
     func testLipCameraCaptureLateStartOfTake1NeverStopsTake2() async {

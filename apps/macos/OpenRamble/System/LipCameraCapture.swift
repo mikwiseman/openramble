@@ -466,7 +466,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
     ) async -> (any LipCameraTake)? {
         let (stream, continuation) = AsyncStream.makeStream(of: LipCutFrame.self)
         let (isTurn, previous): (Bool, AsyncStream<LipCutFrame>.Continuation?) = lock.withLock {
-            // Held up until a newer take had begun: its turn is over.
+            guard !Task.isCancelled else { return (false, nil) }
             if let newest = newestSession, sessionID < newest { return (false, nil) }
             newestSession = sessionID
             let old = state.continuation

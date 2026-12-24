@@ -1212,6 +1212,32 @@ final class LipReadingControllerTests: XCTestCase {
         return (controller, capture, joiner, inserter, clock)
     }
 
+    func testAbandoningATakeCancelsAPendingCameraStart() async {
+        actor DelayedStart: LipCameraCapturing {
+            let gate = Gate()
+            var entered = false
+            var cancelled: Bool?
+            func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? {
+                entered = true
+                await gate.pass()
+                cancelled = Task.isCancelled
+                return nil
+            }
+            nonisolated func cancelAll() {}
+        }
+        let camera = DelayedStart()
+        let source = LipReadingSource(config: readyConfig, camera: camera, joiner: ScriptedLipJoiner())
+        let handle = LipTakeCaptureHandle(
+            sessionID: DictationSessionID(), source: source, sound: LipLiveSound(acoustics: source.acoustics)
+        )
+        await waitUntil { await camera.entered }
+        handle.cancel()
+        await camera.gate.open()
+        await waitUntil { await camera.cancelled != nil }
+        let cancelled = await camera.cancelled
+        XCTAssertEqual(cancelled, true)
+    }
+
     func testCameraThatNeverAnswersCostsNoMoreThanTheDeadline() async {
         let camera = ScriptedLipCamera(mode: .stuck)
         let take = makeBatTake(camera: camera, deadline: .milliseconds(150))

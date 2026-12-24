@@ -286,7 +286,7 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         self.sound = sound
         self.camera = camera
         forwarder = Task(priority: .userInitiated) {
-            guard let take = await camera.value, await sound.isWorthLooking() else { return }
+            guard let take = await camera.value, await sound.isWorthLooking(), !Task.isCancelled else { return }
             let joiner = source.joiner
             await joiner.beginTake(session: sessionID, gridStart: startTimestamp)
             for await cut in take.cuts {
@@ -310,7 +310,7 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         }
         guard isFirst else { return .empty }
         sound.close()
-        guard let take = await camera.value else { return .empty }
+        guard let take = await camera.value, lock.withLock({ phase == .finishing }) else { return .empty }
         let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
         lock.withLock { if phase == .finishing { phase = .finished } }
         await forwarder.value
@@ -326,6 +326,7 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         }
         guard before != .cancelled else { return }
         sound.close()
+        camera.cancel()
         forwarder.cancel()
         let session = sessionID
         let joiner = source.joiner
