@@ -162,6 +162,15 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertEqual(TextPipeline().process(settled.text).text, "Встреча в 10.")
     }
 
+    func testThePairAtThePauseDecidesEvenWhenThePreviousPairFits() async {
+        let take = result([("Проверка", 0.1), ("проекта.", 0.5), ("Проект", 3.1), ("готов.", 3.6)])
+        let samples = sound(1, -2, 1)
+        let again = result([("Проверка", 0.1), ("проекта.", 0.5), ("Проект", 1.6), ("готов.", 2.1)])
+        let listener = PauseListener { _ in again }
+        let settled = await listener.settled(take, samples: samples)
+        XCTAssertEqual(settled.text, take.text)
+    }
+
     func testATakeWithoutSuchAPauseIsNotHeardAgain() async {
         let ear = Ear()
         let listener = PauseListener { ear.note($0); throw CancellationError() }

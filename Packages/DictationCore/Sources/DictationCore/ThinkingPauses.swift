@@ -171,10 +171,11 @@ enum ThinkingPauses {
 
     // MARK: - What the second listen says
 
-    /// The three words around `middle`, which are all an answer needs.
+    /// Use the pair straddling the shortened pause. If even the first word
+    /// starts late, the first pair is the only one the old window could offer.
     static func around(_ middle: TimeInterval, in words: [ASRResult.Word]) -> [ASRResult.Word] {
         guard let next = words.firstIndex(where: { $0.start >= middle - early }) else { return [] }
-        return Array(words[max(0, next - 2)..<min(words.count, next + 2)])
+        return Array(words[max(0, next - 1)...].prefix(2))
     }
 
     /// What `heard`, the words around the pause in the second listen, has

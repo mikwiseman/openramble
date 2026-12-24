@@ -421,13 +421,15 @@ fn listen(range: Range<usize>, doubts: &[Doubt], sound: Sound<'_>, start: i64) -
 
 // What the second listen says
 
-/// The words around `middle`, which are all an answer needs.
+/// Use the pair straddling the shortened pause. If even the first word
+/// starts late, the first pair is the only one the old window could offer.
 fn around(middle: i64, words: &[TimedWordSpan]) -> &[TimedWordSpan] {
     match words
         .iter()
         .position(|word| word.start_ms >= middle - EARLY)
     {
-        Some(next) => &words[next.saturating_sub(2)..words.len().min(next + 2)],
+        Some(0) => &words[..words.len().min(2)],
+        Some(next) => &words[next - 1..=next],
         None => &[],
     }
 }
@@ -807,6 +809,35 @@ mod tests {
             crate::TextPipeline::default().process(written).text,
             "Встреча в 10."
         );
+    }
+
+    #[test]
+    fn the_pair_at_the_pause_decides_even_when_the_previous_pair_fits() {
+        let mut pauses = Pauses::default();
+        let take = words(&[
+            ("Проверка", 100),
+            ("проекта.", 500),
+            ("Проект", 3_100),
+            ("готов.", 3_600),
+        ]);
+        let again = words(&[
+            ("Проверка", 100),
+            ("проекта.", 500),
+            ("Проект", 1_600),
+            ("готов.", 2_100),
+        ]);
+        for listen in pauses.left(&take, heard(&sound(&[1.0, -2.0, 1.0]))) {
+            pauses.keep(&listen, &again);
+        }
+        assert!(pauses
+            .settled("Проверка проекта. Проект готов.", &take)
+            .is_none());
+    }
+
+    #[test]
+    fn a_late_first_word_still_has_its_pair_at_a_cut() {
+        let again = words(&[("хотели", 6_500), ("поехать", 7_600), ("туда", 8_500)]);
+        assert_eq!(around(6_250, &again), &again[..2]);
     }
 
     #[test]

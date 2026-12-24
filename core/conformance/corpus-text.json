@@ -18931,5 +18931,49 @@
     "phoneticMatching": true,
     "input": "План готов. Первое, позвонить.",
     "pause": { "starts": [100, 500, 3100, 3600], "again": "готов первое,", "againStarts": [500, 1600] }
+  },
+  {
+    "name": "a similar pair before the pause cannot take its stop",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Проверка проекта. Проект готов.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3600
+      ],
+      "again": "Проверка проекта. Проект готов.",
+      "againStarts": [
+        100,
+        500,
+        1600,
+        2100
+      ]
+    }
+  },
+  {
+    "name": "a similar pair before the pause cannot hide a join",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Проверка проекта. Проект готов.",
+    "pause": {
+      "starts": [
+        100,
+        500,
+        3100,
+        3600
+      ],
+      "again": "Проверка. проекта проект готов.",
+      "againStarts": [
+        100,
+        500,
+        1600,
+        2100
+      ]
+    }
   }
 ]

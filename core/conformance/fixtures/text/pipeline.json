@@ -29011,5 +29011,63 @@
 
     ],
     "text" : "План готов. Первое, позвонить."
+  },
+  {
+    "afterDictionary" : "Проверка проекта. Проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot take its stop",
+    "pause" : {
+      "again" : "Проверка проекта. Проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта. Проект готов."
+  },
+  {
+    "afterDictionary" : "Проверка проекта проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot hide a join",
+    "pause" : {
+      "again" : "Проверка. проекта проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта проект готов."
   }
 ]
