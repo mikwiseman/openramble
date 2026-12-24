@@ -102,10 +102,13 @@ func defaultInput() -> AudioDeviceID? {
 final class Heard: @unchecked Sendable {
     private let lock = NSLock()
     private var sounds: [[Float]] = []
+    private var changed = false
 
-    func clear() { lock.withLock { for index in sounds.indices { sounds[index].removeAll(keepingCapacity: true) } } }
-    func forget() { lock.withLock { sounds = [] } }
+    /// Also forgets how many channels there were: the next sound says it anew.
+    func clear() { lock.withLock { sounds = []; changed = false } }
     var all: [[Float]] { lock.withLock { sounds } }
+    /// The number of channels changed on the way, and sound was left out.
+    var broken: Bool { lock.withLock { changed } }
 
     /// Every channel of every stream of the device.
     func add(_ list: UnsafePointer<AudioBufferList>) {
@@ -113,7 +116,7 @@ final class Heard: @unchecked Sendable {
         lock.withLock {
             let count = buffers.reduce(0) { $0 + Int($1.mNumberChannels) }
             if sounds.isEmpty { sounds = Array(repeating: [], count: count) }
-            guard sounds.count == count else { return }
+            guard sounds.count == count else { changed = true; return }
             var first = 0
             for buffer in buffers {
                 let channels = Int(buffer.mNumberChannels)
@@ -144,6 +147,8 @@ struct Take {
     var rate: Double
     var apple: [Float]
     var appleRate: Double
+    /// All of it is there: one channel today, several with the three microphones.
+    var whole: Bool
 }
 
 @MainActor
@@ -192,7 +197,9 @@ final class Microphones {
 
     func finish() -> Take {
         if Self.pretend { return pretended() }
-        return Take(channels: heard.all, rate: rate, apple: way == .three ? apple.all.first ?? [] : [], appleRate: appleRate)
+        let channels = heard.all
+        return Take(channels: channels, rate: rate, apple: way == .three ? apple.all.first ?? [] : [], appleRate: appleRate,
+                    whole: !heard.broken && !channels.isEmpty && (channels.count > 1) == (way == .three))
     }
 
     func stop() {
@@ -207,21 +214,21 @@ final class Microphones {
             try? engine.inputNode.setVoiceProcessingEnabled(false)
         }
         engine = nil
-        heard.forget()
-        apple.forget()
+        heard.clear()
+        apple.clear()
         way = nil
     }
 
     private func startVoiceProcessing() throws {
         let engine = AVAudioEngine()
+        self.engine = engine
         try engine.inputNode.setVoiceProcessingEnabled(true)
         engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
-        appleRate = engine.inputNode.outputFormat(forBus: 0).sampleRate
         let apple = apple
-        engine.inputNode.installTap(onBus: 0, bufferSize: 4_800, format: nil) { buffer, _ in apple.add(buffer) }
+        engine.inputNode.installTap(onBus: 0, bufferSize: 4_800, format: nil) { @Sendable buffer, _ in apple.add(buffer) }
         engine.prepare()
         try engine.start()
-        self.engine = engine
+        appleRate = engine.inputNode.outputFormat(forBus: 0).sampleRate
     }
 
     private func waitForChannels(_ next: Way) async throws {
@@ -241,7 +248,7 @@ final class Microphones {
         rate = shape.mSampleRate
         let heard = heard
         var made: AudioDeviceIOProcID?
-        guard AudioDeviceCreateIOProcIDWithBlock(&made, device, nil, { _, input, _, _, _ in heard.add(input) }) == noErr,
+        guard AudioDeviceCreateIOProcIDWithBlock(&made, device, nil, { @Sendable _, input, _, _, _ in heard.add(input) }) == noErr,
               let made, AudioDeviceStart(device, made) == noErr else {
             throw Problem(words: "Could not listen to the microphone.")
         }
@@ -251,7 +258,7 @@ final class Microphones {
     private func pretended() -> Take {
         let frames = Int(Date().timeIntervalSince(began) * rate)
         let noise = { (0 ..< frames).map { _ in Float.random(in: -0.01 ... 0.01) } }
-        return Take(channels: (0 ..< (way == .three ? 3 : 1)).map { _ in noise() }, rate: rate, apple: way == .three ? noise() : [], appleRate: rate)
+        return Take(channels: (0 ..< (way == .three ? 3 : 1)).map { _ in noise() }, rate: rate, apple: way == .three ? noise() : [], appleRate: rate, whole: true)
     }
 }
 
@@ -356,15 +363,19 @@ final class Walk {
 
     /// The space bar.
     func next() {
+        if let event = NSApplication.shared.currentEvent, event.type == .keyDown, event.isARepeat { return }
         run {
             switch self.step {
             case .welcome:
                 try await self.microphones.ready()
                 try FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true)
                 self.step = .sample
+                // There and back once, so that a Mac that can't do it says so before anything is read.
+                try await self.microphones.turn(to: .three)
                 try await self.listen(.today)
             case .sample:
                 let take = try await self.taken()
+                guard take.whole else { throw Problem(words: "The microphone changed while you were reading. Please open this app again.") }
                 guard Double(take.channels.first?.count ?? 0) / take.rate > 8 || Microphones.pretend else {
                     throw Problem(words: "That was too short. Please open this app again and read the whole text.")
                 }
@@ -374,18 +385,25 @@ final class Walk {
                 self.microphones.begin()
                 self.watchNoise()
             case .noise:
-                self.session.noiseLevel = self.noise ?? 0
+                guard let noise = self.noise else { return }
+                self.session.noiseLevel = noise
                 self.step = .hush
                 for way in [Way.today, .three] {
                     try await self.microphones.turn(to: way)
                     self.microphones.begin()
                     try await Task.sleep(for: .seconds(5))
                     let room = self.microphones.finish()
+                    guard room.whole else { throw Problem(words: "The microphone changed while it heard the room. Please open this app again.") }
                     try write(room.channels, rate: room.rate, to: self.folder.appending(path: "room-\(way.rawValue).wav"))
                 }
                 try await self.read(0)
             case .reading(let index):
                 let take = try await self.taken()
+                guard take.whole else {
+                    self.microphones.stop()
+                    try await self.read(index)
+                    return
+                }
                 try self.keep(take, Self.plan[index])
                 if index + 1 < Self.plan.count {
                     try await self.read(index + 1)
@@ -403,7 +421,7 @@ final class Walk {
 
     /// The R key: the same sentence once more.
     func again() {
-        guard case .reading = step, listening else { return }
+        guard case .reading = step, listening, !busy else { return }
         microphones.begin()
     }
 
