@@ -44,6 +44,9 @@ final class OreLipPieceJoinerTests: XCTestCase {
         private var ready: Bool
         private var finishDelay: Duration?
         private var finishGate: TestGate?
+        private var headerGate: TestGate?
+        private var _headerReads = 0
+        var headerReads: Int { lock.withLock { _headerReads } }
         private var answersLeft = Int.max
 
         private var take: DictationSessionID?
@@ -132,7 +135,16 @@ final class OreLipPieceJoinerTests: XCTestCase {
         /// The reader is gone after this many more answers, as when memory runs out.
         func leave(after answers: Int) { lock.withLock { answersLeft = answers } }
 
-        func isReady() async -> Bool { lock.withLock { ready } }
+        func blockHeader(on gate: TestGate?) { lock.withLock { headerGate = gate } }
+
+        func isReady() async -> Bool {
+            let gate = lock.withLock {
+                _headerReads += 1
+                return headerGate
+            }
+            if let gate { await gate.pass() }
+            return lock.withLock { ready }
+        }
 
         func begin(_ take: DictationSessionID) async -> Bool {
             lock.withLock {
@@ -527,7 +539,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         XCTAssertEqual(reader.begins, [take])
         XCTAssertEqual(reader.finishCalls, 0)
         let whileHeld = reader.fedPictures
-        XCTAssertFalse(whileHeld.isEmpty)
+        XCTAssertEqual(whileHeld, [1, 3, 4, 0, 5, 0, 6])
 
         let whole = try XCTUnwrap(LipCropAligner.align(cuts: cuts, windowStart: 10, windowEnd: 11, gridStart: 10))
         let first = try XCTUnwrap(whole.faceSeen.firstIndex(of: true))
@@ -598,6 +610,33 @@ final class OreLipPieceJoinerTests: XCTestCase {
         XCTAssertEqual(reader.fedPictures, [2, 2, 2])
     }
 
+    func testBlockedHeaderCannotQueueAnotherReadOrModelOpen() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        let gate = TestGate()
+        reader.blockHeader(on: gate)
+        let first = Task { await joiner.isReady }
+        for _ in 0..<500 where reader.headerReads == 0 {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTAssertEqual(reader.headerReads, 1)
+        first.cancel()
+        reader.blockHeader(on: nil)
+        let started = ContinuousClock.now
+        let ready = await joiner.isReady
+        let take = DictationSessionID()
+        await joiner.beginTake(session: take, gridStart: 0)
+        await joiner.feedCut(makeCut(at: 0), session: take)
+        await joiner.feedCut(makeCut(at: 0.04), session: take)
+        XCTAssertLessThan(started.duration(to: .now), .milliseconds(500))
+        XCTAssertFalse(ready)
+        XCTAssertEqual(reader.headerReads, 1)
+        XCTAssertTrue(reader.begins.isEmpty)
+        await gate.open()
+        _ = await first.value
+        let recovered = try await joiner.joinPiece(makeRequest(take))
+        XCTAssertEqual(recovered?.joinedText, "the cat sat")
+    }
+
     func testSecondTakeNeverWaitsBehindWedgedFirstTake() async throws {
         let (joiner, reader, ear) = makeJoiner()
         let gate = TestGate()
@@ -612,7 +651,9 @@ final class OreLipPieceJoinerTests: XCTestCase {
 
         // The first take is still wedged in the reader while the second is joined.
         reader.setFinishGate(nil)
+        let started = ContinuousClock.now
         let result = try await joiner.joinPiece(makeRequest(DictationSessionID()))
+        XCTAssertLessThan(started.duration(to: .now), .milliseconds(500))
         XCTAssertEqual(result?.joinedText, "the cat sat")
         XCTAssertEqual(reader.cancelled, [first])
         XCTAssertTrue(ear.firstAbortTripped)

@@ -60,6 +60,7 @@ public final class OreLipPieceJoiner<
     private let lock = NSLock()
     /// The newest take. Its `live` is only touched under `lock`.
     private var turn: LipTurn?
+    private var readerBusy = false
 
     public init(reader: Reader, ear: Ear) {
         self.reader = reader
@@ -70,9 +71,31 @@ public final class OreLipPieceJoiner<
         rest()
     }
 
+    // A file read or model open cannot be interrupted. A new take skips
+    // that attempt immediately and can try again once the reader is free.
+    private func reserveReader(for owner: LipTurn? = nil) -> Bool {
+        lock.withLock {
+            guard !readerBusy else { return false }
+            if let owner, owner !== turn || owner.isStopped { return false }
+            readerBusy = true
+            return true
+        }
+    }
+
+    private func releaseReader() { lock.withLock { readerBusy = false } }
+
+    private func beginReading(_ owner: LipTurn) async -> Bool {
+        guard reserveReader(for: owner) else { return false }
+        defer { releaseReader() }
+        return await reader.begin(owner.take)
+    }
+
     public var isReady: Bool {
         get async {
-            guard await reader.isReady() else { return false }
+            guard reserveReader() else { return false }
+            let ready = await reader.isReady()
+            releaseReader()
+            guard ready, !Task.isCancelled else { return false }
             return await ear.isReady
         }
     }
@@ -94,7 +117,7 @@ public final class OreLipPieceJoiner<
             end(session)
         case let .feed(pictures, isFirst):
             var isRead = true
-            if isFirst { isRead = await reader.begin(session) }
+            if isFirst { isRead = await beginReading(turn) }
             if isRead {
                 isRead = await reader.feed(
                     lip: pictures.lip, face: pictures.face, frameCount: pictures.count, for: session
@@ -191,7 +214,7 @@ public final class OreLipPieceJoiner<
             return turn.live?.given(of: crops) ?? 0
         }
         if given == 0 {
-            guard await reader.begin(take) else { return [] }
+            guard await beginReading(turn) else { return [] }
         }
         if given < crops.frameCount {
             let rest = (given * LipCropSequence.pixelsPerFrame)...

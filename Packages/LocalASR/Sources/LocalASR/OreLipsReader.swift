@@ -154,7 +154,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 queue.async { [self] in
-                    guard takeState.isCurrent(gen), !stop.isAsked, let state = opened() else {
+                    guard takeState.isCurrent(gen), !stop.isAsked, let state = opened(), !stop.isAsked else {
                         continuation.resume(returning: false)
                         return
                     }
@@ -548,6 +548,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             return nil
         }
         if open == nil {
+            guard Self.isRegularFile(modelPath.path) else { return nil }
             open = Open(
                 path: modelPath.path,
                 fallbackDictPieces: fallbackDictPieces,
@@ -565,10 +566,13 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
     }
 
+    private static func isRegularFile(_ path: String) -> Bool {
+        let values = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.isRegularFileKey])
+        return values?.isRegularFile == true
+    }
+
     private static func hasReadableGGUFHeader(atPath path: String) -> Bool {
-        var isDir: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir),
-              !isDir.boolValue,
+        guard isRegularFile(path),
               let handle = FileHandle(forReadingAtPath: path)
         else {
             return false
