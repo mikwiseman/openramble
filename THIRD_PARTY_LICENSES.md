@@ -476,7 +476,7 @@ license.
 
 ## Notice of the SCOWL word lists
 
-```text
+```
 The collective work is Copyright 2000-2016 by Kevin Atkinson as well
 as any of the copyrights mentioned below:
 
