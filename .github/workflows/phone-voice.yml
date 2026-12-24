@@ -1,0 +1,153 @@
+# A check for one evening, not to be merged: the phone apps with the more
+# carefully rounded voice file, on machines that have no line. It runs on main
+# plus .github/phone-voice/change.patch, and proves by the tree's name that
+# this is exactly what the two test versions are built from.
+name: Phone voice check
+
+on:
+  push:
+    branches: [claude/project-thread-2shlb7]
+    paths: [.github/workflows/phone-voice.yml, .github/phone-voice/**]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-voice
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE: 27e83615
+  TREE: 553b9e6c056b088e7a4b01ef38dc500d68d2e74e
+
+jobs:
+  android:
+    name: Android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - &checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - &tree
+        name: Main plus the change
+        run: |
+          cp .github/phone-voice/change.patch "$RUNNER_TEMP/change.patch"
+          git checkout --quiet --detach "$BASE"
+          git apply --index "$RUNNER_TEMP/change.patch"
+          git write-tree
+          [[ "$(git write-tree)" == "$TREE" ]]
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle/**') }}
+          restore-keys: gradle-
+      - name: Its Rust and Android tests
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./scripts/test-android.sh --rebuild-native
+      - name: How many tests, and which failed
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          n = bad = skipped = 0
+          for f in glob.glob("apps/android/app/build/test-results/testDebugUnitTest/*.xml"):
+              s = ET.parse(f).getroot()
+              n += int(s.get("tests")); skipped += int(s.get("skipped"))
+              for c in s.iter("testcase"):
+                  if c.find("failure") is not None or c.find("error") is not None:
+                      bad += 1; print("FAILED", c.get("classname"), c.get("name"))
+                  if "VersionBefore" in c.get("name"): print("ran:", c.get("name"))
+          print("Android unit tests", n, "failed", bad, "skipped", skipped)
+          PY
+
+  rust:
+    name: Server, browser core and installs
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *tree
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - run: cargo fmt --all --check
+      - run: cargo clippy -p openramble-cli -p ramble-model -p ramble-web --all-targets -- -D warnings
+      - run: cargo test -p openramble-cli -p ramble-model -p ramble-web -p ramble-engine
+      - run: ./scripts/check-network-surface.sh
+
+  web:
+    name: Browser version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *tree
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/emsdk
+            ~/voice.gguf
+          key: web-${{ runner.os }}-emsdk-7.0.5-${{ hashFiles('core/ramble-model/src/**') }}
+      - name: Emscripten and Playwright
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [[ ! -d ~/emsdk/upstream ]]; then
+            git init --quiet ~/emsdk
+            git -C ~/emsdk fetch --quiet --depth 1 https://github.com/emscripten-core/emsdk 8a318c8b9a41a21936328f0fdff3498d46b7b518
+            git -C ~/emsdk checkout --quiet FETCH_HEAD
+            ~/emsdk/emsdk install 7.0.5
+            ~/emsdk/emsdk activate 7.0.5
+          fi
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+      - name: Build it and walk through it
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) ./scripts/test-web.sh ~/voice.gguf
+
+  localasr:
+    name: Shared Swift package
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *tree
+      - run: |
+          swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors
+          swift test --skip-build --package-path Packages/LocalASR 2>&1 | tee "$RUNNER_TEMP/log"
+          grep -E "Executed [0-9]+ tests" "$RUNNER_TEMP/log" | tail -1
+
+  ios:
+    name: iPhone app
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - *checkout
+      - *tree
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+      # An Intel Mac's simulator runs Intel code, so the shared core is built
+      # for that one here. The app itself stays as it is.
+      - name: Build and test in the iOS Simulator
+        env:
+          IOS_PRIMARY_ONLY: "1"
+          FFI_PLATFORMS: ios
+        run: |
+          perl -pi -e 's/aarch64-apple-ios-sim/x86_64-apple-ios/g' scripts/build-ffi.sh
+          ./scripts/test-ios.sh
