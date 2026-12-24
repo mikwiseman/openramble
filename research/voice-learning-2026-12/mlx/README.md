@@ -147,6 +147,11 @@ should be 2.2 GB, and 1.9 GB with checkpoints: that is reckoned from the two, no
 **On a Mac, measured once:** an M4 Pro taught N = 4 with 20.2 minutes of lessons and 20 minutes of public clips, all three trainings, in 89 seconds and with at most 2.1 GB (23 December
 2026, before Voice Lock was in). The table below says 1 to 2.7 minutes for that.
 
+**All 32 blocks on the same Mac**, one step with a minute of lessons and a minute of public clips, three times (`measure.py cost`, 23 December 2026, 13:56): 1.2 s for a minute of lessons and 0.7 s for a minute
+of public clips, each pass; before that 0.7 s once for each minute of sound; at most 2.54 GB of MLX's memory, without checkpoints. The run gave way to other work a third of the time, so it can be faster.
+With as many public minutes as lessons that makes 1.9 s for a minute of speech and pass: reckoned, not measured, 6 minutes for 21 minutes of speech, 3 passes and three trainings, and 20 minutes
+with 10 passes. A whole lesson with all 32 blocks has not run to its end on a Mac yet.
+
 **The estimate for other Macs and other N.** A minute of sound through one block is 18.8 billion products, and as many on the way back. A lesson
 goes forward twice and back once each time, a public clip once and once. That makes 1.5, 4.9, 8.3 and 29 trillion for a minute of lessons with N = 0, 4, 8 and
 32. How fast a Mac does them:
