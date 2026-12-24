@@ -169,7 +169,10 @@ class DictationController(
     /** Counts what was asked of [microphone] for dictations. An answer to an earlier ask no longer decides. */
     private var asks = 0
 
-    /** The microphone is open for the recording on the page. Until then the recorder still tells of the one before. */
+    /**
+     * The microphone is open for the recording on the page. Until then the recorder still tells of the one before.
+     * It is also open when the recording is paused because a call has the microphone.
+     */
     private var isHearing = false
 
     /** The sound of the voice that is being taught. It is also the owner of the microphone meanwhile. */
@@ -253,7 +256,7 @@ class DictationController(
                 var promptIndex = 0
                 var feedback: VoiceLockTeachingFeedback? = null
                 var lastVoicedMs = System.currentTimeMillis()
-                val chunkSamples = (3.5 * WavFile.SAMPLE_RATE).toInt()
+                val piece = VoiceLockLessonPiece()
 
                 _teaching.value = VoiceLockTeachingUiState(
                     phase = VoiceLockTeachingPhase.LISTENING,
@@ -266,7 +269,7 @@ class DictationController(
 
                 while (isActive) {
                     delay(60L)
-                    if (!recorder.isRecording) {
+                    if (!recorder.isRecording || recorder.awayMs > 0L) {
                         _teaching.value = _teaching.value.copy(
                             phase = VoiceLockTeachingPhase.IDLE,
                             feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
@@ -282,6 +285,7 @@ class DictationController(
                     } else if (nowMs - lastVoicedMs >= 6_000L) {
                         feedback = VoiceLockTeachingFeedback.SILENCE
                         synchronized(pendingLock) { pending.clear() }
+                        piece.beginAnew()
                     }
 
                     _teaching.value = VoiceLockTeachingUiState(
@@ -294,7 +298,7 @@ class DictationController(
                     )
 
                     val chunk: FloatArray? = synchronized(pendingLock) {
-                        if (pending.size >= chunkSamples) {
+                        if (pending.size >= piece.seconds * WavFile.SAMPLE_RATE) {
                             val arr = FloatArray(pending.size) { pending[it] }
                             pending.clear()
                             arr
@@ -312,6 +316,14 @@ class DictationController(
                     val known = result is VoiceLockEnrollResult.Accepted && result.profile.isReady
                     if (known) settings.setVoiceLockEnabled(true)
                     ensureActive()
+                    if ((result as? VoiceLockEnrollResult.Rejected)?.reason == VoiceLockEnrollmentRejection.TOO_SHORT) {
+                        // A breath between two lines: what was said before it still counts.
+                        if (piece.isKeptWithTooLittleVoice()) {
+                            synchronized(pendingLock) { pending.addAll(0, chunk.asList()) }
+                        }
+                    } else {
+                        piece.beginAnew()
+                    }
                     when (result) {
                         is VoiceLockEnrollResult.Accepted -> {
                             feedback = null
@@ -688,6 +700,8 @@ class DictationController(
 
     fun resumeRecording() {
         if (!_ui.value.paused) return
+        // A call has the microphone, and it comes back by itself.
+        if (isHearing) return showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
         val id = activeTakeId ?: return
         _ui.value = _ui.value.copy(paused = false)
         val ask = ++asks
@@ -829,7 +843,7 @@ class DictationController(
         inOrder {
             val heard = microphone.close(id)
             val wavFile = heard.file
-            if (wavFile == null || !wavFile.exists() || heard.seconds < SHORTEST_SEC) {
+            if (wavFile == null || !wavFile.exists() || heard.seconds < MicrophoneBreak.SHORTEST_SEC) {
                 stream?.cancel()
                 store.release()
                 wavFile?.delete()
@@ -912,7 +926,7 @@ class DictationController(
             val heard = microphone.close(id)
             val wavFile = heard.file
             // The next recording ends the time to undo, also when it was quicker than the microphone.
-            if (!wasIme && ask == asks && wavFile != null && wavFile.exists() && heard.seconds >= SHORTEST_SEC) {
+            if (!wasIme && ask == asks && wavFile != null && wavFile.exists() && heard.seconds >= MicrophoneBreak.SHORTEST_SEC) {
                 pendingDiscard = PendingDiscard(
                     id = id,
                     // Android may end the app before the time to undo is over.
@@ -1446,19 +1460,42 @@ class DictationController(
             spokenCorrections = true,
             allowPressReturn = false,
             toneProfile = if (effectiveStyle == ToneStyle.AUTO) null else effectiveStyle.key,
+            ownNames = ownNames.known,
         )
         return nativeRunner(raw, cfg)
+    }
+
+    private val ownNames = OwnNames(NativeBridge::ownNames)
+
+    /** Searches the kept dictations for the person's names, now and after every change, beside whatever else runs. */
+    suspend fun followOwnNames() {
+        withContext(Dispatchers.Default) { store.takes.collect { ownNames.search(it) } }
     }
 
     private fun startMetering() {
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
-                _sound.value = SoundNow(recorder.durationSeconds, recorder.level(), isOpen = true)
+                val away = MicrophoneBreak.of(recorder.awayMs, recorder.durationSeconds)
+                if (away == MicrophoneBreak.OVER) return@launch finish(CaptureEnd.MICROPHONE_STOPPED)
+                if (_ui.value.paused != (away == MicrophoneBreak.WAITS)) waitForMicrophone(!_ui.value.paused)
+                _sound.value = SoundNow(recorder.durationSeconds, recorder.level(), isOpen = !_ui.value.paused)
                 delay(if (isOnScreen || keyboardField != null) LOOK_MS else LOOK_UNSEEN_MS)
             }
             recorder.brokenOff?.let(::finish)
         }
+    }
+
+    /** Somebody else has the microphone for a while, or it is back. The recording itself stays open. */
+    private fun waitForMicrophone(waits: Boolean) {
+        _ui.value = _ui.value.copy(paused = waits)
+        if (waits) {
+            livePreviewJob?.cancel()
+            livePreviewJob = null
+        } else {
+            startLivePreview()
+        }
+        if (keyboardField == null) RecordingService.show(paused = waits)
     }
 
     /** A call took the microphone, it was unplugged, or the phone is full: what was heard until then is written. */
@@ -1566,7 +1603,6 @@ class DictationController(
     }
 
     private companion object {
-        const val SHORTEST_SEC = 0.25
         const val UNDO_MS = 5_000
 
         /** How often the microphone is asked how loud it is, and whether it is still there. */

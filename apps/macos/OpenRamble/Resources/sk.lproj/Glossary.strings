@@ -80,6 +80,8 @@
 "Hear you" = "Aby vás počul";
 "Type for you" = "Aby písal za vás";
 "Know the words" = "Aby poznal slová";
+"Know your voice" = "Aby poznal váš hlas";
+"Optional. In a loud room Ramble then hears only you." = "Voliteľné. V hlučnej miestnosti potom Ramble počuje len vás.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Keď skončíte, stlačte %@. Escape diktovanie zruší.";
@@ -220,6 +222,12 @@
 "Ramble hears" = "Ramble počuje";
 "My voice" = "Môj hlas";
 "Where the words show" = "Kde zobrazovať slová";
+"Size of the listening window" = "Veľkosť okna pri diktovaní";
+"Normal" = "Normálna";
+"Small" = "Malá";
+"Tiny" = "Maličká";
+"Like this" = "Takto";
+"It still grows when something needs you" = "Aj tak sa zväčší, keď niečo potrebuje pozornosť";
 "Finish when I stop talking" = "Skončiť, keď prestanem hovoriť";
 "Pause music while I talk" = "Pozastaviť hudbu, kým hovorím";
 "Write in the app I started in" = "Písať do aplikácie, v ktorej začnem";
@@ -248,6 +256,11 @@
 
 /* VoicePage */
 "Read it again" = "Prečítať znova";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pozná váš hlas. V kaviarni, kde vedľa vás hovorí cudzí človek, napíše toto:";
+"Without your voice it would write this:" = "Bez vášho hlasu by napísal toto:";
+"Without your voice it would write nothing." = "Bez vášho hlasu by nenapísal nič.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Vzniklo na tomto Macu z toho, čo ste práve čítali. Zmizne, keď túto stránku opustíte.";
+"Try it in a café" = "Vyskúšať v kaviarni";
 
 /* SettingsRecordings */
 "None yet" = "Zatiaľ žiadne";
@@ -301,6 +314,8 @@
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room it now hears only you." = "Ramble pozná váš hlas. V hlučnej miestnosti teraz počuje len vás.";
+"Learned from your latest dictations on this Mac." = "Naučené z vašich posledných diktátov v tomto Macu.";
+"Read it aloud instead" = "Radšej prečítať nahlas";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Prečítajte to nahlas, tak ako bežne hovoríte. Trvá to asi 15 sekúnd, stačí raz.";
 
 /* HomeRules */

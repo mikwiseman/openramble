@@ -18,6 +18,7 @@ export const SETTINGS = [
   { id: "whoIsHeard", group: "dictation", name: "settings.hears", former: ["voiceLock.toggle"] },
   { id: "voice", group: "dictation", name: "settings.voice", former: ["voiceLock.toggle", "voiceLock.reset"] },
   { id: "style", group: "dictation", name: "tone.title" },
+  { id: "windowSize", group: "dictation", name: "settings.windowSize" },
   { id: "pauseMusic", group: "dictation", name: "settings.pauseMusic", former: ["dictating.mediaAutoPause"] },
   { id: "folder", group: "recordings", name: "settings.folder" },
   { id: "keep", group: "privacy", name: "settings.keep", former: ["history.title", "privacy.keepDictations"] },

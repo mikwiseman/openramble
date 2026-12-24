@@ -1,16 +1,31 @@
 // Teaches Ramble one voice: a line to read, and at the foot the voice as wind.
 // The microphone is open only between Start and Stop, and closes when the page
 // is left in any way: see lesson.js. The first run has the same lesson in it.
+//
+// Once the voice is known the page shows what that is good for: the lines that
+// were just read, as Ramble writes them in a café with a stranger beside the
+// person, and what it would have written without the voice. See cafe.rs.
 
-import { app, attempt, complain, getVoiceLock, isVoiceLockComing, line, refresh, setMicrophone, setVoiceLock, VOICE_LOCK_BYTES } from "./app.js";
+import { app, attempt, complain, getVoiceLock, invoke, isVoiceLockComing, line, refresh, setMicrophone, setVoiceLock, VOICE_LOCK_BYTES } from "./app.js";
 import { announce, changeWord, note, pill } from "./controls.js";
-import { make, part, show, write } from "./dom.js";
-import { lesson } from "./lesson.js";
+import { make, own, part, show, sign, write } from "./dom.js";
+import { CAFE, lesson } from "./lesson.js";
 import { recorder } from "./recorder.js";
 import { reedFoot } from "./reed-foot.js";
-import { countWords, fresh, isListening, isSaid, LEADS, leadOf, LINES, parted, stageOf, wordsRead } from "./voice-rules.mjs";
+import { sound } from "./sound.js";
+import { canVisitCafe, countWords, fresh, isListening, isSaid, LEADS, leadOf, LINES, parted, stageOf, withoutVoice, wordsRead } from "./voice-rules.mjs";
+import { canDictate } from "./welcome-rules.mjs";
 
-export const voicePage = (frame) => theLesson({ leave: () => frame.leave() });
+export function voicePage(frame) {
+  const page = theLesson({ leave: () => frame.leave() });
+  return {
+    ...page,
+    close() {
+      page.close();
+      lesson.forget();
+    },
+  };
+}
 
 /** A key that is held presses a button once: Start would become Stop and Start again. */
 export function pressOnce(node) {
@@ -39,12 +54,17 @@ function steady(node, ids) {
   return make("div", { className: "steady" }, node, room);
 }
 
-/** The lesson, on a page of its own or in the first run. `leave()` goes back from it. */
-export function theLesson({ leave }) {
+/**
+ * The lesson, on a page of its own or in the first run. `leave()` goes back
+ * from it. `isOver`: it was read already, and only the café is still to come.
+ */
+export function theLesson({ leave, isOver = false }) {
   // One microphone, one job: a recording that runs waits.
   if (recorder.kind === "voice") recorder.stopHearing();
   // Known already, and only the model has to come: there is nothing to read then.
-  let isKnown = app.voiceLock.hasProfile && !app.voiceLock.unreadable && !app.voiceLock.modelReady;
+  let isKnown = isOver || (app.voiceLock.hasProfile && !app.voiceLock.unreadable && !app.voiceLock.modelReady);
+  let cafe = null; // what Ramble writes there: { withVoice, without, seconds }
+  let isAsked = false;
 
   const foot = reedFoot();
   const lead = make("h1", { className: "lesson-lead" });
@@ -52,19 +72,44 @@ export function theLesson({ leave }) {
   const rest = make("span", { className: "is-unread" });
   const text = make("p", { className: "lesson-line", dir: "auto" }, read, rest);
   const counter = make("span", { className: "lesson-count" });
+  const line1 = steady(text, LINES);
+  const inCafe = part(make("div", { className: "cafe" }));
   const model = part(make("div", { className: "lesson-model" }));
   const buttons = part(make("div", { className: "lesson-buttons" }));
   const problem = part(make("div"));
-  const privacy = make("p", { className: "lesson-privacy" }, app.say.say("teach.privacy"));
+  const privacy = make("p", { className: "lesson-privacy" });
   const node = pressOnce(make("div", { className: "page lesson" },
-    make("div", { className: "scroller" }, make("div", { className: "column" }, steady(lead, LEADS), steady(text, LINES), model.host, buttons.host, problem.host, privacy)),
+    make("div", { className: "scroller" }, make("div", { className: "column" }, steady(lead, LEADS), line1, inCafe.host, model.host, buttons.host, problem.host, privacy)),
     foot.node));
 
   const start = () => lesson.start();
   function again() {
     isKnown = false;
+    leaveCafe();
     start();
   }
+  function leaveCafe() {
+    cafe = null;
+    isAsked = false;
+    lesson.forget();
+  }
+  /** Asked once, and only an answer changes the page: without one it stays as it is. */
+  async function visitCafe() {
+    isAsked = true;
+    const words = await invoke("lesson_in_a_cafe").catch(() => null);
+    if (!words || isClosed || !isAsked) return;
+    cafe = words;
+    paint();
+    announce(`${lead.textContent} ${words.withVoice}`);
+  }
+  const play = pill({ icon: "ic-play", label: app.say.label("page.play"), does: "play-cafe", act: () => sound.toggle({ id: CAFE, seconds: cafe.seconds }) });
+  let wasPlaying = false;
+  const quiet = sound.on(() => {
+    const isPlaying = sound.id === CAFE && sound.isPlaying;
+    if (isPlaying === wasPlaying) return;
+    wasPlaying = isPlaying;
+    play.replaceChildren(sign(isPlaying ? "ic-pause" : "ic-play"), make("span", {}, app.say.label(isPlaying ? "page.pause" : "page.play")));
+  });
   function done() {
     // Taught, so from now on only this voice is written.
     if (!app.voiceLock.enabled) setVoiceLock(true);
@@ -79,7 +124,7 @@ export function theLesson({ leave }) {
       case "listening":
         return [press("meetings.stop", "stop", () => lesson.stop()), notNow(), counter];
       case "taught":
-        return [press("wizard.done", "done", done), pill({ label: app.say.label("teach.again"), does: "again", act: again })];
+        return [press("wizard.done", "done", done), cafe && play, pill({ label: app.say.label("teach.again"), kind: cafe ? "quiet" : "soft", does: "again", act: again })];
       case "needsModel":
         return [press(app.voiceLockProblem ? "voice.retry" : "voice.download", "get-model", () => getVoiceLock()), notNow()];
       case "getting":
@@ -100,6 +145,7 @@ export function theLesson({ leave }) {
     ];
   }
 
+  let isClosed = false;
   let shown = null; // the stage that is on the page
   function paint(changed) {
     if (changed) foot.paint(changed);
@@ -111,14 +157,21 @@ export function theLesson({ leave }) {
     // The model has come for a voice that is known.
     if (stage === "taught" && isKnown && shown !== "taught" && !app.voiceLock.enabled) setVoiceLock(true);
 
-    write(lead, line(leadOf(stage, lesson.now)));
+    if (!isAsked && canVisitCafe({ stage, wasRead: lesson.wasRead, canWrite: canDictate(app.model), language: app.say.language })) visitCafe();
+    write(lead, line(leadOf(stage, lesson.now, cafe)));
     lead.classList.toggle("is-advice", stage === "stopped" || Boolean(lesson.now.advice));
     readOn(stage);
     const hadKeyboard = node.contains(document.activeElement);
     model.draw([app.say, stage, app.voiceLockProblem], () => modelNews(stage));
-    buttons.draw([app.say, stage, app.voiceLockProblem, app.isGettingVoiceLock, app.microphones, app.platform], () => buttonsFor(stage));
+    show(line1, !cafe);
+    inCafe.draw([app.say, cafe], () => {
+      const other = cafe && withoutVoice(cafe);
+      return cafe && [own(cafe.withVoice, "p", "cafe-with"), other && make("p", { className: "cafe-over" }, app.say.say(other.id)), other?.text && own(other.text, "p", "cafe-without")];
+    });
+    buttons.draw([app.say, stage, app.voiceLockProblem, app.isGettingVoiceLock, app.microphones, app.platform, cafe], () => buttonsFor(stage));
     problem.draw([app.problem], () => (app.problem ? note(line(app.problem)) : []));
-    show(privacy, ["ready", "starting"].includes(stage));
+    write(privacy, app.say.say(cafe ? "cafe.made" : "teach.privacy"));
+    show(privacy, cafe !== null || ["ready", "starting"].includes(stage));
     if (stage === shown) return;
     const before = shown;
     shown = stage;
@@ -156,6 +209,9 @@ export function theLesson({ leave }) {
     paint,
     land,
     close() {
+      isClosed = true;
+      quiet();
+      if (sound.id === CAFE) sound.letGo();
       lesson.heard = () => {};
       lesson.stop();
       foot.close();

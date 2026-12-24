@@ -8,7 +8,8 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
 use crate::adapters::media::MediaPauseController;
 use crate::adapters::player::Sound;
-use crate::engine_use::EngineUse;
+use crate::cafe::{self, Cafe};
+use crate::engine_use::{Dictating, EngineUse, Line, Place};
 use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
 use crate::said::{Lengths, Look};
@@ -30,13 +31,13 @@ use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
 use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
 use ramble_model::{Manifest, ModelState, ModelStore};
+use ramble_text::paragraphs;
 use ramble_text::pipeline::TextPipeline;
 use ramble_text::TimedWordSpan;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::Instant;
 
 /// What a whole take is checked for once its words are there. Either finding
 /// leaves the words in History and types nothing.
@@ -316,7 +317,12 @@ type LoadedEngine = Option<(PathBuf, Engine)>;
 
 /// The running dictation service.
 pub struct Dictation {
+    /// Of the take that records.
     machine: Mutex<SessionMachine>,
+    /// Of the one that is written down. A next take may record meanwhile.
+    writing: Mutex<SessionMachine>,
+    /// The dictations that are over and not written down yet.
+    line: Arc<Line>,
     capture: Mutex<Option<Capture>>,
     stream: Mutex<Option<StreamedTake>>,
     /// Loaded when the app starts or a dictation begins, and kept.
@@ -329,6 +335,8 @@ pub struct Dictation {
     /// Taught words sent to the recognition engine's acoustic boost.
     vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
+    /// Names the person says, spelled as Ramble already wrote them. Never saved.
+    own_names: Mutex<Vec<String>>,
     store: ModelStore,
     speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
@@ -337,6 +345,8 @@ pub struct Dictation {
     roadmap: Arc<RoadmapService>,
     dictionary_directory: PathBuf,
     voice_lock: Arc<VoiceLockService>,
+    /// The last lesson of the voice, while its page is open.
+    cafe: Cafe,
     media: MediaPauseController,
     pub(crate) delivery: Delivery,
     /// Words that could not land. In memory only: they are in History as
@@ -344,10 +354,7 @@ pub struct Dictation {
     waiting: Mutex<Option<Waiting>>,
     /// The sound of those words, while they are nowhere but in the block: when
     /// Ramble quits or ends, the next start finds it.
-    waiting_files: Mutex<Option<TakeFiles>>,
-    /// When words last landed. What is written afterwards is not part of the
-    /// wait: a key pressed meanwhile starts the next dictation.
-    landed_at: Mutex<Option<Instant>>,
+    waiting_files: Mutex<Vec<TakeFiles>>,
     /// Most recent non-suppressed dictation, its id and its text, kept in
     /// memory so tray "Copy last dictation" works even when retention is Never.
     last_dictation: Mutex<Option<(String, String)>>,
@@ -372,7 +379,21 @@ pub struct Dictation {
     /// What was understood so far of the take that runs, for the window.
     live: Arc<LiveWords>,
     lengths: Lengths,
+    /// In the place of a microphone and a model, for tests of what comes between.
+    #[cfg(test)]
+    pub(crate) stand_in: Option<StandIn>,
 }
+
+/// A microphone that has heard something the moment it opens, and what the
+/// recognizer writes for a sound.
+#[cfg(test)]
+pub(crate) struct StandIn {
+    pub hears: Box<dyn Fn() -> Capture + Send + Sync>,
+    pub writes: Recognizer,
+}
+
+#[cfg(test)]
+type Recognizer = Box<dyn Fn(&[f32]) -> String + Send + Sync>;
 
 /// Where the words of a dictation went.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -381,6 +402,28 @@ pub(crate) enum Landing {
     /// On the clipboard, for the person to paste.
     Copied,
     Nowhere,
+}
+
+/// What the microphone heard of one take.
+struct TakeSound {
+    samples: Vec<f32>,
+    rate: u32,
+    device_uid: Option<String>,
+    /// It reached the longest a take may be.
+    truncated: bool,
+}
+
+/// A dictation that is over and has yet to get its words. Its sound stays on the
+/// disk until it has them, so whoever only drops this loses nothing.
+pub struct Ended {
+    machine: SessionMachine,
+    /// Nothing where no microphone was open.
+    sound: Option<TakeSound>,
+    stream: Option<StreamedTake>,
+    files: Option<TakeFiles>,
+    target: Option<Target>,
+    _dictating: Dictating,
+    _place: Place,
 }
 
 /// A dictation whose words are where they belong, and that has yet to be
@@ -416,6 +459,8 @@ impl Dictation {
         let roadmap = Arc::new(RoadmapService::open(&root));
         let dictation = Dictation {
             machine: Mutex::new(SessionMachine::new()),
+            writing: Mutex::new(SessionMachine::new()),
+            line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
@@ -430,6 +475,7 @@ impl Dictation {
             store,
             speaker_store,
             previous_store,
+            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -437,11 +483,11 @@ impl Dictation {
             roadmap,
             dictionary_directory: root,
             voice_lock,
+            cafe: Cafe::default(),
             media: MediaPauseController::system(),
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
-            waiting_files: Mutex::new(None),
-            landed_at: Mutex::new(None),
+            waiting_files: Mutex::default(),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -450,6 +496,8 @@ impl Dictation {
             writer: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
+            #[cfg(test)]
+            stand_in: None,
         };
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
@@ -473,6 +521,7 @@ impl Dictation {
     pub fn settle_history(&self) {
         let _ = self.history.mend();
         let _ = self.apply_retention();
+        self.find_own_names(&self.history.load());
         self.retire_previous_model();
     }
 
@@ -491,6 +540,8 @@ impl Dictation {
     pub(crate) fn for_tests_in(root: PathBuf, delivery: Delivery) -> Self {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
+            writing: Mutex::new(SessionMachine::new()),
+            line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
@@ -506,6 +557,7 @@ impl Dictation {
                 root.join("Models"),
             ),
             previous_store: None,
+            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -513,11 +565,11 @@ impl Dictation {
             roadmap: Arc::new(RoadmapService::open(&root)),
             dictionary_directory: root.clone(),
             voice_lock: Arc::new(VoiceLockService::open(&root, &root.join("Models"))),
+            cafe: Cafe::default(),
             media: MediaPauseController::noop(),
             delivery,
             waiting: Mutex::new(None),
-            waiting_files: Mutex::new(None),
-            landed_at: Mutex::new(None),
+            waiting_files: Mutex::default(),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -526,6 +578,7 @@ impl Dictation {
             writer: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
+            stand_in: None,
         }
     }
 
@@ -574,12 +627,42 @@ impl Dictation {
         self.machine().handle(event, ready)
     }
 
+    fn writing(&self) -> MutexGuard<'_, SessionMachine> {
+        self.writing
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The same for the dictation that is written down.
+    fn go_on_writing(&self, event: Event) -> Vec<Effect> {
+        self.writing().handle(event, true)
+    }
+
     pub fn model_is_ready(&self) -> bool {
+        #[cfg(test)]
+        if self.stand_in.is_some() {
+            return true;
+        }
         self.previous_model_is_ready() || self.model_state() == ModelState::Ready
     }
 
     pub fn model_state(&self) -> ModelState {
         self.store.state()
+    }
+
+    /// Whether every byte of the model that hears now is right. Reads all of
+    /// it, once for the files as they are. A damaged one leaves the memory:
+    /// its successor has the same place, and would never be loaded.
+    pub fn active_model_is_whole(&self) -> bool {
+        let is_whole = self.active_store().is_whole();
+        if !is_whole {
+            let mut slot = self
+                .engine
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            drop(slot.take());
+        }
+        is_whole
     }
 
     pub fn previous_model_is_ready(&self) -> bool {
@@ -784,13 +867,71 @@ impl Dictation {
         &self.voice_lock
     }
 
+    pub fn cafe(&self) -> &Cafe {
+        &self.cafe
+    }
+
+    /// What Ramble writes of the last lesson in a café, with the voice and
+    /// without it.
+    pub fn write_in_the_cafe(&self, language: &str) -> Result<Option<cafe::Words>, String> {
+        let written = self.cafe.visit(language, |mix, device_uid| {
+            // Somebody waits for it: with every thread.
+            let awaited = None;
+            let (_, with_voice, suppressed) = self
+                .engine_use
+                .when_free(|watch| self.write_down(mix, device_uid, Watch { awaited, ..watch }))?;
+            let directory = self.active_store().engine_directory();
+            let everybody = self.engine_use.when_free(|watch| {
+                let watch = Watch { awaited, ..watch };
+                let nobody = None;
+                Self::recognize_slot(
+                    &self.engine,
+                    &self.vocabulary,
+                    &directory,
+                    mix,
+                    nobody,
+                    HoldChecks::default(),
+                    watch,
+                )
+            })?;
+            let without = self.pipeline_for_current_prefs(None);
+            let with_voice = if suppressed {
+                String::new()
+            } else {
+                with_voice
+            };
+            Ok((with_voice, without.process(&everybody.recognized.text).text))
+        });
+        written.map_err(|error: EngineError| error.to_string())
+    }
+
     pub fn roadmap(&self) -> &Arc<RoadmapService> {
         &self.roadmap
+    }
+
+    /// Look for the person's names in the dictations that are kept. Done when
+    /// those change, after the words have landed: nobody waits for it.
+    fn find_own_names(&self, rows: &[HistoryEntry]) {
+        let texts: Vec<&str> = rows
+            .iter()
+            .filter(|row| !row.voice_lock_suppressed)
+            .map(|row| row.text.as_str())
+            .collect();
+        let found = ramble_text::own_names::found(&texts);
+        *self
+            .own_names
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = found;
     }
 
     fn pipeline_for_current_prefs(&self, app_id: Option<&str>) -> TextPipeline {
         let mut pipeline = self
             .pipeline
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        pipeline.context.own_names = self
+            .own_names
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
@@ -842,6 +983,13 @@ impl Dictation {
             });
         }
         accepted();
+        #[cfg(test)]
+        if let Some(stand_in) = &self.stand_in {
+            let capture = self.capture.lock();
+            *capture.unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((stand_in.hears)());
+            self.advance(Event::CaptureStarted);
+            return Ok(());
+        }
 
         let store = self.active_store();
         let engine_dir = store.engine_directory();
@@ -851,6 +999,7 @@ impl Dictation {
         // recognized: the engine keeps the sound of the last one, to be asked
         // how its words sounded.
         let dictating = self.engine_use.recording();
+        let before = self.line.as_it_is();
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
         let live = self.live.begin();
@@ -866,6 +1015,7 @@ impl Dictation {
                         dictating.has_sound();
                         let resampled = ramble_audio::resample(segment, sample_rate)
                             .map_err(|e| e.to_string())?;
+                        before.wait_until_written();
                         Self::recognize_slot(
                             &engine_ref,
                             &vocab_ref,
@@ -1125,10 +1275,62 @@ impl Dictation {
         any
     }
 
+    /// The key is up: close the microphone, and take what it heard out of the
+    /// way of the next take. Quick, because the next press may come at once.
+    pub fn end(&self, held: std::time::Duration, target: Option<Target>) -> Ended {
+        self.advance(Event::Released { held });
+        let capture = self
+            .capture
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        let stream = self
+            .stream
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        let sound = capture.map(|capture| {
+            let rate = capture.sample_rate();
+            let device_uid = capture.device_uid().map(str::to_string);
+            let (samples, truncated) = capture.finish();
+            TakeSound {
+                samples,
+                rate,
+                device_uid,
+                truncated,
+            }
+        });
+        self.media.on_recording_end();
+        Ended {
+            machine: std::mem::take(&mut *self.machine()),
+            sound,
+            stream,
+            files: self.files().take(),
+            target,
+            _dictating: self.engine_use.dictation(),
+            _place: self.line.stand(),
+        }
+    }
+
     /// Stop recording and produce the text.
     pub fn finish(&self, held: std::time::Duration, target: Option<Target>) -> Outcome {
-        let mut files = self.files().take();
-        let outcome = self.end_take(held, target, &mut files);
+        self.write(self.end(held, target))
+    }
+
+    /// Produce the text of a dictation that is over. One after another, in the
+    /// order they were said.
+    pub fn write(&self, ended: Ended) -> Outcome {
+        let Ended {
+            machine,
+            sound,
+            stream,
+            mut files,
+            target,
+            _dictating,
+            _place,
+        } = ended;
+        *self.writing() = machine;
+        let outcome = self.write_sound(sound, stream, target, &mut files);
         // Whoever holds a dictation that has no words yet has taken its files.
         if let Some(files) = files {
             files.remove();
@@ -1136,58 +1338,37 @@ impl Dictation {
         outcome
     }
 
-    fn end_take(
+    fn write_sound(
         &self,
-        held: std::time::Duration,
+        sound: Option<TakeSound>,
+        active_stream: Option<StreamedTake>,
         target: Option<Target>,
         files: &mut Option<TakeFiles>,
     ) -> Outcome {
-        self.advance(Event::Released { held });
-        let _dictating = self.engine_use.dictation();
-
-        let taken = self
-            .capture
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take();
-        let active_stream = self
-            .stream
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take();
-        let Some(capture) = taken else {
-            self.media.on_recording_end();
-            if let Some(mut stream) = active_stream {
-                stream.cancel();
-            }
-            self.advance(Event::CancelRequested);
+        let Some(TakeSound {
+            samples: raw_samples,
+            rate,
+            device_uid,
+            truncated,
+        }) = sound
+        else {
+            self.go_on_writing(Event::CancelRequested);
             return Outcome::DroppedSilently;
         };
-
-        let rate = capture.sample_rate();
-        let device_uid = capture.device_uid().map(str::to_string);
-        let (raw_samples, truncated) = capture.finish();
-        self.media.on_recording_end();
 
         // How much audio there actually is, not how long the key was down. Those
         // differ in exactly the case the silent-input rule exists for: a muted or
         // occupied microphone returns nothing while the clock keeps running.
         let recorded = recorded_duration(raw_samples.len(), rate);
-        let effects = self.advance(Event::CaptureFinished {
+        let effects = self.go_on_writing(Event::CaptureFinished {
             recorded,
             truncated,
         });
 
         if effects.contains(&Effect::FinishSilently) {
-            if let Some(mut stream) = active_stream {
-                stream.cancel();
-            }
             return Outcome::DroppedSilently;
         }
         if effects.contains(&Effect::ReportSilentInput) {
-            if let Some(mut stream) = active_stream {
-                stream.cancel();
-            }
             return Outcome::SilentInput;
         }
 
@@ -1326,9 +1507,10 @@ impl Dictation {
                 end_ms: i64::from(w.end_ms),
             })
             .collect();
-        let (text, _, suppressed) =
+        let (text, timed_words, suppressed) =
             self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
-        let words = self.pipeline_for_current_prefs(None).process(&text).text;
+        let marked = paragraphs::mark(&text, &timed_words);
+        let words = self.pipeline_for_current_prefs(None).process(&marked).text;
         Ok((text, words, suppressed))
     }
 
@@ -1458,16 +1640,19 @@ impl Dictation {
             self.filter_speaker(raw_text, timed_words, route, samples, device_uid);
         let app_id = target.as_ref().and_then(Target::app_id);
         let pipeline = self.pipeline_for_current_prefs(app_id);
+        // A long pause after a sentence marks a paragraph; the pipeline decides
+        // whether the app the words are going to wants one.
+        let marked = paragraphs::mark(&effective_text, &effective_words);
         let output = if !allow_acoustic_rescore || effective_words.is_empty() {
-            pipeline.process(&effective_text)
+            pipeline.process(&marked)
         } else {
             let scorer = |candidate: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
                 self.score_span(candidate, start_ms, end_ms)
             };
-            pipeline.process_with_acoustic(&effective_text, &effective_words, Some(&scorer))
+            pipeline.process_with_acoustic(&marked, &effective_words, Some(&scorer))
         };
 
-        let effects = self.advance(Event::Transcribed {
+        let effects = self.go_on_writing(Event::Transcribed {
             heard: !effective_text.trim().is_empty(),
             is_empty: output.text.is_empty(),
         });
@@ -1504,7 +1689,7 @@ impl Dictation {
         };
         if suppressed_all {
             let kept = keep(&output.text, Landing::Nowhere);
-            self.advance(Event::Inserted);
+            self.go_on_writing(Event::Inserted);
             if kept {
                 return Outcome::VoiceLocked;
             }
@@ -1521,12 +1706,12 @@ impl Dictation {
         }
         if !landed {
             if self.waiting().is_some_and(|waiting| waiting.is_only_here()) {
-                *self.waiting_files() = files.take();
+                self.waiting_files().extend(files.take());
             }
-            self.advance(Event::InsertionFailed);
+            self.go_on_writing(Event::InsertionFailed);
             return Outcome::WordsWait;
         }
-        self.advance(Event::Inserted);
+        self.go_on_writing(Event::Inserted);
 
         if truncated {
             Outcome::Truncated
@@ -1614,15 +1799,15 @@ impl Dictation {
 
         if suppressed {
             keep(&text, Landing::Nowhere);
-            self.advance(Event::Inserted);
+            self.go_on_writing(Event::Inserted);
             return Outcome::VoiceLocked;
         }
 
         if !self.land(text, keep, None) {
-            self.advance(Event::InsertionFailed);
+            self.go_on_writing(Event::InsertionFailed);
             return Outcome::WordsWait;
         }
-        self.advance(Event::Inserted);
+        self.go_on_writing(Event::Inserted);
 
         if truncated {
             Outcome::Truncated
@@ -1703,28 +1888,20 @@ impl Dictation {
             Ok(()) | Err(Some(InjectError::Keystroke(_))) => Landing::Copied,
             Err(_) => Landing::Nowhere,
         };
-        // A press during the write may paste only where these words went.
-        if landing != Landing::Nowhere {
-            *self
-                .landed_at
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Instant::now());
-        }
         let nowhere_else = !keep(&words, landing);
         let waiting = match landed {
             Ok(()) if self.delivery.types_for_you => return true,
             Err(Some(error)) => Waiting::after_paste(&error, words, nowhere_else),
             copied => Waiting::after_copy(copied.is_ok(), words, nowhere_else),
         };
-        *self.waiting_slot() = Some(waiting);
+        let mut slot = self.waiting_slot();
+        *slot = Some(match slot.take() {
+            // This take was said before those words were known to wait. The new
+            // ones are the news, unless the block is all there is of the others.
+            Some(older) if older.is_only_here() => older.joined_by(waiting),
+            _ => waiting,
+        });
         false
-    }
-
-    pub(crate) fn landed_at(&self) -> Option<Instant> {
-        *self
-            .landed_at
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn waiting_slot(&self) -> MutexGuard<'_, Option<Waiting>> {
@@ -1733,7 +1910,7 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn waiting_files(&self) -> MutexGuard<'_, Option<TakeFiles>> {
+    fn waiting_files(&self) -> MutexGuard<'_, Vec<TakeFiles>> {
         self.waiting_files
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -1741,7 +1918,7 @@ impl Dictation {
 
     /// The waiting words are somewhere now, or nobody wants them.
     fn forget_waiting_sound(&self) {
-        if let Some(files) = self.waiting_files().take() {
+        for files in self.waiting_files().drain(..) {
             files.remove();
         }
     }
@@ -1817,7 +1994,7 @@ impl Dictation {
         rate: u32,
         files: &mut Option<TakeFiles>,
     ) -> Outcome {
-        self.advance(Event::TranscriptionFailed);
+        self.go_on_writing(Event::TranscriptionFailed);
         if self.keep_wordless(Stamp::of(files.as_ref()), samples, rate, files) {
             Outcome::Failed(detail)
         } else {
@@ -1896,6 +2073,10 @@ impl Dictation {
         if let Some((samples, rate)) = self.held.sound(id) {
             return Ok(Sound::held(samples, rate));
         }
+        if id == cafe::ID {
+            let sound = self.cafe.sound().ok_or("The recording is gone.")?;
+            return Ok(Sound::held(sound, ramble_audio::ENGINE_SAMPLE_RATE));
+        }
         let file = self.sound_file(id).ok_or("The recording is gone.")?;
         Sound::open(&file).map_err(|error| error.to_string())
     }
@@ -1928,6 +2109,7 @@ impl Dictation {
         if !self.held.write(id, &text, row.voice_lock_suppressed) {
             self.history
                 .replace_text(id, &text, row.voice_lock_suppressed)
+                .map(|rows| self.find_own_names(&rows))
                 .map_err(|error| error.to_string())?;
         }
         Ok(heard)
@@ -2016,6 +2198,7 @@ impl Dictation {
         if !self.held.write(id, &words, suppressed) {
             self.history
                 .replace_text(id, &words, suppressed)
+                .map(|rows| self.find_own_names(&rows))
                 .map_err(|error| error.to_string())?;
         }
         self.count(&words, samples, suppressed);
@@ -2117,6 +2300,7 @@ impl Dictation {
             return Ok(());
         }
         let (rows, done) = self.history.delete_these(&stored)?;
+        self.find_own_names(&rows);
         let left: HashSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         let gone = stored.iter().filter(|id| !left.contains(**id));
         let gone: Vec<String> = gone.map(|id| id.to_string()).collect();
@@ -2134,8 +2318,9 @@ impl Dictation {
             .delete_all()
             .and(self.folder.clear())
             .and(self.roadmap.forget_damaged())?;
-        self.roadmap
-            .forget_deleted(&self.history.entries()?, &ids(&before))
+        let left = self.history.entries()?;
+        self.find_own_names(&left);
+        self.roadmap.forget_deleted(&left, &ids(&before))
     }
 
     /// Let go of what the time setting no longer keeps. Forever keeps all of
@@ -2156,6 +2341,7 @@ impl Dictation {
             self.history
                 .prune_older_than(max_age, ReferenceDate::now())?
         };
+        self.find_own_names(&left);
         self.roadmap.forget_deleted(&left, &ids(&before))
     }
 
@@ -2234,6 +2420,7 @@ impl Dictation {
                 rows = left;
             }
         }
+        self.find_own_names(&rows);
         let _ = self.roadmap.forget_deleted(&rows, &before);
         let _ = self.roadmap.attach_flags(&prefs, &id, flags.to_vec());
         Ok(true)
@@ -2261,6 +2448,7 @@ impl Dictation {
         {
             *slot = None;
             let loaded = Engine::load(directory)?;
+            loaded.set_for_dictation(true);
             loaded.set_beam_width(DESKTOP_BEAM_WIDTH);
             if let Some(notice) = loaded.report().notice() {
                 eprintln!("{notice}");
@@ -2347,6 +2535,19 @@ impl Dictation {
         whole: bool,
         watch: Watch<'_>,
     ) -> Result<Answer, EngineError> {
+        #[cfg(test)]
+        if let Some(stand_in) = &self.stand_in {
+            return Ok(Answer {
+                recognized: ramble_engine::Recognized {
+                    text: (stand_in.writes)(samples),
+                    words: Vec::new(),
+                    truncated: false,
+                    used_speaker_conditioning: true,
+                },
+                review: false,
+                run: 0,
+            });
+        }
         let store = self.active_store();
         Self::recognize_slot(
             &self.engine,
@@ -2660,9 +2861,26 @@ pub(crate) mod tests {
         assert_eq!(unkept.waiting(), None);
     }
 
+    /// Two dictations in a row could not land, and the second was said before the
+    /// first was known to wait. What History has makes room for the news; what is
+    /// nowhere else stays, in front of it.
+    #[test]
+    fn words_that_wait_are_not_pushed_out_by_the_next_ones() {
+        for (kept, expected) in [(true, "Two."), (false, "One. Two.")] {
+            let refused = dictation_delivering(typing(|words, _| clipboard_unusable(words)));
+            refused.land("One.".into(), |_, _| kept, None);
+            refused.land("Two.".into(), |_, _| true, None);
+            let waiting = refused.waiting().unwrap();
+            assert_eq!(waiting.words, expected);
+            assert_eq!(waiting.kept_nowhere_else, !kept);
+        }
+    }
+
     pub(crate) fn dictation_keeping_history_in(history: PathBuf, root: &Path) -> Dictation {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
+            writing: Mutex::new(SessionMachine::new()),
+            line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
@@ -2678,6 +2896,7 @@ pub(crate) mod tests {
                 root.join("Models"),
             ),
             previous_store: None,
+            own_names: Mutex::default(),
             history: HistoryStore::new(history),
             folder: TakeFolder::new(root),
             files: Mutex::new(None),
@@ -2685,11 +2904,11 @@ pub(crate) mod tests {
             roadmap: Arc::new(RoadmapService::open(root)),
             dictionary_directory: root.to_path_buf(),
             voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
+            cafe: Cafe::default(),
             media: MediaPauseController::noop(),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
-            waiting_files: Mutex::new(None),
-            landed_at: Mutex::new(None),
+            waiting_files: Mutex::default(),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -2698,6 +2917,7 @@ pub(crate) mod tests {
             writer: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
+            stand_in: None,
         }
     }
 
@@ -3413,7 +3633,7 @@ pub(crate) mod tests {
                     truncated: false,
                 },
             ] {
-                dictation.machine().handle(event, true);
+                dictation.writing().handle(event, true);
             }
             let mut files = Some(on_disk(&dictation, sound));
             let outcome = dictation.process_and_deliver_recognized(
@@ -3675,25 +3895,6 @@ pub(crate) mod tests {
         let whisper = take(&[(0.25, 48_000), (0.001, 32_000), (0.003, 16_000)]);
         assert_eq!(heard(&whisper), whisper.len());
         assert_eq!(heard(&[0.01; 80_000]), 80_000);
-    }
-
-    /// Writing is not part of the wait: a key that is pressed while History is
-    /// written starts the next dictation, which may be typed.
-    #[test]
-    fn the_wait_ends_with_the_words_and_not_with_the_disk() {
-        let dictation = dictation_delivering(typing(pastes));
-        let slow_disk = std::time::Duration::from_millis(50);
-        let keep = |_: &str, _: Landing| {
-            std::thread::sleep(slow_disk);
-            true
-        };
-        assert!(dictation.land("Ship it Friday.".into(), keep, None));
-        assert!(dictation.landed_at().unwrap().elapsed() >= slow_disk);
-
-        // Words that did not land are not typed anywhere by the next press.
-        let refused = dictation_delivering(typing(|words, _| clipboard_unusable(words)));
-        refused.land("Ship it Friday.".into(), keep, None);
-        assert!(refused.landed_at().is_none());
     }
 
     /// The words fit on a full disk and their sound does not: the raw sound
@@ -4309,6 +4510,40 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// Two thoughts with a long pause between them are two paragraphs in a
+    /// letter and one line in a terminal, where a line break can run a command.
+    #[test]
+    fn a_long_pause_after_a_sentence_starts_a_paragraph_where_prose_goes() {
+        let root = fresh_root("paragraph");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let spoken = [("Ship", 0), ("it.", 300), ("Then", 3000), ("rest.", 3300)];
+        for (app, expected) in [
+            ("thunderbird", "Ship it.\n\nThen rest."),
+            ("Alacritty", "Ship it. Then rest"),
+            ("an unknown app", "Ship it. Then rest."),
+        ] {
+            dictation.process_and_deliver_recognized(
+                "Ship it. Then rest.".into(),
+                spoken
+                    .map(|(text, start_ms)| TimedWordSpan {
+                        text: text.into(),
+                        start_ms,
+                        end_ms: start_ms + 300,
+                    })
+                    .to_vec(),
+                false,
+                VoiceRoute::Conditioned,
+                &[0.1; 16_000],
+                None,
+                false,
+                Some(Target::for_app_id(app)),
+                &mut None,
+            );
+            assert_eq!(dictation.history().load()[0].text, expected, "{app}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn media_auto_pause_resumes_paused_players_on_cancel() {
         use crate::adapters::media::{MediaBackend, MediaPauseController};
@@ -4428,6 +4663,32 @@ pub(crate) mod tests {
         assert_eq!(texts(dictation.rows()), ["On Friday."]);
         dictation.roadmap().just_deleted().put_back();
         assert_eq!(texts(dictation.rows()), ["On Friday.", "Ship it."]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A name that stands in two dictations is written the same way in the
+    /// next, and a deleted history is a forgotten name.
+    #[test]
+    fn a_name_keeps_the_spelling_it_had_in_the_history() {
+        let root = fresh_root("own-names");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let sound = [0.25; 8_000];
+        let keep = |words: &str, stranger: bool| {
+            dictation
+                .remember_marked(Stamp::now(), words, &sound, stranger, &[])
+                .unwrap();
+        };
+        let written = || {
+            let pipeline = dictation.pipeline_for_current_prefs(None);
+            pipeline.process("сборка упала в битрайз").text
+        };
+        keep("Открой Bitrise сейчас.", false);
+        keep("Чужой Bitrise молчит.", true);
+        assert_eq!(written(), "Сборка упала в битрайз");
+        keep("Упал Bitrise ночью.", false);
+        assert_eq!(written(), "Сборка упала в Bitrise");
+        dictation.delete_all().unwrap();
+        assert_eq!(written(), "Сборка упала в битрайз");
         let _ = std::fs::remove_dir_all(&root);
     }
 

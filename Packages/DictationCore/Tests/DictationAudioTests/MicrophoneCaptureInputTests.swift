@@ -336,6 +336,36 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         XCTAssertEqual(Double(crossings) / seconds, 440, accuracy: 5)
     }
 
+    /// The built-in microphone starts with a moment of sound and then a hole.
+    /// Whoever shows a red dot waits for the room to come back, and the take
+    /// keeps every sample from the first one on.
+    func testAMicrophoneIsAwakeWhenTheRoomIsBackAndTheTakeKeepsTheWait() async throws {
+        let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        let opener = Opener(format: format)
+        let capture = MicrophoneCapture(directory: directory, openInput: opener.open)
+        for isRoomBack in [false, true] {
+            let session = DictationSessionID()
+            let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+            let waiting = Task { await capture.waitUntilAwake() }
+            let input = try XCTUnwrap(opener.opened.last)
+            let hole = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1_920)!
+            hole.frameLength = 1_920
+            memset(hole.floatChannelData![0], 0, 1_920 * MemoryLayout<Float>.size)
+            input.deliver(cycle(from: 0, frames: 320, format: format), sampleTime: 0)
+            input.deliver(hole, sampleTime: 320)
+            if isRoomBack {
+                input.deliver(cycle(from: 2_240, frames: 320, format: format), sampleTime: 2_240)
+                let awake = await waiting.value
+                XCTAssertTrue(awake)
+            }
+            let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+            _ = try? await recording.durableURL()
+            let awake = await waiting.value
+            XCTAssertEqual(awake, isRoomBack, "a take that ends first answers whoever still waits")
+            XCTAssertEqual(recording.samples?.count, isRoomBack ? 2_560 : 2_240)
+        }
+    }
+
     /// While a call holds voice processing, a Mac's built-in microphones are
     /// three interleaved channels. AVAudioFormat will not describe more than
     /// two without a layout, so the I/O proc gave up on the device, and the

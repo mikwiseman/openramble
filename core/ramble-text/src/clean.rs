@@ -28,8 +28,9 @@
 //!    next to a letter's name ("эс", "бэ"), after "буква", or set against
 //!    another letter ("пишется э, а не е"). "mmm" goes only when punctuation sets it apart
 //!    on both sides, and never in a date format. Acronyms and
-//!    "uh huh", "uh oh", "mm hmm" and "um hmm" are words, and "uh uh" is
-//!    "no", while "uh" three times is a hesitation in an English take. "mm" is
+//!    "uh huh", "uh oh", "mm hmm" and "um hmm" are words, and "uh uh" is "no"
+//!    where it stands for itself, while inside a phrase, or "uh" three times,
+//!    is a hesitation in an English take. "mm" is
 //!    millimetres; in an English take it goes only where a clause opens and no
 //!    unit can stand ("Mm, I agree", "Mm so for example", "But, mm, we could").
 //!    The comma after a hesitation goes with it; the one before stays unless
@@ -50,11 +51,18 @@
 //!    "kind of" and "sort of" only set apart by commas, since bare they soften
 //!    what is said; a sentence-opening "Well,", "Oh," (not "Oh, no"), "So"
 //!    before the speaker or the listener (bare only opening the take), and
-//!    "Okay," before a clause (not "Okay, thanks"); and "ну", "типа", "как
-//!    бы", "в общем", "короче" only where commas set them apart.
+//!    "Okay," before a clause (not "Okay, thanks"); "типа", "как бы", "в
+//!    общем", "короче", "вот", "там", "знаете", "собственно" and "так сказать"
+//!    only where commas set them apart ("Там, за рекой" is a place); a "да"
+//!    between commas that answers nobody ("Такое правило, да, для новых"); a
+//!    bare "вот" that points a second time ("вот эти вот ноты"); and "ну"
+//!    between commas and bare ("Ну вот я нашёл"), but not in "Ну что,
+//!    поехали?", "ну очень вкусно".
 //! 3. **Stutters.** A short function word said twice in a row, from a list of
 //!    words whose doubles are never grammatical ("the the", "я я", "I, I",
-//!    "it's it's"), and a restart of up to four words, with a comma between the copies or
+//!    "it's it's"), in English also "and and then" and "what what I mean" but
+//!    not "use and and or", and "you you" where a clause opens but not "tell
+//!    you you can"; and a restart of up to four words, with a comma between the copies or
 //!    none ("we need to we need to finish"). Without a comma the first copy
 //!    stops where a phrase cannot end, is three words long, or opens the
 //!    sentence with a subject or a question; "again and again and again" and
@@ -178,10 +186,87 @@ const UM_IS_A_WORD_MARKERS: &[&str] = &[
 const UM_IS_A_WORD_LETTERS: &[char] = &['ä', 'ö', 'ü', 'ß', 'ã', 'õ'];
 
 /// Words no other language the model speaks writes. One of them makes a take
-/// English, where "um" is never a word.
+/// English, where "um" is never a word. ("need" and "said" are Estonian, "want"
+/// Dutch, "from" Swedish, "have" and "and" Danish, "gonna" Italian, "much"
+/// Polish, and WHO meets in German, so they are not here.)
 pub(crate) const ENGLISH_MARKERS: &[&str] = &[
-    "the", "you", "your", "that", "this", "with", "what", "would", "should", "could", "they",
-    "about", "think", "know", "there", "their", "it's", "don't", "i'm", "let's",
+    "the",
+    "you",
+    "your",
+    "that",
+    "this",
+    "with",
+    "what",
+    "would",
+    "should",
+    "could",
+    "they",
+    "about",
+    "think",
+    "know",
+    "there",
+    "their",
+    "it's",
+    "don't",
+    "i'm",
+    "let's",
+    "we're",
+    "we've",
+    "we'll",
+    "i've",
+    "i'll",
+    "i'd",
+    "you're",
+    "you've",
+    "they're",
+    "that's",
+    "there's",
+    "he's",
+    "she's",
+    "what's",
+    "can't",
+    "won't",
+    "didn't",
+    "doesn't",
+    "isn't",
+    "wasn't",
+    "because",
+    "which",
+    "when",
+    "where",
+    "why",
+    "how",
+    "our",
+    "them",
+    "those",
+    "then",
+    "than",
+    "were",
+    "does",
+    "really",
+    "very",
+    "another",
+    "every",
+    "always",
+    "already",
+    "again",
+    "before",
+    "any",
+    "anything",
+    "something",
+    "everything",
+    "other",
+    "going",
+    "got",
+    "she",
+    "maybe",
+    "probably",
+    "actually",
+    "yeah",
+    "people",
+    "different",
+    "right",
+    "three",
 ];
 
 /// Words that cannot end a phrase, so a comma after one before a hesitation
@@ -664,6 +749,22 @@ const RUN_ON_STUTTER_WORDS: &[&str] = &[
 ];
 const ENGLISH_STUTTER_WORDS: &[&str] = &["to", "a", "an", "if", "just", "because", "like"];
 
+/// English words whose double, running on into the sentence, was a slip every
+/// time in twenty hand-marked meetings ("and and then", "what what I mean").
+/// Not here, because their doubles are also grammar or meant: "that that",
+/// "is is", "log in in the morning", "very very", "for for", "not not".
+const ENGLISH_RUN_ON_STUTTER_WORDS: &[&str] = &[
+    "and", "or", "what", "how", "then", "about", "which", "some", "my", "than", "why", "would",
+    "from", "as", "through", "any", "let's",
+];
+
+/// The ones that are also words of code: "use and and or".
+const CODE_WORDS: &[&str] = &["and", "or", "then", "from", "as", "any"];
+
+/// "you you" and "it it" are grammar after a verb ("I'll tell you you can",
+/// "when I saw it it was late"), so they go only where a clause opens.
+const CLAUSE_OPENING_STUTTER_WORDS: &[&str] = &["you", "it"];
+
 /// Russian letter names: "эс эм эс" is spelled, not hesitated.
 const LETTER_NAMES: &[&str] = &[
     "эс", "эн", "эр", "эль", "эл", "эф", "ка", "тэ", "пэ", "бэ", "вэ", "гэ", "дэ", "зэ", "цэ",
@@ -691,6 +792,8 @@ const HEDGES: &[&[&str]] = &[
     &["ok", "so"],
     &["как", "бы"],
     &["в", "общем"],
+    &["так", "сказать"],
+    &["скажем", "так"],
     &["like"],
     &["kinda"],
     &["sorta"],
@@ -702,6 +805,11 @@ const HEDGES: &[&[&str]] = &[
     &["ну"],
     &["типа"],
     &["короче"],
+    &["вот"],
+    &["да"],
+    &["там"],
+    &["знаете"],
+    &["собственно"],
 ];
 
 /// Hedges that go when they open a sentence and a comma closes them: "So, I
@@ -720,6 +828,144 @@ const OPENING_HEDGES: &[&str] = &[
     "короче",
     "как бы",
     "в общем",
+    "вот",
+    "собственно",
+];
+
+/// A bare "ну" means something before these ("Ну что, поехали?", "ну очень
+/// вкусно", "ну же, иди"), before these after "и" ("ну и что") and after these
+/// ("а ну иди сюда", "да ну его").
+const NU_MEANT_BEFORE: &[&str] = &[
+    "что",
+    "чо",
+    "чё",
+    "че",
+    "чего",
+    "как",
+    "кто",
+    "где",
+    "когда",
+    "почему",
+    "зачем",
+    "да",
+    "нет",
+    "не",
+    "очень",
+    "просто",
+    "прям",
+    "прямо",
+    "же",
+    "ка",
+    "его",
+    "ее",
+    "их",
+    "тебя",
+    "вас",
+    "нафиг",
+    "пожалуйста",
+];
+const NU_I_MEANT_BEFORE: &[&str] = &[
+    "ну",
+    "что",
+    "как",
+    "ладно",
+    "пусть",
+    "дела",
+    "точка",
+    "все",
+    "всё",
+];
+const NU_MEANT_AFTER: &[&str] = &["а", "да", "ой", "ай"];
+
+/// A bare "вот" after one of these points a second time and goes: "вот эти вот
+/// ноты", "здесь вот есть калькулятор". Not before what it introduces itself:
+/// "это вот так", "это вот этот дом".
+const VOT_ONLY_FILLS_AFTER: &[&str] = &[
+    "здесь",
+    "тут",
+    "там",
+    "это",
+    "этот",
+    "эта",
+    "эту",
+    "эти",
+    "этих",
+    "этой",
+    "этого",
+    "этим",
+    "этом",
+    "такой",
+    "такая",
+    "такие",
+    "таких",
+    "такую",
+    "такого",
+    "такое",
+    "я",
+    "мы",
+];
+const VOT_MEANT_BEFORE: &[&str] = &[
+    "так",
+    "такой",
+    "такая",
+    "такие",
+    "таких",
+    "такую",
+    "такого",
+    "такое",
+    "это",
+    "этот",
+    "эта",
+    "эту",
+    "эти",
+    "этих",
+    "этой",
+    "этого",
+    "этим",
+    "этом",
+    "тот",
+    "та",
+    "то",
+    "те",
+    "что",
+    "как",
+    "и",
+    "уже",
+    "только",
+];
+
+/// Before these a "там" between commas is a place: "Там, за рекой".
+const THERE_BEFORE: &[&str] = &[
+    "в",
+    "во",
+    "на",
+    "за",
+    "у",
+    "под",
+    "над",
+    "где",
+    "куда",
+    "около",
+    "возле",
+    "внизу",
+    "наверху",
+];
+
+/// Beside these a "да" between commas is an answer: "Да, да, иду", "я бы, но,
+/// да, конечно".
+const DA_ANSWERS_BESIDE: &[&str] = &[
+    "да",
+    "нет",
+    "ага",
+    "ну",
+    "что",
+    "и",
+    "но",
+    "а",
+    "конечно",
+    "не",
+    "согласен",
+    "согласна",
 ];
 
 /// Hedges that go when commas set them apart inside a sentence: "it was, like,
@@ -738,6 +984,11 @@ const COMMA_HEDGES: &[&str] = &[
     "короче",
     "как бы",
     "в общем",
+    "вот",
+    "знаете",
+    "собственно",
+    "так сказать",
+    "скажем так",
 ];
 
 /// Forms of "to be": a bare "like" between one and an intensifier is a hedge
@@ -2623,8 +2874,20 @@ impl<'a> Tokens<'a> {
         }
     }
 
+    /// Whether "you" or "it" at `index` does something and has nothing done to
+    /// it: a clause opens, or a comma or a joining word stands before it.
+    fn is_a_subject(&self, index: usize) -> bool {
+        self.clause_opens(index) || {
+            let before = &self.items[index - 1];
+            before.punctuation() == ","
+                || (before.punctuation().is_empty()
+                    && SUBJECT_LEADS.contains(&before.word().as_str()))
+        }
+    }
+
     /// Where a run of bare hesitations starting at `index` ends, when it has
-    /// "uh" three times: one "uh uh" can be "no", three are a pause.
+    /// "uh" three times, or twice inside a phrase: "uh uh" that stands for
+    /// itself can be "no".
     fn long_hesitation_end(&self, index: usize) -> Option<usize> {
         if index > 0 {
             let previous = self.items[index - 1].word();
@@ -2636,6 +2899,7 @@ impl<'a> Tokens<'a> {
         }
         let mut end = None;
         let mut said = 0;
+        let mut meets_uh_huh = false;
         for at in index..self.items.len() {
             let token = &self.items[at];
             let word = token.word();
@@ -2649,6 +2913,7 @@ impl<'a> Tokens<'a> {
                     .word_at(Some(at + 1))
                     .is_some_and(|next| INTERJECTION_TAILS.contains(&next.as_str()))
             {
+                meets_uh_huh = true;
                 break;
             }
             end = Some(at);
@@ -2657,7 +2922,13 @@ impl<'a> Tokens<'a> {
                 break;
             }
         }
-        end.filter(|_| said >= 3)
+        // "Uh uh, don't merge that."
+        let stands_apart = meets_uh_huh
+            || self.opens_sentence(index)
+            || self.items[index - 1].ends_with_comma()
+            || HESITATION_SOUNDS.contains(&self.items[index - 1].word().as_str())
+            || end.is_some_and(|end| self.ends_sentence(end));
+        end.filter(|_| said >= 3 || said == 2 && !stands_apart)
     }
 
     fn remove_fillers(&mut self) -> bool {
@@ -2861,10 +3132,34 @@ impl<'a> Tokens<'a> {
             }
             // "Oh, and", "Мы, ну, поедем"; never "Oh, no", "Ну, конечно".
             "oh" | "ну" => {
+                // Bare, as it mostly comes: "Ну вот я нашёл", "там ну соседи шумят".
+                if hedge == "ну" && runs_on && rest >= 2 {
+                    let second = self.word_at(Some(end + 2)).unwrap_or_default();
+                    return !(NU_MEANT_AFTER.contains(&previous)
+                        || NU_MEANT_BEFORE.contains(&after)
+                        || (after == "и" && NU_I_MEANT_BEFORE.contains(&second.as_str())));
+                }
                 if !comma_after || INTERJECTION_PHRASES.contains(&after) {
                     return false;
                 }
                 (opens && rest >= 1) || (hedge == "ну" && after_comma)
+            }
+            "вот" if runs_on && bare_previous => {
+                rest >= 1
+                    && VOT_ONLY_FILLS_AFTER.contains(&previous)
+                    && !VOT_MEANT_BEFORE.contains(&after)
+            }
+            "там" => after_comma && comma_after && !THERE_BEFORE.contains(&after),
+            // "Такое убеждение, да, у них" asks nobody. "Да, приходи" and "Я
+            // бы, но, да, конечно" answer, "Идём, да, Маша?" asks.
+            "да" => {
+                after_comma
+                    && comma_after
+                    && !DA_ANSWERS_BESIDE.contains(&previous)
+                    && !DA_ANSWERS_BESIDE.contains(&after)
+                    && rest >= 2
+                    && start >= 3
+                    && !(start - 2..=start).any(|index| self.opens_sentence(index))
             }
             "okay" | "ok" => opens && comma_after && rest >= 3 && okay_follows(after),
             // Before a correction it is meant: "Tuesday, I mean Wednesday",
@@ -3438,6 +3733,25 @@ impl<'a> Tokens<'a> {
                 return current.punctuation().is_empty()
                     && (!ENGLISH_STUTTER_WORDS.contains(&word.as_str())
                         || self.reads_as_english());
+            }
+            let written = word.replace('\u{2019}', "'");
+            if ENGLISH_RUN_ON_STUTTER_WORDS.contains(&written.as_str()) {
+                // "Use and and or" and "the keyword from from" name the word.
+                let named = CODE_WORDS.contains(&word.as_str())
+                    && (self.speaks_of_letters()
+                        || self
+                            .word_at(Some(index + 1))
+                            .is_some_and(|next| ["and", "or", "not"].contains(&next.as_str())));
+                // "My my" opening a sentence is said in wonder.
+                return current.punctuation().is_empty()
+                    && !named
+                    && !(word == "my" && self.opens_sentence(index - 1))
+                    && self.reads_as_english();
+            }
+            if CLAUSE_OPENING_STUTTER_WORDS.contains(&word.as_str()) {
+                return current.punctuation().is_empty()
+                    && self.is_a_subject(index - 1)
+                    && self.reads_as_english();
             }
             return STUTTER_WORDS.contains(&word.as_str());
         }
@@ -4437,6 +4751,27 @@ mod tests {
                 "Мы тут, в общем, собираемся на дачу. Мы, ну, поедем в субботу.",
                 "Мы тут собираемся на дачу. Мы поедем в субботу.",
             ),
+            (
+                "Ну вот я нашёл старые фотографии.",
+                "Вот я нашёл старые фотографии.",
+            ),
+            ("Там ну соседи опять шумят.", "Там соседи опять шумят."),
+            ("Ну и давайте начнём.", "И давайте начнём."),
+            (
+                "Он приедет к нам, там, завтра вечером.",
+                "Он приедет к нам завтра вечером.",
+            ),
+            (
+                "Такое у них теперь правило, да, для новых людей.",
+                "Такое у них теперь правило для новых людей.",
+            ),
+            ("Вот, я нашёл ключи.", "Я нашёл ключи."),
+            ("Он, вот, сегодня приехал.", "Он сегодня приехал."),
+            ("Собственно, я об этом и говорю.", "Я об этом и говорю."),
+            ("Это, так сказать, первый вариант.", "Это первый вариант."),
+            ("Он, знаете, давно не звонил.", "Он давно не звонил."),
+            ("Вот эти вот старые книги.", "Вот эти старые книги."),
+            ("Здесь вот есть калькулятор.", "Здесь есть калькулятор."),
         ] {
             assert_eq!(plain(input), expected, "input: {input:?}");
             assert_eq!(plain(expected), expected, "idempotent: {input:?}");
@@ -4446,6 +4781,25 @@ mod tests {
     #[test]
     fn hedges_that_might_be_meant_stay() {
         for text in [
+            "Ну что, поехали?",
+            "Ну как тебе фильм?",
+            "А ну иди сюда.",
+            "Да ну его.",
+            "Это было ну очень вкусно.",
+            "Ну и что ты сделал?",
+            "Ну и ну, сколько снега.",
+            "Ну да, это он.",
+            "Ну вот.",
+            "Встретимся вечером, там, за рекой.",
+            "Он сидит там, где всегда.",
+            "Да, приходи завтра.",
+            "Я бы пошёл с вами, но, да, конечно, занят.",
+            "Мы завтра идём в кино, да, Маша?",
+            "Это вот тот дом.",
+            "Вы знаете, где он живёт?",
+            "Это вот так работает.",
+            "И вот мы приехали.",
+            "Это вот этот дом.",
             "I like the new design. It looks like rain. He was like, no way.",
             "The build takes like 10 minutes and it took, like, 10 minutes today.",
             "I'm running like fifteen minutes late. It took like a week, or like half of it.",
@@ -4541,6 +4895,53 @@ mod tests {
         }
     }
 
+    /// The same cases as `testKeepsOneCopyOfAnEnglishWordSaidTwice`.
+    #[test]
+    fn keeps_one_copy_of_an_english_word_said_twice() {
+        for (input, expected) in [
+            ("And and then we tested it.", "And then we tested it."),
+            ("That's what what I meant.", "That's what I meant."),
+            (
+                "They ship on Monday or or on Tuesday.",
+                "They ship on Monday or on Tuesday.",
+            ),
+            ("I know how how they did it.", "I know how they did it."),
+            (
+                "Take the file from from the server.",
+                "Take the file from the server.",
+            ),
+            (
+                "So my my feeling is that we wait.",
+                "So my feeling is that we wait.",
+            ),
+            ("Let’s let’s try it again.", "Let’s try it again."),
+            (
+                "If you you need more, call me.",
+                "If you need more, call me.",
+            ),
+            (
+                "It it works because it it has to.",
+                "It works because it has to.",
+            ),
+        ] {
+            assert_eq!(plain(input), expected, "input: {input:?}");
+        }
+        for text in [
+            "I'll tell you you can go home.",
+            "When I saw it it was too late.",
+            "If you start using it it says hello.",
+            "My my how you have grown.",
+            "The keyword from from the query is missing.",
+            "Write or or and in the filter.",
+            "What it is is a test.",
+            "I log in in the morning.",
+            "I am not not happy.",
+            "Tu as as et roi.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
     /// The same cases as `testRemovesAWordThatBrokeOff`.
     #[test]
     fn removes_a_word_that_broke_off() {
@@ -4555,6 +4956,20 @@ mod tests {
                 "We could ship the build.",
             ),
             ("The uh uh uh the design is ready.", "The design is ready."),
+            (
+                "I asked them and uh uh they won't.",
+                "I asked them and they won't.",
+            ),
+            (
+                "The buttons are uh uh soft rubber, I think.",
+                "The buttons are soft rubber, I think.",
+            ),
+            ("Because um it was late.", "Because it was late."),
+            ("Um so we're ready.", "So we're ready."),
+            (
+                "I've been there two days um last year.",
+                "I've been there two days last year.",
+            ),
             ("Well th that was the idea.", "Well that was the idea."),
             ("th th there are some", "there are some"),
             ("Th there are some left.", "There are some left."),
@@ -4630,7 +5045,11 @@ mod tests {
     fn keeps_letters_that_are_meant() {
         for text in [
             "Uh uh, I don't think so.",
-            "I asked them and uh uh they won't.",
+            "I asked them and, uh uh, they won't.",
+            "He said uh uh to that.",
+            "They want this? I think uh uh.",
+            "Das Meeting ist um drei.",
+            "Die WHO tagt um drei.",
             "I think uh uh uh huh means yes.",
             "Take vitamin c cream with you.",
             "Go with plan b build and the rest.",
@@ -4682,7 +5101,7 @@ mod tests {
             "Mm.",
             "W w wir gehen und das ist gut.",
             "S s small.",
-            "Ну в п п правилах это есть.",
+            "Но в п п правилах это есть.",
             "Купи 5 л л лимонада.",
             "Це п п потім зробимо.",
             "Това п п после.",

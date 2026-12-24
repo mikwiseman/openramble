@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <application>
+        <!-- An app of its own beside Ramble, with its own process, for scripts/test-android-microphone.sh. -->
+        <activity
+            android:name="com.waiwai.openramble.OtherApp"
+            android:exported="true" />
+    </application>
+</manifest>

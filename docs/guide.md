@@ -16,6 +16,8 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation.
 
+While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the listening window** in Settings, on the Mac, Windows and Linux. **Small** is the moving reeds alone. **Tiny** is hardly larger than a word. It still grows when something needs you, such as a microphone that was unplugged.
+
 On Windows and Linux you can also choose the microphone, in Settings or in the menu of the tray icon. If it is not plugged in, the system's own microphone hears until it is back.
 
 Inside Windows App or Microsoft Remote Desktop on the Mac, a paste from another app arrives as a bare "v", so Ramble types the text there letter by letter. Set that app's Keyboard Mode to Unicode, so that it carries every language.
@@ -81,7 +83,9 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down. On the Mac, Windows and Linux it is **Only my voice** in the menu and **Ramble hears** in Settings.
 
-Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
+Teach it once by reading a few lines aloud in a quiet place. Four lines are enough, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
+
+On the Mac, Windows and Linux Ramble then shows you what that is good for: the lines you just read, mixed with a café and a stranger, as it writes them with your voice and without it. That sound is never saved.
 
 When Ramble hears only another voice, it usually types nothing, and the sound stays in the list of your dictations. If it was you, press **Transcribe again** there and the words are written down. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
 

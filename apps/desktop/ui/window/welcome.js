@@ -6,9 +6,11 @@
 import { app, attempt, complain, downloadNews, isVoiceLockComing, line, listen, on, refresh, setHotkey, startDownload } from "./app.js";
 import { announce, changeWord, note, pill, progress } from "./controls.js";
 import { direct, make, part, show, sign, write } from "./dom.js";
+import { lesson } from "./lesson.js";
 import { reedFoot } from "./reed-foot.js";
+import { canVisitCafe } from "./voice-rules.mjs";
 import { microphoneWord, pressOnce, theLesson } from "./voice.js";
-import { begins, canTry, DONE, exit, FORMER, growth, hasLanded, isBusy, isFirstRun, keyStep, microphoneStep, modelStep, otherNotices, trial, voiceStep } from "./welcome-rules.mjs";
+import { begins, canDictate, canTry, DONE, exit, FORMER, growth, hasLanded, isBusy, isFirstRun, keyStep, microphoneStep, modelStep, otherNotices, trial, voiceStep } from "./welcome-rules.mjs";
 
 // ---------- when it is there ----------
 
@@ -47,7 +49,7 @@ export function beginsWithWelcome() {
 // ---------- one visit ----------
 
 /** What outlives a change of the language, and nothing else: the page is made anew then. */
-const fresh = () => ({ isTeaching: false, text: "", heardTake: false, landed: false });
+const fresh = () => ({ isTeaching: false, isInCafe: false, text: "", heardTake: false, landed: false });
 let visit = fresh();
 /** The window, while the first run is not over. */
 let first = null;
@@ -77,11 +79,11 @@ export function welcomePage(frame, page) {
 
   function draw() {
     view?.close();
-    view = visit.isTeaching ? theLesson({ leave: () => teach(false) }) : steps({ isReplay, leave, teach: () => teach(true) });
+    view = visit.isTeaching ? theLesson({ leave: () => teach(false), isOver: visit.isInCafe }) : steps({ isReplay, leave, teach: () => teach(true), visitCafe: () => teach(true, true) });
     node.replaceChildren(view.node);
   }
-  function teach(isTeaching) {
-    visit.isTeaching = isTeaching;
+  function teach(isTeaching, isInCafe = false) {
+    Object.assign(visit, { isTeaching, isInCafe });
     draw();
     if (isTeaching) view.land();
     else view.land("teach");
@@ -123,6 +125,7 @@ export function welcomePage(frame, page) {
     close() {
       document.removeEventListener("keydown", key);
       view.close();
+      lesson.forget();
     },
   };
 }
@@ -141,7 +144,7 @@ function step(name, title) {
 const tick = () => make("span", { className: "step-done", role: "img", "aria-label": app.say.label("sign.done") }, sign("il-check"));
 const small = (id) => make("p", {}, app.say.say(id));
 
-function steps({ isReplay, leave, teach }) {
+function steps({ isReplay, leave, teach, visitCafe }) {
   const { say } = app;
   const foot = reedFoot();
   const press = (label, does, act, more) => pill({ label, kind: "ink", does, act, ...more });
@@ -244,10 +247,14 @@ function steps({ isReplay, leave, teach }) {
     if (can && couldTry === false && !node.contains(document.activeElement?.closest("button, input, textarea"))) field.focus({ preventScroll: true });
     couldTry = can;
   }
-  /** It is one line high until more than that was said. */
+  /**
+   * It is one line high until more than that was said. Empty it is not
+   * measured: before the window has a width its example would count, one letter
+   * under the other, and hold Start out of sight.
+   */
   function fit() {
     field.style.height = "";
-    if (field.scrollHeight > field.clientHeight) field.style.height = `${Math.min(field.scrollHeight, 4 * field.clientHeight)}px`;
+    if (field.value && field.scrollHeight > field.clientHeight) field.style.height = `${Math.min(field.scrollHeight, 4 * field.clientHeight)}px`;
   }
   function type() {
     visit.text = field.value;
@@ -270,7 +277,9 @@ function steps({ isReplay, leave, teach }) {
     const { isShown, isDone, isWaiting } = voiceStep({ ...app, isComing: isVoiceLockComing() });
     show(voice.node, isShown);
     write(voice.hint, say.say(isDone ? "teach.known" : isWaiting ? "teach.modelComing" : "welcome.voiceNote"));
-    voice.control.draw([isDone, isWaiting], () => (isDone ? tick() : pill({ label: say.label("voiceLock.teach"), does: "teach", isDisabled: isWaiting, act: teach })));
+    // Taught while the speech model was still on its way: now it can be tried.
+    const canVisit = isDone && canVisitCafe({ stage: "taught", wasRead: lesson.wasRead, canWrite: canDictate(app.model), language: say.language });
+    voice.control.draw([isDone, isWaiting, canVisit], () => (isDone ? [canVisit && pill({ label: say.label("cafe.offer"), does: "visit-cafe", act: visitCafe }), tick()] : pill({ label: say.label("voiceLock.teach"), does: "teach", isDisabled: isWaiting, act: teach })));
   }
 
   function paintWayOut() {

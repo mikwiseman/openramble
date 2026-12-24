@@ -336,6 +336,25 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertTrue(model(here).isDone)
     }
 
+    /// The minute of the download is long enough to teach a voice, and nobody
+    /// is asked for it before they asked for anything.
+    func testTheVoiceIsOfferedWhileTheSpeechModelComes() throws {
+        let here = ModelState.ready(directory: URL(fileURLWithPath: "/"))
+        let coming = ModelState.downloading(receivedBytes: 1, totalBytes: 2)
+        func voice(_ voiceModel: ModelState, _ speechModel: ModelState, isKnown: Bool = false) -> WelcomeVoice? {
+            WelcomeVoice(isAvailable: true, isKnown: isKnown, voiceModel: voiceModel, speechModel: speechModel)
+        }
+        XCTAssertNil(voice(.notInstalled, .notInstalled))
+        XCTAssertNil(WelcomeVoice(isAvailable: false, isKnown: false, voiceModel: here, speechModel: here))
+        XCTAssertFalse(try XCTUnwrap(voice(coming, .notInstalled)).canTeach, "its small model comes first")
+        XCTAssertTrue(try XCTUnwrap(voice(here, coming)).canTeach)
+        XCTAssertFalse(try XCTUnwrap(voice(here, coming)).isDone)
+        XCTAssertTrue(try XCTUnwrap(voice(here, coming, isKnown: true)).isDone)
+        // It failed alone: the page of the lesson gets it again.
+        XCTAssertTrue(try XCTUnwrap(voice(.failed(.cancelled), here, isKnown: true)).canTeach)
+        XCTAssertFalse(try XCTUnwrap(voice(.failed(.cancelled), here, isKnown: true)).isDone)
+    }
+
     func testTheReedsGrowWithTheDownload() {
         XCTAssertEqual(WelcomeModel.growth(.notInstalled), 0.25)
         XCTAssertEqual(WelcomeModel.growth(.downloading(receivedBytes: 1, totalBytes: 2)), 0.625, accuracy: 0.001)
@@ -362,6 +381,11 @@ final class WindowMomentsTests: XCTestCase {
         for sheet: CGFloat in [624, 744, 1_000] {
             let place = WelcomePlace(sheet: sheet)
             XCTAssertGreaterThanOrEqual(sheet - place.foot, place.top + words)
+        }
+        // And the fourth, which is offered while the speech model comes.
+        for sheet: CGFloat in [624, 744, 1_000] {
+            let place = WelcomePlace(sheet: sheet, offersVoice: true)
+            XCTAssertGreaterThanOrEqual(sheet - place.foot, place.top + words + 60 + 14)
         }
         XCTAssertEqual(WelcomePlace(sheet: 744).top, 104)
         XCTAssertEqual(WelcomePlace(sheet: 744).field, 300)

@@ -58,7 +58,7 @@ final class DictationControllerStallTests: XCTestCase {
     }
 
     private actor WedgeInserter: TextInserting {
-        enum Wedge: Sendable, Equatable { case insert, pressReturn }
+        enum Wedge: Sendable, Equatable { case insert, pressReturn, goBack }
 
         private let wedge: Wedge
         private(set) var insertedTexts: [String] = []
@@ -76,6 +76,16 @@ final class DictationControllerStallTests: XCTestCase {
             if wedge == .pressReturn {
                 let _: Void = try await suspendForever()
             }
+        }
+
+        func insertReportingMarks(_ text: String, into target: TargetApplication?) async throws -> InsertionMarks {
+            try await insert(text, into: target)
+            let other = TargetApplication(bundleIdentifier: nil, processIdentifier: 7, localizedName: nil)
+            return InsertionMarks(lookedAt: wedge == .goBack ? other : nil)
+        }
+
+        func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {
+            let _: Void? = try? await suspendForever()
         }
 
         nonisolated func frontmostApplication() -> TargetApplication? { nil }
@@ -207,6 +217,36 @@ final class DictationControllerStallTests: XCTestCase {
         XCTAssertEqual(inserted, ["A long text"])
         XCTAssertNil(controller.pendingRecovery)
         XCTAssertEqual(notices.map(\.message), [])
+    }
+
+    /// The words are in their window, and the one the person looked at does not
+    /// answer: the next dictation does not wait for it.
+    func testAWindowThatDoesNotAnswerOnTheWayBackDoesNotHoldTheNextTake() async throws {
+        let inserter = WedgeInserter(.goBack)
+        let controller = DictationController(
+            capture: FileCapture(directory: takes),
+            transcribe: { _ in ASRResult(text: "message", audioDuration: 2, processingDuration: 0.01) },
+            inserter: inserter,
+            overlay: NullOverlay(),
+            sounds: NullSounds(),
+            returnDeadline: .milliseconds(50)
+        )
+        var notices: [DictationNotice] = []
+        controller.onNotice = { notices.append($0) }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop()
+        for _ in 0..<250 where controller.state != .idle {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(2))
+        }
+
+        XCTAssertEqual(controller.state, .idle)
+        let insertedTexts = await inserter.insertedTexts
+        XCTAssertEqual(insertedTexts, ["Message"])
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertEqual(notices, [])
     }
 
     func testWedgedReturnDoesNotHoldSessionAfterTextAlreadyLanded() async throws {

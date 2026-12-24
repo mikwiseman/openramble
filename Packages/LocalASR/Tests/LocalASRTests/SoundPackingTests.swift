@@ -65,6 +65,45 @@ final class SoundPackingTests: XCTestCase {
         }
     }
 
+    /// The plain file goes only when the packed one holds every sample of it.
+    func testThePlainFileIsBelievedUnlessThePackedOneIsTheSame() throws {
+        let tone = (0..<40_000).map { Int16($0 % 700) }
+        let plain = try sound(tone), packed = folder.appending(path: "a.flac")
+        XCTAssertEqual(SoundPacking.leftover(plain, beside: packed), .needed, "missing")
+
+        try SoundPacking.pack(plain, to: packed)
+        let whole = try Data(contentsOf: packed)
+        XCTAssertEqual(SoundPacking.leftover(plain, beside: packed), .spare)
+        let shorter = try sound(Array(tone.prefix(30_000)))
+        XCTAssertEqual(SoundPacking.leftover(shorter, beside: packed), .unclear, "the packed one holds more")
+        try Data("no sound".utf8).write(to: shorter)
+        XCTAssertEqual(SoundPacking.leftover(shorter, beside: packed), .unclear, "not a sound")
+
+        var flipped = whole
+        for at in (whole.count / 2)..<(whole.count / 2 + 40) { flipped[at] ^= 0xFF }
+        for damaged in [Data(), Data("no sound".utf8), whole.prefix(42), whole.prefix(whole.count / 2), flipped] {
+            try damaged.write(to: packed)
+            XCTAssertEqual(SoundPacking.leftover(plain, beside: packed), .needed, "\(damaged.count) bytes")
+        }
+        try SoundPacking.pack(try sound(tone.map { $0 ^ 1 }), to: packed)
+        XCTAssertEqual(SoundPacking.leftover(plain, beside: packed), .needed, "whole, but another sound")
+
+        try SoundPacking.pack(try sound(Array(tone.prefix(5_000))), to: packed)
+        let saysLess = try sound(tone) { $0.replaceSubrange(40..<44, with: [0x10, 0x27, 0, 0]) }
+        XCTAssertEqual(SoundPacking.leftover(saysLess, beside: packed), .unclear, "it holds more than the 5,000 it says")
+    }
+
+    func testOnlyWhatTheListDoesNotNameCanGo() {
+        XCTAssertEqual(SoundPacking.surplus("a.wav", .spare, named: ["a.flac"]), "a.wav")
+        XCTAssertEqual(SoundPacking.surplus("a.wav", .needed, named: ["a.wav"]), "a.flac")
+        for leftover in [SoundPacking.Leftover.spare, .needed, .unclear] {
+            XCTAssertNil(SoundPacking.surplus("a.wav", leftover, named: ["a.wav", "a.flac"]))
+            XCTAssertNil(SoundPacking.surplus("a.wav", leftover, named: []))
+        }
+        XCTAssertNil(SoundPacking.surplus("a.wav", .needed, named: ["a.flac"]))
+        XCTAssertNil(SoundPacking.surplus("a.wav", .spare, named: ["a.wav"]))
+    }
+
     /// What would lose something, or cannot be packed, is refused, and nothing
     /// is left where the packed sound would be.
     func testWhatCannotBePackedWholeIsRefused() throws {

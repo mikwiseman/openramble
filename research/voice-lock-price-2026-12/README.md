@@ -179,7 +179,15 @@ Another test had seen whole sentences missing with the lock on, the more the lon
 | Joined from Common Voice recordings of one account | 113 | 160 | 0 | |
 | **The same 160 with a voice sample of 4 to 6 seconds** | 113 | 160 | **6** | 5 |
 
-With the sample the apps ask for, 12 seconds of voice, the lock loses nothing worth naming: 2 of 595 unbroken takes, and as many the other way round. Eleven of the losses in the talks are a second voice in one talk. The joints aren't the reason either. The short sample is: the same takes, only the sample changes. The apps don't let the lock work with so little.
+With a sample of 14 to 17 seconds of sound the lock loses hardly anything: 2 of 595 unbroken takes, and as many the other way round. Eleven of the losses in the talks are a second voice in one talk. The joints aren't the reason either. The short sample is: the same takes, only the sample changes.
+
+How much voice the sample holds decides. By the app's own count, which leaves out every pause, these samples hold 5 to 15 seconds, 8 to 9 in the middle, about what the lesson of 0.69 gives; none of this was read with 12 seconds. The joined Common Voice takes once more, with samples made by the rules of that lesson:
+
+| Voice in the sample | Takes | Lost stretch |
+|---|---|---|
+| 3 s, the least the lesson's first rule let through | 94 | 3 |
+| 6 s, the least since f0bef98a | 89 | 1 (0 to 3.5 of 100) |
+| 8.3 s in the middle, an ordinary lesson | 160 | 0 |
 
 The rule of section 4 isn't stricter here. It holds three of the 595, all of that second voice, and today's lock writes nothing in them either.
 
