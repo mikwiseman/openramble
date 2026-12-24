@@ -189,6 +189,39 @@ private enum CaptureStartOutcome: Sendable {
     case failed(String)
 }
 
+/// The camera of one take, from its key-down until its text is settled.
+private struct LipTake {
+    let source: LipReadingSource
+    let coordinator: LipTakeCoordinator
+    let number: UInt64
+    private let handle: LipTakeCaptureHandle
+    /// What it saw, from the moment the key came up.
+    private(set) var pictures: Task<LipCutTakeSnapshot, Never>?
+
+    init(
+        session: DictationSessionID, source: LipReadingSource, sound: LipLiveSound, by coordinator: LipTakeCoordinator
+    ) {
+        self.source = source
+        self.coordinator = coordinator
+        number = coordinator.beginTake(sessionID: session)
+        handle = LipTakeCaptureHandle(sessionID: session, takeNumber: number, source: source, sound: sound)
+    }
+
+    /// The camera goes off now, whatever else the take still waits for.
+    mutating func keyIsUp() {
+        guard pictures == nil else { return }
+        let end = source.nowSeconds()
+        pictures = Task { [handle] in await handle.finish(audioEndTimestamp: end) }
+    }
+
+    /// The camera and the reader are done with this take, for good.
+    func end() {
+        coordinator.cancelTake(takeNumber: number)
+        handle.cancel()
+        pictures?.cancel()
+    }
+}
+
 /// A take that is said while the one before it is still being written.
 ///
 /// Only its microphone runs, or ran. One take at a time is recognized and
@@ -219,10 +252,7 @@ private struct NextTake {
     var stream: StreamedSegmentRecognizer?
     var live: LiveWords?
     var early: EarlyReadings<String>?
-    var lipSource: LipReadingSource?
-    var lipHandle: LipTakeCaptureHandle?
-    var lipSnapshotTask: Task<LipCutTakeSnapshot, Never>?
-    var lipTakeNumber: UInt64?
+    var lips: LipTake?
     /// When its key came up, on both clocks.
     var stopped: (at: ContinuousClock.Instant, date: Date)?
     /// What the microphone heard, from the moment the key came up.
@@ -435,11 +465,8 @@ public final class DictationController {
     private var liveWords: LiveWords?
     /// What the second recognizer has heard of the running take, if it follows it.
     private var earlyReadings: EarlyReadings<String>?
-    /// Active lip-reading capture state for `currentSession` (nil when switch is off).
-    private var currentLipSource: LipReadingSource?
-    private var currentLipHandle: LipTakeCaptureHandle?
-    private var currentLipSnapshotTask: Task<LipCutTakeSnapshot, Never>?
-    private var currentLipTakeNumber: UInt64?
+    /// The camera of the running take. Nil while the hidden switch is off.
+    private var lips: LipTake?
     /// Lazily created only when hidden lip reading is enabled and the caller did
     /// not pass a shared `LipTakeCoordinator` (zero allocation when switch is off).
     private var lipTakeCoordinatorStorage: LipTakeCoordinator?
@@ -699,9 +726,13 @@ public final class DictationController {
         // Production supplies a lock-only destination cache. Capture ownership
         // is launched before callbacks and HUD work so none can clip the first
         // word. Adoption still happens on this actor with the session token.
-        (streamedSegments, liveWords, earlyReadings) = launchCapture(session: session, disposition: disposition)
-        (currentLipSource, currentLipHandle, currentLipTakeNumber) = startLipCapture(session: session)
-        currentLipSnapshotTask = nil
+        let camera = lipCamera()
+        (streamedSegments, liveWords, earlyReadings) = launchCapture(
+            session: session, disposition: disposition, lipSound: camera?.sound
+        )
+        lips = camera.map {
+            LipTake(session: session, source: $0.source, sound: $0.sound, by: coordinator(of: $0.source))
+        }
         onLivePreviewChange?(nil)
         onLiveWordsChange?(nil)
         let beganAt = ContinuousClock.now
@@ -726,10 +757,12 @@ public final class DictationController {
     }
 
     /// `turn` is when the take may use the recognizer, where that is not now.
+    /// `lipSound` is there when the camera may help this take.
     private func launchCapture(
         session: DictationSessionID,
         disposition: RecordingDisposition,
-        turn: TakeTurn? = nil
+        turn: TakeTurn? = nil,
+        lipSound: LipLiveSound? = nil
     ) -> (stream: StreamedSegmentRecognizer?, live: LiveWords?, early: EarlyReadings<String>?) {
         let capture = capture
         // One stream per take. Built here rather than lazily so the sink is in
@@ -773,16 +806,18 @@ public final class DictationController {
         Task.detached(priority: .userInitiated) { [weak self] in
             // The sink hops nothing and holds nothing: `submit` is safe from
             // the capture's own queue and returns at once.
-            let sink: (@Sendable (LiveSegmentEvent) -> Void)? = streamed.map { recognizer in
-                { @Sendable event in
-                    // First, so that a look in flight lets go of the engine.
-                    live?.submit(event)
-                    early?.submit(event)
-                    recognizer.submit(event)
-                }
+            let sink: (@Sendable (LiveSegmentEvent) -> Void)? = streamed == nil && lipSound == nil ? nil : {
+                @Sendable event in
+                lipSound?.submit(event)
+                // A look that only the camera asked for is nobody else's.
+                if looks == nil, case .look = event { return }
+                // First, so that a look in flight lets go of the engine.
+                live?.submit(event)
+                early?.submit(event)
+                streamed?.submit(event)
             }
             await capture.setLiveSegmentSink(sink)
-            await capture.setLiveLooks(looks)
+            await capture.setLiveLooks(looks ?? (lipSound == nil ? nil : .betweenPauses))
             let outcome: CaptureStartOutcome
             do {
                 outcome = .started(
@@ -907,7 +942,7 @@ public final class DictationController {
             finish()
         case .deferUntilListening:
             markStopRequested()
-            finishCurrentLipCapture()
+            lips?.keyIsUp()
             deferredStopRequested = true
             if let session = currentSession { stopArrivedBeforeTheMicrophoneOpened(session: session) }
         case .ignore, .noSession:
@@ -933,7 +968,7 @@ public final class DictationController {
             // not allowed - in this mode the key is not held down and the recording is stopped
             // nothing more: the microphone would stay on with no one listening.
             markStopRequested()
-            finishCurrentLipCapture()
+            lips?.keyIsUp()
             deferredStopRequested = true
             if let session = currentSession { stopArrivedBeforeTheMicrophoneOpened(session: session) }
         case .idle, .transcribing, .inserting:
@@ -962,7 +997,7 @@ public final class DictationController {
             finish()
         case .preparing:
             markStopRequested()
-            finishCurrentLipCapture()
+            lips?.keyIsUp()
             deferredStopRequested = true
             if let session = currentSession { stopArrivedBeforeTheMicrophoneOpened(session: session) }
         case .idle, .transcribing, .inserting:
@@ -1017,7 +1052,7 @@ public final class DictationController {
         // One input for all four stop paths: stop, stopHandsFree,
         // and delayed release - everyone comes here.
         markStopRequested()
-        finishCurrentLipCapture()
+        lips?.keyIsUp()
         liveWords?.stop()
         cancelMicrophoneStartWatchdog()
         guard let session = currentSession else { return }
@@ -1100,7 +1135,7 @@ public final class DictationController {
         cancellationRequested = true
         streamedSegments?.cancel()
         earlyReadings?.cancel()
-        cancelCurrentLipCapture()
+        endLips()
         currentDisposition?.keepInBackground()
         let capture = capture
         let task = Task { [weak self] in
@@ -1677,7 +1712,8 @@ public final class DictationController {
             melDuration: tail?.melDuration,
             encodeDuration: tail?.encodeDuration,
             decodeDuration: tail?.decodeDuration,
-            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 }
+            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 },
+            engineRun: texts.isEmpty ? tail?.engineRun : nil
         )
     }
 
@@ -2315,52 +2351,28 @@ public final class DictationController {
             return
         }
 
-        // Optional hidden lip-reading join (nil when switch is off or Release).
-        // Runs before ParagraphBreaks & TextPipeline so joined text passes
-        // through the exact same text steps as today's text and is pasted once.
+        // The lips, where the hidden switch is on. Before the text steps, so a
+        // joined text goes through the same ones as today's and is pasted once.
+        // Everything the camera still has to do is inside `resolveTake`, whose
+        // clock starts now. Words that the voice filter left out stay out.
         let originalTextBeforeLips = effectiveText
         let originalWordsBeforeLips = effectiveWords
         var replacedByLips = false
-        if let lipSource = currentLipSource {
-            let snapshot: LipCutTakeSnapshot
-            if let task = currentLipSnapshotTask {
-                snapshot = await task.value
-            } else if let handle = currentLipHandle {
-                currentLipHandle = nil
-                snapshot = await handle.finish(audioEndTimestamp: lipSource.nowSeconds())
-            } else {
-                snapshot = .empty
-            }
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            var lipSamples = bufferedSamples
-            if (lipSamples == nil || lipSamples?.isEmpty == true),
-               let readSamples,
-               let file = try? await readableURL(for: recording) {
-                lipSamples = try? await withTranscriptionDeadline(recordingReadableDeadline) {
-                    try await readSamples(file)
-                }
-            }
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            if let lipSamples, !lipSamples.isEmpty, snapshot.seenCount > 0 {
-                let activeCoordinator = resolvedLipTakeCoordinator(for: lipSource)
+        if let lips {
+            if let pictures = lips.pictures, let bufferedSamples, !filterTookWords {
                 let resolution = await LipReadingCoordinator.resolveTake(
                     todayText: effectiveText,
                     todayWords: effectiveWords,
-                    samples: lipSamples,
+                    samples: bufferedSamples,
                     sampleRate: Self.sampleRate,
-                    snapshot: snapshot,
-                    source: lipSource,
+                    engineRun: recognized.engineRun,
+                    usedVoiceLock: recognized.usedSpeakerConditioning,
+                    needsVoiceLock: lips.source.isVoiceLockOn(),
+                    pictures: { await pictures.value },
+                    source: lips.source,
                     sessionID: session,
-                    takeNumber: currentLipTakeNumber,
-                    coordinator: activeCoordinator
+                    takeNumber: lips.number,
+                    coordinator: lips.coordinator
                 )
                 guard shouldContinue(session) else {
                     await discard(recording.url, session: session)
@@ -2373,6 +2385,8 @@ public final class DictationController {
                     replacedByLips = true
                 }
             }
+            // The text is settled: the camera and the reader are done with it.
+            endLips()
         }
 
         // A long pause after a sentence marks a paragraph; the pipeline decides
@@ -2764,7 +2778,7 @@ public final class DictationController {
         guard DictationStopPolicy.canCancel(state: state) else { return }
         streamedSegments?.cancel()
         earlyReadings?.cancel()
-        cancelCurrentLipCapture()
+        endLips()
         endLiveWords()
         onLivePreviewChange?(nil)
 
@@ -2807,7 +2821,7 @@ public final class DictationController {
         guard finalizationTask == nil else { return }
 
         cancellationRequested = true
-        cancelCurrentLipCapture()
+        endLips()
         currentDisposition?.keepInBackground()
         markStopRequested()
         let notice = DictationNotice(kind: .failure, message: message, reason: .captureInterrupted)
@@ -2848,7 +2862,7 @@ public final class DictationController {
         if state == .preparing {
             guard finalizationTask == nil, let session = currentSession else { return }
             cancellationRequested = true
-            cancelCurrentLipCapture()
+            endLips()
             currentDisposition?.keepInBackground()
             markStopRequested()
             let notice = DictationNotice(kind: .failure, message: message, reason: .recordingInterrupted)
@@ -2875,7 +2889,7 @@ public final class DictationController {
         guard finalizationTask == nil else { return }
 
         guard let session = currentSession else { return }
-        cancelCurrentLipCapture()
+        endLips()
         currentDisposition?.keepInBackground()
         markStopRequested()
         let task = Task { [weak self] in
@@ -3004,7 +3018,7 @@ public final class DictationController {
         streamedSegments = nil
         earlyReadings?.cancel()
         earlyReadings = nil
-        cancelCurrentLipCapture()
+        endLips()
         endLiveWords()
         onLivePreviewChange?(nil)
         transformBeforeInsert = nil
@@ -3055,12 +3069,9 @@ public final class DictationController {
     /// The key went down while the last take is still written. The microphone
     /// opens now, and everything else waits until that take is over.
     private func beginNextTake(handsFree: Bool, target: TargetApplication?) {
-        // Take 2 must never wait behind Take 1's lip reader: immediately cancel
-        // any in-flight lip resolution for Take 1 so Take 1 falls back to today's
-        // text byte-for-byte and hands over the recognizer right away.
-        if let takeNumber = currentLipTakeNumber, let lipSource = currentLipSource {
-            resolvedLipTakeCoordinator(for: lipSource).cancelTake(takeNumber: takeNumber)
-        }
+        // The person goes on. Whatever the lips could still add to the last take
+        // isn't worth making the next one wait: it keeps today's text.
+        lips?.end()
         let take = NextTake(
             session: DictationSessionID(),
             disposition: RecordingDisposition(),
@@ -3101,14 +3112,13 @@ public final class DictationController {
         let take = nextTakes[index]
         microphoneOwner = take.session
         nextTakes[index].microphone = .opening
-        let heard = launchCapture(session: take.session, disposition: take.disposition, turn: take.turn)
+        let camera = take.isOpen ? lipCamera() : nil
+        let heard = launchCapture(
+            session: take.session, disposition: take.disposition, turn: take.turn, lipSound: camera?.sound
+        )
         (nextTakes[index].stream, nextTakes[index].live, nextTakes[index].early) = heard
-        if nextTakes[index].isOpen {
-            let (lipSource, lipHandle, lipTakeNumber) = startLipCapture(session: take.session)
-            nextTakes[index].lipSource = lipSource
-            nextTakes[index].lipHandle = lipHandle
-            nextTakes[index].lipTakeNumber = lipTakeNumber
-            nextTakes[index].lipSnapshotTask = nil
+        nextTakes[index].lips = camera.map {
+            LipTake(session: take.session, source: $0.source, sound: $0.sound, by: coordinator(of: $0.source))
         }
     }
 
@@ -3152,11 +3162,7 @@ public final class DictationController {
         guard nextTakes[index].isOpen else { return }
         nextTakes[index].stopped = (monotonicNow(), now())
         nextTakes[index].live?.stop()
-        if let handle = nextTakes[index].lipHandle, let source = nextTakes[index].lipSource {
-            nextTakes[index].lipHandle = nil
-            let endTimestamp = source.nowSeconds()
-            nextTakes[index].lipSnapshotTask = Task { await handle.finish(audioEndTimestamp: endTimestamp) }
-        }
+        nextTakes[index].lips?.keyIsUp()
         isHandsFreeActive = false
         closeMicrophone(ofNextTakeAt: index)
         tellPanel(.transcribing, elapsed: nextTakes[index].length, session: nextTakes[index].session)
@@ -3221,11 +3227,7 @@ public final class DictationController {
         take.turn.neverComes()
         take.stream?.cancel()
         take.early?.cancel()
-        if let takeNumber = take.lipTakeNumber, let lipSource = take.lipSource {
-            resolvedLipTakeCoordinator(for: lipSource).cancelTake(takeNumber: takeNumber)
-        }
-        take.lipHandle?.cancel()
-        take.lipSnapshotTask?.cancel()
+        take.lips?.end()
         take.live?.stop()
         isHandsFreeActive = false
         giveBackMicrophone(take.session)
@@ -3268,10 +3270,7 @@ public final class DictationController {
         streamedSegments = take.stream
         liveWords = take.live
         earlyReadings = take.early
-        currentLipSource = take.lipSource
-        currentLipHandle = take.lipHandle
-        currentLipSnapshotTask = take.lipSnapshotTask
-        currentLipTakeNumber = take.lipTakeNumber
+        lips = take.lips
         beganAt = take.beganAt
         targetApplication = take.target
         recordingAhead = take.recording
@@ -3303,66 +3302,33 @@ public final class DictationController {
         }
     }
 
-    /// Immediately cancels any active lip-reading camera capture on the current
-    /// or queued takes without disturbing audio dictation (used on screen lock,
-    /// sleep, user switch, recording start, or app quit).
+    /// Turns the camera off for every take, without disturbing what is heard: the
+    /// screen was locked, the Mac sleeps, a screen recording begins, the app quits.
     public func cancelLipReadingCamera() {
-        cancelCurrentLipCapture()
-        for idx in nextTakes.indices {
-            if let takeNumber = nextTakes[idx].lipTakeNumber, let lipSource = nextTakes[idx].lipSource {
-                resolvedLipTakeCoordinator(for: lipSource).cancelTake(takeNumber: takeNumber)
-            }
-            nextTakes[idx].lipHandle?.cancel()
-            nextTakes[idx].lipHandle = nil
-            nextTakes[idx].lipSnapshotTask?.cancel()
-            nextTakes[idx].lipSnapshotTask = nil
-            nextTakes[idx].lipSource = nil
-            nextTakes[idx].lipTakeNumber = nil
+        endLips()
+        for index in nextTakes.indices {
+            nextTakes[index].lips?.end()
+            nextTakes[index].lips = nil
         }
     }
 
-    private func resolvedLipTakeCoordinator(for source: LipReadingSource) -> LipTakeCoordinator {
-        if let provided = source.coordinator {
-            return provided
-        }
-        if let existing = lipTakeCoordinatorStorage {
-            return existing
-        }
+    /// Asked at every key-down. Nil, and nothing is made, while the hidden
+    /// switch is off or the camera may not be used.
+    private func lipCamera() -> (source: LipReadingSource, sound: LipLiveSound)? {
+        guard let source = lipReading?(), LipReadingPolicy.shouldCapture(source.config) == .capture else { return nil }
+        return (source, LipLiveSound(acoustics: source.acoustics, sampleRate: Self.sampleRate))
+    }
+
+    private func coordinator(of source: LipReadingSource) -> LipTakeCoordinator {
+        if let shared = source.coordinator ?? lipTakeCoordinatorStorage { return shared }
         let created = LipTakeCoordinator()
         lipTakeCoordinatorStorage = created
         return created
     }
 
-    private func startLipCapture(
-        session: DictationSessionID
-    ) -> (LipReadingSource?, LipTakeCaptureHandle?, UInt64?) {
-        guard let source = lipReading?(),
-              LipReadingPolicy.shouldCapture(source.config) == .capture else {
-            return (nil, nil, nil)
-        }
-        let coordinator = resolvedLipTakeCoordinator(for: source)
-        let takeNumber = coordinator.beginTake(sessionID: session)
-        let handle = LipTakeCaptureHandle(sessionID: session, takeNumber: takeNumber, source: source)
-        return (source, handle, takeNumber)
-    }
-
-    private func finishCurrentLipCapture() {
-        guard let handle = currentLipHandle, let source = currentLipSource else { return }
-        currentLipHandle = nil
-        let endTimestamp = source.nowSeconds()
-        currentLipSnapshotTask = Task { await handle.finish(audioEndTimestamp: endTimestamp) }
-    }
-
-    private func cancelCurrentLipCapture() {
-        if let takeNumber = currentLipTakeNumber, let lipSource = currentLipSource {
-            resolvedLipTakeCoordinator(for: lipSource).cancelTake(takeNumber: takeNumber)
-        }
-        currentLipHandle?.cancel()
-        currentLipHandle = nil
-        currentLipSnapshotTask?.cancel()
-        currentLipSnapshotTask = nil
-        currentLipSource = nil
-        currentLipTakeNumber = nil
+    private func endLips() {
+        lips?.end()
+        lips = nil
     }
 
     private func remainingBudget(

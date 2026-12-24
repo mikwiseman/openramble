@@ -127,15 +127,12 @@ public struct LipReadingSource: Sendable {
     public let keyboardLanguage: String?
     public let isEnglishDetector: (@Sendable (String) -> Bool)?
     public let nowSeconds: @Sendable () -> Double
-    public let useVoiceLock: Bool
+    /// Whether Voice Lock is on. Asked when today's text is ready, not at the
+    /// key-down: the person may turn it on while they speak.
+    public let isVoiceLockOn: @MainActor @Sendable () -> Bool
     /// Optional shared take coordinator for monotonic take numbers and immediate
     /// superseding of Take 1 when Take 2 begins.
     public let coordinator: LipTakeCoordinator?
-    /// Whether compact cuts are forwarded to `joiner.beginTake` / `feedCut` while
-    /// the key is held. Defaults to `false` so quiet, unknown, Cyrillic, and
-    /// no-face takes NEVER call any method on `joiner` (preventing GGUF/Metal
-    /// loading on quiet takes until `WhenToLook` confirms loud room or whisper).
-    public let feedCutsWhileRecording: Bool
 
     public init(
         config: LipReadingPolicy.Configuration,
@@ -146,9 +143,8 @@ public struct LipReadingSource: Sendable {
         keyboardLanguage: String? = "en",
         isEnglishDetector: (@Sendable (String) -> Bool)? = nil,
         nowSeconds: @escaping @Sendable () -> Double = { LipMonotonicClock.seconds() },
-        useVoiceLock: Bool = false,
-        coordinator: LipTakeCoordinator? = nil,
-        feedCutsWhileRecording: Bool = false
+        isVoiceLockOn: @escaping @MainActor @Sendable () -> Bool = { false },
+        coordinator: LipTakeCoordinator? = nil
     ) {
         self.config = config
         self.camera = camera
@@ -158,19 +154,101 @@ public struct LipReadingSource: Sendable {
         self.keyboardLanguage = keyboardLanguage
         self.isEnglishDetector = isEnglishDetector
         self.nowSeconds = nowSeconds
-        self.useVoiceLock = useVoiceLock
+        self.isVoiceLockOn = isVoiceLockOn
         self.coordinator = coordinator
-        self.feedCutsWhileRecording = feedCutsWhileRecording
     }
 }
 
-/// Manages one push-to-talk take's active camera capture and optional
-/// incremental front-end feeding, guaranteeing:
-/// - `finish` stops the camera immediately on key-up (never waiting for ASR).
-/// - `cancel` stops the camera immediately and drops buffered cuts.
-/// - A late `finish` or `cancel` of one take never stops a later take.
-/// - When `feedCutsWhileRecording == false` (the default), `joiner` is never
-///   touched during key-hold so quiet takes never load the lip reader.
+/// Something given once and waited for by one.
+private final class Promised<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var answer: Value?
+    private var waiting: CheckedContinuation<Value, Never>?
+
+    var given: Value? { lock.withLock { answer } }
+
+    var value: Value {
+        get async {
+            await withCheckedContinuation { continuation in
+                let known = lock.withLock { () -> Value? in
+                    if answer == nil { waiting = continuation }
+                    return answer
+                }
+                if let known { continuation.resume(returning: known) }
+            }
+        }
+    }
+
+    /// Only the first counts.
+    func give(_ value: Value) {
+        let waiting = lock.withLock { () -> CheckedContinuation<Value, Never>? in
+            guard answer == nil else { return nil }
+            answer = value
+            defer { self.waiting = nil }
+            return self.waiting
+        }
+        waiting?.resume(returning: value)
+    }
+}
+
+/// Listens, while the key is held, for whether the lips are worth reading: in a
+/// loud room, or when somebody whispers. Until then the reader isn't touched, so
+/// a quiet take loads nothing.
+public final class LipLiveSound: @unchecked Sendable {
+    private let acoustics: any LipAcousticClassifying
+    private let sampleRate: Int
+    private let verdict = Promised<Bool>()
+    private let lock = NSLock()
+    private var isBusy = false
+
+    public init(
+        acoustics: any LipAcousticClassifying, sampleRate: Int = LipReadingCoordinator.defaultSampleRate
+    ) {
+        self.acoustics = acoustics
+        self.sampleRate = sampleRate
+    }
+
+    /// Returns at once. One stretch is weighed at a time, and one that comes
+    /// meanwhile is left out: another one follows.
+    public func submit(_ event: LiveSegmentEvent) {
+        let samples: [Float]
+        switch event {
+        case let .startSpeculative(heard, _), let .look(heard, _): samples = heard
+        case .commit, .cancelSpeculative: return
+        }
+        guard verdict.given == nil, begin() else { return }
+        Task.detached(priority: .utility) { [self] in
+            if acoustics.classify(samples: samples, sampleRate: sampleRate).warrantsLips { verdict.give(true) }
+            lock.withLock { isBusy = false }
+        }
+    }
+
+    /// Whether the lips turned out to be worth reading while the key was held.
+    public var isOpen: Bool { verdict.given == true }
+
+    /// Waits until that is known. After `close()` it is.
+    public func isWorthLooking() async -> Bool { await verdict.value }
+
+    /// The key is up: what isn't known by now doesn't matter any more.
+    public func close() { verdict.give(false) }
+
+    private func begin() -> Bool {
+        lock.withLock {
+            guard !isBusy else { return false }
+            isBusy = true
+            return true
+        }
+    }
+}
+
+/// The camera of one take, from its key-down until its text is settled.
+///
+/// - `finish` stops the camera at the key-up and never waits for the ear.
+/// - `cancel` stops the camera and the reader for this take, also after `finish`:
+///   it is how the controller says that the take is over.
+/// - Neither ever stops a later take.
+/// - The pictures go to the reader while the key is held, once `sound` found the
+///   take worth it. Until then they wait in the camera's stream.
 public final class LipTakeCaptureHandle: @unchecked Sendable {
     private enum Phase {
         case active
@@ -183,68 +261,35 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     public let audioStartTimestamp: Double
 
     private let source: LipReadingSource
+    private let sound: LipLiveSound
+    private let camera: Task<(any LipCameraTake)?, Never>
+    private let forwarder: Task<Void, Never>
     private let lock = NSLock()
     private var phase: Phase = .active
-    private var startTask: Task<(any LipCameraTake)?, Never>?
-    private var feedTask: Task<Void, Never>?
-    private var didTouchJoiner = false
 
     public init(
         sessionID: DictationSessionID,
         takeNumber: UInt64 = 0,
-        source: LipReadingSource
+        source: LipReadingSource,
+        sound: LipLiveSound
     ) {
+        let startTimestamp = source.nowSeconds()
+        let camera = Task(priority: .userInitiated) {
+            await source.camera.startCapture(session: sessionID, audioStartTimestamp: startTimestamp)
+        }
         self.sessionID = sessionID
         self.takeNumber = takeNumber
-        self.source = source
-        let startTimestamp = source.nowSeconds()
         self.audioStartTimestamp = startTimestamp
-
-        let camera = source.camera
-        let joiner = source.joiner
-        let shouldFeedLive = source.feedCutsWhileRecording
-        let task = Task<(any LipCameraTake)?, Never>(priority: .userInitiated) { [weak self] in
-            guard let take = await camera.startCapture(
-                session: sessionID,
-                audioStartTimestamp: startTimestamp
-            ) else {
-                return nil
+        self.source = source
+        self.sound = sound
+        self.camera = camera
+        forwarder = Task(priority: .userInitiated) {
+            guard let take = await camera.value, await sound.isWorthLooking() else { return }
+            let joiner = source.joiner
+            await joiner.beginTake(session: sessionID, gridStart: startTimestamp)
+            for await cut in take.cuts {
+                await joiner.feedCut(cut, session: sessionID)
             }
-            guard let self else {
-                await take.cancel()
-                return nil
-            }
-            let cancelledNow: Bool = self.lock.withLock { self.phase == .cancelled }
-            if cancelledNow {
-                await take.cancel()
-                return nil
-            }
-            if shouldFeedLive {
-                // Opt-in incremental cut forwarding while the key is held so Metal
-                // ConvNeXt work can stay ahead of key release without piling up raw frames.
-                let forwarder = Task(priority: .userInitiated) {
-                    await joiner.beginTake(session: sessionID)
-                    for await cut in take.cuts {
-                        if Task.isCancelled { break }
-                        await joiner.feedCut(cut, session: sessionID)
-                    }
-                }
-                let shouldCancelForwarder: Bool = self.lock.withLock {
-                    if self.phase != .active {
-                        return true
-                    }
-                    self.didTouchJoiner = true
-                    self.feedTask = forwarder
-                    return false
-                }
-                if shouldCancelForwarder {
-                    forwarder.cancel()
-                }
-            }
-            return take
-        }
-        lock.withLock {
-            startTask = task
         }
     }
 
@@ -252,462 +297,246 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         cancel()
     }
 
-    /// Stops the camera immediately on key-up and returns only compact `96 x 96`
-    /// cuts (never raw frames). Idempotent; calling after cancel returns `.empty`.
-    ///
-    /// Stops `take` first so `take.cuts` closes cleanly and any in-flight
-    /// live `feedCut` finishes without aborting the streamed visual front end.
+    /// Stops the camera and returns only compact `96 x 96` cuts (never raw
+    /// frames), once the reader has had those that were still on their way.
+    /// Idempotent; calling after cancel returns `.empty`.
     public func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
-        let (shouldFinish, task, feed): (Bool, Task<(any LipCameraTake)?, Never>?, Task<Void, Never>?) = lock.withLock {
-            guard phase == .active else { return (false, nil, nil) }
+        let isFirst = lock.withLock {
+            guard phase == .active else { return false }
             phase = .finished
-            let f = feedTask
-            feedTask = nil
-            return (true, startTask, f)
+            return true
         }
-        guard shouldFinish else { return .empty }
-        guard let take = await task?.value else {
-            feed?.cancel()
-            return .empty
-        }
-        return await take.finish(audioEndTimestamp: audioEndTimestamp)
+        guard isFirst else { return .empty }
+        sound.close()
+        guard let take = await camera.value else { return .empty }
+        let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
+        await forwarder.value
+        return snapshot
     }
 
-    /// Stops the camera immediately and discards buffered cuts (and front-end
-    /// state only if `joiner` was actually touched during key-hold).
+    /// The take is over: stops the camera if it still runs, and the reader if it
+    /// was given anything of this take while the key was held.
     public func cancel() {
-        let (shouldCancel, task, feed, touchedJoiner): (Bool, Task<(any LipCameraTake)?, Never>?, Task<Void, Never>?, Bool) = lock.withLock {
-            guard phase == .active else { return (false, nil, nil, false) }
-            phase = .cancelled
-            let f = feedTask
-            feedTask = nil
-            let touched = didTouchJoiner
-            return (true, startTask, f, touched)
+        let before = lock.withLock {
+            defer { phase = .cancelled }
+            return phase
         }
-        guard shouldCancel else { return }
-        feed?.cancel()
-        let joiner = source.joiner
+        guard before != .cancelled else { return }
+        sound.close()
+        forwarder.cancel()
         let session = sessionID
-        Task.detached(priority: .userInitiated) {
-            if let take = await task?.value {
-                await take.cancel()
-            }
-            if touchedJoiner {
-                await joiner.cancelTake(session: session)
-            }
+        let joiner = source.joiner
+        let isReading = sound.isOpen
+        Task.detached(priority: .userInitiated) { [camera] in
+            if isReading { await joiner.cancelTake(session: session) }
+            if before == .active { await camera.value?.cancel() }
         }
     }
 }
 
-/// Runs the end-to-end lip-reading pipeline for one finished take:
-/// `LipReadingPolicy` gate -> positive deadline -> Cyrillic / language check ->
-/// `WhenToLook` (before `isReady` so quiet takes never load the reader) ->
-/// take-number generation check -> `LipTakeChunker` (`<= 12 s` pause pieces) ->
-/// `LipCropAligner` -> `LipVisibilityPlanner` (ear-alone for unseen opening/missing
-/// words) -> `LipPieceJoining` -> nonsense check -> `LipReadingPolicy.resolve`.
+/// Decides whether the lips of a finished take are read, reads them, and gives
+/// the take's text within the deadline.
 ///
-/// The rule above all: in every skip, failure, timeout, cancellation, supersede,
-/// or nonsense case, `todayText` comes out byte-for-byte unchanged within the
-/// configured deadline (`<= 1.0 s` after today's text), and Take 2 never waits
-/// behind Take 1.
+/// The clock starts when today's text is ready, and everything the camera needs
+/// after that runs inside one race against it: the last pictures, the sound, the
+/// plan, the reader and the join. When the race is lost, and in every other case
+/// where the lips don't help, today's text comes out byte for byte.
 ///
 /// Never writes pictures, crops, or scores to disk or to any log.
 public enum LipReadingCoordinator {
     public static let defaultSampleRate = 16_000
 
-    private struct PiecesOutcome: Sendable {
-        let decision: LipReadingPolicy.ReadDecision
-        let outcome: LipReadingPolicy.LipReadingOutcome
-    }
-
-    private enum FlightRaceOutcome: Sendable {
-        case completed(PiecesOutcome)
-        case timedOut
-        case cancelled
-        case failed
-    }
-
-    /// Exactly-once continuation gate racing piece joining against the per-take
-    /// deadline, task cancellation, and immediate superseding by a newer take.
-    private final class FlightGate: @unchecked Sendable {
-        private let lock = NSLock()
-        private var continuation: CheckedContinuation<FlightRaceOutcome, Never>?
-        private var pending: FlightRaceOutcome?
-        private var resolved = false
-
-        func install(_ continuation: CheckedContinuation<FlightRaceOutcome, Never>) {
-            let immediate: FlightRaceOutcome? = lock.withLock {
-                if let already = pending {
-                    pending = nil
-                    return already
-                }
-                self.continuation = continuation
-                return nil
-            }
-            if let immediate {
-                continuation.resume(returning: immediate)
-            }
-        }
-
-        @discardableResult
-        func resolve(_ outcome: FlightRaceOutcome) -> Bool {
-            let (won, cont): (Bool, CheckedContinuation<FlightRaceOutcome, Never>?) = lock.withLock {
-                guard !resolved else { return (false, nil) }
-                resolved = true
-                if let existing = continuation {
-                    continuation = nil
-                    return (true, existing)
-                }
-                pending = outcome
-                return (true, nil)
-            }
-            cont?.resume(returning: outcome)
-            return won
-        }
-    }
-
+    /// - Parameters:
+    ///   - engineRun: the one run of the engine that `todayText` came from.
+    ///   - usedVoiceLock: whether that run heard through Voice Lock.
+    ///   - needsVoiceLock: whether Voice Lock is on.
+    ///   - pictures: what the camera saw. Only waited for inside the race.
     public static func resolveTake(
         todayText: String,
         todayWords: [ASRResult.Word],
         samples: [Float],
         sampleRate: Int = defaultSampleRate,
-        snapshot: LipCutTakeSnapshot,
+        engineRun: UInt64?,
+        usedVoiceLock: Bool,
+        needsVoiceLock: Bool,
+        pictures: @escaping @Sendable () async -> LipCutTakeSnapshot,
         source: LipReadingSource,
         sessionID: DictationSessionID,
         takeNumber: UInt64? = nil,
         coordinator: LipTakeCoordinator? = nil
     ) async -> LipReadingPolicy.Resolution {
-        let activeCoordinator = coordinator ?? source.coordinator
-        // If caller did not allocate a take number at key-down, allocate one now
-        // so a new direct resolveTake call immediately supersedes any earlier take.
-        let effectiveTakeNumber = takeNumber ?? activeCoordinator?.beginTake(sessionID: sessionID) ?? 1
-
-        func discardStreamedFrontEndIfNeeded() {
-            guard source.feedCutsWhileRecording else { return }
-            let joiner = source.joiner
-            Task.detached(priority: .utility) { await joiner.cancelTake(session: sessionID) }
-        }
-
-        // 1. Capture gate (platform/Release, switch, screen recording camera, local path).
-        if case let .skip(reason) = LipReadingPolicy.shouldCapture(source.config) {
-            discardStreamedFrontEndIfNeeded()
-            return .init(text: todayText, source: .today, skipReason: reason)
-        }
-
-        // 2. Positive deadline required (REVIEW-2).
         let deadline = source.config.deadline
-        guard deadline > .zero else {
-            discardStreamedFrontEndIfNeeded()
-            return .init(text: todayText, source: .today, skipReason: .timedOut)
+        let end = ContinuousClock.now.advanced(by: deadline)
+        let today: @Sendable (LipReadingPolicy.SkipReason) -> LipReadingPolicy.Resolution = {
+            .init(text: todayText, source: .today, skipReason: $0)
         }
+        let coordinator = coordinator ?? source.coordinator
+        // A caller that didn't number the take at its key-down is a new take now.
+        let takeNumber = takeNumber ?? coordinator?.beginTake(sessionID: sessionID) ?? 1
 
-        // 3. English-only check (no default value; any Cyrillic keeps today's text).
-        let isLanguageSupported = LipReadingPolicy.isEnglishSupported(
-            todayText: todayText,
-            keyboardLanguage: source.keyboardLanguage,
-            isEnglishDetector: source.isEnglishDetector
-        )
-        guard isLanguageSupported, !LipReadingPolicy.containsCyrillic(todayText) else {
-            discardStreamedFrontEndIfNeeded()
-            return .init(text: todayText, source: .today, skipReason: .languageUnsupported)
+        // What costs nothing to know.
+        if case let .skip(reason) = LipReadingPolicy.shouldCapture(source.config) { return today(reason) }
+        guard deadline > .zero else { return today(.timedOut) }
+        guard !samples.isEmpty, sampleRate > 0 else { return today(.acousticsUnknown) }
+        guard Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * Double(sampleRate) else {
+            return today(.takeTooLong)
         }
+        guard let engineRun else { return today(.heardInPieces) }
+        guard usedVoiceLock || !needsVoiceLock else { return today(.heardWithoutVoiceLock) }
 
-        // 4. Need non-empty audio and at least one seen face cut before touching the reader.
-        guard !samples.isEmpty, sampleRate > 0 else {
-            discardStreamedFrontEndIfNeeded()
-            return .init(text: todayText, source: .today, skipReason: .acousticsUnknown)
+        let answer = Promised<LipReadingPolicy.Resolution>()
+        let giveUp: @Sendable () -> Void = { answer.give(today(.cancelled)) }
+        if let coordinator,
+           !coordinator.registerFlight(takeNumber: takeNumber, sessionID: sessionID, supersede: giveUp) {
+            return today(.cancelled)
         }
-        guard snapshot.seenCount > 0 else {
-            discardStreamedFrontEndIfNeeded()
-            return .init(text: todayText, source: .today, skipReason: .noValidCrops)
+        let work = Task.detached(priority: .userInitiated) {
+            answer.give(await read(
+                todayText: todayText, todayWords: todayWords, samples: samples, sampleRate: sampleRate,
+                engineRun: engineRun, usedVoiceLock: usedVoiceLock, pictures: pictures,
+                source: source, sessionID: sessionID, until: end
+            ))
         }
-
-        // 5. Sound-only gate (`WhenToLook`, 0.45 voicing): runs strictly BEFORE
-        //    `source.joiner.isReady` so quiet or unknown takes NEVER load/open
-        //    the lip reader or compile Metal pipelines (REVIEW-2 Doubts).
-        let acoustics = source.acoustics.classify(samples: samples, sampleRate: sampleRate)
-        if !acoustics.warrantsLips {
-            discardStreamedFrontEndIfNeeded()
-            let reason: LipReadingPolicy.SkipReason = acoustics == .quiet ? .quietRoom : .acousticsUnknown
-            return .init(text: todayText, source: .today, skipReason: reason)
+        let timer = Task.detached(priority: .userInitiated) {
+            try? await Task.sleep(until: end, clock: .continuous)
+            if !Task.isCancelled { answer.give(today(.timedOut)) }
         }
-
-        // 6. Generation / cancellation guard before touching the reader.
-        if Task.isCancelled {
-            discardStreamedFrontEndIfNeeded()
-            return .init(text: todayText, source: .today, skipReason: .cancelled)
-        }
-        if let activeCoordinator, !activeCoordinator.isCurrent(takeNumber: effectiveTakeNumber) {
-            discardStreamedFrontEndIfNeeded()
-            return .init(text: todayText, source: .today, skipReason: .cancelled)
-        }
-
-        // 7. Run chunking, alignment, visibility planning, and piece-by-piece joining
-        //    inside an unstructured race against BOTH `deadline` AND immediate
-        //    supersede by a newer take (`activeCoordinator`), so:
-        //    - even a cancellation-deaf reader never delays today's text past `deadline`,
-        //    - Take 2 never waits behind Take 1 (Take 1 exits immediately with todayText).
-        let gate = FlightGate()
-        let workTask = Task.detached(priority: .userInitiated) {
-            do {
-                let result = try await runPieces(
-                    todayText: todayText,
-                    todayWords: todayWords,
-                    samples: samples,
-                    sampleRate: sampleRate,
-                    snapshot: snapshot,
-                    acoustics: acoustics,
-                    isLanguageSupported: isLanguageSupported,
-                    source: source,
-                    sessionID: sessionID,
-                    takeNumber: effectiveTakeNumber,
-                    deadline: deadline,
-                    coordinator: activeCoordinator
-                )
-                gate.resolve(.completed(result))
-            } catch is TranscriptionTimeout {
-                gate.resolve(.timedOut)
-            } catch is CancellationError {
-                gate.resolve(.cancelled)
-            } catch {
-                gate.resolve(.failed)
-            }
-        }
-
-        let timerTask = Task.detached(priority: .userInitiated) {
-            try? await Task.sleep(for: deadline)
-            if !Task.isCancelled {
-                gate.resolve(.timedOut)
-            }
-        }
-
-        let cancelFlight: @Sendable () -> Void = {
-            gate.resolve(.cancelled)
-            workTask.cancel()
-            timerTask.cancel()
-        }
-
-        if let activeCoordinator {
-            let registered = activeCoordinator.registerFlight(
-                takeNumber: effectiveTakeNumber,
-                sessionID: sessionID,
-                supersede: cancelFlight
-            )
-            if !registered {
-                cancelFlight()
-                let joiner = source.joiner
-                Task.detached(priority: .utility) { await joiner.cancelTake(session: sessionID) }
-                return .init(text: todayText, source: .today, skipReason: .cancelled)
-            }
-        }
-
-        let raceOutcome = await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                gate.install(continuation)
-            }
+        let resolution = await withTaskCancellationHandler {
+            await answer.value
         } onCancel: {
-            cancelFlight()
+            giveUp()
         }
+        timer.cancel()
+        coordinator?.clearFlight(takeNumber: takeNumber)
 
-        activeCoordinator?.clearFlight(takeNumber: effectiveTakeNumber)
-        timerTask.cancel()
-
-        switch raceOutcome {
-        case .timedOut:
-            workTask.cancel()
-            let joiner = source.joiner
-            Task.detached(priority: .utility) { await joiner.cancelTake(session: sessionID) }
-            return .init(text: todayText, source: .today, skipReason: .timedOut)
-        case .cancelled:
-            workTask.cancel()
-            let joiner = source.joiner
-            Task.detached(priority: .utility) { await joiner.cancelTake(session: sessionID) }
-            return .init(text: todayText, source: .today, skipReason: .cancelled)
-        case .failed:
-            workTask.cancel()
-            let joiner = source.joiner
-            Task.detached(priority: .utility) { await joiner.cancelTake(session: sessionID) }
-            return .init(text: todayText, source: .today, skipReason: .readerFailed)
-        case let .completed(workResult):
-            // Final generation fence: never commit a stale take's lip text after a newer take began.
-            if let activeCoordinator, !activeCoordinator.isCurrent(takeNumber: effectiveTakeNumber) {
-                let joiner = source.joiner
-                Task.detached(priority: .utility) { await joiner.cancelTake(session: sessionID) }
-                return .init(text: todayText, source: .today, skipReason: .cancelled)
-            }
-            return LipReadingPolicy.resolve(
-                todayText: todayText,
-                decision: workResult.decision,
-                outcome: workResult.outcome
-            )
+        if resolution.skipReason == .timedOut || resolution.skipReason == .cancelled {
+            // Nobody waits for it any more, so it stops where it is.
+            work.cancel()
+            Task.detached(priority: .userInitiated) { await source.joiner.cancelTake(session: sessionID) }
         }
+        // A newer take may have begun while the answer was on its way.
+        if resolution.source != .today, let coordinator, !coordinator.isCurrent(takeNumber: takeNumber) {
+            return today(.cancelled)
+        }
+        return resolution
     }
 
-    private static func runPieces(
+    /// The whole of the camera's work after the key came up. It asks for the
+    /// reader last, so a take that turns out quiet, without a face or not
+    /// English never touches it.
+    private static func read(
         todayText: String,
         todayWords: [ASRResult.Word],
         samples: [Float],
         sampleRate: Int,
-        snapshot: LipCutTakeSnapshot,
-        acoustics: LipReadingPolicy.AcousticCondition,
-        isLanguageSupported: Bool,
+        engineRun: UInt64,
+        usedVoiceLock: Bool,
+        pictures: @Sendable () async -> LipCutTakeSnapshot,
         source: LipReadingSource,
         sessionID: DictationSessionID,
-        takeNumber: UInt64,
-        deadline: Duration,
-        coordinator: LipTakeCoordinator?
-    ) async throws -> PiecesOutcome {
-        try Task.checkCancellation()
-        if let coordinator, !coordinator.isCurrent(takeNumber: takeNumber) {
-            throw CancellationError()
+        until end: ContinuousClock.Instant
+    ) async -> LipReadingPolicy.Resolution {
+        func today(_ reason: LipReadingPolicy.SkipReason) -> LipReadingPolicy.Resolution {
+            .init(text: todayText, source: .today, skipReason: reason)
         }
+        guard LipReadingPolicy.isEnglishSupported(
+            todayText: todayText,
+            keyboardLanguage: source.keyboardLanguage,
+            isEnglishDetector: source.isEnglishDetector
+        ) else { return today(.languageUnsupported) }
 
-        let isReaderReady = await source.joiner.isReady
-        try Task.checkCancellation()
-        if let coordinator, !coordinator.isCurrent(takeNumber: takeNumber) {
-            throw CancellationError()
-        }
+        let snapshot = await pictures()
+        guard snapshot.seenCount > 0 else { return today(.noValidCrops) }
+        guard !Task.isCancelled else { return today(.cancelled) }
+        let acoustics = source.acoustics.classify(samples: samples, sampleRate: sampleRate)
+        guard acoustics.warrantsLips else { return today(acoustics == .quiet ? .quietRoom : .acousticsUnknown) }
 
-        let topDecision = LipReadingPolicy.shouldRead(
-            config: source.config,
-            acoustics: acoustics,
-            isReaderReady: isReaderReady,
-            hasValidCrops: true,
-            isLanguageSupported: isLanguageSupported,
-            todayText: todayText
-        )
-        guard case let .read(_, lipWeight, wordBonus, _, _) = topDecision else {
-            return PiecesOutcome(decision: topDecision, outcome: .failed)
-        }
-
-        let chunks = LipTakeChunker.chunk(
+        let seconds = Double(samples.count) / Double(sampleRate)
+        let start = startOfSound(in: snapshot, lasting: seconds)
+        let spans = LipVisibilityPlanner.plan(
             samples: samples,
+            sampleRate: sampleRate,
             words: todayWords,
             todayText: todayText,
-            sampleRate: sampleRate,
-            maxPieceSeconds: LipTakeChunker.maxPieceSeconds
+            crops: source.cropFinder.alignCrops(from: snapshot, windowStart: start, windowEnd: start + seconds)
         )
-        guard !chunks.isEmpty else {
-            return PiecesOutcome(decision: .keepToday(.acousticsUnknown), outcome: .emptyJoin)
+        guard spans.contains(where: \.isAudioVisual) else { return today(.noValidCrops) }
+
+        guard !Task.isCancelled else { return today(.cancelled) }
+        let decision = LipReadingPolicy.shouldRead(
+            config: source.config,
+            acoustics: acoustics,
+            isReaderReady: await source.joiner.isReady,
+            hasValidCrops: true,
+            isLanguageSupported: true,
+            todayText: todayText
+        )
+        guard case let .read(_, lipWeight, wordBonus, _, _) = decision else {
+            return LipReadingPolicy.resolve(todayText: todayText, decision: decision, outcome: nil)
         }
-
-        // Anchor the audio timeline onto the same monotonic clock as `snapshot.cuts`.
-        // In real dictation, `audioEnd - audioDuration` corrects for microphone startup
-        // lag between key-down and the first recorded sample.
-        let audioDuration = Double(samples.count) / Double(sampleRate)
-        let windowStart: Double
-        if snapshot.audioEndTimestamp > snapshot.audioStartTimestamp {
-            let wallSpan = snapshot.audioEndTimestamp - snapshot.audioStartTimestamp
-            // If wall time matches audio duration (or exceeds it by mic startup),
-            // anchor from the end; otherwise (fast synthetic clock), anchor from start.
-            windowStart = wallSpan >= audioDuration * 0.5
-                ? snapshot.audioEndTimestamp - audioDuration
-                : snapshot.audioStartTimestamp
-        } else {
-            windowStart = snapshot.audioStartTimestamp
+        let outcome = await join(spans, by: source.joiner, until: end) { range, crops, text, left in
+            let from = Double(range.lowerBound) / Double(sampleRate)
+            let to = Double(range.upperBound) / Double(sampleRate)
+            return LipPieceJoinRequest(
+                engineRun: engineRun,
+                seconds: range == samples.indices ? nil : from..<to,
+                crops: crops,
+                todayText: text,
+                lipWeight: lipWeight,
+                wordBonus: wordBonus,
+                useVoiceLock: usedVoiceLock,
+                sessionID: sessionID,
+                deadline: left
+            )
         }
+        await source.joiner.cancelTake(session: sessionID)
+        return LipReadingPolicy.resolve(todayText: todayText, decision: decision, outcome: outcome)
+    }
 
-        var pieceTexts: [String] = []
-        pieceTexts.reserveCapacity(chunks.count)
-        var lipsBestParts: [String] = []
-        var anyVisualSpanJoined = false
-
-        for piece in chunks {
-            try Task.checkCancellation()
-            if let coordinator, !coordinator.isCurrent(takeNumber: takeNumber) {
-                throw CancellationError()
-            }
-            let pieceSamples = Array(samples[piece.sampleRange])
-            let pieceStart = windowStart + piece.startSeconds
-            let pieceEnd = windowStart + piece.endSeconds
-            let pieceCrops = source.cropFinder.alignCrops(
-                from: snapshot,
-                windowStart: pieceStart,
-                windowEnd: pieceEnd
-            )
-            let spans = LipVisibilityPlanner.plan(
-                samples: pieceSamples,
-                sampleRate: sampleRate,
-                words: piece.words,
-                todayText: piece.todayText,
-                crops: pieceCrops
-            )
-
-            var spanTexts: [String] = []
-            spanTexts.reserveCapacity(spans.count)
-
-            for span in spans {
-                try Task.checkCancellation()
-                if let coordinator, !coordinator.isCurrent(takeNumber: takeNumber) {
-                    throw CancellationError()
+    /// Words without a picture stay as the ear heard them, the others are joined
+    /// with the lips. One stretch that fails keeps the whole of today's text.
+    private static func join(
+        _ spans: [LipVisibilityPlanner.Span],
+        by joiner: any LipPieceJoining,
+        until end: ContinuousClock.Instant,
+        request: (Range<Int>, LipCropSequence, String, Duration) -> LipPieceJoinRequest
+    ) async -> LipReadingPolicy.LipReadingOutcome {
+        var texts: [String] = []
+        var lipsBest: [String] = []
+        for span in spans {
+            guard !Task.isCancelled else { return .cancelled }
+            switch span {
+            case let .earOnly(text, _):
+                texts.append(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            case let .audioVisual(range, crops, text, _):
+                let left = ContinuousClock.now.duration(to: end)
+                guard left > .zero else { return .timedOut }
+                guard let joined = try? await joiner.joinPiece(request(range, crops, text, left)) else {
+                    return .failed
                 }
-                switch span {
-                case let .earOnly(earText, _):
-                    let trimmed = earText.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !trimmed.isEmpty {
-                        spanTexts.append(trimmed)
-                    }
-
-                case let .audioVisual(sampleRange, subCrops, avTodayText, _):
-                    let spanDecision = LipReadingPolicy.shouldRead(
-                        config: source.config,
-                        acoustics: acoustics,
-                        isReaderReady: isReaderReady,
-                        hasValidCrops: subCrops.isValid,
-                        isLanguageSupported: isLanguageSupported,
-                        todayText: avTodayText
-                    )
-                    guard case .read = spanDecision else {
-                        let trimmed = avTodayText.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !trimmed.isEmpty { spanTexts.append(trimmed) }
-                        continue
-                    }
-
-                    let request = LipPieceJoinRequest(
-                        samples: Array(pieceSamples[sampleRange]),
-                        crops: subCrops,
-                        todayText: avTodayText,
-                        lipWeight: lipWeight,
-                        wordBonus: wordBonus,
-                        useVoiceLock: source.useVoiceLock,
-                        sessionID: sessionID,
-                        takeNumber: takeNumber,
-                        deadline: deadline
-                    )
-                    guard let joined = try await source.joiner.joinPiece(request) else {
-                        return PiecesOutcome(decision: topDecision, outcome: .failed)
-                    }
-                    let cleaned = joined.joinedText.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !cleaned.isEmpty else {
-                        return PiecesOutcome(decision: topDecision, outcome: .emptyJoin)
-                    }
-                    guard LipReadingPolicy.isPlausibleJoinedText(cleaned, forTodayText: avTodayText) else {
-                        return PiecesOutcome(decision: topDecision, outcome: .nonsense)
-                    }
-                    spanTexts.append(cleaned)
-                    if let best = joined.lipsBest?.trimmingCharacters(in: .whitespacesAndNewlines), !best.isEmpty {
-                        lipsBestParts.append(best)
-                    }
-                    anyVisualSpanJoined = true
+                let written = joined.joinedText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !written.isEmpty else { return .emptyJoin }
+                guard LipReadingPolicy.isPlausibleJoinedText(written, forTodayText: text) else { return .nonsense }
+                texts.append(written)
+                if let best = joined.lipsBest?.trimmingCharacters(in: .whitespacesAndNewlines), !best.isEmpty {
+                    lipsBest.append(best)
                 }
             }
-
-            let stitchedPiece = spanTexts.joined(separator: " ")
-            if !stitchedPiece.isEmpty {
-                pieceTexts.append(stitchedPiece)
-            }
         }
-
-        guard anyVisualSpanJoined else {
-            return PiecesOutcome(decision: .keepToday(.noValidCrops), outcome: .emptyJoin)
-        }
-
-        let finalJoined = pieceTexts.joined(separator: " ")
-        let lipsBest = lipsBestParts.isEmpty ? nil : lipsBestParts.joined(separator: " ")
-        return PiecesOutcome(
-            decision: topDecision,
-            outcome: .joined(text: finalJoined, lipsBest: lipsBest)
+        return .joined(
+            text: texts.filter { !$0.isEmpty }.joined(separator: " "),
+            lipsBest: lipsBest.isEmpty ? nil : lipsBest.joined(separator: " ")
         )
+    }
+
+    /// Where the sound starts on the clock of the pictures.
+    ///
+    /// The microphone opens a little after the key goes down, so the beginning is
+    /// counted back from the key-up. A clock that ran for much less than the
+    /// sound lasts is a made-up one, and its start is taken as it is.
+    private static func startOfSound(in snapshot: LipCutTakeSnapshot, lasting seconds: Double) -> Double {
+        let held = snapshot.audioEndTimestamp - snapshot.audioStartTimestamp
+        return held > 0 && held >= seconds * 0.5 ? snapshot.audioEndTimestamp - seconds : snapshot.audioStartTimestamp
     }
 
     /// Realigns ear word timestamps onto the joined text so `ParagraphBreaks`

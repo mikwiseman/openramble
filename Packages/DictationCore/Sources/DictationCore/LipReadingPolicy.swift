@@ -15,6 +15,9 @@ import Foundation
 public enum LipReadingPolicy {
     /// Post-key-up latency budget from CAMERA.md ("ready within 1 s after release").
     public static let defaultDeadline: Duration = .milliseconds(1_000)
+    /// Lips are read in takes up to this long. A longer one is heard in several
+    /// pieces, and its pictures couldn't be read in time.
+    public static let longestTakeSeconds: Double = 12
     /// Fixed lip weight from `files/scripts/graph.py` (`lam = 0.7`).
     public static let lipWeight: Double = LipJoin.lipWeight
     /// Fixed word bonus from `files/scripts/graph.py` (`bonus = 2.1`).
@@ -103,6 +106,11 @@ public enum LipReadingPolicy {
         case quietRoom
         case acousticsUnknown
         case languageUnsupported
+        case takeTooLong
+        /// Today's text was put together from several runs of the engine.
+        case heardInPieces
+        /// Voice Lock is on, and today's text was heard without it.
+        case heardWithoutVoiceLock
         case readerNotReady
         case noValidCrops
         case timedOut
