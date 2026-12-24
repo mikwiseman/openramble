@@ -184,7 +184,8 @@ final class WindowPicturesTests: XCTestCase {
             world.state.resetVoiceLockProfile()
             let stage = try await show(world, look)
             stage.change { $0.go(to: .teachVoice) }
-            try await wait("the voice of the dictations") { world.state.isVoiceFromDictations }
+            // Fourteen sounds are looked through: seconds on a slow build machine.
+            try await wait("the voice of the dictations", seconds: 60) { world.state.isVoiceFromDictations }
             try await see("voice-from-dictations", on: stage)
             XCTAssertTrue(world.state.isVoiceLockActive)
         }
@@ -362,9 +363,9 @@ final class WindowPicturesTests: XCTestCase {
     }
 
     private func wait(
-        _ what: String, file: StaticString = #filePath, line: UInt = #line, until isDone: () -> Bool
+        _ what: String, seconds: Int = 3, file: StaticString = #filePath, line: UInt = #line, until isDone: () -> Bool
     ) async throws {
-        for _ in 0..<600 {
+        for _ in 0..<200 * seconds {
             if isDone() { return }
             try await Task.sleep(for: .milliseconds(5))
         }
