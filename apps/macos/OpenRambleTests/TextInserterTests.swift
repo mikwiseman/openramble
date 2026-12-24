@@ -455,6 +455,19 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(marks.lookedAt, browser, "and they get the window they clicked back")
     }
 
+    /// The report is heard on our main thread. While that is busy the system
+    /// names the old app for longer than usual, so its next turn is waited for.
+    func testAClickIsWaitedForWhileOurMainThreadIsBusy() async throws {
+        system.activatePutsInFront = true
+        DispatchQueue.main.async { Thread.sleep(forTimeInterval: 0.6) }
+        system.clickHeardOnTheMainThread(browser)
+
+        let marks = try await inserter.insertReportingMarks("hello", into: target)
+
+        XCTAssertEqual(system.receiversOfPosts, [target])
+        XCTAssertEqual(marks.lookedAt, browser)
+    }
+
     /// The same click while the paste is on its way: the words are kept, with
     /// the person's clipboard back, and nothing is sent.
     func testAClickWhileThePasteIsPreparedKeepsTheWords() async {

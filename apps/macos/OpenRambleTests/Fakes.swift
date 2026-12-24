@@ -147,6 +147,8 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     /// The application a click put in front, and when. It has the keyboard at
     /// once; `frontmostApplication()` names it only 100 ms later.
     private var clicked: (application: TargetApplication, at: ContinuousClock.Instant)?
+    /// The main thread has not heard of the click yet.
+    private var isUnheard = false
     /// Who had the keyboard at each post.
     private var receivers: [TargetApplication?] = []
 
@@ -162,6 +164,11 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     func setTrusted(_ value: Bool) { withLock { trusted = value } }
     func setFrontmost(_ value: TargetApplication?) { withLock { frontmost = value; clicked = nil } }
     func click(_ application: TargetApplication) { withLock { clicked = (application, .now) } }
+    /// The same, told on the main thread, as the real system does it.
+    func clickHeardOnTheMainThread(_ application: TargetApplication) {
+        withLock { clicked = (application, .now); isUnheard = true }
+        DispatchQueue.main.async { [self] in withLock { isUnheard = false } }
+    }
     func setActivateResult(_ value: Bool) { withLock { activateResult = value } }
     func setHeldPlan(_ plan: [CGEventFlags]) { withLock { heldPlan = plan.isEmpty ? [[]] : plan } }
     func setPostError(_ error: TextInsertionError?) { withLock { postError = error } }
@@ -181,7 +188,9 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
 
     func frontmostApplication() -> TargetApplication? {
         withLock {
-            if let clicked, clicked.at.duration(to: .now) >= .milliseconds(100) { return clicked.application }
+            if let clicked, !isUnheard, clicked.at.duration(to: .now) >= .milliseconds(100) {
+                return clicked.application
+            }
             return frontmost
         }
     }

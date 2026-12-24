@@ -822,6 +822,9 @@ public struct TextInserter: TextInserting {
     /// in the window that was clicked. The same moment as for a press of the
     /// key, `ActiveApplicationSnapshot.reportedLate`.
     static let clickIsReported: TimeInterval = 0.25
+    /// After a click so long ago the report may still wait for our main thread,
+    /// which hears it only when it has a turn.
+    static let clickIsHeard: TimeInterval = 2
     /// Whoever goes on clicking this long gets the words kept, not written.
     static let clickingLimit = Duration.seconds(1)
 
@@ -1055,7 +1058,7 @@ public struct TextInserter: TextInserting {
             if !system.heldModifiers().intersection(Self.modifiersOfShortcuts).isEmpty {
                 try await waitForModifiersRelease()
             }
-            try await waitUntilClicksAreReported()
+            if system.secondsSinceAClick() < Self.clickIsReported { try await waitUntilClicksAreReported() }
             guard isInFront(target) else { throw TextInsertionError.targetChanged }
             try await system.type(key)
         }
@@ -1222,10 +1225,20 @@ public struct TextInserter: TextInserting {
         let limit = ContinuousClock.now + Self.clickingLimit
         while true {
             let since = system.secondsSinceAClick()
-            guard since < Self.clickIsReported else { return }
+            if since >= Self.clickIsHeard { return }
+            if since >= Self.clickIsReported { break }
             guard ContinuousClock.now < limit else { throw TextInsertionError.targetChanged }
             try await Task.sleep(for: .seconds(Self.clickIsReported - max(since, 0)))
         }
+        let turn = MainThreadTurn()
+        var came = turn.cameAt
+        while came == nil {
+            guard ContinuousClock.now < limit else { throw TextInsertionError.targetChanged }
+            try await Task.sleep(for: Self.readPollInterval)
+            came = turn.cameAt
+        }
+        // It was busy, and what it missed comes together with our turn.
+        if let came, came - turn.askedAt > Self.readPollInterval { try await Task.sleep(for: Self.readQuiet) }
     }
 }
 
