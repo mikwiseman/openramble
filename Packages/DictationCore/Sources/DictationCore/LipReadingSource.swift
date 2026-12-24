@@ -244,14 +244,16 @@ public final class LipLiveSound: @unchecked Sendable {
 /// The camera of one take, from its key-down until its text is settled.
 ///
 /// - `finish` stops the camera at the key-up and never waits for the ear.
-/// - `cancel` stops the camera and the reader for this take, also after `finish`:
-///   it is how the controller says that the take is over.
+/// - `cancel` stops the camera and the reader for this take, also after `finish`
+///   and while the camera still answers it: it is how the controller says that
+///   the take is over.
 /// - Neither ever stops a later take.
 /// - The pictures go to the reader while the key is held, once `sound` found the
 ///   take worth it. Until then they wait in the camera's stream.
 public final class LipTakeCaptureHandle: @unchecked Sendable {
     private enum Phase {
         case active
+        case finishing
         case finished
         case cancelled
     }
@@ -303,13 +305,14 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     public func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
         let isFirst = lock.withLock {
             guard phase == .active else { return false }
-            phase = .finished
+            phase = .finishing
             return true
         }
         guard isFirst else { return .empty }
         sound.close()
         guard let take = await camera.value else { return .empty }
         let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
+        lock.withLock { if phase == .finishing { phase = .finished } }
         await forwarder.value
         return snapshot
     }
@@ -327,9 +330,12 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         let session = sessionID
         let joiner = source.joiner
         let isReading = sound.isOpen
-        Task.detached(priority: .userInitiated) { [camera] in
-            if isReading { await joiner.cancelTake(session: session) }
-            if before == .active { await camera.value?.cancel() }
+        // Neither waits for the other one.
+        if isReading {
+            Task.detached(priority: .userInitiated) { await joiner.cancelTake(session: session) }
+        }
+        if before != .finished {
+            Task.detached(priority: .userInitiated) { [camera] in await camera.value?.cancel() }
         }
     }
 }

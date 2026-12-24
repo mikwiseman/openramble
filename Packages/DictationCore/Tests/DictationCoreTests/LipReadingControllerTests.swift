@@ -100,7 +100,7 @@ final class LipReadingControllerTests: XCTestCase {
             case noPermission
             case noFace
             case normal(delaySeconds: Double, durationSeconds: Double)
-            /// Never answers when the key comes up.
+            /// Never answers when the key comes up, until it is cancelled.
             case stuck
         }
 
@@ -108,6 +108,7 @@ final class LipReadingControllerTests: XCTestCase {
             let sessionID: DictationSessionID
             let cuts: AsyncStream<LipCutFrame>
             private let continuation: AsyncStream<LipCutFrame>.Continuation
+            private let wasCancelled = Gate()
             private weak var owner: ScriptedLipCamera?
 
             init(sessionID: DictationSessionID, owner: ScriptedLipCamera) {
@@ -123,7 +124,7 @@ final class LipReadingControllerTests: XCTestCase {
             }
 
             func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
-                if owner?.isStuck == true { try? await Task.sleep(for: .seconds(30)) }
+                if owner?.isStuck == true { await wasCancelled.pass() }
                 continuation.finish()
                 return owner?.finishTake(session: sessionID, endTimestamp: audioEndTimestamp) ?? .empty
             }
@@ -131,6 +132,7 @@ final class LipReadingControllerTests: XCTestCase {
             func cancel() async {
                 continuation.finish()
                 owner?.cancelTake(session: sessionID)
+                await wasCancelled.open()
             }
         }
 
@@ -1210,7 +1212,8 @@ final class LipReadingControllerTests: XCTestCase {
     }
 
     func testCameraThatNeverAnswersCostsNoMoreThanTheDeadline() async {
-        let take = makeBatTake(camera: ScriptedLipCamera(mode: .stuck), deadline: .milliseconds(150))
+        let camera = ScriptedLipCamera(mode: .stuck)
+        let take = makeBatTake(camera: camera, deadline: .milliseconds(150))
         take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await waitUntil { take.controller.state == .listening }
         take.clock.advance(by: 2)
@@ -1221,6 +1224,9 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertLessThan(released.duration(to: .now), .seconds(1))
         let pasted = await take.inserter.insertedTexts
         XCTAssertEqual(pasted, ["The bat sat"])
+        // And it is told to let go, although it was already told to finish.
+        await waitUntil { camera.cancelCount == 1 && camera.finishCount == 1 }
+        XCTAssertFalse(camera.isActive)
     }
 
     func testClockStartsBeforeThePicturesAreWaitedFor() async {
