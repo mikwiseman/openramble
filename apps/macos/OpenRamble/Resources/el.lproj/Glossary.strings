@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Μεγαλώνει όταν κάτι χρειάζεται προσοχή";
 "Finish when I stop talking" = "Τέλος όταν σταματάω να μιλάω";
 "Pause music while I talk" = "Παύση μουσικής όσο μιλάω";
+"Turn sound down while I talk" = "Χαμήλωμα ήχου όσο μιλάω";
+"Not in headphones, and never in a call" = "Όχι στα ακουστικά και ποτέ σε κλήση";
 "Write in the app I started in" = "Γράψιμο στην εφαρμογή όπου ξεκίνησα";
 "Space after each dictation" = "Κενό μετά από κάθε υπαγόρευση";
 "Sound when words did not land" = "Ήχος όταν οι λέξεις δεν μπαίνουν στη θέση τους";
@@ -350,3 +352,11 @@
 "Not written down yet" = "Δεν έχει γραφτεί ακόμη";
 "An unfinished dictation is in your list again, with its sound." = "Μια ημιτελής υπαγόρευση βρίσκεται ξανά στη λίστα σας, μαζί με τον ήχο της.";
 "Unfinished dictations in your list again, with their sound: %@" = "Ημιτελείς υπαγορεύσεις ξανά στη λίστα σας, μαζί με τον ήχο τους: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Πιο ακριβή ρωσικά";
+"More accurate English" = "Πιο ακριβή αγγλικά";
+"More accurate Russian and English" = "Πιο ακριβή ρωσικά και αγγλικά";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ένα δεύτερο μοντέλο ομιλίας ελέγχει τις λέξεις για τις οποίες το Ramble δεν είναι σίγουρο. Το κείμενο έρχεται μια στιγμή αργότερα.";
+"Remove the second model?" = "Αφαίρεση του δεύτερου μοντέλου;";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Η υπαγόρευση λειτουργεί και χωρίς αυτό. Για να επανέλθει, χρειάζεται νέα λήψη %@ MB.";

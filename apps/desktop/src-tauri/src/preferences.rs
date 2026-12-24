@@ -103,12 +103,20 @@ pub struct Preferences {
     /// non-toggling playback query).
     #[serde(default)]
     pub media_auto_pause: bool,
+    /// Turn the computer's own sound down while dictating: what the
+    /// loudspeakers play reaches the microphone (`adapters/volume.rs`).
+    #[serde(default = "yes")]
+    pub quieter_sound: bool,
     /// The microphone that hears, and nothing for the system's own. Its name
     /// is kept too: one that is unplugged cannot be asked for it.
     #[serde(default)]
     pub microphone: Option<Choice>,
     #[serde(default)]
     pub window_size: WindowSize,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Preferences {
@@ -121,6 +129,7 @@ impl Default for Preferences {
             tone_app_overrides: BTreeMap::new(),
             moment_flag_hotkey: None,
             media_auto_pause: false,
+            quieter_sound: true,
             microphone: None,
             window_size: WindowSize::Normal,
         }
@@ -203,6 +212,7 @@ mod tests {
         assert!(prefs.tone_app_overrides.is_empty());
         assert!(prefs.moment_flag_hotkey.is_none());
         assert!(!prefs.media_auto_pause);
+        assert!(prefs.quieter_sound);
         assert!(prefs.microphone.is_none());
         assert_eq!(prefs.window_size, WindowSize::Normal);
     }
@@ -223,6 +233,7 @@ mod tests {
         assert!(parsed.solid_surfaces);
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
         assert!(!parsed.media_auto_pause);
+        assert!(parsed.quieter_sound);
         assert!(parsed.microphone.is_none());
         assert_eq!(parsed.window_size, WindowSize::Normal);
     }
@@ -251,6 +262,7 @@ mod tests {
                     .insert("alacritty".into(), ToneProfileChoice::Code);
                 p.moment_flag_hotkey = Some("Ctrl+Shift+M".into());
                 p.media_auto_pause = true;
+                p.quieter_sound = false;
                 p.microphone = Some(yeti.clone());
                 p.window_size = WindowSize::Tiny;
             })
@@ -266,6 +278,7 @@ mod tests {
         );
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert!(got.media_auto_pause);
+        assert!(!got.quieter_sound);
         assert_eq!(got.microphone, Some(yeti));
         assert_eq!(got.window_size, WindowSize::Tiny);
 

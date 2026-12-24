@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "I tak urośnie, gdy coś wymaga uwagi";
 "Finish when I stop talking" = "Kończ, gdy przestanę mówić";
 "Pause music while I talk" = "Wstrzymuj muzykę, gdy mówię";
+"Turn sound down while I talk" = "Ściszaj dźwięk, gdy mówię";
+"Not in headphones, and never in a call" = "Nie w słuchawkach i nigdy podczas rozmowy";
 "Write in the app I started in" = "Pisz w aplikacji, w której zaczynam";
 "Space after each dictation" = "Spacja po każdym dyktowaniu";
 "Sound when words did not land" = "Dźwięk, gdy słowa nie trafią na miejsce";
@@ -350,3 +352,11 @@
 "Not written down yet" = "Jeszcze niezapisane";
 "An unfinished dictation is in your list again, with its sound." = "Niedokończone dyktowanie znów jest na liście, razem z dźwiękiem.";
 "Unfinished dictations in your list again, with their sound: %@" = "Niedokończone dyktowania znów na liście, razem z dźwiękiem: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Dokładniejszy rosyjski";
+"More accurate English" = "Dokładniejszy angielski";
+"More accurate Russian and English" = "Dokładniejszy rosyjski i angielski";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Drugi model mowy sprawdza słowa, których Ramble nie jest pewien. Tekst pojawia się chwilę później.";
+"Remove the second model?" = "Usunąć drugi model?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Dyktowanie działa także bez niego. Przywrócenie go oznacza ponowne pobranie %@ MB.";

@@ -62,6 +62,16 @@ void          ore_session_close(ore_session * session);
 // copied. Passing NULL or 0 clears the list.
 ore_status ore_session_set_vocabulary(ore_session * session, const char * const * terms, int n_terms);
 
+// The languages the person writes in, as their keyboards say: "en", "ru-RU".
+// One to four words that came out as no language spells, or in a-z when one of
+// theirs has another alphabet, are read again in their letters, and that
+// reading stays when it is nearly as likely. More words are not touched, nor is
+// a word of another language with the same alphabet. With Polish, Czech, Slovak,
+// Slovenian or Croatian in the list, a-z stays a-z. NULL or 0 clears the list.
+// A language the engine has no letters for turns this off, because its speaker
+// would be read as somebody else.
+ore_status ore_session_set_languages(ore_session * session, const char * const * codes, int n);
+
 // Returns 1 when the loaded model carries native Target-Speaker conditioning
 // weights (global 256-d owner FiLM and/or 80 ms FDDT), or 0 for legacy models.
 int ore_model_has_speaker_cond(const ore_model * model);
@@ -104,6 +114,13 @@ void ore_session_set_token_reward(ore_session * session, float reward);
 // (Voice 5.1). On by default. 0 leaves the text as the model wrote it, which is
 // for measuring.
 void ore_session_set_marks(ore_session * session, int enabled);
+
+// English words in a Russian text come out in the letters people type them in:
+// "digital" and not "диджитал", but "деплой" and not "deploy". `table` says how
+// often people type a spelling (LocalASR/Resources/spelling.bin). It is not copied and
+// has to outlive the session. Returns 1, or 0 when it is no such table, and
+// then, or with NULL, words stay as the model wrote them. Off by default.
+int ore_session_set_spelling(ore_session * session, const void * table, size_t size);
 
 // Leaves out the words an editor would cross out because they only came out
 // while the next thought loaded: a filler "like", a repeat, a start that was
@@ -241,6 +258,98 @@ int ore_token_at(const ore_session * session, int index, ore_token * out);
 // projection is cached, the span is empty, or `text` cannot be tokenized.
 ore_status ore_score_span(ore_session * session, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score);
 
+// ---- transducer inner steps (encoder projection, predictor, joint) ----------
+//
+// Official read-only access to the transducer's inner steps after a single-
+// segment `ore_run()` (for example, external n-best beam search or audiovisual
+// lattice joining). Calling these functions never alters the session's last
+// recognition result or cached encoder projection.
+
+typedef struct {
+    int32_t pred_hidden;    // LSTM hidden size H (state has 2 * pred_layers * pred_hidden floats)
+    int32_t pred_layers;    // LSTM layers L
+    int32_t joint_hidden;   // joint input width J (e.g. 640)
+    int32_t joint_n;        // joint output width (n_tokens + n_durations)
+    int32_t n_tokens;       // token classes including blank
+    int32_t blank_id;       // blank token index
+    int32_t n_durations;    // TDT duration classes (<= 16)
+    int32_t durations[16];  // frame skips per duration class
+} ore_joint_info;
+
+// Fills `out` with the model's transducer predictor/joint geometry.
+ore_status ore_model_joint_info(const ore_model * model, ore_joint_info * out);
+
+// Writes the UTF-8 display text of token `id` (with SentencePiece U+2581
+// expanded to ' ', NUL-terminated) into `out` when `out != NULL && out_cap > 0`.
+// Optional flags `*out_starts_word` and `*out_is_special` receive 0 or 1.
+// Returns the full byte length (excluding NUL), or -1 on invalid arguments.
+int ore_model_piece_info(
+    const ore_model * model,
+    int               id,
+    char *            out,
+    size_t            out_cap,
+    int *             out_starts_word,
+    int *             out_is_special);
+
+// Concatenates non-special tokens `ids[0..n_ids)` into UTF-8 text (NUL-
+// terminated when `out != NULL && out_cap > 0`). Returns the full byte length
+// (excluding NUL), or -1 on invalid arguments.
+int ore_model_decode_tokens(
+    const ore_model * model,
+    const int32_t *   ids,
+    int               n_ids,
+    char *            out,
+    size_t            out_cap);
+
+// Number of 80 ms encoder frames cached from the last single-segment
+// `ore_run()`, or 0 when unavailable (before a run, after trim, or after a
+// multi-segment or cropped recovery pass).
+int ore_session_joint_frames(const ore_session * session);
+
+// How much of the clip one of those frames covers, in milliseconds: 80, and less
+// when the text came from the slowed listen (see `ore_session_set_listening_again`).
+// 0 when there are no frames.
+double ore_session_joint_frame_ms(const ore_session * session);
+
+// Pointer to the cached `[frames][joint_hidden]` encoder-to-joint projection
+// from the last single-segment `ore_run()`, carrying Target-Speaker (Voice
+// Lock) conditioning whenever `ore_session_set_speaker_cond` was active for
+// that pass. Valid until the next `ore_run()`, `ore_session_trim()`, or
+// `ore_session_close()`. Returns NULL when unavailable.
+const float * ore_session_joint_enc(const ore_session * session);
+
+// Returns 1 if the cached joint projection came from a pass with Target-
+// Speaker (Voice Lock) conditioning enabled, or 0 otherwise.
+int ore_session_joint_has_speaker_cond(const ore_session * session);
+
+// Runs one step of the transducer LSTM predictor without altering the
+// session's last recognition result or cached encoder projection.
+// - `prev_state`: `[2 * pred_layers * pred_hidden]` floats, or NULL for the
+//   all-zero initial state.
+// - `last_token`: previous emitted token id (`0 <= id < n_tokens`), or `< 0`
+//   for start-of-sequence.
+// - `next_state`: `[2 * pred_layers * pred_hidden]` output floats.
+// - `pred_out`: `[joint_hidden]` output floats (`joint.pred` projection).
+ore_status ore_session_pred_step(
+    ore_session * session,
+    const float * prev_state,
+    int           last_token,
+    float *       next_state,
+    float *       pred_out);
+
+// Evaluates the transducer joint network on one encoder projection frame
+// `enc_frame` (`[joint_hidden]`) against `n_pred` predictor projections
+// `pred_proj` (`[n_pred][joint_hidden]`):
+//   logits_out[p][o] = (out_w * ReLU(enc_frame + pred_proj[p]))[o] + out_b[o]
+// Writes `[n_pred][joint_n]` raw logits to `logits_out`. Does not alter the
+// session's last recognition result or cached encoder projection.
+ore_status ore_session_joint_eval(
+    ore_session * session,
+    const float * enc_frame,
+    const float * pred_proj,
+    int           n_pred,
+    float *       logits_out);
+
 // How long each stage of the last ore_run took, in milliseconds.
 typedef struct {
     double mel_ms;
@@ -264,7 +373,9 @@ int          ore_session_threads(const ore_session * session);
 #endif
 
 #include "ore_dsp.h"
+#include "ore_ear.h"
 #include "ore_heads.h"
+#include "ore_lips.h"
 #include "ore_lm.h"
 #include "ore_speaker.h"
 #include "ore_stream.h"

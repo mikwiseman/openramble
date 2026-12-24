@@ -195,6 +195,12 @@ actor Writer {
         await transcriber.setVocabulary(terms)
     }
 
+    /// The languages the person writes in; see `PersonLanguages`. Someone
+    /// else's recording, in the share sheet, is written without them.
+    func expect(_ languages: [String]) async {
+        await transcriber.setLanguages(languages)
+    }
+
     /// Lock-safe check for whether the currently loaded model supports native
     /// `TS-FastConformer` speaker conditioning.
     nonisolated var hasSpeakerConditioning: Bool {

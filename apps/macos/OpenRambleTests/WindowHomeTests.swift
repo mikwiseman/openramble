@@ -258,7 +258,7 @@ final class WindowHomeTests: XCTestCase {
         var facts = HomeNeed.Facts(
             hearsMicrophone: false, isMicrophoneRefused: true, mayType: false, hasSpeechModel: false,
             isPreparing: true, holdsDictationsBack: true, hasWaitingWords: true, interrupted: draft,
-            keptAudio: 2, isKeepingOff: true, betterModel: .offered
+            keptAudio: 2, isKeepingOff: true, betterModel: .offered, secondEars: .offered([.russian])
         )
         XCTAssertEqual(HomeNeed.first(facts), .microphone(isRefused: true))
         facts.isMicrophoneRefused = false
@@ -282,7 +282,29 @@ final class WindowHomeTests: XCTestCase {
         facts.isPreparing = false
         XCTAssertEqual(HomeNeed.first(facts), .betterModel(.offered))
         facts.betterModel = nil
+        XCTAssertEqual(HomeNeed.first(facts), .secondEars(.offered([.russian])))
+        facts.secondEars = nil
         XCTAssertNil(HomeNeed.first(facts))
+    }
+
+    /// Asked once for all of the person's languages, and never again after
+    /// "Not now".
+    func testASecondModelIsOfferedOnce() {
+        typealias Need = HomeNeed.SecondEarNeed
+        let nothing: [SecondEar.Language: ModelState] = [.russian: .notInstalled, .english: .notInstalled]
+        XCTAssertNil(Need(nothing, offered: [], putAway: []))
+        XCTAssertEqual(Need(nothing, offered: [.russian, .english], putAway: []), .offered([.russian, .english]))
+        XCTAssertEqual(Need(nothing, offered: [.russian, .english], putAway: [.russian]), .offered([.english]))
+        XCTAssertNil(Need(nothing, offered: [.russian], putAway: [.russian]))
+
+        let coming: [SecondEar.Language: ModelState] = [
+            .russian: .failed(.download("no network")), .english: .downloading(receivedBytes: 1, totalBytes: 2),
+        ]
+        XCTAssertEqual(Need(coming, offered: [], putAway: [.russian, .english]), .onItsWay(.english))
+        let failed: [SecondEar.Language: ModelState] = [.russian: .failed(.download("no network"))]
+        XCTAssertEqual(Need(failed, offered: [], putAway: []), .failed(.russian))
+        XCTAssertNil(Need(failed, offered: [], putAway: [.russian]))
+        XCTAssertNil(Need([.russian: .ready(directory: URL(fileURLWithPath: "/"))], offered: [], putAway: []))
     }
 
     /// "Not now" is about the dictations that were there, not about how many.

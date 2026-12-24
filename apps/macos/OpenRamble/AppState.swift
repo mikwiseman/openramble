@@ -65,6 +65,8 @@ public struct AppEnvironment {
     /// A seventh, for dual-action Shape/Command dictation.
     /// Local media transport driver for auto-pausing playback during dictation.
     public var mediaTransportDriver: any MediaTransportDriving
+    /// The volume of the Mac's own sound, turned down during dictation.
+    public var soundVolumeDriver: any SoundVolumeDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
@@ -236,6 +238,26 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
+    /// Whether this build compiles in the hidden lip-reading path.
+    /// `true` only in DEBUG builds; Release builds always default to `false`
+    /// so nothing runs, reads, checks TCC, or allocates memory.
+    #if DEBUG
+    public static let defaultLipReadingBuildEnabled = true
+    #else
+    public static let defaultLipReadingBuildEnabled = false
+    #endif
+    public var lipReadingBuildEnabled: Bool
+    /// Optional lazy lip-camera factory (nil creates one `LipCameraCapture`
+    /// only when the hidden switch is turned on).
+    public var makeLipCamera: (@Sendable () -> any LipCameraCapturing)?
+    /// Optional lazy lip-joiner factory (for tests and engine wiring).
+    public var makeLipJoiner: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
+    /// Monotonic seconds clock shared by lip capture and take alignment.
+    public var lipReadingClock: @Sendable () -> Double
+    /// Post-ear deadline budget for lip reading (default 1 s).
+    public var lipReadingDeadline: Duration
+    /// Language verifier for English utterances >= 4 words.
+    public var lipReadingLanguageDetector: @Sendable (String) -> Bool
     /// Shared with the worker supervisor so its off-main recovery loop can
     /// read the pressure tier without hopping through AppState.
 
@@ -251,6 +273,7 @@ public struct AppEnvironment {
         editSelectionShortcutMonitor: (any ShortcutMonitoring)? = nil,
         momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
         mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
+        soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver(),
         spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
         protectedInputDevice: @escaping @Sendable (AudioRoutingPolicy) -> AudioDeviceID? = { _ in nil },
         intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
@@ -335,7 +358,13 @@ public struct AppEnvironment {
         copiedHoverResumeDelay: Duration = .milliseconds(1800),
         keyboardLanguages: @escaping @MainActor () -> KeyboardLanguages = { KeyboardLanguages.system() },
         keyboardNotifications: NotificationCenter = DistributedNotificationCenter.default(),
-        activeInputDeviceUID: @escaping @Sendable (AudioDeviceID?) -> String? = AudioInputDevices.recordingUID(of:)
+        activeInputDeviceUID: @escaping @Sendable (AudioDeviceID?) -> String? = AudioInputDevices.recordingUID(of:),
+        lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled,
+        makeLipCamera: (@Sendable () -> any LipCameraCapturing)? = nil,
+        makeLipJoiner: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)? = nil,
+        lipReadingClock: @escaping @Sendable () -> Double = { LipMonotonicClock.seconds() },
+        lipReadingDeadline: Duration = LipReadingPolicy.defaultDeadline,
+        lipReadingLanguageDetector: @escaping @Sendable (String) -> Bool = SecondEars.isEnglish
     ) {
         self.defaults = defaults
         self.paths = paths
@@ -348,6 +377,7 @@ public struct AppEnvironment {
         self.editSelectionShortcutMonitor = editSelectionShortcutMonitor
         self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
         self.mediaTransportDriver = mediaTransportDriver
+        self.soundVolumeDriver = soundVolumeDriver
         self.spacebarPauseInterceptor = spacebarPauseInterceptor
         self.protectedInputDevice = protectedInputDevice
         self.intelligence = intelligence
@@ -394,6 +424,12 @@ public struct AppEnvironment {
         self.announcer = announcer
         self.openSystemAudioSettings = openSystemAudioSettings
         self.playSystemAudioProbe = playSystemAudioProbe
+        self.lipReadingBuildEnabled = lipReadingBuildEnabled
+        self.makeLipCamera = makeLipCamera
+        self.makeLipJoiner = makeLipJoiner
+        self.lipReadingClock = lipReadingClock
+        self.lipReadingDeadline = lipReadingDeadline
+        self.lipReadingLanguageDetector = lipReadingLanguageDetector
     }
 
     /// Real edges are what a working application is built from.
@@ -418,6 +454,7 @@ public struct AppEnvironment {
             editSelectionShortcutMonitor: CarbonShortcutMonitor(identifier: 4),
             momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
             mediaTransportDriver: SystemMediaTransportDriver(),
+            soundVolumeDriver: SystemSoundVolumeDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
             inserter: TextInserter(restoreReporter: restoreReporter),
@@ -704,6 +741,8 @@ public final class AppState {
             Task { await refreshModelState() }
         }
     }
+    /// The recognizers that read a dictation once more, one for a language.
+    let secondEars = SecondEars()
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -989,6 +1028,9 @@ public final class AppState {
             defaults.set(data, forKey: Self.screenRecordingOptionsKey)
             if oldValue.cameraEnabled != screenRecordingOptions.cameraEnabled {
                 diagnostics.record(screenRecordingOptions.cameraEnabled ? .cameraEnabled : .cameraDisabled)
+                if screenRecordingOptions.cameraEnabled && isScreenRecordingSetupPresented {
+                    cancelLipCameraCapture()
+                }
             }
         }
     }
@@ -1020,7 +1062,7 @@ public final class AppState {
     /// imported file in the main model's languages is read with.
     @ObservationIgnored private var mainEngineDirectory: URL?
     @ObservationIgnored private var meetingCapture: (any MeetingCapturing)?
-    @ObservationIgnored private var screenRecordingCapture: (any ScreenRecordingCapturing)?
+    @ObservationIgnored var screenRecordingCapture: (any ScreenRecordingCapturing)?
     @ObservationIgnored private var screenRecordingDirectory: URL?
     @ObservationIgnored private var screenRecordingHUD: ScreenRecordingHUD?
     @ObservationIgnored private var liveDurationTimer: Timer?
@@ -1408,6 +1450,15 @@ public final class AppState {
     public var isRamblePaused = false
     public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
+    /// The Mac's own sound goes down while the person dictates.
+    public var quieterSound: Bool {
+        didSet {
+            guard oldValue != quieterSound else { return }
+            defaults.set(quieterSound, forKey: RoadmapKeys.quieterSound)
+            if !quieterSound { quieterSoundController.dictationEnded() }
+        }
+    }
+
     public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
@@ -1488,6 +1539,7 @@ public final class AppState {
     @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
+    let quieterSoundController: QuieterSoundController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
@@ -1637,6 +1689,14 @@ public final class AppState {
             await transcriber?.setVocabulary(dictationTerms)
             await importRecognizer?.setVocabulary(base)
         }
+    }
+
+    /// The recognizer for dictation learns which languages the person writes
+    /// in. The one for files doesn't: a file can hold anybody's voice.
+    private func publishLanguages() {
+        let keyboards = keyboardLanguages()
+        let languages = PersonLanguages.codes(keyboards: keyboards.enabled, preferred: keyboards.preferred)
+        Task { [transcriber] in await transcriber?.setLanguages(languages) }
     }
 
     private func captureFieldContextIfEnabled() {
@@ -1798,8 +1858,19 @@ public final class AppState {
     /// The personal version the engine refused. A newer one lies in another
     /// folder and is tried again.
     @ObservationIgnored private var refusedPersonalModel: URL?
-    private let keyboardLanguages: @MainActor () -> KeyboardLanguages
+    let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
+    let lipReadingBuildEnabled: Bool
+    let makeLipCamera: (@Sendable () -> any LipCameraCapturing)?
+    let makeLipJoiner: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
+    let lipReadingClock: @Sendable () -> Double
+    let lipReadingDeadline: Duration
+    let lipReadingLanguageDetector: @Sendable (String) -> Bool
+    /// Lazily created only when the hidden lip-reading switch is enabled.
+    /// `nonisolated(unsafe)` so `AppState.deinit` can guarantee camera shutdown.
+    @ObservationIgnored nonisolated(unsafe) var lipCameraStorage: (any LipCameraCapturing)?
+    @ObservationIgnored var lipJoinerStorage: (path: String, joiner: any LipPieceJoining)?
+    @ObservationIgnored var lipTakeCoordinatorStorage: LipTakeCoordinator?
     /// Which of the two folders recognition loads from; see `ModelLineup`.
     @ObservationIgnored private var activeModel: ActiveModelDirectory?
     /// The lineup chose another model while a dictation was running.
@@ -1990,6 +2061,14 @@ public final class AppState {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
+        quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
+            ?? SettingsDefaults.quieterSound
+        let quieterSoundController = QuieterSoundController(
+            driver: environment.soundVolumeDriver,
+            note: try? environment.paths.volumeNote()
+        )
+        quieterSoundController.appLaunched()
+        self.quieterSoundController = quieterSoundController
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
@@ -2057,6 +2136,12 @@ public final class AppState {
         copiedHoverResumeDelay = environment.copiedHoverResumeDelay
         keyboardLanguages = environment.keyboardLanguages
         keyboardNotifications = environment.keyboardNotifications
+        lipReadingBuildEnabled = environment.lipReadingBuildEnabled
+        makeLipCamera = environment.makeLipCamera
+        makeLipJoiner = environment.makeLipJoiner
+        lipReadingClock = environment.lipReadingClock
+        lipReadingDeadline = environment.lipReadingDeadline
+        lipReadingLanguageDetector = environment.lipReadingLanguageDetector
         announcer = environment.announcer
         openSystemAudioSettingsPane = environment.openSystemAudioSettings
         playSystemAudioProbe = environment.playSystemAudioProbe
@@ -2138,6 +2223,7 @@ public final class AppState {
         // Observers do not run in an initializer; the loaded dictionary still
         // has to reach the recognizers.
         publishVocabulary()
+        publishLanguages()
         reconcileCallDetector()
 
         // We inform you after the build: before it there would have been nowhere to show the message.
@@ -2161,6 +2247,7 @@ public final class AppState {
         voiceLockEnrollmentTask?.cancel()
         recoveryCheckpointTask?.cancel()
         copiedDismissal?.cancel()
+        cancelLipCameraOnDeinit()
         for observer in systemObservers {
             observer.center.removeObserver(observer.token)
         }
@@ -2302,6 +2389,8 @@ public final class AppState {
             hebrewStore = ModelStore(manifest: hebrewManifest, layout: hebrewLayout, downloader: modelDownloader)
             hebrewEngineDirectory = hebrewLayout.engineDirectory
             hebrewModelMegabytes = Int(hebrewManifest.totalByteCount / 1_000_000)
+            connectSecondEars()
+            secondEars.open(SecondEarModel.all(), in: try paths.models(), downloader: modelDownloader)
 
             if let diarizationManifest = try? ModelManifest.bundledDiarization(),
                let diarizationLayout = try? ModelInstallLayout(manifest: diarizationManifest, root: try paths.models()) {
@@ -2429,7 +2518,8 @@ public final class AppState {
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
-                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                        usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        engineRun: result.engineRun
                     )
                 }
                 hasSpeechAfter = { cutSample, samples in
@@ -2515,17 +2605,26 @@ public final class AppState {
             }
             controller.onTakeReachesRecognizer = { quietTake.begin() }
             controller.onMicrophoneAwake = { [weak self] in self?.microphoneHears = true }
+            controller.secondEar = { [weak self] in self?.secondEarSource() }
+            controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
+            controller.lipReading = { [weak self] in self?.lipReadingSource() }
             controller.onStateChange = { [weak self] state in
                 // A take said while the one before it was written: the
                 // recognizer may have heard its first pieces already.
                 let followed = self?.controller?.followedAnotherTake == true
                 if state == .preparing {
                     if !followed { quietTake.begin() }
+                    self?.secondEars.prepare()
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
-                if state == .listening { self?.noteVoiceLockMicrophone() }
+                if state == .listening {
+                    self?.noteVoiceLockMicrophone()
+                    self?.turnSoundDown()
+                } else if state != .preparing {
+                    self?.quieterSoundController.dictationEnded()
+                }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
@@ -4014,16 +4113,23 @@ public final class AppState {
         observe(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
         observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
+            $0.cancelLipCameraCapture()
             $0.audience.displaysAreAsleep = true
         }
         observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
             $0.audience.displaysAreAsleep = false
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
+            $0.cancelLipCameraCapture()
             $0.audience.anotherPersonIsLoggedIn = true
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
+        }
+        if lipReadingBuildEnabled {
+            observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
+                $0.cancelLipCameraCapture()
+            }
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
@@ -4032,6 +4138,7 @@ public final class AppState {
         // is a switch of models; see `HebrewModelRule`.
         for name in KeyboardLanguages.changes {
             observe(keyboardNotifications, name) { state in
+                state.publishLanguages()
                 Task { await state.refreshModelState() }
             }
         }
@@ -4105,6 +4212,7 @@ public final class AppState {
     /// “listening” forever - with the microphone on and the indicator on
     /// records, and the only way out of this would be through Escape.
     private func handleSleep() {
+        cancelLipCameraCapture()
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
@@ -4347,6 +4455,8 @@ public final class AppState {
         else { return }
         engineLog.notice("engine idle unload")
         guard await transcriber.unloadIfIdle() else { return }
+        secondEars.rest()
+        restLipJoiner()
         isEngineReady = false
         // Unloading crosses an actor boundary. Record may have been pressed
         // while it was in flight, when beginTranscription still saw a warm
@@ -4781,6 +4891,9 @@ public final class AppState {
         screenRecordingSettingsOpened = false
         refreshScreenRecordingPermissions()
         isScreenRecordingSetupPresented = true
+        if screenRecordingOptions.cameraEnabled {
+            cancelLipCameraCapture()
+        }
         if defaults.data(forKey: Self.screenRecordingOptionsKey) == nil {
             // The screen flow follows the current meeting-audio choice on its
             // first presentation. Once the person changes it, preserve that
@@ -4850,6 +4963,7 @@ public final class AppState {
     /// its AAC sink exists before the existing meeting capture is started;
     /// then both writers share the same aligned audio timeline.
     public func startScreenRecording() {
+        cancelLipCameraCapture()
         guard meetingState == .idle, let meetingStore else { return }
         guard !screenDisplays.isEmpty, let displayID = screenRecordingOptions.displayID else {
             screenSetupIssue = .noDisplay
@@ -4985,6 +5099,9 @@ public final class AppState {
     public func setRecordingCameraEnabled(_ enabled: Bool) {
         guard meetingState == .recording || meetingState == .paused, let screen = screenRecordingCapture else { return }
         guard !isCameraChanging, screenRecordingOptions.cameraEnabled != enabled else { return }
+        if enabled {
+            cancelLipCameraCapture()
+        }
         let previous = screenRecordingOptions.cameraEnabled
         isCameraChanging = true
         diagnostics.record(.cameraChanging)
@@ -5182,6 +5299,7 @@ public final class AppState {
     }
 
     public func startRecording(includingSystemAudio: Bool, solo: Bool = false) {
+        cancelLipCameraCapture()
         guard meetingState == .idle, let meetingStore else { return }
         guard microphoneGranted else {
             notify(DictationNotice(kind: .warning, message: L10n.tr("Allow the microphone to record.")))
@@ -6928,6 +7046,7 @@ public final class AppState {
         // The first look at a new version reads all of it. While the switch is
         // off nothing waits for that but its own row in Settings.
         if !usesPersonalModel { await refreshPersonalModel() }
+        await secondEars.refresh()
     }
 
     /// Somebody spoke and no word came. It can be the take, and it can be a
@@ -6957,7 +7076,7 @@ public final class AppState {
     /// A look at the disk finds no model after a failed download, which is no
     /// news. The reason stays, with its Try again, until something is tried: a
     /// switch of keyboards or a visit to Settings used to take it away unread.
-    private static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
+    static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
         if case .failed = said, found == .notInstalled { return said }
         return found
     }

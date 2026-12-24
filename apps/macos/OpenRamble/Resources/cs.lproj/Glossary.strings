@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "I tak se zvětší, když něco potřebuje pozornost";
 "Finish when I stop talking" = "Skončit, když přestanu mluvit";
 "Pause music while I talk" = "Pozastavit hudbu, když mluvím";
+"Turn sound down while I talk" = "Ztišit zvuk, když mluvím";
+"Not in headphones, and never in a call" = "Ne ve sluchátkách a nikdy během hovoru";
 "Write in the app I started in" = "Psát do aplikace, kde diktování začalo";
 "Space after each dictation" = "Mezera za každým diktováním";
 "Sound when words did not land" = "Zvuk, když se slova nevloží";
@@ -350,3 +352,11 @@
 "Not written down yet" = "Zatím nepřepsáno";
 "An unfinished dictation is in your list again, with its sound." = "Nedokončené diktování je zpět v seznamu i se zvukem.";
 "Unfinished dictations in your list again, with their sound: %@" = "Nedokončená diktování zpět v seznamu i se zvukem: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Přesnější ruština";
+"More accurate English" = "Přesnější angličtina";
+"More accurate Russian and English" = "Přesnější ruština a angličtina";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Druhý řečový model kontroluje slova, kterými si Ramble není jistý. Text přijde o chvilku později.";
+"Remove the second model?" = "Odstranit druhý model?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Diktování funguje i bez něj. Pro jeho návrat bude třeba znovu stáhnout %@ MB.";

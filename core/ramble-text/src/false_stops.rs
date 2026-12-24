@@ -117,7 +117,7 @@ pub fn join(text: &str) -> String {
             copied += next.chars().count();
             continue;
         }
-        if AFTER_COMMA.contains(&next.as_str()) && !NO_COMMA_AFTER.contains(&last.as_str()) {
+        if wants_a_comma(&last, &next) {
             result.push(',');
         }
         result.push(' ');
@@ -185,17 +185,16 @@ pub(crate) fn opens_a_command<'a>(words: impl Iterator<Item = &'a str>) -> bool 
         .any(|(said, ends)| *ends && COMMANDS.contains(&said.as_str()))
 }
 
-/// Whether what begins at `start` is no second half of a sentence: a command
-/// or one of the openers.
-fn opens_its_own_sentence(chars: &[char], start: usize) -> bool {
-    let rest: String = chars[start..].iter().take(60).collect();
-    let with_a_comma = rest
-        .split_whitespace()
+/// Whether what `words` begin is no second half of a sentence: a command or one
+/// of the openers.
+pub(crate) fn opens_its_own_sentence<'a>(words: impl Iterator<Item = &'a str> + Clone) -> bool {
+    let with_a_comma = words
+        .clone()
         .next()
         .and_then(|word| word.strip_suffix(','))
         .is_some_and(|word| OPENERS_WITH_A_COMMA.contains(&word));
     with_a_comma
-        || openings(rest.split_whitespace())
+        || openings(words)
             .iter()
             .any(|(said, _)| COMMANDS.contains(&said.as_str()) || OPENERS.contains(&said.as_str()))
 }
@@ -203,22 +202,38 @@ fn opens_its_own_sentence(chars: &[char], start: usize) -> bool {
 /// An ordinary word in small letters, and not a name that is always small.
 fn continues(chars: &[char], start: usize) -> bool {
     let word = word_at(chars, start);
+    let rest: String = chars[start..].iter().take(60).collect();
     word.chars().next().is_some_and(char::is_lowercase)
         && word
             .chars()
             .all(|c| c.is_lowercase() || matches!(c, '-' | '\'' | '’'))
         && !SMALL_NAMES.contains(&word.as_str())
-        && !opens_its_own_sentence(chars, start)
+        && !opens_its_own_sentence(rest.split_whitespace())
 }
 
 /// Whether "new paragraph" or "scratch that" stands right before the stop.
 fn ends_a_command(chars: &[char], stop: usize) -> bool {
     let from = stop.saturating_sub(40);
     let before: String = chars[from..stop].iter().collect();
-    let words: Vec<String> = before.split_whitespace().map(str::to_lowercase).collect();
+    ends_with_a_command(before.split_whitespace())
+}
+
+/// Whether the last two or three of `words` are a spoken command.
+pub(crate) fn ends_with_a_command<'a>(words: impl Iterator<Item = &'a str>) -> bool {
+    let words: Vec<String> = words.map(str::to_lowercase).collect();
     (2..=3).any(|count| {
         words.len() >= count && COMMANDS.contains(&words[words.len() - count..].join(" ").as_str())
     })
+}
+
+/// Whether Russian writes a comma between two words of one sentence.
+pub(crate) fn wants_a_comma(last: &str, next: &str) -> bool {
+    AFTER_COMMA.contains(&next.to_lowercase().as_str())
+        && !NO_COMMA_AFTER.contains(&last.to_lowercase().as_str())
+}
+
+pub(crate) fn is_shortened(word: &str) -> bool {
+    SHORTENED.contains(&word.to_lowercase().as_str())
 }
 
 /// Whether the word before the stop is a whole word, or a number of three
@@ -236,7 +251,7 @@ fn can_end(chars: &[char], stop: usize) -> bool {
         && word
             .chars()
             .all(|c| c.is_alphabetic() || matches!(c, '-' | '\'' | '’'))
-        && !SHORTENED.contains(&word.to_lowercase().as_str())
+        && !is_shortened(&word)
 }
 
 #[cfg(test)]

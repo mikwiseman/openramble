@@ -266,6 +266,8 @@
   "settings.pauseMusic": "Ставити музику на паузу, коли я говорю",
   "settings.privacy": "Приватність",
   "settings.privacyNote": "Мовлення розпізнається на цьому комп’ютері. Ramble виходить в інтернет, лише щоб викачати модель мовлення.",
+  "settings.quieterSound": "Робити звук тихішим, коли я говорю",
+  "settings.quieterSoundNote": "Не в навушниках і ніколи під час дзвінка",
   "settings.quit": "Вийти",
   "settings.showMe": "Показати",
   "settings.teachAgain": "Навчити знову…",

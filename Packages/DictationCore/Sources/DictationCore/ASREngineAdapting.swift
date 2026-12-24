@@ -53,6 +53,10 @@ public struct ASRResult: Sendable, Equatable {
     /// (owner FiLM + 80 ms FDDT) ran across every segment of this recognition.
     /// Callers skip post-hoc Voice Lock word deletion when this is true.
     public let usedSpeakerConditioning: Bool
+    /// Which run of the engine this text came from, for whoever wants that
+    /// run's sound frames before the next one replaces them. Nil when the text
+    /// was put together from several runs, or the engine doesn't count them.
+    public let engineRun: UInt64?
 
     public init(
         text: String,
@@ -65,7 +69,8 @@ public struct ASRResult: Sendable, Equatable {
         melDuration: TimeInterval? = nil,
         encodeDuration: TimeInterval? = nil,
         decodeDuration: TimeInterval? = nil,
-        usedSpeakerConditioning: Bool = false
+        usedSpeakerConditioning: Bool = false,
+        engineRun: UInt64? = nil
     ) {
         self.text = text
         self.words = words
@@ -78,6 +83,7 @@ public struct ASRResult: Sendable, Equatable {
         self.encodeDuration = encodeDuration
         self.decodeDuration = decodeDuration
         self.usedSpeakerConditioning = usedSpeakerConditioning
+        self.engineRun = engineRun
     }
 }
 
@@ -104,10 +110,11 @@ public enum ASREngineError: Error, Sendable, Equatable {
 /// imported. Everything else - including tests of pure logic - works through
 /// this protocol and uses a mock.
 ///
-/// There is no language parameter here, and the absence is a measurement
-/// rather than an oversight: the shipping engine decides the language from the
-/// audio and cannot be told otherwise. `TranscribeCppAdapter.transcribe(samples:)`
-/// carries the numbers.
+/// No call here says which language a take is in, and the absence is a
+/// measurement rather than an oversight: the shipping engine decides that from
+/// the audio. `TranscribeCppAdapter.transcribe(samples:)` carries the numbers.
+/// `setLanguages(_:)` names the languages the person writes in, which decides
+/// close calls in takes of a few words and nothing else.
 public protocol ASREngineAdapting: Sendable {
     /// Load the model from the prepared directory. Idempotent.
     func loadModels(from directory: URL) async throws
@@ -121,6 +128,11 @@ public protocol ASREngineAdapting: Sendable {
     /// Words the person taught, which the engine may lean toward while it
     /// decodes. An engine with no such mechanism ignores them.
     func setVocabulary(_ terms: [String]) async
+
+    /// The languages the person writes in, such as "en" and "ru". A take of a
+    /// few words that came out in somebody else's letters is read again in
+    /// theirs. An engine with no such mechanism ignores them.
+    func setLanguages(_ codes: [String]) async
 
     /// Enables or disables GPU acceleration (for example, `false` while an iOS
     /// app is in the background where Metal is forbidden).
@@ -149,6 +161,7 @@ public protocol ASREngineAdapting: Sendable {
 
 extension ASREngineAdapting {
     public func setVocabulary(_ terms: [String]) async {}
+    public func setLanguages(_ codes: [String]) async {}
     public func setGPUEnabled(_ enabled: Bool) async {}
     public func setActiveCPUThreads(_ count: Int) async {}
     public func trimMemory() async {}

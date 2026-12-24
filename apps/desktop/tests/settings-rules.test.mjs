@@ -7,13 +7,13 @@ import {
   aboutFiles, asksBefore, canChangeWhoIsHeard, devicesPlan, isHere, keyNotice, limits, modelAction, modelState, readGroup, spaced, voiceState,
 } from "../ui/window/settings-rules.mjs";
 
-const linux = { os: "linux", win11: false, canPauseMedia: true, tray: true };
+const linux = { os: "linux", win11: false, canPauseMedia: true, canTurnDownSound: true, tray: true };
 const here = (platform, notices = []) => SETTINGS.map(({ id }) => id).filter((id) => isHere(id, { platform, notices }));
 const missing = (platform, notices) => SETTINGS.map(({ id }) => id).filter((id) => !here(platform, notices).includes(id));
 
 test("a computer has the rows that do something on it", () => {
   assert.deepEqual(missing(linux), ["solid", "limits", "quit"]);
-  assert.deepEqual(missing({ ...linux, canPauseMedia: false, tray: false }, ["notice.slowProcessor"]), ["pauseMusic", "solid"]);
+  assert.deepEqual(missing({ ...linux, canPauseMedia: false, canTurnDownSound: false, tray: false }, ["notice.slowProcessor"]), ["quieterSound", "pauseMusic", "solid"]);
   assert.deepEqual(missing({ ...linux, os: "windows", win11: true, canPauseMedia: false }), ["pauseMusic", "limits", "quit"]);
   assert.ok(missing({ ...linux, os: "windows" }).includes("solid"), "Windows 10 is never see-through");
   assert.ok(missing(linux, ["notice.historyDamaged"]).includes("limits"), "a damaged file is no limit of the computer");

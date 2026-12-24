@@ -344,6 +344,14 @@ actor FakeCapture: AudioCapturing {
 
     func takeBufferedSamples() async -> [Float]? { bufferedSamples }
 
+    /// Whoever listens along while the take runs.
+    private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
+
+    func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) { liveSink = sink }
+
+    /// The person has said this so far.
+    func hear(_ samples: [Float]) { liveSink?(.look(samples: samples, baseOffset: 0)) }
+
     func holdStarts() { isHoldingStarts = true }
 
     func releaseStarts() {
@@ -778,6 +786,14 @@ final class AppHarness {
     let keyboardNotifications = NotificationCenter()
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
+    /// Optional hidden lip-reading test overrides (off by default so existing tests
+    /// run with zero camera/reader work).
+    var lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled
+    var makeLipCameraOverride: (@Sendable () -> any LipCameraCapturing)?
+    var makeLipJoinerOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
+    var lipReadingClockOverride: (@Sendable () -> Double)?
+    var lipReadingDeadlineOverride: Duration = LipReadingPolicy.defaultDeadline
+    var lipReadingLanguageDetectorOverride: (@Sendable (String) -> Bool)?
 
     func makeState() -> AppState {
         let state = makeStateWithScreenFacingPanels()
@@ -835,7 +851,8 @@ final class AppHarness {
                             text: transcription.text,
                             words: transcription.words,
                             audioDuration: 2,
-                            processingDuration: 0.05
+                            processingDuration: 0.05,
+                            engineRun: 1
                         )
                     }
                 },
@@ -904,7 +921,13 @@ final class AppHarness {
                     self?.keyboardLanguages ?? KeyboardLanguages(current: "en", enabled: ["en"])
                 },
                 keyboardNotifications: keyboardNotifications,
-                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:)
+                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:),
+                lipReadingBuildEnabled: lipReadingBuildEnabled,
+                makeLipCamera: makeLipCameraOverride,
+                makeLipJoiner: makeLipJoinerOverride,
+                lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
+                lipReadingDeadline: lipReadingDeadlineOverride,
+                lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
             )
         )
     }
@@ -1209,6 +1232,10 @@ actor ScriptedImportRecognizer: DictationRecognizing {
     /// Every list of taught words handed over, in order.
     private(set) var vocabularies: [[String]] = []
     func setVocabulary(_ terms: [String]) { vocabularies.append(terms) }
+
+    /// The languages handed over last, nil when none ever were.
+    private(set) var languages: [String]?
+    func setLanguages(_ codes: [String]) { languages = codes }
 
     var isPrepared: Bool { loaded != nil }
     var isBusy: Bool { false }

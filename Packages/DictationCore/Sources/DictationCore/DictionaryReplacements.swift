@@ -253,7 +253,7 @@ public enum DictionaryReplacements {
     ///
     /// The list is closed and short on purpose: these are not “similar words”, but exactly those
     /// tails, due to which an exact match never works.
-    private static let endings = [
+    static let endings = [
         "\u{0430}\u{043C}\u{0438}", "\u{044F}\u{043C}\u{0438}", "\u{043E}\u{0439}", "\u{0435}\u{0439}", "\u{043E}\u{043C}", "\u{0435}\u{043C}", "\u{043E}\u{0432}", "\u{0435}\u{0432}", "\u{0430}\u{043C}", "\u{044F}\u{043C}", "\u{0430}\u{0445}", "\u{044F}\u{0445}",
         "\u{0430}", "\u{0435}", "\u{0438}", "\u{044B}", "\u{0443}", "\u{044E}", "\u{044F}",
     ]
@@ -326,7 +326,7 @@ public enum DictionaryReplacements {
     /// such a replacement is caught only in the form in which it is written; in
     /// the supplied set ends with six entries per vowel: “review”,
     /// “code review”, “cat review”, “sentry”, “centry”, “linty”.
-    private static func isInflectable(_ needle: String) -> Bool {
+    static func isInflectable(_ needle: String) -> Bool {
         guard let last = needle.split(separator: " ").last, last.count >= 4 else { return false }
         return needle.allSatisfy { character in
             // The hyphen is part of the term: the model writes “type script” in one word,

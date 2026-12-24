@@ -42,10 +42,14 @@ int ore_gguf_str(const ore_gguf * g, const char * key, const char ** s, size_t *
 // Array of strings: count, then item i.
 int ore_gguf_str_array(const ore_gguf * g, const char * key, uint64_t * count);
 int ore_gguf_str_array_item(const ore_gguf * g, const char * key, uint64_t i, const char ** s, size_t * len);
-// Array of u32/i32 values copied out (up to cap). Returns the count or -1.
+// Array of u32/i32 values copied out (up to cap; out may be NULL to query count). Returns the count or -1.
 int ore_gguf_u32_array(const ore_gguf * g, const char * key, uint32_t * out, int cap);
+// Array of f32/f64 values copied out (up to cap; out may be NULL to query count). Returns the count or -1.
+int ore_gguf_f32_array(const ore_gguf * g, const char * key, float * out, int cap);
 
 size_t          ore_gguf_file_bytes(const ore_gguf * g);
 const uint8_t * ore_gguf_base(const ore_gguf * g);
+// Returns 1 when opened via ore_gguf_open_memory (caller-owned buffer, not mmap).
+int             ore_gguf_is_borrowed(const ore_gguf * g);
 
 #endif  // ORE_GGUF_H

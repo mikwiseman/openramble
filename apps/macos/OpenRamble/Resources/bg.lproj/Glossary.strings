@@ -230,6 +230,8 @@
 "It still grows when something needs you" = "Пак се уголемява, когато нещо иска внимание";
 "Finish when I stop talking" = "Завършвай, когато спра да говоря";
 "Pause music while I talk" = "Спирай музиката, докато говоря";
+"Turn sound down while I talk" = "Намалявай звука, докато говоря";
+"Not in headphones, and never in a call" = "Не в слушалки и никога по време на разговор";
 "Write in the app I started in" = "Пиши в приложението, в което започвам";
 "Space after each dictation" = "Интервал след всяка диктовка";
 "Sound when words did not land" = "Звук, когато думите не се поставят";
@@ -350,3 +352,11 @@
 "Not written down yet" = "Още не е разпознато";
 "An unfinished dictation is in your list again, with its sound." = "Една незавършена диктовка отново е в списъка, заедно със звука си.";
 "Unfinished dictations in your list again, with their sound: %@" = "Незавършени диктовки, отново в списъка заедно със звука си: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "По-точен руски";
+"More accurate English" = "По-точен английски";
+"More accurate Russian and English" = "По-точни руски и английски";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Втори модел за реч проверява думите, в които Ramble не е сигурен. Текстът идва миг по-късно.";
+"Remove the second model?" = "Да се премахне ли вторият модел?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Диктовката продължава да работи и без него. За да го върнете, ще трябва да изтеглите отново %@ МБ.";

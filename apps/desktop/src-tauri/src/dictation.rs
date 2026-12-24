@@ -6,7 +6,7 @@
 
 use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
-use crate::adapters::media::MediaPauseController;
+use crate::adapters::media::{MediaPauseController, Wishes};
 use crate::adapters::player::Sound;
 use crate::cafe::{self, Cafe};
 use crate::engine_use::{Dictating, EngineUse, Line, Place};
@@ -14,7 +14,9 @@ use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
 use crate::said::{Lengths, Look};
 use crate::session::{heard_nothing, heard_only_silence, Outcome, Refusal};
-use crate::stream::{finish_streamed, Answer, Heard, LiveWords, Shown, StreamedTake};
+use crate::stream::{
+    finish_streamed, settle_pauses, timed, Answer, Heard, LiveWords, Shown, StreamedTake,
+};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
@@ -112,6 +114,9 @@ const SHIPPING_MANIFEST: &str = if cfg!(target_os = "macos") {
 
 /// Sealed desktop default TDT beam width (`token_reward = 0.0`, no external LM).
 const DESKTOP_BEAM_WIDTH: usize = 4;
+
+/// The volume that was found while the sound is turned down for a dictation.
+const VOLUME_NOTE: &str = "volume.json";
 
 /// The application's own directory for things it keeps.
 pub fn support_root() -> Option<PathBuf> {
@@ -434,6 +439,7 @@ impl Dictation {
         let voice_lock = Arc::new(VoiceLockService::open(&root, &models));
         let preferences = Arc::new(crate::preferences::PreferencesStore::open(&root));
         let roadmap = Arc::new(RoadmapService::open(&root));
+        let volume_note = root.join(VOLUME_NOTE);
         let dictation = Dictation {
             machine: Mutex::new(SessionMachine::new()),
             writing: Mutex::new(SessionMachine::new()),
@@ -461,7 +467,7 @@ impl Dictation {
             dictionary_directory: root,
             voice_lock,
             cafe: Cafe::default(),
-            media: MediaPauseController::system(),
+            media: MediaPauseController::system(volume_note),
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
             waiting_files: Mutex::default(),
@@ -491,6 +497,7 @@ impl Dictation {
         let _ = self
             .preferences
             .mend(|| self.history.entries().is_ok_and(|rows| rows.is_empty()));
+        self.media.on_launch();
     }
 
     /// The rest of it, which can take as long as History is long. Before
@@ -613,6 +620,11 @@ impl Dictation {
     /// The same for the dictation that is written down.
     fn go_on_writing(&self, event: Event) -> Vec<Effect> {
         self.writing().handle(event, true)
+    }
+
+    /// Whether a recording takes the computer's sound now.
+    pub fn sound_is_recorded(&self, runs: bool) {
+        self.media.sound_is_recorded(runs);
     }
 
     pub fn model_is_ready(&self) -> bool {
@@ -1020,8 +1032,11 @@ impl Dictation {
                     .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(capture);
                 self.advance(Event::CaptureStarted);
                 // The microphone first: nobody waits for a music player.
-                self.media
-                    .on_recording_start(self.preferences.get().media_auto_pause);
+                let preferences = self.preferences.get();
+                self.media.on_recording_start(Wishes {
+                    pause: preferences.media_auto_pause,
+                    quieter: preferences.quieter_sound,
+                });
                 Ok(())
             }
             Err(error) => {
@@ -1358,14 +1373,23 @@ impl Dictation {
         // for History. It is made meanwhile: a long one takes a while, and the
         // words must not wait for it.
         let now = Watch::default();
+        let pauses = active_stream.as_ref().map(StreamedTake::pauses);
+        let has_listened = || {
+            let heard = pauses.as_ref().and_then(|pauses| pauses.lock().ok());
+            heard.is_some_and(|pauses| pauses.has_listened())
+        };
         let (streamed_recognized, samples) = std::thread::scope(|scope| {
             let whole = scope.spawn(|| ramble_audio::resample(&raw_samples, rate));
             let streamed = active_stream.and_then(|stream| {
                 let mut outcome = stream.finish(&raw_samples);
                 let is_silent = |after| self.is_silent_after(&raw_samples, rate, after);
                 let whole = outcome.whole_take(is_silent);
-                if let Some(whole) = whole.filter(|whole| self.is_last_heard(whole.run)) {
-                    return Some((whole.recognized, false, whole.review && !truncated));
+                // After a second listen at a pause the engine has other sound,
+                // and nobody asks it about these words.
+                let listened = has_listened();
+                if let Some(whole) = whole.filter(|whole| listened || self.is_last_heard(whole.run))
+                {
+                    return Some((whole.recognized, listened, whole.review && !truncated));
                 }
                 finish_streamed(outcome, &raw_samples, rate, is_silent, |tail| {
                     let resampled =
@@ -1408,19 +1432,24 @@ impl Dictation {
         } else {
             VoiceRoute::WordFilter
         };
-        let timed_words: Vec<TimedWordSpan> = recognized
-            .words
-            .into_iter()
-            .map(|w| TimedWordSpan {
-                text: w.text,
-                start_ms: i64::from(w.start_ms),
-                end_ms: i64::from(w.end_ms),
+        let mut pauses = pauses
+            .map(|pauses| {
+                let mut held = pauses
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                std::mem::take(&mut *held)
             })
-            .collect();
+            .unwrap_or_default();
+        let (text, timed_words) =
+            settle_pauses(&mut pauses, recognized, &samples, |stretch, watch| {
+                self.recognize_for_dictation(stretch, device_uid.as_deref(), false, watch)
+                    .ok()
+                    .map(|answer| answer.recognized)
+            });
         self.process_and_deliver_recognized(
-            recognized.text,
+            text,
             timed_words,
-            !used_streamed,
+            !used_streamed && !pauses.has_listened(),
             route,
             &samples,
             device_uid.as_deref(),
@@ -1475,15 +1504,7 @@ impl Dictation {
         } else {
             VoiceRoute::WordFilter
         };
-        let timed_words: Vec<TimedWordSpan> = recognized
-            .words
-            .into_iter()
-            .map(|w| TimedWordSpan {
-                text: w.text,
-                start_ms: i64::from(w.start_ms),
-                end_ms: i64::from(w.end_ms),
-            })
-            .collect();
+        let timed_words = timed(&recognized.words);
         let (text, timed_words, suppressed) =
             self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
         let marked = paragraphs::mark(&text, &timed_words);
@@ -2453,6 +2474,13 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let loaded = Self::loaded(&mut slot, directory)?;
         let _ = loaded.set_vocabulary(&vocab);
+        // Only a dictation brings a voice to look for, and only a dictation is
+        // surely the person's own: a file can hold anybody's voice.
+        let languages = match voice_lock {
+            Some(_) => crate::l10n::system_languages(),
+            None => Vec::new(),
+        };
+        let _ = loaded.set_languages(&languages);
         // Whose voice it is takes a while to find, and nothing stops that.
         if watch.stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
             return Err(EngineError::Cancelled);
@@ -2645,6 +2673,7 @@ impl Dictation {
     /// start, and none is begun after it.
     pub fn shutdown(&self) {
         self.is_leaving.store(true, Ordering::Relaxed);
+        self.media.on_quit();
         if let Some((id, true)) = &*self.trying() {
             self.folder.mark(id);
         }
@@ -4540,7 +4569,10 @@ pub(crate) mod tests {
         let mut dictation = dictation_delivering(typing(pastes));
         dictation.media = MediaPauseController::with_backend(Arc::clone(&spy) as _);
 
-        dictation.media.on_recording_start(true);
+        dictation.media.on_recording_start(Wishes {
+            pause: true,
+            quieter: false,
+        });
         dictation.media.settle();
         dictation.cancel();
         dictation.media.settle();

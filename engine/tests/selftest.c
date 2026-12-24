@@ -1328,6 +1328,71 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
     CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
           "span: unwritable text should return ORE_ERR_INVALID");
+    {
+        // Against every path written out, over frames where most texts are far
+        // off: a stretch of blanks and other words. The predictor is silent
+        // here, so a frame's logits are its projection.
+        enum { FRAMES = 60 };
+        float * far_proj = (float *) calloc((size_t) FRAMES * JH, sizeof(float));
+        for (int t = 0; t < FRAMES; ++t) {
+            memcpy(far_proj + t * JH, proj + (t % 7 < 3 ? t % 7 : 3) * JH, JH * sizeof(float));
+            far_proj[t * JH + 4] = (float) (t % 5) * 3.0f;
+        }
+        s.dec.last_proj = far_proj;
+        s.dec.last_T    = FRAMES;
+        s.dec.n_raw     = 0;
+        static const struct {
+            const char * text;
+            int          ids[6], n;
+        } texts[] = {
+            { "Qwen", { 0, 1, 2 }, 3 },         { "Quen", { 3, 2 }, 2 },
+            { "Qwen Quen", { 0, 1, 2, 3, 2 }, 5 }, { "Qwen", { 0, 1, 2 }, 3 },
+            { "Quen Quen", { 3, 2, 3, 2 }, 4 },    { "Qwen Qwen", { 0, 1, 2, 0, 1, 2 }, 6 },
+        };
+        float together[6];
+        for (int i = 0; i < 6; ++i) {
+            CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &together[i]) == ORE_OK, "span: '%s' has no score",
+                  texts[i].text);
+        }
+        for (int i = 0; i < 6; ++i) {
+            double dp[FRAMES + 1][7];
+            for (int t = 0; t <= FRAMES; ++t) {
+                for (int u = 0; u < 7; ++u) dp[t][u] = 0.0;
+            }
+            dp[0][0] = 1.0;
+            for (int t = 0; t < FRAMES; ++t) {
+                double pieces_sum = 0.0, dur_sum = 0.0, p[JH];
+                for (int j = 0; j < JH; ++j) p[j] = exp((double) far_proj[t * JH + j]);
+                for (int j = 0; j < NT; ++j) pieces_sum += p[j];
+                for (int j = 0; j < m.n_dur; ++j) dur_sum += p[NT + j];
+                for (int u = 0; u <= texts[i].n; ++u) {
+                    for (int j = 0; j < m.n_dur; ++j) {
+                        const double here = dp[t][u] * p[NT + j] / dur_sum;
+                        const int    dur  = m.durations[j], wait = dur ? dur : 1;
+                        dp[ORE_MIN(FRAMES, t + wait)][u] += here * p[m.blank_id] / pieces_sum;
+                        if (u < texts[i].n) {
+                            dp[ORE_MIN(FRAMES, t + dur)][u + 1] += here * p[texts[i].ids[u]] / pieces_sum;
+                        }
+                    }
+                }
+            }
+            const double whole = log(dp[FRAMES][texts[i].n]) / FRAMES;
+            CHECK(fabs(whole - together[i]) < 1e-5, "span: '%s' scores %.7f, all paths %.7f", texts[i].text, together[i],
+                  whole);
+            float alone = 0.0f;
+            s.dec.span_n = 0;
+            CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &alone) == ORE_OK && alone == together[i],
+                  "span: '%s' scores %.7f after others, %.7f alone", texts[i].text, together[i], alone);
+        }
+        // Other frames of the same length are not taken for these.
+        float before = 0.0f, after = 0.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 800, &before) == ORE_OK, "span: no score for the first ten frames");
+        for (int j = 0; j < JH; ++j) far_proj[4 * JH + j] += j == 1 ? 6.0f : 0.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 800, &after) == ORE_OK && after != before, "span: an old answer for new frames");
+        s.dec.last_proj = NULL;
+        s.dec.last_T    = 0;
+        free(far_proj);
+    }
 
     // 1c. With the voice lock on, a second look is checked against the same
     //     look without taught words. "apple" exists only under the onset bias;
@@ -1463,9 +1528,39 @@ static void test_boost_beam_and_span_score(void) {
     ore_session_set_token_reward(&s, NAN);
     CHECK(s.token_reward == 0.0f, "beam: token_reward NaN reset failed");
 
+    // 6. A model that writes е for ё still knows a name taught with ё: it is
+    //    hinted, and scored exactly like the same name with е.
+    const char * cyrillic[] = { "▁П", "е", "тр", "▁Пи", "▁Е", "ль" };
+    for (int i = 0; i < 6; ++i) {
+        pieces[i] = cyrillic[i];
+        plen[i]   = (uint32_t) strlen(cyrillic[i]);
+    }
+    free(s.dec.pm_slot);
+    s.dec.pm_slot = NULL;
+    s.beam_width  = 1;
+    memset(proj, 0, sizeof proj);
+    proj[0 * JH + 3] = 9.0f; proj[0 * JH + 0] = 7.5f; proj[0 * JH + 6] = 1.0f; proj[0 * JH + NT + 1] = 10.0f;
+    proj[1 * JH + 1] = 8.5f; proj[1 * JH + 6] = 1.0f; proj[1 * JH + NT + 1] = 10.0f;
+    proj[2 * JH + 2] = 9.0f; proj[2 * JH + 6] = 1.0f; proj[2 * JH + NT + 1] = 10.0f;
+    proj[3 * JH + 6] = 10.0f; proj[3 * JH + NT + 1] = 10.0f;
+    const char * with_yo[] = { "Пётр" };
+    CHECK(ore_session_set_vocabulary(&s, with_yo, 1) == ORE_OK, "yo: set vocabulary failed");
+    CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FRAGMENT), "yo: decode failed");
+    CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+          "yo: the taught name wasn't hinted, got n=%d first=%d", s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+    const char * const pairs[][2] = { { "Пётр", "Петр" }, { "Ёль", "Ель" } };
+    for (int i = 0; i < 2; ++i) {
+        float yo = -1.0f, ye = -2.0f;
+        CHECK(ore_score_span(&s, pairs[i][0], 0, 240, &yo) == ORE_OK, "yo: %s has no score", pairs[i][0]);
+        CHECK(ore_score_span(&s, pairs[i][1], 0, 240, &ye) == ORE_OK, "yo: %s has no score", pairs[i][1]);
+        CHECK(yo == ye, "yo: %s scores %.3f, %s %.3f", pairs[i][0], yo, pairs[i][1], ye);
+    }
+
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
+    ore_span_free(&s.dec);
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                          &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -1479,6 +1574,137 @@ static void test_boost_beam_and_span_score(void) {
     free(zero_pb);
     free(eye_ow);
     free(zero_ob);
+}
+
+static void test_languages(void) {
+    // One word a frame, every logit chosen by hand: how much likelier the first
+    // reading is than the second one is then the difference of two numbers.
+    enum { H = 4, L = 1, JH = 16, NT = 11, ND = 5 };
+    enum { DVA, DVA_RU, PET, PET_CS, TIY_UK, TIY_NO, TOY, THREE, DVA_EL, C, BLANK };
+    const char * pieces[NT] = { "▁dva", "▁два", "▁pet", "▁pět", "▁тій", "▁тыі", "▁той", "▁3", "▁δύο", "▁C", "<blank>" };
+    uint32_t     plen[NT];
+    uint8_t      ptype[NT];
+    for (int i = 0; i < NT; ++i) {
+        plen[i]  = (uint32_t) strlen(pieces[i]);
+        ptype[i] = i == BLANK ? 3 : 1;
+    }
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden     = H;
+    m.pred_layers     = L;
+    m.joint_hidden    = JH;
+    m.n_token_cls     = NT;
+    m.blank_id        = BLANK;
+    m.n_dur           = ND;
+    m.joint_n         = NT + ND;
+    m.max_symbols     = 10;
+    m.mel.sample_rate = 16000;
+    m.mel.hop_length  = 160;
+    m.vocab.n_tokens  = NT;
+    m.vocab.piece     = pieces;
+    m.vocab.piece_len = plen;
+    m.vocab.type      = ptype;
+    m.vocab.unk_id    = -1;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+    float * zero = (float *) calloc((size_t) NT * JH * JH, sizeof(float));
+    float * eye  = (float *) calloc((size_t) JH * JH, sizeof(float));
+    for (int i = 0; i < JH; ++i) eye[i * JH + i] = 1.0f;
+    m.embed.f32 = m.lstm_wx[0].f32 = m.lstm_wh[0].f32 = m.pred_w.f32 = zero;
+    m.lstm_b = m.pred_b = m.out_b = zero;
+    m.out_w.f32                   = eye;
+
+    struct ore_session s;
+    memset(&s, 0, sizeof s);
+    s.m          = &m;
+    s.k          = &ore_kernels_generic;
+    s.n_threads  = 1;
+    s.beam_width = 1;
+
+    enum { NONE, EN, EN_RU, EN_HE_RU, EN_JA_RU, EN_EL, EN_PL_RU, N_SETS };
+    const char * const languages[N_SETS][3] = {
+        { NULL }, { "en" }, { "en-US", "ru_RU" }, { "en", "he", "ru" }, { "en", "ja", "ru" }, { "en", "el" },
+        { "en", "pl", "ru" },
+    };
+    const int n_languages[N_SETS] = { 0, 1, 2, 3, 3, 2, 3 };
+    const struct {
+        const char * what;
+        int          set, words, first, second;
+        float        lead;  // how much likelier `first` is
+        int          expected;
+    } cases[] = {
+        { "without languages nothing changes", NONE, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a Russian word in a-z goes back to Cyrillic", EN_RU, 1, DVA, DVA_RU, 3.9f, DVA_RU },
+        { "a word in a-z stays with a person who writes Polish", EN_PL_RU, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a clearly English word stays", EN_RU, 1, DVA, DVA_RU, 4.1f, DVA },
+        { "the leads of the words add up", EN_RU, 2, DVA, DVA_RU, 2.1f, DVA },
+        { "without a Cyrillic keyboard a-z stays", EN, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a keyboard this model has no letters for is no objection", EN_HE_RU, 1, DVA, DVA_RU, 3.0f, DVA_RU },
+        { "a language we know nothing about turns it off", EN_JA_RU, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "Greek has its own alphabet too", EN_EL, 1, DVA, DVA_EL, 3.0f, DVA_EL },
+        { "a digit is not the person's alphabet", EN_RU, 1, DVA, THREE, 1.0f, DVA },
+        { "a word that no language spells so gives way", EN_RU, 1, TIY_NO, TOY, 1.9f, TOY },
+        { "but not to a much weaker one", EN_RU, 1, TIY_NO, TOY, 2.1f, TIY_NO },
+        { "a Ukrainian word stays without a Ukrainian keyboard", EN_RU, 1, TIY_UK, TOY, 0.1f, TIY_UK },
+        { "Russian stays for somebody with an English keyboard only", EN, 1, TOY, DVA, 1.0f, TOY },
+        { "a Czech word stays among the languages in a-z", EN_RU, 1, PET_CS, PET, 0.1f, PET_CS },
+        { "a Czech word gives way to a Russian one", EN_RU, 1, PET_CS, TOY, 3.9f, TOY },
+        { "four words are few", EN_RU, 4, DVA, DVA_RU, 0.9f, DVA_RU },
+        { "five words say their language themselves", EN_RU, 5, DVA, DVA_RU, 0.1f, DVA },
+    };
+    float proj[8 * JH];
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+        memset(proj, 0, sizeof proj);
+        for (int t = 0; t < cases[c].words; ++t) {
+            for (int i = 0; i < NT; ++i) proj[t * JH + i] = -30.0f;
+            proj[t * JH + cases[c].first]  = 9.0f;
+            proj[t * JH + cases[c].second] = 9.0f - cases[c].lead;
+            proj[t * JH + NT + 1]          = 10.0f;
+        }
+        CHECK(ore_session_set_languages(&s, languages[cases[c].set], n_languages[cases[c].set]) == ORE_OK,
+              "languages: %s: not set", cases[c].what);
+        s.dec.ext_enc_proj = proj;
+        CHECK(ore_decode(&s, NULL, cases[c].words, ORE_SCAN_NONE), "languages: %s: failed", cases[c].what);
+        int as_expected = s.dec.n_raw == cases[c].words;
+        for (int i = 0; as_expected && i < s.dec.n_raw; ++i) {
+            as_expected = s.dec.raw[i].id == cases[c].expected && s.dec.raw[i].step == i;
+        }
+        CHECK(as_expected, "languages: %s: got %d words, first %s", cases[c].what, s.dec.n_raw,
+              s.dec.n_raw > 0 ? pieces[s.dec.raw[0].id] : "none");
+    }
+
+    // An English word inside a Russian phrase is what the person said.
+    memset(proj, 0, sizeof proj);
+    for (int t = 0; t < 2; ++t) {
+        for (int i = 0; i < NT; ++i) proj[t * JH + i] = -30.0f;
+        proj[t * JH + (t ? DVA : TOY)] = 9.0f;
+        proj[t * JH + DVA_RU]          = 8.0f;
+        proj[t * JH + NT + 1]          = 10.0f;
+    }
+    CHECK(ore_session_set_languages(&s, languages[EN_RU], 2) == ORE_OK, "languages: not set");
+    CHECK(ore_decode(&s, NULL, 2, ORE_SCAN_NONE) && s.dec.n_raw == 2 && s.dec.raw[0].id == TOY &&
+              s.dec.raw[1].id == DVA, "languages: a mixed phrase stays mixed");
+
+    // A word the person taught stays as they wrote it, though the plain reading
+    // is Russian and nearly as likely.
+    const char * taught[] = { "C" };
+    CHECK(ore_session_set_vocabulary(&s, taught, 1) == ORE_OK, "languages: vocabulary not set");
+    for (int i = 0; i < NT; ++i) proj[i] = -30.0f;
+    proj[DVA_RU] = 9.0f;
+    proj[C]      = 8.0f;
+    CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE) && s.dec.n_raw == 1 && s.dec.raw[0].id == C,
+          "languages: a taught word was taken away");
+    CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "languages: vocabulary not cleared");
+
+    CHECK(ore_session_set_languages(NULL, NULL, 0) == ORE_ERR_INVALID, "languages: a session is needed");
+    CHECK(ore_session_set_languages(&s, NULL, 1) == ORE_ERR_INVALID, "languages: a list is needed");
+    CHECK(ore_session_set_languages(&s, NULL, 0) == ORE_OK && s.letters == NULL, "languages: not cleared");
+
+    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
+                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur, &s.dec.act,    &s.dec.x };
+    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+    free(s.dec.raw);
+    free(zero);
+    free(eye);
 }
 
 static void test_beam_and_trie_fixes(void) {
@@ -1771,6 +1997,7 @@ static void test_beam_and_trie_fixes(void) {
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
+    ore_span_free(&s.dec);
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                          &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -2112,6 +2339,183 @@ static void test_marks_numbers(void) {
     marks_free(&c);
 }
 
+// A table of ore_session_set_spelling() for a few words, each in a bucket of its own.
+enum { SPELL_HEAD = 8 + 4 * 16385, SPELL_MAX = 24 };
+typedef struct {
+    const char * word;
+    int          often;  // sixths of a doubling, 128 more for a word with large letters
+} typed_word;
+
+static uint32_t typed_hash(const char * w) {
+    uint64_t h = 0xCBF29CE484222325u;
+    for (; *w; ++w) h = (h ^ (uint8_t) *w) * 0x100000001B3u;
+    return (uint32_t) (h ^ (h >> 32));
+}
+
+static size_t spelling_table(uint8_t * out, const typed_word * words, int n) {
+    uint32_t at = 0;
+    memcpy(out, "ORS1", 4);
+    for (uint32_t b = 0; b < 16384; ++b) {
+        for (int i = 0; i < 4; ++i) out[8 + 4 * b + (uint32_t) i] = (uint8_t) (at >> (8 * i));
+        for (int i = 0; i < n; ++i) {
+            const uint32_t h = typed_hash(words[i].word);
+            if (((h >> 16) & 16383) != b) continue;
+            uint8_t * e = out + SPELL_HEAD + 3 * at++;
+            e[0]        = (uint8_t) h;
+            e[1]        = (uint8_t) (h >> 8);
+            e[2]        = (uint8_t) words[i].often;
+        }
+    }
+    for (int i = 0; i < 4; ++i) out[8 + 4 * 16384 + i] = out[4 + i] = (uint8_t) (at >> (8 * i));
+    return SPELL_HEAD + 3 * (size_t) at;
+}
+
+// Lets the model write `ids`, with `other` in Latin letters `short_by` nats behind word `i`.
+static void spelling_say(marks_case * c, const int * ids, int n, const int * other, const float * short_by) {
+    marks_say(c, ids, n);
+    for (int i = 0; i < n; ++i) {
+        if (other[i] >= 0) c->frames[i * MK_STEP][other[i]] = 10.0f - short_by[i];
+    }
+    CHECK(ore_decode_leaning(&c->s, 0.0f) == 1, "spelling: the plain look failed");
+}
+
+static void test_usual_spelling(void) {
+    enum {
+        SHOW, DIGITAL_R, DIGITAL, BIG_DIGITAL, DEPLOY_R, DEPLOY, REAL_R, REAL, TIME_R, TIME, TUBE_R, TUBE, HOUSE_R, DOM,
+        BIG_DIGITAL_R, YI, STILL, STOP, G_, GA_, GAB_R, GAB, A_R
+    };
+    static const char * pieces[MK_NT] = {
+        "\xE2\x96\x81" "покажи", "\xE2\x96\x81" "диджитал", "\xE2\x96\x81" "digital", "\xE2\x96\x81" "Digital", "\xE2\x96\x81" "деплой",
+        "\xE2\x96\x81" "deploy", "\xE2\x96\x81" "реал",     "\xE2\x96\x81" "real",    "\xE2\x96\x81" "тайм",    "\xE2\x96\x81" "time",
+        "\xE2\x96\x81" "ютуб",   "\xE2\x96\x81" "YouTube",  "\xE2\x96\x81" "дом",     "\xE2\x96\x81" "dom",     "\xE2\x96\x81" "Диджитал",
+        "\xE2\x96\x81" "їх",     "\xE2\x96\x81" "още",      ".",
+        "\xE2\x96\x81" "г",      "\xE2\x96\x81" "га",       "\xE2\x96\x81" "габ",     "\xE2\x96\x81" "gab",     "а",
+        "<unk>",                 "<blank>",
+    };
+    static const typed_word typed[] = { { "диджитал", 9 }, { "digital", 45 },      { "деплой", 40 }, { "deploy", 36 },
+                                        { "реал", 38 },    { "real", 37 },         { "тайм", 40 },   { "time", 50 },
+                                        { "ютуб", 44 },    { "youtube", 58 + 128 }, { "дом", 70 },    { "dom", 57 },
+                                        { "gab", 20 } };
+    static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
+    const size_t   size = spelling_table(table, typed, (int) (sizeof(typed) / sizeof(typed[0])));
+    uint8_t        scripts[MK_NT];
+    for (int i = 0; i < MK_NT; ++i) {
+        const char first = pieces[i][0] == '.' || pieces[i][0] == '<' ? 0 : pieces[i][strlen(pieces[i]) - 1];
+        scripts[i]       = i == YI ? ORE_SCRIPT_OTHER_NON_LM : !first ? ORE_SCRIPT_NEUTRAL : first > 0 && first < 0x7F ? ORE_SCRIPT_LATIN_ASCII : ORE_SCRIPT_CYR_RU;
+    }
+    static marks_case c;
+    marks_model(&c, pieces, 23);
+    c.m.vocab.tok_script = scripts;
+
+    CHECK(!ore_session_set_spelling(&c.s, table, size - 1), "spelling: took a table cut short");
+    CHECK(!ore_session_set_spelling(&c.s, "ORS2", 4), "spelling: took something else for a table");
+    table[8 + 4 * 700 + 3] = 1;
+    CHECK(!ore_session_set_spelling(&c.s, table, size), "spelling: took a table that points outside");
+    table[8 + 4 * 700 + 3] = 0;
+    CHECK(ore_session_set_spelling(&c.s, table, size), "spelling: refused a good table");
+
+    // "digital" is what people type, and "деплой" is.
+    const int   take[5]  = { DEPLOY_R, SHOW, DIGITAL_R, SHOW, HOUSE_R };
+    const int   latin[5] = { DEPLOY, -1, DIGITAL, -1, DOM };
+    const float gap[5]  = { 3, 0, 3, 0, 3 };
+    spelling_say(&c, take, 5, latin, gap);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "the plain look");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "the usual spelling");
+    CHECK(c.s.dec.raw[2].step == 2 * MK_STEP && c.s.dec.raw[3].step == 3 * MK_STEP, "spelling: a word moved");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "a second time");
+
+    // How far behind the other letters may be.
+    const float wide[5] = { 9, 0, 7, 0, 9 }, too_wide[5] = { 9, 0, 8.5f, 0, 9 };
+    spelling_say(&c, take, 5, latin, wide);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "the firm look");
+    spelling_say(&c, take, 5, latin, too_wide);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "a word that is surely Russian");
+
+    // Half a word in each alphabet is what nobody types, however sure the model
+    // is of the second half.
+    const int   half[4] = { SHOW, DIGITAL, A_R, SHOW }, half_latin[4] = { -1, -1, -1, -1 };
+    const float half_near[4] = { 0, 0, 0, 0 };
+    spelling_say(&c, half, 4, half_latin, half_near);
+    MARKS_ARE(" покажи digitalа покажи", "half and half");
+    c.frames[2 * MK_STEP][STOP] = 9.0f;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи digital. покажи", "half and half, one alphabet");
+
+    // A search with four guesses knows as well where Latin letters are near.
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.beam_width       = 4;
+    c.s.dec.ext_enc_proj = c.s.dec.last_proj;
+    CHECK(ore_decode(&c.s, NULL, c.s.dec.last_T, ORE_SCAN_NONE) == 1, "spelling: four guesses failed");
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "four guesses");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "four guesses in the usual spelling");
+    c.s.beam_width       = 1;
+    c.s.dec.ext_enc_proj = NULL;
+
+    // Two words are judged together: "реал" alone would stay.
+    const int   two[3] = { SHOW, REAL_R, TIME_R }, two_latin[3] = { -1, REAL, TIME };
+    const float two_near[3] = { 0, 2, 2 };
+    spelling_say(&c, two, 3, two_latin, two_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи real time", "two words");
+    const int alone_latin[3] = { -1, REAL, -1 };
+    spelling_say(&c, two, 3, alone_latin, two_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи реал тайм", "one of the two");
+
+    // Another word that is typed more often, but sounds different.
+    const int other[5] = { -1, -1, TIME, -1, -1 };
+    spelling_say(&c, take, 5, other, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "another sound");
+
+    // Large letters: a name keeps its own, other words take them from the Russian one.
+    const int   sizes[4] = { BIG_DIGITAL_R, TUBE_R, DIGITAL_R, STOP }, sizes_latin[4] = { DIGITAL, TUBE, BIG_DIGITAL, -1 };
+    const float sizes_near[4] = { 1, 1, 1, 0 };
+    spelling_say(&c, sizes, 4, sizes_latin, sizes_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Digital YouTube digital.", "large letters");
+
+    // The person's dictionary, other languages, no frames, no table: nothing changes.
+    const int    own[3] = { SHOW, GAB_R, SHOW }, own_latin[3] = { -1, GAB, -1 };
+    const float  own_near[3] = { 0, 3, 0 };
+    const char * taught[]    = { "габ" };
+    spelling_say(&c, own, 3, own_latin, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи gab покажи", "a word nobody types in Russian letters");
+    spelling_say(&c, own, 3, own_latin, own_near);
+    CHECK(ore_session_set_vocabulary(&c.s, taught, 1) == ORE_OK, "spelling: set vocabulary failed");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи габ покажи", "a taught word");
+    CHECK(ore_session_set_vocabulary(&c.s, NULL, 0) == ORE_OK, "spelling: clear vocabulary failed");
+    const int ukrainian[3] = { SHOW, DIGITAL_R, YI }, bulgarian[3] = { SHOW, DIGITAL_R, STILL }, third[3] = { -1, DIGITAL, -1 };
+    spelling_say(&c, ukrainian, 3, third, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи диджитал їх", "Ukrainian");
+    spelling_say(&c, bulgarian, 3, third, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи диджитал още", "Bulgarian");
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.dec.last_proj = NULL;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "no frames");
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.dec.other_from = 2;
+    c.s.dec.other_to   = 3;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "a word from other frames");
+    c.s.dec.other_from = c.s.dec.other_to = 0;
+    CHECK(!ore_session_set_spelling(&c.s, NULL, 0), "spelling: NULL is no table");
+    spelling_say(&c, take, 5, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "switched off");
+    marks_free(&c);
+}
+
 static void test_vad_api(void) {
     // NULL and invalid-argument checks.
     CHECK(ore_model_has_vad(NULL) == 0, "vad: NULL model must report has_vad=0");
@@ -2415,6 +2819,7 @@ static void test_stray_letters(void) {
                          &d->act,       &d->x,        &d->span_act, &d->span_log,    &d->span_pre_hc, &d->span_pre_p0 };
     for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
     ore_qact_free(&d->span_qact);
+    ore_span_free(d);
     ore_boost_free(d->boost);
     free(d->raw);
     free(d->pm_slot);
@@ -3588,6 +3993,11 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 int frames = 0;
                 CHECK(ore_encode(s, take, 2 * NS, &enc, &frames) && ore_decode(s, enc, frames, ORE_SCAN_NONE),
                       "cannot prepare full take");
+                CHECK(ore_session_joint_frames(s) == frames && ore_session_joint_frame_ms(s) == 80.0,
+                      "a frame should cover 80 ms, not %.3f", ore_session_joint_frame_ms(s));
+                s->dec.last_stretch = 1.07;
+                CHECK(fabs(ore_session_joint_frame_ms(s) - 80.0 / 1.07) < 1e-9, "a slowed listen has shorter frames");
+                s->dec.last_stretch = 0.0;
                 if (s->dec.last_proj && frames > 0) {
                     const size_t bytes = (size_t) frames * m->joint_hidden * sizeof(float);
                     float * original = malloc(bytes);
@@ -3809,9 +4219,9 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 //        "world" at 22320..22560 (mid 22440 < 22500 -> KEEP),
                 //        "again" at 22800..23120 (mid 22960 >= 22500 -> DROP).
                 ore_raw_token raw0[3] = {
-                    { 0, 0.99f, 262, 4 },  // ~20960..21280
-                    { 1, 0.99f, 279, 3 },  // ~22320..22560 (mid 22440)
-                    { 2, 0.99f, 285, 4 },  // ~22800..23120 (mid 22960)
+                    { 0, 0.99f, 262, 4, 0.0f },  // ~20960..21280
+                    { 1, 0.99f, 279, 3, 0.0f },  // ~22320..22560 (mid 22440)
+                    { 2, 0.99f, 285, 4, 0.0f },  // ~22800..23120 (mid 22960)
                 };
                 s->dec.raw   = raw0;
                 s->dec.n_raw = 3;
@@ -3822,9 +4232,9 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 // boundary dedup must recognize it matches previous "world" and drop it,
                 // while keeping "again" cleanly -> exact transcript "hello world again"!
                 ore_raw_token raw1[3] = {
-                    { 0, 0.99f, 0, 4 },   // 21500..21820 (mid 21660 < 22500 -> DROP)
-                    { 1, 0.99f, 12, 3 },  // 22460..22700 (mid 22580 -> DEDUP!)
-                    { 2, 0.99f, 17, 4 },  // 22860..23180 (mid 23020 -> KEEP)
+                    { 0, 0.99f, 0, 4, 0.0f },   // 21500..21820 (mid 21660 < 22500 -> DROP)
+                    { 1, 0.99f, 12, 3, 0.0f },  // 22460..22700 (mid 22580 -> DEDUP!)
+                    { 2, 0.99f, 17, 4, 0.0f },  // 22860..23180 (mid 23020 -> KEEP)
                 };
                 s->dec.raw   = raw1;
                 s->dec.n_raw = 3;
@@ -4119,6 +4529,7 @@ static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
         ore_session_set_bpe_lm(&s, NULL, 0.0f, 0.0f);
         free(s.dec.pm_slot);
         ore_qact_free(&s.dec.span_qact);
+        ore_span_free(&s.dec);
         ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                              &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                              &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -4713,6 +5124,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
         free(m.vocab.tok_script);
         free(s.dec.pm_slot);
         ore_qact_free(&s.dec.span_qact);
+        ore_span_free(&s.dec);
         ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                              &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                              &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -4830,6 +5242,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
             ore_boost_free(s3.dec.boost);
             free(s3.dec.pm_slot);
             ore_qact_free(&s3.dec.span_qact);
+            ore_span_free(&s3.dec);
             ore_buf * dbuf[] = { &s3.dec.enc_proj, &s3.dec.pred_proj, &s3.dec.state,       &s3.dec.logits,
                                  &s3.dec.probs,    &s3.dec.boosted,   &s3.dec.gates,       &s3.dec.recur,
                                  &s3.dec.act,      &s3.dec.x,         &s3.dec.span_act,    &s3.dec.span_log,
@@ -4840,6 +5253,387 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
         }
         free(m3.vocab.tok_script);
         free(lb3); free(pb3); free(ob3);
+        for (int i = 0; i < qcnt; ++i) free(qt[i].data);
+    }
+}
+
+// Verifies the official transducer inner-step API in ore.h (joint projection
+// from a Voice Lock conditioned ore_run, single predictor step, batched joint
+// evaluation, piece info, token decoding) without modifying ore_run results.
+static void test_joint_inner_step_api(const char * scratch) {
+    extern ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
+    enum { D = 16, R = 4, NS = 16000 };
+    float * clip = (float *) malloc((size_t) NS * sizeof(float));
+    CHECK(clip != NULL, "joint_api: clip alloc failed");
+    if (!clip) return;
+    // Broadband non-tonal signal so ore_run encodes and decodes every frame.
+    for (int i = 0; i < NS; ++i) {
+        const float env = 0.5f + 0.5f * sinf(2.0f * 3.14159265f * 3.0f * (float) i / 16000.0f);
+        clip[i]         = 0.12f * env * rnd_f();
+    }
+
+    float w1[R * 256], b1[R], w2[2 * D * R], b2[2 * D], fw[2 * D * 4], fb[2 * D];
+    for (int i = 0; i < R * 256; ++i) w1[i] = 0.05f * sinf((float) (i + 1) * 0.13f);
+    for (int i = 0; i < R; ++i) b1[i] = 0.1f * (float) (i - 1);
+    for (int i = 0; i < 2 * D * R; ++i) w2[i] = 0.15f * cosf((float) (i + 1) * 0.21f);
+    for (int i = 0; i < 2 * D; ++i) b2[i] = 0.05f * (float) ((i % 5) - 2);
+    for (int i = 0; i < 2 * D * 4; ++i) fw[i] = 0.2f * sinf((float) (i + 1) * 0.37f);
+    for (int i = 0; i < 2 * D; ++i) fb[i] = -0.04f + 0.01f * (float) (i % 7);
+
+    const char * err = NULL;
+    CHECK(write_synthetic_ts_gguf(scratch, 0, 0, 1, w1, b1, w2, b2, fw, fb, 0), "joint_api: write ts gguf");
+    ore_model * m = ore_model_open(scratch, &err);
+    CHECK(m != NULL, "joint_api: open failed (%s)", err ? err : "");
+    if (!m) {
+        free(clip);
+        return;
+    }
+
+    // 1. Metadata and invalid-argument checks.
+    ore_joint_info info;
+    CHECK(ore_model_joint_info(NULL, &info) == ORE_ERR_INVALID, "joint_api: NULL model");
+    CHECK(ore_model_joint_info(m, NULL) == ORE_ERR_INVALID, "joint_api: NULL info");
+    CHECK(ore_model_joint_info(m, &info) == ORE_OK, "joint_api: model_joint_info failed");
+    CHECK(info.pred_hidden == m->pred_hidden && info.pred_layers == m->pred_layers &&
+              info.joint_hidden == m->joint_hidden && info.joint_n == m->joint_n &&
+              info.n_tokens == m->n_token_cls && info.blank_id == m->blank_id &&
+              info.n_durations == m->n_dur && info.n_durations > 0,
+          "joint_api: joint_info fields mismatch");
+
+    char pbuf[64];
+    int  sw = -1, sp = -1;
+    CHECK(ore_model_piece_info(NULL, 0, pbuf, sizeof(pbuf), &sw, &sp) == -1, "joint_api: piece_info NULL");
+    CHECK(ore_model_piece_info(m, -1, pbuf, sizeof(pbuf), &sw, &sp) == -1, "joint_api: piece_info -1");
+    CHECK(ore_model_piece_info(m, info.n_tokens, pbuf, sizeof(pbuf), &sw, &sp) == -1, "joint_api: piece_info OOB");
+    CHECK(ore_model_piece_info(m, info.blank_id, pbuf, sizeof(pbuf), &sw, &sp) >= 0 && sp == 1,
+          "joint_api: blank piece should be special");
+
+    ore_session * s = ore_session_open_kernels(m, 1, "generic");
+    CHECK(s != NULL, "joint_api: session open failed");
+    if (s) {
+        ore_session_set_marks(s, 0);
+        CHECK(ore_session_joint_frames(NULL) == 0 && ore_session_joint_enc(NULL) == NULL &&
+                  ore_session_joint_has_speaker_cond(NULL) == 0,
+              "joint_api: NULL session accessors");
+        CHECK(ore_session_joint_frames(s) == 0 && ore_session_joint_enc(s) == NULL &&
+                  ore_session_joint_has_speaker_cond(s) == 0,
+              "joint_api: before run must have 0 frames");
+
+        // 2. Run with Voice Lock OFF, capture unconditioned projection.
+        CHECK(ore_run(s, clip, NS) == ORE_OK, "joint_api: unconditioned ore_run failed");
+        const int     T_off    = ore_session_joint_frames(s);
+        const float * proj_off = ore_session_joint_enc(s);
+        CHECK(T_off > 0 && proj_off != NULL && ore_session_joint_has_speaker_cond(s) == 0,
+              "joint_api: unconditioned projection missing (T=%d)", T_off);
+        float * saved_off = (float *) malloc((size_t) T_off * (size_t) info.joint_hidden * sizeof(float));
+        if (saved_off && proj_off) {
+            memcpy(saved_off, proj_off, (size_t) T_off * (size_t) info.joint_hidden * sizeof(float));
+        }
+
+        // 3. Run with Voice Lock ON: projection must reflect Voice Lock conditioning.
+        float emb[256];
+        for (int i = 0; i < 256; ++i) emb[i] = sinf((float) (i + 1) * 0.17f);
+        float fddt[32 * 4];
+        for (int t = 0; t < 32; ++t) {
+            fddt[t * 4 + 0] = 0.6f;
+            fddt[t * 4 + 1] = -0.3f;
+            fddt[t * 4 + 2] = 0.2f;
+            fddt[t * 4 + 3] = 1.0f;
+        }
+        CHECK(ore_session_set_speaker_cond(s, emb, fddt, 32) == (int) ORE_OK, "joint_api: set speaker cond failed");
+        CHECK(ore_run(s, clip, NS) == ORE_OK, "joint_api: voice-locked ore_run failed");
+        const int     T_on    = ore_session_joint_frames(s);
+        const float * proj_on = ore_session_joint_enc(s);
+        CHECK(T_on == T_off && proj_on != NULL && ore_session_joint_has_speaker_cond(s) == 1,
+              "joint_api: voice-locked projection missing or flag wrong (T=%d, cond=%d)", T_on,
+              ore_session_joint_has_speaker_cond(s));
+        if (saved_off && proj_on && T_on == T_off) {
+            CHECK(memcmp(saved_off, proj_on, (size_t) T_on * (size_t) info.joint_hidden * sizeof(float)) != 0,
+                  "joint_api: voice-locked joint projection matched unconditioned pass");
+        }
+
+        // Snapshot ore_run result before calling inner-step APIs.
+        char    text_before[512];
+        snprintf(text_before, sizeof(text_before), "%s", ore_text(s));
+        const int n_tok_before = ore_token_count(s);
+        int32_t   tok_before[256];
+        for (int i = 0; i < n_tok_before && i < 256; ++i) {
+            ore_token tk;
+            ore_token_at(s, i, &tk);
+            tok_before[i] = tk.id;
+        }
+
+        // 4. Replay greedy TDT decode using ONLY the public ore.h inner-step API.
+        const size_t hc_dim = (size_t) 2 * (size_t) info.pred_layers * (size_t) info.pred_hidden;
+        float *      cur    = (float *) calloc(hc_dim, sizeof(float));
+        float *      nxt    = (float *) calloc(hc_dim, sizeof(float));
+        float *      pred   = (float *) calloc((size_t) info.joint_hidden, sizeof(float));
+        float *      logits = (float *) calloc((size_t) info.joint_n, sizeof(float));
+        int32_t      replay_ids[256];
+        int          n_replay = 0;
+
+        CHECK(ore_session_pred_step(NULL, NULL, -1, nxt, pred) == ORE_ERR_INVALID, "joint_api: pred_step NULL");
+        CHECK(ore_session_pred_step(s, NULL, info.n_tokens, nxt, pred) == ORE_ERR_INVALID,
+              "joint_api: pred_step OOB tok");
+        CHECK(ore_session_joint_eval(NULL, proj_on, pred, 1, logits) == ORE_ERR_INVALID, "joint_api: joint_eval NULL");
+        CHECK(ore_session_joint_eval(s, proj_on, pred, -1, logits) == ORE_ERR_INVALID, "joint_api: joint_eval neg");
+        CHECK(ore_session_joint_eval(s, proj_on, NULL, 0, NULL) == ORE_OK, "joint_api: joint_eval zero");
+
+        int     t = 0, still = 0, last = -1, dirty = 1;
+        int64_t left = (int64_t) m->max_symbols * T_on;
+        while (t < T_on && left > 0) {
+            if (dirty) {
+                CHECK(ore_session_pred_step(s, last < 0 ? NULL : cur, last, nxt, pred) == ORE_OK,
+                      "joint_api: pred_step failed");
+                dirty = 0;
+            }
+            CHECK(ore_session_joint_eval(s, proj_on + (size_t) t * (size_t) info.joint_hidden, pred, 1, logits) ==
+                      ORE_OK,
+                  "joint_api: joint_eval failed");
+            int k = 0;
+            for (int i = 1; i < info.n_tokens; ++i) {
+                if (logits[i] > logits[k]) k = i;
+            }
+            int di = 0;
+            for (int i = 1; i < info.n_durations; ++i) {
+                if (logits[info.n_tokens + i] > logits[info.n_tokens + di]) di = i;
+            }
+            const int dur = info.durations[di];
+            if (k != info.blank_id) {
+                if (n_replay < 256) replay_ids[n_replay++] = (int32_t) k;
+                last      = k;
+                float * q = cur;
+                cur       = nxt;
+                nxt       = q;
+                dirty     = 1;
+            }
+            if (dur != 0 || k == info.blank_id || ++still >= m->max_symbols) {
+                t += dur != 0 ? dur : 1;
+                still = 0;
+            }
+            --left;
+        }
+
+        // Compare public-API replay token-for-token against ore_decode on the same
+        // Voice Lock projection (using a separate session so `s` is untouched).
+        ore_session * s_ref = ore_session_open_kernels(m, 1, "generic");
+        CHECK(s_ref != NULL, "joint_api: ref session open failed");
+        if (s_ref) {
+            s_ref->dec.ext_enc_proj = proj_on;
+            CHECK(ore_decode(s_ref, NULL, T_on, ORE_SCAN_NONE) == 1, "joint_api: ref ore_decode failed");
+            CHECK(n_replay == s_ref->dec.n_raw, "joint_api: replay token count %d != ore_decode %d", n_replay,
+                  s_ref->dec.n_raw);
+            for (int i = 0; i < ORE_MIN(n_replay, s_ref->dec.n_raw) && i < 256; ++i) {
+                CHECK(replay_ids[i] == s_ref->dec.raw[i].id, "joint_api: replay tok[%d] %d != %d", i, replay_ids[i],
+                      s_ref->dec.raw[i].id);
+            }
+            s_ref->dec.ext_enc_proj = NULL;
+            ore_session_close(s_ref);
+        }
+        char decoded[512];
+        const int dlen = ore_model_decode_tokens(m, replay_ids, n_replay, decoded, sizeof(decoded));
+        CHECK(dlen >= 0, "joint_api: decode_tokens failed");
+
+        // 5. Verify inner-step calls left session result & cached projection unchanged.
+        CHECK(strcmp(ore_text(s), text_before) == 0, "joint_api: ore_text mutated");
+        CHECK(ore_token_count(s) == n_tok_before, "joint_api: ore_token_count mutated");
+        for (int i = 0; i < n_tok_before && i < 256; ++i) {
+            ore_token tk;
+            ore_token_at(s, i, &tk);
+            CHECK(tk.id == tok_before[i], "joint_api: ore_token_at[%d] mutated", i);
+        }
+        CHECK(ore_session_joint_frames(s) == T_on && ore_session_joint_enc(s) == proj_on &&
+                  ore_session_joint_has_speaker_cond(s) == 1,
+              "joint_api: cached projection mutated");
+
+        // Re-running ore_run after inner-step calls produces byte-identical output.
+        CHECK(ore_run(s, clip, NS) == ORE_OK, "joint_api: second ore_run failed");
+        CHECK(strcmp(ore_text(s), text_before) == 0 && ore_token_count(s) == n_tok_before,
+              "joint_api: ore_run changed after inner-step calls");
+
+        // 6. Batched ore_session_joint_eval with n_pred = 10 (> 8 chunk size) matches n_pred = 1 bit-for-bit.
+        enum { N_BATCH = 10 };
+        float * batch_pred = (float *) malloc((size_t) N_BATCH * (size_t) info.joint_hidden * sizeof(float));
+        float * batch_log  = (float *) malloc((size_t) N_BATCH * (size_t) info.joint_n * sizeof(float));
+        float * one_log    = (float *) malloc((size_t) info.joint_n * sizeof(float));
+        if (batch_pred && batch_log && one_log && proj_on) {
+            for (int p = 0; p < N_BATCH * info.joint_hidden; ++p) {
+                batch_pred[p] = 0.4f * cosf((float) (p + 1) * 0.19f);
+            }
+            CHECK(ore_session_joint_eval(s, proj_on, batch_pred, N_BATCH, batch_log) == ORE_OK,
+                  "joint_api: batched joint_eval failed");
+            int mismatch = 0;
+            for (int p = 0; p < N_BATCH; ++p) {
+                CHECK(ore_session_joint_eval(s, proj_on, batch_pred + (size_t) p * (size_t) info.joint_hidden, 1,
+                                             one_log) == ORE_OK,
+                      "joint_api: single joint_eval[%d] failed", p);
+                if (memcmp(batch_log + (size_t) p * (size_t) info.joint_n, one_log,
+                           (size_t) info.joint_n * sizeof(float)) != 0) {
+                    ++mismatch;
+                }
+            }
+            CHECK(mismatch == 0, "joint_api: batched F32 joint_eval differed from single (%d rows)", mismatch);
+        }
+        free(batch_pred);
+        free(batch_log);
+        free(one_log);
+
+        // Trim clears cached joint projection.
+        ore_session_trim(s);
+        CHECK(ore_session_joint_frames(s) == 0 && ore_session_joint_enc(s) == NULL &&
+                  ore_session_joint_has_speaker_cond(s) == 0,
+              "joint_api: trim did not clear cached projection");
+
+        free(cur);
+        free(nxt);
+        free(pred);
+        free(logits);
+        free(saved_off);
+        ore_session_close(s);
+    }
+    ore_model_close(m);
+    remove(scratch);
+    free(clip);
+
+    // 7. Also verify Q8_0 batched ore_session_joint_eval (n_pred = 10 > 8) + multi-token greedy parity.
+    {
+        enum { Hq = 32, Lq = 1, JHq = 32, NTq = 8, NDq = 4, JNq = NTq + NDq, BLKq = 7, Tq = 4, N_BATCH = 10 };
+        const char * qpieces[NTq] = { "▁the", "▁cat", "▁bat", "▁sat", "s", "▁on", "▁mat", "<blank>" };
+        uint32_t     qlens[NTq];
+        uint8_t      qtypes[NTq];
+        for (int i = 0; i < NTq; ++i) {
+            qlens[i]  = (uint32_t) strlen(qpieces[i]);
+            qtypes[i] = i == BLKq ? 3 : 1;
+        }
+        ts_gguf_tensor qt[5];
+        int            qcnt = 0;
+        ts_add_quant_tensor(qt, &qcnt, "embed", ORE_T_Q8_0, 2, Hq, NTq, 0, 0, 31);
+        ts_add_quant_tensor(qt, &qcnt, "wx0", ORE_T_Q8_0, 2, Hq, 4 * Hq, 0, 0, 32);
+        ts_add_quant_tensor(qt, &qcnt, "wh0", ORE_T_Q8_0, 2, Hq, 4 * Hq, 0, 0, 33);
+        ts_add_quant_tensor(qt, &qcnt, "pw", ORE_T_Q8_0, 2, Hq, JHq, 0, 0, 34);
+        ts_add_quant_tensor(qt, &qcnt, "ow", ORE_T_Q8_0, 2, JHq, JNq, 0, 0, 35);
+
+        struct ore_model mq;
+        memset(&mq, 0, sizeof(mq));
+        mq.pred_hidden     = Hq;
+        mq.pred_layers     = Lq;
+        mq.joint_hidden    = JHq;
+        mq.joint_n         = JNq;
+        mq.n_token_cls     = NTq;
+        mq.blank_id        = BLKq;
+        mq.n_dur           = NDq;
+        mq.durations[0]    = 0;
+        mq.durations[1]    = 1;
+        mq.durations[2]    = 2;
+        mq.durations[3]    = 4;
+        mq.max_symbols     = 4;
+        mq.vocab.n_tokens  = NTq;
+        mq.vocab.piece     = qpieces;
+        mq.vocab.piece_len = qlens;
+        mq.vocab.type      = qtypes;
+        mq.vocab.unk_id    = -1;
+
+        float lb[4 * Hq], pb[JHq], ob[JNq];
+        memset(lb, 0, sizeof(lb));
+        memset(pb, 0, sizeof(pb));
+        memset(ob, 0, sizeof(ob));
+        ob[0] = 2.0f; ob[1] = 1.9f; ob[2] = 1.8f; ob[4] = 1.7f; ob[BLKq] = -1.0f;
+        ob[NTq + 1] = 2.0f;
+        mq.embed.q80      = (const uint8_t *) qt[0].data;
+        mq.lstm_wx[0].q80 = (const uint8_t *) qt[1].data;
+        mq.lstm_wh[0].q80 = (const uint8_t *) qt[2].data;
+        mq.pred_w.q80     = (const uint8_t *) qt[3].data;
+        mq.out_w.q80      = (const uint8_t *) qt[4].data;
+        mq.lstm_b         = lb;
+        mq.pred_b         = pb;
+        mq.out_b          = ob;
+
+        float qproj[Tq * JHq];
+        for (int i = 0; i < Tq * JHq; ++i) qproj[i] = 0.6f * sinf((float) (i + 1) * 0.27f);
+
+        struct ore_session sq;
+        memset(&sq, 0, sizeof(sq));
+        sq.m                = &mq;
+        sq.k                = ore_kernels_pick();
+        sq.n_threads        = 1;
+        sq.beam_width       = 1;
+        sq.has_owner        = 1;
+        sq.dec.ext_enc_proj = qproj;
+
+        CHECK(ore_decode(&sq, NULL, Tq, ORE_SCAN_NONE) == 1 && sq.dec.n_raw > 0, "joint_api: Q8_0 decode failed");
+        CHECK(ore_session_joint_frames(&sq) == Tq && ore_session_joint_enc(&sq) == qproj &&
+                  ore_session_joint_has_speaker_cond(&sq) == 1,
+              "joint_api: Q8_0 cached projection mismatch");
+
+        float cur[2 * Lq * Hq], nxt[2 * Lq * Hq], pred[JHq], lg[JNq];
+        memset(cur, 0, sizeof(cur));
+        int     t = 0, still = 0, last = -1, dirty = 1, n_rep = 0;
+        int32_t rep[32];
+        while (t < Tq && n_rep < 32) {
+            if (dirty) {
+                CHECK(ore_session_pred_step(&sq, last < 0 ? NULL : cur, last, nxt, pred) == ORE_OK,
+                      "joint_api: Q8_0 pred_step");
+                dirty = 0;
+            }
+            CHECK(ore_session_joint_eval(&sq, qproj + (size_t) t * JHq, pred, 1, lg) == ORE_OK,
+                  "joint_api: Q8_0 joint_eval");
+            int k = 0;
+            for (int i = 1; i < NTq; ++i) {
+                if (lg[i] > lg[k]) k = i;
+            }
+            int di = 0;
+            for (int i = 1; i < NDq; ++i) {
+                if (lg[NTq + i] > lg[NTq + di]) di = i;
+            }
+            const int dur = mq.durations[di];
+            if (k != BLKq) {
+                rep[n_rep++] = (int32_t) k;
+                last         = k;
+                memcpy(cur, nxt, sizeof(cur));
+                dirty = 1;
+            }
+            if (dur != 0 || k == BLKq || ++still >= mq.max_symbols) {
+                t += dur != 0 ? dur : 1;
+                still = 0;
+            }
+        }
+        CHECK(n_rep == sq.dec.n_raw, "joint_api: Q8_0 replay count %d != %d", n_rep, sq.dec.n_raw);
+        for (int i = 0; i < ORE_MIN(n_rep, sq.dec.n_raw); ++i) {
+            CHECK(rep[i] == sq.dec.raw[i].id, "joint_api: Q8_0 replay[%d] %d != %d", i, rep[i], sq.dec.raw[i].id);
+        }
+
+        // Verify batched Q8_0 joint_eval (N_BATCH = 10 > 8) matches single calls closely.
+        float bp[N_BATCH * JHq], bl[N_BATCH * JNq], ol[JNq];
+        for (int i = 0; i < N_BATCH * JHq; ++i) bp[i] = 0.5f * cosf((float) (i + 3) * 0.17f);
+        CHECK(ore_session_joint_eval(&sq, qproj, bp, N_BATCH, bl) == ORE_OK, "joint_api: Q8_0 batched joint_eval");
+        float max_diff = 0.0f;
+        for (int p = 0; p < N_BATCH; ++p) {
+            CHECK(ore_session_joint_eval(&sq, qproj, bp + p * JHq, 1, ol) == ORE_OK, "joint_api: Q8_0 single[%d]", p);
+            for (int j = 0; j < JNq; ++j) {
+                const float df = fabsf(bl[p * JNq + j] - ol[j]);
+                if (df > max_diff) max_diff = df;
+            }
+        }
+        CHECK(max_diff < 1e-4f, "joint_api: Q8_0 batched vs single max_diff=%g", (double) max_diff);
+
+        // Verify piece_info and decode_tokens on non-special and word-start tokens.
+        char   tbuf[64];
+        int    tsw = -1, tsp = -1;
+        CHECK(ore_model_piece_info(&mq, 0, tbuf, sizeof(tbuf), &tsw, &tsp) == 4 && strcmp(tbuf, " the") == 0 &&
+                  tsw == 1 && tsp == 0,
+              "joint_api: piece_info(0) mismatch (%s sw=%d sp=%d)", tbuf, tsw, tsp);
+        CHECK(ore_model_piece_info(&mq, 4, tbuf, sizeof(tbuf), &tsw, &tsp) == 1 && strcmp(tbuf, "s") == 0 &&
+                  tsw == 0 && tsp == 0,
+              "joint_api: piece_info(4) mismatch");
+        int32_t seq[4] = { 0, 1, 4, BLKq };
+        CHECK(ore_model_decode_tokens(&mq, seq, 4, tbuf, sizeof(tbuf)) == 9 && strcmp(tbuf, " the cats") == 0,
+              "joint_api: decode_tokens mismatch (%s)", tbuf);
+
+        ore_buf * dbuf[] = { &sq.dec.enc_proj, &sq.dec.pred_proj, &sq.dec.state,    &sq.dec.logits,
+                             &sq.dec.probs,    &sq.dec.boosted,   &sq.dec.gates,    &sq.dec.recur,
+                             &sq.dec.act,      &sq.dec.x };
+        for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+        free(sq.dec.raw);
         for (int i = 0; i < qcnt; ++i) free(qt[i].data);
     }
 }
@@ -4869,10 +5663,12 @@ int main(int argc, char ** argv) {
     test_short_clip_rescan();
     test_decoder_lstm_and_prewarm();
     test_boost_beam_and_span_score();
+    test_languages();
     test_beam_and_trie_fixes();
     test_marks();
     test_marks_russian();
     test_marks_numbers();
+    test_usual_spelling();
     test_vad_api();
     test_stray_letters();
     test_crossing_out();
@@ -4884,6 +5680,7 @@ int main(int argc, char ** argv) {
     test_bpe_lm_and_alsd_fusion(scratch);
     test_fast_beam_and_dynamic_lm_gate();
     test_42l_mixed_quant_and_ts(scratch);
+    test_joint_inner_step_api(scratch);
     if (failures) {
         printf("%d failures\n", failures);
         return 1;
