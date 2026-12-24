@@ -13,10 +13,12 @@
 # reads what is named above, and prints times and counts, no words. Needs
 # Xcode's command line tools. About four minutes, or ten with THIRD, on a Mac
 # that has nothing else to do: the energy counters see everything that runs.
+# With a helper of ore_scribe.h two minutes more: its tests, and whether the
+# graphics chip writes the words that the processor writes.
 set -euo pipefail
 
 if [ $# -ne 3 ] && [ $# -ne 4 ]; then
-  sed -n '2,15p' "$0"
+  sed -n '2,18p' "$0"
   exit 2
 fi
 folder="${!#}"
@@ -37,8 +39,14 @@ done
 for file in "$engine"/src/*.m; do
   clang -fobjc-arc "${flags[@]}" -c "$file" -o "$work/$(basename "$file" .m).o"
 done
-clang -std=gnu11 "${flags[@]}" "$engine/tools/team_bench.c" "$work"/*.o \
-  -framework Metal -framework Foundation -framework CoreFoundation -o "$work/team-bench"
+ar rcs "$work/libore.a" "$work"/*.o
+program() {
+  clang -std=gnu11 "${flags[@]}" "$engine/$1" "$work/libore.a" \
+    -framework Metal -framework Foundation -framework CoreFoundation -o "$work/$2"
+}
+program tools/team_bench.c team-bench
+program tools/ore_cli.c ore-cli
+program tests/test_scribe.c test-scribe
 
 clips=()
 while IFS= read -r file; do clips+=("$file"); done < <(find "$folder" -maxdepth 1 -name '*.wav' | sort | head -24)
@@ -53,4 +61,17 @@ sw_vers -productVersion
 state
 "$work/team-bench" "$1" "${clips[@]}" "${helpers[@]}"
 state
+
+# The words stay in this shell's memory: the recordings may be a person's own.
+printf '%s\n' "${clips[@]:0:12}" > "$work/clips.txt"
+if on_graphics="$("$work/ore-cli" scribe "$2" "$work/clips.txt" 2>/dev/null)"; then
+  echo "tests of the writing network: $("$work/test-scribe" "$work/made-up.gguf" | tail -5)"
+  on_processor="$("$work/ore-cli" scribe "$2" "$work/clips.txt" --cpu)"
+  awk -F'\t' '
+    NR == FNR { text[$1] = $2; graphics += $3; next }
+    { count++; same += text[$1] == $2; processor += $3 }
+    END { printf "graphics chip and processor: the same words in %d of %d clips, %.0f and %.0f ms a clip\n",
+                 same, count, graphics / count, processor / count }
+  ' <(printf '%s\n' "$on_graphics") <(printf '%s\n' "$on_processor")
+fi
 echo "done; $work can be deleted"
