@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: lips-probe
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   app:
@@ -34,61 +34,16 @@ jobs:
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
             -destination 'platform=macOS,arch=x86_64' CODE_SIGNING_ALLOWED=NO build-for-testing 2>&1 \
             | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning:.*(Lip|Vision|FDDT)|BUILD" | head -100
-      - name: The lips
+      - name: What was red
         run: |
           cd apps/macos
           set -o pipefail
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=x86_64' \
-            CODE_SIGNING_ALLOWED=NO test-without-building -only-testing:OpenRambleTests/AppStateLipsVoiceTests 2>&1 \
-            | tee "$RUNNER_TEMP/lips.log" | grep -E "error:|Test Case.*(passed|failed)|Executed|TEST" | head -200
-      - name: Everything
-        if: always() && steps.build.outcome == 'success'
-        run: |
-          cd apps/macos
-          set -o pipefail
-          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=x86_64' \
-            CODE_SIGNING_ALLOWED=NO test-without-building 2>&1 \
-            | tee "$RUNNER_TEMP/all.log" | grep -E "error:|Test Case.*failed|Executed|TEST" | head -200
+            CODE_SIGNING_ALLOWED=NO test-without-building -only-testing:OpenRambleTests/AppStateLipsVoiceTests \
+            -only-testing:OpenRambleTests/SecondEarAppTests 2>&1 \
+            | tee "$RUNNER_TEMP/red.log" | grep -E "Tests.swift.*error:|Test Case.*failed|Executed|TEST" | head -200
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: app-logs
-          path: ${{ runner.temp }}/*.log
-
-  packages:
-    runs-on: macos-26-intel
-    timeout-minutes: 340
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-      - name: Shared core
-        env:
-          FFI_PLATFORMS: macos
-        run: ./scripts/build-ffi.sh
-      - name: Packages
-        run: |
-          set -o pipefail
-          for package in LocalASR DictationCore; do
-            swift build --package-path Packages/$package --build-tests -Xswiftc -warnings-as-errors 2>&1 \
-              | tee "$RUNNER_TEMP/$package-build.log" | grep -E "error:" | head -40 || true
-            swift test --skip-build --package-path Packages/$package 2>&1 \
-              | tee "$RUNNER_TEMP/$package.log" | grep -E "error:|Executed|failed|skipped" | head -100
-          done
-          swift test --package-path Packages/RambleCoreFFI 2>&1 | tee "$RUNNER_TEMP/bridge.log" | grep -E "error:|Executed|skipped" | tail -20
-      - name: The version for one Mac compiles
-        if: always()
-        run: |
-          cd apps/macos
-          "$(../../scripts/pinned-xcodegen.sh)" generate
-          set -o pipefail
-          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Release \
-            OPENRAMBLE_DIAGNOSTICS_CONDITION=LIPS_TRIAL \
-            -destination 'platform=macOS,arch=x86_64' CODE_SIGNING_ALLOWED=NO build 2>&1 \
-            | tee "$RUNNER_TEMP/trial.log" | grep -E "error:|BUILD" | head -100
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: package-logs
           path: ${{ runner.temp }}/*.log
