@@ -45,6 +45,13 @@ class Fair(unittest.TestCase):
         self.assertEqual(len(fair.draw(found + [(1000, helper, 0)], sides)), 40)
         self.assertEqual(len(fair.draw(found[:6], sides)), 4)
 
+    def test_what_parts_two_texts(self):
+        self.assertEqual(fair.kind("", "I", "I", "think so"), "twice")
+        self.assertEqual(fair.kind("I think", "I think I think", "", "so"), "twice")
+        self.assertEqual(fair.kind("", "really", "I", "think so"), "fewer")
+        self.assertEqual(fair.kind("really", "", "I", "think so"), "more")
+        self.assertEqual(fair.kind("cat", "bat", "a", "sat"), "other")
+
     def test_the_count(self):
         with tempfile.TemporaryDirectory() as d:
             two = lambda a, b: {"side": "ru", "texts": [{"ways": a, "text": "x"}, {"ways": b, "text": "y"}]}

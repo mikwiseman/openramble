@@ -8,6 +8,7 @@
     fair.py places FOLDER [NUMBER]        draws the places the person hears (40), and prints how often the ways differ
     fair.py open FOLDER [--quiet]         the page, for this Mac only; the answers go to FOLDER/answers.json
     fair.py count FOLDER                  who was right how often. Numbers only
+    fair.py kinds FOLDER                  whether the ways differ by other words or only by words left out. Numbers only
 
 The rule, written before anything was read, stands in README.md beside this file ("Four ways, one pair of ears"). Terminal output never holds words. FOLDER holds
 sound and text, is readable for its owner alone and is deleted after the count.
@@ -126,6 +127,54 @@ def count(folder):
                     pairs[side][f"{a} against {b}"][0 if a in chosen else 1 if b in chosen else 2] += 1
     return {"right": right, "heard": len(answers), "none": sum(x == "none" for x in answers.values()), "left": len(data) - len(answers),
             "pairs": {side: {n: {"better": a, "worse": b, "neither": c, "chance": round(chance(a, b), 3)} for n, (a, b, c) in x.items()} for side, x in pairs.items()}}
+
+
+def once(words):
+    """The words without what was said twice in a row, one word or two: "I I think I think so" is "I think so"."""
+    out = []
+    for w in words:
+        out.append(w)
+        for n in (1, 2):
+            if len(out) >= 2 * n and out[-n:] == out[-2 * n:-n]:
+                del out[-n:]
+    return out
+
+
+def inside(few, many):
+    """Whether `few` is `many` with words left out."""
+    rest = iter(many)
+    return all(w in rest for w in few)
+
+
+def kind(a, b, before="", after=""):
+    """What parts two texts of one place: "twice", only words that were said twice in a row; "fewer" or "more", a leaves out or adds words and has no other one; "other"."""
+    whole = [list(filter(None, map(blind.key, f"{before} {t} {after}".split()))) for t in (a, b)]
+    if once(whole[0]) == once(whole[1]):
+        return "twice"
+    return "fewer" if inside(*whole) else "more" if inside(whole[1], whole[0]) else "other"
+
+
+def kinds(folder):
+    """What parts the ways, over all places and over the drawn ones, and how the person answered each kind. Numbers only."""
+    folder = Path(folder).expanduser()
+    texts, answers = json.loads((folder / "read.json").read_text(encoding="utf-8")), folder / "answers.json"
+    data, said = json.loads((folder / "places.json").read_text(encoding="utf-8"))["places"], json.loads(answers.read_text()) if answers.exists() else {}
+    for a, b in PAIRS[:3]:
+        every, drawn = {}, {}
+        for name in texts[a]:
+            ws = {n: texts[n][name].split() for n in WAYS}
+            for i, j, p in places(ws):
+                if differ(p, a, b):
+                    k = kind(" ".join(p[a]), " ".join(p[b]), " ".join(ws[WAYS[0]][max(0, i - ROUND):i]), " ".join(ws[WAYS[0]][j:j + ROUND]))
+                    every[k] = every.get(k, 0) + 1
+        for i, p in enumerate(data):
+            t = {n: (x["text"], k) for k, x in enumerate(p["texts"]) for n in x["ways"]}
+            if t[a][1] != t[b][1]:
+                row = drawn.setdefault(kind(t[a][0], t[b][0], p["before"], p["after"]), [0, 0, 0, 0])
+                row[0] += 1
+                if str(i) in said:
+                    row[1 if said[str(i)] == t[a][1] else 2 if said[str(i)] == t[b][1] else 3] += 1
+        print(f"{a} beside {b}: all places {every}; drawn, then better, worse, neither: {drawn}")
 
 
 def rows(path):
@@ -339,6 +388,8 @@ if __name__ == "__main__":
         take(*a)
     elif what == "read" and len(a) == 3:
         read(*a)
+    elif what == "kinds" and len(a) == 1:
+        kinds(*a)
     elif what == "judged" and len(a) == 1:
         judged(*a)
     elif what == "places" and len(a) in (1, 2):

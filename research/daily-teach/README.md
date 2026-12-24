@@ -304,6 +304,9 @@ this voice hear it better, and does it still add anything once a second model he
   40 would show it only three times in ten; that needs 150. So a clear answer here means a gain one would notice, and no clear answer means that it is small.
 - *Beside it,* deciding nothing: how many places of 100 words differ at all, which is the most that any of this can change, and wrong words of all four by the independent model's texts, as before.
 - *What it leaves out:* the person's dictionary, which works on all four alike, and Voice Lock, which is off.
+- *Added at 10:35, before the first answer:* the taught version wrote 2% fewer words than 5.1, so some places may only be words said twice in a row ("I I think"), which one way writes and the other
+  leaves out. That is a habit of writing and not of hearing. `fair.py kinds` sorts the places into words said twice, other words left out or added, and other words, and the answers are told for each
+  kind beside the whole. The verdict stays with all 40.
 
 **`cafe.py`** makes the large cafe test on the Mac from public sound: 1,029 clips of the FLEURS test (CC BY 4.0) with four other people behind the
 speaker, each once in the cafeteria and once in the restaurant of DEMAND (zenodo.org/records/1227121; its data field says CC BY 4.0, its text
