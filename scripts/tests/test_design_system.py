@@ -128,6 +128,22 @@ class DesignSystemTests(unittest.TestCase):
         self.assertIn("Bauspiel.Line.focusGap", mac)
         self.assertIn("Bauspiel.Line.focusRing", mac)
 
+    def test_windows_capsule_radius_matches_take_html(self):
+        tokens = json.loads(read("design/tokens.json"))
+        take = read("apps/desktop/ui/take.html")
+        m = re.search(r"\.caps\s*\{[^}]*border-radius:\s*([^;]+);", take, re.S)
+        self.assertIsNotNone(m, "could not find .caps border-radius in take.html")
+        raw = m.group(1).strip()
+        radii_by_css = {v["css"]: v["value"] for k, v in tokens["radius"].items() if not k.startswith("$")}
+        var_m = re.fullmatch(r"var\(--([\w-]+)\)", raw)
+        if var_m and var_m.group(1) in radii_by_css:
+            drawn = radii_by_css[var_m.group(1)]
+        elif var_m and var_m.group(1) == "size-capsule-radius":
+            drawn = tokens["size"]["windows"]["capsuleRadius"]
+        else:
+            drawn = float(raw.removesuffix("px"))
+        self.assertEqual(tokens["size"]["windows"]["capsuleRadius"], drawn, "Windows capsuleRadius token must match take.html .caps border-radius")
+
 
 if __name__ == "__main__":
     unittest.main()
