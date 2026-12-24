@@ -64,7 +64,7 @@ struct WalkModeView: View {
             }
             .foregroundStyle(leads ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: .rect(cornerRadius: 28))
+            .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.raised, in: .rect(cornerRadius: 28))
             .contentShape(.rect(cornerRadius: 28))
         }
         .buttonStyle(CapturePress())

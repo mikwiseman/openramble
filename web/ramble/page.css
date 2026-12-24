@@ -8,10 +8,10 @@ body { margin: 0; min-height: 100%; display: grid; grid-template-rows: auto 1fr 
 
 /* Nothing is shown before its words are here, and in which direction they run. */
 html:not([dir]) header { visibility: hidden; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 28px; }
 .name { display: flex; align-items: center; gap: 8px; min-height: 44px; font: 500 1.125rem/1.2 var(--face); color: inherit; text-decoration: none; }
 .name circle { fill: var(--brand-dot); }
-a.btn { text-decoration: none; }
+a.pill { text-decoration: none; }
 /* A page that has not started after so long never will. */
 #lost { grid-area: 1 / 1; margin: 0; text-align: center; visibility: hidden; }
 #lost a { color: inherit; }
@@ -29,7 +29,7 @@ h1 .key { height: 1.5em; min-width: 0; padding-inline: 0.6em; border-radius: 0.3
 #small { margin: 0; max-width: 52ch; padding: 0 8px; border-radius: 12px; background: var(--page); color: var(--caption); font: var(--t-label); font-weight: 400; text-wrap: balance; font-variant-numeric: tabular-nums; }
 #small:empty { display: none; }
 #doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
-#doors .btn { min-width: 152px; min-height: 44px; padding-inline: 28px; }
+#doors .pill { min-width: 152px; min-height: 44px; padding-inline: 28px; }
 #doors:not(:has(> :not([hidden]))) { display: none; }
 
 /* What was said is one sheet. It grows with the words. */
@@ -44,12 +44,13 @@ main:has(#sheet:not([hidden])) { align-content: start; }
 /* What takes away and what brings back stay side by side, in a second row too. */
 .back { display: flex; gap: 8px; margin-inline-start: auto; }
 /* One row of buttons: the chooser is drawn as its neighbours are. */
-.acts select { min-width: 0; border-radius: 999px; padding-inline: var(--size-button-padding) 26px; font: var(--t-label); letter-spacing: var(--t-label-tracking); field-sizing: content; }
+.acts select { min-width: 0; height: var(--w-pill); border-radius: 22px; padding-inline: 16px 26px; background: var(--well); font: var(--w-button); field-sizing: content; }
+.acts select:hover, .acts select:active { background: var(--well-hi); }
 .acts .pick::after { inset-inline-end: 12px; }
 
 #failed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 #failed:empty { display: none; }
-#failed li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border-radius: var(--r-box); background: var(--card); }
+#failed li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-radius: var(--r-box); background: var(--card); }
 #failed button { flex: none; }
 /* Without an engine there is one button, and it brings these words too. */
 body[data-stage="stopped"] #failed button { display: none; }
@@ -112,7 +113,7 @@ body.over::after {
 }
 /* A finger needs more room than an arrow. */
 @media (max-width: 560px), (pointer: coarse) {
-  .btn, .acts select { min-height: 44px; }
+  .pill, .acts select { min-height: 44px; }
 }
 @media (max-height: 600px) {
   header { padding-block: 8px; }

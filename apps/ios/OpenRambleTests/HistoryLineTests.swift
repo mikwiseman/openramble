@@ -322,7 +322,7 @@ private struct OldHistoryLine: View {
     private func time(_ meta: String) -> some View {
         Text(meta)
             .typeset(Bauspiel.Typography.meta)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
     }
 
     @ViewBuilder private var flags: some View {

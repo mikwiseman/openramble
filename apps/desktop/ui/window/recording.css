@@ -67,7 +67,7 @@
 
 /* ---------- one that runs ---------- */
 .live { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.live-head { flex: none; width: 100%; max-width: 860px; padding: var(--page-top) var(--page-side) 10px; display: flex; flex-direction: column; gap: 12px; }
+.live-head { flex: none; width: 100%; max-width: var(--w-page); padding: var(--page-top) var(--page-side) 10px; display: flex; flex-direction: column; gap: 12px; }
 .live-over { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 1.125rem; font: var(--w-small); color: var(--secondary); }
 .live-over > span { min-width: 0; overflow-wrap: anywhere; }
 .live-over .pill { margin-block: -9px; }

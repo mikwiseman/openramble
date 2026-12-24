@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -136,33 +137,37 @@ fun BauspielTheme(
         else -> Bauspiel.LightPalette
     }
 
+    // Material puts dialogs and menus on these: `well` alone is see-through.
+    val wellSurface = palette.well.compositeOver(palette.sheet)
+    val wellHiSurface = palette.wellHi.compositeOver(palette.sheet)
+
     val colorScheme = if (darkTheme) {
         darkColorScheme(
             primary = palette.ink,
             onPrimary = palette.onInk,
-            primaryContainer = palette.soft2,
+            primaryContainer = wellHiSurface,
             onPrimaryContainer = palette.ink,
             secondary = palette.secondary,
-            onSecondary = palette.page,
-            secondaryContainer = palette.soft,
+            onSecondary = palette.sheet,
+            secondaryContainer = wellSurface,
             onSecondaryContainer = palette.ink,
             tertiary = palette.live,
-            onTertiary = palette.page,
-            background = palette.page,
+            onTertiary = palette.sheet,
+            background = palette.ground,
             onBackground = palette.ink,
-            surface = palette.page,
+            surface = palette.sheet,
             onSurface = palette.ink,
-            surfaceVariant = palette.soft,
+            surfaceVariant = wellSurface,
             onSurfaceVariant = palette.secondary,
-            surfaceContainerLowest = palette.page,
-            surfaceContainerLow = palette.card,
-            surfaceContainer = palette.soft,
-            surfaceContainerHigh = palette.soft2,
-            surfaceContainerHighest = palette.soft3,
+            surfaceContainerLowest = palette.ground,
+            surfaceContainerLow = palette.sheet,
+            surfaceContainer = palette.raised,
+            surfaceContainerHigh = wellSurface,
+            surfaceContainerHighest = wellHiSurface,
             outline = palette.edge,
-            outlineVariant = palette.divider,
+            outlineVariant = palette.hairline,
             error = palette.danger,
-            onError = palette.page,
+            onError = palette.sheet,
             errorContainer = palette.dangerTint,
             onErrorContainer = palette.danger,
         )
@@ -170,29 +175,29 @@ fun BauspielTheme(
         lightColorScheme(
             primary = palette.ink,
             onPrimary = palette.onInk,
-            primaryContainer = palette.soft2,
+            primaryContainer = wellHiSurface,
             onPrimaryContainer = palette.ink,
             secondary = palette.secondary,
-            onSecondary = palette.page,
-            secondaryContainer = palette.soft,
+            onSecondary = palette.sheet,
+            secondaryContainer = wellSurface,
             onSecondaryContainer = palette.ink,
             tertiary = palette.live,
-            onTertiary = palette.page,
-            background = palette.page,
+            onTertiary = palette.sheet,
+            background = palette.ground,
             onBackground = palette.ink,
-            surface = palette.page,
+            surface = palette.sheet,
             onSurface = palette.ink,
-            surfaceVariant = palette.soft,
+            surfaceVariant = wellSurface,
             onSurfaceVariant = palette.secondary,
-            surfaceContainerLowest = palette.page,
-            surfaceContainerLow = palette.card,
-            surfaceContainer = palette.soft,
-            surfaceContainerHigh = palette.soft2,
-            surfaceContainerHighest = palette.soft3,
+            surfaceContainerLowest = palette.ground,
+            surfaceContainerLow = palette.sheet,
+            surfaceContainer = palette.raised,
+            surfaceContainerHigh = wellSurface,
+            surfaceContainerHighest = wellHiSurface,
             outline = palette.edge,
-            outlineVariant = palette.divider,
+            outlineVariant = palette.hairline,
             error = palette.danger,
-            onError = palette.page,
+            onError = palette.sheet,
             errorContainer = palette.dangerTint,
             onErrorContainer = palette.danger,
         )

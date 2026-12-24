@@ -39,11 +39,11 @@ struct ShapedText: View {
     private func mark(_ kind: ShapedLine.Kind) -> some View {
         if kind == .task {
             RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                .strokeBorder(Bauspiel.Palette.grey, lineWidth: 1.5)
+                .strokeBorder(Bauspiel.Palette.secondary, lineWidth: 1.5)
                 .frame(width: size * 0.9, height: size * 0.9)
         } else {
             Circle()
-                .fill(Bauspiel.Palette.grey)
+                .fill(Bauspiel.Palette.secondary)
                 .frame(width: size * 0.32, height: size * 0.32)
         }
     }

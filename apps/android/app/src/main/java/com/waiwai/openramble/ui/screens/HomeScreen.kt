@@ -586,7 +586,7 @@ private fun StageResult(
                 Text(
                     text = stringResource(R.string.history_until_closed),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -614,13 +614,13 @@ private fun StageResult(
                     secs,
                 ),
                 style = Bauspiel.Typography.note.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
             )
             if (result.voiceLockPartialFiltered) {
                 Text(
                     text = stringResource(R.string.stage_voice_lock_partial),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             }
             Row(

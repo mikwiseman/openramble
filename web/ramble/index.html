@@ -44,7 +44,7 @@
         <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 3.5H4.5V5.5C5.6 3.3 7.4 2 9.5 2V6.5C6.4 6.5 5 8 5 11V14H1Z" /><circle cx="13" cy="4.25" r="1.75" /></svg>
         Ramble
       </a>
-      <a class="btn soft home" id="get-app" href="https://ramble.is/" data-label="web.app"></a>
+      <a class="pill home" id="get-app" href="https://ramble.is/" data-label="web.app"></a>
     </header>
 
     <main>
@@ -55,25 +55,25 @@
         <h1 id="headline"></h1>
         <p id="lead"></p>
         <div id="doors">
-          <button type="button" class="btn" id="download" data-label="voice.download" hidden></button>
-          <button type="button" class="btn" id="again" hidden></button>
-          <a class="btn home" id="the-app" href="https://ramble.is/" data-label="web.app" hidden></a>
-          <a class="btn" id="app-store" href="https://apps.apple.com/app/openramble/id6841435208" hidden>App Store</a>
-          <a class="btn" id="google-play" href="https://play.google.com/store/apps/details?id=is.waiwai.dictation" hidden>Google Play</a>
+          <button type="button" class="pill is-ink" id="download" data-label="voice.download" hidden></button>
+          <button type="button" class="pill is-ink" id="again" hidden></button>
+          <a class="pill is-ink home" id="the-app" href="https://ramble.is/" data-label="web.app" hidden></a>
+          <a class="pill is-ink" id="app-store" href="https://apps.apple.com/app/openramble/id6841435208" hidden>App Store</a>
+          <a class="pill is-ink" id="google-play" href="https://play.google.com/store/apps/details?id=is.waiwai.dictation" hidden>Google Play</a>
         </div>
         <p id="small"></p>
-        <button type="button" class="btn quiet" id="choose" data-say="web.file" hidden></button>
-        <button type="button" class="btn soft" id="undo" data-label="web.undo" hidden></button>
+        <button type="button" class="pill is-quiet" id="choose" data-say="web.file" hidden></button>
+        <button type="button" class="pill" id="undo" data-label="web.undo" hidden></button>
       </section>
 
       <section id="sheet" hidden>
         <textarea id="paper" dir="auto" spellcheck="false" autocomplete="off" data-say-aria-label="web.paper"></textarea>
         <div class="acts">
-          <button type="button" class="btn" id="copy" data-label="history.copy"></button>
+          <button type="button" class="pill is-ink" id="copy" data-label="history.copy"></button>
           <div class="pick"><select id="shape" data-say-aria-label="shape.title"></select></div>
           <div class="back">
-            <button type="button" class="btn soft" id="restore" data-label="web.undo" hidden></button>
-            <button type="button" class="btn soft" id="clear" data-label="try.clear"></button>
+            <button type="button" class="pill" id="restore" data-label="web.undo" hidden></button>
+            <button type="button" class="pill" id="clear" data-label="try.clear"></button>
           </div>
         </div>
       </section>

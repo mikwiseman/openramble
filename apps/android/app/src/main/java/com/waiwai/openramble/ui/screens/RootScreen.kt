@@ -144,7 +144,7 @@ fun RootScreen(
 
     // An empty page for a moment, rather than an empty list or the first run of someone who had it long ago.
     if (!container.takeStore.ready.collectAsState().value) {
-        Box(Modifier.fillMaxSize().background(palette.page))
+        Box(Modifier.fillMaxSize().background(palette.sheet))
         return
     }
 
@@ -245,7 +245,7 @@ fun RootScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(palette.page),
+                        .background(palette.sheet),
                 )
             }
             !modelReady -> {
@@ -435,7 +435,7 @@ fun RootScreen(
 @Composable
 private fun Page(fillsScreen: Boolean, leaving: () -> Float, content: @Composable () -> Unit) = Box(
     contentAlignment = Alignment.TopCenter,
-    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page).graphicsLayer {
+    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.sheet).graphicsLayer {
         val scale = 1f - 0.06f * leaving()
         scaleX = scale
         scaleY = scale

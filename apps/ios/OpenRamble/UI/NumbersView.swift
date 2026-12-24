@@ -22,7 +22,7 @@ struct NumbersView: View {
                     .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .background(Bauspiel.Palette.page)
+            .background(Bauspiel.Palette.sheet)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -139,7 +139,7 @@ struct NumbersPage: View {
         return Button(action: share) {
             YearPicture(days: numbers.year, words: Self.said(in: numbers.year), growing: isYearSeen ? .grows : .waits)
                 .clipShape(card)
-                .overlay { card.strokeBorder(Bauspiel.Palette.divider, lineWidth: 1) }
+                .overlay { card.strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1) }
                 .contentShape(card)
         }
         .buttonStyle(.plain)
@@ -150,7 +150,7 @@ struct NumbersPage: View {
 
     private func fact(_ name: LocalizedStringKey, _ value: String) -> some View {
         VStack(spacing: 0) {
-            Rectangle().fill(Bauspiel.Palette.divider).frame(height: 1)
+            Rectangle().fill(Bauspiel.Palette.hairline).frame(height: 1)
             HStack(spacing: 16) {
                 Text(name)
                     .typeset(Bauspiel.Typography.note)

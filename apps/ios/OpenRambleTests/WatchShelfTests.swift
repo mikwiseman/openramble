@@ -77,7 +77,7 @@ final class WatchShelfTests: XCTestCase {
             .appending(path: "../OpenRamble/UI/Tokens.swift")
         let lines = try String(contentsOf: tokens, encoding: .utf8).split(separator: "\n")
         for (name, hex) in [("ink", WatchPalette.inkHex), ("caption", WatchPalette.captionHex),
-                            ("soft", WatchPalette.softHex), ("live", WatchPalette.liveHex)] {
+                            ("raised", WatchPalette.raisedHex), ("live", WatchPalette.liveHex)] {
             let line = try XCTUnwrap(lines.first { $0.contains("static var \(name): UIColor") }, name)
             XCTAssertTrue(line.contains("dark: rgb(0x\(String(format: "%06X", hex)))"), String(line))
         }

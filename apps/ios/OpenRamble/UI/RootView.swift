@@ -40,7 +40,7 @@ struct RootView: View {
             }
 
             if shouldCoverScreen {
-                Bauspiel.Palette.page
+                Bauspiel.Palette.ground
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
                     .transition(.opacity)
@@ -84,7 +84,7 @@ struct SetupView: View {
                         .accessibilityAddTraits(.isHeader)
                     Text("One \(DownloadPace.size(setup.totalDownloadByteCount)) download. No account.")
                         .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     state
                         .padding(.top, 16)
@@ -99,7 +99,7 @@ struct SetupView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Bauspiel.Palette.page)
+        .background(Bauspiel.Palette.sheet)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: setup.phase)
         .onChange(of: setup.phase, initial: true) { _, phase in
             if case let .downloading(received, _) = phase {
@@ -182,11 +182,11 @@ struct SetupView: View {
                 } else if let left = pace.left(total: total, at: now) {
                     Text(left)
                         .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                 } else {
                     Text("You can leave the app. The download carries on.")
                         .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ViewThatFits(in: .horizontal) {
@@ -213,7 +213,7 @@ struct SetupView: View {
     private func sizes(_ received: Int64, _ total: Int64) -> some View {
         Text(DownloadPace.sizes(received: received, total: total))
             .typeset(Bauspiel.Typography.meta)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .lineLimit(1)
             .fixedSize()
     }
@@ -233,7 +233,7 @@ struct FailureDetail: View {
             if shown {
                 Text(text)
                     .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }

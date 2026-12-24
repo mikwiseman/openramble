@@ -250,7 +250,7 @@ struct NoticeView: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
-            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+            .standsOverWords()
             .accessibilityElement(children: .combine)
         case .microphoneDenied:
             // Shown only after the system has asked and been told no, so the
@@ -296,7 +296,7 @@ struct NoticeView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .frame(minHeight: Bauspiel.Size.capsuleHeight)
-                .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .standsOverWords()
         }
     }
 
@@ -318,6 +318,6 @@ struct NoticeView: View {
         .padding(.trailing, large ? 16 : 8)
         .padding(.vertical, 6)
         .frame(minHeight: Bauspiel.Size.capsuleHeight)
-        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        .standsOverWords()
     }
 }

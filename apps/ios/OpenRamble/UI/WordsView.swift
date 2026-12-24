@@ -52,7 +52,7 @@ struct WordsView: View {
                             : "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template."
                     )
                     .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -121,7 +121,7 @@ struct WordsView: View {
             FieldBlock(focused: focus == .written) {
                 TextField(
                     "Preferred spelling", text: $written,
-                    prompt: Text("Preferred spelling").foregroundStyle(Bauspiel.Palette.grey)
+                    prompt: Text("Preferred spelling").foregroundStyle(Bauspiel.Palette.secondary)
                 )
                     .focused($focus, equals: .written)
                     .submitLabel(.next)
@@ -131,7 +131,7 @@ struct WordsView: View {
             FieldBlock(focused: focus == .spoken) {
                 TextField(
                     "Heard as (optional)", text: $spoken,
-                    prompt: Text("Heard as (optional)").foregroundStyle(Bauspiel.Palette.grey)
+                    prompt: Text("Heard as (optional)").foregroundStyle(Bauspiel.Palette.secondary)
                 )
                     .focused($focus, equals: .spoken)
                     .submitLabel(.done)
@@ -156,7 +156,7 @@ struct WordsView: View {
             FieldBlock(focused: focus == .trigger) {
                 TextField(
                     "When I say, for example my calendar", text: $trigger,
-                    prompt: Text("When I say, for example my calendar").foregroundStyle(Bauspiel.Palette.grey)
+                    prompt: Text("When I say, for example my calendar").foregroundStyle(Bauspiel.Palette.secondary)
                 )
                     .focused($focus, equals: .trigger)
                     .submitLabel(.next)
@@ -167,7 +167,7 @@ struct WordsView: View {
             FieldBlock(focused: focus == .expansion) {
                 TextField(
                     "Insert exact text or link", text: $expansion,
-                    prompt: Text("Insert exact text or link").foregroundStyle(Bauspiel.Palette.grey), axis: .vertical
+                    prompt: Text("Insert exact text or link").foregroundStyle(Bauspiel.Palette.secondary), axis: .vertical
                 )
                     .lineLimit(1...4)
                     .focused($focus, equals: .expansion)
@@ -259,7 +259,7 @@ struct WordsList: View {
                                 .joined(separator: ", ")
                             Text("Heard as \(heard)")
                                 .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -283,7 +283,7 @@ struct SnippetsList: View {
                             .foregroundStyle(Bauspiel.Palette.ink)
                         Text(snippet.expansion)
                             .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
                             .lineLimit(3)
                     }
                 }
@@ -305,7 +305,7 @@ struct ListRow<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: action) {
                 Image("ic-close-16")
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
                     .contentShape(.rect)
             }

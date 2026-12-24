@@ -65,7 +65,7 @@ fun WordsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -116,7 +116,7 @@ fun WordsScreen(
                             Text(
                                 text = stringResource(R.string.words_heard_as, isolated(entry.spoken)),
                                 style = Bauspiel.Typography.note.textStyle(),
-                                color = palette.grey,
+                                color = palette.secondary,
                             )
                         }
                     }
@@ -152,7 +152,7 @@ fun WordsScreen(
                         Text(
                             text = snippet.expansion,
                             style = Bauspiel.Typography.note.contentStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                             maxLines = 3,
                         )
                     }
@@ -168,7 +168,7 @@ fun WordsScreen(
 private fun NoneYet(@StringRes text: Int) = Text(
     text = stringResource(text),
     style = Bauspiel.Typography.note.textStyle(),
-    color = BauspielPaletteCurrent.grey,
+    color = BauspielPaletteCurrent.secondary,
 )
 
 /** One word or snippet, the mark that removes it, and the line under it. */
@@ -187,12 +187,12 @@ private fun Entry(contentDesc: String, onRemove: () -> Unit, words: @Composable 
         IconBlock(
             iconRes = R.drawable.bs_il_close,
             contentDesc = contentDesc,
-            tint = palette.grey,
+            tint = palette.secondary,
             onClick = onRemove,
             modifier = Modifier.endsAtEdge(),
         )
     }
-    HorizontalDivider(thickness = 1.dp, color = palette.divider)
+    HorizontalDivider(thickness = 1.dp, color = palette.hairline)
 }
 
 /** The two lines of a new word or snippet, and the button that keeps it. */

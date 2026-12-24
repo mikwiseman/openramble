@@ -27,7 +27,7 @@ struct OpenRambleApp: App {
                     .environment(app.keys)
                 if scenePhase != .active || isSceneCaptured {
                     ZStack {
-                        Bauspiel.Palette.page.ignoresSafeArea()
+                        Bauspiel.Palette.ground.ignoresSafeArea()
                         // An empty page looks broken. In the app switcher it is
                         // only a picture, and says nothing.
                         if scenePhase == .active {

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Opaque reading plane. Only the controls above it refract the light.
 struct NeutralSurface: View {
+    var base: Color = Bauspiel.Palette.sheet
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
@@ -10,7 +11,7 @@ struct NeutralSurface: View {
         let dark = scheme == .dark
         let silver = Color(red: 0.62, green: 0.66, blue: 0.72)
         ZStack {
-            Bauspiel.Palette.page
+            base
             if !solid && contrast != .increased {
                 LinearGradient(colors: [silver.opacity(dark ? 0.13 : 0.17), .clear, .clear,
                                         silver.opacity(dark ? 0.14 : 0.24)],
@@ -68,7 +69,7 @@ struct RecordDisc: View {
                 } else if #available(iOS 26, macOS 26, *), !solid && contrast != .increased {
                     Circle().fill(.clear).glassEffect(.regular.interactive(), in: .circle)
                 } else {
-                    Circle().fill(Bauspiel.Palette.soft)
+                    Circle().fill(Bauspiel.Palette.raised)
                 }
             }
             .overlay {

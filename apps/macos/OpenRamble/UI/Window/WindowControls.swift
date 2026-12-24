@@ -39,7 +39,7 @@ struct PillButtonStyle: ButtonStyle {
                 .bauspiel(WindowType.button)
                 .lineLimit(1)
                 .foregroundStyle(ink)
-                .padding(.horizontal, style.isRound ? 0 : style.height > WindowSize.pill ? 24 : 16)
+                .padding(.horizontal, style.isRound ? 0 : style.height > WindowSize.pill ? 20 : 16)
                 .frame(minWidth: style.height)
                 .frame(height: style.height)
                 .fixedSize(horizontal: true, vertical: false)

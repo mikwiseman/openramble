@@ -6,13 +6,13 @@ import SwiftUI
 enum WatchPalette {
     static let inkHex: UInt32 = 0xF5F5F6
     static let captionHex: UInt32 = 0xA9B0BA
-    static let softHex: UInt32 = 0x22252A
+    static let raisedHex: UInt32 = 0x24262C
     static let liveHex: UInt32 = 0xFF8171
     static let dotHex: UInt32 = 0xFF3B30
 
     static let ink = color(inkHex)
     static let caption = color(captionHex)
-    static let soft = color(softHex)
+    static let raised = color(raisedHex)
     /// The recording light.
     static let dot = color(dotHex)
 

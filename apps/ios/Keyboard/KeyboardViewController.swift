@@ -53,7 +53,7 @@ final class KeyboardViewController: UIInputViewController {
         )
 
         let host = UIHostingController(rootView: rootView)
-        host.view.backgroundColor = Bauspiel.UIPalette.page
+        host.view.backgroundColor = Bauspiel.UIPalette.ground
         host.view.translatesAutoresizingMaskIntoConstraints = false
 
         addChild(host)
@@ -509,7 +509,7 @@ private struct KeyboardBarView: View {
         .padding(.horizontal, Self.padding)
         .padding(.top, Self.padding)
         .padding(.bottom, 2 * Self.padding)
-        .background { NeutralSurface() }
+        .background { NeutralSurface(base: Bauspiel.Palette.ground) }
         .animation(still ? nil : .easeOut(duration: Bauspiel.Motion.Seconds.crossFade), value: phase)
         .sensoryFeedback(trigger: phase == .listening) { _, listening in
             listening ? .start : .stop
@@ -575,7 +575,7 @@ private struct KeyboardBarView: View {
         if let banner = state.statusBanner {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
-            note(String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards."), in: Bauspiel.Palette.secondary)
         } else if state.confirmWithoutLock {
             Button(action: onUnlockedTake) {
                 Label("Dictate once without Voice Lock", systemImage: "lock.open")
@@ -595,7 +595,7 @@ private struct KeyboardBarView: View {
                 onInsert(offer.text, offer.take)
             }
         } else if !state.hasVoice {
-            note(String(localized: "Open Ramble once to download the speech model."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Open Ramble once to download the speech model."), in: Bauspiel.Palette.secondary)
         } else {
             chips
         }
@@ -637,9 +637,9 @@ private struct KeyboardBarView: View {
             }
 
             if showingRecent && state.recentTakes.isEmpty {
-                note(String(localized: "Your recent dictations appear here, one press to insert."), in: Bauspiel.Palette.grey)
+                note(String(localized: "Your recent dictations appear here, one press to insert."), in: Bauspiel.Palette.secondary)
             } else if !showingRecent && state.snippets.isEmpty {
-                note(String(localized: "Tap and talk"), in: Bauspiel.Palette.grey)
+                note(String(localized: "Tap and talk"), in: Bauspiel.Palette.secondary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     // Only the chips in sight are made, each with its glass.
@@ -766,7 +766,7 @@ private struct KeyboardKey: ViewModifier {
         if #available(iOS 26, *), !solid && contrast != .increased {
             content.glassEffect(.regular.interactive(), in: .capsule)
         } else {
-            content.background(Bauspiel.Palette.soft, in: Capsule())
+            content.background(Bauspiel.Palette.raised, in: Capsule())
                 .overlay { Capsule().strokeBorder(Bauspiel.Palette.edge) }
         }
     }

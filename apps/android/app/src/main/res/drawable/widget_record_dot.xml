@@ -2,8 +2,8 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/paper_page" />
-            <stroke android:width="1dp" android:color="@color/paper_divider" />
+            <solid android:color="@color/paper_raised" />
+            <stroke android:width="1dp" android:color="@color/paper_hairline" />
         </shape>
     </item>
     <item android:top="4dp" android:bottom="4dp" android:left="4dp" android:right="4dp">

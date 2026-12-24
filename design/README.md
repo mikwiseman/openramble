@@ -44,7 +44,7 @@ Floating controls live over translucent material where the platform supports it.
 | Windows 11 | Mica behind the list of the window. Its sheet and the capsule are solid | Solid surfaces when transparency is off, on Battery Saver, when inactive, or when Solid surfaces is enabled |
 | Windows 10, Linux, browser | Solid `page` / `card` / `soft` surfaces | Same solid palette in light and dark |
 
-Everything stands on a four-point grid. The sizes and corners of the window are in `WindowType.swift` and `window/controls.css`, and the others in `tokens.json`. The focus outline is two points wide and stands clear of what it surrounds. The iPhone recording face is 64 points inside a stationary 84-point target.
+Everything stands on a four-point grid. All colours, type roles and sizes — including the desktop window's — live in `tokens.json`. The focus outline is two points wide and stands clear of what it surrounds. The iPhone recording face is 64 points inside a stationary 84-point target.
 
 ## Red rule
 

@@ -105,10 +105,10 @@ fun ReadText(
         .drawWithContent {
             val said = heard()
             val lines = layout?.takeIf { it.layoutInput.text.text == text }
-            (selected ?: said?.marked)?.let(words::getOrNull)?.let { word -> lines?.let { drawMark(it, word, palette.soft2) } }
+            (selected ?: said?.marked)?.let(words::getOrNull)?.let { word -> lines?.let { drawMark(it, word, palette.wellHi) } }
             drawContent()
             val next = said?.spoken?.let(words::getOrNull) ?: return@drawWithContent
-            lines?.let { drawToCome(it, next.start, part, palette.page) }
+            lines?.let { drawToCome(it, next.start, part, palette.sheet) }
         }
         // The words stay as they are drawn while the mark moves.
         .graphicsLayer {}

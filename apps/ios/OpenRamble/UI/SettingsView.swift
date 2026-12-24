@@ -49,7 +49,7 @@ struct SettingsView: View {
                                     .typeset(Bauspiel.Typography.label)
                                 Text("Follows your voice and leaves out everyone else.")
                                     .typeset(Bauspiel.Typography.note)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
+                                    .foregroundStyle(Bauspiel.Palette.secondary)
                             }
                         } icon: {
                             icon("ic-voice-lock")
@@ -269,15 +269,15 @@ struct SettingsView: View {
                 } footer: {
                     Text(verbatim: "Ramble \(Self.version)")
                         .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 12)
                 }
             }
-            .listRowSeparatorTint(Bauspiel.Palette.divider)
+            .listRowSeparatorTint(Bauspiel.Palette.hairline)
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background { NeutralSurface() }
+            .background { NeutralSurface(base: Bauspiel.Palette.ground) }
             // The same air above every section head, after a note or not.
             .listSectionSpacing(24)
             .preferredColorScheme(appearance.scheme)
@@ -335,7 +335,7 @@ struct SettingsView: View {
                 }
                 Text(verbatim: DownloadPace.sizes(received: received, total: total))
                     .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
             }
         case .absent, .failed:
             VStack(alignment: .leading, spacing: 8) {
@@ -383,7 +383,7 @@ struct SettingsView: View {
                 }
                 Text(total > 0 ? DownloadPace.sizes(received: received, total: total) : String(localized: "Getting Voice Lock ready…"))
                     .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
             }
         case .absent, .failed:
             VStack(alignment: .leading, spacing: 8) {
@@ -440,7 +440,7 @@ struct SettingsView: View {
                     if let note {
                         Text(note)
                             .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
                     }
                 }
             } icon: {
@@ -489,7 +489,7 @@ struct SettingsView: View {
     private func header(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .typeset(Bauspiel.Typography.smallLabel)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .textCase(nil)
     }
 
@@ -500,7 +500,7 @@ struct SettingsView: View {
     private func noteText(_ text: Text) -> some View {
         text
             .typeset(Bauspiel.Typography.note)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -508,7 +508,7 @@ struct SettingsView: View {
     /// mode ink is nearly white too, so there the knob stands on grey.
     private static let switchOn = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? Bauspiel.UIPalette.grey.resolvedColor(with: traits)
+            ? Bauspiel.UIPalette.secondary.resolvedColor(with: traits)
             : Bauspiel.UIPalette.ink.resolvedColor(with: traits)
     })
 

@@ -124,8 +124,8 @@ fun VoiceNoteSheet(
                 .widthIn(max = PAGE_WIDTH)
                 .fillMaxWidth()
                 .clip(shape)
-                .background(palette.page)
-                .border(1.dp, palette.divider, shape)
+                .background(palette.sheet)
+                .border(1.dp, palette.hairline, shape)
                 // A touch on the words is not a touch beside them.
                 .pointerInput(Unit) { detectTapGestures {} }
                 .navigationBarsPadding()
@@ -145,7 +145,7 @@ fun VoiceNoteSheet(
                         Text(
                             text = "${TimeFormatting.duration(take.durationSec)} · ${stringResource(R.string.first_run_privacy)}",
                             style = Bauspiel.Typography.meta.textStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                         )
                     }
                 }
@@ -195,7 +195,7 @@ fun VoiceNoteSheet(
                                 AnyText(
                                     text = draft,
                                     style = Bauspiel.Typography.words.contentStyle(),
-                                    color = palette.grey,
+                                    color = palette.secondary,
                                 )
                             }
                         }
@@ -211,7 +211,7 @@ fun VoiceNoteSheet(
                         Text(
                             text = stringResource(R.string.take_nothing_heard),
                             style = Bauspiel.Typography.body.textStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                         )
                     }
                     take.state == TakeState.FAILED -> {
@@ -274,7 +274,7 @@ fun VoiceNoteSheet(
                 Text(
                     text = stringResource(R.string.file_shown_once_note),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             }
         }

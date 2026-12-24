@@ -73,7 +73,7 @@ struct DevicesContent: View {
             ? "Open Ramble on the other device and choose “\(String(localized: "Add a device"))” in its settings too. Both have to be on the same network."
             : "The dictionary and your numbers stay the same on all of them, over your own network, without the internet.")
             .typeset(Bauspiel.Typography.note)
-            .foregroundStyle(Bauspiel.Palette.grey)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -81,7 +81,7 @@ struct DevicesContent: View {
         VStack(spacing: 0) {
             ForEach(devices) { device in
                 if device.id != devices.first?.id {
-                    Bauspiel.Palette.divider.frame(height: 1).padding(.leading, 40)
+                    Bauspiel.Palette.hairline.frame(height: 1).padding(.leading, 40)
                 }
                 row(device)
             }
@@ -107,7 +107,7 @@ struct DevicesContent: View {
                         TimelineView(.everyMinute) { _ in
                             Text("Last synced: \(Self.moment(date))")
                                 .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
                         }
                     }
                 }

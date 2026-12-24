@@ -685,10 +685,10 @@ private struct CoveredHistoryRow: View {
                 GeometryReader { proxy in
                     VStack(alignment: .leading, spacing: 6) {
                         Capsule()
-                            .fill(Bauspiel.Palette.soft3)
+                            .fill(Bauspiel.Palette.wellHi)
                             .frame(width: max(60, proxy.size.width * bars.0), height: 10)
                         Capsule()
-                            .fill(Bauspiel.Palette.soft3)
+                            .fill(Bauspiel.Palette.wellHi)
                             .frame(width: max(40, proxy.size.width * bars.1), height: 10)
                     }
                 }
@@ -704,7 +704,7 @@ private struct CoveredHistoryRow: View {
             } else {
                 Text(verbatim: standing)
                     .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -841,7 +841,7 @@ struct SearchResults: View, Equatable {
                 .foregroundStyle(Bauspiel.Palette.ink)
             Text("Try fewer words or check your spelling.")
                 .typeset(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Bauspiel.Palette.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
@@ -863,7 +863,7 @@ struct SearchResults: View, Equatable {
             if !results.related.isEmpty {
                 Text("Similar")
                     .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .padding(.horizontal, 16)
                     .padding(.top, results.exact.isEmpty ? 0 : 20)
                     .accessibilityAddTraits(.isHeader)
@@ -945,7 +945,7 @@ private struct FoundRow: View, Equatable {
             VStack(alignment: .leading, spacing: 0) {
                 Text(caption)
                     .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .frame(minHeight: 28, alignment: .leading)
                 SearchResults.marked(passage)
                     .typeset(Bauspiel.Typography.wordsSmall)

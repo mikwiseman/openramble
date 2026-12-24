@@ -132,12 +132,12 @@
       .words-box.is-expanded .words { max-height: 14em; overflow: auto; }
       .words-box.is-expanded::after { display: none; }
       .show-all-row { display: flex; justify-content: flex-start; }
-      .show-all-row .btn.quiet { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
+      .show-all-row .pill.is-quiet { padding-inline: 8px; margin-inline-start: -8px; }
       /* what else you must know, in ink: it is not a footnote */
       .note { margin: 0; font: var(--t-note); color: var(--ink); }
       /* the action, then the way out beside it, where the panel's lines begin */
       .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-button-gap); }
-      #act[hidden] + .btn.quiet { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
+      #act[hidden] + .pill.is-quiet { padding-inline: 8px; margin-inline-start: -8px; }
 
       /* the dictation key, drawn on the action. On ink its rim would vanish,
          so it has none, and when the real key goes down its face goes dark */
@@ -195,20 +195,20 @@
           <i class="sg need" id="reason-need" aria-hidden="true"></i>
           <i class="sg done" id="reason-done" aria-hidden="true" hidden></i>
           <span id="reason"></span>
-          <button type="button" class="eye-btn" id="show-waiting"><span class="ic il-eye" aria-hidden="true"></span></button>
+          <button type="button" class="pill is-quiet is-round eye-btn" id="show-waiting"><span class="ic il-eye" aria-hidden="true"></span></button>
         </p>
         <div class="said" id="said" hidden>
           <div class="words-box" id="words-box">
             <p class="words" id="words" dir="auto"></p>
           </div>
           <div class="show-all-row" id="show-all-row" hidden>
-            <button type="button" class="btn quiet" id="show-all"></button>
+            <button type="button" class="pill is-quiet" id="show-all"></button>
           </div>
         </div>
         <p class="note" id="note" hidden></p>
         <div class="actions">
-          <button type="button" class="btn" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
-          <button type="button" class="btn quiet" id="later"></button>
+          <button type="button" class="pill is-ink" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
+          <button type="button" class="pill is-quiet" id="later"></button>
         </div>
       </div>
     </main>

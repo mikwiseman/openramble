@@ -103,7 +103,7 @@ fun WalkModeScreen(
                     modifier = Modifier
                         .size(8.dp)
                         .background(
-                            if (state == WalkState.ON) Bauspiel.Brand.dot else palette.grey,
+                            if (state == WalkState.ON) Bauspiel.Brand.dot else palette.secondary,
                             CircleShape,
                         ),
                 )
@@ -146,7 +146,7 @@ fun WalkModeScreen(
                     WalkBlock(
                         title = stringResource(R.string.action_close),
                         subtitle = null,
-                        background = palette.soft2,
+                        background = palette.raised,
                         contentColor = palette.ink,
                         modifier = modifier,
                         onClick = {
@@ -167,7 +167,7 @@ fun WalkModeScreen(
                 WalkBlock(
                     title = stringResource(if (ui.paused) R.string.action_continue else R.string.action_pause),
                     subtitle = if (ui.paused) null else stringResource(R.string.walk_pause_note),
-                    background = palette.soft2,
+                    background = palette.raised,
                     contentColor = palette.ink,
                     modifier = modifier,
                     onClick = {

@@ -70,7 +70,7 @@ fun DevicesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -92,7 +92,7 @@ fun DevicesScreen(
             Text(
                 text = if (view.adding) stringResource(R.string.devices_looking, add) else stringResource(R.string.devices_note),
                 style = Bauspiel.Typography.note.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
             )
             if (view.adding) {
                 Rows(view.nearby, R.string.devices_connect, under = { null }) { tell(DeviceEvent.Add(it.id)) }
@@ -108,7 +108,7 @@ fun DevicesScreen(
                 NetworkAccess.NOT_ASKED -> Text(
                     text = stringResource(R.string.devices_network_asks),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
                 NetworkAccess.DENIED -> {
                     Problem(R.string.devices_network_denied)
@@ -151,7 +151,7 @@ private fun Rows(
                             color = palette.ink,
                         )
                         under(device)?.let {
-                            Text(text = it, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
+                            Text(text = it, style = Bauspiel.Typography.note.textStyle(), color = palette.secondary)
                         }
                     }
                 },
@@ -163,7 +163,7 @@ private fun Rows(
                     modifier = Modifier.semantics { contentDescription = "$label: ${device.name}" },
                 )
             }
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
+            HorizontalDivider(thickness = 1.dp, color = palette.hairline)
         }
     }
 }

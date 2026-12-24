@@ -51,24 +51,14 @@
   --ink-2: #34373D;
   --ink-3: #43474F;
   --on-ink: #F9FAFB;
-  --playback: #986D2B;
   --live: #B82A19;
   --danger: #91322C;
   --danger-tint: #FDE9E7;
-  --red: #B82A19;
-  --red-rim: #912014;
-  --blue: #191A1E;
-  --green: #191A1E;
-  --yellow: #191A1E;
-  --yellow-rim: #555A63;
-  --yellow-edge: #191A1E;
-  --on-yellow: #F9FAFB;
   --key-face: #F9FAFB;
   --key-edge: #555A63;
   --on-key-edge: #FFFFFF;
   --tone: #F8F9FB;
   --aura: rgba(202,209,219,.46);
-  --live-hi: #FF483C;
   --glass: rgba(255,255,255,.24);
   --glass-hi: rgba(255,255,255,.52);
   --glass-thick: rgba(255,255,255,.68);
@@ -76,7 +66,6 @@
   --glass-rim-lo: rgba(25,26,30,.13);
   --glass-edge: rgba(25,26,30,.13);
   --glass-shade: rgba(25,26,30,.20);
-  --glass-press: rgba(25,26,30,.075);
   --brand-tile-start: #FFE86A;
   --brand-tile-end: #FFB418;
   --brand-letter: #131322;
@@ -88,8 +77,6 @@
   --grey-hc: #191A1E;
   --live-hc: #912014;
   --danger-hc: #741C15;
-  --red-hc: #912014;
-  --red-rim-hc: #741C15;
 
   /* radius, by the block's short side */
   --r-s: 2px;
@@ -158,9 +145,9 @@
   --size-key-cap: 24px;
   --size-key-cap-rim: 2px;
   --size-key-cap-padding: 7px;
-  --size-switch-width: 40px;
-  --size-switch-height: 24px;
-  --size-switch-inset: 3px;
+  --size-switch-width: 42px;
+  --size-switch-height: 26px;
+  --size-switch-inset: 4px;
   --size-segment: 28px;
   --size-segment-padding: 10px;
   --size-tray-inset: 2px;
@@ -170,11 +157,37 @@
   --size-progress-block: 12px;
   --size-progress-gap: 4px;
   --size-capsule-height: 44px;
-  --size-capsule-radius: 8px;
+  --size-capsule-radius: 24px;
   --size-capsule-min-width: 120px;
   --size-capsule-max-width: 420px;
   --size-capsule-small-height: 32px;
   --size-capsule-tiny-height: 18px;
+
+  /* window type */
+  --w-sentence: 400 2.375rem/1.3684 var(--text);
+  --w-title: 400 1.75rem/1.2857 var(--text);
+  --w-words: 400 1.75rem/1.4643 var(--text);
+  --w-long: 400 1.25rem/1.55 var(--text);
+  --w-lead: 400 1rem/1.5625 var(--text);
+  --w-text: 400 0.9375rem/1.4 var(--text);
+  --w-row: 400 0.875rem/1.3571 var(--text);
+  --w-button: 500 0.875rem/1.3571 var(--face);
+  --w-small: 400 0.8125rem/1.3846 var(--text);
+  --w-tiny: 400 0.75rem/1.3333 var(--text);
+
+  /* window size */
+  --w-margin: 8px;
+  --w-sheet-radius: 20px;
+  --w-row-height: 36px;
+  --w-row-radius: 12px;
+  --w-pill: 36px;
+  --w-pill-large: 44px;
+  --w-field: 44px;
+  --w-setting-row: 52px;
+  --w-record-height: 50px;
+  --w-record-width: 264px;
+  --w-page: 860px;
+  --w-days: 300px;
 
   /* motion */
   --press-in: cubic-bezier(0.2, 0, 0, 1);
@@ -235,24 +248,14 @@
   --ink-2: #D7DBE1;
   --ink-3: #CACED5;
   --on-ink: #121316;
-  --playback: #E7C788;
   --live: #FF8171;
   --danger: #FDB6AD;
   --danger-tint: #36201D;
-  --red: #FF8171;
-  --red-rim: #FFA196;
-  --blue: #F5F5F6;
-  --green: #F5F5F6;
-  --yellow: #F5F5F6;
-  --yellow-rim: #BCBFC5;
-  --yellow-edge: #F5F5F6;
-  --on-yellow: #121316;
   --key-face: #31343A;
   --key-edge: #A9B0BA;
   --on-key-edge: #121316;
   --tone: #16181D;
   --aura: rgba(89,96,111,.26);
-  --live-hi: #FF8171;
   --glass: rgba(40,43,49,.46);
   --glass-hi: rgba(77,82,91,.44);
   --glass-thick: rgba(40,43,49,.74);
@@ -260,7 +263,6 @@
   --glass-rim-lo: rgba(255,255,255,.07);
   --glass-edge: rgba(0,0,0,.42);
   --glass-shade: rgba(0,0,0,.58);
-  --glass-press: rgba(255,255,255,.12);
   --brand-tile-start: #FFE86A;
   --brand-tile-end: #FFB418;
   --brand-letter: #131322;
@@ -271,8 +273,6 @@
   --grey-hc: #F5F5F6;
   --live-hc: #FFA196;
   --danger-hc: #FFCEC6;
-  --red-hc: #FFA196;
-  --red-rim-hc: #FFCEC6;
 }
 
 /* Increase Contrast: the same meanings, darker in light and brighter in dark.
@@ -285,7 +285,5 @@
     --grey: var(--grey-hc);
     --live: var(--live-hc);
     --danger: var(--danger-hc);
-    --red: var(--red-hc);
-    --red-rim: var(--red-rim-hc);
   }
 }

@@ -66,10 +66,10 @@ fun ShapedText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
                     // As tall as one line of the words, so the mark sits beside the first one.
                     Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.width(28.dp).height(lineHeight)) {
                         if (line.kind == ShapedLine.Kind.TASK) {
-                            Box(Modifier.size(18.dp).border(1.5.dp, palette.grey, RoundedCornerShape(5.dp)))
+                            Box(Modifier.size(18.dp).border(1.5.dp, palette.secondary, RoundedCornerShape(5.dp)))
                         } else {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.width(18.dp)) {
-                                Box(Modifier.size(6.dp).background(palette.grey, CircleShape))
+                                Box(Modifier.size(6.dp).background(palette.secondary, CircleShape))
                             }
                         }
                     }

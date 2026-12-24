@@ -40,18 +40,9 @@ enum Bauspiel {
         static let ink2 = Color(nsColor: NSPalette.ink2)
         static let ink3 = Color(nsColor: NSPalette.ink3)
         static let onInk = Color(nsColor: NSPalette.onInk)
-        static let playback = Color(nsColor: NSPalette.playback)
         static let live = Color(nsColor: NSPalette.live)
         static let danger = Color(nsColor: NSPalette.danger)
         static let dangerTint = Color(nsColor: NSPalette.dangerTint)
-        static let red = Color(nsColor: NSPalette.red)
-        static let redRim = Color(nsColor: NSPalette.redRim)
-        static let blue = Color(nsColor: NSPalette.blue)
-        static let green = Color(nsColor: NSPalette.green)
-        static let yellow = Color(nsColor: NSPalette.yellow)
-        static let yellowRim = Color(nsColor: NSPalette.yellowRim)
-        static let yellowEdge = Color(nsColor: NSPalette.yellowEdge)
-        static let onYellow = Color(nsColor: NSPalette.onYellow)
         static let keyFace = Color(nsColor: NSPalette.keyFace)
         static let keyEdge = Color(nsColor: NSPalette.keyEdge)
         static let onKeyEdge = Color(nsColor: NSPalette.onKeyEdge)
@@ -59,12 +50,8 @@ enum Bauspiel {
         static let tone = Color(nsColor: NSPalette.tone)
         /// Glow under the record control; decorative only.
         static let aura = Color(nsColor: NSPalette.aura)
-        /// Bright end of the record control and waveform.
-        static let liveHi = Color(nsColor: NSPalette.liveHi)
         /// Upper stop of the glass fill and the ring round the record control.
         static let glassHi = Color(nsColor: NSPalette.glassHi)
-        /// Pressed and selected fill inside glass; fills that sit on glass.
-        static let glassPress = Color(nsColor: NSPalette.glassPress)
     }
 
     /// The same colours as `NSColor`, for drawing outside SwiftUI.
@@ -89,26 +76,15 @@ enum Bauspiel {
         static var ink2: NSColor { swatch(rgb(0x34373D), dark: rgb(0xD7DBE1)) }
         static var ink3: NSColor { swatch(rgb(0x43474F), dark: rgb(0xCACED5)) }
         static var onInk: NSColor { swatch(rgb(0xF9FAFB), dark: rgb(0x121316)) }
-        static var playback: NSColor { swatch(rgb(0x986D2B), dark: rgb(0xE7C788)) }
         static var live: NSColor { swatch(rgb(0xB82A19), dark: rgb(0xFF8171), lightContrast: rgb(0x912014), darkContrast: rgb(0xFFA196)) }
         static var danger: NSColor { swatch(rgb(0x91322C), dark: rgb(0xFDB6AD), lightContrast: rgb(0x741C15), darkContrast: rgb(0xFFCEC6)) }
         static var dangerTint: NSColor { swatch(rgb(0xFDE9E7), dark: rgb(0x36201D)) }
-        static var red: NSColor { swatch(rgb(0xB82A19), dark: rgb(0xFF8171), lightContrast: rgb(0x912014), darkContrast: rgb(0xFFA196)) }
-        static var redRim: NSColor { swatch(rgb(0x912014), dark: rgb(0xFFA196), lightContrast: rgb(0x741C15), darkContrast: rgb(0xFFCEC6)) }
-        static var blue: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var green: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var yellow: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var yellowRim: NSColor { swatch(rgb(0x555A63), dark: rgb(0xBCBFC5)) }
-        static var yellowEdge: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var onYellow: NSColor { swatch(rgb(0xF9FAFB), dark: rgb(0x121316)) }
         static var keyFace: NSColor { swatch(rgb(0xF9FAFB), dark: rgb(0x31343A)) }
         static var keyEdge: NSColor { swatch(rgb(0x555A63), dark: rgb(0xA9B0BA)) }
         static var onKeyEdge: NSColor { swatch(rgb(0xFFFFFF), dark: rgb(0x121316)) }
         static var tone: NSColor { swatch(rgb(0xF8F9FB), dark: rgb(0x16181D)) }
         static var aura: NSColor { swatch(rgba(0xCAD1DB, 0.46), dark: rgba(0x59606F, 0.26)) }
-        static var liveHi: NSColor { swatch(rgb(0xFF483C), dark: rgb(0xFF8171)) }
         static var glassHi: NSColor { swatch(rgba(0xFFFFFF, 0.52), dark: rgba(0x4D525B, 0.44)) }
-        static var glassPress: NSColor { swatch(rgba(0x191A1E, 0.075), dark: rgba(0xFFFFFF, 0.12)) }
 
         private static func swatch(
             _ light: NSColor, dark: NSColor, lightContrast: NSColor? = nil, darkContrast: NSColor? = nil
@@ -196,9 +172,6 @@ enum Bauspiel {
         static let keyCap: CGFloat = 24
         static let keyCapRim: CGFloat = 2
         static let keyCapPadding: CGFloat = 7
-        static let switchWidth: CGFloat = 40
-        static let switchHeight: CGFloat = 24
-        static let switchInset: CGFloat = 3
         static let segment: CGFloat = 24
         static let segmentPadding: CGFloat = 10
         static let trayInset: CGFloat = 2
@@ -278,6 +251,62 @@ enum Bauspiel {
         static let note = Role(face: .system, size: 12, lineHeight: 16, tracking: 0, tabular: false)
         /// Times, sizes, counts, in grey, tabular.
         static let meta = Role(face: .system, size: 11, lineHeight: 14, tracking: 0, tabular: true)
+    }
+
+    /// The sizes the one window writes in, all Onest.
+    enum WindowType {
+        typealias Role = Typography.Role
+
+        /// The sentence on Home, on the page for the screen, and what is read aloud.
+        static let sentence = Role(face: .text, size: 38, lineHeight: 52, tracking: -0.02, tabular: false)
+        static let sentenceNarrow = Role(face: .text, size: 30, lineHeight: 41, tracking: -0.02, tabular: false)
+        static let welcome = Role(face: .text, size: 44, lineHeight: 54, tracking: -0.025, tabular: false)
+        /// The name of a page, and of a recording.
+        static let title = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.015, tabular: false)
+        /// A number that is looked at.
+        static let number = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.01, tabular: false)
+        /// What was said, up to 140 letters, and what is being said now.
+        static let words = Role(face: .text, size: 28, lineHeight: 41, tracking: -0.005, tabular: false)
+        /// What was said at length, and a recording.
+        static let wordsLong = Role(face: .text, size: 20, lineHeight: 31, tracking: -0.005, tabular: false)
+        /// A sentence that explains the page.
+        static let lead = Role(face: .text, size: 16, lineHeight: 25, tracking: 0, tabular: false)
+        /// A row of Settings, a field, a tab.
+        static let text = Role(face: .text, size: 15, lineHeight: 21, tracking: 0, tabular: false)
+        static let textStrong = Role(face: .label, size: 15, lineHeight: 21, tracking: 0, tabular: false)
+        /// The words of a row in the list.
+        static let row = Role(face: .text, size: 14, lineHeight: 19, tracking: 0, tabular: false)
+        /// A button, and a place in the list.
+        static let button = Role(face: .label, size: 14, lineHeight: 19, tracking: 0, tabular: false)
+        /// When and where it was said, and a hint under a setting.
+        static let small = Role(face: .text, size: 13, lineHeight: 18, tracking: 0, tabular: false)
+        static let smallStrong = Role(face: .label, size: 13, lineHeight: 18, tracking: 0, tabular: false)
+        /// The day above its rows and the time in a row.
+        static let tiny = Role(face: .text, size: 12, lineHeight: 16, tracking: 0, tabular: false)
+    }
+
+    /// The dimensions of the one window, in points.
+    enum WindowSize {
+        /// Between the sheet and the edge of the window.
+        static let margin: CGFloat = 8
+        static let sheetRadius: CGFloat = 20
+        /// The strip of the window's own buttons.
+        static let bar: CGFloat = 52
+        static let row: CGFloat = 36
+        static let rowRadius: CGFloat = 12
+        static let pill: CGFloat = 36
+        static let pillLarge: CGFloat = 44
+        static let field: CGFloat = 44
+        static let settingRow: CGFloat = 52
+        static let recordHeight: CGFloat = 50
+        static let recordWidth: CGFloat = 264
+        /// No page is read wider than this.
+        static let page: CGFloat = 860
+        /// The foot of a page, where the voice is: the days on Home, the line of what was said, and the field while it is being said.
+        static let days: CGFloat = 300
+        static let line: CGFloat = 152
+        static let live: CGFloat = 480
+        static let sun: CGFloat = 132
     }
 
     /// Short and physical: no single move is longer than 300 ms. Under Reduce

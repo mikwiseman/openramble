@@ -62,7 +62,7 @@ struct DictateWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: DictationActivityAttributes.widgetKind, provider: DictateTimeline()) { entry in
             DictateTile(take: entry.take)
-                .containerBackground(Bauspiel.Palette.card, for: .widget)
+                .containerBackground(Bauspiel.Palette.sheet, for: .widget)
         }
         .configurationDisplayName("Dictate")
         .description("Start or stop dictation on this device.")
@@ -266,7 +266,7 @@ private struct SmallTake: View {
         .foregroundStyle(Bauspiel.Palette.ink)
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .activityBackgroundTint(Bauspiel.Palette.card)
+        .activityBackgroundTint(Bauspiel.Palette.sheet)
     }
 }
 
@@ -293,7 +293,7 @@ private struct LockScreenTake: View {
                 if let facts = DictationLiveActivity.facts(state) {
                     Text(facts)
                         .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(resolved(Bauspiel.UIPalette.grey))
+                        .foregroundStyle(resolved(Bauspiel.UIPalette.secondary))
                 }
             }
             Spacer(minLength: 8)
@@ -307,7 +307,7 @@ private struct LockScreenTake: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
-        .activityBackgroundTint(resolved(Bauspiel.UIPalette.card))
+        .activityBackgroundTint(resolved(Bauspiel.UIPalette.sheet))
         .activitySystemActionForegroundColor(resolved(Bauspiel.UIPalette.ink))
     }
 

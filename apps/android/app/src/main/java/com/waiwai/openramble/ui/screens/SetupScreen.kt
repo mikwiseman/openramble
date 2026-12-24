@@ -61,7 +61,7 @@ fun SetupScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -83,7 +83,7 @@ fun SetupScreen(
             Text(
                 text = stringResource(R.string.setup_note),
                 style = Bauspiel.Typography.note.balancedStyle(),
-                color = palette.grey,
+                color = palette.secondary,
                 textAlign = TextAlign.Center,
             )
 
@@ -184,13 +184,13 @@ fun ModelProgress(
                             DownloadPace.megabytes(phase.total),
                         ),
                         style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.grey,
+                        color = palette.secondary,
                     )
                     if (eta != null) {
                         Text(
                             text = eta,
                             style = Bauspiel.Typography.meta.textStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                         )
                     }
                 }

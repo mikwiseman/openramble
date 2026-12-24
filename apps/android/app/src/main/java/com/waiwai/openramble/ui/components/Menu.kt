@@ -19,8 +19,8 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier
         onDismissRequest = onDismiss,
         modifier = modifier,
         shape = RoundedCornerShape(Bauspiel.Radius.pane),
-        containerColor = palette.card,
-        border = BorderStroke(1.dp, palette.divider),
+        containerColor = palette.raised,
+        border = BorderStroke(1.dp, palette.hairline),
         content = content,
     )
 }

@@ -137,8 +137,7 @@ class OpenRambleImeService : InputMethodService() {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = direction
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(palette.page.toArgb(), palette.soft.toArgb()))
+            setBackgroundColor(palette.ground.toArgb())
             clipChildren = false
             clipToPadding = false
         }
@@ -146,13 +145,13 @@ class OpenRambleImeService : InputMethodService() {
         outer.addView(
             View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1f))
-                setBackgroundColor(palette.soft.toArgb())
+                setBackgroundColor(palette.hairline.toArgb())
             },
         )
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.page.toArgb())
+            setBackgroundColor(palette.ground.toArgb())
             clipChildren = false
             clipToPadding = false
             setPadding(dp(12f), dp(10f), dp(12f), dp(20f))
@@ -283,9 +282,9 @@ class OpenRambleImeService : InputMethodService() {
             layoutParams = FrameLayout.LayoutParams(side, side, Gravity.CENTER)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(palette.page.toArgb())
+                setColor(palette.raised.toArgb())
                 // The edge the keys have. The one made for glass cannot be seen on the dark page.
-                setStroke(dp(1f), palette.divider.toArgb())
+                setStroke(dp(1f), palette.hairline.toArgb())
             }
             setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
             setImageDrawable(GradientDrawable().apply {
@@ -710,8 +709,8 @@ class OpenRambleImeService : InputMethodService() {
     }
 
     private fun keyBackground() = StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_pressed), keyFace(palette.soft3.toArgb()))
-        addState(intArrayOf(), keyFace(palette.card.toArgb()))
+        addState(intArrayOf(android.R.attr.state_pressed), keyFace(palette.wellHi.toArgb()))
+        addState(intArrayOf(), keyFace(palette.raised.toArgb()))
         if (android.animation.ValueAnimator.areAnimatorsEnabled()) setExitFadeDuration(Bauspiel.Motion.Ms.release)
     }
 
@@ -719,7 +718,7 @@ class OpenRambleImeService : InputMethodService() {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(KEY / 2).toFloat()
         setColor(colour)
-        setStroke(dp(1f), palette.divider.toArgb())
+        setStroke(dp(1f), palette.hairline.toArgb())
     }
 
     private companion object {

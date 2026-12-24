@@ -167,7 +167,7 @@ private struct EveryWord: View {
                         let heard = group.variants.map { String(localized: "“\($0.spoken)”") }.joined(separator: ", ")
                         Text("Heard as \(heard)")
                             .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -188,7 +188,7 @@ private struct EverySnippet: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                     Text(snippet.expansion)
                         .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                         .lineLimit(3)
                 }
             }

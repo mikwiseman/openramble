@@ -773,7 +773,7 @@ private struct OldLine: View, Equatable {
         var result = AttributedString()
         for (offset, word) in line.words.enumerated() {
             var run = AttributedString(offset + 1 < line.words.count ? word + " " : word)
-            run.foregroundColor = offset < inked ? Bauspiel.Palette.ink : Bauspiel.Palette.grey
+            run.foregroundColor = offset < inked ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary
             if tappable { run.link = URL(string: "openramble-word:\(line.first + offset)") }
             result.append(run)
         }

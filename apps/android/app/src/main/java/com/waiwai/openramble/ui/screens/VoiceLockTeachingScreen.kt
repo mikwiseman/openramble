@@ -152,7 +152,7 @@ fun VoiceLockTeachingScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.sheet)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = pageEdge())
@@ -179,7 +179,7 @@ fun VoiceLockTeachingScreen(
                 Text(
                     text = stepLabel,
                     style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             }
         }
@@ -196,7 +196,7 @@ fun VoiceLockTeachingScreen(
         Text(
             text = stringResource(R.string.teach_body),
             style = Bauspiel.Typography.body.balancedStyle(),
-            color = palette.grey,
+            color = palette.secondary,
             textAlign = TextAlign.Center,
         )
 
@@ -211,7 +211,7 @@ fun VoiceLockTeachingScreen(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val stroke = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
                 drawArc(
-                    color = palette.soft2,
+                    color = palette.wellHi,
                     startAngle = -90f,
                     sweepAngle = 360f,
                     useCenter = false,
@@ -250,7 +250,7 @@ fun VoiceLockTeachingScreen(
                         Text(
                             text = stringResource(R.string.settings_voice_lock_getting_ready),
                             style = Bauspiel.Typography.note.balancedStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
@@ -302,14 +302,14 @@ fun VoiceLockTeachingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-                    .background(palette.card)
-                    .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
+                    .background(palette.well)
+                    .border(1.dp, palette.hairline, RoundedCornerShape(Bauspiel.Radius.pane))
                     .padding(16.dp),
             ) {
                 Text(
                     text = stringResource(R.string.teach_read_aloud),
                     style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
                 Text(
                     text = stringResource(readAloudLines[teaching.promptIndex % readAloudLines.size]),
@@ -343,7 +343,7 @@ fun VoiceLockTeachingScreen(
         Text(
             text = teaching.microphoneName ?: stringResource(R.string.teach_phone_mic),
             style = Bauspiel.Typography.meta.textStyle(),
-            color = palette.grey,
+            color = palette.secondary,
         )
 
         Spacer(Modifier.height(20.dp))
@@ -352,7 +352,7 @@ fun VoiceLockTeachingScreen(
         Text(
             text = stringResource(R.string.teach_privacy),
             style = Bauspiel.Typography.meta.balancedStyle(),
-            color = palette.grey,
+            color = palette.secondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(bottom = if (downloadBanner != null) 8.dp else 16.dp),
         )

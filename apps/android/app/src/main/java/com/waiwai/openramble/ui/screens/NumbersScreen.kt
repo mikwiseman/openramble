@@ -100,7 +100,7 @@ internal fun NumbersScreen(stats: RambleStats, onBack: () -> Unit) {
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize().background(palette.page).statusBarsPadding().navigationBarsPadding(),
+        modifier = Modifier.fillMaxSize().background(palette.sheet).statusBarsPadding().navigationBarsPadding(),
     ) {
         PageBar(
             onBack = onBack,
@@ -169,7 +169,7 @@ private fun NumbersPage(numbers: Numbers, page: YearPage?, day: Int?, onDay: (In
         )
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             for (end in listOf(Wording.shortDay(context, numbers.dateOf(0)), stringResource(R.string.day_today))) {
-                Text(end, style = Bauspiel.Typography.meta.textStyle(), color = palette.grey)
+                Text(end, style = Bauspiel.Typography.meta.textStyle(), color = palette.secondary)
             }
         }
         Column(Modifier.padding(top = 24.dp)) {
@@ -181,7 +181,7 @@ private fun NumbersPage(numbers: Numbers, page: YearPage?, day: Int?, onDay: (In
         Text(
             text = "${stringResource(R.string.stats_typing, typing)} ${stringResource(R.string.stats_note)}",
             style = Bauspiel.Typography.meta.textStyle(),
-            color = palette.grey,
+            color = palette.secondary,
             modifier = Modifier.padding(top = 16.dp),
         )
         if (page != null) {
@@ -211,20 +211,20 @@ private fun BigCount(words: Long) {
             append(text.substringAfter(number))
         },
         style = Bauspiel.Typography.heading.textStyle().copy(lineHeight = TextUnit.Unspecified),
-        color = palette.grey,
+        color = palette.secondary,
     )
 }
 
 @Composable
 private fun Fact(name: String, value: String) {
     val palette = BauspielPaletteCurrent
-    HorizontalDivider(thickness = 1.dp, color = palette.divider)
+    HorizontalDivider(thickness = 1.dp, color = palette.hairline)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp).semantics(mergeDescendants = true) {},
     ) {
-        WholeWords(name, style = Bauspiel.Typography.note.textStyle(), color = palette.grey, modifier = Modifier.weight(1f))
+        WholeWords(name, style = Bauspiel.Typography.note.textStyle(), color = palette.secondary, modifier = Modifier.weight(1f))
         Text(value, style = Bauspiel.Typography.heading.textStyle(), color = palette.ink)
     }
 }

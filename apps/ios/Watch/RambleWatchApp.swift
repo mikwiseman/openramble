@@ -171,7 +171,7 @@ struct WatchRecordDisc: View {
             .frame(width: core, height: core)
             .animation(still ? nil : .spring(duration: 0.24, bounce: 0.1), value: active)
             .frame(width: side, height: side)
-            .background(Circle().fill(WatchPalette.soft))
+            .background(Circle().fill(WatchPalette.raised))
             .overlay(Circle().strokeBorder(WatchPalette.caption.opacity(0.38), lineWidth: 1))
     }
 }

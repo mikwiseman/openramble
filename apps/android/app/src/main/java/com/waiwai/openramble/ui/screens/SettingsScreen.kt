@@ -137,7 +137,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
+            .background(palette.ground)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -176,7 +176,7 @@ fun SettingsScreen(
                         Text(
                             text = voiceLockStatus,
                             style = Bauspiel.Typography.note.textStyle(),
-                            color = palette.grey,
+                            color = palette.secondary,
                         )
                     },
                 ) {
@@ -311,7 +311,7 @@ fun SettingsScreen(
             Text(
                 text = "${pluralStringResource(R.plurals.settings_takes_saved, takes.size, takes.size)}. ${stringResource(R.string.settings_backup_note)}",
                 style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
                 modifier = Modifier.padding(horizontal = ROW_EDGE, vertical = 8.dp),
             )
 
@@ -352,7 +352,7 @@ fun SettingsScreen(
             Text(
                 text = "$version · ${stringResource(R.string.model_name_and_size, modelName(activeManifest), megabytes)}",
                 style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
+                color = palette.secondary,
                 modifier = Modifier.padding(start = ROW_EDGE, end = ROW_EDGE, top = 12.dp, bottom = 32.dp),
             )
         }
@@ -361,7 +361,7 @@ fun SettingsScreen(
     askedKeeping?.let { choice ->
         AlertDialog(
             onDismissRequest = { askedKeeping = null },
-            containerColor = palette.card,
+            containerColor = palette.raised,
             title = {
                 Text(
                     labelResource(
@@ -375,7 +375,7 @@ fun SettingsScreen(
                 Text(
                     stringResource(R.string.settings_clear_older_body),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             },
             confirmButton = {
@@ -399,7 +399,7 @@ fun SettingsScreen(
     if (confirmClearTakes) {
         AlertDialog(
             onDismissRequest = { confirmClearTakes = false },
-            containerColor = palette.card,
+            containerColor = palette.raised,
             title = {
                 Text(
                     labelResource(R.string.settings_clear_title),
@@ -411,7 +411,7 @@ fun SettingsScreen(
                 Text(
                     stringResource(R.string.settings_clear_body),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             },
             confirmButton = {
@@ -432,7 +432,7 @@ fun SettingsScreen(
     if (confirmResetVoiceLock) {
         AlertDialog(
             onDismissRequest = { confirmResetVoiceLock = false },
-            containerColor = palette.card,
+            containerColor = palette.raised,
             title = {
                 Text(
                     labelResource(R.string.settings_voice_lock_reset_title),
@@ -444,7 +444,7 @@ fun SettingsScreen(
                 Text(
                     stringResource(R.string.settings_voice_lock_reset_body),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             },
             confirmButton = {
@@ -465,7 +465,7 @@ fun SettingsScreen(
     if (confirmRemoveModel) {
         AlertDialog(
             onDismissRequest = { confirmRemoveModel = false },
-            containerColor = palette.card,
+            containerColor = palette.raised,
             title = {
                 Text(
                     labelResource(R.string.settings_remove_model_title),
@@ -477,7 +477,7 @@ fun SettingsScreen(
                 Text(
                     stringResource(R.string.settings_remove_model_body, megabytes),
                     style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             },
             confirmButton = {
@@ -526,11 +526,11 @@ private fun SettingsCard(rows: @Composable () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(palette.card)
-            .border(1.dp, palette.divider, shape)
+            .background(palette.sheet)
+            .border(1.dp, palette.hairline, shape)
             .drawWithContent {
                 drawContent()
-                for (y in lines) drawLine(palette.divider, Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()), 1.dp.toPx())
+                for (y in lines) drawLine(palette.hairline, Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()), 1.dp.toPx())
             },
     ) { measurables, constraints ->
         val placed = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
@@ -547,7 +547,7 @@ private fun RowScope.RowText(title: String, note: String) {
     val palette = BauspielPaletteCurrent
     Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
         WholeWords(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
-        Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
+        Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.secondary)
     }
 }
 
@@ -569,7 +569,7 @@ private fun Chevron() {
     Icon(
         painter = painterResource(R.drawable.bs_ic_forward_16),
         contentDescription = null,
-        tint = BauspielPaletteCurrent.grey,
+        tint = BauspielPaletteCurrent.secondary,
         modifier = Modifier.size(16.dp),
     )
 }
@@ -615,7 +615,7 @@ private fun NavRow(
             },
         ) {
             if (trailing != null) {
-                Text(text = trailing, style = Bauspiel.Typography.meta.textStyle(), color = palette.grey)
+                Text(text = trailing, style = Bauspiel.Typography.meta.textStyle(), color = palette.secondary)
             }
         }
         Chevron()
@@ -662,7 +662,7 @@ private fun <T> ChoiceRow(
                 Text(
                     text = stringResource(label(selected)),
                     style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
+                    color = palette.secondary,
                 )
             }
             Chevron()

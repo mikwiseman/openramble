@@ -1,20 +1,5 @@
 /* One family of controls for the whole window: see controls.js.
- * Sizes are in pixels where a finger or a pointer has to hit, and in rem where
- * there are words, so that text follows the system's text size. */
-
-/* ---------- the type ---------- */
-:root {
-  --w-sentence: 400 2.375rem/1.368 var(--text);
-  --w-title: 400 1.75rem/1.286 var(--text);
-  --w-words: 400 1.75rem/1.464 var(--text);
-  --w-long: 400 1.25rem/1.55 var(--text);
-  --w-lead: 400 1rem/1.5625 var(--text);
-  --w-text: 400 0.9375rem/1.4 var(--text);
-  --w-row: 400 0.875rem/1.357 var(--text);
-  --w-button: 500 0.875rem/1.357 var(--text);
-  --w-small: 400 0.8125rem/1.385 var(--text);
-  --w-tiny: 400 0.75rem/1.333 var(--text);
-}
+ * Window type and shared sizes come from design/tokens.json via tokens.css. */
 
 /* ---------- the signs that blocks.css does not have ---------- */
 .ic-flag { --icon: url(../icons/ic-flag.svg); }
@@ -29,29 +14,6 @@
 .il-side { --icon: url(../icons/il-side.svg); }
 .window .ic, .menu .ic { width: 18px; height: 18px; }
 :root[dir="rtl"] :is(.il-arrow, .il-side) { scale: -1 1; }
-
-/* ---------- a pill is pressed ---------- */
-.pill {
-  appearance: none; border: 0; margin: 0; cursor: pointer; flex: none;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 36px; min-width: 36px; padding: 6px 16px; border-radius: 22px;
-  background: var(--well); color: var(--ink); font: var(--w-button); white-space: nowrap;
-  -webkit-user-select: none; user-select: none;
-  transition: background-color var(--quick), opacity var(--quick), translate var(--release) var(--out);
-}
-.pill:hover { background: var(--well-hi); }
-.pill:active { translate: 0 1px; transition: translate var(--press) var(--press-in); }
-.pill.is-quiet { background: transparent; }
-.pill.is-quiet:hover { background: var(--well); }
-.pill.is-ink { background: var(--ink); color: var(--on-ink); }
-.pill.is-ink:hover { background: var(--ink-2); }
-.pill.is-danger { color: var(--danger); }
-.pill.is-danger.is-ink { background: var(--danger); color: var(--sheet); }
-.pill.is-large { min-height: 44px; padding-inline: 20px; }
-.pill.is-round { width: 36px; padding: 0; }
-.pill.is-round.is-large { width: 44px; }
-.pill:disabled, .pill:disabled:hover { background: var(--well); color: var(--caption); cursor: default; translate: none; }
-.pill.is-quiet:disabled, .pill.is-quiet:disabled:hover { background: transparent; }
 
 /* ---------- an underlined word is changed ---------- */
 .change {
@@ -76,20 +38,21 @@
 /* ---------- a switch is on or off ---------- */
 .switch {
   appearance: none; border: 0; margin: 0; cursor: pointer; flex: none; position: relative;
-  width: 42px; height: 26px; border-radius: 13px; background: var(--well-hi); box-shadow: inset 0 0 0 1px var(--edge);
+  width: var(--size-switch-width); height: var(--size-switch-height); border-radius: calc(var(--size-switch-height) / 2); background: var(--well-hi); box-shadow: inset 0 0 0 1px var(--edge);
   transition: background-color var(--quick);
 }
 .switch::after {
-  content: ""; position: absolute; top: 4px; inset-inline-start: 4px; width: 18px; height: 18px; border-radius: 50%;
+  content: ""; position: absolute; top: var(--size-switch-inset); inset-inline-start: var(--size-switch-inset);
+  width: calc(var(--size-switch-height) - 2 * var(--size-switch-inset)); height: calc(var(--size-switch-height) - 2 * var(--size-switch-inset)); border-radius: 50%;
   background: var(--secondary); transition: translate var(--quick) var(--out), background-color var(--quick);
 }
 .switch:checked { background: var(--ink); box-shadow: none; }
-.switch:checked::after { background: var(--on-ink); translate: calc(var(--toward) * 16px) 0; }
+.switch:checked::after { background: var(--on-ink); translate: calc(var(--toward) * (var(--size-switch-width) - var(--size-switch-height))) 0; }
 .switch:disabled { opacity: .5; cursor: default; }
 
 /* ---------- a row of Settings ---------- */
 .setting {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px 32px; min-height: 52px; padding: 8px 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 32px; min-height: var(--w-setting-row); padding: 8px 0;
   border-bottom: 1px solid var(--hairline); font: var(--w-text);
 }
 .setting:focus { outline: none; }
@@ -104,10 +67,10 @@ label.setting { cursor: pointer; }
 
 /* ---------- a field ---------- */
 .well {
-  appearance: none; border: 0; margin: 0; min-width: 0; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px;
+  appearance: none; border: 0; margin: 0; min-width: 0; width: 100%; height: var(--w-field); padding: 0 14px; border-radius: var(--w-row-radius);
   background: var(--well); color: var(--ink); font: var(--w-text); caret-color: var(--ink);
 }
-textarea.well { height: auto; min-height: 44px; padding-block: 11px; resize: none; }
+textarea.well { height: auto; min-height: var(--w-field); padding-block: 11px; resize: none; }
 .well::placeholder, .search input::placeholder { color: var(--caption); opacity: 1; }
 
 /* ---------- a menu, and a question ---------- */
@@ -119,7 +82,7 @@ textarea.well { height: auto; min-height: 44px; padding-block: 11px; resize: non
 :root.dark .menu { box-shadow: 0 0 0 1px var(--hairline), 0 14px 36px rgba(0, 0, 0, .5); }
 .menu hr { height: 1px; margin: 6px 10px; border: 0; background: var(--hairline); }
 .menu-item {
-  appearance: none; border: 0; margin: 0; width: 100%; min-height: 36px; padding: 7px 10px; cursor: pointer; border-radius: 10px;
+  appearance: none; border: 0; margin: 0; width: 100%; min-height: var(--w-row-height); padding: 7px 10px; cursor: pointer; border-radius: 10px;
   display: flex; align-items: center; gap: 10px; background: none; color: inherit; font: var(--w-row); text-align: start;
 }
 .menu-item:focus { background: var(--well); outline: none; }
@@ -149,24 +112,23 @@ textarea.well { height: auto; min-height: 44px; padding-block: 11px; resize: non
 
 /* ---------- a page ---------- */
 .page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--well-hi) transparent; }
-.column { max-width: 860px; padding: var(--page-top) var(--page-side) 96px; animation: come 260ms var(--out); }
+.column { max-width: var(--w-page); padding: var(--page-top) var(--page-side) 96px; animation: come 260ms var(--out); }
 .title { margin: 0; font: var(--w-title); letter-spacing: -.015em; text-wrap: pretty; overflow-wrap: anywhere; }
 @keyframes come { from { opacity: 0; translate: 0 4px; } }
 
 /* ---------- one ring for the keyboard ---------- */
-:is(.window, .menu) :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.window, .menu) :focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
 .menu .menu-item:focus-visible { outline-offset: -2px; }
 .well:focus-visible { outline-offset: -1px; }
 
 @media (prefers-contrast: more) {
-  .pill:not(.is-ink, :disabled), .well, .search { box-shadow: inset 0 0 0 1px var(--edge); }
+  .well, .search { box-shadow: inset 0 0 0 1px var(--edge); }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.window, .menu), :is(.window, .menu) * { animation: none !important; transition-duration: 1ms !important; }
-  .pill:active { translate: none; }
 }
 @media (forced-colors: active) {
-  .pill, .well, .search, .menu { border: 1px solid ButtonText; }
+  .well, .search, .menu { border: 1px solid ButtonText; }
   .switch { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
   .switch::after { background: CanvasText; }
   .switch:checked { background: Highlight; }
