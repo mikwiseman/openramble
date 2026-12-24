@@ -2238,6 +2238,7 @@ impl Dictation {
         {
             *slot = None;
             let loaded = Engine::load(directory)?;
+            loaded.set_for_dictation(true);
             loaded.set_beam_width(DESKTOP_BEAM_WIDTH);
             if let Some(notice) = loaded.report().notice() {
                 eprintln!("{notice}");

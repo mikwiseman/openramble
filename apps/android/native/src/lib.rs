@@ -67,6 +67,9 @@ const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
 const ORE_SPEAKER_DIM: usize = 256;
+/// How much longer a dictation may take when the model was not sure of it and
+/// hears it again. The same as in ramble-engine.
+const LISTENING_AGAIN_MS: c_int = 300;
 const ORE_SPEAKER_DEFAULT_CMVN: c_int = 200;
 const ORE_SPEAKER_DEFAULT_WIN: c_int = 16;
 const ORE_SPEAKER_STEP_SAMPLES: usize = 1280;
@@ -109,6 +112,8 @@ extern "C" {
     fn ore_session_set_active_threads(session: *mut RawSession, threads: c_int);
     fn ore_session_trim(session: *mut RawSession);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_crossing_out(session: *mut RawSession, enabled: c_int);
+    fn ore_session_set_listening_again(session: *mut RawSession, extra_ms: c_int);
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_model_vad_threshold(model: *const RawModel) -> f32;
     fn ore_model_vad_frame_samples(model: *const RawModel) -> c_int;
@@ -841,6 +846,8 @@ fn recognize_with_optional_cond(
         let _ = ore_session_set_speaker_cond(guard.session, std::ptr::null(), std::ptr::null(), 0);
         // One session does both, so every run says it: words that are still being said go without.
         ore_session_set_marks(guard.session, c_int::from(marks));
+        ore_session_set_crossing_out(guard.session, c_int::from(marks));
+        ore_session_set_listening_again(guard.session, if marks { LISTENING_AGAIN_MS } else { 0 });
     }
 
     let mut applied_cond = false;
