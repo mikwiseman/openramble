@@ -13,6 +13,9 @@ final class QuieterSoundTests: XCTestCase {
         var inCall = false
         /// The steps that the device has.
         var step = 0.0
+        var decibelStep = 0.0
+        var writes: [Double] = []
+        var onSettledRead: (() -> Void)?
         /// How often it will not do what it is told.
         var refusals = 0
         var missedReads = 0
@@ -27,7 +30,7 @@ final class QuieterSoundTests: XCTestCase {
             self.isMusicPaused = isMusicPaused
             return volumes[device].map {
                 SoundOutput(device: device, volume: $0, sound: PlayingSound(
-                    route: route, isPlaying: true, isInCall: inCall, volume: $0 * 100 - 100, softest: -100
+                    route: route, isPlaying: true, isInCall: inCall, volume: decibels(at: $0), softest: -100
                 ))
             }
         }
@@ -41,15 +44,37 @@ final class QuieterSoundTests: XCTestCase {
             if let pending {
                 volumes[device] = pending
                 self.pending = nil
+            } else {
+                onSettledRead?()
+                onSettledRead = nil
+            }
+            // The hand moves just after the synchronous read, before the next event.
+            if let manualLevel {
+                volumes[device] = manualLevel
+                self.manualLevel = nil
             }
             return reported
         }
         func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? {
             guard volumes[device] != nil else { return nil }
-            return (position * 100 - 100, -100)
+            return (decibels(at: position), -100)
         }
-        func volume(at decibels: Double, of _: String) -> Double? { decibels / 100 + 1 }
+        private func decibels(at position: Double) -> Double {
+            (decibelStep > 0 ? position * position : position) * 100 - 100
+        }
+        func volume(at decibels: Double, of _: String) -> Double? {
+            let fraction = decibels / 100 + 1
+            return decibelStep > 0 ? fraction.squareRoot() : fraction
+        }
+        func rounded(_ volume: Double) -> Double {
+            if decibelStep > 0 {
+                let level = (decibels(at: volume) + 100) / decibelStep
+                return (level.rounded() * decibelStep / 100).squareRoot()
+            }
+            return step > 0 ? (volume / step).rounded() * step : volume
+        }
         func setVolume(_ volume: Double, of device: String) {
+            writes.append(volume)
             if let captureNoteAtWrite, firstNote == nil {
                 firstNote = try? Data(contentsOf: captureNoteAtWrite)
             }
@@ -58,15 +83,11 @@ final class QuieterSoundTests: XCTestCase {
                 return
             }
             if volume == 0.8 { onRestore?() }
-            let taken = step > 0 ? (volume / step).rounded() * step : volume
+            let taken = rounded(volume)
             if delayLowering, volume < 0.8 {
                 pending = taken
             } else {
                 volumes[device] = taken
-                if let manualLevel {
-                    volumes[device] = manualLevel
-                    self.manualLevel = nil
-                }
             }
         }
     }
@@ -147,7 +168,7 @@ final class QuieterSoundTests: XCTestCase {
     }
 
     func testAHandJustAfterLoweringWinsEvenAcrossTwoTakes() {
-        for level in [0.0, 0.3, 0.652, 0.6875] {
+        for level in [0.0, 0.3, 0.65.nextUp, 0.652, 0.6875, 0.8, 0.9] {
             let driver = FakeVolume()
             driver.manualLevel = level
             let controller = makeController(driver, delay: .seconds(60))
@@ -158,6 +179,7 @@ final class QuieterSoundTests: XCTestCase {
             XCTAssertEqual(driver.volumes["speakers"], level)
             controller.appQuits()
             XCTAssertEqual(driver.volumes["speakers"], level)
+            XCTAssertEqual(driver.writes.count, 1)
             XCTAssertFalse(isNoteThere)
         }
     }
@@ -173,6 +195,179 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertEqual(driver.volumes["speakers"], 11.0 / 16)
         end(controller)
         XCTAssertEqual(driver.volumes["speakers"], 13.0 / 16)
+    }
+
+    func testRandomScalarStepsAndDecibelStepsOnACurvedControl() throws {
+        for _ in 0..<200 {
+            for curved in [false, true] {
+                let driver = FakeVolume()
+                if curved {
+                    driver.decibelStep = Double.random(in: 0.25...3)
+                } else {
+                    driver.step = Double.random(in: 0.0005...0.2)
+                }
+                let before = driver.rounded(0.8)
+                driver.volumes["speakers"] = before
+                let context = "scalar step \(driver.step), dB step \(driver.decibelStep)"
+                let controller = makeController(driver)
+                controller.dictationStarted(isMusicPaused: false)
+                controller.settleForTests()
+                XCTAssertLessThan(try XCTUnwrap(driver.volumes["speakers"]), before, context)
+                end(controller)
+                XCTAssertEqual(driver.volumes["speakers"], before, context)
+                XCTAssertEqual(driver.writes.count, 2, context)
+                XCTAssertTrue(driver.writes.allSatisfy { $0 <= before }, context)
+                XCTAssertFalse(isNoteThere, context)
+            }
+        }
+    }
+
+    func testADeviceThatRoundsStraightToZeroGetsItsVolumeBack() {
+        let driver = FakeVolume()
+        driver.step = 0.2
+        driver.volumes["speakers"] = 0.2
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0)
+        end(controller)
+        XCTAssertEqual(driver.volumes["speakers"], 0.2)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testALateReadingProtectsEvenAMoveToTheExactRequest() throws {
+        for missed in 0...2 {
+            let driver = FakeVolume()
+            driver.step = 0.1
+            driver.delayLowering = true
+            driver.missedReads = missed
+            let settled = expectation(description: "read the rounded level after a stale answer")
+            driver.onSettledRead = { settled.fulfill() }
+            let controller = makeController(driver)
+            controller.dictationStarted(isMusicPaused: false)
+            wait(for: [settled], timeout: 1)
+            controller.settleForTests()
+            let requested = try XCTUnwrap(driver.writes.first)
+            XCTAssertNotEqual(driver.volumes["speakers"], requested)
+            driver.volumes["speakers"] = requested
+            end(controller)
+            XCTAssertEqual(driver.volumes["speakers"], requested)
+            XCTAssertEqual(driver.writes.count, 1)
+            XCTAssertFalse(isNoteThere)
+        }
+    }
+
+    func testASecondStartCanBeTheFirstToSeeTheRoundedLevel() {
+        let driver = FakeVolume()
+        driver.step = 0.1
+        driver.delayLowering = true
+        let controller = makeController(driver, delay: .seconds(60))
+        controller.dictationStarted(isMusicPaused: false)
+        controller.dictationEnded()
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        XCTAssertEqual(driver.writes.count, 1)
+        XCTAssertTrue(isNoteThere)
+        driver.volumes["speakers"] = 0.651
+        controller.appQuits()
+        XCTAssertEqual(driver.volumes["speakers"], 0.651)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testLateRoundedWriteSurvivesARefusal() {
+        let driver = FakeVolume()
+        driver.step = 0.1
+        driver.delayLowering = true
+        let restored = expectation(description: "retry the rounded level")
+        driver.onRestore = { restored.fulfill() }
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        driver.refusals = 1
+        controller.dictationEnded()
+        wait(for: [restored], timeout: 2)
+        controller.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], 0.8)
+        XCTAssertEqual(driver.writes.count, 3)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testOnlyAnUnobservedLevelUsesTheRoundingAllowance() {
+        let lower = 0.65 - 0.055
+        let upper = 0.65 + 0.055
+        let cases = [(0.0, 0.0), (lower.nextDown, lower.nextDown), (lower, 0.8),
+                     (upper, 0.8), (upper.nextUp, upper.nextUp)]
+        for crash in [false, true] {
+            for (level, expected) in cases {
+                let driver = FakeVolume()
+                driver.delayLowering = !crash
+                driver.manualLevel = level
+                let controller = makeController(driver)
+                controller.dictationStarted(isMusicPaused: false)
+                controller.settleForTests()
+                if crash {
+                    let next = makeController(driver)
+                    next.appLaunched()
+                    next.settleForTests()
+                } else {
+                    end(controller)
+                }
+                XCTAssertEqual(driver.volumes["speakers"], expected, "level \(level), crash \(crash)")
+                XCTAssertFalse(isNoteThere)
+            }
+        }
+    }
+
+    func testTheOriginalNoteRestoresAnOffTargetStepAfterACrash() throws {
+        let driver = FakeVolume()
+        driver.step = 0.0083333
+        let before = driver.rounded(0.8)
+        driver.volumes["speakers"] = before
+        driver.captureNoteAtWrite = note
+        let crashed = makeController(driver)
+        crashed.dictationStarted(isMusicPaused: false)
+        crashed.settleForTests()
+        XCTAssertNotEqual(driver.volumes["speakers"], driver.writes.first)
+        XCTAssertEqual(try Data(contentsOf: note), try XCTUnwrap(driver.firstNote))
+
+        let next = makeController(driver)
+        next.appLaunched()
+        next.settleForTests()
+        XCTAssertEqual(driver.volumes["speakers"], before)
+        XCTAssertFalse(isNoteThere)
+    }
+
+    func testRoundedLevelCarriesUntilACallOrTheDeviceReturns() throws {
+        for call in [false, true] {
+            let driver = FakeVolume()
+            driver.step = 0.0166667
+            let before = driver.rounded(0.75)
+            driver.volumes["speakers"] = before
+            let controller = makeController(driver, delay: .seconds(60))
+            controller.dictationStarted(isMusicPaused: false)
+            controller.dictationEnded()
+            controller.settleForTests()
+            let low = try XCTUnwrap(driver.volumes["speakers"])
+            XCTAssertNotEqual(low, try XCTUnwrap(driver.writes.first))
+            driver.inCall = call
+            controller.dictationStarted(isMusicPaused: false)
+            controller.settleForTests()
+            if !call {
+                XCTAssertEqual(driver.volumes["speakers"], low)
+                XCTAssertEqual(driver.writes.count, 1)
+                XCTAssertTrue(isNoteThere)
+                driver.volumes["speakers"] = nil
+                controller.dictationEnded()
+                controller.macWoke()
+                controller.settleForTests()
+                XCTAssertTrue(isNoteThere)
+                driver.volumes["speakers"] = low
+                controller.macWoke()
+                controller.settleForTests()
+            }
+            XCTAssertEqual(driver.volumes["speakers"], before)
+            XCTAssertFalse(isNoteThere)
+        }
     }
 
     func testHeadphonesPluggedInMeanwhileAreNotTouched() {
