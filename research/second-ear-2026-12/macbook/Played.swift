@@ -26,33 +26,40 @@ struct Plan: Decodable, Sendable {
 /// The short rising tone before each person.
 enum Mark {
     static let rate = 16_000.0
-    private static let sound: [Float] = (0 ..< 8_000).map { index in
+    /// How alike the sound must be to the tone; 1 is the same. In pretend rooms with echo the tone has at least 0.41,
+    /// the voices and the noise at most 0.14 (played/echo.py).
+    static let threshold = 0.25
+    static let sound: [Float] = (0 ..< 8_000).map { index in
         let time = Double(index) / rate, long = 0.5, low = 700.0, high = 4_500.0
         let phase = 2 * .pi * low * long / log(high / low) * (pow(high / low, time / long) - 1)
         return Float(cos(phase) * pow(0.5 - 0.5 * cos(2 * .pi * Double(index) / 7_999), 0.25))
     }
 
-    /// Where the tone begins, in seconds from the first sample, if it is there.
-    static func find(in heard: [Float], rate from: Double) -> Double? {
+    /// Best match to the tone in `heard`: start in seconds from the first sample, and how alike it is (0 to 1).
+    static func best(in heard: [Float], rate from: Double) -> (at: Double, alike: Double)? {
+        guard from > 0, from.truncatingRemainder(dividingBy: rate) == 0 else { return nil }
         let step = Int(from / rate)
         guard step > 0, heard.count / step > 2 * sound.count else { return nil }
         let small = (0 ..< heard.count / step).map { index in
             heard[(index * step) ..< ((index + 1) * step)].reduce(0, +) / Float(step)
         }
         var energy = [0.0]
+        energy.reserveCapacity(small.count + 1)
         for sample in small { energy.append(energy[energy.count - 1] + Double(sample * sample)) }
         let own = Double(vDSP.sumOfSquares(sound)).squareRoot()
         var best = (place: 0, alike: 0.0)
         for (place, value) in vDSP.correlate(small, withKernel: sound).enumerated() where place + sound.count < energy.count {
-            let alike = Double(abs(value)) / (own * (energy[place + sound.count] - energy[place] + 1e-9).squareRoot())
+            let alike = Double(abs(value)) / (own * (max(energy[place + sound.count] - energy[place], 0) + 1e-9).squareRoot())
             if alike > best.alike { best = (place, alike) }
         }
-        return best.alike > threshold ? Double(best.place) / rate : nil
+        return (Double(best.place) / rate, best.alike)
     }
 
-    /// How alike the sound must be to the tone; 1 is the same. In pretend rooms with echo the tone has at least 0.41,
-    /// the voices and the noise at most 0.14 (played/echo.py).
-    private static let threshold = 0.25
+    /// Where the tone begins, in seconds from the first sample, if it is there.
+    static func find(in heard: [Float], rate from: Double) -> Double? {
+        guard let match = best(in: heard, rate: from), match.alike > threshold else { return nil }
+        return match.at
+    }
 }
 
 /// One piece of sound as it was recorded. played/session.py finds out what was said in it.
@@ -125,7 +132,10 @@ final class Listening {
             }
             if case .problem = step {} else { step = .done }
             microphones.stop()
-            awake.map(ProcessInfo.processInfo.endActivity)
+            if let awake {
+                ProcessInfo.processInfo.endActivity(awake)
+                self.awake = nil
+            }
         }
     }
 
@@ -179,7 +189,7 @@ final class Listening {
                 let level = loudness(sound, rate: take.rate, speechOnly: false)
                 // The silence before the phones play says nothing about the voices and the noise.
                 if !playing, let quiet = levels.min(), level > quiet + 10 { (playing, levels) = (true, []) }
-                levels = (levels + [level]).suffix(20)
+                levels = Array((levels + [level]).suffix(20))
                 distance = Self.distance(levels)
             }
         }

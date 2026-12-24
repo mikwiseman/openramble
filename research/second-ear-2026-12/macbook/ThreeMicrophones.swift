@@ -272,7 +272,9 @@ final class Microphones {
     private var engine: AVAudioEngine?
     private var rate = 48_000.0
     private var appleRate = 48_000.0
-    private var began = Date()
+    private var began = 0.0
+    private var pretendOrigin: Double?
+    private var pretendSound: (sound: [Float], rate: Double)?
     private let heard = Heard()
     private let apple = Heard()
     private(set) var way: Way?
@@ -284,7 +286,10 @@ final class Microphones {
     private var bypassed: Bool { Self.pretend ? bypass : engine?.inputNode.isVoiceProcessingBypassed ?? false }
 
     func ready() async throws {
-        if Self.pretend { return }
+        if Self.pretend {
+            try loadPretendSound()
+            return
+        }
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
             throw Problem(words: "Please allow the microphone in System Settings, Privacy & Security, Microphone. Then open this app again.")
         }
@@ -337,7 +342,9 @@ final class Microphones {
     }
 
     func begin() {
-        began = Date()
+        let now = CMClockGetHostTimeClock().time.seconds
+        began = now
+        if pretendOrigin == nil { pretendOrigin = now }
         heard.clear()
         apple.clear()
     }
@@ -407,29 +414,49 @@ final class Microphones {
         proc = made
     }
 
-    /// A sound file in place of the microphone, heard as if it had begun with the app.
-    private static let pretendSound: (sound: [Float], rate: Double, from: Date)? = {
-        guard let path = ProcessInfo.processInfo.environment["THREE_PRETEND_SOUND"],
-              let file = try? AVAudioFile(forReading: URL(filePath: path)),
-              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
-              (try? file.read(into: buffer)) != nil, let data = buffer.floatChannelData else { return nil }
-        return (Array(UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))), file.processingFormat.sampleRate, Date())
-    }()
+    /// A sound file in place of the microphone, heard as if it had begun with the first take.
+    private func loadPretendSound() throws {
+        guard let path = ProcessInfo.processInfo.environment["THREE_PRETEND_SOUND"], !path.isEmpty else { return }
+        let url = path.hasPrefix("/")
+            ? URL(filePath: path)
+            : URL(filePath: FileManager.default.currentDirectoryPath, directoryHint: .isDirectory).appending(path: path)
+        let file: AVAudioFile
+        do { file = try AVAudioFile(forReading: url) } catch {
+            throw Problem(words: "Could not read pretend sound file: \(path)")
+        }
+        var samples: [Float] = []
+        if file.length > 0 { samples.reserveCapacity(Int(file.length)) }
+        guard let chunk = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 65_536) else {
+            throw Problem(words: "Could not read pretend sound file: \(path)")
+        }
+        while file.framePosition < file.length {
+            chunk.frameLength = 0
+            try file.read(into: chunk)
+            let frames = Int(chunk.frameLength)
+            if frames == 0 { break }
+            guard let data = chunk.floatChannelData else {
+                throw Problem(words: "Could not read pretend sound file: \(path)")
+            }
+            samples.append(contentsOf: UnsafeBufferPointer(start: data[0], count: frames))
+        }
+        guard !samples.isEmpty else { throw Problem(words: "Pretend sound file is empty: \(path)") }
+        pretendSound = (samples, file.processingFormat.sampleRate)
+    }
 
     private func pretended() -> Take {
-        let long = Date().timeIntervalSince(began)
-        if let (sound, rate, from) = Self.pretendSound {
-            let first = min(max(Int(began.timeIntervalSince(from) * rate), 0), sound.count)
-            let piece = Array(sound[first ..< min(first + Int(long * rate), sound.count)])
-            let start = CMClockGetHostTimeClock().time.seconds - long
+        let now = CMClockGetHostTimeClock().time.seconds
+        let long = max(now - began, 0)
+        if let (sound, rate) = pretendSound, let origin = pretendOrigin {
+            let first = min(max(Int(((began - origin) * rate).rounded()), 0), sound.count)
+            let end = min(max(Int(((now - origin) * rate).rounded()), first), sound.count)
+            let piece = Array(sound[first ..< end])
             return Take(channels: Array(repeating: piece, count: way == .three ? 3 : 1), rate: rate, apple: way == .three ? piece : [], appleRate: rate, whole: !piece.isEmpty,
-                        bypassed: way == .three ? bypassed : nil, start: start, appleStart: way == .three ? start : nil)
+                        bypassed: way == .three ? bypassed : nil, start: began, appleStart: way == .three ? began : nil)
         }
-        let start = CMClockGetHostTimeClock().time.seconds - long
         let frames = Int(long * rate)
         let noise = { (0 ..< frames).map { _ in Float.random(in: -0.01 ... 0.01) } }
         return Take(channels: (0 ..< (way == .three ? 3 : 1)).map { _ in noise() }, rate: rate, apple: way == .three ? noise() : [], appleRate: rate, whole: true,
-                    bypassed: way == .three ? bypassed : nil, start: start, appleStart: way == .three ? start : nil)
+                    bypassed: way == .three ? bypassed : nil, start: began, appleStart: way == .three ? began : nil)
     }
 }
 
@@ -459,7 +486,9 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unc
         // Nothing may bend or smear the mouth.
         AVCaptureDevice.centerStageControlMode = .app
         AVCaptureDevice.isCenterStageEnabled = false
-        guard !AVCaptureDevice.isPortraitEffectEnabled, !AVCaptureDevice.isStudioLightEnabled, !AVCaptureDevice.isBackgroundReplacementEnabled else {
+        let backgroundReplacement: Bool
+        if #available(macOS 15.0, *) { backgroundReplacement = AVCaptureDevice.isBackgroundReplacementEnabled } else { backgroundReplacement = false }
+        guard !AVCaptureDevice.isPortraitEffectEnabled, !AVCaptureDevice.isStudioLightEnabled, !backgroundReplacement else {
             throw Problem(words: "Please switch off Portrait, Studio Light and Background in the green camera menu at the top of the screen. Then open this app again.")
         }
         session.beginConfiguration()
@@ -1069,7 +1098,9 @@ private struct WalkPage: View {
     var body: some View { WalkView(walk: walk) }
 }
 
+#if !HEADLESS_TEST
 @main
+#endif
 struct ThreeMicrophonesApp: App {
     var body: some Scene {
         Window("Three Microphones", id: "walk") {
