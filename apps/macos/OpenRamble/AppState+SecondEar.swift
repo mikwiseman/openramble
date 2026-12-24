@@ -21,9 +21,9 @@ extension OreSecondEar: SecondEarReading {}
 /// History stay as they are.
 ///
 /// `defaults write is.waiwai.dictation secondEarPace inPauses` lets it read while
-/// the person still speaks, and `inPieces` lets it hear longer dictations as
-/// well. Neither is in Settings: reading piece by piece changes what it hears
-/// and has to be counted first.
+/// the person still speaks, so that less is left to wait for. `inPieces` lets it
+/// hear longer dictations as well, but changes what it hears and has to be
+/// counted first. Neither is in Settings.
 extension AppState {
     static let secondEarPaceKey = "secondEarPace"
 

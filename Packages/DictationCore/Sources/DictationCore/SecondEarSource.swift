@@ -18,10 +18,9 @@ public struct SecondEarSource: Sendable {
     public enum Pace: String, Sendable {
         /// The whole take, once the first one has written it.
         case atTheEnd
-        /// Every pause while it lasts, and what it read in the one the key goes
-        /// up in counts. A take cut into pieces is still read as a whole, at the
-        /// end. Like the first one it reads about three times as much sound as
-        /// there is in the take.
+        /// The take so far in every pause, and what it heard in the one the key
+        /// goes up in counts. That is the reading of the end, only earlier. A
+        /// take the key cuts off in the middle of a word is read as at the end.
         case inPauses
         /// Every piece as soon as it is cut, and the pauses. The take is put
         /// together from its pieces, so it may be of any length; a piece may not
@@ -42,7 +41,8 @@ public struct SecondEarSource: Sendable {
     /// Follows a take that begins now, unless everything waits for the end.
     func follow() -> EarlyReadings<String>? {
         guard pace != .atTheEnd else { return nil }
-        return EarlyReadings(readsPieces: pace == .inPieces, wants: { SecondEar.asks($0) }) { [read] samples in
+        let reach: EarlyReadings<String>.Reach = pace == .inPieces ? .pieces : .takeSoFar(upTo: Self.longestTake)
+        return EarlyReadings(reach: reach, wants: { SecondEar.asks($0) }) { [read] samples in
             samples.count <= Self.longestTake ? await read(samples) : nil
         }
     }
@@ -65,10 +65,14 @@ public struct SecondEarSource: Sendable {
     ///   - stretches: how the first one read the take, piece by piece.
     ///   - early: what the second one has read while the person spoke.
     func heard(in samples: [Float], stretches: [TakeStretch], early: EarlyReadings<String>?) async -> String? {
-        let whole = stretches.count == 1 ? stretches[0].range : nil
-        early?.close(keeping: whole.map { [$0] } ?? (pace == .inPieces ? stretches.map(\.range) : []))
-        guard let early, whole != nil || pace == .inPieces else { return await heard(in: samples) }
-        if let whole, !early.progress(of: whole).isStarted { return await heard(in: samples) }
+        // Only in pieces does it matter how the first one cut the take.
+        let whole = 0..<(stretches.last?.range.upperBound ?? 0)
+        let stretches = pace == .inPieces && stretches.count > 1 ? stretches
+            : [TakeStretch(range: whole, text: stretches.map(\.text).joined(separator: " "))]
+        early?.close(keeping: stretches.map(\.range))
+        guard let early, stretches.count > 1 || early.progress(of: whole).isStarted else {
+            return await heard(in: samples)
+        }
 
         // One limit for all of them, as long as what is still to be read asks for.
         let missing = stretches.filter { isFor($0) && !early.progress(of: $0.range).isDone }

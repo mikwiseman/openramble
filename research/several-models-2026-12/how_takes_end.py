@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""how_takes_end.py FOLDER [--voice MS_PER_S] [--helper MS_PER_S]
+
+What a helper that listens early would save on real dictations. Every recording
+ends where the key went up, so the quiet at its end is the time the person let
+pass, and the pauses in it are the ones the app saw.
+
+Reads every 16 kHz WAV under FOLDER, runs the app's own cutting rule over it
+(SpeechSegmenter.swift: a look after 0.35 s of quiet, a cut after 0.7 s once 15 s
+are pending) and prints counts and times. Nothing is transcribed, written or sent,
+and no file name is printed. The times come from the two speeds, measured on an M4
+Pro: 5 ms for Voice 5.1 and 11 ms for the helper for each second of sound, and
+15 ms for any reading at all. It takes the loudness rule for "quiet"; in a loud
+room the app asks its speech detector instead, so there it sees more pauses.
+"""
+import argparse
+import array
+import sys
+import wave
+from pathlib import Path
+
+RATE, STEP, LOUD = 16_000, 512, int(0.02 * 32_768)
+LOOK, CUT, RELAXED, PENDING, SHORTEST = (int(s * RATE) for s in (0.35, 0.7, 0.35, 15, 2))
+RELAX_AFTER, LONGEST, PAD = 30 * RATE, 30 * RATE, int(0.4 * RATE)
+
+
+def peaks(path):
+    with wave.open(str(path)) as f:
+        if f.getframerate() != RATE or f.getsampwidth() != 2:
+            return None
+        channels, pcm = f.getnchannels(), array.array("h", f.readframes(f.getnframes()))
+    pcm = pcm[::channels]
+    return len(pcm), [max(max(part), -min(part)) for part in (pcm[i : i + STEP] for i in range(0, len(pcm), STEP))]
+
+
+def follow(total, loud):
+    """The looks and the cuts, each as (from, to, seen at) in samples of the take, and the look of
+    the pause the take ends in, if there is one. A cut may lie inside that pause, after its look."""
+    base = at = quiet = 0
+    heard, looked, final, looks, cuts = False, False, None, [], []
+    for peak in loud:
+        at = min(at + STEP, total)
+        if peak >= LOUD:
+            heard, looked, quiet, final = True, False, 0, None
+            continue
+        if not heard:
+            continue
+        quiet += STEP
+        pending = at - base
+        if pending >= PENDING and quiet >= (RELAXED if pending >= RELAX_AFTER else CUT):
+            cut = at - quiet // 2
+            cuts.append((base, cut, at))
+            base, quiet, heard, looked = cut, quiet - quiet // 2, False, False
+        elif not looked and quiet >= LOOK and pending - quiet + min(quiet, PAD) >= SHORTEST:
+            looked, final = True, (base, at - quiet + min(quiet, PAD), at)
+            looks.append(final)
+    return base, cuts, looks, final
+
+
+def main():
+    ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ask.add_argument("folder", type=Path)
+    ask.add_argument("--voice", type=float, default=5)
+    ask.add_argument("--helper", type=float, default=11)
+    a = ask.parse_args()
+    voice = lambda n: 0.015 + a.voice * n / RATE / 1000
+    helper = lambda n: 0.015 + a.helper * n / RATE / 1000
+    rows, other = [], 0
+    for path in a.folder.rglob("*.wav"):
+        try:
+            got = peaks(path)
+        except (wave.Error, EOFError, OSError):
+            got = None
+        if not got or got[0] < RATE:
+            other += 1
+            continue
+        total, loud = got
+        base, cuts, looks, final = follow(total, loud)
+        key, short = total / RATE, total <= LONGEST
+        # When the app's own model has the end, and when it had the last pause.
+        read_at = final[2] / RATE + voice(final[1] - final[0]) if final else key + voice(total - base)
+        ready = max(key, read_at)
+        # Beyond 30 seconds nobody asks the helper, except piece by piece.
+        after = ready + helper(total) if short else ready
+        in_pauses = max(ready, read_at + helper(final[1])) if short and final else after
+        # A piece that is cut late may still be on its way when the end's turn comes.
+        free, ends_in_cut = 0.0, bool(final and cuts and cuts[-1][2] > final[2])
+        for start, end, at in cuts:
+            free = max(free, at / RATE + voice(end - start)) + (helper(end - start) if end - start <= LONGEST else 0)
+        left = 0 if ends_in_cut else (final[1] if final else total) - base
+        in_pieces = max(ready, free, max(read_at, free) + helper(left) if 0 < left <= LONGEST else 0)
+        # The sound the helper reads in all, for each way.
+        once = total if short else 0
+        so_far = sum(end for _, end, _ in looks if end <= LONGEST) + (0 if final else once)
+        parts = sum(end - start for start, end, _ in looks + cuts) + (0 if final else left)
+        waits = [1000 * (t - key) for t in (ready, after, in_pauses, in_pieces)]
+        rows.append((key, bool(final), waits, [n / RATE for n in (once, so_far, parts)]))
+    if not rows:
+        sys.exit(f"no 16 kHz WAV files of a second or more here ({other} others)")
+
+    def line(name, some):
+        if not some:
+            return
+        print(f"{name:12} {len(some):6} {100 * sum(r[1] for r in some) / len(some):9.0f}%", end="")
+        for k in range(4):
+            waits = sorted(r[2][k] for r in some)
+            print(f"   {waits[len(waits) // 2]:5.0f} {waits[int(.9 * len(waits))]:5.0f}", end="")
+        spoken = sum(r[0] for r in some)
+        print("   " + "".join(f"{sum(r[3][k] for r in some) / spoken:5.1f}" for k in range(3)))
+
+    print(f"{len(rows)} recordings, {sum(r[0] for r in rows) / 3600:.1f} hours, {other} files left out")
+    print("The wait after the key in ms, middle and slowest tenth; the sound the helper reads, as times the take.")
+    print(f"{'length':12} {'takes':>6} {'in a pause':>10}   {'no helper':>11}   {'at the end':>11}"
+          f"   {'inPauses':>11}   {'inPieces':>11}   sound: end, pauses, pieces")
+    for low, high in ((1, 5), (5, 10), (10, 20), (20, 30), (30, 60), (60, 10**9)):
+        line(f"{low} to {high} s" if high < 10**9 else f"over {low} s", [r for r in rows if low <= r[0] < high])
+    line("all", rows)
+
+
+if __name__ == "__main__":
+    main()

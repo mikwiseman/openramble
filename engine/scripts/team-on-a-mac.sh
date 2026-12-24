@@ -11,7 +11,7 @@
 #
 # Works in a new temporary folder, installs, downloads and deletes nothing, only
 # reads the four things named above, and prints times and counts, no words. Needs
-# Xcode's command line tools. About eight minutes, on a Mac that has nothing
+# Xcode's command line tools. About nine minutes, on a Mac that has nothing
 # else to do: the energy counters see everything that runs.
 set -euo pipefail
 

@@ -175,8 +175,40 @@ final class SecondEarEarlyTests: XCTestCase {
 
     // MARK: A take in pieces
 
-    /// Without its pieces, a take of several is what it was: read whole, at the end.
-    func testATakeOfPiecesIsReadWholeInPauses() async {
+    /// The take was cut, and in the pause at its end it is read from its beginning.
+    func testATakeOfPiecesIsReadWholeInThePause() async {
+        let capture = Capture(seconds: 12, quietAfter: 11)
+        let controller = makeController(
+            capture, pace: .inPauses, first: [7: "мы идем в магозин", 4: "а потом в библатеку"],
+            second: [11: "мы идем в магазин а потом в библиотеку"]
+        )
+        let text = await dictate(controller) {
+            await capture.cut(after: 7)
+            await capture.pause(after: 4)
+            await until { asked.seconds == [11] }
+        }
+        XCTAssertEqual(text, "Мы идём в магазин а потом в библиотеку")
+        XCTAssertEqual(asked.seconds, [11])
+    }
+
+    /// The last pause was long enough for a cut, and nothing more was said.
+    func testACutInTheLastPauseAsksNobodyAgain() async {
+        let capture = Capture(seconds: 8, quietAfter: 6)
+        let controller = makeController(
+            capture, pace: .inPauses, first: [6.5: "мы идем в магозин", 7: "мы идем в магозин"],
+            second: [6.5: "мы идем в магазин"]
+        )
+        let text = await dictate(controller) {
+            await capture.pause(after: 6.5)
+            await until { asked.seconds == [6.5] }
+            await capture.cut(after: 7)
+        }
+        XCTAssertEqual(text, "Мы идём в магазин")
+        XCTAssertEqual(asked.seconds, [6.5])
+    }
+
+    /// The key goes up while the person speaks: the whole take is read then.
+    func testATakeOfPiecesIsReadWholeAtTheEndWithoutAPause() async {
         let capture = Capture(seconds: 12, quietAfter: nil)
         let controller = makeController(
             capture, pace: .inPauses, first: [7: "мы идем в магозин", 5: "а потом в библатеку"],
