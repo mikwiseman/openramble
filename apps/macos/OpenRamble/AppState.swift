@@ -1517,6 +1517,18 @@ public final class AppState {
             guard oldValue != overlayPlacement else { return }
             defaults.set(overlayPlacement.rawValue, forKey: Keys.overlayPlacement)
             (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
+            (overlay as? any OverlaySizeConfiguring)?.showSample()
+        }
+    }
+
+    /// How large the listening window is while the person speaks.
+    public var overlaySize: DictationOverlaySize {
+        didSet {
+            guard oldValue != overlaySize else { return }
+            defaults.set(overlaySize.rawValue, forKey: Keys.overlaySize)
+            let window = overlay as? any OverlaySizeConfiguring
+            window?.size = overlaySize
+            window?.showSample()
         }
     }
 
@@ -1620,6 +1632,7 @@ public final class AppState {
         static let detailedLogging = "detailedLogging"
         static let stopsOnSilence = "stopsOnSilence"
         static let overlayPlacement = "overlayPlacement"
+        static let overlaySize = "overlaySize"
         static let showsLivePreview = "showsLivePreview"
         static let coverHistoryText = "coverHistoryText"
         static let historyRetention = "historyRetention"
@@ -2050,6 +2063,9 @@ public final class AppState {
         overlayPlacement = DictationOverlayPlacement(
             rawValue: environment.defaults.string(forKey: Keys.overlayPlacement) ?? ""
         ) ?? SettingsDefaults.overlayPlacement
+        overlaySize = DictationOverlaySize(
+            rawValue: environment.defaults.string(forKey: Keys.overlaySize) ?? ""
+        ) ?? SettingsDefaults.overlaySize
         showsLivePreview = environment.defaults.object(forKey: Keys.showsLivePreview) as? Bool
             ?? SettingsDefaults.showsLivePreview
         coverHistoryText = environment.defaults.object(forKey: Keys.coverHistoryText) as? Bool
@@ -2073,6 +2089,7 @@ public final class AppState {
         snippetsProblem = loadedSnippets.problem
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
+        (overlay as? any OverlaySizeConfiguring)?.size = overlaySize
         syncTargetRoutingBox()
 
         EngineNotes.isDetailed = detailedLogging

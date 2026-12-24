@@ -270,6 +270,8 @@
   "settings.voiceComing": "Atsisiunčiamas balsų atskyrimo modelis",
   "settings.voiceKnown": "Ramble jį pažįsta",
   "settings.voiceNeedsModel": "Kad balsai būtų atskirti, reikia atsisiųsti dar vieną mažą modelį",
+  "settings.windowSize": "Diktavimo lango dydis",
+  "settings.windowSizeNote": "Vis tiek padidėja, kai kam nors reikia dėmesio",
   "setup.keyStep1": "Išsaugokite darbą ir atsijunkite.",
   "setup.keyStep2": "Prisijungimo ekrane atidarykite seansų meniu. Daugelyje aplinkų tai krumpliaračio mygtukas.",
   "setup.keyStep3": "Pasirinkite seansą, kurio pavadinime yra „Xorg“ arba „X11“, ir prisijunkite.",
@@ -331,6 +333,7 @@
   "take.paste": "Įklijuoti",
   "take.pasted": "Įklijuota",
   "take.paused": "Pristabdyta",
+  "take.sample": "Štai taip",
   "take.showAll": "Rodyti viską",
   "take.starting": "Įjungiamas mikrofonas",
   "take.truncated": "Sustabdyta po 10 minučių. Parašyta, ką pasakėte.",
@@ -477,6 +480,9 @@
   "window.stop": "Baigia įrašymą ir išsaugo įrašą",
   "window.undo": "Anuliuoti",
   "window.whatToRecord": "Ką įrašyti",
+  "windowSize.normal": "Įprastas",
+  "windowSize.small": "Mažas",
+  "windowSize.tiny": "Mažytis",
   "wizard.back": "Atgal",
   "wizard.done": "Atlikta"
 }

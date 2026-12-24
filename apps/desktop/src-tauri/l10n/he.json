@@ -266,6 +266,8 @@
   "settings.voiceComing": "מוריד את המודל שמבחין בין קולות",
   "settings.voiceKnown": "Ramble מכיר אותו",
   "settings.voiceNeedsModel": "כדי להבחין בין קולות נדרשת עוד הורדה קטנה אחת",
+  "settings.windowSize": "גודל חלון ההכתבה",
+  "settings.windowSizeNote": "עדיין גדל כשמשהו דורש תשומת לב",
   "setup.keyStep1": "שומרים את העבודה ומתנתקים.",
   "setup.keyStep2": "במסך הכניסה פותחים את תפריט הסשנים. בהרבה שולחנות עבודה זה כפתור עם גלגל שיניים.",
   "setup.keyStep3": "בוחרים סשן ששמו כולל ״Xorg״ או ״X11״, ונכנסים.",
@@ -325,6 +327,7 @@
   "take.paste": "הדבקה",
   "take.pasted": "הודבק",
   "take.paused": "מושהה",
+  "take.sample": "ככה",
   "take.showAll": "הצגת הכול",
   "take.starting": "מפעיל את המיקרופון",
   "take.truncated": "נעצר אחרי 10 דקות. מה שנאמר הוקלד.",
@@ -469,6 +472,9 @@
   "window.stop": "מסיים את ההקלטה ושומר אותה",
   "window.undo": "ביטול פעולה",
   "window.whatToRecord": "מה להקליט",
+  "windowSize.normal": "רגיל",
+  "windowSize.small": "קטן",
+  "windowSize.tiny": "זעיר",
   "wizard.back": "אחורה",
   "wizard.done": "סיום"
 }

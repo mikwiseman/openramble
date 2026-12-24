@@ -211,6 +211,8 @@ enum Bauspiel {
         static let capsuleRadius: CGFloat = 22
         static let capsuleMinWidth: CGFloat = 120
         static let capsuleMaxWidth: CGFloat = 420
+        static let capsuleSmallHeight: CGFloat = 32
+        static let capsuleTinyHeight: CGFloat = 18
     }
 
     /// Onest Regular for reading and Medium for emphasis.

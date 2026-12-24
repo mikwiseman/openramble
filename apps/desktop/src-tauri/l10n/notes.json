@@ -276,6 +276,8 @@
   "settings.voiceComing": "Settings, Dictation, under My voice, while a small model is downloaded.",
   "settings.voiceKnown": "Settings, Dictation, beside My voice: the voice was taught. “It” is the voice.",
   "settings.voiceNeedsModel": "Settings, Dictation, under My voice. The size of the download stands under it.",
+  "settings.windowSize": "A row in Settings: how large the small window is that floats on the screen while the person dictates. It is called the listening window because it says Listening. Its values are windowSize.normal, windowSize.small and windowSize.tiny.",
+  "settings.windowSizeNote": "Under settings.windowSize when it is small or tiny. A message that needs the person is still shown in full.",
   "setup.keyStep1": "Step 1 of 4 to an X11 session.",
   "setup.keyStep2": "Step 2 of 4 to an X11 session.",
   "setup.keyStep3": "Step 3 of 4. Keep Xorg and X11 as written: they are the names on the sign-in screen.",
@@ -335,6 +337,7 @@
   "take.paste": "Button next to the dictation key that retries pasting.",
   "take.pasted": "On the floating indicator: the text was put into the app.",
   "take.paused": "Status under the record button while a dictation is paused, followed by its length.",
+  "take.sample": "On the listening window itself, for two seconds after its size was changed, with nobody speaking: this is what it will look like. One to three words.",
   "take.showAll": "Button in the waiting panel to expand dictated text beyond four lines.",
   "take.starting": "Accessible label for the capsule while turning on the microphone.",
   "take.truncated": "Capsule message when a dictation hit the ten-minute recording limit and typed what was heard.",
@@ -486,6 +489,9 @@
   "window.stop": "The hint of the button Stop.",
   "window.undo": "Beside “Deleted.” It brings back what was deleted.",
   "window.whatToRecord": "The small arrow in the Record button. It opens a menu: Sound, With this computer's sound.",
+  "windowSize.normal": "Value of settings.windowSize: the reeds, the word Listening and the time. It has to agree with the word for size in settings.windowSize.",
+  "windowSize.small": "Value of settings.windowSize: the reeds without words.",
+  "windowSize.tiny": "Value of settings.windowSize: only a few reeds, not much larger than a word on the screen.",
   "wizard.back": "Button in the first run: one step back.",
   "wizard.done": "Closes onboarding or dismisses a dictation already copied to the clipboard."
 }

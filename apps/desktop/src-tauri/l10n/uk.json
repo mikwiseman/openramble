@@ -270,6 +270,8 @@
   "settings.voiceComing": "Викачується модель для розрізнення голосів",
   "settings.voiceKnown": "Ramble його знає",
   "settings.voiceNeedsModel": "Щоб розрізняти голоси, треба викачати ще одну невелику модель",
+  "settings.windowSize": "Розмір вікна диктування",
+  "settings.windowSizeNote": "Усе одно збільшиться, якщо щось потребує уваги",
   "setup.keyStep1": "Збережіть роботу й вийдіть із системи.",
   "setup.keyStep2": "На екрані входу відкрийте меню сеансів. У багатьох середовищах це кнопка з шестернею.",
   "setup.keyStep3": "Виберіть сеанс, у назві якого є «Xorg» або «X11», і ввійдіть.",
@@ -331,6 +333,7 @@
   "take.paste": "Вставити",
   "take.pasted": "Вставлено",
   "take.paused": "Призупинено",
+  "take.sample": "Ось так",
   "take.showAll": "Показати все",
   "take.starting": "Увімкнення мікрофона",
   "take.truncated": "Зупинено через 10 хвилин. Сказане вставлено.",
@@ -477,6 +480,9 @@
   "window.stop": "Завершує запис і зберігає його",
   "window.undo": "Відмінити",
   "window.whatToRecord": "Що записати",
+  "windowSize.normal": "Звичайний",
+  "windowSize.small": "Малий",
+  "windowSize.tiny": "Крихітний",
   "wizard.back": "Назад",
   "wizard.done": "Готово"
 }

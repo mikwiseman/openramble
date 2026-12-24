@@ -220,6 +220,12 @@
 "Ramble hears" = "Ramble чува";
 "My voice" = "Моят глас";
 "Where the words show" = "Къде да се виждат думите";
+"Size of the listening window" = "Размер на прозореца при диктовка";
+"Normal" = "Нормален";
+"Small" = "Малък";
+"Tiny" = "Мъничък";
+"Like this" = "Ето така";
+"It still grows when something needs you" = "Пак се уголемява, когато нещо иска внимание";
 "Finish when I stop talking" = "Завършвай, когато спра да говоря";
 "Pause music while I talk" = "Спирай музиката, докато говоря";
 "Write in the app I started in" = "Пиши в приложението, в което започвам";

@@ -35,7 +35,7 @@ export const app = {
   microphones: { chosen: null, missing: null, inUse: null, list: [] },
   /** Can the app hear: ready, off (a switch of Windows) or missing. */
   microphone: "ready",
-  preferences: { coverHistory: false, keepDictations: "forever", solidSurfaces: false, toneProfile: "auto", mediaAutoPause: false },
+  preferences: { coverHistory: false, keepDictations: "forever", solidSurfaces: false, toneProfile: "auto", mediaAutoPause: false, windowSize: "normal" },
   platform: { os: "linux", win11: false, transparencyEnabled: false, canPauseMedia: false, tray: true },
   startsAtLogin: false,
   version: "",

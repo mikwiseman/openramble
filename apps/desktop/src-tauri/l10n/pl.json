@@ -270,6 +270,8 @@
   "settings.voiceComing": "Pobieranie modelu, który rozróżnia głosy",
   "settings.voiceKnown": "Ramble go zna",
   "settings.voiceNeedsModel": "Rozróżnianie głosów wymaga jeszcze jednego małego pobrania",
+  "settings.windowSize": "Rozmiar okna dyktowania",
+  "settings.windowSizeNote": "I tak urośnie, gdy coś wymaga uwagi",
   "setup.keyStep1": "Zapisz swoją pracę i wyloguj się.",
   "setup.keyStep2": "Na ekranie logowania otwórz menu sesji. W wielu środowiskach to przycisk z kołem zębatym.",
   "setup.keyStep3": "Wybierz sesję, która ma w nazwie „Xorg” lub „X11”, a potem zaloguj się.",
@@ -331,6 +333,7 @@
   "take.paste": "Wklej",
   "take.pasted": "Wklejono",
   "take.paused": "Wstrzymano",
+  "take.sample": "Właśnie tak",
   "take.showAll": "Pokaż wszystko",
   "take.starting": "Włączanie mikrofonu",
   "take.truncated": "Zatrzymano po 10 minutach. Wpisano wypowiedziane słowa.",
@@ -477,6 +480,9 @@
   "window.stop": "Kończy i zachowuje nagranie",
   "window.undo": "Cofnij",
   "window.whatToRecord": "Co nagrać",
+  "windowSize.normal": "Normalny",
+  "windowSize.small": "Mały",
+  "windowSize.tiny": "Malutki",
   "wizard.back": "Wróć",
   "wizard.done": "Gotowe"
 }

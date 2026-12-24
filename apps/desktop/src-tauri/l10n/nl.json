@@ -266,6 +266,8 @@
   "settings.voiceComing": "Het model voor stemmen wordt gedownload",
   "settings.voiceKnown": "Bekend bij Ramble",
   "settings.voiceNeedsModel": "Om stemmen uit elkaar te houden is nog één kleine download nodig",
+  "settings.windowSize": "Grootte van het dicteervenster",
+  "settings.windowSizeNote": "Wordt nog steeds groter als iets aandacht nodig heeft",
   "setup.keyStep1": "Sla je werk op en log uit.",
   "setup.keyStep2": "Open op het inlogscherm het sessiemenu. Op veel desktops is dat een knop met een tandwiel.",
   "setup.keyStep3": "Kies een sessie met “Xorg” of “X11” in de naam en log in.",
@@ -325,6 +327,7 @@
   "take.paste": "Plakken",
   "take.pasted": "Geplakt",
   "take.paused": "Gepauzeerd",
+  "take.sample": "Zo",
   "take.showAll": "Alles tonen",
   "take.starting": "Microfoon aanzetten",
   "take.truncated": "Gestopt na 10 minuten. Wat je zei, is getypt.",
@@ -469,6 +472,9 @@
   "window.stop": "Beëindigt en bewaart de opname",
   "window.undo": "Ongedaan maken",
   "window.whatToRecord": "Wat je opneemt",
+  "windowSize.normal": "Normaal",
+  "windowSize.small": "Klein",
+  "windowSize.tiny": "Piepklein",
   "wizard.back": "Vorige",
   "wizard.done": "Klaar"
 }

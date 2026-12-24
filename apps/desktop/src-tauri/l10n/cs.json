@@ -270,6 +270,8 @@
   "settings.voiceComing": "Stahuje se model pro rozlišení hlasů",
   "settings.voiceKnown": "Ramble ho zná",
   "settings.voiceNeedsModel": "K rozlišení hlasů je potřeba ještě jedno malé stažení",
+  "settings.windowSize": "Velikost okna při diktování",
+  "settings.windowSizeNote": "I tak se zvětší, když něco potřebuje pozornost",
   "setup.keyStep1": "Uložte si práci a odhlaste se.",
   "setup.keyStep2": "Na přihlašovací obrazovce otevřete nabídku relací. V mnoha prostředích je to tlačítko s ozubeným kolečkem.",
   "setup.keyStep3": "Vyberte relaci, která má v názvu „Xorg“ nebo „X11“, a přihlaste se.",
@@ -331,6 +333,7 @@
   "take.paste": "Vložit",
   "take.pasted": "Vloženo",
   "take.paused": "Pozastaveno",
+  "take.sample": "Takhle",
   "take.showAll": "Zobrazit vše",
   "take.starting": "Zapínání mikrofonu",
   "take.truncated": "Zastaveno po 10 minutách. Zapsáno, co jste řekli.",
@@ -477,6 +480,9 @@
   "window.stop": "Ukončí nahrávání a nahrávku uloží",
   "window.undo": "Vrátit zpět",
   "window.whatToRecord": "Co nahrávat",
+  "windowSize.normal": "Normální",
+  "windowSize.small": "Malá",
+  "windowSize.tiny": "Maličká",
   "wizard.back": "Zpět",
   "wizard.done": "Hotovo"
 }

@@ -34,6 +34,9 @@ pub const TAP_LIMIT: Duration = Duration::from_millis(600);
 /// block has said so; it should not stay in the way of the paste it asked for.
 pub const COPIED_STAY: Duration = Duration::from_secs(6);
 
+/// How long the block shows itself after its size was changed.
+pub const SAMPLE_STAY: Duration = Duration::from_secs(2);
+
 /// The take's one mark, in the same place for the whole take.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -198,7 +201,13 @@ pub enum Block {
     Take {
         mark: Mark,
         elapsed_ms: u64,
+        /// The key that ends it, while no hand is on it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        key: Option<Hotkey>,
     },
+    /// The block with nobody speaking, for a moment: who changes its size sees
+    /// what was chosen, where it will stand.
+    Sample,
     #[serde(rename_all = "camelCase")]
     Waiting {
         #[serde(flatten)]
@@ -229,7 +238,17 @@ impl Block {
         Block::Take {
             mark,
             elapsed_ms: u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX),
+            key: None,
         }
+    }
+
+    /// The take goes on with no hand on the key. The next press ends it.
+    pub fn hands_free(elapsed: Duration, finishes: Hotkey) -> Self {
+        let mut block = Block::take(Mark::HandsFree, elapsed);
+        if let Block::Take { key, .. } = &mut block {
+            *key = Some(finishes);
+        }
+        block
     }
 
     /// What the block shows when a take could not start.
@@ -318,13 +337,16 @@ impl Block {
             Block::Take {
                 mark: Mark::Closed,
                 elapsed_ms,
+                key,
             } => Some((
                 WORD_DELAY,
                 Block::Take {
                     mark: Mark::Working,
                     elapsed_ms: *elapsed_ms,
+                    key: *key,
                 },
             )),
+            Block::Sample => Some((SAMPLE_STAY, Block::Hidden)),
             Block::Waiting { waiting, .. } if waiting.copied => Some((COPIED_STAY, Block::Hidden)),
             Block::Ending { ending } => Some((ending.stay(), Block::Hidden)),
             Block::Hidden | Block::Take { .. } | Block::Waiting { .. } => None,
@@ -374,6 +396,7 @@ impl Phase {
             // The key is down and the microphone is not live yet: nothing
             // to show, because silence is never red.
             Block::Hidden
+            | Block::Sample
             | Block::Take {
                 mark: Mark::Starting,
                 ..
@@ -432,6 +455,27 @@ impl TakeBlock {
     /// Show this, and whatever it turns into once its time is up.
     pub fn show(self: &Arc<Self>, block: Block) {
         let revision = self.replace(block.clone());
+        self.follow(revision, &block);
+    }
+
+    /// The block shows itself for a moment, as large as it will be. Only when
+    /// it has nothing else to say.
+    pub fn show_sample(self: &Arc<Self>) {
+        let revision = {
+            let mut state = self.state();
+            if !matches!(state.0, Block::Hidden | Block::Sample) {
+                return;
+            }
+            state.0 = Block::Sample;
+            state.1 += 1;
+            state.1
+        };
+        (self.draw)(&Block::Sample);
+        self.follow(revision, &Block::Sample);
+    }
+
+    /// What `block` turns into once its time is up.
+    fn follow(self: &Arc<Self>, revision: u64, block: &Block) {
         let Some((after, next)) = block.follows() else {
             return;
         };
@@ -541,6 +585,20 @@ mod tests {
             serde_json::to_value(Block::take(Mark::Recording, Duration::from_millis(7_250)))
                 .unwrap(),
             serde_json::json!({ "kind": "take", "mark": "recording", "elapsedMs": 7_250 })
+        );
+        assert_eq!(
+            serde_json::to_value(Block::hands_free(
+                Duration::from_millis(300),
+                Hotkey::RightControl
+            ))
+            .unwrap(),
+            serde_json::json!({
+                "kind": "take", "mark": "handsFree", "elapsedMs": 300, "key": "rightControl",
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(Block::Sample).unwrap(),
+            serde_json::json!({ "kind": "sample" })
         );
         assert_eq!(
             serde_json::to_value(waiting_block(false)).unwrap(),
@@ -810,6 +868,7 @@ mod tests {
         assert!(waiting_block(false).takes_clicks());
         for block in [
             Block::Hidden,
+            Block::Sample,
             Block::take(Mark::Recording, Duration::ZERO),
             Block::Ending {
                 ending: Ending::Pasted,
@@ -846,6 +905,42 @@ mod tests {
             Block::take(Mark::Recording, Duration::ZERO)
         );
         assert_eq!(drawn.lock().unwrap().len(), 2);
+    }
+
+    /// Who changes the size of the block sees it for a moment. Nobody speaks,
+    /// so the window and the tray see no dictation.
+    #[test]
+    fn a_sample_is_no_take_and_leaves_by_itself() {
+        let (block, drawn) = recorded();
+        block.show_sample();
+        block.show_sample();
+        assert_eq!(*drawn.lock().unwrap(), [Block::Sample, Block::Sample]);
+        assert!(!Block::Sample.is_listening());
+        assert_eq!(Phase::of(&Block::Sample), Phase::Idle);
+        assert_eq!(Block::Sample.follows(), Some((SAMPLE_STAY, Block::Hidden)));
+    }
+
+    /// What the block says is never covered by a picture of the block.
+    #[test]
+    fn a_sample_waits_for_nobody_and_takes_no_place() {
+        for says in [
+            Block::take(Mark::Recording, Duration::ZERO),
+            waiting_block(false),
+            Block::Ending {
+                ending: Ending::Failed,
+            },
+        ] {
+            let (block, drawn) = recorded();
+            block.show(says.clone());
+            block.show_sample();
+            assert_eq!(block.current(), says);
+            assert_eq!(drawn.lock().unwrap().len(), 1);
+        }
+        // And a dictation that begins takes its place at once.
+        let (block, _) = recorded();
+        block.show_sample();
+        block.show(Block::take(Mark::Starting, Duration::ZERO));
+        assert_eq!(block.current(), Block::take(Mark::Starting, Duration::ZERO));
     }
 
     /// A take that ends and a new one that starts inside the first one's

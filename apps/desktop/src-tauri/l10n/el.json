@@ -266,6 +266,8 @@
   "settings.voiceComing": "Λήψη του μοντέλου που ξεχωρίζει φωνές",
   "settings.voiceKnown": "Το Ramble την ξέρει",
   "settings.voiceNeedsModel": "Για να ξεχωρίζουν οι φωνές χρειάζεται άλλη μία μικρή λήψη",
+  "settings.windowSize": "Μέγεθος παραθύρου υπαγόρευσης",
+  "settings.windowSizeNote": "Μεγαλώνει όταν κάτι χρειάζεται προσοχή",
   "setup.keyStep1": "Αποθηκεύστε την εργασία σας και αποσυνδεθείτε.",
   "setup.keyStep2": "Στην οθόνη σύνδεσης, ανοίξτε το μενού συνεδρίας. Σε πολλά περιβάλλοντα εργασίας είναι ένα κουμπί με γρανάζι.",
   "setup.keyStep3": "Επιλέξτε μια συνεδρία με «Xorg» ή «X11» στο όνομα και συνδεθείτε.",
@@ -325,6 +327,7 @@
   "take.paste": "Επικόλληση",
   "take.pasted": "Επικολλήθηκε",
   "take.paused": "Σε παύση",
+  "take.sample": "Έτσι",
   "take.showAll": "Εμφάνιση όλων",
   "take.starting": "Ενεργοποίηση μικροφώνου",
   "take.truncated": "Σταμάτησε στα 10 λεπτά. Γράφτηκαν όσα είπατε.",
@@ -469,6 +472,9 @@
   "window.stop": "Τερματίζει την εγγραφή και τη διατηρεί",
   "window.undo": "Αναίρεση",
   "window.whatToRecord": "Τι θα εγγραφεί",
+  "windowSize.normal": "Κανονικό",
+  "windowSize.small": "Μικρό",
+  "windowSize.tiny": "Μικροσκοπικό",
   "wizard.back": "Πίσω",
   "wizard.done": "Τέλος"
 }

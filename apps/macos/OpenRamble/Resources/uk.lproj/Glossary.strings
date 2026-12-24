@@ -220,6 +220,12 @@
 "Ramble hears" = "Ramble чує";
 "My voice" = "Мій голос";
 "Where the words show" = "Де показувати слова";
+"Size of the listening window" = "Розмір вікна диктування";
+"Normal" = "Звичайний";
+"Small" = "Малий";
+"Tiny" = "Крихітний";
+"Like this" = "Ось так";
+"It still grows when something needs you" = "Усе одно збільшиться, якщо щось потребує уваги";
 "Finish when I stop talking" = "Завершувати, коли я замовкаю";
 "Pause music while I talk" = "Ставити музику на паузу, коли я говорю";
 "Write in the app I started in" = "Писати в програму, у якій я починаю";

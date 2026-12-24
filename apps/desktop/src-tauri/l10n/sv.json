@@ -266,6 +266,8 @@
   "settings.voiceComing": "Hämtar det som skiljer röster åt",
   "settings.voiceKnown": "Ramble känner igen den",
   "settings.voiceNeedsModel": "För att skilja röster åt behövs en liten hämtning till",
+  "settings.windowSize": "Dikteringsfönstrets storlek",
+  "settings.windowSizeNote": "Det växer ändå när något kräver uppmärksamhet",
   "setup.keyStep1": "Spara ditt arbete och logga ut.",
   "setup.keyStep2": "Öppna sessionsmenyn på inloggningsskärmen. I många skrivbordsmiljöer är det en knapp med ett kugghjul.",
   "setup.keyStep3": "Välj en session med ”Xorg” eller ”X11” i namnet och logga in.",
@@ -325,6 +327,7 @@
   "take.paste": "Klistra in",
   "take.pasted": "Inklistrad",
   "take.paused": "Pausad",
+  "take.sample": "Så här",
   "take.showAll": "Visa allt",
   "take.starting": "Slår på mikrofonen",
   "take.truncated": "Stoppades efter 10 minuter. Det du sa är skrivet.",
@@ -469,6 +472,9 @@
   "window.stop": "Avslutar och sparar inspelningen",
   "window.undo": "Ångra",
   "window.whatToRecord": "Vad du spelar in",
+  "windowSize.normal": "Normal",
+  "windowSize.small": "Liten",
+  "windowSize.tiny": "Pytteliten",
   "wizard.back": "Tillbaka",
   "wizard.done": "Klar"
 }

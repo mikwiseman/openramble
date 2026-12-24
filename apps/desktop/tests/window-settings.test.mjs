@@ -37,7 +37,7 @@ async function choose(page, name, words) {
 
 test("a computer shows the settings it has, in the order of the list", { skip }, async () => {
   const linux = await settings("model=ready");
-  assert.deepEqual(await here(linux), ["key", "microphone", "whoIsHeard", "voice", "style", "pauseMusic", "folder", "keep", "cover", "everything", "devices", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]);
+  assert.deepEqual(await here(linux), ["key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "pauseMusic", "folder", "keep", "cover", "everything", "devices", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]);
   const windows = await settings("model=ready&platform=win11");
   assert.ok((await here(windows)).includes("solid"));
   assert.ok(!(await here(windows)).includes("pauseMusic"));
@@ -180,6 +180,16 @@ test("what tells voices apart is fetched here, and a failure is said", { skip },
   await says(full, does("voice"), "Try again");
 });
 
+test("the listening window comes in three sizes, and the small ones say when they grow", { skip }, async () => {
+  const page = await settings("model=ready");
+  await says(page, does("windowSize"), "Normal");
+  assert.equal(await page.$(`${row("windowSize")} small`), null);
+  await choose(page, "windowSize", "Tiny");
+  await says(page, does("windowSize"), "Tiny");
+  await says(page, row("windowSize"), "It still grows when something needs you");
+  assert.deepEqual(await page.evaluate(() => window.__preview.with.set_window_size), { size: "tiny" });
+});
+
 test("switches and choices are kept, and go back where the computer refuses", { skip }, async () => {
   const page = await settings("model=ready&refuse=1");
   await choose(page, "style", "Casual");
@@ -275,7 +285,7 @@ test("light, dark and the language change at once", { skip }, async () => {
   await choose(page, "appearance", "System");
   await page.waitForFunction(() => document.documentElement.classList.contains("light"));
 
-  const stood = await page.$eval(".settings", (node) => (node.scrollTop = 420));
+  const stood = await page.$eval(".settings", (node) => (node.scrollTop = 480));
   await choose(page, "language", "עברית");
   await page.waitForFunction(() => document.documentElement.dir === "rtl");
   await says(page, row("language"), "Windows");
@@ -412,7 +422,7 @@ test("whatever Tab reaches has a name, shows that it is reached, and is in sight
     assert.ok(now.ring, `${now.does} shows no ring`);
     assert.ok(now.isInSight, `${now.does} is not in sight`);
   }
-  for (const name of ["group-general", "key", "microphone", "whoIsHeard", "voice", "style", "pauseMusic", "folder", "keep", "cover", "everything", "add-device", "forget-mac", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]) {
+  for (const name of ["group-general", "key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "pauseMusic", "folder", "keep", "cover", "everything", "add-device", "forget-mac", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]) {
     assert.ok(seen.includes(name), `Tab reaches ${name}`);
   }
 });

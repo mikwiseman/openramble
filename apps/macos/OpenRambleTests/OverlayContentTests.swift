@@ -118,6 +118,67 @@ final class OverlayContentTests: XCTestCase {
         }
     }
 
+    // MARK: - Size
+
+    /// The smaller sizes leave out what is said beside the reeds, and nothing
+    /// else: the reeds, their colour and what VoiceOver hears stay.
+    func testASmallerWindowSaysTheSameWithItsReeds() {
+        for state in [DictationState.preparing, .listening, .transcribing] {
+            for handsFree in [nil, "Right Command"] {
+                for isPaused in [false, true] {
+                    func made(_ size: DictationOverlaySize) -> OverlayContent {
+                        OverlayContent.make(
+                            state: state, notice: nil, elapsed: 75, hasLingered: true,
+                            handsFreeFinishKey: handsFree, isPaused: isPaused, size: size
+                        )
+                    }
+                    let normal = made(.normal)
+                    for size in [DictationOverlaySize.small, .tiny] {
+                        let smaller = made(size)
+                        XCTAssertNil(smaller.title)
+                        XCTAssertNil(smaller.elapsedTimer)
+                        XCTAssertNil(smaller.panelWidth)
+                        XCTAssertEqual(smaller.reeds, normal.reeds)
+                        XCTAssertEqual(smaller.hearsYou, normal.hearsYou)
+                        XCTAssertEqual(smaller.accessibilityLabel, normal.accessibilityLabel)
+                        XCTAssertEqual(smaller.voice, normal.voice)
+                    }
+                    XCTAssertEqual(made(.small).showsKeyCap, normal.showsKeyCap, "the way out stays in sight")
+                    XCTAssertEqual(made(.small).resumeKey, normal.resumeKey)
+                    XCTAssertFalse(made(.tiny).showsKeyCap)
+                    XCTAssertNil(made(.tiny).resumeKey)
+                }
+            }
+        }
+    }
+
+    /// Whoever chose the tiny window misses nothing that needs them.
+    func testWhateverNeedsThePersonLooksTheSameInEverySize() {
+        func assertSame(notice: DictationNotice? = nil, waiting: WaitingWords? = nil, outcome: TakeOutcome? = nil) {
+            func made(_ size: DictationOverlaySize) -> OverlayContent {
+                OverlayContent.make(
+                    state: .idle, notice: notice, elapsed: 0, waiting: waiting, outcome: outcome, size: size
+                )
+            }
+            XCTAssertEqual(made(.tiny), made(.normal))
+            XCTAssertEqual(made(.small), made(.normal))
+        }
+        assertSame(notice: DictationNotice(kind: .failure, message: "The microphone was disconnected."))
+        assertSame(waiting: WaitingWords(words: "Tuesday at ten.", cause: .targetChanged))
+        assertSame(outcome: .pasted(into: "Notes"))
+    }
+
+    /// Red says that the microphone is open, and in a sample nobody listens.
+    func testASampleIsNotRed() {
+        for size in DictationOverlaySize.allCases {
+            let sample = OverlayContent.sample(in: size)
+            XCTAssertFalse(sample.hearsYou)
+            XCTAssertEqual(sample.reeds, .listening)
+            XCTAssertNil(sample.voice, "VoiceOver reads the setting itself")
+            XCTAssertEqual(sample.title, size == .normal ? "Like this" : nil)
+        }
+    }
+
     // MARK: - Hands-free
 
     /// The key is up and the microphone is still live. The voice sign stays

@@ -268,6 +268,8 @@
   "settings.voiceComing": "Preuzima se model za razlikovanje glasova",
   "settings.voiceKnown": "Ramble ga poznaje",
   "settings.voiceNeedsModel": "Za razlikovanje glasova treba još jedno malo preuzimanje",
+  "settings.windowSize": "Veličina prozora pri diktiranju",
+  "settings.windowSizeNote": "Ipak se poveća kad nešto traži pažnju",
   "setup.keyStep1": "Spremite svoj rad i odjavite se.",
   "setup.keyStep2": "Na zaslonu za prijavu otvorite izbornik sesija. Na mnogim radnim površinama to je gumb sa zupčanikom.",
   "setup.keyStep3": "Odaberite sesiju koja u nazivu ima „Xorg” ili „X11”, pa se prijavite.",
@@ -328,6 +330,7 @@
   "take.paste": "Zalijepi",
   "take.pasted": "Zalijepljeno",
   "take.paused": "Pauzirano",
+  "take.sample": "Ovako",
   "take.showAll": "Prikaži sve",
   "take.starting": "Uključivanje mikrofona",
   "take.truncated": "Zaustavljeno nakon 10 minuta. Upisano je što ste rekli.",
@@ -473,6 +476,9 @@
   "window.stop": "Završava snimanje i čuva snimku",
   "window.undo": "Poništi",
   "window.whatToRecord": "Što snimiti",
+  "windowSize.normal": "Normalna",
+  "windowSize.small": "Mala",
+  "windowSize.tiny": "Sićušna",
   "wizard.back": "Natrag",
   "wizard.done": "Gotovo"
 }

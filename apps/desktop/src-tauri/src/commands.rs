@@ -19,7 +19,7 @@ use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
 use crate::on_disk::TakeFiles;
-use crate::preferences::{Preferences, ToneProfileChoice};
+use crate::preferences::{Preferences, ToneProfileChoice, WindowSize};
 use crate::runner::Runner;
 use crate::stream::{Shown, ShownPauses};
 use crate::take::Block;
@@ -1212,8 +1212,8 @@ pub fn cancel_install() {
 /// Asked once, by the block's page when it loads: a take that began before
 /// the page was ready is drawn as soon as it is.
 #[tauri::command]
-pub fn take_block(runner: State<'_, Arc<Runner>>) -> Block {
-    runner.block()
+pub fn take_block(app: tauri::AppHandle, runner: State<'_, Arc<Runner>>) -> block_window::Shown {
+    block_window::Shown::new(&app, runner.block())
 }
 
 /// The page drew the block, and this is the size it came to.
@@ -1265,6 +1265,22 @@ pub fn set_media_auto_pause(
         .preferences()
         .update(|p| p.media_auto_pause = enabled)
         .map_err(|error| action_error("error.settings", &error))
+}
+
+/// How large the take block is while somebody speaks. It shows itself in the
+/// size that was chosen.
+#[tauri::command]
+pub fn set_window_size(
+    dictation: State<'_, Arc<Dictation>>,
+    runner: State<'_, Arc<Runner>>,
+    size: WindowSize,
+) -> Result<Preferences, Line> {
+    let kept = dictation
+        .preferences()
+        .update(|p| p.window_size = size)
+        .map_err(|error| action_error("error.settings", &error))?;
+    runner.show_sample();
+    Ok(kept)
 }
 
 /// Everything that was said, searched: dictations and whole recordings. Years

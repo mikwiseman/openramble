@@ -266,6 +266,8 @@
   "settings.voiceComing": "Изтегля се моделът, който различава гласовете",
   "settings.voiceKnown": "Ramble го познава",
   "settings.voiceNeedsModel": "За различаване на гласовете е нужно още едно малко изтегляне",
+  "settings.windowSize": "Размер на прозореца при диктовка",
+  "settings.windowSizeNote": "Пак се уголемява, когато нещо иска внимание",
   "setup.keyStep1": "Запазете работата си и излезте от системата.",
   "setup.keyStep2": "На екрана за вход отворете менюто за сесии. В много работни среди това е бутон със зъбно колело.",
   "setup.keyStep3": "Изберете сесия, в чието име има „Xorg“ или „X11“, и влезте.",
@@ -325,6 +327,7 @@
   "take.paste": "Постави",
   "take.pasted": "Поставено",
   "take.paused": "На пауза",
+  "take.sample": "Ето така",
   "take.showAll": "Покажи всичко",
   "take.starting": "Включване на микрофона",
   "take.truncated": "Спря след 10 минути. Казаното е поставено.",
@@ -469,6 +472,9 @@
   "window.stop": "Спира записа и го запазва",
   "window.undo": "Отмени",
   "window.whatToRecord": "Какво да се запише",
+  "windowSize.normal": "Нормален",
+  "windowSize.small": "Малък",
+  "windowSize.tiny": "Мъничък",
   "wizard.back": "Назад",
   "wizard.done": "Готово"
 }

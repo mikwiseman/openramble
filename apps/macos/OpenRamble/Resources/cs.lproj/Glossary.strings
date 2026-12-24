@@ -220,6 +220,12 @@
 "Ramble hears" = "Ramble slyší";
 "My voice" = "Můj hlas";
 "Where the words show" = "Kde zobrazovat slova";
+"Size of the listening window" = "Velikost okna při diktování";
+"Normal" = "Normální";
+"Small" = "Malá";
+"Tiny" = "Maličká";
+"Like this" = "Takhle";
+"It still grows when something needs you" = "I tak se zvětší, když něco potřebuje pozornost";
 "Finish when I stop talking" = "Skončit, když přestanu mluvit";
 "Pause music while I talk" = "Pozastavit hudbu, když mluvím";
 "Write in the app I started in" = "Psát do aplikace, kde diktování začalo";

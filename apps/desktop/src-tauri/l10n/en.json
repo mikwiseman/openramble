@@ -276,6 +276,8 @@
   "settings.voiceComing": "Getting what tells voices apart",
   "settings.voiceKnown": "Ramble knows it",
   "settings.voiceNeedsModel": "Telling voices apart needs one more small download",
+  "settings.windowSize": "Size of the listening window",
+  "settings.windowSizeNote": "It still grows when something needs you",
   "setup.keyStep1": "Save your work and sign out.",
   "setup.keyStep2": "On the sign-in screen, open the session menu. On many desktops it is a gear button.",
   "setup.keyStep3": "Choose a session with “Xorg” or “X11” in its name, then sign in.",
@@ -335,6 +337,7 @@
   "take.paste": "Paste",
   "take.pasted": "Pasted",
   "take.paused": "Paused",
+  "take.sample": "Like this",
   "take.showAll": "Show all",
   "take.starting": "Turning on the microphone",
   "take.truncated": "Stopped at 10 minutes. Typed what you said.",
@@ -486,6 +489,9 @@
   "window.stop": "Ends the recording and keeps it",
   "window.undo": "Undo",
   "window.whatToRecord": "What to record",
+  "windowSize.normal": "Normal",
+  "windowSize.small": "Small",
+  "windowSize.tiny": "Tiny",
   "wizard.back": "Back",
   "wizard.done": "Done"
 }

@@ -220,6 +220,12 @@
 "Ramble hears" = "Ramble dzird";
 "My voice" = "Mana balss";
 "Where the words show" = "Kur rādīt vārdus";
+"Size of the listening window" = "Diktēšanas loga izmērs";
+"Normal" = "Parasts";
+"Small" = "Mazs";
+"Tiny" = "Pavisam mazs";
+"Like this" = "Šādi";
+"It still grows when something needs you" = "Tik un tā palielinās, kad kaut kam vajag uzmanību";
 "Finish when I stop talking" = "Beigt, kad pārstāju runāt";
 "Pause music while I talk" = "Pauzēt mūziku, kamēr runāju";
 "Write in the app I started in" = "Rakstīt lietotnē, kurā sāku";

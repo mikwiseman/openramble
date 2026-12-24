@@ -220,6 +220,12 @@
 "Ramble hears" = "Ramble girdi";
 "My voice" = "Mano balsas";
 "Where the words show" = "Kur rodomi žodžiai";
+"Size of the listening window" = "Diktavimo lango dydis";
+"Normal" = "Įprastas";
+"Small" = "Mažas";
+"Tiny" = "Mažytis";
+"Like this" = "Štai taip";
+"It still grows when something needs you" = "Vis tiek padidėja, kai kam nors reikia dėmesio";
 "Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
 "Pause music while I talk" = "Pristabdyti muziką, kol kalbu";
 "Write in the app I started in" = "Rašyti į programą, kurioje pradėjau";
