@@ -284,6 +284,27 @@ lessons nor tests, once with the app's model and once with the other, and keeps 
 one on a page that only this Mac can open (127.0.0.1, with a secret in the address), with the sound of the place; `blind.py count FOLDER` says how often each version was chosen. Judges that are
 models can like a version because it writes as they do; the person cannot. With 20 places only a clear lead means anything: 15 of 20, when none is the same.
 
+**`fair.py`: four ways, one pair of ears.** Written on 24 December 2026, 10:00 Moscow, before any of the four texts of the person's dictations was made or read. The 16.1% above has two weak
+points: the texts that judged were written by another model, and the engine was that of 22 December. So the person decides, by ear, with today's engine. Two questions: does the version taught on
+this voice hear it better, and does it still add anything once a second model helps?
+
+- *Four ways:* `alone` is Voice 5.1. `lessons` is the version installed on this Mac (`QUIET` 1, three passes). `helper` is 5.1 with the second check of pull request 286: GigaAM Multilingual v2 may
+  respell a Russian word that the main model is unsure of (under 98%) and that sounds alike; English stays as it is. `both` is that check over the taught version.
+- *Which dictations:* only those that taught nobody. First all that were made more than 20 minutes after the last lesson, then the test-only ones, newest first, three hours at most. None where the
+  voice check heard somebody else. The installed version was not chosen by any of them: it was read on the test-only ones after it had been chosen on public clips. 5.1 and the helper were chosen
+  without them too.
+- *A place* is words that differ between any two of the four. Marks, capitals, um, ё and е, and the same letters parted in another way are no difference. Places with fewer than three equal words
+  between them are one.
+- *40 places,* by lot, at most two from a dictation: 14 Russian and 14 English ones where a lesson changed a word, 12 where only the helper did. If one kind has too few, the others fill up.
+- *The page* plays the moment with three words before and after, and shows every text once, in an order drawn for each place, all in small letters without marks, because the ways write those
+  differently. The person picks the words they said, or "None, or all the same". Nothing is said about the ways before the last answer.
+- *What counts.* A way is right where it wrote the chosen words. Two ways are compared only at places where they differ: `lessons` against `alone`, `both` against `helper`, `helper` against
+  `alone`, `both` against `alone`. One is better if it is right more often and chance (two-sided sign test) is below 5%. Anything else is told as "not decided", with the numbers.
+- *What it can show.* If one way is right in three of four decided places, 40 of them show it nine times in ten, 25 of them seven times in ten. At 62%, what lessons reach for public speakers,
+  40 would show it only three times in ten; that needs 150. So a clear answer here means a gain one would notice, and no clear answer means that it is small.
+- *Beside it,* deciding nothing: how many places of 100 words differ at all, which is the most that any of this can change, and wrong words of all four by the independent model's texts, as before.
+- *What it leaves out:* the person's dictionary, which works on all four alike, and Voice Lock, which is off.
+
 **`cafe.py`** makes the large cafe test on the Mac from public sound: 1,029 clips of the FLEURS test (CC BY 4.0) with four other people behind the
 speaker, each once in the cafeteria and once in the restaurant of DEMAND (zenodo.org/records/1227121; its data field says CC BY 4.0, its text
 CC BY-SA 3.0). Our training scripts refuse DEMAND, and FLEURS' test part is a test for all our models. For testing only: no sound of it is shared.

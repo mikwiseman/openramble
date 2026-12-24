@@ -465,6 +465,17 @@ engine, other models as judges, or words the lesson taught to leave out).
 The app's own test would have kept none of the seven versions. It had 300 to 1,300 words to judge by, and for three people it saw more mistakes where people's text shows fewer. It wants 90 of 100 draws; the four whose draws were counted had
 22, 34, 67 and 69. So it is careful, and with six minutes of tests it misses gains of this size.
 
+**Why did the one person gain so much more?** Looked at on 24 December at 09:50, with texts that were there already, so it decides nothing. Three differences between that person and the others:
+
+- *The judge.* The person's takes were judged by the text of another model, the public speakers by people's. For the five English speakers both can be done, today's engine and today's way (taught by
+  Cohere): by people's text 917 wrong words become 855 (-6.8%); by TheWhisper's text, counted as for the one person, 1,346 become 1,189 (**-11.7%**), counted as for the others 603 become 548 (-9.1%).
+  Two big models share habits, and a pupil of one takes them over. So a part of the person's gain is the ruler.
+- *The engine.* That of 22 December shows more gain than today's: 17.2% against 12.6% for E4.
+- *More mistakes to begin with* don't explain it: the five with strong accents have 16.9 wrong of 100 words, more than the person's 15.3 in English, and gain 6.6 to 10.5%.
+
+What is left after the first two, nobody knows. In the five English speakers' speech the taught version and 5.1 differ in 1.6 places of 100 words. By people's text the taught one is nearer in 107 of them, 5.1 in 66,
+neither in 79: where one of them is right, it is the taught one 62 times of 100. The person decides by ear now, see "four ways, one pair of ears" in `../daily-teach/README.md`.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.
