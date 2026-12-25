@@ -277,7 +277,7 @@ public enum SecondEar {
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
         let result = write(places, of: second, into: first, runs: runs, words: words)
         // Cleanup hears a command even with a hesitation between its words.
-        guard first.correctionPlaces == Written(result.text).correctionPlaces else {
+        guard first.keepsTakeBacks(in: Written(result.text)) else {
             return Outcome(text: text, words: words, changes: [], heardOther: true)
         }
         return result
@@ -672,6 +672,32 @@ public enum SecondEar {
                 }
                 return CorrectionPlace(sentence: sentence, words: (command.lowerBound - start)..<(command.upperBound - start))
             }
+        }
+
+        /// A stop can move while the command still opens the same numbered sentence.
+        /// Line up the words cleanup saw. A split or join is safe only within one
+        /// sentence, with every word taken back by the same command or kept.
+        func keepsTakeBacks(in revised: Written) -> Bool {
+            let places = correctionPlaces
+            guard places == revised.correctionPlaces else { return false }
+            guard !places.isEmpty else { return true }
+            let old = CleanVerbatim.throughLastCorrection(text)
+            let new = CleanVerbatim.throughLastCorrection(revised.text)
+            let aligned = steps(
+                from: old.map { Array($0.word.unicodeScalars) },
+                to: new.map { Array($0.word.unicodeScalars) }
+            )
+            for step in aligned {
+                let left = old[step.old], right = new[step.new]
+                guard let first = left.first, !right.isEmpty else { return false }
+                if left.count == right.count {
+                    for (a, b) in zip(left, right) where a.place != b.place { return false }
+                } else {
+                    guard left.allSatisfy({ $0.place == first.place }),
+                          right.allSatisfy({ $0.place == first.place }) else { return false }
+                }
+            }
+            return true
         }
 
         func spelling(of word: Int) -> String { String(text.unicodeScalars[words[word].range]) }

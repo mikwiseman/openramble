@@ -1626,6 +1626,45 @@ pub(crate) fn correction_summary(
     (commands, end)
 }
 
+/// Which sentence each word belongs to and which command, if any, removes
+/// it. Follow the real removals: a sentence of hesitation is skipped over
+/// and a second take-back can reach past the first one.
+pub(crate) struct CorrectionWord {
+    pub word: String,
+    pub place: (usize, usize),
+}
+
+pub(crate) fn through_last_correction(text: &str) -> Vec<CorrectionWord> {
+    let protected = HashSet::new();
+    let mut tokens = Tokens::new(text, &protected);
+    let mut sentence = 0;
+    let mut words: Vec<_> = tokens
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, token)| {
+            if i > 0 && tokens.ends_sentence(i - 1) {
+                sentence += 1;
+            }
+            CorrectionWord {
+                word: token.word(),
+                place: (sentence, 0),
+            }
+        })
+        .collect();
+    let mut remaining: Vec<_> = (0..words.len()).collect();
+    let (mut command, mut end) = (0, 0);
+    tokens.remove_corrections(|from, to| {
+        command += 1;
+        end = end.max(remaining[to] + 1);
+        for i in remaining.drain(from..=to) {
+            words[i].place.1 = command;
+        }
+    });
+    words.truncate(end);
+    words
+}
+
 /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
 /// "no" / "нет" counts too, except right after a question, where it is the answer being corrected.
 const CORRECTION_LEAD_INS: &[&str] = &[
@@ -1723,7 +1762,7 @@ pub fn clean(
         return text.to_string();
     }
 
-    let corrected = spoken_corrections && tokens.remove_corrections();
+    let corrected = spoken_corrections && tokens.remove_corrections(|_, _| {});
     let mut unfilled = false;
     let mut unstuttered = false;
     // Fillers and stutters until neither changes: removing one can expose the
@@ -2701,12 +2740,13 @@ impl<'a> Tokens<'a> {
         result
     }
 
-    fn remove_corrections(&mut self) -> bool {
+    fn remove_corrections(&mut self, mut report: impl FnMut(usize, usize)) -> bool {
         let mut changed = false;
         for _ in 0..self.items.len() {
             let Some((start, end)) = self.next_correction() else {
                 break;
             };
+            report(start, end);
             let opener = !self.items[start].starts_lowercase();
             self.remove(start, end);
             changed = true;
