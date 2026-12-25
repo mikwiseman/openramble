@@ -71,6 +71,11 @@ final class WindowRequestsTests: XCTestCase {
             window.carryOut(.recordButton)
             XCTAssertEqual(window.page, .dictionary)
         }
+
+        // The game has no button either, but asks in a sheet of its own.
+        window.go(to: .game)
+        window.carryOut(.recordButton)
+        XCTAssertEqual(window.page, .game)
     }
 
     /// A shortcut pressed in another app reaches the window while it is closed,

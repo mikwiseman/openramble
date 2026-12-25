@@ -3240,6 +3240,7 @@ dependencies = [
  "ramble-audio",
  "ramble-core",
  "ramble-engine",
+ "ramble-game",
  "ramble-history",
  "ramble-model",
  "ramble-page",
@@ -3774,6 +3775,7 @@ version = "0.70.0"
 dependencies = [
  "getrandom 0.3.4",
  "ramble-core",
+ "ramble-game",
  "ramble-history",
  "ramble-model",
  "ramble-page",
@@ -3782,6 +3784,13 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.20",
  "uniffi",
+]
+
+[[package]]
+name = "ramble-game"
+version = "0.70.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

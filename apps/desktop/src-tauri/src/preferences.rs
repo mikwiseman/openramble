@@ -113,6 +113,9 @@ pub struct Preferences {
     pub microphone: Option<Choice>,
     #[serde(default)]
     pub window_size: WindowSize,
+    /// The story of Reed aloud that comes next, from 0.
+    #[serde(default)]
+    pub next_game_story: usize,
 }
 
 fn yes() -> bool {
@@ -132,6 +135,7 @@ impl Default for Preferences {
             quieter_sound: true,
             microphone: None,
             window_size: WindowSize::Normal,
+            next_game_story: 0,
         }
     }
 }
@@ -215,6 +219,7 @@ mod tests {
         assert!(prefs.quieter_sound);
         assert!(prefs.microphone.is_none());
         assert_eq!(prefs.window_size, WindowSize::Normal);
+        assert_eq!(prefs.next_game_story, 0);
     }
 
     #[test]
@@ -236,6 +241,7 @@ mod tests {
         assert!(parsed.quieter_sound);
         assert!(parsed.microphone.is_none());
         assert_eq!(parsed.window_size, WindowSize::Normal);
+        assert_eq!(parsed.next_game_story, 0);
     }
 
     #[test]
@@ -265,6 +271,7 @@ mod tests {
                 p.quieter_sound = false;
                 p.microphone = Some(yeti.clone());
                 p.window_size = WindowSize::Tiny;
+                p.next_game_story = 3;
             })
             .unwrap();
         let reloaded = PreferencesStore::open(&dir);
@@ -281,6 +288,7 @@ mod tests {
         assert!(!got.quieter_sound);
         assert_eq!(got.microphone, Some(yeti));
         assert_eq!(got.window_size, WindowSize::Tiny);
+        assert_eq!(got.next_game_story, 3);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

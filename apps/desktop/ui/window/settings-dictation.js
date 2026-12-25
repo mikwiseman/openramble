@@ -4,6 +4,8 @@
 import { VOICE_LOCK_BYTES, app, attempt, getVoiceLock, isVoiceLockComing, line, resetVoiceLock, setHotkey, setMicrophone, setPreference, setVoiceLock, whoIsHeard } from "./app.js";
 import { ask, changeWord, choiceWord, morePill, pill, settingRow } from "./controls.js";
 import { make } from "./dom.js";
+import { mayPlay } from "./game-rules.mjs";
+import { doorLabel } from "./game.js";
 import { KEYS, SIZES, STYLES, canChangeWhoIsHeard, keyNotice, voiceState } from "./settings-rules.mjs";
 import { drawnRow, fact, hint, turnRow, wrong } from "./settings-rows.js";
 
@@ -75,7 +77,8 @@ function hears(frame) {
 function voice(frame) {
   const state = () => voiceState(app.voiceLock, { isComing: isVoiceLockComing(), isModelWanted: app.model.ready || app.model.previousReady });
   const learned = () => Math.floor(Math.min(app.voiceLock.requiredSeconds, app.voiceLock.enrolledSeconds || 0));
-  return drawnRow(() => [state(), app.voiceLock.hasProfile, learned(), line(app.voiceLockProblem), app.download === null], () => {
+  const canPlay = () => mayPlay({ voiceLock: app.voiceLock, model: app.model, language: app.say.language });
+  return drawnRow(() => [state(), app.voiceLock.hasProfile, learned(), line(app.voiceLockProblem), app.download === null, canPlay()], () => {
     const title = app.say.label("settings.voice");
     const now = state();
     const problem = line(app.voiceLockProblem);
@@ -104,9 +107,19 @@ function voice(frame) {
           control: [pill({ label: app.say.label(problem ? "voice.retry" : "voice.download"), does: "voice", act: getVoiceLock }), more],
         });
       case "known": {
+        const playable = canPlay();
+        if (playable) doorLabel(app.say.language);
         const word = changeWord({
           value: app.say.say("settings.voiceKnown"), name: title, does: "voice",
-          items: () => [{ label: app.say.say("settings.teachAgain"), does: "teach-again", act: teach }, null, forget(() => word)],
+          items: () => {
+            const door = playable ? doorLabel(app.say.language) : null;
+            return [
+              { label: app.say.say("settings.teachAgain"), does: "teach-again", act: teach },
+              ...(door ? [{ label: door, does: "play-game", act: () => frame.go({ name: "game" }) }] : []),
+              null,
+              forget(() => word),
+            ];
+          },
         });
         return settingRow({ id: "voice", title, hint: hint(problem, app.say.say("settings.keptHere")), control: word });
       }

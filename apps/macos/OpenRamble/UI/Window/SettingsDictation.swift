@@ -112,18 +112,37 @@ struct VoiceRow: View {
     @ViewBuilder
     private var voiceControl: some View {
         if knowledge == .all {
-            ChangeWord(value: L10n.mac("Ramble knows it"), name: Setting.voice.title) {
-                Button(L10n.mac("Teach again…")) { window.go(to: .teachVoice) }
-                Divider()
-                forget
-            }
+            ChangeWord(value: L10n.mac("Ramble knows it"), name: Setting.voice.title) { knownVoiceRows }
         } else {
             Button(L10n.tr("Teach")) { window.go(to: .teachVoice) }.buttonStyle(.pill)
         }
     }
 
+    /// The menu of a voice that Ramble knows. A test reads it without opening
+    /// the menu, because each macOS opens one in its own way.
+    @ViewBuilder
+    var knownVoiceRows: some View {
+        Button(L10n.mac("Teach again…")) { window.go(to: .teachVoice) }
+        if let door = gameDoor {
+            Button { window.go(to: .game) } label: { Text(verbatim: door) }
+        }
+        Divider()
+        forget
+    }
+
     private var forget: some View {
         Button(L10n.mac("Forget my voice…"), role: .destructive) { asksToForget = true }
+    }
+
+    private var gameDoor: String? {
+        let language = L10n.shared.language
+        guard GameRules.mayPlay(
+            knowsVoice: state.knowsVoice,
+            voiceModelReady: state.diarizationModelState.isReady,
+            speechModelReady: state.modelState.isReady,
+            language: language
+        ), state.game != nil else { return nil }
+        return GameRules.doorLabel(language: language)
     }
 
     @ViewBuilder

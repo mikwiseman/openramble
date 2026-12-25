@@ -9,6 +9,8 @@
 import { app, attempt, complain, getVoiceLock, invoke, isVoiceLockComing, line, refresh, setMicrophone, setVoiceLock, VOICE_LOCK_BYTES } from "./app.js";
 import { announce, changeWord, note, pill } from "./controls.js";
 import { make, own, part, show, sign, write } from "./dom.js";
+import { mayPlay } from "./game-rules.mjs";
+import { doorLabel } from "./game.js";
 import { CAFE, lesson } from "./lesson.js";
 import { recorder } from "./recorder.js";
 import { reedFoot } from "./reed-foot.js";
@@ -17,7 +19,13 @@ import { canVisitCafe, countWords, fresh, isListening, isSaid, LEADS, leadOf, LI
 import { canDictate } from "./welcome-rules.mjs";
 
 export function voicePage(frame) {
-  const page = theLesson({ leave: () => frame.leave() });
+  const page = theLesson({
+    leave: () => frame.leave(),
+    toGame: () => {
+      if (!app.voiceLock.enabled) setVoiceLock(true);
+      frame.go({ name: "game" });
+    },
+  });
   return {
     ...page,
     close() {
@@ -58,7 +66,7 @@ function steady(node, ids) {
  * The lesson, on a page of its own or in the first run. `leave()` goes back
  * from it. `isOver`: it was read already, and only the café is still to come.
  */
-export function theLesson({ leave, isOver = false }) {
+export function theLesson({ leave, isOver = false, toGame = null }) {
   // One microphone, one job: a recording that runs waits.
   if (recorder.kind === "voice") recorder.stopHearing();
   // Known already, and only the model has to come: there is nothing to read then.
@@ -119,12 +127,17 @@ export function theLesson({ leave, isOver = false }) {
 
   const notNow = () => pill({ label: app.say.label("teach.skip"), kind: "quiet", does: "leave", act: leave });
   const press = (id, does, act, more) => pill({ label: app.say.label(id), kind: "ink", does, act, ...more });
-  function buttonsFor(stage) {
+  function buttonsFor(stage, door) {
     switch (stage) {
       case "listening":
         return [press("meetings.stop", "stop", () => lesson.stop()), notNow(), counter];
       case "taught":
-        return [press("wizard.done", "done", done), cafe && play, pill({ label: app.say.label("teach.again"), kind: cafe ? "quiet" : "soft", does: "again", act: again })];
+        return [
+          press("wizard.done", "done", done),
+          door && pill({ label: door, kind: "soft", does: "play-game", act: toGame }),
+          cafe && play,
+          pill({ label: app.say.label("teach.again"), kind: cafe ? "quiet" : "soft", does: "again", act: again }),
+        ];
       case "needsModel":
         return [press(app.voiceLockProblem ? "voice.retry" : "voice.download", "get-model", () => getVoiceLock()), notNow()];
       case "getting":
@@ -168,7 +181,9 @@ export function theLesson({ leave, isOver = false }) {
       const other = cafe && withoutVoice(cafe);
       return cafe && [own(cafe.withVoice, "p", "cafe-with"), other && make("p", { className: "cafe-over" }, app.say.say(other.id)), other?.text && own(other.text, "p", "cafe-without")];
     });
-    buttons.draw([app.say, stage, app.voiceLockProblem, app.isGettingVoiceLock, app.microphones, app.platform, cafe], () => buttonsFor(stage));
+    const canPlay = Boolean(toGame) && stage === "taught" && mayPlay({ voiceLock: app.voiceLock, model: app.model, language: app.say.language });
+    const door = canPlay ? doorLabel(app.say.language, () => !isClosed && paint()) : null;
+    buttons.draw([app.say, stage, app.voiceLockProblem, app.isGettingVoiceLock, app.microphones, app.platform, cafe, door], () => buttonsFor(stage, door));
     problem.draw([app.problem], () => (app.problem ? note(line(app.problem)) : []));
     write(privacy, app.say.say(cafe ? "cafe.made" : "teach.privacy"));
     show(privacy, cafe !== null || ["ready", "starting"].includes(stage));

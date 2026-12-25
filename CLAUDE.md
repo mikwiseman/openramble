@@ -76,6 +76,14 @@ The browser version (`web/ramble`) has one:
    the page loads is its own file, and the policy in `web/ramble/index.html`
    makes the browser refuse any other address.
 
+`web/voices` is not Ramble. It is a game of its own that is played with the
+voice. What a person read may teach Ramble only after they agreed to it on a page
+that says what for. The app sends nothing: it makes a file, and the person sends
+that file by themselves. The tool that takes the files in,
+`web/voices/mac/voices.py`, has no network either. `apps/voices-mac` shows the
+same pages in a window of its own: that window opens the app's own files and
+nothing else, and Ramble's bundle identifier and keys have no part in it.
+
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
 filename on both sides, so the promise is checked rather than intended. Update
@@ -121,6 +129,19 @@ the public privacy description in `README.md` if this boundary ever changes.
   `web/ramble/dist`, and `web/ramble/tests/page.test.mjs` walks through it in
   Chromium with the real model; `tests/any-browser.html` does it in whatever
   browser opens it. A server has to send COOP and COEP headers.
+- `web/voices` is the recording app: plain files like `web/ramble`, with the
+  desktop app's look laid beside them by `lay.mjs`. It is a game: `game/play.js`
+  runs a story that is read aloud while the page itself plays more and more noise,
+  `game/rules.js` decides what came through, `plan.js` what is read next,
+  `keep.js` holds every take on the device, `parcel.js` makes the file that a
+  person sends, and `mac/voices.py` checks it and sorts it in.
+  Texts, consent and questions of law are in `web/voices/README.md`.
+  `./scripts/test-voices.sh` tests all of it.
+- `apps/voices-mac` is the recording app for a Mac, a small Swift package around
+  those pages: `MacEar.swift` opens a MacBook's three microphones, `Pages.swift`
+  gives the window its files and the sound, `ShareMenu.swift` is the Mac's own
+  menu. `swift test --package-path apps/voices-mac` walks through it, and
+  `apps/voices-mac/build.sh` builds the app.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   one window in `UI/Window`), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
@@ -149,7 +170,9 @@ No package depends on the application layer.
   `ramble-engine` (the only crate touching the recognition engine),
   `ramble-history`, `ramble-sync` (one dictionary and one set of numbers for a
   person's devices), `ramble-page` (a recording as one HTML file that asks
-  nothing of the internet), and `ramble-ffi` (the Swift boundary).
+  nothing of the internet), `ramble-game` (Reed aloud, the game that proves a
+  taught voice: its rules, its noise and its texts, held to `web/voices/game` by
+  a recording), and `ramble-ffi` (the Swift boundary).
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that

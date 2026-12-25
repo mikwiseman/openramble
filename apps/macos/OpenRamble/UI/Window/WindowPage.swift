@@ -11,6 +11,8 @@ enum WindowPage: Hashable {
     /// What to record from the screen, before it starts.
     case recordScreen
     case teachVoice
+    /// Reading aloud against noise.
+    case game
     /// The picture of a year.
     case year
     /// The first run.
@@ -70,7 +72,7 @@ extension WindowPage {
     /// A page that is opened to do one thing and then left.
     var isPassing: Bool {
         switch self {
-        case .recordScreen, .teachVoice, .year, .welcome: true
+        case .recordScreen, .teachVoice, .game, .year, .welcome: true
         case .home, .dictionary, .settings, .said: false
         }
     }
@@ -88,14 +90,14 @@ extension WindowPage {
 
     /// A recording that starts is shown at once, except over a page that has
     /// the microphone or sets Ramble up.
-    var yieldsToAStart: Bool { self != .teachVoice && self != .welcome }
+    var yieldsToAStart: Bool { self != .teachVoice && self != .game && self != .welcome }
 
     /// One that ends, or a file that was brought in, opens by itself only where
     /// what was said is looked at. Whoever went on to Settings stays there.
     var yieldsToAnEnd: Bool {
         switch self {
         case .home, .said, .year: true
-        case .dictionary, .settings, .recordScreen, .teachVoice, .welcome: false
+        case .dictionary, .settings, .recordScreen, .teachVoice, .game, .welcome: false
         }
     }
 
@@ -103,10 +105,14 @@ extension WindowPage {
     /// and where a page has a button of its own that starts a recording.
     var hasRecordButton: Bool {
         switch self {
-        case .recordScreen, .teachVoice, .welcome: false
+        case .recordScreen, .teachVoice, .game, .welcome: false
         case .home, .dictionary, .settings, .said, .year: true
         }
     }
+
+    /// Whether the first-time system-audio question can appear over this page
+    /// without leaving it first.
+    var showsRecordQuestion: Bool { hasRecordButton || self == .game }
 }
 
 /// How the window is laid out at a width.

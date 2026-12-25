@@ -23,7 +23,7 @@ use crate::voice_lock::VoiceLockService;
 use ramble_audio::quiet;
 use ramble_audio::wind::{self, Wind};
 use ramble_core::segmenter::{self, SpeechSegmenter};
-use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
+use ramble_core::session::{DictationState, DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Cut, Engine, EngineError, SpeakerConditioning, Watch};
 use ramble_history::flags::MomentFlag;
@@ -300,6 +300,16 @@ pub struct WindowTake {
     pub truncated: bool,
 }
 
+/// How `recognize_slot` applies Voice Lock for a recognition call.
+#[derive(Clone, Copy)]
+struct VoiceLockUse<'a> {
+    service: &'a VoiceLockService,
+    device_uid: Option<&'a str>,
+    /// True in Reed aloud: use the known voiceprint even if Voice Lock is
+    /// toggled off in Settings, and never enroll.
+    force_known: bool,
+}
+
 /// The recognizer, once it is loaded, and the folder of its model.
 type LoadedEngine = Option<(PathBuf, Engine)>;
 
@@ -397,6 +407,9 @@ pub struct Dictation {
     /// Who writes the dictations whose words have landed. Until somebody is
     /// named, whoever dictates waits for the disk.
     writer: OnceLock<Box<dyn Fn(Landed) + Send + Sync>>,
+    /// Called synchronously before a dictation opens the microphone, so another
+    /// feature (such as Reed aloud) can close its microphone first.
+    before_recording: OnceLock<Arc<dyn Fn() + Send + Sync>>,
     /// What was understood so far of the take that runs, for the window.
     live: Arc<LiveWords>,
     lengths: Lengths,
@@ -517,6 +530,7 @@ impl Dictation {
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
             writer: OnceLock::new(),
+            before_recording: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
             #[cfg(test)]
@@ -599,6 +613,7 @@ impl Dictation {
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
             writer: OnceLock::new(),
+            before_recording: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
             stand_in: None,
@@ -938,6 +953,84 @@ impl Dictation {
         written.map_err(|error: EngineError| error.to_string())
     }
 
+    /// Write one 16 kHz page of Reed aloud over the same recognition path as a
+    /// dictation with Voice Lock on, yielding immediately to any dictation.
+    /// Returns `(raw_after_voice_lock, cleaned)`. Writes nothing to History,
+    /// statistics, the dictionary, names, the clipboard, or any log. `sound` is
+    /// asked for every time it begins, and gives none once nobody waits for it.
+    pub fn write_game_page(
+        &self,
+        sound: impl Fn() -> Option<Arc<Vec<f32>>>,
+        device_uid: Option<&str>,
+    ) -> Result<(String, String), EngineError> {
+        let awaited = None;
+        let (raw, cleaned, suppressed) = self.engine_use.when_free(|watch| {
+            let sound = sound().ok_or_else(Self::nobody_waits)?;
+            if sound.is_empty() {
+                return Ok((String::new(), String::new(), false));
+            }
+            self.write_down_inner(&sound, device_uid, Watch { awaited, ..watch }, true)
+        })?;
+        if suppressed {
+            Ok((String::new(), String::new()))
+        } else {
+            Ok((raw, cleaned))
+        }
+    }
+
+    /// Write a 16 kHz recording without Voice Lock, cleaned, yielding to any
+    /// dictation. Used at the end of Reed aloud for `voice_game_over_the_goose`.
+    pub fn write_without_voice(
+        &self,
+        sound: impl Fn() -> Option<Arc<Vec<f32>>>,
+    ) -> Result<String, EngineError> {
+        let awaited = None;
+        let directory = self.active_store().engine_directory();
+        let everybody = self.engine_use.when_free(|watch| {
+            let sound = sound().ok_or_else(Self::nobody_waits)?;
+            #[cfg(test)]
+            if let Some(stand_in) = &self.stand_in {
+                return Ok((stand_in.writes)(&sound));
+            }
+            if sound.is_empty() {
+                return Ok(String::new());
+            }
+            let heard = Self::recognize_slot(
+                &self.engine,
+                &self.vocabulary,
+                &directory,
+                self.without_silent_end(&sound).into(),
+                None,
+                false,
+                Watch { awaited, ..watch },
+            )?;
+            Ok(heard.recognized.text)
+        })?;
+        Ok(self
+            .pipeline_for_current_prefs(None)
+            .process(&everybody)
+            .text)
+    }
+
+    fn nobody_waits() -> EngineError {
+        EngineError::Run("Nobody waits for it any more.".into())
+    }
+
+    /// Whether somebody dictates now: from the press on, before the microphone
+    /// is open, and until the recording ends.
+    pub fn is_being_said(&self) -> bool {
+        matches!(
+            self.machine().state(),
+            DictationState::Preparing | DictationState::Listening
+        )
+    }
+
+    /// Register a synchronous hook that runs before a dictation opens the
+    /// microphone (so Reed aloud halts and closes its microphone first).
+    pub fn before_recording(&self, hook: impl Fn() + Send + Sync + 'static) {
+        let _ = self.before_recording.set(Arc::new(hook));
+    }
+
     pub fn roadmap(&self) -> &Arc<RoadmapService> {
         &self.roadmap
     }
@@ -1021,6 +1114,9 @@ impl Dictation {
             });
         }
         accepted();
+        if let Some(before) = self.before_recording.get() {
+            before();
+        }
         #[cfg(test)]
         if let Some(stand_in) = &self.stand_in {
             let capture = self.capture.lock();
@@ -1066,7 +1162,11 @@ impl Dictation {
                                 samples: &resampled,
                                 cut,
                             },
-                            Some((&voice_lock_ref, device_uid.as_deref())),
+                            Some(VoiceLockUse {
+                                service: &voice_lock_ref,
+                                device_uid: device_uid.as_deref(),
+                                force_known: false,
+                            }),
                             whole && holds_a_crowd,
                             watch,
                         )
@@ -1154,7 +1254,11 @@ impl Dictation {
                 if is_over.load(Ordering::Relaxed) {
                     return Err(EngineError::Run("The recording is over.".into()));
                 }
-                let voice_lock = Some((&*voice_lock, None));
+                let voice_lock = Some(VoiceLockUse {
+                    service: &voice_lock,
+                    device_uid: None,
+                    force_known: false,
+                });
                 let cut = Cut {
                     before: true,
                     after: true,
@@ -1548,7 +1652,11 @@ impl Dictation {
                     &vocabulary,
                     &directory,
                     stretch.into(),
-                    Some((&voice_lock, device.as_deref())),
+                    Some(VoiceLockUse {
+                        service: &voice_lock,
+                        device_uid: device.as_deref(),
+                        force_known: false,
+                    }),
                     false,
                     watch,
                 )
@@ -1610,10 +1718,26 @@ impl Dictation {
         device_uid: Option<&str>,
         watch: Watch<'_>,
     ) -> Result<(String, String, bool), EngineError> {
+        self.write_down_inner(samples, device_uid, watch, false)
+    }
+
+    fn write_down_inner(
+        &self,
+        samples: &[f32],
+        device_uid: Option<&str>,
+        watch: Watch<'_>,
+        force_known: bool,
+    ) -> Result<(String, String, bool), EngineError> {
         let spoken = self.without_silent_end(samples);
         let Answer {
             recognized, review, ..
-        } = self.recognize_for_dictation(spoken.into(), device_uid, true, watch)?;
+        } = self.recognize_for_dictation_inner(
+            spoken.into(),
+            device_uid,
+            true,
+            watch,
+            force_known,
+        )?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -1622,8 +1746,14 @@ impl Dictation {
             VoiceRoute::WordFilter
         };
         let timed_words = timed(&recognized.words);
-        let (text, timed_words, suppressed) =
-            self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
+        let (text, timed_words, suppressed) = self.filter_speaker_inner(
+            recognized.text,
+            timed_words,
+            route,
+            samples,
+            device_uid,
+            force_known,
+        );
         let marked = paragraphs::mark(&text, &timed_words);
         let words = self.pipeline_for_current_prefs(None).process(&marked).text;
         Ok((text, words, suppressed))
@@ -1693,6 +1823,18 @@ impl Dictation {
         samples: &[f32],
         device_uid: Option<&str>,
     ) -> (String, Vec<TimedWordSpan>, bool) {
+        self.filter_speaker_inner(raw_text, timed_words, route, samples, device_uid, false)
+    }
+
+    fn filter_speaker_inner(
+        &self,
+        raw_text: String,
+        timed_words: Vec<TimedWordSpan>,
+        route: VoiceRoute,
+        samples: &[f32],
+        device_uid: Option<&str>,
+        force_known: bool,
+    ) -> (String, Vec<TimedWordSpan>, bool) {
         // When native TS-FastConformer in-encoder conditioning already ran on
         // this take, bypass post-hoc Viterbi word deletion so real-room owner
         // speech is preserved intact. Legacy v3/v4 models keep post-hoc Voice
@@ -1707,12 +1849,21 @@ impl Dictation {
                     end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
                 })
                 .collect();
-            let filter_result = self
-                .voice_lock
-                .filter_words(samples, &viterbi_words, device_uid);
+            let filter_result = if force_known {
+                self.voice_lock
+                    .filter_words_for_game(samples, &viterbi_words, device_uid)
+            } else {
+                self.voice_lock
+                    .filter_words(samples, &viterbi_words, device_uid)
+            };
+            let requires_match = if force_known {
+                self.voice_lock.knows_voice()
+            } else {
+                self.voice_lock.requires_match()
+            };
             match filter_result {
                 VoiceLockWordFilterResult::PassThrough(reason) => {
-                    let unverified = self.voice_lock.requires_match()
+                    let unverified = requires_match
                         && reason != ramble_core::voice_lock::VoiceLockKeepReason::SpeakerMatched;
                     (raw_text, timed_words, unverified)
                 }
@@ -2582,7 +2733,7 @@ impl Dictation {
         vocabulary: &Mutex<Vocabulary>,
         directory: &Path,
         clip: Clip<'_>,
-        voice_lock: Option<(&VoiceLockService, Option<&str>)>,
+        voice_lock: Option<VoiceLockUse<'_>>,
         check_pause: bool,
         watch: Watch<'_>,
     ) -> Result<Answer, EngineError> {
@@ -2616,8 +2767,15 @@ impl Dictation {
         let filter_mode =
             VoiceLockFilterMode::resolve(loaded.has_speaker_cond(), voice_lock.is_some());
         let prepared_cond = if filter_mode.use_native_cond {
-            voice_lock
-                .and_then(|(vl, device_uid)| vl.prepare_speaker_conditioning(samples, device_uid))
+            voice_lock.and_then(|vl| {
+                if vl.force_known {
+                    vl.service
+                        .prepare_speaker_conditioning_for_game(samples, vl.device_uid)
+                } else {
+                    vl.service
+                        .prepare_speaker_conditioning(samples, vl.device_uid)
+                }
+            })
         } else {
             None
         };
@@ -2645,7 +2803,13 @@ impl Dictation {
                     loaded.vad_probs(samples).ok().flatten()
                 })
             })
-            && voice_lock.is_some_and(|(vl, uid)| vl.can_hold_take(samples, uid));
+            && voice_lock.is_some_and(|vl| {
+                if vl.force_known {
+                    vl.service.can_hold_take_for_game(samples, vl.device_uid)
+                } else {
+                    vl.service.can_hold_take(samples, vl.device_uid)
+                }
+            });
         Ok(Answer {
             recognized: heard,
             review,
@@ -2664,6 +2828,17 @@ impl Dictation {
         device_uid: Option<&str>,
         whole: bool,
         watch: Watch<'_>,
+    ) -> Result<Answer, EngineError> {
+        self.recognize_for_dictation_inner(clip, device_uid, whole, watch, false)
+    }
+
+    fn recognize_for_dictation_inner(
+        &self,
+        clip: Clip<'_>,
+        device_uid: Option<&str>,
+        whole: bool,
+        watch: Watch<'_>,
+        force_known: bool,
     ) -> Result<Answer, EngineError> {
         #[cfg(test)]
         if let Some(stand_in) = &self.stand_in {
@@ -2684,7 +2859,11 @@ impl Dictation {
             &self.vocabulary,
             &store.engine_directory(),
             clip,
-            Some((&self.voice_lock, device_uid)),
+            Some(VoiceLockUse {
+                service: &self.voice_lock,
+                device_uid,
+                force_known,
+            }),
             whole && Self::holds_a_crowd(store),
             watch,
         )
@@ -3045,6 +3224,7 @@ pub(crate) mod tests {
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
             writer: OnceLock::new(),
+            before_recording: OnceLock::new(),
             live: Arc::default(),
             lengths: Lengths::default(),
             stand_in: None,
@@ -4826,6 +5006,82 @@ pub(crate) mod tests {
             );
             assert_eq!(dictation.history().load()[0].text, expected, "{app}");
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// `write_game_page` uses the real `Dictation` recognition path (yielding
+    /// via `engine_use.when_free`), never writes to History/stats/dictionary,
+    /// and never triggers media auto-pause even when enabled in preferences.
+    #[test]
+    fn dictation_game_recognition_leaves_history_stats_and_media_untouched() {
+        use crate::adapters::media::{MediaBackend, MediaPauseController};
+
+        #[derive(Default)]
+        struct Media(AtomicBool);
+        impl MediaBackend for Media {
+            fn pause_playing(&self) -> Vec<String> {
+                self.0.store(true, Ordering::SeqCst);
+                Vec::new()
+            }
+
+            fn resume_players(&self, _: &[String]) {
+                self.0.store(true, Ordering::SeqCst);
+            }
+        }
+
+        let root = fresh_root("game-privacy");
+        let mut dictation = Dictation::for_tests_in(
+            root.clone(),
+            Delivery {
+                paste: |_, _| panic!("game must never paste"),
+                copy: |_| panic!("game must never touch clipboard"),
+                types_for_you: true,
+            },
+        );
+        let media = Arc::new(Media::default());
+        dictation.media = MediaPauseController::with_backend(Arc::clone(&media) as _);
+        dictation
+            .preferences()
+            .update(|p| p.media_auto_pause = true)
+            .unwrap();
+        dictation.stand_in = Some(StandIn {
+            hears: Box::new(|| Capture::that_heard(&[])),
+            writes: Box::new(|_| "nineteen for the goose".into()),
+        });
+
+        let samples = Arc::new(vec![0.1_f32; 16_000]);
+        let sound = || Some(Arc::clone(&samples));
+        let (raw, cleaned) = dictation
+            .write_game_page(sound, Some("mic-1"))
+            .expect("write_game_page succeeds");
+        assert_eq!(raw, "nineteen for the goose");
+        assert!(!cleaned.is_empty());
+        // The game takes the same route as writing down a whole take.
+        let (heard, words, suppressed) = dictation
+            .write_down(&samples, Some("mic-1"), Watch::default())
+            .unwrap();
+        assert!(!suppressed);
+        assert_eq!((raw, cleaned), (heard, words));
+
+        let without = dictation
+            .write_without_voice(sound)
+            .expect("write_without_voice succeeds");
+        assert!(!without.is_empty());
+        // A page that was left is not written, however long it had to wait.
+        assert!(dictation.write_game_page(|| None, None).is_err());
+        assert!(dictation.write_without_voice(|| None).is_err());
+
+        dictation.media.settle();
+        assert!(!media.0.load(Ordering::SeqCst));
+        assert!(dictation.history().load().is_empty());
+        assert!(dictation.held().list().is_empty());
+        assert!(dictation.last_dictation_text().is_none());
+        assert!(dictation.waiting().is_none());
+        assert_eq!(dictation.roadmap().numbers().words, 0);
+        assert!(dictation.personal_terms().is_empty());
+        assert!(!root.join("History").exists());
+        assert!(!root.join("Takes").exists());
+
         let _ = std::fs::remove_dir_all(&root);
     }
 

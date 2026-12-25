@@ -236,6 +236,10 @@ const rust = text(all("../src-tauri/src/", /\.rs$/));
 /** The shared core has no sentences, but some ids end in a word of its own, as `devices.${problem}` does. */
 const core = text(readdirSync(new URL("../../../core/", import.meta.url)).filter((name) => name.startsWith("ramble-")).flatMap((name) => all(`../../../core/${name}/src/`, /\.rs$/)));
 
+/** The game has a table of its own, in the languages that have stories. */
+const game = JSON.parse(read("../../../core/ramble-game/texts/words.json"));
+const isOfGame = (name) => /^window\/(?:game|postcard)/.test(name);
+
 const isIn = (table, id) => id in table || `${id}#other` in table;
 const groups = [...new Set(Object.keys(english).filter((id) => id.includes(".")).map((id) => id.split(".")[0]))];
 
@@ -280,7 +284,7 @@ test("the code has no words of its own", () => {
       for (const [, quoted, built] of text.matchAll(pattern)) {
         seen += 1;
         const said = (quoted ?? built).replace(/\$\{[^}]*\}/g, "").trim();
-        if (!isName(said) && !isFine(said)) found.push(`${said} (${name})`);
+        if (!isName(said) && !isFine(said) && !(isOfGame(name) && said in game.en)) found.push(`${said} (${name})`);
       }
     };
     const string = String.raw`(?:"((?:[^"\\\n]|\\.)*)"|\x60((?:[^\x60\\]|\\.)*)\x60)`;
@@ -312,8 +316,18 @@ test("every id built from a value has its strings", () => {
   // `key.${id}`, `privacy.keep.${id}`, `appearance.${id}` and the like.
   const all = built(window);
   assert.ok(all.length >= 4, "the scan no longer finds the ids built from values");
-  const holes = all.filter((one) => !ids.some((id) => isBuiltFrom(one, id)));
+  const holes = all.filter((one) => ![...ids, ...Object.keys(game.en)].some((id) => isBuiltFrom(one, id)));
   assert.deepEqual(holes.map(({ before, behind }) => `${before}…${behind}`), []);
+});
+
+test("the game says the same things in each of its languages, and says all of them", () => {
+  const slots = (table) => Object.fromEntries(Object.entries(table).map(([id, text]) => [id, (text.match(/\{\w+\}/g) ?? []).sort()]));
+  for (const table of Object.values(game)) assert.deepEqual(slots(table), slots(game.en));
+  const code = text(scripts.filter(({ name }) => isOfGame(name)));
+  const made = built(code);
+  // The hints come from the app by their names: see Hint in core/ramble-game.
+  const isHint = (id) => id.startsWith("lost.") || ["louder", "nudge", "nudgeLoud", "silent", "tooClose", "heardLittle"].includes(id);
+  assert.deepEqual(Object.keys(game.en).filter((id) => !isHint(id) && !code.includes(`"${id}"`) && !code.includes(`.${id}`) && !made.some((one) => isBuiltFrom(one, id))), []);
 });
 
 test("every string in the table is used by the window, the app's own side or the browser version", async () => {

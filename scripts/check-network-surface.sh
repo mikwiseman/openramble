@@ -34,6 +34,9 @@
 # ask another server for anything, and in the browser, by the policy in
 # index.html, which allows no address but the page's own and the model's.
 #
+# The recording app (web/voices) is no part of Ramble. It asks no server for
+# anything: a person sends the file that it makes. It is held to that below.
+#
 # Two local-file asset wrappers are allowlisted without being network places:
 # LocalRecordingAsset.swift and LocalAudioAsset.swift are the only spellings of
 # `AVURLAsset(` in the repo, and both refuse anything but a local file URL with
@@ -693,8 +696,80 @@ if [[ -d web/ramble ]]; then
   done
 fi
 
+# --- The recording app (web/voices) -----------------------------------------
+# It is not Ramble and no part of it: a game that is played with the voice. What
+# somebody gives for teaching becomes a file, and they send it by themselves. So
+# the page loads its own files and nothing else, the policy in index.html lets the
+# browser ask nobody, and the tool on the Mac that takes the files in has no
+# network at all.
+if [[ -d web/voices ]]; then
+  echo "Checking the recording app..."
+  voices_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the recording app could reach a server."
+      status=1
+    fi
+    echo "  $1"
+  }
+  while IFS= read -r hit; do
+    # What is left once the page's own files, the policy and the name of SVG are taken out.
+    rest=$(sed -E \
+      -e 's/^(web\/voices\/app\.js:.*)fetch\(new URL\(path, import\.meta\.url\)\)/\1/' \
+      -e 's/^(web\/voices\/dom\.js:.*)"http:\/\/www\.w3\.org\/2000\/svg"/\1/' \
+      -e 's/^(web\/voices\/game\/crowd\.js:.*)fetch\(new URL\(`\.\.\/sounds\/\$\{file\}\.mp3`, import\.meta\.url\)\)/\1/' \
+      -e 's/^(web\/voices\/microphone\.js:.*)fetch\(address\)/\1/' \
+      -e 's/^(web\/voices\/shell\.js:.*)fetch\(new URL\("\.\/ear", import\.meta\.url\)\)/\1/' \
+      -e "s/^(web\/voices\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
+    grep -qE "$PAGE_FORBIDDEN" <<< "${rest#*:*:}" && voices_violation "$hit"
+  done < <(grep -nE "$PAGE_FORBIDDEN" web/voices/*.js web/voices/game/*.js web/voices/*.css web/voices/index.html | grep -vE '^[^:]+:[0-9]+: *(//|/?\*)' || true)
+  for required in \
+    "web/voices/index.html|content=\"default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'\"" \
+    'web/voices/microphone.js|const address = new URL("./ear.js", import.meta.url);'; do
+    grep -qF -- "${required#*|}" "${required%%|*}" || voices_violation "${required%%|*} no longer has '${required#*|}'"
+  done
+  while IFS= read -r hit; do
+    voices_violation "$hit"
+  done < <(grep -nE 'import +(.*, *)?(urllib|http|socket|socketserver|ssl|subprocess|ftplib|smtplib|asyncio|requests)|from +(urllib|http|socket|asyncio)|os\.(system|popen|exec|spawn)|__import__|importlib' web/voices/mac/voices.py || true)
+fi
+
+# --- The recording app on a Mac (apps/voices-mac) ----------------------------
+# The same pages in a window. The window is a web view, so what it may open is
+# pinned: the app's own files and what the microphone hears, both given by
+# Pages.swift under a scheme of the app's own. No address of the internet stands
+# in it, and nothing else in it can ask for one.
+if [[ -d apps/voices-mac ]]; then
+  echo "Checking the recording app on a Mac..."
+  voices_mac_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the recording app on a Mac could reach a server."
+      status=1
+    fi
+    echo "  $1"
+  }
+  while IFS= read -r hit; do
+    voices_mac_violation "$hit"
+  done < <(grep -rnE "$FORBIDDEN|https?:|URLRequest|\.load\(|loadFileURL|loadSimulatedRequest|loadHTMLString|URL\(string|Process\(|dlopen|CloudKit|MultipeerConnectivity" apps/voices-mac/Sources --include='*.swift' \
+    | grep -vE ':[0-9]+: *//' \
+    | grep -vE '^apps/voices-mac/Sources/VoicesMac/(Pages|Shell)\.swift:[0-9]+:(import WebKit$|[^"]*WKWebView)' \
+    | grep -vF 'Shell.swift:'"$(grep -nF 'view.load(URLRequest(url: Pages.address))' apps/voices-mac/Sources/VoicesMac/Shell.swift | cut -d: -f1)"':' \
+    | grep -vF 'static let address = URL(string: "voices://localhost/index.html#invited")!' \
+    | grep -vF 'let body = try? Data(contentsOf: file, options: .mappedIfSafe)' \
+    || true)
+  for required in \
+    'Pages.swift|guard file.path.hasPrefix(folder.path + "/")' \
+    'Shell.swift|if action.shouldPerformDownload { return action.request.url?.scheme == "blob" ? .download : .cancel }' \
+    'Shell.swift|return action.request.url?.scheme == Pages.scheme ? .allow : .cancel'; do
+    grep -qF -- "${required#*|}" "apps/voices-mac/Sources/VoicesMac/${required%%|*}" || voices_mac_violation "${required%%|*} no longer has '${required#*|}'"
+  done
+  while IFS= read -r hit; do
+    voices_mac_violation "a right that the app doesn't need: $hit"
+  done < <(grep -nE '<key>' apps/voices-mac/Voices.entitlements | grep -vF 'com.apple.security.device.audio-input' || true)
+fi
+
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the page of the Windows and Linux app names no address; the browser version asks another server only for the model, in model.js."
+  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the page of the Windows and Linux app names no address; the browser version asks another server only for the model, in model.js; the recording app, which is not Ramble, asks nobody."
 fi
 exit $status

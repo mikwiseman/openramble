@@ -50,6 +50,12 @@ struct RambleWindow: View {
                 if shape.showsList, shape.isNarrow { window.putListAway() } else { window.leave() }
             }
         }
+        .sheet(isPresented: Binding(
+            get: { window.page == .game && state.isSystemAudioIntroPresented },
+            set: { if !$0, state.isSystemAudioIntroPresented { state.dismissSystemAudioIntro() } }
+        )) {
+            GameSystemAudioQuestion(state: state).followingInterfaceLanguage()
+        }
         .background(Bauspiel.Palette.ground)
         .ignoresSafeArea()
         .frame(minWidth: 620, minHeight: 560)
@@ -84,8 +90,9 @@ struct RambleWindow: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .overlay(alignment: .top) {
                 // Without the list beside it the window's own buttons lie on
-                // the sheet, and what scrolls goes away under them.
-                if !shape.isListBeside { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
+                // the sheet, and what scrolls goes away under them. The game
+                // owns its top strip for the twelve reeds and Finish.
+                if !shape.isListBeside, window.page != .game { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
             }
             .background(Bauspiel.Palette.sheet)
             .clipShape(.rect(cornerRadius: WindowSize.sheetRadius, style: .continuous))
@@ -104,7 +111,25 @@ struct RambleWindow: View {
         case .settings: SettingsPage(state: state, window: window)
         case .recordScreen: ScreenPage(state: state, window: window)
         case .teachVoice:
-            VoicePage(state: state, window: window, leave: window.leave).onDisappear { state.forgetLesson() }
+            VoicePage(state: state, window: window, leave: window.leave, openGame: {
+                _ = state.writeOnlyMe(true)
+                window.go(to: .game)
+            }).onDisappear { state.forgetLesson() }
+        case .game:
+            if let game = state.game {
+                GamePage(
+                    game: game,
+                    leave: window.leave,
+                    shortcut: window.key,
+                    isCaptureActive: { [state] in state.gameCaptureActive },
+                    isSystemAudioIntroPresented: state.isSystemAudioIntroPresented
+                )
+                .onAppear { game.observeOutput(true) }
+                .onDisappear { game.observeOutput(false) }
+                .onChange(of: state.voiceLockEnabled) { _, enabled in window.gameVoiceLockChanged(enabled) }
+            } else {
+                Color.clear.onAppear(perform: window.leave)
+            }
         case .year: SpokenYearPage(state: state, window: window)
         case .welcome: WelcomePage(state: state, window: window)
         case let .said(ids): said(ids)
@@ -142,6 +167,41 @@ struct RambleWindow: View {
                 .background { Bauspiel.Palette.ground.shadow(color: .black.opacity(0.18), radius: 24, x: 4) }
                 .transition(.move(edge: .leading))
         }
+    }
+}
+
+/// Asked once before the first recording with this Mac's sound when the game
+/// is open and has no Record button to hang a popover on.
+private struct GameSystemAudioQuestion: View {
+    var state: AppState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L10n.tr("Ready to record"))
+                .written(WindowType.textStrong)
+                .accessibilityAddTraits(.isHeader)
+            Text(L10n.mac("Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time."))
+                .written(WindowType.small)
+            Text(L10n.mac("Everything stays on this Mac. Ask the others before you record them: in many places the law requires it."))
+                .written(WindowType.small, Bauspiel.Palette.secondary)
+            Text(L10n.tr("Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart."))
+                .written(WindowType.small, Bauspiel.Palette.secondary)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button(L10n.tr("Cancel")) { state.dismissSystemAudioIntro() }
+                    .buttonStyle(.pill(.quiet))
+                    .keyboardShortcut(.cancelAction)
+                Button(L10n.tr("Continue")) { state.confirmSystemAudioIntro(includeSystemAudio: true) }
+                    .buttonStyle(.pill(.ink))
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.top, 4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
+        .frame(width: 340)
+        .background(Bauspiel.Palette.sheet)
+        .tint(Bauspiel.Palette.ink)
     }
 }
 
