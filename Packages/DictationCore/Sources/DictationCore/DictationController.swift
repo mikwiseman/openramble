@@ -1291,21 +1291,17 @@ public final class DictationController {
                         : L10n.tr(" The recording is kept on this Mac for a few days")
                             + L10n.tr(" (Settings → General → Show support folder).")
             )
-        } catch is RecordingFinalizationTimeout {
-            return (
-                nil,
-                audioIsSaved
-            )
         } catch is TranscriptionTimeout {
-            return (
-                nil,
-                audioIsSaved
-            )
+            // The source reached the disk before the move began.
+            return (nil, audioIsSaved)
         } catch {
-            return (
-                nil,
-                audioIsSaved
-            )
+            // A failed writer can still have left a usable prefix. Never
+            // send someone looking for a recording that did not reach disk.
+            let url = recording.url
+            let hasSound = await Task.detached {
+                ((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) >= 46
+            }.value
+            return (nil, hasSound ? audioIsSaved : L10n.tr(" The recording couldn’t be kept."))
         }
     }
 
@@ -1325,10 +1321,7 @@ public final class DictationController {
                 await background.value
             }
         } catch {
-            return (
-                nil,
-                audioIsSaved
-            )
+            return (nil, audioIsSaved)
         }
     }
 
@@ -1469,7 +1462,11 @@ public final class DictationController {
                     ? L10n.tr("Nothing was recognized. The recording stays only until you quit Ramble.")
                     : L10n.tr("Nothing was recognized. The recording is in Ramble.")
             case false?:
-                message = why + audioIsSaved
+                if case .success? = arrived {
+                    message = why + audioIsSaved
+                } else {
+                    message = why + L10n.tr(" The recording couldn’t be kept.")
+                }
             case true?, nil:
                 message = why
             }
@@ -2106,7 +2103,9 @@ public final class DictationController {
             }
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("The speech model is still getting ready. This dictation was kept.") + suffix,
+                message: (saved != nil
+                    ? L10n.tr("The speech model is still getting ready. This dictation was kept.")
+                    : L10n.tr("The speech model isn't ready yet.")) + suffix,
                 recoveryAudio: saved,
                 reason: .modelNotReady
             )

@@ -136,3 +136,17 @@ private struct DiskCapture: AudioCapturing {
         )
     }
 }
+
+extension FullDiskTakeTests {
+    func testNoFileIsNotReportedAsSaved() async throws {
+        try await dictate(nil, DiskCapture(directory, samples, failed: true, canRebuild: false))
+        XCTAssertEqual(notices.count, 1)
+        XCTAssertFalse(notices[0].message.contains("audio is saved"))
+    }
+
+    func testNoFileIsNotReportedAsSavedAfterAnEmptyResult() async throws {
+        try await dictate("", DiskCapture(directory, samples, failed: true, canRebuild: false))
+        XCTAssertEqual(notices.count, 1)
+        XCTAssertFalse(notices[0].message.contains("audio is saved"))
+    }
+}
