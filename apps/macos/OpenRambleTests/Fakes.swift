@@ -372,6 +372,15 @@ actor FakeCapture: AudioCapturing {
 
     func takeBufferedSamples() async -> [Float]? { bufferedSamples }
 
+    private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
+    func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async {
+        liveSink = sink
+    }
+
+    func startSpeculative(_ samples: [Float]) {
+        liveSink?(.startSpeculative(samples: samples, baseOffset: 0))
+    }
+
     func holdStarts() { isHoldingStarts = true }
 
     func releaseStarts() {

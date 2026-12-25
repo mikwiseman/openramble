@@ -1435,6 +1435,7 @@ public final class AppState {
             guard oldValue != checksWordsTwice else { return }
             defaults.set(checksWordsTwice, forKey: RoadmapKeys.checksWordsTwice)
             secondEars.isEnabled = checksWordsTwice
+            if checksWordsTwice && secondEars.isAnyReady { controller?.secondEarEnabled() }
             Task { await secondEars.onChange() }
         }
     }

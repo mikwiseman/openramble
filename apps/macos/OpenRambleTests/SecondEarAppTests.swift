@@ -95,6 +95,28 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
     }
 
+    func testTurningOnDuringTheFinalPauseChecksWordsAlreadyHeard() async throws {
+        try putFile()
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let recognizer = CertaintyRecognizer()
+        harness.recognizer = recognizer
+        let state = try await started()
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        let samples = [Float](repeating: 0.1, count: 32_000) + [Float](repeating: 0, count: 5_600)
+        await harness.capture.setBufferedSamples(samples)
+        await harness.capture.startSpeculative(samples)
+        try await waitUntilAsync { await recognizer.readings == [false] }
+
+        state.checksWordsTwice = true
+        try await waitUntilAsync { await recognizer.reports == true }
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Мы идём в магазин утром"])
+        XCTAssertEqual(ear.readings, 1)
+    }
+
     func testTurningOnWhileSpeakingCanCheckTheFinalWords() async throws {
         try putFile()
         harness.defaults.set(false, forKey: "checksWordsTwice")
@@ -700,8 +722,16 @@ private actor CertaintyRecognizer: DictationRecognizing {
     func transcribe(fileURL: URL) async throws -> ASRResult {
         ASRResult(text: "", audioDuration: 1, processingDuration: 0)
     }
+    private(set) var readings: [Bool] = []
     func transcribe(samples: [Float]) async throws -> ASRResult {
-        ASRResult(text: "", audioDuration: 1, processingDuration: 0)
+        let asked = reports == true
+        readings.append(asked)
+        let text = "мы идем в магозин утром"
+        let words = text.split(separator: " ").enumerated().map {
+            ASRResult.Word(text: String($1), start: Double($0) * 0.3, end: Double($0) * 0.3 + 0.3,
+                           confidence: asked ? 0.5 : nil)
+        }
+        return ASRResult(text: text, words: words, audioDuration: Double(samples.count) / 16_000, processingDuration: 0)
     }
     func warmUpInference() async throws {}
     func unload() async {}

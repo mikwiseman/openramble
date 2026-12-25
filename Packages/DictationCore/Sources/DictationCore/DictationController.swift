@@ -375,6 +375,13 @@ public final class DictationController {
     /// take. `nil`, or returning it, leaves a take exactly as it was.
     public var secondEar: (@MainActor () -> SecondEarSource?)?
     public var onSecondEar: (@MainActor (SecondEarReport) -> Void)?
+
+    /// A result made before the switch lacks the word certainties needed at release.
+    public func secondEarEnabled() {
+        if state == .preparing || state == .listening { streamedSegments?.cancelSpeculative() }
+        for take in nextTakes where take.isOpen { take.stream?.cancelSpeculative() }
+    }
+
     /// What a take that reached `onTakeFinished` says as it ends.
     ///
     /// Called right after `onTakeFinished`, with the notice the take is about
