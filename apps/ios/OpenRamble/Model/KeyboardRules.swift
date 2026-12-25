@@ -82,11 +82,22 @@ struct Spacing {
 
         // Nordic and reversed guillemets can open on the same side as
         // another language's closing mark.
-        let opener = left.map { "([{<«‹„‚“‘\"'¿¡״׳".contains($0) } == true
+        var opener = left.map { "([{<«‹„‚“‘\"'¿¡״׳".contains($0) } == true
             || (rightWord && left.map { "»›”’".contains($0) } == true)
             || (left == "»" && after == "«") || (left == "›" && after == "‹")
             || (left == "”" && after == "”") || (left == "’" && after == "’")
             || left?.unicodeScalars.first?.properties.generalCategory == .openPunctuation
+        // A shared opening/closing mark after a word or stop closes it.
+        // Leave an apostrophe within a word attached.
+        if let left, "\"'“‘”’«‹»›״׳".contains(left), let prior = before?.dropLast().last {
+            opener = prior.isWhitespace || ":—–<«‹„‚“‘¿¡".contains(prior)
+                || prior.unicodeScalars.first?.properties.generalCategory == .openPunctuation
+                || (rightWord && "'’".contains(left))
+            // French spaces inside « … » can look like the start of Danish »…«.
+            if left == "»", prior.isWhitespace, before?.first(where: { "«»".contains($0) }) == "«" {
+                opener = false
+            }
+        }
         leading = left?.isWhitespace == false && !opener
         trailing = rightWord
     }

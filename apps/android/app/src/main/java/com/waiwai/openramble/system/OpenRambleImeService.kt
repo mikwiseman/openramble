@@ -536,7 +536,9 @@ class OpenRambleImeService : InputMethodService() {
         if (ic == null || (target != null && target !== active)) return false
         val field = field()
         val payload = if (field == Field.PROSE) {
-            CursorSpacing.joined(ic.getTextBeforeCursor(1, 0), ic.getTextAfterCursor(1, 0), text)
+            val edge = ic.getTextBeforeCursor(1, 0)
+            val before = if (active == null) edge else CursorSpacing.quoteContext(edge, lastInserted)
+            CursorSpacing.joined(before, ic.getTextAfterCursor(1, 0), text)
         } else text
         if (active !== editor.current(currentInputConnection)) return false
         if (!ic.commitText(payload, 1)) return false

@@ -24,6 +24,18 @@ final class CursorSpacing {
                 || (left == '»' && right == '«') || (left == '›' && right == '‹')
                 || (left == '”' && right == '”') || (left == '’' && right == '’')
                 || Character.getType(left) == Character.START_PUNCTUATION;
+        if (before.length() > 1 && QUOTES.indexOf(left) >= 0) {
+            int prior = before.charAt(before.length() - 2);
+            opener = space(prior) || ":—–<«‹„‚“‘¿¡".indexOf(prior) >= 0
+                    || Character.getType(prior) == Character.START_PUNCTUATION
+                    || (word(right) && "'’".indexOf(left) >= 0);
+            // French « … » has a space just before the closing mark.
+            if (left == '»' && space(prior)) {
+                String text = before.toString();
+                int start = text.indexOf('«');
+                if (start >= 0 && start < text.indexOf('»')) opener = false;
+            }
+        }
         int first = words.codePointAt(0), last = words.codePointBefore(words.length());
         boolean prefix = left >= 0 && !space(left) && !opener && !space(first)
                 && ",.;:!?…%)]}»›”’".indexOf(first) < 0 && !unspaced(edgeWord(words, true));
@@ -59,6 +71,15 @@ final class CursorSpacing {
             i += first ? Character.charCount(c) : -Character.charCount(c);
         }
         return -1;
+    }
+
+    private static final String QUOTES = "\"'“‘”’«‹»›״׳";
+
+    // The editor gives us just one unit. If our undo text ends in that
+    // quote, it can tell us which side opened without another editor read.
+    static CharSequence quoteContext(CharSequence edge, String inserted) {
+        if (edge == null || edge.length() != 1 || QUOTES.indexOf(edge.charAt(0)) < 0) return edge;
+        return inserted.endsWith(edge.toString()) ? inserted : edge;
     }
 
     private static boolean space(int c) {
