@@ -309,6 +309,9 @@ public enum LipJoin {
             let mapped: Unicode.Scalar = scalar == "\u{0451}" ? "\u{0435}" : scalar
             if isWordScalar(mapped) {
                 cur.append(mapped)
+            } else if [.nonspacingMark, .format].contains(mapped.properties.generalCategory) {
+                // A stress mark or a soft hyphen stands inside a word.
+                continue
             } else if !cur.isEmpty {
                 out.append(String(cur))
                 cur.removeAll(keepingCapacity: true)

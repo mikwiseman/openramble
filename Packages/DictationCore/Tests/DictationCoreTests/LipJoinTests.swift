@@ -659,6 +659,10 @@ final class LipJoinTests: XCTestCase {
         XCTAssertEqual(LipJoin.russianSpoken("кое-что, 2-й!"), ["кое", "что", "2", "й"])
         XCTAssertEqual(LipJoin.russianSpoken("Ёжик\t12,34  —  ёлка"), ["ежик", "12", "34", "елка"])
         XCTAssertEqual(LipJoin.russianSpoken("подъезд-2"), ["подъезд", "2"])
+        // What isn't seen as a character of its own doesn't end a word.
+        XCTAssertEqual(LipJoin.russianSpoken("е\u{0308}лка"), ["елка"], "ё as two characters")
+        XCTAssertEqual(LipJoin.russianSpoken("за\u{0301}мок"), ["замок"], "a stress mark")
+        XCTAssertEqual(LipJoin.russianSpoken("при\u{00AD}вет"), ["привет"], "a soft hyphen")
         XCTAssertEqual(LipJoin.russianSpoken("—"), [])
         XCTAssertEqual(LipJoin.russianSpoken(""), [])
     }
