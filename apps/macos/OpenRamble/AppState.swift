@@ -364,7 +364,7 @@ public struct AppEnvironment {
         makeLipJoiner: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)? = nil,
         lipReadingClock: @escaping @Sendable () -> Double = { LipMonotonicClock.seconds() },
         lipReadingDeadline: Duration = LipReadingPolicy.defaultDeadline,
-        lipReadingLanguageDetector: @escaping @Sendable (String) -> Bool = SecondEars.isEnglish
+        lipReadingLanguageDetector: (@Sendable (String) -> Bool)? = nil
     ) {
         self.defaults = defaults
         self.paths = paths
@@ -429,7 +429,7 @@ public struct AppEnvironment {
         self.makeLipJoiner = makeLipJoiner
         self.lipReadingClock = lipReadingClock
         self.lipReadingDeadline = lipReadingDeadline
-        self.lipReadingLanguageDetector = lipReadingLanguageDetector
+        self.lipReadingLanguageDetector = lipReadingLanguageDetector ?? { SecondEars.isEnglish($0) }
     }
 
     /// Real edges are what a working application is built from.
