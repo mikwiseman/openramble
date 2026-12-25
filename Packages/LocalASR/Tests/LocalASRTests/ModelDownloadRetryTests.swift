@@ -76,6 +76,25 @@ final class ModelDownloadRetryTests: XCTestCase {
 
     // MARK: - What is retried
 
+    func testFullDiskMovingTheVerifiedFileDoesNotDownloadItAgain() async throws {
+        final class FilledAtMove: FileManager, @unchecked Sendable {
+            override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+                throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+            }
+        }
+        let manifest = makeManifest()
+        let downloader = FakeDownloader(contents: contents)
+        let store = ModelStore(
+            manifest: manifest, layout: try ModelInstallLayout(manifest: manifest, root: root),
+            downloader: downloader, fileManager: FilledAtMove(), retryDelay: .zero
+        )
+        await store.install()
+        let hosts = await downloader.requestedHosts
+        XCTAssertEqual(hosts.count, 1)
+        let state = await store.currentState()
+        guard case .failed(.download) = state else { return XCTFail("expected a local failure") }
+    }
+
     /// The reported failure: the leading source blinks, then works.
     func testTransientNetworkFailureIsRetriedOnTheSameSource() async throws {
         let downloader = FakeDownloader(contents: contents)

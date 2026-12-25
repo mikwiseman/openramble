@@ -681,13 +681,7 @@ public actor ModelStore {
                         return
                     } catch {
                         try? fileManager.removeItem(at: temporary)
-                        // Placing it is a local operation, so a failure here is
-                        // this Mac's, not the source's — but unlike a full disk
-                        // it is worth one more try, because what we saw was a
-                        // file going missing rather than a volume filling up.
-                        throw ModelDownloadError.network(
-                            "couldn't store \(file.path): \(error.localizedDescription)"
-                        )
+                        throw ModelDownloadError.placing(file.path, failure: error)
                     }
                 } catch ModelDownloadError.cancelled {
                     throw CancellationError()
