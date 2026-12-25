@@ -205,6 +205,25 @@ final class QuieterSoundTests: XCTestCase {
         }
     }
 
+    /// The slider goes down and back to the very level that was asked for.
+    func testADragBackToTheSameLevelIsNotTakenBack() throws {
+        let driver = FakeVolume()
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        let low = try XCTUnwrap(driver.volumes["speakers"])
+        driver.volumes["speakers"] = 0.3
+        let seen = expectation(description: "a reading in the middle of the drag")
+        driver.onSettledRead = { seen.fulfill() }
+        wait(for: [seen], timeout: 2)
+        controller.settleForTests()
+        driver.volumes["speakers"] = low
+        end(controller)
+        XCTAssertEqual(driver.volumes["speakers"], low)
+        XCTAssertEqual(driver.writes.count, 1)
+        XCTAssertFalse(isNoteThere)
+    }
+
     /// The nearest step of the device is not the person's hand.
     func testADeviceWithStepsGetsItsVolumeBack() {
         let driver = FakeVolume()
