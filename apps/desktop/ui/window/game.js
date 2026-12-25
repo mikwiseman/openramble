@@ -3,7 +3,7 @@
 // latest `voice-game` event says and sends the person's choices back.
 
 import { fill } from "../l10n.mjs";
-import { app, attempt, complain, invoke, line, listen } from "./app.js";
+import { app, complain, invoke, line, listen } from "./app.js";
 import { announce, changeWord, note, pill } from "./controls.js";
 import { make, own, part, reduced, show, write } from "./dom.js";
 import { draw } from "./folk.js";
@@ -273,9 +273,10 @@ export function gamePage(frame) {
     try {
       const data = cardContent({ outcome: lastEvent.outcome, story, lines: lastEvent.lines ?? [], say, number });
       const bytes = await postcard(data);
-      const worked = await attempt("save_picture", bytes);
+      await invoke("save_picture", bytes, { headers: { "x-ramble-picture": "goose" } });
       if (isClosed) return;
-      savedPicture = worked;
+      complain(null);
+      savedPicture = true;
     } catch (problem) {
       if (!isClosed) complain(problem?.id ? problem : { id: "error.picture", with: { detail: String(problem?.message ?? problem) } });
     } finally {
@@ -476,7 +477,9 @@ export function gamePage(frame) {
         }, COUNTING_WAIT * 1000);
       } else if (!view.isCounting) {
         clearCounting();
-        if (!askedGoose) askGoose();
+        // The count can time out while the better goose page is still
+        // being written. Ask once both pages have had their turn.
+        if (!askedGoose && !lastEvent.outcome?.writing) askGoose();
       }
     } else {
       clearCounting();

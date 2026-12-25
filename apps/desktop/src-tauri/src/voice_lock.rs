@@ -518,6 +518,11 @@ impl VoiceLockService {
         state.enabled && state.knows_voice(&self.gate)
     }
 
+    /// Whether a voiceprint is known (regardless of the opt-in toggle).
+    pub fn knows_voice(&self) -> bool {
+        self.state().knows_voice(&self.gate)
+    }
+
     pub fn set_enabled(&self, enabled: bool) -> io::Result<()> {
         write_enabled_setting(&self.settings_path, enabled)?;
         self.state().enabled = enabled;
@@ -650,7 +655,18 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
     ) -> VoiceLockWordFilterResult {
-        self.filter_words_internal(samples_16k, words, active_device_uid, true)
+        self.filter_words_internal(samples_16k, words, active_device_uid, true, true)
+    }
+
+    /// Per-word Voice Lock filter for Reed aloud: uses the known voiceprint
+    /// even when the Settings toggle is off, and never enrolls audio.
+    pub fn filter_words_for_game(
+        &self,
+        samples_16k: &[f32],
+        words: &[TimedWord],
+        active_device_uid: Option<&str>,
+    ) -> VoiceLockWordFilterResult {
+        self.filter_words_internal(samples_16k, words, active_device_uid, false, false)
     }
 
     /// Computes in-encoder Target-Speaker conditioning inputs (`emb256` +
@@ -663,10 +679,29 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
     ) -> Option<PreparedSpeakerConditioning> {
+        self.prepare_speaker_conditioning_inner(samples_16k, active_device_uid, true)
+    }
+
+    /// Same as [`Self::prepare_speaker_conditioning`] for Reed aloud: uses the
+    /// known voiceprint even if the Settings toggle is off.
+    pub fn prepare_speaker_conditioning_for_game(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+    ) -> Option<PreparedSpeakerConditioning> {
+        self.prepare_speaker_conditioning_inner(samples_16k, active_device_uid, false)
+    }
+
+    fn prepare_speaker_conditioning_inner(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+        require_enabled: bool,
+    ) -> Option<PreparedSpeakerConditioning> {
         if samples_16k.is_empty() {
             return None;
         }
-        if !self.is_enabled() {
+        if require_enabled && !self.is_enabled() {
             return None;
         }
         let profile = self.known_voice(active_device_uid)?;
@@ -687,8 +722,22 @@ impl VoiceLockService {
     /// Recheck the known voice and quiet/whisper safeguards at delivery.
     /// This check never enrolls audio that may belong to a stranger.
     pub fn can_hold_take(&self, samples: &[f32], uid: Option<&str>) -> bool {
+        self.can_hold_take_inner(samples, uid, true)
+    }
+
+    /// Same as [`Self::can_hold_take`] for Reed aloud.
+    pub fn can_hold_take_for_game(&self, samples: &[f32], uid: Option<&str>) -> bool {
+        self.can_hold_take_inner(samples, uid, false)
+    }
+
+    fn can_hold_take_inner(
+        &self,
+        samples: &[f32],
+        uid: Option<&str>,
+        require_enabled: bool,
+    ) -> bool {
         let stats = VoiceLockGate::analyze_audio(samples, SAMPLE_RATE);
-        self.is_enabled()
+        (!require_enabled || self.is_enabled())
             && self
                 .known_voice(uid)
                 .is_some_and(|voice| self.fail_open(&stats, &voice).is_none())
@@ -722,7 +771,7 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
     ) -> VoiceLockWordFilterResult {
-        self.filter_words_internal(samples_16k, words, active_device_uid, false)
+        self.filter_words_internal(samples_16k, words, active_device_uid, false, true)
     }
 
     fn precheck_and_maybe_enroll(
@@ -730,16 +779,17 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
+        require_enabled: bool,
     ) -> Result<(VoiceLockProfile, VoiceLockAudioStats), VoiceLockKeepReason> {
         let (enabled, generation, may_learn) = {
             let state = self.state();
             // A file that cannot be read may hold the voice, so nobody else's
             // may take its place unasked.
-            let may_learn = !state.unreadable && !state.knows_voice(&self.gate);
+            let may_learn = require_enabled && !state.unreadable && !state.knows_voice(&self.gate);
             (state.enabled, state.reset_generation, may_learn)
         };
         // Opt-in only: zero overhead when disabled.
-        if !enabled {
+        if require_enabled && !enabled {
             return Err(VoiceLockKeepReason::ProfileNotReady);
         }
         if !self.embedder.is_available() || samples_16k.is_empty() {
@@ -776,6 +826,7 @@ impl VoiceLockService {
             samples_16k,
             active_device_uid,
             enroll_in_background,
+            true,
         ) {
             Ok(ready) => ready,
             Err(reason) => return VoiceLockDecision::Keep(reason),
@@ -796,11 +847,13 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
+        require_enabled: bool,
     ) -> VoiceLockWordFilterResult {
         let (profile, stats) = match self.precheck_and_maybe_enroll(
             samples_16k,
             active_device_uid,
             enroll_in_background,
+            require_enabled,
         ) {
             Ok(ready) => ready,
             Err(reason) => return VoiceLockWordFilterResult::PassThrough(reason),
@@ -1267,12 +1320,33 @@ mod tests {
             .prepare_speaker_conditioning(&clip, Some("mic-B"))
             .is_none());
 
-        // Turning off immediately clears conditioning.
+        // Turning off immediately clears conditioning for dictation.
         service.set_enabled(false).unwrap();
         assert!(!service.can_hold_take(&clip, Some("mic-A")));
         assert!(service
             .prepare_speaker_conditioning(&clip, Some("mic-A"))
             .is_none());
+
+        // Reed aloud still uses the known voiceprint even when the Settings toggle is off.
+        assert!(service.knows_voice());
+        assert!(service.can_hold_take_for_game(&clip, Some("mic-A")));
+        assert!(service
+            .prepare_speaker_conditioning_for_game(&clip, Some("mic-A"))
+            .is_some());
+
+        // Even when dictation would learn a new voice, the game never does.
+        service.reset().unwrap();
+        service.set_enabled(true).unwrap();
+        let word = TimedWord {
+            start_seconds: 0.0,
+            end_seconds: 3.0,
+        };
+        assert!(matches!(
+            service.filter_words_for_game(&clip, &[word], Some("mic-A")),
+            VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady)
+        ));
+        assert!(!service.knows_voice());
+        assert!(kept(&root).is_empty());
 
         let _ = std::fs::remove_dir_all(&root);
     }

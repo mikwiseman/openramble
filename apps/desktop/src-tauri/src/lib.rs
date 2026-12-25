@@ -27,6 +27,7 @@ pub mod tray;
 pub mod tray_menu;
 pub mod turns;
 pub mod unfinished;
+pub mod voice_game;
 pub mod voice_lock;
 
 use adapters::block_window;
@@ -41,6 +42,7 @@ use take::TakeBlock;
 use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager};
 use turns::{Line, Turns};
+use voice_game::VoiceGame;
 
 /// The window that has the keyboard when the dictation key goes down.
 ///
@@ -221,7 +223,20 @@ pub fn run() {
             tauri::plugin::Builder::<tauri::Wry>::new("reload")
                 .on_navigation(|webview, _| {
                     let recorder = webview.try_state::<commands::LibraryRecorder>();
-                    recorder.is_none_or(|recorder| recorder.lets_the_page_reload())
+                    if recorder.is_some_and(|recorder| !recorder.lets_the_page_reload()) {
+                        return false;
+                    }
+                    // A reload destroys the old page without its close handler.
+                    // Queue Leave after any Begin the old page already sent.
+                    if webview.label() == "main" {
+                        if let Some(game) = webview.try_state::<Arc<VoiceGame>>() {
+                            let game = Arc::clone(&game);
+                            webview
+                                .state::<Turns>()
+                                .take(Line::Sound, move || game.leave());
+                        }
+                    }
+                    true
                 })
                 .build(),
         )
@@ -273,6 +288,11 @@ pub fn run() {
             commands::stop_voice_lock_teaching,
             commands::lesson_in_a_cafe,
             commands::forget_lesson,
+            commands::voice_game_story,
+            commands::start_voice_game,
+            commands::voice_game_says,
+            commands::voice_game_over_the_goose,
+            commands::leave_voice_game,
             commands::meeting_status,
             commands::start_meeting,
             commands::stop_meeting,
@@ -356,6 +376,17 @@ pub fn run() {
             }
             app.manage(tray::Tray::new(theme));
             app.manage(adapters::player::Player::default());
+            let voice_game = VoiceGame::new(Arc::new(voice_game::DesktopGameBackend::new(
+                app.handle().clone(),
+                Arc::clone(&for_setup),
+            )));
+            let game_for_dictation = Arc::downgrade(&voice_game);
+            for_setup.before_recording(move || {
+                if let Some(game) = game_for_dictation.upgrade() {
+                    game.halt(None);
+                }
+            });
+            app.manage(voice_game);
             let for_block = app.handle().clone();
             let was_active = Arc::new(AtomicBool::new(false));
             let block = TakeBlock::new(move |block| {
@@ -460,6 +491,16 @@ pub fn run() {
             // take dictation away with it.
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
+                // Its page lives on, and says "Paused" to whoever comes back.
+                // Not on this thread: a sound system may take its time.
+                if window.label() == "main" {
+                    let game = window.app_handle().try_state::<Arc<VoiceGame>>();
+                    if let Some(game) = game.map(|game| Arc::clone(&game)) {
+                        window
+                            .state::<Turns>()
+                            .take(Line::Sound, move || game.halt(None));
+                    }
+                }
                 if window.app_handle().tray_by_id(tray::ID).is_none() {
                     return keep_and_quit(window.app_handle());
                 }
@@ -686,6 +727,11 @@ pub(crate) fn keep_and_quit(app: &tauri::AppHandle) {
 /// after `patience`: a sound system may never answer, and then neither the
 /// words nor the person who quits wait for it.
 fn keep_everything(app: &tauri::AppHandle, patience: Duration) {
+    // Nobody waits for it: a sound system may never answer.
+    if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+        let game = Arc::clone(&game);
+        std::thread::spawn(move || game.leave());
+    }
     let (turns, dictation) = (app.state::<Turns>(), app.state::<Arc<Dictation>>());
     let nothing_is_stuck = turns.finish(patience);
     let keepers: [fn(&tauri::AppHandle); 3] = [

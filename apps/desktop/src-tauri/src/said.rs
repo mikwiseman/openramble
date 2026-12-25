@@ -239,6 +239,9 @@ pub fn resume_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
 ) -> Result<MeetingStatus, Line> {
+    if let Some(game) = app.try_state::<Arc<crate::voice_game::VoiceGame>>() {
+        game.halt(None);
+    }
     let status = meetings
         .resume(crate::commands::microphone_lost(&app))
         .map_err(|error| action_error("error.meeting", &error))?;

@@ -23,6 +23,7 @@ use crate::preferences::{Preferences, ToneProfileChoice, WindowSize};
 use crate::runner::Runner;
 use crate::stream::{Shown, ShownPauses};
 use crate::take::Block;
+use crate::voice_game::{OverTheGoose, Says, StoryPayload, VoiceGame};
 use crate::voice_lock::{NotTaught, VoiceLockStatus};
 use ramble_core::voice_lock::{VoiceLockEnrollmentRejection, VoiceLockLessonPiece};
 use ramble_history::flags::MomentFlag;
@@ -529,6 +530,9 @@ pub fn reset_voice_lock(
         .reset()
         .map_err(|error| action_error("error.voiceLock", &error))?;
     dictation.cafe().forget();
+    if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+        game.leave();
+    }
     let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
@@ -563,6 +567,9 @@ pub fn start_voice_lock_teaching(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
 ) -> Result<VoiceLockStatus, Line> {
+    if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+        game.halt(None);
+    }
     let mine = LESSON.fetch_add(1, Ordering::SeqCst) + 1;
     let stopped = move || LESSON.load(Ordering::SeqCst) != mine;
 
@@ -720,6 +727,61 @@ pub fn forget_lesson(dictation: State<'_, Arc<Dictation>>) {
     dictation.cafe().forget();
 }
 
+/// One story of Reed aloud and all its words, in the app's language.
+#[tauri::command]
+pub fn voice_game_story(
+    dictation: State<'_, Arc<Dictation>>,
+    l10n: State<'_, Words>,
+    story: Option<isize>,
+) -> StoryPayload {
+    let next = dictation.preferences().get().next_game_story;
+    crate::voice_game::story_for(l10n.language().code, story, next)
+}
+
+/// Open the microphone and start a story of Reed aloud.
+#[tauri::command]
+pub fn start_voice_game(
+    app: tauri::AppHandle,
+    game: State<'_, Arc<VoiceGame>>,
+    l10n: State<'_, Words>,
+    story: isize,
+) -> Result<(), Line> {
+    stop_voice_lock_teaching();
+    if let Some(player) = app.try_state::<Player>() {
+        player.pause();
+    }
+    game.start(l10n.language().code, story)
+}
+
+/// Answer from the page of Reed aloud: `again`, `next`, `alone`, `halt`, `resume`.
+#[tauri::command]
+pub fn voice_game_says(
+    app: tauri::AppHandle,
+    game: State<'_, Arc<VoiceGame>>,
+    what: Says,
+) -> Result<(), Line> {
+    if what == Says::Resume {
+        stop_voice_lock_teaching();
+        if let Some(player) = app.try_state::<Player>() {
+            player.pause();
+        }
+    }
+    game.says(what)
+}
+
+/// Once at the end of a story: the goose page with the most understood words,
+/// with the voice and without it.
+#[tauri::command]
+pub fn voice_game_over_the_goose(game: State<'_, Arc<VoiceGame>>) -> Option<OverTheGoose> {
+    game.over_the_goose()
+}
+
+/// Leave Reed aloud: close microphone and loudspeaker, forget all sound.
+#[tauri::command]
+pub fn leave_voice_game(game: State<'_, Arc<VoiceGame>>) {
+    game.leave();
+}
+
 /// Current live state of the local dual-track meeting recorder.
 #[tauri::command]
 pub fn meeting_status(meetings: State<'_, Arc<MeetingService>>) -> MeetingStatus {
@@ -733,6 +795,9 @@ pub fn start_meeting(
     meetings: State<'_, Arc<MeetingService>>,
     capture_system: Option<bool>,
 ) -> Result<MeetingStatus, Line> {
+    if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+        game.halt(None);
+    }
     let status = meetings
         .start(capture_system.unwrap_or(true), microphone_lost(&app))
         .map_err(|error| action_error("error.meeting", &error))?;
@@ -844,7 +909,19 @@ fn downloads(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
     named.or_else(|_| Ok(app.path().home_dir()?.join("Downloads")))
 }
 
-/// Puts the picture of a year, a PNG, into Downloads and opens it.
+/// File name for a saved picture: `"Ramble goose.png"` for Reed aloud, or
+/// `"Ramble <year>.png"` for the picture of a year.
+fn picture_filename(headers: &tauri::http::HeaderMap) -> String {
+    match headers
+        .get("x-ramble-picture")
+        .and_then(|value| value.to_str().ok())
+    {
+        Some("goose") => "Ramble goose.png".to_owned(),
+        _ => format!("Ramble {}.png", crate::roadmap::today() / 10_000),
+    }
+}
+
+/// Puts a picture (PNG) into Downloads and opens it.
 #[tauri::command]
 pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> Result<(), Line> {
     let failed = |error: &dyn std::fmt::Display| action_error("error.picture", error);
@@ -853,7 +930,7 @@ pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> 
     };
     let folder = downloads(&app).map_err(|error| failed(&error))?;
     std::fs::create_dir_all(&folder).map_err(|error| failed(&error))?;
-    let name = format!("Ramble {}.png", crate::roadmap::today() / 10_000);
+    let name = picture_filename(picture.headers());
     let file = crate::meetings::page::save(&folder, &name, png).map_err(|error| failed(&error))?;
     // It is saved, also where no program opens it, and the page says where it is.
     let _ = tauri_plugin_opener::open_path(file, None::<&str>);
@@ -1608,6 +1685,8 @@ mod tests {
             Line::new("notice.historyDamaged"),
             Line::new("notice.numbersDamaged"),
             Line::new("notice.settingsDamaged"),
+            Line::new("teach.micDenied"),
+            Line::new("teach.micMissing"),
         ];
         for line in lines {
             let with: Vec<(&str, &str)> = line
@@ -1656,6 +1735,35 @@ mod tests {
     }
 
     #[test]
+    fn picture_filename_uses_goose_name_for_the_game_and_year_otherwise() {
+        let mut headers = tauri::http::HeaderMap::new();
+        assert_eq!(
+            picture_filename(&headers),
+            format!("Ramble {}.png", crate::roadmap::today() / 10_000)
+        );
+        headers.insert("x-ramble-picture", "goose".parse().unwrap());
+        assert_eq!(picture_filename(&headers), "Ramble goose.png");
+        headers.insert("x-ramble-picture", "../etc/passwd".parse().unwrap());
+        assert_eq!(
+            picture_filename(&headers),
+            format!("Ramble {}.png", crate::roadmap::today() / 10_000)
+        );
+    }
+
+    #[test]
+    fn game_waits_for_a_window_recording_including_while_it_opens() {
+        let recorder = LibraryRecorder::default();
+        assert!(!recorder.uses_microphone());
+        let mut starting = recorder.0.lock().unwrap();
+        assert!(recorder.uses_microphone());
+        starting.capture = Some(Capture::that_heard(&[0.1; 1600]));
+        drop(starting);
+        assert!(recorder.uses_microphone());
+        recorder.0.lock().unwrap().pause().unwrap();
+        assert!(!recorder.uses_microphone());
+    }
+
+    #[test]
     fn cancelling_is_visible_to_the_running_download() {
         CANCEL.store(false, Ordering::SeqCst);
         assert!(!CANCEL.load(Ordering::SeqCst));
@@ -1669,6 +1777,16 @@ mod tests {
 pub struct LibraryRecorder(std::sync::Mutex<LibraryTake>);
 
 impl LibraryRecorder {
+    /// A recorder starting or finishing holds the lock. Never let the game
+    /// wait for it here, since starting a recording also halts the game.
+    pub(crate) fn uses_microphone(&self) -> bool {
+        match self.0.try_lock() {
+            Ok(take) => take.capture.is_some(),
+            Err(TryLockError::Poisoned(e)) => e.into_inner().capture.is_some(),
+            Err(TryLockError::WouldBlock) => true,
+        }
+    }
+
     /// The app leaves: what was recorded in the window goes into History.
     /// Where History keeps nothing, words written now would reach nobody, so
     /// the sound stays on the disk for the next start.
@@ -1819,6 +1937,9 @@ pub fn library_record(
         "start" => {
             if !dictation.model_is_ready() {
                 return Err(Line::new("voice.missing"));
+            }
+            if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+                game.halt(None);
             }
             if take.capture.is_none() {
                 let take = &mut *take;

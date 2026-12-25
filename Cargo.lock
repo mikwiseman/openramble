@@ -3240,6 +3240,7 @@ dependencies = [
  "ramble-audio",
  "ramble-core",
  "ramble-engine",
+ "ramble-game",
  "ramble-history",
  "ramble-model",
  "ramble-page",

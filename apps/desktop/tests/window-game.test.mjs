@@ -173,7 +173,15 @@ test("late shows counting until words arrive, and endUnwritten after 10 s", { sk
   });
   await scene(page, "over");
   await says(page, ".game-body", "Ramble is still writing.");
+  const comparisons = await asked(page, "voice_game_over_the_goose");
   await page.waitForFunction(() => document.querySelector(".game-body")?.textContent.includes("could not write 2"), null, { timeout: 13_000 });
+  assert.equal(await asked(page, "voice_game_over_the_goose"), comparisons);
+  await emit(page, "voice-game", {
+    scene: "over", page: 12, of: 12, guests: ["goose"], isNoisy: false, lines: [],
+    outcome: { understood: 105, words: 120, unwritten: 0, writing: 0, beaten: ["radio"] },
+    problem: null,
+  });
+  await page.waitForFunction((before) => window.__preview.asked.voice_game_over_the_goose === before + 1, comparisons);
 });
 
 test("unplugged pauses with the problem and Continue resumes from the top of the page", { skip }, async () => {
