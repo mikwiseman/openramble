@@ -159,6 +159,7 @@ extension AppState {
     /// Restores an interrupted or accidentally canceled ramble draft into History
     /// (and copies it to this Mac's clipboard if text exists).
     public func restoreRecoveryDraft(_ draft: CrashRecoveryDraft) {
+        guard let draft = pendingRecoveryDrafts.first(where: { $0.id == draft.id }) else { return }
         let trimmed = draft.partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
         var isInHistory = false
         var isCopied = false

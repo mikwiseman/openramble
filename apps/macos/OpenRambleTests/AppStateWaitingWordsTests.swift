@@ -322,6 +322,79 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertEqual(harness.copied, [])
     }
 
+    func testDeleteAllBeforeRetryDispatchNeverCallsTheInserter() async throws {
+        let state = try await takeThatWaitsUncopied(.targetChanged)
+        await harness.inserter.setError(nil)
+        state.retryRecoveredText()
+        state.clearHistory()
+        XCTAssertFalse(state.isRecoveryOperationActive)
+        XCTAssertEqual(state.dictationState, .idle)
+        await settle()
+        let sent = await harness.inserter.insertedTexts
+        XCTAssertTrue(sent.isEmpty)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertTrue(block.outcomes.isEmpty)
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+
+    func testDeleteAllDuringRetryTimeoutCannotRecopyOrShowWords() async throws {
+        harness.recoveryInsertionDeadline = .milliseconds(100)
+        let state = try await takeThatWaitsUncopied(.targetChanged)
+        await harness.inserter.holdInsertions()
+        state.pasteLastTake()
+        await settle(2)
+        XCTAssertTrue(state.isRecoveryOperationActive)
+        state.clearHistory()
+        let shown = block.shown.count
+        await settle()
+        await harness.inserter.releaseInsertions()
+        await settle()
+        XCTAssertTrue(harness.copied.isEmpty)
+        XCTAssertEqual(block.shown.count, shown)
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertNil(state.recoveredText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
+        XCTAssertFalse(state.isRecoveryOperationActive)
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+
+    func testDeletingRetriedEntryInvalidatesEvenAfterUndo() async throws {
+        let state = try await takeThatWaitsUncopied(.targetChanged)
+        let entry = try XCTUnwrap(state.history.first)
+        await harness.inserter.setError(.clipboardRestoreFailed)
+        await harness.inserter.holdInsertions()
+        state.retryRecoveredText()
+        await settle(3)
+        state.deleteHistoryEntry(entry)
+        XCTAssertTrue(state.putBackDeleted().contains(entry.id))
+        await harness.inserter.releaseInsertions()
+        await settle()
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertNil(state.recoveredText)
+        XCTAssertNil(state.waitingWords)
+        XCTAssertTrue(harness.copied.isEmpty)
+    }
+
+    func testHistoryOffInvalidatesPendingSuccessAndItsDeferredKeyPress() async throws {
+        let state = try await takeThatWaitsUncopied(.targetChanged)
+        await harness.inserter.setError(nil)
+        await harness.inserter.holdInsertions()
+        state.retryRecoveredText()
+        await settle(3)
+        harness.monitor.onPress?()
+        state.historyRetention = .never
+        state.historyRetention = .forever
+        await harness.inserter.releaseInsertions()
+        await settle()
+        let starts = await harness.capture.startCount
+        XCTAssertEqual(starts, 1)
+        XCTAssertTrue(block.outcomes.isEmpty)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+
     // MARK: Uncopied fallback when clipboard write fails
 
     /// What the paste reported is the reason. Protected typing alone decides

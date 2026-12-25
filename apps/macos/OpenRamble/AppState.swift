@@ -830,7 +830,11 @@ public final class AppState {
             recoveredEntryID = recoveredText.flatMap(historyEntryID(holding:))
             // Words that are gone cannot wait: deleting the take's History
             // entry takes the block with it.
-            if recoveredText == nil { waitingWords = nil }
+            if recoveredText == nil {
+                if lastNotice?.recoverableText != nil { lastNotice = nil }
+                if waitingKeyHold != nil { endWaitingKeyHold() }
+                waitingWords = nil
+            }
         }
     }
 
@@ -1146,6 +1150,9 @@ public final class AppState {
     /// deletion that left the words one click away would not be one.
     public internal(set) var history: [HistoryEntry] = [] {
         didSet {
+            if let id = pastingEntryID, !history.contains(where: { $0.id == id }) {
+                invalidatePendingPaste()
+            }
             if let id = retranscribingID, !history.contains(where: { $0.id == id }) {
                 retryWasDeleted = true
             }
@@ -1153,6 +1160,7 @@ public final class AppState {
                 lastDictation = nil
             }
             if let kept = recoveredEntryID, !history.contains(where: { $0.id == kept }) {
+                unseenWaitingWords = nil
                 recoveredText = nil
             }
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
@@ -1838,7 +1846,9 @@ public final class AppState {
     /// does not see the failure disk - the state is kept here until explicit recovery.
     @ObservationIgnored private var engineLoadFailure: String?
     /// Retry/Delete recovery are performed one at a time and block the hotkey.
-    @ObservationIgnored private(set) var isRecoveryOperationActive = false
+    var isRecoveryOperationActive: Bool { pasteTask != nil }
+    @ObservationIgnored private var pasteTask: Task<Void, Never>?
+    @ObservationIgnored private var pastingEntryID: HistoryEntry.ID?
     /// A press of the dictation key while a paste of the last take finishes
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
@@ -3229,6 +3239,7 @@ public final class AppState {
         reloadPendingRecoveryDrafts()
         guard let historyStore else { return }
         if historyRetention == .never {
+            forgetPasteHistory()
             try? historyStore.deleteAll()
             forgetDeleted()
             history = []
@@ -3629,6 +3640,7 @@ public final class AppState {
     /// while words wait in a copy of a damaged one, or in a take cut short.
     public var canClearHistory: Bool {
         !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
+            || lastTakeText != nil || unseenWaitingWords != nil || justDeleted != nil || isRecoveryOperationActive
     }
 
     public func clearHistory() {
@@ -3650,9 +3662,33 @@ public final class AppState {
         shapedRambles = [:]
         translations = [:]
         shapeProblem = nil
+        forgetPasteHistory()
+    }
+
+    private func forgetPasteHistory() {
+        invalidatePendingPaste()
+        unseenWaitingWords = nil
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
+    }
+
+    private func invalidatePendingPaste() {
+        guard let pasteTask else { return }
+        pasteTask.cancel()
+        finishPaste(landed: false)
+    }
+
+    private func finishPaste(landed: Bool) {
+        let press = pressDuringRecovery
+        pressDuringRecovery = nil
+        pasteTask = nil
+        pastingEntryID = nil
+        dictationState = .idle
+        if landed, let press, hotkeyMonitor.isKeyDown {
+            beginHoldToTalk { press.target }
+            if press.released { controller?.stop() }
+        }
     }
 
     /// Put a stored transcript back on the clipboard: the words the page shows,
@@ -3663,7 +3699,8 @@ public final class AppState {
     /// just because it came from a list rather than from a live dictation.
     @discardableResult
     public func copyHistoryEntry(_ entry: HistoryEntry) -> Bool {
-        copyWords(activeText(for: entry))
+        guard let current = history.first(where: { $0.id == entry.id }) else { return false }
+        return copyWords(activeText(for: current))
     }
 
     @discardableResult
@@ -3975,29 +4012,24 @@ public final class AppState {
         let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
         let wereWaiting = isLastTake && waitingWords != nil
         let neverLanded = isLastTake && recoveredText != nil
-        isRecoveryOperationActive = true
+        pastingEntryID = neverLanded ? recoveredEntryID
+            : ([lastDictation].compactMap { $0 } + earlierTakes).first { $0.insertedText == words }?.historyEntryID
         dictationState = .inserting
-        Task { [weak self] in
-            guard let self else { return }
+        pasteTask = Task { [weak self] in
+            guard let self, !Task.isCancelled else { return }
             var landed = false
             defer {
-                self.dictationState = .idle
-                self.isRecoveryOperationActive = false
-                let press = self.pressDuringRecovery
-                self.pressDuringRecovery = nil
-                // Every other ending says what happened, and the press goes
-                // with it, as it does after a dictation.
-                if landed, let press, self.hotkeyMonitor.isKeyDown {
-                    self.beginHoldToTalk { press.target }
-                    if press.released { self.controller?.stop() }
-                }
+                // Deletion already ended this operation. A new one may own the UI.
+                if !Task.isCancelled { self.finishPaste(landed: landed) }
             }
             do {
                 let inserter = inserter
                 let deadline = recoveryInsertionDeadline + inserter.extraTime(for: text, into: target)
                 try await withTranscriptionDeadline(deadline) {
+                    try Task.checkCancellation()
                     try await inserter.insert(text, into: target)
                 }
+                guard !Task.isCancelled else { return }
                 landed = true
                 if neverLanded {
                     // The words already joined History at failure time;
@@ -4016,6 +4048,7 @@ public final class AppState {
                     self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
                 }
             } catch is TranscriptionTimeout {
+                guard !Task.isCancelled else { return }
                 lastNotice = DictationNotice(
                     kind: .warning,
                     message: L10n.tr("The paste couldn't be confirmed in time. Your words are waiting and may already be in place."),
@@ -4024,6 +4057,7 @@ public final class AppState {
                 )
                 wordsWait(words, failure: nil)
             } catch TextInsertionError.clipboardRestoreFailed {
+                guard !Task.isCancelled else { return }
                 // Nothing was pasted and what the person had copied is gone:
                 // both are theirs to know, and the block cannot say the second.
                 notify(
@@ -4036,6 +4070,7 @@ public final class AppState {
                 )
                 wordsWait(words, failure: .clipboardRestoreFailed)
             } catch {
+                guard !Task.isCancelled else { return }
                 lastNotice = DictationNotice(
                     kind: .warning,
                     message: L10n.tr("The words couldn't be pasted. They are waiting."),

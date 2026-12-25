@@ -405,6 +405,20 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         }
     }
 
+    func testRestoreFromAnOldMenuCannotBringBackADeletedDraft() throws {
+        let state = harness.makeState()
+        let draft = CrashRecoveryDraft(
+            startedAt: Date(), lastCheckpointAt: Date(), activeSpeechDuration: 1, partialTranscript: "One."
+        )
+        try XCTUnwrap(state.crashRecoveryDraftStore).saveCheckpoint(draft)
+        state.reloadPendingRecoveryDrafts()
+        XCTAssertEqual(state.pendingRecoveryDrafts.first?.id, draft.id)
+        state.clearHistory()
+        state.restoreRecoveryDraft(draft)
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertTrue(harness.copied.isEmpty)
+    }
+
     func testDeleteAllTakesTheSavedDraftsToo() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()

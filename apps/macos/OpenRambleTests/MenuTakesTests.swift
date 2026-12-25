@@ -89,6 +89,25 @@ final class MenuTakesTests: XCTestCase {
         XCTAssertEqual(harness.copied, [])
     }
 
+    func testAnEarlierMenuPasteCannotReturnAfterDeletingItsEntry() async throws {
+        let state = try await ready()
+        try await dictate("First thought.", state)
+        let earlier = try XCTUnwrap(state.history.first)
+        try await dictate("Second thought.", state)
+        await harness.inserter.setError(.pasteNotRead)
+        await harness.inserter.holdInsertions()
+        state.pasteTake(at: 1)
+        await settle()
+        state.deleteHistoryEntry(earlier)
+        await harness.inserter.releaseInsertions()
+        await settle()
+        XCTAssertEqual(state.lastTakeText, "Second thought.")
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertTrue(harness.copied.isEmpty)
+        XCTAssertFalse(state.copyHistoryEntry(earlier))
+    }
+
     func testTheFirstRowPastesTheLastTakeAsTheChordDoes() async throws {
         let state = try await ready()
         try await dictate("First thought.", state)
