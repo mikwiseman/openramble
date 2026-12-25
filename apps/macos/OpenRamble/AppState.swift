@@ -3902,13 +3902,19 @@ public final class AppState {
                 isCopied = false
             }
         }
+        // A retry after dismissal can outlive this take's deletion flag.
+        // A fresh failure still knows whether we skipped the archive.
+        let omitted = keptNowhereElse == nil
+            ? waitingWords?.omittedFromHistory ?? (recoveredEntryID == nil)
+            : isRunningTakeDeleted || historyRetention == .never
         isWaitingHovered = false
         waitingWords = WaitingWords(
             words: words,
             cause: cause,
             isCopied: isCopied,
             // A paste tried again changes the reason, not where the words are.
-            isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false
+            isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false,
+            omittedFromHistory: omitted
         )
         if isCopied {
             scheduleCopiedDismissal(after: copiedDismissDelay)
@@ -3963,8 +3969,7 @@ public final class AppState {
         }
     }
 
-    /// Dismiss, Later, or Escape: when the words are already on the clipboard,
-    /// leave quietly; otherwise confirm they stay in History, one chord away.
+    /// Delete All can leave a failed paste waiting without a History entry.
     public func keepWaitingWordsForLater() {
         guard let waiting = waitingWords else { return }
         copiedDismissal?.cancel()
@@ -3972,9 +3977,12 @@ public final class AppState {
         isWaitingHovered = false
         waitingWords = nil
         guard !waiting.isCopied else { return }
-        waitingPresenter?.showOutcome(
-            .kept(inHistory: !waiting.isKeptNowhereElse, chord: lastTakeShortcut?.displayString)
-        )
+        let saved = !waiting.omittedFromHistory && !waiting.isKeptNowhereElse
+        if !saved, lastTakeShortcut == nil, !presence.showsMenuBarIcon {
+            notify(DictationNotice(kind: .warning, message: L10n.mac("This dictation couldn’t be saved.")))
+            return
+        }
+        waitingPresenter?.showOutcome(.kept(inHistory: saved, chord: lastTakeShortcut?.displayString))
     }
 
     /// While protected words wait, notice the moment typing works again: the

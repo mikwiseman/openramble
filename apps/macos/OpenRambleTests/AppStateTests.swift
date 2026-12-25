@@ -2615,6 +2615,65 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.history.map(\.text), ["Ping test"], "the take after it is kept")
     }
 
+    func testNotNowAfterDeleteAllDoesNotPromiseASavedCopy() async throws {
+        try await dismissAfterDeleteAll()
+    }
+
+    func testNotNowAfterDeleteAllWithoutAMenuOrShortcut() async throws {
+        harness.defaults.set(AppPresence.dock.rawValue, forKey: "presence")
+        harness.defaults.set("", forKey: "copyShortcut")
+        try await dismissAfterDeleteAll(dockOnly: true)
+    }
+
+    private func dismissAfterDeleteAll(dockOnly: Bool = false) async throws {
+        try harness.installModelMarker()
+        let block = RecordingWaitingOverlay()
+        harness.overlayOverride = block
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.history = try XCTUnwrap(state.historyStore).record(text: "Older", audio: nil, limit: 0)
+        await harness.inserter.holdInsertions()
+        await dictate(state)
+        for _ in 0..<400 where state.dictationState != .inserting { await settle(1) }
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        state.clearHistory()
+        await harness.inserter.setError(.clipboardWriteFailed)
+        await harness.inserter.releaseInsertions()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertNil(state.controller?.pendingRecovery)
+        XCTAssertEqual(state.waitingWords?.canKeepForLater, true)
+        state.keepWaitingWordsForLater()
+        XCTAssertEqual(state.lastTakeText, "Ping test")
+        if dockOnly {
+            XCTAssertTrue(block.outcomes.isEmpty)
+            XCTAssertEqual(state.lastNotice?.message, L10n.mac("This dictation couldn’t be saved."))
+            return
+        }
+        XCTAssertEqual(block.outcomes, [.kept(inHistory: false, chord: "⌃⌘V")])
+
+        // A cancelled take resets the deletion flag. Retrying still cannot save a copy.
+        harness.monitor.onPress?()
+        for _ in 0..<400 where state.dictationState != .listening { await settle(1) }
+        XCTAssertEqual(state.dictationState, .listening)
+        harness.monitor.onEscape?()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        state.pasteLastTake()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        state.keepWaitingWordsForLater()
+        XCTAssertEqual(block.outcomes.count, 2)
+        XCTAssertEqual(block.outcomes.last, .kept(inHistory: false, chord: "⌃⌘V"))
+
+        await harness.inserter.setError(nil)
+        state.pasteLastTake()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        let pasted = await harness.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["Ping test"])
+        XCTAssertTrue(state.history.isEmpty)
+    }
+
     /// The same for History switched off and on again meanwhile. Words that
     /// did not land are not lost for it: the block still has them.
     func testHistoryOffAndOnDuringAFailingPasteFilesNothing() async throws {
