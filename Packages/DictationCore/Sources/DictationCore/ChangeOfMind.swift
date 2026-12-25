@@ -507,16 +507,27 @@ enum ChangeOfMind {
         func isNumber(_ word: String) -> Bool { signedDigits(word) != nil || isNumberWord(word) }
         if signs.contains(before(1)) { return (2...3).contains { isNumber(before($0)) } }
         guard ["на", "by"].contains(before(1)) else { return false }
-        // Moving an appointment or changing a numbered item, and splitting a bill.
-        if before(1) == "на" {
-            if ["счёт", "счет", "команду"].contains(before(2)) { return false }
-            let moves = ["перенеси", "переставь", "измени", "замени"]
-            if isNumber(before(2)), before(3) == "в" || moves.contains(before(3)) || moves.contains(before(4)) {
-                return false
-            }
+        // A bill or a team is being split, not a number.
+        if before(1) == "на", ["счёт", "счет", "команду"].contains(before(2)) { return false }
+        if before(1) == "by", before(2) == "bill" { return false }
+        // A change can name the item too: "Переставьте задачу 12 на 5".
+        if before(1) == "на", isNumber(before(2)),
+           before(3) == "в" || changesNumber(before(3)) || changesNumber(before(4)) {
+            return false
         }
         if isNumber(before(2)), !["с", "со", "от", "from"].contains(before(3)) { return true }
         return (2...4).contains { back in sumStems.contains { before(back).hasPrefix($0) } }
+    }
+
+    /// The imperative (also polite) or infinitive of a change, never just
+    /// any imperative: "посчитайте 6 на 8" is still a sum.
+    private static func changesNumber(_ word: String) -> Bool {
+        let verb = word.hasSuffix("те") ? word.dropLast(2) : word[...]
+        guard let ending = ["ить", "ять", "ти", "и", "яй", "ь"].first(where: { verb.hasSuffix($0) }) else {
+            return false
+        }
+        let stem = String(verb.dropLast(ending.count))
+        return ["замен", "измен", "помен", "исправ", "перенес", "перестав"].contains(stem)
     }
 
     // MARK: Values

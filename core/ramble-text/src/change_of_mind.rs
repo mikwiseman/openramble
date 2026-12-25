@@ -1162,19 +1162,35 @@ fn ends_a_sum(start: usize, tokens: &[Token]) -> bool {
     if !matches!(before(1), "на" | "by") {
         return false;
     }
-    // Moving an appointment or changing a numbered item, and splitting a bill.
+    // A bill or a team is being split, not a number.
+    if matches!(
+        (before(1), before(2)),
+        ("на", "счёт" | "счет" | "команду") | ("by", "bill")
+    ) {
+        return false;
+    }
+    // A change can name the item too: "Переставьте задачу 12 на 5".
     if before(1) == "на"
-        && (matches!(before(2), "счёт" | "счет" | "команду")
-            || is_number(before(2))
-                && (before(3) == "в"
-                    || (3..=4).any(|back| {
-                        matches!(before(back), "перенеси" | "переставь" | "измени" | "замени")
-                    })))
+        && is_number(before(2))
+        && (before(3) == "в" || (3..=4).any(|back| changes_number(before(back))))
     {
         return false;
     }
     (is_number(before(2)) && !matches!(before(3), "с" | "со" | "от" | "from"))
         || (2..=4).any(|back| SUM_STEMS.iter().any(|stem| before(back).starts_with(stem)))
+}
+
+/// The imperative (also polite) or infinitive of a change, never just
+/// any imperative: "посчитайте 6 на 8" is still a sum.
+fn changes_number(word: &str) -> bool {
+    let verb = word.strip_suffix("те").unwrap_or(word);
+    let stem = ["ить", "ять", "ти", "и", "яй", "ь"]
+        .iter()
+        .find_map(|ending| verb.strip_suffix(ending));
+    matches!(
+        stem,
+        Some("замен" | "измен" | "помен" | "исправ" | "перенес" | "перестав")
+    )
 }
 
 fn value(index: usize, tokens: &[Token]) -> Option<Value> {
@@ -1695,6 +1711,39 @@ mod tests {
                 .text,
             "Раздели поровну. Встреча на 6."
         );
+    }
+
+    #[test]
+    fn changing_a_number_keeps_only_the_correction() {
+        let pipeline = crate::TextPipeline::default();
+        for change in [
+            "Поменяй",
+            "Исправь",
+            "Замените",
+            "Заменить",
+            "Поменяй цену",
+            "Перенесите пункт",
+            "Переставьте задачу",
+            "Изменить значение",
+        ] {
+            assert_eq!(
+                pipeline
+                    .process(&format!("{change} 12 на 15, нет, 16."))
+                    .text,
+                format!("{change} 12 на 16.")
+            );
+        }
+        assert_eq!(
+            pipeline.process("Divide the bill by 3, no, 4.").text,
+            "Divide the bill by 4."
+        );
+        for sum in [
+            "Умножьте 12 на 15, нет, 180.",
+            "Сколько будет 6 на 8, ой, 48.",
+            "Раздели 12 на 3, нет, 4.",
+        ] {
+            assert_eq!(pipeline.process(sum).text, sum);
+        }
     }
 
     #[test]
