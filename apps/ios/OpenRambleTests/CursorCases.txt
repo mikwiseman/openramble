@@ -111,6 +111,49 @@ before quote|a |hello|»|hello|
 before emoji|a |hello|🙂|hello|
 dictated comma|a|,||,|
 dictated stop|a|.||.|
+# Fields with two consecutive takes, including names with more than two words
+name en|Anna|Kim|| Kim|
+name middle|Mary Anne|Taylor|| Taylor|
+name es|José|García|| García|
+name it|Maria|Rossi|| Rossi|
+name he|דנה|כהן|| כהן|
+name ru|Анна|Ким|| Ким|
+name fr|Émile|Martin|| Martin|
+name nl|Sanne|de Vries|| de Vries|
+name pt|João|da Silva|| da Silva|
+name hyphen|Anne-Marie|Jones|| Jones|
+postal number|12|Garden Street|| Garden Street|
+postal street|West|End Avenue|| End Avenue|
+postal de|Am Markt|3|| 3|
+postal fr|7 rue|des Roses|| des Roses|
+postal es|Calle|Mayor 14|| Mayor 14|
+postal ru|улица Садовая,|дом 12|| дом 12|
+postal city|New|York|| York|
+postal floor|Third floor,|apartment 2|| apartment 2|
+postal code|London|SW1A 1AA|| SW1A 1AA|
+postal he|רחוב|הגפן 5|| הגפן 5|
+# Messages with no special spacing, for comparison with 0.69
+message morning|Good morning,|how are you?|| how are you?|
+message later|I will call you|after lunch.|| after lunch.|
+message number|The train leaves at|five.|| five.|
+message period|I am outside.|Please open the door.|| Please open the door.|
+message existing|Leave it |on the table.||on the table.|
+message name|I saw Anna|at the station.|| at the station.|
+message address|Please send it to|Garden Street.|| Garden Street.|
+message subject|The plan for|tomorrow looks good.|| tomorrow looks good.|
+message shop|We need milk|and bread.|| and bread.|
+message question|Did you get my|last message?|| last message?|
+message ru|Спасибо|за помощь.|| за помощь.|
+message date|Встречаемся|в среду.|| в среду.|
+message he|שלום|לכולם.|| לכולם.|
+message fr|Je suis|en route.|| en route.|
+message de|Wir sehen uns|morgen.|| morgen.|
+message es|Nos vemos|en casa.|| en casa.|
+message fi|Nähdään|huomenna.|| huomenna.|
+message sv|Vi ses|på måndag.|| på måndag.|
+message da|Tak|for i dag.|| for i dag.|
+message it|Ci vediamo|alle otto.|| alle otto.|
+# Edits within words and paths
 midword|hel|lo|there|lo|
 compound|foo|New|Bar|New|
 number|12|3|45|3|

@@ -509,23 +509,28 @@ class OpenRambleImeService : InputMethodService() {
         undoButton?.visibility = View.GONE
     }
 
-    private enum class Field { PROSE, EXACT, SECRET }
+    private fun field() = Field.from(currentInputEditorInfo?.inputType)
 
-    private fun field(): Field {
-        val type = currentInputEditorInfo?.inputType ?: return Field.SECRET
-        val variation = type and InputType.TYPE_MASK_VARIATION
-        return when (type and InputType.TYPE_MASK_CLASS) {
-            InputType.TYPE_CLASS_TEXT -> when (variation) {
-                InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> Field.SECRET
-                InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
-                InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
-                InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT -> Field.PROSE
-                else -> Field.EXACT // URI, email, etc.
+    internal enum class Field {
+        PROSE, EXACT, SECRET;
+
+        companion object {
+            fun from(type: Int?): Field {
+                if (type == null) return Field.SECRET
+                val variation = type and InputType.TYPE_MASK_VARIATION
+                return when (type and InputType.TYPE_MASK_CLASS) {
+                    InputType.TYPE_CLASS_TEXT -> when (variation) {
+                        InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                        InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> Field.SECRET
+                        InputType.TYPE_TEXT_VARIATION_URI, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                        InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> Field.EXACT
+                        else -> Field.PROSE
+                    }
+                    InputType.TYPE_CLASS_NUMBER ->
+                        if (variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) Field.SECRET else Field.EXACT
+                    else -> Field.EXACT
+                }
             }
-            InputType.TYPE_CLASS_NUMBER ->
-                if (variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) Field.SECRET else Field.EXACT
-            else -> Field.EXACT
         }
     }
 
