@@ -36,6 +36,7 @@ pub fn propose(
     protecting: &[ProtectedSpan],
 ) -> Vec<DictionaryReplacement> {
     let original_words = words(original);
+    let chars: Vec<char> = original.chars().collect();
     let edited_words = words(edited);
     if original_words.is_empty() || edited_words.is_empty() {
         return Vec::new();
@@ -56,9 +57,18 @@ pub fn propose(
     let mut seen: HashSet<String> = HashSet::new();
     let mut proposals: Vec<DictionaryReplacement> = Vec::new();
 
+    let mut starts = Vec::new();
+    let mut in_word = false;
+    for (i, &c) in chars.iter().enumerate() {
+        let word = c.is_alphanumeric() || c == '-';
+        if word && !in_word {
+            starts.push(i);
+        }
+        in_word = word;
+    }
     for pair in substitutions(&original_words, &edited_words) {
-        let spoken = pair.original.join(" ");
-        let written = pair.edited.join(" ");
+        let mut spoken = pair.original.join(" ");
+        let mut written = pair.edited.join(" ");
         let spoken_lower = spoken.to_lowercase();
         let written_lower = written.to_lowercase();
         if spoken_lower == written_lower && spoken == written {
@@ -67,6 +77,35 @@ pub fn propose(
         if !looks_like_term(&spoken, &written) {
             continue;
         }
+        if crate::little_words::little(&spoken) {
+            // Keep the neighbour that made the term unambiguous.
+            if pair.start == 0 {
+                continue;
+            }
+            let i = starts[pair.start];
+            let mut left = original_words[pair.start - 1].clone();
+            let previous_end = starts[pair.start - 1] + left.chars().count();
+            if protected_words.contains(&left.to_lowercase())
+                || !chars[previous_end..i].iter().all(|c| c.is_whitespace())
+                || !crate::little_words::allows_match(
+                    &chars,
+                    i,
+                    i + spoken.chars().count(),
+                    &written,
+                )
+            {
+                continue;
+            }
+            if pair.start == 1
+                && crate::little_words::little(&left)
+                && left.chars().skip(1).all(char::is_lowercase)
+            {
+                left = left.to_lowercase();
+            }
+            spoken = format!("{left} {spoken}");
+            written = format!("{left} {written}");
+        }
+        let spoken_lower = spoken.to_lowercase();
         if known.contains(&spoken_lower) {
             continue;
         }
@@ -93,6 +132,7 @@ pub fn propose(
 }
 
 struct Substitution {
+    start: usize,
     original: Vec<String>,
     edited: Vec<String>,
 }
@@ -108,7 +148,8 @@ fn substitutions(original: &[String], edited: &[String]) -> Vec<Substitution> {
     let mut pending_original: Vec<String> = Vec::new();
     let mut pending_edited: Vec<String> = Vec::new();
 
-    let flush = |pending_orig: &mut Vec<String>,
+    let flush = |start: usize,
+                 pending_orig: &mut Vec<String>,
                  pending_edit: &mut Vec<String>,
                  out: &mut Vec<Substitution>| {
         if !pending_orig.is_empty()
@@ -119,6 +160,7 @@ fn substitutions(original: &[String], edited: &[String]) -> Vec<Substitution> {
             pending_orig.reverse();
             pending_edit.reverse();
             out.push(Substitution {
+                start,
                 original: std::mem::take(pending_orig),
                 edited: std::mem::take(pending_edit),
             });
@@ -134,7 +176,7 @@ fn substitutions(original: &[String], edited: &[String]) -> Vec<Substitution> {
             && orig_lower[i - 1] == edit_lower[j - 1]
             && original[i - 1] == edited[j - 1]
         {
-            flush(&mut pending_original, &mut pending_edited, &mut result);
+            flush(i, &mut pending_original, &mut pending_edited, &mut result);
             i -= 1;
             j -= 1;
         } else if i > 0 && j > 0 && orig_lower[i - 1] == edit_lower[j - 1] {
@@ -150,7 +192,7 @@ fn substitutions(original: &[String], edited: &[String]) -> Vec<Substitution> {
             i -= 1;
         }
     }
-    flush(&mut pending_original, &mut pending_edited, &mut result);
+    flush(i, &mut pending_original, &mut pending_edited, &mut result);
     result.reverse();
     result
 }

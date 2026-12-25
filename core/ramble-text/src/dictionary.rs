@@ -303,6 +303,7 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
     // all, matching the Swift pattern that escapes the whole string.
     let use_inflection = inflected && !words.is_empty() && is_inflectable(needle);
     let literal: Vec<char> = needle.chars().collect();
+    let guarded = crate::little_words::guarded_positions(needle, replacement);
 
     // For the inflecting branch: head words joined by whitespace, then the stem,
     // then an optional ending.
@@ -355,7 +356,16 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
         };
 
         match matched {
-            Some((ending, end)) if end > index => {
+            Some((ending, end))
+                if end > index
+                    && crate::little_words::allows_phrase(
+                        &guarded,
+                        replacement,
+                        &characters,
+                        index,
+                        end,
+                    ) =>
+            {
                 match &declining {
                     Some(declining) => {
                         result.push_str(declining);

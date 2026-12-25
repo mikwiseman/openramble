@@ -18236,5 +18236,61 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "It is six dot. Two dots, not three."
+  },
+  {
+    "name": "little-word-pronoun-and-term",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I think I'll build an I model."
+  },
+  {
+    "name": "little-word-in-phrase",
+    "dictionary": [
+      {
+        "spoken": "the I",
+        "written": "the AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Look at the I in ITEM and the I model."
+  },
+  {
+    "name": "little-word-russian",
+    "dictionary": [
+      {
+        "spoken": "по",
+        "written": "ПО",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Идём по плану нового по."
+  },
+  {
+    "name": "little-word-mixed",
+    "dictionary": [
+      {
+        "spoken": "это I",
+        "written": "это AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это I think"
   }
 ]

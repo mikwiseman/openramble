@@ -1,0 +1,160 @@
+import XCTest
+@testable import DictationCore
+
+final class LittleWordsTests: XCTestCase {
+    func testSingleWordIRuleNeverSpoilsOrdinaryEnglish() {
+        let rules = [DictionaryReplacement(spoken: "I", written: "AI")]
+        for untouched in [
+            "I think this works.",
+            "I believe you are right.",
+            "I'm ready and I've checked what I'll need so I'd go.",
+            "My friend and I went home.",
+            "So I decided to wait.",
+            "The book I read was great.",
+            "I know that I should test it.",
+            "After this I left.",
+            "I told her I was coming.",
+            "Well, the I think it failed.",
+            "I I think so.",
+        ] {
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: untouched), untouched, untouched)
+        }
+    }
+
+    func testSingleWordIRuleRepairsWhereGrammarExcludesPronoun() {
+        let rules = [DictionaryReplacement(spoken: "I", written: "AI")]
+        for (input, expected) in [
+            ("We built an I model.", "We built an AI model."),
+            ("Join the I startup.", "Join the AI startup."),
+            ("Ask our I assistant.", "Ask our AI assistant."),
+            ("Update my I workflow.", "Update my AI workflow."),
+            ("We shipped an I.", "We shipped an AI."),
+            ("Мы обсудили про I модели сегодня.", "Мы обсудили про AI модели сегодня."),
+        ] {
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: input), expected, input)
+        }
+    }
+
+    func testOtherTierARulesProtectOrdinarySpeechAndRepairGrammarExcludedSlots() {
+        let rules = [
+            DictionaryReplacement(spoken: "it", written: "IT"),
+            DictionaryReplacement(spoken: "us", written: "US"),
+            DictionaryReplacement(spoken: "по", written: "ПО"),
+            DictionaryReplacement(spoken: "и", written: "ИИ"),
+            DictionaryReplacement(spoken: "я", written: "Яндекс"),
+            DictionaryReplacement(spoken: "это", written: "ETH"),
+            DictionaryReplacement(spoken: "чтобы", written: "Chtoby"),
+        ]
+        for untouched in [
+            "Fix it and send it to us.",
+            "Tell us what it does.",
+            "It's working for us.",
+            "Я думаю и это работает по плану.",
+            "Это наше по праву, чтобы всё было ясно.",
+            "Сделаем это по-моему и т.д.",
+        ] {
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: untouched), untouched, untouched)
+        }
+        XCTAssertEqual(
+            DictionaryReplacements.apply(rules, to: "Ask the it team about the us market."),
+            "Ask the IT team about the US market."
+        )
+        XCTAssertEqual(
+            DictionaryReplacements.apply(rules, to: "Обновление нашего по прошло хорошо."),
+            "Обновление нашего ПО прошло хорошо."
+        )
+        XCTAssertEqual(
+            DictionaryReplacements.apply(rules, to: "Установили новое по."),
+            "Установили новое ПО."
+        )
+    }
+
+    func testTierARuleDoesNotBypassThroughPhoneticMatching() {
+        let rules = [DictionaryReplacement(spoken: "чтобы", written: "Chtoby")]
+        XCTAssertEqual(
+            DictionaryReplacements.apply(rules, to: "Сделай штобы работало."),
+            "Сделай штобы работало."
+        )
+    }
+
+    func testLearningTierAOnlyLearnsSensiblePairOrNothing() {
+        // Standalone / ordinary pronoun contexts -> nothing learned.
+        XCTAssertTrue(CorrectionLearning.propose(original: "I think so.", edited: "AI think so.").isEmpty)
+        XCTAssertTrue(CorrectionLearning.propose(original: "And I agree.", edited: "And AI agree.").isEmpty)
+        XCTAssertTrue(CorrectionLearning.propose(original: "I'm ready.", edited: "AI'm ready.").isEmpty)
+        XCTAssertTrue(CorrectionLearning.propose(original: "Yes, I model.", edited: "Yes, AI model.").isEmpty)
+
+        // Grammatical determiner slot -> learns the 2-word pair, never bare "I".
+        let anPair = CorrectionLearning.propose(
+            original: "We built an I model.",
+            edited: "We built an AI model."
+        )
+        XCTAssertEqual(anPair.map(\.spoken), ["an I"])
+        XCTAssertEqual(anPair.map(\.written), ["an AI"])
+
+        let sentenceStart = CorrectionLearning.propose(
+            original: "An I model is fast.",
+            edited: "An AI model is fast."
+        )
+        XCTAssertEqual(sentenceStart.map(\.spoken), ["an I"])
+        XCTAssertEqual(sentenceStart.map(\.written), ["an AI"])
+
+        let thePair = CorrectionLearning.propose(
+            original: "Join the I startup.",
+            edited: "Join the AI startup."
+        )
+        XCTAssertEqual(thePair.map(\.spoken), ["the I"])
+        XCTAssertEqual(thePair.map(\.written), ["the AI"])
+    }
+
+    func testWordFixNeverTeachesTierAByDefault() {
+        XCTAssertFalse(WordFix.teachesByDefault(heard: "I", written: "AI", heardIsOrdinary: false))
+        XCTAssertFalse(WordFix.teachesByDefault(heard: "и", written: "ИИ", heardIsOrdinary: false))
+        XCTAssertFalse(WordFix.teachesByDefault(heard: "the", written: "THE", heardIsOrdinary: false))
+    }
+}
+
+extension LittleWordsTests {
+    func testLearnedIStillNeedsItsNeighboursWhenApplied() {
+        for (spoken, written, ordinary) in [
+            ("это I модель", "это AI модель", "это I think"),
+            ("the I model", "the AI model", "Look at the I in ITEM"),
+            ("the it team", "the IT team", "Check the it works example")
+        ] {
+            let rules = CorrectionLearning.propose(original: spoken, edited: written)
+            XCTAssertEqual(rules.count, 1)
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: spoken), written)
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: ordinary), ordinary)
+        }
+    }
+
+    func testExistingPhrasesCheckEachChangedLittleWordAtItsActualPosition() {
+        for (spoken, written, text) in [
+            ("это I", "это AI", "это I think"),
+            ("это I", "это AI Lab", "это I think"),
+            ("the I", "the AI", "Look at the I in ITEM"),
+            ("the I", "The AI", "Look at the I in ITEM"),
+            ("the I", "the AI", "Keep the I’m example"),
+            ("look at the I", "look at the AI", "look at the I in ITEM"),
+            ("это I think", "это AI think", "это I think"),
+            ("I think", "AI think", "Well, I think so."),
+            ("новое по", "новое ПО", "новое по праву")
+        ] {
+            let rule = DictionaryReplacement(spoken: spoken, written: written, inflects: false)
+            XCTAssertEqual(DictionaryReplacements.apply([rule], to: text), text)
+        }
+        let saved = DictionaryReplacement(spoken: "the I", written: "the AI")
+        XCTAssertEqual(
+            DictionaryReplacements.apply([saved], to: "Look at the I in ITEM and the I model"),
+            "Look at the I in ITEM and the AI model"
+        )
+    }
+
+    func testContextWordsThatDidNotChangeAreNotGuarded() {
+        let rules = [
+            DictionaryReplacement(spoken: "in the cloud", written: "in the CloudKit"),
+            DictionaryReplacement(spoken: "open a", written: "OpenAI")
+        ]
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "open a file in the cloud"), "OpenAI file in the CloudKit")
+    }
+}

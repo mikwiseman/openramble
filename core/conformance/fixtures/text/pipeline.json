@@ -27881,5 +27881,81 @@
 
     ],
     "text" : "It is six dot. Two dots, not three."
+  },
+  {
+    "afterDictionary" : "I think I'll build an AI model.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "I",
+        "written" : "AI"
+      }
+    ],
+    "input" : "I think I'll build an I model.",
+    "name" : "little-word-pronoun-and-term",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think I'll build an AI model."
+  },
+  {
+    "afterDictionary" : "Look at the I in ITEM and the AI model.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "the I",
+        "written" : "the AI"
+      }
+    ],
+    "input" : "Look at the I in ITEM and the I model.",
+    "name" : "little-word-in-phrase",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Look at the I in ITEM and the AI model."
+  },
+  {
+    "afterDictionary" : "Идём по плану нового ПО.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "по",
+        "written" : "ПО"
+      }
+    ],
+    "input" : "Идём по плану нового по.",
+    "name" : "little-word-russian",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Идём по плану нового ПО."
+  },
+  {
+    "afterDictionary" : "это I think",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "это I",
+        "written" : "это AI"
+      }
+    ],
+    "input" : "это I think",
+    "name" : "little-word-mixed",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это I think"
   }
 ]

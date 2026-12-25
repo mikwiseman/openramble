@@ -56,7 +56,8 @@ public enum CorrectionLearning {
         existing: [DictionaryReplacement] = [],
         protecting spans: [ProtectedSpan] = []
     ) -> [DictionaryReplacement] {
-        let originalWords = words(from: original)
+        let tokens = original.split { !$0.isLetter && !$0.isNumber && $0 != "-" }
+        let originalWords = tokens.map(String.init)
         let editedWords = words(from: edited)
         guard !originalWords.isEmpty, !editedWords.isEmpty else { return [] }
         // The ceiling is checked before the diff, and not after it: the whole
@@ -72,12 +73,29 @@ public enum CorrectionLearning {
         var proposals: [DictionaryReplacement] = []
 
         for pair in substitutions(from: originalWords, to: editedWords) {
-            let spoken = pair.original.joined(separator: " ")
-            let written = pair.edited.joined(separator: " ")
+            var spoken = pair.original.joined(separator: " ")
+            var written = pair.edited.joined(separator: " ")
             guard spoken.lowercased() != written.lowercased() || spoken != written else {
                 continue
             }
             guard looksLikeTerm(spoken: spoken, written: written) else { continue }
+            if LittleWords.isLittle(spoken) {
+                // Keep the context that justified this edit. Never turn a
+                // correction of "an I model" into a rule for every "I".
+                let index = pair.start
+                let word = tokens[index]
+                guard index > 0, LittleWords.allowsMatch(
+                    spoken: spoken, written: written, in: original, range: word.startIndex..<word.endIndex
+                ) else { continue }
+                var left = originalWords[index - 1]
+                guard !protectedWords.contains(left.lowercased()),
+                      original[tokens[index - 1].endIndex..<word.startIndex].allSatisfy(\.isWhitespace) else { continue }
+                if index == 1, LittleWords.isLittle(left), left.dropFirst().allSatisfy(\.isLowercase) {
+                    left = left.lowercased()
+                }
+                spoken = "\(left) \(spoken)"
+                written = "\(left) \(written)"
+            }
             guard !known.contains(spoken.lowercased()) else { continue }
             // At least one word from the protected piece - the sentence is discarded
             // entirely: editing inside the code does not make the term.
@@ -99,6 +117,7 @@ public enum CorrectionLearning {
     // MARK: - Diff
 
     private struct Substitution {
+        let start: Int
         let original: [String]
         let edited: [String]
     }
@@ -128,6 +147,7 @@ public enum CorrectionLearning {
             guard pendingOriginal.count <= 3, pendingEdited.count <= 3 else { return }
             result.append(
                 Substitution(
+                    start: i,
                     original: pendingOriginal.reversed(),
                     edited: pendingEdited.reversed()
                 )

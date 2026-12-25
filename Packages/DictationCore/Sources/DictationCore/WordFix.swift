@@ -136,7 +136,7 @@ public enum WordFix {
     /// turn it on or off for any pair. The phones decide the same way.
     public static func teachesByDefault(heard: String, written: String, heardIsOrdinary: Bool) -> Bool {
         let written = written.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !heardIsOrdinary && !written.isEmpty && written != heard
+        return !heardIsOrdinary && !LittleWords.isLittle(heard) && !written.isEmpty && written != heard
     }
 
     /// Whether `spoken` is still the word at `index`. A text can be written anew

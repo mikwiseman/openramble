@@ -17,6 +17,7 @@ pub mod false_stops;
 pub mod heard_names;
 mod letters;
 pub mod lists;
+mod little_words;
 pub mod name_spelling;
 pub mod own_names;
 pub mod paragraphs;
