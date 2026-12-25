@@ -12,7 +12,9 @@ public struct TaughtForm: Sendable, Equatable {
     }
 
     /// Pass only personal entries here, including text-only corrections.
-    public static func forms(for replacements: [DictionaryReplacement], snippets: [VoiceSnippet]) -> [Self] {
+    public static func forms(
+        for replacements: [DictionaryReplacement], snippets: [VoiceSnippet], ownNames: [String] = []
+    ) -> [Self] {
         var result: [Self] = []
         func add(_ text: String, _ endings: Bool) {
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -24,6 +26,9 @@ public struct TaughtForm: Sendable, Equatable {
         }
         for snippet in snippets where !snippet.expansion.isEmpty {
             add(snippet.trigger, false)
+        }
+        for reading in HeardNames.readings(for: replacements, ownNames: ownNames) {
+            add(reading, true)
         }
         return result
     }

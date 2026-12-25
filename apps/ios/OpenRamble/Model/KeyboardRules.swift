@@ -64,14 +64,15 @@ struct Spacing {
         let rightWord = after.map(Self.word) == true
         // Between two word characters assume an edit within one word.
         // Also leave joins in links, paths and identifiers alone.
-        let connectors = "/\\@#_-=+&%~"
-        // A dot before a sentence stop and one inside a host name can
-        // look alike. Use the already available token for this ambiguity.
-        let inAddress = (after == "." || after == "?" || after == ":")
-            && before?.reversed().prefix(while: { !$0.isWhitespace }).contains { "/\\@".contains($0) } == true
+        let connectors = "/\\@_-"
+        // A sign in a link can also end a take in prose, as in 45% or C++.
+        let signs = "#=+&%~"
+        // A dot or sign inside an address can look like the end of a take.
+        let inAddress = (after == "." || after == "?" || after == ":" || left.map(signs.contains) == true)
+            && before.map(Self.addressToken) == true
         let withinToken = inAddress || (rightWord && (left.map(Self.word) == true || left == "." || left == ":" || left == "?"))
-            || left.map { connectors.contains($0) } == true
-            || after.map { connectors.contains($0) } == true
+            || left.map { connectors.contains($0) || (rightWord && signs.contains($0)) } == true
+            || after.map { connectors.contains($0) || signs.contains($0) } == true
         guard before != nil, !withinToken,
               left.map(Self.unspaced) != true, after.map(Self.unspaced) != true else {
             leading = false
@@ -81,11 +82,22 @@ struct Spacing {
 
         // Nordic and reversed guillemets can open on the same side as
         // another language's closing mark.
-        let opener = left.map { "([{<«‹„‚“‘\"'¿¡״׳".contains($0) } == true
+        var opener = left.map { "([{<«‹„‚“‘\"'¿¡״׳".contains($0) } == true
             || (rightWord && left.map { "»›”’".contains($0) } == true)
             || (left == "»" && after == "«") || (left == "›" && after == "‹")
             || (left == "”" && after == "”") || (left == "’" && after == "’")
             || left?.unicodeScalars.first?.properties.generalCategory == .openPunctuation
+        // A shared opening/closing mark after a word or stop closes it.
+        // Leave an apostrophe within a word attached.
+        if let left, "\"'“‘”’«‹»›״׳".contains(left), let prior = before?.dropLast().last {
+            opener = prior.isWhitespace || ":—–<«‹„‚“‘¿¡".contains(prior)
+                || prior.unicodeScalars.first?.properties.generalCategory == .openPunctuation
+                || (rightWord && "'’".contains(left))
+            // French spaces inside « … » can look like the start of Danish »…«.
+            if left == "»", prior.isWhitespace, before?.first(where: { "«»".contains($0) }) == "«" {
+                opener = false
+            }
+        }
         leading = left?.isWhitespace == false && !opener
         trailing = rightWord
     }
@@ -94,9 +106,22 @@ struct Spacing {
         guard let first = words.first, let last = words.last else { return words }
         let prefix = leading && !first.isWhitespace && !",.;:!?…%)]}»›”’".contains(first)
             && words.first(where: Self.word).map(Self.unspaced) != true
-        let suffix = trailing && (Self.word(last) || ".,;:!?…)]}»›”’\"'“«".contains(last))
-            && words.last(where: Self.word).map(Self.unspaced) == false
+        let suffix = trailing && Self.spacedEnding(words, last)
         return (prefix ? " " : "") + words + (suffix ? " " : "")
+    }
+
+    private static func addressToken(_ text: String) -> Bool {
+        text.reversed().prefix(while: { !$0.isWhitespace }).contains { "/\\@".contains($0) }
+    }
+
+    private static func spacedEnding(_ words: String, _ last: Character) -> Bool {
+        // Keep a mail tag (name+) or a dialling prefix (+) attached.
+        if last == "+" && !words.hasSuffix("++") { return false }
+        let sign = (last.isSymbol && last != "<") || "%#&".contains(last) || last.unicodeScalars.last?.value == 0x20E3
+        if sign && addressToken(words) { return false }
+        guard sign || word(last) || ".,;:!?…)]}»›”’\"'“«".contains(last) else { return false }
+        guard let edge = words.last(where: word) else { return sign }
+        return !unspaced(edge)
     }
 
     static func joined(after before: String?, words: String) -> String {

@@ -198,7 +198,19 @@ enum ThinkingPauses {
 
     /// `words` with `answers`, by the index of the word after the pause.
     static func applying(_ answers: [Int: Answer], to words: [ASRResult.Word]) -> [ASRResult.Word] {
-        let kept = CleanVerbatim.correctionSummary(words.lazy.map { bare($0.text).lowercased() }).end
+        // "Не забудь это" is negated. "Удали последнее сообщение" has an
+        // object. Keep the indices, including hesitations, for real commands.
+        let kept = CleanVerbatim.correctionSummary(words.indices.lazy.map { i in
+            if i > 0, words[i - 1].text.lowercased() == "не" { return "" }
+            let word = bare(words[i].text).lowercased()
+            if word == "последнее" || word == "это", words[i].text.last?.isLetter == true,
+               i + 1 < words.count, isRussian(bare(words[i + 1].text)),
+               !CleanVerbatim.isOnlyHesitation(words[i + 1].text),
+               !FalseStops.opensItsOwnSentence(words[(i + 1)...].prefix(3).map { Substring($0.text) }) {
+                return ""
+            }
+            return word
+        }).end
         var words = words
         for (index, answer) in answers where words.indices.contains(index) && index > kept {
             var last = words[index - 1].text

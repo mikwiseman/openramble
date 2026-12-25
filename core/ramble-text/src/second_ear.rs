@@ -274,14 +274,64 @@ pub fn respell(
     }
     let result = write(&places, &second, &first, &runs, words);
     // Cleanup hears a command even with a hesitation between its words.
-    if correction_counts(&first.words) != correction_counts(&plain_words(&result.text)) {
+    if !keeps_take_backs(&first, &Written::of(&result.text)) {
         return unchanged(true);
     }
     result
 }
 
-fn correction_counts(words: &[PlainWord]) -> (usize, usize) {
-    crate::clean::correction_summary(words.iter().map(|word| word.letters.iter().collect())).0
+/// Two commands can trade places without changing the count. Anchor each
+/// to its sentence so a word split in an earlier sentence remains harmless.
+fn correction_places(text: &Written) -> Vec<(usize, Range<usize>)> {
+    let (commands, _) = crate::clean::correction_summary(
+        text.words.iter().map(|word| word.letters.iter().collect()),
+    );
+    let (mut sentence, mut start, mut next) = (0, 0, 0);
+    commands
+        .into_iter()
+        .map(|command| {
+            while next <= command.start {
+                if text.starts_sentence(next) {
+                    sentence += 1;
+                    start = next;
+                }
+                next += 1;
+            }
+            (sentence, command.start - start..command.end - start)
+        })
+        .collect()
+}
+
+/// A stop can move while the command still opens the same numbered sentence.
+/// Line up the words cleanup saw. A split or join is safe only within one
+/// sentence, with every word taken back by the same command or kept.
+fn keeps_take_backs(first: &Written, revised: &Written) -> bool {
+    let places = correction_places(first);
+    if places != correction_places(revised) {
+        return false;
+    }
+    if places.is_empty() {
+        return true;
+    }
+    let old = crate::clean::through_last_correction(first.text);
+    let new = crate::clean::through_last_correction(revised.text);
+    let letters = |words: &[crate::clean::CorrectionWord]| -> Vec<Vec<char>> {
+        words.iter().map(|w| w.word.chars().collect()).collect()
+    };
+    for step in steps(&letters(&old), &letters(&new)) {
+        let (left, right) = (&old[step.old], &new[step.new]);
+        if left.is_empty() || right.is_empty() {
+            return false;
+        }
+        if left.len() == right.len() {
+            if left.iter().zip(right).any(|(a, b)| a.place != b.place) {
+                return false;
+            }
+        } else if left.iter().chain(right).any(|w| w.place != left[0].place) {
+            return false;
+        }
+    }
+    true
 }
 
 // The rule by ear
@@ -1085,6 +1135,48 @@ mod tests {
     fn a_command_across_a_hesitation_cannot_trade_places_with_a_direct_one() {
         let first = "Запиши адрес. Забудь лето, забудь, эм, это. Жди осень.";
         let other = "Запиши адрес. Забудь это, забудь, эм, лето. Жди осень.";
+        assert_eq!(text(first, other), first);
+        assert_eq!(text(other, first), other);
+    }
+
+    #[test]
+    fn equal_take_back_counts_do_not_identify_the_sentence() {
+        for cue in ["Забудь", "Забудь, эм,"] {
+            let first = format!("Запиши адрес. {cue} это. Запиши время. {cue} лето. Жди осень.");
+            let other = format!("Запиши адрес. {cue} лето. Запиши время. {cue} это. Жди осень.");
+            let result = hear(&first, &other, 0.5, &[]);
+            assert_eq!(result.text, first);
+            assert!(result.changes.is_empty());
+            assert_eq!(text(&other, &first), other);
+        }
+    }
+
+    #[test]
+    fn a_respelling_cannot_move_a_stop_before_a_take_back() {
+        let first = "Купи молако сиводня. Па звани маме.";
+        let other = "Купи молоко. Сегодня позвони маме.";
+        for last in [" Забудь это. Жди осень.", " Забудь, эм, это. Жди осень."]
+        {
+            let (a, b) = (format!("{first}{last}"), format!("{other}{last}"));
+            let result = hear(&a, &b, 0.5, &[]);
+            assert_eq!(result.text, a);
+            assert!(result.changes.is_empty());
+            assert_eq!(text(&b, &a), b);
+        }
+        for (start, end) in [
+            ("", " Жди осень."),
+            ("", " Не забудь это летом."),
+            ("Запиши адрес. Забудь это. ", ""),
+        ] {
+            let other = format!("{start}{other}{end}");
+            assert_eq!(text(&format!("{start}{first}{end}"), &other), other);
+        }
+    }
+
+    #[test]
+    fn a_take_back_cannot_reach_past_a_new_hesitation() {
+        let first = "Купи молоко. Ем. Забудь это. Жди осень.";
+        let other = "Купи молоко. Эм. Забудь это. Жди осень.";
         assert_eq!(text(first, other), first);
         assert_eq!(text(other, first), other);
     }

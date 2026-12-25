@@ -231,6 +231,20 @@ final class ChangeOfMindTests: XCTestCase {
         XCTAssertEqual(pipeline.process("Раздели поровну. Встреча на 5, нет, 6.").text, "Раздели поровну. Встреча на 6.")
     }
 
+    func testChangingANumberKeepsOnlyTheCorrection() {
+        let pipeline = TextPipeline()
+        for change in [
+            "Поменяй", "Исправь", "Замените", "Заменить", "Поменяй цену", "Перенесите пункт",
+            "Переставьте задачу", "Изменить значение",
+        ] {
+            XCTAssertEqual(pipeline.process("\(change) 12 на 15, нет, 16.").text, "\(change) 12 на 16.")
+        }
+        XCTAssertEqual(pipeline.process("Divide the bill by 3, no, 4.").text, "Divide the bill by 4.")
+        for sum in ["Умножьте 12 на 15, нет, 180.", "Сколько будет 6 на 8, ой, 48.", "Раздели 12 на 3, нет, 4."] {
+            XCTAssertEqual(pipeline.process(sum).text, sum)
+        }
+    }
+
     func testMovingAnAppointmentIsNotMultiplication() {
         check([
             ("Перенеси встречу в 12 на 5, нет, 6.", "Перенеси встречу в 12 на 6."),

@@ -62,7 +62,7 @@ pub(crate) fn apply_with_verifier(
     if text.is_empty() {
         return text.to_string();
     }
-    let names = names(replacements);
+    let names = names(replacements, false);
     // The list of ordinary words is Russian, so another language that uses
     // these letters would look like nothing but unknown words.
     if names.is_empty() && own_names.is_empty() || crate::cyrillic::is_not_russian(text) {
@@ -242,9 +242,52 @@ impl Hearing {
     }
 }
 
+/// Words the engine may respell before we hear them ("клод" becomes "cloud").
+pub(crate) const NAME_SPELLINGS: &str = include_str!(
+    "../../../Packages/DictationCore/Sources/DictationCore/Resources/name-spellings.tsv"
+);
+
+/// Keep a possible reading for the full sentence to decide (e.g. Клод Моне).
+/// Reuse the same eligibility rules for explicit spellings and history as apply.
+pub(crate) fn readings_for_spelling(
+    replacements: &[DictionaryReplacement],
+    own_names: &[String],
+) -> Vec<&'static str> {
+    static BY_NAME: OnceLock<HashMap<String, &str>> = OnceLock::new();
+    let by_name = BY_NAME.get_or_init(|| {
+        NAME_SPELLINGS
+            .lines()
+            .filter_map(|line| line.split_once('\t'))
+            .map(|(name, word)| (name.to_lowercase(), word))
+            .collect()
+    });
+    let entries: Vec<_> = replacements
+        .iter()
+        .filter(|entry| by_name.contains_key(&entry.written.to_lowercase()))
+        .cloned()
+        .collect();
+    let remembered: Vec<_> = own_names
+        .iter()
+        .filter(|name| by_name.contains_key(&name.to_lowercase()))
+        .cloned()
+        .collect();
+    names(&entries, true)
+        .into_iter()
+        .chain(found_names(&remembered, replacements))
+        .filter_map(|name| {
+            let &word = by_name.get(&name.written.to_lowercase())?;
+            let letters: Vec<_> = word.chars().collect();
+            (is_odd(&letters)
+                && name.is_plain(RussianBrands::known().contains(&letters))
+                && name.is_heard_in(&letters))
+            .then_some(word)
+        })
+        .collect()
+}
+
 /// The Latin names of the dictionary, by the Russian spellings it has for them,
 /// or by the way Latin letters are read where it has none.
-fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
+fn names(replacements: &[DictionaryReplacement], unspelled_only: bool) -> Vec<Name<'_>> {
     let is_cyrillic = |c: char| ('\u{0400}'..='\u{04FF}').contains(&c);
     let mut spellings: HashMap<String, Vec<Vec<char>>> = HashMap::new();
     for entry in replacements
@@ -252,8 +295,9 @@ fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
         .filter(|entry| entry.spoken.chars().any(is_cyrillic))
     {
         let known = spellings.entry(entry.written.to_lowercase()).or_default();
+        // A supplied spelling already reaches the engine with its own ending policy.
         // One that may only be matched as it stands says nothing about sounds.
-        if entry.allows_phonetic_matching {
+        if !unspelled_only && entry.allows_phonetic_matching {
             let spoken: Vec<char> = entry.spoken.chars().filter(|&c| c != ' ').collect();
             known.extend(russian_letters(&spoken));
         }

@@ -323,6 +323,14 @@ final class IOSOnboardingTests: XCTestCase {
     }
 }
 
+final class WriterLanguageTests: XCTestCase {
+    func testOnlyThePersonsOwnTakesUseThePhonesLanguages() {
+        XCTAssertFalse(Writer.usesPersonLanguages(isDictation: false, fromKeyboard: false), "an opened or shared file")
+        XCTAssertTrue(Writer.usesPersonLanguages(isDictation: true, fromKeyboard: false), "a dictation written again")
+        XCTAssertTrue(Writer.usesPersonLanguages(isDictation: false, fromKeyboard: true), "the keyboard's file retry")
+    }
+}
+
 final class MobileComputePolicyTests: XCTestCase {
     func testCPUThreadLimitStepsDownForLowPowerAndHighThermals() {
         XCTAssertEqual(MobileComputePolicy.cpuThreadLimit(lowPowerMode: false, thermalState: .nominal), 0)

@@ -1605,29 +1605,64 @@ const CORRECTIONS: &[&[&str]] = &[
 
 /// Keep the first hearing through the last possible take-back. Only cleanup
 /// knows how many sentences successive commands will reach, skipping fillers.
-/// Count direct and hesitant commands separately. Losing one and adding
-/// the other can take back a different sentence.
-pub(crate) fn correction_summary(words: impl Iterator<Item = String>) -> ((usize, usize), usize) {
+/// Keep each command's full range, including any hesitation in it.
+pub(crate) fn correction_summary(
+    words: impl Iterator<Item = String>,
+) -> (Vec<std::ops::Range<usize>>, usize) {
     let mut previous = String::new();
-    let mut previous_end = 0;
-    let (mut direct, mut hesitant) = (0, 0);
-    let mut end = 0;
+    let mut previous_index = 0;
+    let mut commands = Vec::new();
     for (index, word) in words.enumerate() {
         if FILLERS.contains(&word.as_str()) || GUARDED_FILLERS.contains(&word.as_str()) {
             continue;
         }
         if CORRECTIONS.contains(&[previous.as_str(), word.as_str()].as_slice()) {
-            if index == previous_end {
-                direct += 1;
-            } else {
-                hesitant += 1;
-            }
-            end = index + 1;
+            commands.push(previous_index..index + 1);
         }
         previous = word;
-        previous_end = index + 1;
+        previous_index = index;
     }
-    ((direct, hesitant), end)
+    let end = commands.last().map_or(0, |command| command.end);
+    (commands, end)
+}
+
+/// Which sentence each word belongs to and which command, if any, removes
+/// it. Follow the real removals: a sentence of hesitation is skipped over
+/// and a second take-back can reach past the first one.
+pub(crate) struct CorrectionWord {
+    pub word: String,
+    pub place: (usize, usize),
+}
+
+pub(crate) fn through_last_correction(text: &str) -> Vec<CorrectionWord> {
+    let protected = HashSet::new();
+    let mut tokens = Tokens::new(text, &protected);
+    let mut sentence = 0;
+    let mut words: Vec<_> = tokens
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, token)| {
+            if i > 0 && tokens.ends_sentence(i - 1) {
+                sentence += 1;
+            }
+            CorrectionWord {
+                word: token.word(),
+                place: (sentence, 0),
+            }
+        })
+        .collect();
+    let mut remaining: Vec<_> = (0..words.len()).collect();
+    let (mut command, mut end) = (0, 0);
+    tokens.remove_corrections(|from, to| {
+        command += 1;
+        end = end.max(remaining[to] + 1);
+        for i in remaining.drain(from..=to) {
+            words[i].place.1 = command;
+        }
+    });
+    words.truncate(end);
+    words
 }
 
 /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
@@ -1727,7 +1762,7 @@ pub fn clean(
         return text.to_string();
     }
 
-    let corrected = spoken_corrections && tokens.remove_corrections();
+    let corrected = spoken_corrections && tokens.remove_corrections(|_, _| {});
     let mut unfilled = false;
     let mut unstuttered = false;
     // Fillers and stutters until neither changes: removing one can expose the
@@ -2705,12 +2740,13 @@ impl<'a> Tokens<'a> {
         result
     }
 
-    fn remove_corrections(&mut self) -> bool {
+    fn remove_corrections(&mut self, mut report: impl FnMut(usize, usize)) -> bool {
         let mut changed = false;
         for _ in 0..self.items.len() {
             let Some((start, end)) = self.next_correction() else {
                 break;
             };
+            report(start, end);
             let opener = !self.items[start].starts_lowercase();
             self.remove(start, end);
             changed = true;

@@ -52,6 +52,7 @@ enum SnippetSpelling {
             || text.split(maxSplits: 1, whereSeparator: \.isWhitespace).count == 1
         var taken = Set<String>()
         var aliases: [VoiceSnippet] = []
+        var seen: [String: String] = [:]
         for snippet in active {
             let words = snippet.trigger.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
             taken.insert(words.joined(separator: " "))
@@ -60,13 +61,15 @@ enum SnippetSpelling {
                 return word
             }
             if alternate != words, allowSingle || words.count > 1 {
-                aliases.append(VoiceSnippet(
-                    id: snippet.id, trigger: alternate.joined(separator: " "), expansion: snippet.expansion
-                ))
+                let trigger = alternate.joined(separator: " ")
+                if let previous = seen[trigger] {
+                    if !previous.utf8.elementsEqual(snippet.expansion.utf8) { taken.insert(trigger) }
+                    continue
+                }
+                seen[trigger] = snippet.expansion
+                aliases.append(VoiceSnippet(id: snippet.id, trigger: trigger, expansion: snippet.expansion))
             }
         }
-        var seen = Set<String>()
-        for alias in aliases where !seen.insert(alias.trigger).inserted { taken.insert(alias.trigger) }
         return active + aliases.filter { !taken.contains($0.trigger) }
     }
 }

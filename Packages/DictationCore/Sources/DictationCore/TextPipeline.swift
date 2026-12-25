@@ -328,10 +328,8 @@ public struct TextPipeline: Sendable, TextProcessing {
         }
         // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
         // e-mail addresses, templates, and exact casing survive untouched.
-        let expanded = VoiceSnippets.apply(
-            snippets,
-            to: toned,
-            protecting: ProtectedSpanDetector.detect(in: toned)
+        let expanded = VoiceSnippets.applyAfterSpelling(
+            snippets, source: text, to: toned, replacements: replacements
         )
         return (afterDictionary, expanded)
     }

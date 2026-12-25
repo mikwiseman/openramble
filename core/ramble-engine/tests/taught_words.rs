@@ -59,6 +59,36 @@ fn dictate(
 }
 
 #[test]
+fn a_name_taught_without_a_russian_spelling_reaches_the_dictionary() {
+    assert_eq!(
+        dictate(&engine(), &[entry("Claude", "Claude")], &[]),
+        "Time покажи Claude и digital у Claude на scrum в real"
+    );
+}
+
+#[test]
+fn a_name_from_history_survives_spelling_until_the_history_is_deleted() {
+    let engine = engine();
+    let mut pipeline = TextPipeline::default();
+    let takes = ["Открой Claude.", "Спроси у Claude."];
+    for history in [&takes[..], &takes[..1]] {
+        pipeline.context.own_names = ramble_text::own_names::found(history);
+        let forms =
+            ramble_text::taught::taught_forms_with_names(&[], &[], &pipeline.context.own_names);
+        engine.set_taught(&forms).unwrap();
+        let heard = engine.transcribe(&sound(3)).unwrap();
+        if history.len() == 2 {
+            assert_eq!(
+                pipeline.process(&heard).text,
+                "Time покажи Claude и digital у Claude на scrum в real"
+            );
+        } else {
+            assert_eq!(heard, RESPELLED);
+        }
+    }
+}
+
+#[test]
 fn a_taught_word_arrives_and_the_others_are_spelled_as_before() {
     let engine = engine();
     assert_eq!(

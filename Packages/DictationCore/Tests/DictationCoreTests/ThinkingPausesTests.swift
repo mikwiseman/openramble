@@ -150,6 +150,18 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertEqual(settled.processingDuration, 0.2, accuracy: 0.001)
     }
 
+    func testOrdinaryWordsAfterAPauseTakeNothingBack() async {
+        let again = result([("хотели", 0.5), ("поехать", 1.6)])
+        let samples = sound(1, -2, 4)
+        for end in ["Удали последнее сообщение.", "Не забудь это.", "Сотри последнее слово."] {
+            let tail = end.split(separator: " ").enumerated().map { (String($1), 4.5 + Double($0) * 0.4) }
+            let take = result([("Мы", 0.1), ("хотели.", 0.5), ("Поехать", 3.1), ("туда.", 3.6)] + tail)
+            let settled = await PauseListener { _ in again }.settled(take, samples: samples)
+            XCTAssertEqual(settled.text, "Мы хотели поехать туда. \(end)")
+            XCTAssertEqual(TextPipeline().process(settled.text).text, settled.text)
+        }
+    }
+
     func testTakingBackASentenceCannotCrossAStopThatWasHeardFirst() async {
         let again = result([("десять,", 0.8), ("договор", 1.6)])
         let take = result([
@@ -251,6 +263,23 @@ final class ThinkingPausesTests: XCTestCase {
         gate.continuation.finish()
         await work.value
         XCTAssertEqual(listener.settled(take).text, "Мы хотели поехать туда.")
+    }
+
+    func testAPauseHeardBeforeReleaseDoesNotChargeForTheLastWords() async {
+        let first = result([("План", 0.1), ("готов.", 0.5), ("Сейчас", 3.1), ("едем.", 4)])
+        let again = result([("готов.", 0.5), ("Сейчас", 1.6), ("хотели", 4.5), ("поехать", 5.6)])
+        let listener = PauseListener { _ in again }
+        let head = sound(1, -2, 4)
+        await listener.listen(to: first, samples: head, baseOffset: 0, isKept: true) { true }
+        XCTAssertTrue(listener.hasListened)
+        let take = result([
+            ("План", 0.1), ("готов.", 0.5), ("Сейчас", 3.1), ("едем.", 4),
+            ("Мы", 7.1), ("хотели.", 7.5), ("Поехать", 10.1), ("туда.", 10.6),
+        ])
+        listener.keyUp()
+        try? await Task.sleep(for: PauseListener.patience)
+        let settled = await listener.settled(take, samples: head + sound(1, -2, 2))
+        XCTAssertEqual(settled.text, "План готов. Сейчас едем. Мы хотели поехать туда.")
     }
 
     func testFinishDoesNotWaitForAnUninterruptiblePause() async {

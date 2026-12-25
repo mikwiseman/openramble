@@ -198,6 +198,10 @@ public actor OreAdapter: DirectedASREngineAdapting {
     private var taught: [TaughtForm] = []
     private var languages: [String] = []
 
+    /// An import can share the recognizer with a live dictation. Keep the
+    /// choice local to each task, including every piece of a long file.
+    @TaskLocal public static var usesPersonLanguages = true
+
     /// `threadCount` of zero lets the engine choose: up to four threads on Mac
     /// and desktop, or two performance-core threads on iPhone. The engine's
     /// threads never wait for one another, so a busy device slows recognition
@@ -617,7 +621,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
         let vocabulary = vocabulary
         let taught = taught
         let cut = RecognitionCut.current
-        let languages = languages
+        let languages = Self.usesPersonLanguages ? languages : []
         let started = ContinuousClock.now
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in

@@ -553,8 +553,9 @@ final class Dictation {
         ownNamesSearch?.cancel()
         ownNamesSearch = Task { [weak self] in
             let found = await Task.detached(priority: .utility) { OwnNames.found(in: texts) }.value
-            guard !Task.isCancelled else { return }
-            self?.polish.ownNames = found
+            guard !Task.isCancelled, let self, polish.ownNames != found else { return }
+            polish.ownNames = found
+            await writer.know(polish)
         }
     }
 

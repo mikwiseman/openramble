@@ -2715,12 +2715,17 @@ static void test_taught(void) {
 }
 
 static void test_spelling_digits(void) {
-    enum { RU, LATIN, FIFTEEN, SIXTEEN, REVERSED, EXTRA, ONE, FIVE, SIX, UNK };
+    enum {
+        RU, LATIN, FIFTEEN, SIXTEEN, REVERSED, EXTRA, ONE, FIVE, SIX, UNK,
+        COMMA, POINT, TIME, SLASH, DASH, PERCENT, MINUS, PLUS, SIGN, HALF, AND_R, ROID_R, HYPHENATED
+    };
     static const char * pieces[MK_NT] = {
         "▁андроид", "▁Android", "▁15", "▁16", "▁51", "▁155", "▁1", "▁5", "▁6", "<unk>",
-        ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "<blank>",
+        "▁1,5", "▁1.5", "▁1:5", "▁1/5", "▁1-5", "▁15%", "▁−15", "▁+15", "▁-", "▁.5",
+        "▁анд", "▁роид", "▁анд-роид", ".", "<blank>",
     };
     uint8_t scripts[MK_NT] = { ORE_SCRIPT_CYR_RU, ORE_SCRIPT_LATIN_ASCII };
+    scripts[AND_R] = scripts[ROID_R] = scripts[HYPHENATED] = ORE_SCRIPT_CYR_RU;
     static const typed_word typed[] = { { "андроид", 62 }, { "android", 72 + 128 } };
     static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
     static marks_case c;
@@ -2745,6 +2750,19 @@ static void test_spelling_digits(void) {
         { FIFTEEN, ONE, FIVE, " Android 1 5" },
         { FIFTEEN, FIFTEEN, MK_BLANK, " Android 15" },
         { MK_BLANK, MK_BLANK, MK_BLANK, " Android" },
+        { COMMA, FIFTEEN, MK_BLANK, " андроид 1,5" },
+        { POINT, FIFTEEN, MK_BLANK, " андроид 1.5" },
+        { TIME, FIFTEEN, MK_BLANK, " андроид 1:5" },
+        { SLASH, FIFTEEN, MK_BLANK, " андроид 1/5" },
+        { DASH, FIFTEEN, MK_BLANK, " андроид 1-5" },
+        { FIFTEEN, COMMA, MK_BLANK, " андроид 15" },
+        { COMMA, ONE, HALF, " андроид 1,5" },
+        { POINT, ONE, HALF, " андроид 1.5" },
+        { PERCENT, ONE, FIVE, " андроид 15%" },
+        { MINUS, ONE, FIVE, " андроид −15" },
+        { FIFTEEN, SIGN, FIFTEEN, " андроид 15" },
+        { PLUS, ONE, FIVE, " андроид +15" },
+        { COMMA, COMMA, MK_BLANK, " Android 1,5" },
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         const int heard[] = { RU, cases[i].heard, MK_BLANK };
@@ -2755,6 +2773,16 @@ static void test_spelling_digits(void) {
         CHECK(strcmp(marks_text(&c), cases[i].want) == 0, "spelling: version %zu: got \"%s\", expected \"%s\"",
               i, marks_text(&c), cases[i].want);
     }
+
+    // A space or hyphen inside the name is not a mark in the number.
+    const int split[] = { AND_R, ROID_R, FIFTEEN }, hyphen[] = { HYPHENATED, MK_BLANK, FIFTEEN };
+    spelling_say(&c, split, 3, latin, gap);
+    c.frames[MK_STEP][MK_BLANK] = 11.f;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Android 15", "split name beside a number");
+    spelling_say(&c, hyphen, 3, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Android 15", "hyphenated name beside a number");
 
     // Protect the version in the person's rule. Its neighbour can still
     // change script, but a second look cannot turn it into the taught version.

@@ -59,6 +59,38 @@ after word|Hi|there|| there|
 after sentence|Hi.|there|| there|
 after comma|Hi,|there|| there|
 after closer|»|ещё|| ещё|
+# Quotes between takes. In "take ..." rows, the text on the left was just inserted by this keyboard.
+take closed|He said "yes"|and left.|| and left.|
+take closed ru|Он сказал "да"|и ушёл.|| и ушёл.|
+take closed de|Er sagte „Ja“|und ging.|| und ging.|
+take closed he|הוא אמר "כן"|והלך.|| והלך.|
+take possessive|The dogs'|bowls are empty.|| bowls are empty.|
+take geresh|תפוחים, אגסים וכו׳|ועוד דברים.|| ועוד דברים.|
+take stop|She said "Wait!"|and I did.|| and I did.|
+take comma|“Come here,”|he said.|| he said.|
+take reversed|Hun sagde »ja«|og gik.|| og gik.|
+take single|Er sagte ‚Ja‘|und ging.|| und ging.|
+take open|He said "|yes||yes|
+take reopened|He said "no" and "|yes||yes|
+take open de|Er sagte „|Ja|“|Ja|
+take open sv|Han sa ”|hej||hej|
+take open fi|Hän sanoi ”|hei||hei|
+take open da|Hun sagde »|hej||hej|
+take open sl|Rekel je: »|dober dan||dober dan|
+take open en|Mary wrote “|hello|”|hello|
+take open ru|Она сказала: «|да|»|да|
+take open single|They called it '|home|'|home|
+take open nested|We wrote ("|first|").|first|
+take open colon|She said:"|Hello!|"|Hello!|
+take after quote|He said "yes"|and|left.| and |
+take before comma|She said "yes"|again|, then left.| again|
+take apostrophe|I don'|t|know|t |
+take open word|Han sa ”|hej|världen”|hej |
+take french nbsp|Il a dit « oui »|et il est parti.|| et il est parti.|
+take french narrow|Elle a dit « non »|et a souri.|| et a souri.|
+take french plain|Il a dit « oui »|et il est parti.|| et il est parti.|
+take nordic again|Hun sagde »nej« og »|ja||ja|
+# More boundaries
 after bracket|)|and|| and|
 existing space|a |hello| word|hello|
 own left|a| hello| word| hello|
@@ -79,6 +111,49 @@ before quote|a |hello|»|hello|
 before emoji|a |hello|🙂|hello|
 dictated comma|a|,||,|
 dictated stop|a|.||.|
+# Fields with two consecutive takes, including names with more than two words
+name en|Anna|Kim|| Kim|
+name middle|Mary Anne|Taylor|| Taylor|
+name es|José|García|| García|
+name it|Maria|Rossi|| Rossi|
+name he|דנה|כהן|| כהן|
+name ru|Анна|Ким|| Ким|
+name fr|Émile|Martin|| Martin|
+name nl|Sanne|de Vries|| de Vries|
+name pt|João|da Silva|| da Silva|
+name hyphen|Anne-Marie|Jones|| Jones|
+postal number|12|Garden Street|| Garden Street|
+postal street|West|End Avenue|| End Avenue|
+postal de|Am Markt|3|| 3|
+postal fr|7 rue|des Roses|| des Roses|
+postal es|Calle|Mayor 14|| Mayor 14|
+postal ru|улица Садовая,|дом 12|| дом 12|
+postal city|New|York|| York|
+postal floor|Third floor,|apartment 2|| apartment 2|
+postal code|London|SW1A 1AA|| SW1A 1AA|
+postal he|רחוב|הגפן 5|| הגפן 5|
+# Messages with no special spacing, for comparison with 0.69
+message morning|Good morning,|how are you?|| how are you?|
+message later|I will call you|after lunch.|| after lunch.|
+message number|The train leaves at|five.|| five.|
+message period|I am outside.|Please open the door.|| Please open the door.|
+message existing|Leave it |on the table.||on the table.|
+message name|I saw Anna|at the station.|| at the station.|
+message address|Please send it to|Garden Street.|| Garden Street.|
+message subject|The plan for|tomorrow looks good.|| tomorrow looks good.|
+message shop|We need milk|and bread.|| and bread.|
+message question|Did you get my|last message?|| last message?|
+message ru|Спасибо|за помощь.|| за помощь.|
+message date|Встречаемся|в среду.|| в среду.|
+message he|שלום|לכולם.|| לכולם.|
+message fr|Je suis|en route.|| en route.|
+message de|Wir sehen uns|morgen.|| morgen.|
+message es|Nos vemos|en casa.|| en casa.|
+message fi|Nähdään|huomenna.|| huomenna.|
+message sv|Vi ses|på måndag.|| på måndag.|
+message da|Tak|for i dag.|| for i dag.|
+message it|Ci vediamo|alle otto.|| alle otto.|
+# Edits within words and paths
 midword|hel|lo|there|lo|
 compound|foo|New|Bar|New|
 number|12|3|45|3|
@@ -113,3 +188,36 @@ french spaces|« |bonjour| »|bonjour|
 nested wrapped|[|«hello»|]|«hello»|
 wide|（|hello|）|hello|
 emoji at end|a|hello|🙂| hello|
+# Signs at the end of one take or just before existing words
+percent ru|Скидка 45%|на всё.|| на всё.|
+percent en|It is 50%|of the price.|| of the price.|
+cpp|We use C++|at work.|| at work.|
+sharp|She teaches C#|on Fridays.|| on Fridays.|
+currency|The trip costs 20 €|per person.|| per person.|
+ampersand|We invited Tom &|Jerry.|| Jerry.|
+emoji|Thanks 🙂|See you.|| See you.|
+thumb|Спасибо 👍|До встречи.|| До встречи.|
+family|Great news 👨‍👩‍👧‍👦|Congratulations!|| Congratulations!|
+heart|Good luck ❤️|Call me.|| Call me.|
+insert percent ru|Скидка |45%|на всё.|45% |
+insert percent en|It is |50%|of the price.|50% |
+insert cpp|We use |C++|at work.|C++ |
+insert sharp|She teaches |C#|on Fridays.|C# |
+insert ruble|Цена |100 ₽|за штуку.|100 ₽ |
+insert euro|It costs |20 €|today.|20 € |
+insert emoji|Hi, |see you 🙂|bye!|see you 🙂 |
+insert thumb|Спасибо |👍|До встречи.|👍 |
+insert heart|Good luck |❤️|Call me.|❤️ |
+insert degree|It was |30°|yesterday.|30° |
+percent before stop|We saved |10%|.|10%|
+space supplied|She teaches |C# |on Fridays.|C# |
+link plus|user+|label|name@example.org|label|
+link percent|https://example.org/%|2|0|2|
+link anchor|https://example.org/#|a|link|a|
+link ampersand|?x=y&|new|key=1|new|
+path ending|Use |/usr/|bin|/usr/|
+emoji to han|很好🙂|再见||再见|
+emoji from kana|また |ね🙂|tomorrow|ね🙂|
+link text|Try |https://example.org/?q=|word|https://example.org/?q=|
+mail text|Write to |team+|name@example.org|team+|
+keycap|Press |#️⃣|now.|#️⃣ |

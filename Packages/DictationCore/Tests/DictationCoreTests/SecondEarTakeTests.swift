@@ -445,6 +445,17 @@ final class SecondEarTakeTests: XCTestCase {
         XCTAssertEqual(reports.map(\.changes), [0])
     }
 
+    func testASecondReadingCannotMoveAStopBeforeATakeBack() async {
+        // Both commands open sentence three, but only the second would take back "сиводня".
+        let first = "Купи молако сиводня. Па звани маме. Забудь это. Жди осень."
+        let other = "Купи молоко. Сегодня позвони маме. Забудь это. Жди осень."
+        let pipeline = TextPipeline()
+        XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run(other)))
+        let inserted = await dictate(makeController(first, second: other))
+        XCTAssertEqual(inserted, pipeline.process(first).text)
+        XCTAssertEqual(reports.map(\.changes), [0])
+    }
+
     func testATextMayNotVanish() {
         let first = "ама", pipeline = TextPipeline()
         XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run("")))
