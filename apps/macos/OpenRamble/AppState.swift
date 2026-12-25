@@ -854,6 +854,8 @@ public final class AppState {
     /// Words that could not land while the next take was said, kept until that
     /// one is over.
     private var unseenWaitingWords: WaitingWords?
+    /// Everything was deleted while the words of this take were on their way.
+    @ObservationIgnored private(set) var isRunningTakeDeleted = false
 
     /// Whether a take waits for the one before it to be written.
     private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
@@ -2615,6 +2617,7 @@ public final class AppState {
                     // this take was being said when they could not land.
                     self?.unseenWaitingWords = followed ? self?.waitingWords ?? self?.unseenWaitingWords : nil
                     self?.waitingWords = nil
+                    self?.isRunningTakeDeleted = false
                     self?.takeNotKept = false
                     self?.lockCouldNotCompareTake = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
@@ -2819,6 +2822,14 @@ public final class AppState {
                     return true
                 }
 
+                // Said before everything was deleted, so it is not kept after,
+                // here or behind Copy Last. Words that did not land still wait
+                // on the block.
+                if !text.isEmpty, self.isRunningTakeDeleted {
+                    self.continuingHistoryEntryID = nil
+                    self.lastDictation = nil
+                    return false
+                }
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
                 if let continueID = self.continuingHistoryEntryID,
                    let existing = self.history.first(where: { $0.id == continueID }),
@@ -3285,6 +3296,7 @@ public final class AppState {
             eraseOnOptOut(historyStore)
             forgetDeleted()
             history = []
+            forgetRunningTake()
             if spotlightIndexingEnabled {
                 SpotlightIndexer.removeAll()
                 reindexAllInSpotlight()
@@ -3712,6 +3724,13 @@ public final class AppState {
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
+        forgetRunningTake()
+    }
+
+    /// A take that is said and not filed yet was said before the deletion. One
+    /// that is still being said goes on after it.
+    private func forgetRunningTake() {
+        isRunningTakeDeleted = dictationState == .transcribing || dictationState == .inserting
     }
 
     /// Put a stored transcript back on the clipboard: the words the page shows,

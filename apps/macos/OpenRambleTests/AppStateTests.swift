@@ -2562,6 +2562,76 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertNil(state.recoveredText, "Insert Last must have nothing left to insert")
     }
 
+    /// A take whose paste is under way was said before "Delete All" too.
+    func testDeleteAllDuringAPasteTakesThatTakeToo() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        await harness.inserter.holdInsertions()
+        await dictate(state)
+        for _ in 0..<400 where state.dictationState != .inserting { await settle(1) }
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        state.clearHistory()
+        await harness.inserter.releaseInsertions()
+        await settle()
+
+        XCTAssertEqual(state.dictationState, .idle)
+        let pasted = await harness.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["Ping test"])
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertNil(state.lastTakeText)
+
+        await dictate(state)
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"], "the take after it is kept")
+    }
+
+    /// The same for History switched off and on again meanwhile. Words that
+    /// did not land are not lost for it: the block still has them.
+    func testHistoryOffAndOnDuringAFailingPasteFilesNothing() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        await harness.inserter.holdInsertions()
+        await dictate(state)
+        for _ in 0..<400 where state.dictationState != .inserting { await settle(1) }
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        state.historyRetention = .never
+        state.historyRetention = .forever
+        await harness.inserter.setError(.targetChanged)
+        await harness.inserter.releaseInsertions()
+        await settle()
+
+        XCTAssertEqual(state.dictationState, .idle)
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+    }
+
+    /// Escape gives back the words of a cancelled take. Not of one that was
+    /// deleted with everything else first.
+    func testEscapeAfterDeleteAllLeavesNoDraftOfTheTake() async throws {
+        try harness.installModelMarker()
+        harness.transcription.delay = .seconds(2)
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.history = try XCTUnwrap(state.historyStore).record(text: "Older", audio: nil, limit: 0)
+        harness.monitor.onPress?()
+        for _ in 0..<400 where state.dictationState != .listening { await settle(1) }
+        state.recordRecoveryCheckpoint(partialTranscript: "Said before")
+        harness.monitor.onRelease?()
+        for _ in 0..<400 where state.dictationState != .transcribing { await settle(1) }
+        XCTAssertEqual(state.dictationState, .transcribing)
+
+        state.clearHistory()
+        state.cancelCurrentDictation()
+        await settle()
+
+        XCTAssertEqual(state.dictationState, .idle)
+        XCTAssertTrue(state.pendingRecoveryDrafts.isEmpty)
+        XCTAssertEqual(state.crashRecoveryDraftStore?.loadAll().count, 0)
+    }
+
     func testHistoryCannotReopenWithAnIndexThatOptOutFailedToDelete() async throws {
         let state = harness.makeState()
         let store = try XCTUnwrap(state.historyStore)
