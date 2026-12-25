@@ -23,6 +23,8 @@ Voice 5.1 with Voice Lock on, wrong words of 100, people nobody chose anything w
 - **Whose mouth, the form of this folder: not sure.** With nobody but strangers talking 114.8 to 32.7 words a minute, 71% fewer, asked were 75% (382 takes of real AMI meetings).
 - **English only.** The lip reader is for tests: its own paper names recordings given out for research only, so it can't ship.
 
+The second round, with new people, Russian and the question of a reader of our own, is in [`night/`](night/README.md).
+
 ## The lip reader without Python
 
 `reader/lips.c` is FLARE Large on the kernels of `engine/`, `reader/pack.py` writes its file (8 bits, 430 MB). It names the same next piece as the original in 103 of 104 places on five clips.
