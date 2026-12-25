@@ -2288,7 +2288,7 @@ public final class DictationController {
             let capturedSamples = bufferedSamples
             let readSamples = self.readSamples
             let readableDeadline = recordingReadableDeadline
-            let filterResult = await filterVoiceLockWords(recognized.words) {
+            let provide: @Sendable () async -> [Float]? = {
                 if let capturedSamples, !capturedSamples.isEmpty {
                     return capturedSamples
                 }
@@ -2302,6 +2302,9 @@ public final class DictationController {
                     try await readSamples(file)
                 }
             }
+            let filterResult = (try? await withTranscriptionDeadline(transcriptionDeadline(recording.duration)) {
+                await filterVoiceLockWords(recognized.words, provide)
+            }) ?? .unavailable
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
                 await finishWithoutInsertion(session: session)

@@ -2855,6 +2855,7 @@ public final class AppState {
                     words: words,
                     samplesProvider: samplesProvider
                 )
+                guard !Task.isCancelled else { return .unavailable }
                 guard self.isVoiceLockActive, case .passThrough(let reason) = decision else { return decision }
                 switch reason {
                 case .speakerMatched: return decision
