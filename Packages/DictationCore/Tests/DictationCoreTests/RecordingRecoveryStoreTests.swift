@@ -956,3 +956,29 @@ extension RecordingRecoveryStoreTests {
         XCTAssertEqual(result.discardedCorruptCount, 0)
     }
 }
+
+extension RecordingRecoveryStoreTests {
+    func testFailedDeleteMarkerDoesNotBringBackEitherTakeAfterRestart() async throws {
+        let first = try abandonedWAV("take-first.wav", sampleBytes: 32_000)
+        let second = try abandonedWAV("take-second.wav", sampleBytes: 32_000)
+        let other = try abandonedWAV("take-unrelated.wav", sampleBytes: 48_000)
+        // The marker cannot be written, but unlinking can still free space.
+        let blocked = RecordingDeletionIntent.markerURL(for: first)
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: blocked) }
+        let disposer = RecordingFileDisposer()
+        disposer.submit(first)
+        disposer.submit(second)
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline, [first, second].contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        let fresh = RecordingRecoveryStore(directory: recovered)
+        let result = try await fresh.importAbandoned(from: takes)
+        XCTAssertEqual(result.recordings.count, 1)
+        let recording = try XCTUnwrap(result.recordings.first)
+        XCTAssertEqual(try Data(contentsOf: recording).count, 48_044)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: other.path))
+    }
+}

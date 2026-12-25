@@ -244,8 +244,8 @@ public final class RecordingDeletionIntentReceipt: @unchecked Sendable {
 /// actor inside a filesystem call.
 ///
 /// Deletion has two independent, bounded lanes. The first persists an exact
-/// intent sidecar; only then may the second call `removeItem`. Consequently a
-/// permanently wedged unlink cannot hide the user's cancellation from launch
+/// intent sidecar before the second calls `removeItem` whenever storage
+/// permits. A wedged unlink cannot hide a persisted cancellation from launch
 /// recovery. Pending unlink batches may be displaced to bound memory because
 /// their durable sidecars remain the source of truth.
 ///
@@ -354,18 +354,31 @@ public final class RecordingFileDisposer: @unchecked Sendable {
     private func drainIntents(startingWith first: IntentBatch) async {
         var batch = first
         var retryDelay: Duration = .milliseconds(100)
+        var remainingInPass = 0
         while true {
             if let protected = persistIntents(for: batch.urls) {
                 batch.receipt?.complete(true)
                 enqueueDeletion(protected)
                 retryDelay = .milliseconds(100)
+                remainingInPass = 0
             } else {
-                // Keep one bounded worker retrying a returned storage error;
-                // never delete audio whose intent could not be made durable,
-                // and never require another user gesture to resume cleanup.
+                // Unlink can free space even when no marker fits. Keep trying
+                // the exact intent too, for late creates and durable receipts.
+                // Let every other batch through before retrying this one.
+                enqueueDeletion(batch.urls.filter(RecordingDeletionIntent.owns))
                 persistStorageFaults()
-                try? await Task.sleep(for: retryDelay)
-                retryDelay = min(retryDelay * 2, .seconds(2))
+                if remainingInPass == 0 {
+                    try? await Task.sleep(for: retryDelay)
+                    retryDelay = min(retryDelay * 2, .seconds(2))
+                    remainingInPass = lock.withLock { pendingIntentBatches.count }
+                }
+                lock.withLock {
+                    guard !pendingIntentBatches.isEmpty else { return }
+                    let next = pendingIntentBatches.removeFirst()
+                    pendingIntentBatches.append(batch)
+                    batch = next
+                    remainingInPass = max(0, remainingInPass - 1)
+                }
                 continue
             }
 
