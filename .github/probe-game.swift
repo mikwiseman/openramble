@@ -19,7 +19,7 @@ extension GamePageWiringTests {
             host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             host.titleVisibility = .hidden
             host.titlebarAppearsTransparent = true
-            try await Task.sleep(for: .seconds(2))
+            try await Task.sleep(for: .seconds(4))
             let content = try XCTUnwrap(host.contentView)
             let picture = try XCTUnwrap(NSBitmapImageRep(
                 bitmapDataPlanes: nil, pixelsWide: Int(content.bounds.width * 2), pixelsHigh: Int(content.bounds.height * 2),
@@ -27,6 +27,11 @@ extension GamePageWiringTests {
                 colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
             ))
             picture.size = content.bounds.size
+            // Before macOS 27 these wipe every scrolled page out of such a picture.
+            func edges(in view: NSView) -> [NSView] {
+                view.subviews.flatMap { edges(in: $0) } + (String(describing: type(of: view)) == "NSScrollPocket" ? [view] : [])
+            }
+            edges(in: content).forEach { $0.isHidden = true }
             content.cacheDisplay(in: content.bounds, to: picture)
             try picture.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(name + ".png"))
             print("PROBE \(name) \(content.bounds.size)")
@@ -61,7 +66,7 @@ extension GamePageWiringTests {
             ("1-page", makeView(scene: .page, page: 1, of: of, inked: 5, lines: Array(lines.prefix(1))), nil),
             ("2-comes-radio", makeView(scene: .comes(guest: .radio, beaten: .quiet), page: 2, of: of, guests: [.radio], isNoisy: true, lines: Array(lines.prefix(2))), nil),
             ("3-page-radio", makeView(scene: .page, page: 3, of: of, guests: [.radio], isNoisy: true, inked: 4, lines: Array(lines.prefix(3))), nil),
-            ("4-page-goose", makeView(scene: .page, page: UInt32(last - 1), of: of, guests: [.radio, .goose], isNoisy: true, inked: 6, lines: Array(lines.prefix(last - 1))), nil),
+            ("4-page-goose", makeView(scene: .page, page: UInt32(last - 1), of: of, guests: [.radio, .cafe, .neighbours, .band, .goose], isNoisy: true, inked: 6, lines: Array(lines.prefix(last - 1))), nil),
             ("5-paused", makeView(scene: .paused, page: 3, of: of, guests: [.radio], lines: Array(lines.prefix(3))), nil),
             ("6-over", makeView(scene: .over, page: UInt32(last), of: of, lines: lines), FfiGameOutcome(
                 understood: 104, words: 118, unwritten: 0, beaten: [.radio, .cafe, .goose]
@@ -75,7 +80,7 @@ extension GamePageWiringTests {
                 runner.gooseAnswer = GooseTexts(
                     withVoice: story.pages[last], without: "This is the evening news with the honk honk weather."
                 )
-                try await shoot("\(name)\(dark ? "-dark" : "")", dark: dark, GamePageHost(runner: runner))
+                try await shoot("\(name)\(dark ? "-dark" : "")", dark: dark, GamePageHost(runner: runner).background(Bauspiel.Palette.sheet))
             }
         }
     }
