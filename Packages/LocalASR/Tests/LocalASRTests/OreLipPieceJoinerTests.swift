@@ -807,8 +807,8 @@ final class OreLipPieceJoinerTests: XCTestCase {
             let whole = try XCTUnwrap(heard)
             XCTAssertTrue(whole.usedVoiceLock)
             XCTAssertGreaterThan(whole.frameCount, 5)
-            XCTAssertEqual(whole.tokenCount, 3)
-            XCTAssertEqual(whole.blankToken, 2)
+            XCTAssertEqual(whole.tokenCount, 7)
+            XCTAssertEqual(whole.blankToken, 6)
             XCTAssertEqual(whole.piece(0), LipJoin.Piece(text: "hello", startsWord: true))
             XCTAssertEqual(whole.piece(1), LipJoin.Piece(text: "world", startsWord: true))
 
@@ -939,6 +939,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
             let answer = try await joiner.joinPiece(request)
             let joined = try XCTUnwrap(answer, "the made-up ear and lips have an answer")
             XCTAssertEqual(Set(joined.joinedText.split(separator: " ")), ["hello"])
+            XCTAssertEqual(models.transcriber.scoreSpanSynchronously("hello", startMs: 0, endMs: 400), score)
 
             // A join that is refused leaves the spelling check what it needs, too.
             let refused = try await joiner.joinPiece(LipPieceJoinRequest(
@@ -955,8 +956,11 @@ final class OreLipPieceJoinerTests: XCTestCase {
     }
 
     private static func writeSyntheticTSParakeetGGUF(to url: URL) throws {
+        // The decoder emits "hello" in one step, but the span scorer builds
+        // it by merging the word marker with one more letter at a time.
+        let tokens = ["hello", "world", "h", "he", "hel", "hell"].map { "\u{2581}" + $0 } + ["<blk>"]
         let D: UInt64 = 32, DFF: UInt64 = 64, C: UInt64 = 32, NMELS: UInt64 = 8, KK: UInt64 = 3
-        let PH: UInt64 = 8, JH: UInt64 = 8, NVOCAB: UInt64 = 3, NDUR: UInt64 = 2
+        let PH: UInt64 = 8, JH: UInt64 = 8, NVOCAB = UInt64(tokens.count), NDUR: UInt64 = 2
         let JN: UInt64 = NVOCAB + NDUR, FILM_R: UInt64 = 4
 
         func putU32(_ buf: inout Data, _ v: UInt32) {
@@ -1022,8 +1026,9 @@ final class OreLipPieceJoinerTests: XCTestCase {
         putStr(&kv, "stt.parakeet.tdt.durations")
         putU32(&kv, 9); putU32(&kv, 4); putU64(&kv, 2); putU32(&kv, 0); putU32(&kv, 1); nKV += 1
         putStr(&kv, "tokenizer.ggml.tokens")
-        putU32(&kv, 9); putU32(&kv, 8); putU64(&kv, 3)
-        putStr(&kv, "\u{2581}hello"); putStr(&kv, "\u{2581}world"); putStr(&kv, "<blk>"); nKV += 1
+        putU32(&kv, 9); putU32(&kv, 8); putU64(&kv, NVOCAB)
+        for token in tokens { putStr(&kv, token) }
+        nKV += 1
         kvU32(&kv, "openramble.ts.has_film", 1); nKV += 1
         kvU32(&kv, "openramble.ts.film_dim", 256); nKV += 1
         kvU32(&kv, "openramble.ts.film_rank", UInt32(FILM_R)); nKV += 1
@@ -1103,7 +1108,9 @@ final class OreLipPieceJoinerTests: XCTestCase {
         jOutW[0] = 2.0
         add("joint.out.weight", [JH, JN], jOutW)
         var jOutB = zeros(jn)
-        jOutB[0] = -10.0; jOutB[1] = -20.0; jOutB[2] = 0.0; jOutB[4] = 5.0
+        jOutB[0] = -10.0
+        for id in 1..<(nv - 1) { jOutB[id] = -20.0 } // Keep only "hello" competitive with blank.
+        jOutB[nv + 1] = 5.0 // Prefer a duration of one frame.
         add("joint.out.bias", [JN], jOutB)
 
         var header = Data("GGUF".utf8)
