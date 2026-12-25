@@ -16,11 +16,13 @@ private actor QueueCapture: AudioCapturing {
     /// Samples of the open take that have left in pieces.
     private var cut = 0
     private var refusedStart = 0
+    private var startGate: Gate?
     private var slowFreeze = Duration.zero
     /// Seconds in the take with this number, the first one being 1.
     private var lengths: [Int: TimeInterval] = [:]
 
     func refuseStart(_ number: Int) { refusedStart = number }
+    func holdNextStart(until gate: Gate) { startGate = gate }
     func freezeSlowly(_ time: Duration) { slowFreeze = time }
     func setLength(_ seconds: TimeInterval, ofTake number: Int) { lengths[number] = seconds }
     func hear(_ event: LiveSegmentEvent) {
@@ -38,6 +40,10 @@ private actor QueueCapture: AudioCapturing {
         opened.append(session)
         if opened.count == refusedStart { throw AudioCaptureError.engineUnavailable("no microphone") }
         (owner, ownersTake) = (session, disposition)
+        if let gate = startGate {
+            startGate = nil
+            await gate.pass()
+        }
         return url(opened.count)
     }
 
@@ -51,7 +57,7 @@ private actor QueueCapture: AudioCapturing {
         let seconds = lengths[number] ?? 2
         return CapturedRecording(
             url: expectedURL, duration: seconds,
-            samples: Array(repeating: Float(number), count: max(1, Int(seconds * 16_000))),
+            samples: Array(repeating: Float(number), count: Int(seconds * 16_000)),
             consumedSampleCount: cut
         )
     }
@@ -154,7 +160,8 @@ final class NextTakeTests: XCTestCase {
     private func makeController(
         _ words: [String] = ["First.", "Second.", "Third."],
         captureFreezeDeadline: Duration = .seconds(10),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        monotonicNow: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) -> DictationController {
         capture = QueueCapture()
         recognizer = HeldRecognizer(words)
@@ -171,6 +178,7 @@ final class NextTakeTests: XCTestCase {
             overlay: overlay,
             sounds: sounds,
             now: now,
+            monotonicNow: monotonicNow,
             captureFreezeDeadline: captureFreezeDeadline
         )
         controller.onNotice = { [weak self] in self?.notices.append($0) }
@@ -493,6 +501,75 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(controller.state, .idle)
     }
 
+    /// The start reply can arrive on either side of handover. A delayed reply
+    /// can still carry a whole word, even though the key is already up.
+    func testLateStartUsesTheCapturedAudioThenTheHoldOfTheSecondTake() async throws {
+        let cases: [(held: TimeInterval, audio: TimeInterval, warns: Bool)] = [
+            (2, 0, true), (0.35, 0, false), (1.499, 0.1, false),
+            (1.5, 0.349, true), (1.5, 0.35, false),
+        ]
+        for afterHandover in [false, true] {
+            for (held, audio, warns) in cases {
+                let clock = SteppedDate()
+                let controller = makeController(now: { clock.now }, monotonicNow: { clock.instant })
+                let gate = Gate()
+                try await sayTheFirst(controller)
+                await capture.holdNextStart(until: gate)
+                await capture.setLength(audio, ofTake: 2)
+                press(controller, in: "Chat")
+                try await until("the second start") { await capture.opened.count == 2 }
+                clock.advance(held)
+                release(controller)
+                clock.advance(0.05)
+                if afterHandover {
+                    await recognizer.letWrite(1)
+                    try await until("the second take to run") { controller.followedAnotherTake }
+                }
+                await gate.open()
+                try await until("both microphones to close") { await capture.closed.count == 2 }
+                clock.advance(10)
+                await recognizer.letWrite(2)
+                await recognizer.letWrite(1)
+                try await until("both takes to finish") { controller.state == .idle }
+
+                let scenario = "hold \(held), audio \(audio), after handover \(afterHandover)"
+                XCTAssertEqual(notices.map(\.reason), warns ? [.silentInput] : [], scenario)
+                let expected = audio == 0.35 ? ["First. > Letter", "Second. > Chat"] : ["First. > Letter"]
+                XCTAssertEqual(inserter.pasted, expected, scenario)
+                if warns { try await until("the warning") { await sounds.attentionPlays == 1 } }
+                let plays = await sounds.attentionPlays
+                XCTAssertEqual(plays, warns ? 1 : 0, scenario)
+            }
+        }
+    }
+
+    func testAShortCaptureAtTheEndOfALongHoldDoesNotLoseTheNextTake() async throws {
+        let clock = SteppedDate()
+        let controller = makeController(monotonicNow: { clock.instant })
+        try await sayTheFirst(controller)
+        let gate = Gate()
+        await capture.holdNextStart(until: gate)
+        await capture.setLength(0.1, ofTake: 2)
+        press(controller, in: "Chat")
+        try await until("the second start") { await overlay.presentedStates.last == .preparing }
+        clock.advance(1.9)
+        await gate.open()
+        try await until("the second microphone to wake") { await overlay.presentedStates.last == .listening }
+        clock.advance(0.1)
+        release(controller)
+        try await until("the second microphone to close") { await capture.closed.count == 2 }
+
+        press(controller, in: "Notes")
+        try await until("the third microphone") { await capture.opened.count == 3 }
+        await recognizer.letWrite(1)
+        await recognizer.letWrite(3)
+        XCTAssertTrue(inserter.pasted.isEmpty)
+        release(controller)
+        try await until("the last words") { controller.state == .idle }
+        XCTAssertEqual(notices.map(\.reason), [.silentInput])
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Third. > Notes"])
+    }
+
     // MARK: - Hands-free
 
     func testADoubleTapWhileTheLastTakeIsWrittenListensHandsFree() async throws {
@@ -779,6 +856,13 @@ private struct StormGenerator {
 private final class SteppedDate: @unchecked Sendable {
     private let lock = NSLock()
     private var date = Date(timeIntervalSince1970: 1_000_000)
+    private var tick = ContinuousClock.now
     var now: Date { lock.withLock { date } }
-    func advance(_ seconds: TimeInterval) { lock.withLock { date += seconds } }
+    var instant: ContinuousClock.Instant { lock.withLock { tick } }
+    func advance(_ seconds: TimeInterval) {
+        lock.withLock {
+            date += seconds
+            tick = tick.advanced(by: .seconds(seconds))
+        }
+    }
 }
