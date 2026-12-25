@@ -21,6 +21,8 @@ public struct SoundOutput: Sendable, Equatable {
 public protocol SoundVolumeDriving: Sendable {
     /// `nil` where nothing can be said about the sound or its volume cannot be set.
     func output(isMusicPaused: Bool) -> SoundOutput?
+    /// The default output and its volume can change while saving the note.
+    func stillCurrent(_ output: SoundOutput) -> Bool
     /// A device can switch between speakers and a jack without changing its ID.
     func isSpeakerOutput(_ device: String) -> Bool
     func volume(of device: String) -> Double?
@@ -36,6 +38,7 @@ public protocol SoundVolumeDriving: Sendable {
 public struct NoOpSoundVolumeDriver: SoundVolumeDriving {
     public init() {}
     public func output(isMusicPaused: Bool) -> SoundOutput? { nil }
+    public func stillCurrent(_ output: SoundOutput) -> Bool { false }
     public func isSpeakerOutput(_ device: String) -> Bool { false }
     public func volume(of device: String) -> Double? { nil }
     public func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? { nil }
@@ -134,6 +137,10 @@ public final class QuieterSoundController: @unchecked Sendable {
         let turned = TurnedDownVolume(device: output.device, before: output.volume, during: quieter)
         // Without a note there would be no way back after a crash.
         guard write(turned) else { return }
+        guard driver.stillCurrent(output) else {
+            if let note { try? FileManager.default.removeItem(at: note) }
+            return
+        }
         held = turned
         driver.setVolume(quieter, of: output.device)
         if let now = speakerVolume(of: output.device), now != turned.before {
@@ -246,6 +253,11 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
             volume: levels.volume,
             softest: levels.softest
         ))
+    }
+
+    public func stillCurrent(_ output: SoundOutput) -> Bool {
+        AudioInputDevices.defaultOutputDescriptor()?.id == output.device
+            && isSpeakerOutput(output.device) && volume(of: output.device) == output.volume
     }
 
     public func isSpeakerOutput(_ device: String) -> Bool {

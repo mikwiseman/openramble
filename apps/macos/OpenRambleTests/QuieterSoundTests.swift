@@ -21,6 +21,7 @@ final class QuieterSoundTests: XCTestCase {
         var missedReads = 0
         var delayLowering = false
         var pending: Double?
+        var levelDuringConversion: Double?
         var manualLevel: Double?
         var onRestore: (() -> Void)?
         var captureNoteAtWrite: URL?
@@ -33,6 +34,9 @@ final class QuieterSoundTests: XCTestCase {
                     route: route, isPlaying: true, isInCall: inCall, volume: decibels(at: $0), softest: -100
                 ))
             }
+        }
+        func stillCurrent(_ output: SoundOutput) -> Bool {
+            device == output.device && isSpeakerOutput(device) && volumes[device] == output.volume
         }
         func isSpeakerOutput(_ device: String) -> Bool {
             device == self.device ? route == .speakers : device == "speakers"
@@ -65,7 +69,8 @@ final class QuieterSoundTests: XCTestCase {
         private func decibels(at position: Double) -> Double {
             (decibelStep > 0 ? position * position : position) * 100 - 100
         }
-        func volume(at decibels: Double, of _: String) -> Double? {
+        func volume(at decibels: Double, of device: String) -> Double? {
+            if let levelDuringConversion { volumes[device] = levelDuringConversion }
             let fraction = decibels / 100 + 1
             return decibelStep > 0 ? fraction.squareRoot() : fraction
         }
@@ -130,6 +135,19 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertFalse(isNoteThere)
         end(controller)
         XCTAssertEqual(driver.volumes["speakers"], 0.8)
+    }
+
+    func testTurningDownByHandWhileTheTargetIsCalculatedWins() {
+        let driver = FakeVolume()
+        driver.levelDuringConversion = 0.2
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        XCTAssertTrue(driver.writes.isEmpty)
+        XCTAssertEqual(driver.volumes["speakers"], 0.2)
+        XCTAssertFalse(isNoteThere)
+        end(controller)
+        XCTAssertEqual(driver.volumes["speakers"], 0.2)
     }
 
     func testAVolumeMovedDuringTheDictationStays() {
