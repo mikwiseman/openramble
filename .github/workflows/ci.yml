@@ -3,8 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-  # For one round only camera-build.yml runs here; the next commit gives this back.
-  # pull_request:
+  pull_request:
   schedule:
     - cron: "37 2 * * *"
 
