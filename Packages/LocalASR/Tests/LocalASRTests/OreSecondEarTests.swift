@@ -111,6 +111,20 @@ final class OreSecondEarTests: XCTestCase {
         XCTAssertNotNil(text)
     }
 
+    func testAReplacementCanKeepTheDamagedFilesDateAndSize() async throws {
+        let good = EmptyNetwork.file(word: "go")
+        var bad = good
+        bad[bad.count / 2] ^= 1
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let ear = OreSecondEar(file: url, published: [entry(good)])
+        for bytes in [bad, good] {
+            try bytes.write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+            let whole = await prepare(ear)
+            XCTAssertEqual(whole, bytes == good)
+        }
+    }
+
     /// The sum is right and it is no model: cut short before it was published.
     func testAFileOfAnotherKindGivesNothing() async throws {
         let whole = EmptyNetwork.file(word: "да")
