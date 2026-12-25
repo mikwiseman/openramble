@@ -1198,7 +1198,7 @@ public final class AppState {
         didSet {
             guard oldValue != historyLimit else { return }
             defaults.set(historyLimit, forKey: DictationHistoryStore.limitKey)
-            guard let historyStore else { return }
+            guard let historyStore, !historyErasePending else { return }
             history = (try? historyStore.applyLimit(historyLimit)) ?? history
         }
     }
@@ -1211,10 +1211,20 @@ public final class AppState {
         }
     }
 
+    private var historyErasePending = false
+
     /// How long finished dictations remain in History.
     public var historyRetention: HistoryRetention {
         didSet {
             guard oldValue != historyRetention else { return }
+            // Never reopen a list whose old contents could not be removed.
+            if historyErasePending, let historyStore {
+                eraseOnOptOut(historyStore)
+                if historyErasePending {
+                    historyRetention = oldValue
+                    return
+                }
+            }
             defaults.set(historyRetention.rawValue, forKey: Keys.historyRetention)
             applyHistoryRetention()
         }
@@ -3217,7 +3227,7 @@ public final class AppState {
         let known = history
         let leftovers = await Task.detached(priority: .utility) { historyStore.packingLeftovers(in: known) }.value
         while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
-        guard let settled = try? historyStore.settle(leftovers) else { return }
+        guard historyRetention != .never, let settled = try? historyStore.settle(leftovers) else { return }
         if settled != history { history = settled }
         var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))
             .filter { !soundsLeftAlone.contains($0) }[...]
@@ -3231,12 +3241,23 @@ public final class AppState {
             guard !packed.isEmpty else { continue }
             // It may be about to open one of these files.
             while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
-            guard let updated = try? historyStore.adopt(packed: packed) else { return }
+            guard historyRetention != .never, let updated = try? historyStore.adopt(packed: packed) else { return }
             history = updated
         }
     }
 
     // MARK: - Verbatim text of the last dictation
+
+    private func eraseOnOptOut(_ store: DictationHistoryStore) {
+        do {
+            try store.deleteAll()
+            historyErasePending = false
+        } catch {
+            historyErasePending = true
+            let notice = DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage)
+            Task { await overlay.presentNotice(notice) }
+        }
+    }
 
     /// Keep a finished take: its text, and a copy of its audio. Returns
     /// whether History took it.
@@ -3250,7 +3271,7 @@ public final class AppState {
         guard let historyStore else { return }
         if historyRetention == .never {
             forgetPasteHistory()
-            try? historyStore.deleteAll()
+            eraseOnOptOut(historyStore)
             forgetDeleted()
             history = []
             if spotlightIndexingEnabled {
@@ -3276,6 +3297,10 @@ public final class AppState {
     ) -> Bool {
         guard untilQuit || historyRetention != .never else { return false }
         guard let historyStore else { return false }
+        if historyErasePending {
+            eraseOnOptOut(historyStore)
+            guard !historyErasePending else { return false }
+        }
         do {
             history = try historyStore.record(
                 text: text,
@@ -3649,7 +3674,7 @@ public final class AppState {
     /// Whether "Delete all" has anything to delete. The list can be empty
     /// while words wait in a copy of a damaged one, or in a take cut short.
     public var canClearHistory: Bool {
-        !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
+        historyErasePending || !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
             || lastTakeText != nil || unseenWaitingWords != nil || justDeleted != nil || isRecoveryOperationActive
             || controller?.hasStoppedTakes == true
     }
@@ -3662,6 +3687,7 @@ public final class AppState {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
             return
         }
+        historyErasePending = false
         controller?.deleteStoppedTakes()
         forgetMomentFlags(of: history.map(\.id))
         forgetDeleted()

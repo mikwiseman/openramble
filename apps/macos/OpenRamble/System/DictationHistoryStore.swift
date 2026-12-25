@@ -732,10 +732,11 @@ public struct DictationHistoryStore: Sendable {
 
     /// Remove every entry and its audio.
     public func deleteAll() throws {
+        guard fileManager.fileExists(atPath: directory.path) else { return }
         let entries = load()
         // The list first and never quietly: one that stayed behind would bring
         // every word back at the next launch.
-        for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
+        for name in try fileManager.contentsOfDirectory(atPath: directory.path)
         where name == indexURL.lastPathComponent || name.hasPrefix(Self.asidePrefix) {
             try fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
