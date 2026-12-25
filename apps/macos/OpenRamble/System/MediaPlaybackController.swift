@@ -177,7 +177,8 @@ public final class MediaPlaybackController {
     /// Whether the volume controller can discount all music as a silent tail.
     /// The policy still owes a resume when the key paused one of several.
     public var didPauseMediaForCurrentSession: Bool {
-        policy.didPauseMediaForCurrentSession && pausedOnlyPlayer
+        // After confirmed silence, any playing process is new sound.
+        policy.didPauseMediaForCurrentSession && pausedOnlyPlayer && !hasFallenSilent
     }
 
     public func setEnabled(_ enabled: Bool) {
