@@ -1985,6 +1985,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
     typealias Disposer = @Sendable (URL) -> Void
 
     private let lock = NSLock()
+    private let originalURL: URL
     private let finalURL: URL
     private let partialURL: URL
     private let samples: [Float]
@@ -2008,6 +2009,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
             path: "memory-recovery-\(UUID().uuidString).wav",
             directoryHint: .notDirectory
         )
+        self.originalURL = originalURL
         self.finalURL = finalURL
         partialURL = finalURL.appendingPathExtension("partial")
         // Register both possible names before `materialize()` can suspend or
@@ -2023,6 +2025,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
     func materialize() async throws -> URL {
         let work: Task<URL, Error> = lock.withLock {
             if let task { return task }
+            let originalURL = originalURL
             let finalURL = finalURL
             let partialURL = partialURL
             let samples = samples
@@ -2067,11 +2070,18 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     }
                     // Same-directory rename is the publication boundary. A
                     // crash or fault before this line leaves only `.partial`,
-                    // which launch recovery deliberately ignores.
+                    // which launch recovery can repair.
                     try FileManager.default.moveItem(at: partialURL, to: finalURL)
                 } catch {
                     RecordingDiskWriteGate.shared.release()
-                    disposer(partialURL)
+                    // The header or rename may have failed after the last
+                    // sample. Keep just the longer recoverable recording.
+                    if disposition?.state == .deleteRequested || !TakeFile.holdsSpeech(at: partialURL)
+                        || TakeFile.seconds(at: partialURL) <= TakeFile.seconds(at: originalURL) {
+                        disposer(partialURL)
+                    } else if TakeFile.holdsSpeech(at: originalURL) {
+                        disposer(originalURL)
+                    }
                     managedWriter.scheduleAbandon()
                     throw error
                 }
@@ -2101,6 +2111,10 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     // WAVWriter releases its descriptor even when fsync/close
                     // reports an error; retain the final as recovery evidence
                     // and surface durability only as a diagnostic failure.
+                    if disposition?.state != .deleteRequested, TakeFile.holdsSpeech(at: originalURL),
+                       TakeFile.seconds(at: finalURL) >= TakeFile.seconds(at: originalURL) {
+                        disposer(originalURL)
+                    }
                     throw error
                 }
             }
