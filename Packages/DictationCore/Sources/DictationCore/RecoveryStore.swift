@@ -1114,9 +1114,15 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
     /// anything worth transcribing.
     @discardableResult
     private func repairAbandonedWAV(at url: URL) throws -> Int64 {
-        let payloadBytes = try writerWAVPayloadBytes(at: url)
+        let written = try writerWAVPayloadBytes(at: url)
+        // A short write may end between the two bytes of the last sample.
+        // Validate the writer's format first, then lose only that byte.
+        let payloadBytes = written - written % 2
         let handle = try FileHandle(forUpdating: url)
         do {
+            if written != payloadBytes {
+                try handle.truncate(atOffset: UInt64(44 + payloadBytes))
+            }
             try handle.seek(toOffset: 4)
             try handle.write(contentsOf: littleEndian(UInt32(36 + payloadBytes)))
             try handle.seek(toOffset: 40)
@@ -1142,7 +1148,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         let totalBytes = fileSize.int64Value
         guard totalBytes >= 44 else { throw CocoaError(.fileReadCorruptFile) }
         let payloadBytes = totalBytes - 44
-        guard payloadBytes.isMultiple(of: 2), payloadBytes <= Int64(UInt32.max) - 36 else {
+        guard payloadBytes <= Int64(UInt32.max) - 36 else {
             throw CocoaError(.fileReadCorruptFile)
         }
 

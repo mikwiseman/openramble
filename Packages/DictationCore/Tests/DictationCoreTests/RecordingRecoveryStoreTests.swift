@@ -946,3 +946,13 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         )
     }
 }
+
+extension RecordingRecoveryStoreTests {
+    func testRawTakeEndingInHalfASampleKeepsTheCompleteSeconds() async throws {
+        _ = try abandonedWAV("take-short-write.wav", sampleBytes: 64_001)
+        let result = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        let recording = try XCTUnwrap(result.recordings.first)
+        XCTAssertEqual(try Data(contentsOf: recording).count, 64_044)
+        XCTAssertEqual(result.discardedCorruptCount, 0)
+    }
+}
