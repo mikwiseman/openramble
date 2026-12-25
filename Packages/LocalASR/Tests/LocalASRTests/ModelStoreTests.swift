@@ -364,6 +364,25 @@ final class ModelStoreTests: XCTestCase {
         )
     }
 
+    func testAtomicReplacementOfTheSameSizeAndDateIsRecheckedBeforeUse() async throws {
+        let manifest = makeManifest()
+        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
+        let layout = try ModelInstallLayout(manifest: manifest, root: root)
+        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
+        await store.install()
+        let target = layout.engineDirectory.appending(path: "vocab.json")
+        let time = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let good = await store.refreshState()
+        XCTAssertTrue(good.isReady)
+        XCTAssertNotNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
+        try Data(repeating: 0x78, count: fileB.count).write(to: target, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let changed = await store.refreshState()
+        XCTAssertTrue(changed.requiresRepair)
+        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
+    }
+
     func testRefreshDetectsSameSizeMutation() async throws {
         let manifest = makeManifest()
         let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])

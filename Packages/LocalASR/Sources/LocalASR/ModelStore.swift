@@ -338,7 +338,8 @@ public actor ModelStore {
             let item = ModelReadyMarker.InstalledFile(
                 path: path,
                 byteCount: byteCount,
-                modifiedAt: values.contentModificationDate
+                modifiedAt: values.contentModificationDate,
+                fileNumber: ModelReadyMarker.InstalledFile.number(at: url)
             )
             if previous[path] != item {
                 do {
@@ -849,7 +850,8 @@ public actor ModelStore {
             return .init(
                 path: file.path,
                 byteCount: Int64(values.fileSize ?? -1),
-                modifiedAt: values.contentModificationDate
+                modifiedAt: values.contentModificationDate,
+                fileNumber: ModelReadyMarker.InstalledFile.number(at: url)
             )
         }.sorted { $0.path < $1.path }
     }
