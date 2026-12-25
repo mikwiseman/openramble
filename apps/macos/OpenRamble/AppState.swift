@@ -6258,10 +6258,23 @@ public final class AppState {
             return
         }
         let intelligence = self.intelligence
+        let selectedIn = targetApplicationSnapshot()
         isEditingSelection = true
-        controller?.transformBeforeInsert = { [weak self] instruction, _ in
+        controller?.transformBeforeInsert = { [weak self] instruction, target in
             (self?.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac"))
-            return try await intelligence.rewrite(text: selected, instruction: instruction)
+            guard let self, target == selectedIn else { throw TextInsertionError.targetChanged }
+            // The selection can change during either recognition or rewriting.
+            @MainActor func checkSelection() throws {
+                guard target?.requiresExplicitPaste?() != true,
+                      self.targetApplicationSnapshot() == selectedIn,
+                      self.focusedFieldReader.selectedText() == selected
+                else { throw TextInsertionError.targetChanged }
+            }
+            try checkSelection()
+            let revision = try await intelligence.rewrite(text: selected, instruction: instruction)
+            try Task.checkCancellation()
+            try checkSelection()
+            return revision
         }
         controller?.begin(
             handsFree: true,

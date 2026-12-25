@@ -60,6 +60,30 @@ final class EditModeAndSummaryTests: XCTestCase {
         XCTAssertEqual(secondInserted, "Normal verbatim dictation.")
     }
 
+    func testEditCannotReplaceANewerSelection() async throws {
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.refreshPermissions()
+        harness.focusedField.selected = "Original words"
+        harness.transcription.text = "Make this concise."
+        harness.intelligence.rewrittenResult = "Revised."
+        harness.editSelectionMonitor.onPress?()
+        for _ in 0..<200 where state.dictationState != .listening {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .listening)
+        harness.focusedField.selected = "Different words"
+        harness.editSelectionMonitor.onPress?()
+        for _ in 0..<400 where state.dictationState != .idle {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .idle)
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertTrue(inserted.isEmpty)
+        XCTAssertNil(state.recoveredText)
+        XCTAssertEqual(state.history.first?.text, "Make this concise.")
+    }
+
     func testSummarizeRecordingPersistsSummaryToMetadata() async throws {
         let paths = AppPaths(root: harness.root)
         let store = MeetingStore(root: try paths.recordings())
