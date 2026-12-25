@@ -3656,7 +3656,11 @@ public final class AppState {
         history = []
         // Words of takes that were cancelled or cut off wait here for a rescue.
         // "Delete all" means them too.
-        try? crashRecoveryDraftStore?.removeAll()
+        do {
+            try crashRecoveryDraftStore?.removeAll()
+        } catch {
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
+        }
         reloadPendingRecoveryDrafts()
         rollingChainsByHistoryID = [:]
         shapedRambles = [:]
