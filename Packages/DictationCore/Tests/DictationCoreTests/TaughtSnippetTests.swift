@@ -28,6 +28,14 @@ final class TaughtSnippetTests: XCTestCase {
 }
 
 extension TaughtSnippetTests {
+    func testTwoSpellingsWithTheSameSavedTextAgree() {
+        let pipeline = TextPipeline(snippets: ["мой имейл", "мой емейл"].map {
+            VoiceSnippet(trigger: $0, expansion: "me@example.com")
+        })
+        XCTAssertEqual(pipeline.process("Мой email.").text, "me@example.com")
+        XCTAssertEqual(pipeline.process("Напиши на мой email завтра.").text, "Напиши на me@example.com завтра.")
+    }
+
     func testProductCapitalsInACompleteRussianShortcut() {
         let snippet = VoiceSnippet(trigger: "мой гитхаб", expansion: "profile")
         let pipeline = TextPipeline(snippets: [snippet])

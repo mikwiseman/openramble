@@ -93,6 +93,26 @@ fn only_unambiguous_whole_triggers_expand_outside_protected_text() {
 }
 
 #[test]
+fn two_spellings_with_the_same_saved_text_agree() {
+    let pipeline = TextPipeline {
+        snippets: ["мой имейл", "мой емейл"]
+            .into_iter()
+            .map(|name| VoiceSnippet {
+                id: name.into(),
+                trigger: name.into(),
+                expansion: "me@example.com".into(),
+            })
+            .collect(),
+        ..TextPipeline::default()
+    };
+    assert_eq!(pipeline.process("Мой email.").text, "me@example.com");
+    assert_eq!(
+        pipeline.process("Напиши на мой email завтра.").text,
+        "Напиши на me@example.com завтра."
+    );
+}
+
+#[test]
 fn product_capitals_in_a_complete_russian_shortcut() {
     use ramble_text::{snippets, span};
     let pipeline = TextPipeline {
