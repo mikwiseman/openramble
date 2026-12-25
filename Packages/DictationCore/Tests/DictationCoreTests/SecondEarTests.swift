@@ -222,6 +222,19 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(text(other, first), other)
     }
 
+    func testEqualTakeBackCountsDoNotIdentifyTheSentence() {
+        let pipeline = TextPipeline()
+        for cue in ["Забудь", "Забудь, эм,"] {
+            let first = "Запиши адрес. \(cue) это. Запиши время. \(cue) лето. Жди осень."
+            let other = "Запиши адрес. \(cue) лето. Запиши время. \(cue) это. Жди осень."
+            let result = hear(first, other)
+            XCTAssertEqual(result.text, first)
+            XCTAssertTrue(result.changes.isEmpty)
+            XCTAssertEqual(text(other, first), other)
+            XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run(other)))
+        }
+    }
+
     func testAnEarlierWordCanSplitWithoutMovingATakeBack() {
         let first = "Вот нисомной тут. Запиши адрес. Забудь это. Жди осень."
         let other = "Вот не со мной тут. Запиши адрес. Забудь это. Жди осень."

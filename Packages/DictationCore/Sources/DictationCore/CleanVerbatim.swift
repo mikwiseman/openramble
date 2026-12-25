@@ -759,21 +759,19 @@ enum CleanVerbatim {
 
     /// Keep the first hearing through the last possible take-back. Only cleanup
     /// knows how many sentences successive commands will reach, skipping fillers.
-    /// Count direct and hesitant commands separately. Losing one and adding
-    /// the other can take back a different sentence.
-    static func correctionSummary(_ words: some Sequence<String>) -> (counts: (Int, Int), end: Int) {
-        var previous = ""
-        var previousEnd = 0, direct = 0, hesitant = 0, end = 0
+    /// Keep each command's full range, including any hesitation in it.
+    static func correctionSummary(_ words: some Sequence<String>) -> (commands: [Range<Int>], end: Int) {
+        var previous = "", previousIndex = 0
+        var commands: [Range<Int>] = []
         for (index, word) in words.enumerated() {
             if fillers.contains(word) || guardedFillers.contains(word) { continue }
             if corrections.contains([previous, word]) {
-                if index == previousEnd { direct += 1 } else { hesitant += 1 }
-                end = index + 1
+                commands.append(previousIndex..<(index + 1))
             }
             previous = word
-            previousEnd = index + 1
+            previousIndex = index
         }
-        return ((direct, hesitant), end)
+        return (commands, commands.last?.upperBound ?? 0)
     }
 
     /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".

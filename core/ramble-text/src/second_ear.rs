@@ -274,14 +274,32 @@ pub fn respell(
     }
     let result = write(&places, &second, &first, &runs, words);
     // Cleanup hears a command even with a hesitation between its words.
-    if correction_counts(&first.words) != correction_counts(&plain_words(&result.text)) {
+    if correction_places(&first) != correction_places(&Written::of(&result.text)) {
         return unchanged(true);
     }
     result
 }
 
-fn correction_counts(words: &[PlainWord]) -> (usize, usize) {
-    crate::clean::correction_summary(words.iter().map(|word| word.letters.iter().collect())).0
+/// Two commands can trade places without changing the count. Anchor each
+/// to its sentence so a word split in an earlier sentence remains harmless.
+fn correction_places(text: &Written) -> Vec<(usize, Range<usize>)> {
+    let (commands, _) = crate::clean::correction_summary(
+        text.words.iter().map(|word| word.letters.iter().collect()),
+    );
+    let (mut sentence, mut start, mut next) = (0, 0, 0);
+    commands
+        .into_iter()
+        .map(|command| {
+            while next <= command.start {
+                if text.starts_sentence(next) {
+                    sentence += 1;
+                    start = next;
+                }
+                next += 1;
+            }
+            (sentence, command.start - start..command.end - start)
+        })
+        .collect()
 }
 
 // The rule by ear
@@ -1087,6 +1105,18 @@ mod tests {
         let other = "Запиши адрес. Забудь это, забудь, эм, лето. Жди осень.";
         assert_eq!(text(first, other), first);
         assert_eq!(text(other, first), other);
+    }
+
+    #[test]
+    fn equal_take_back_counts_do_not_identify_the_sentence() {
+        for cue in ["Забудь", "Забудь, эм,"] {
+            let first = format!("Запиши адрес. {cue} это. Запиши время. {cue} лето. Жди осень.");
+            let other = format!("Запиши адрес. {cue} лето. Запиши время. {cue} это. Жди осень.");
+            let result = hear(&first, &other, 0.5, &[]);
+            assert_eq!(result.text, first);
+            assert!(result.changes.is_empty());
+            assert_eq!(text(&other, &first), other);
+        }
     }
 
     #[test]

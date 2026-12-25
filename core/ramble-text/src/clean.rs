@@ -1605,29 +1605,25 @@ const CORRECTIONS: &[&[&str]] = &[
 
 /// Keep the first hearing through the last possible take-back. Only cleanup
 /// knows how many sentences successive commands will reach, skipping fillers.
-/// Count direct and hesitant commands separately. Losing one and adding
-/// the other can take back a different sentence.
-pub(crate) fn correction_summary(words: impl Iterator<Item = String>) -> ((usize, usize), usize) {
+/// Keep each command's full range, including any hesitation in it.
+pub(crate) fn correction_summary(
+    words: impl Iterator<Item = String>,
+) -> (Vec<std::ops::Range<usize>>, usize) {
     let mut previous = String::new();
-    let mut previous_end = 0;
-    let (mut direct, mut hesitant) = (0, 0);
-    let mut end = 0;
+    let mut previous_index = 0;
+    let mut commands = Vec::new();
     for (index, word) in words.enumerate() {
         if FILLERS.contains(&word.as_str()) || GUARDED_FILLERS.contains(&word.as_str()) {
             continue;
         }
         if CORRECTIONS.contains(&[previous.as_str(), word.as_str()].as_slice()) {
-            if index == previous_end {
-                direct += 1;
-            } else {
-                hesitant += 1;
-            }
-            end = index + 1;
+            commands.push(previous_index..index + 1);
         }
         previous = word;
-        previous_end = index + 1;
+        previous_index = index;
     }
-    ((direct, hesitant), end)
+    let end = commands.last().map_or(0, |command| command.end);
+    (commands, end)
 }
 
 /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".

@@ -277,14 +277,10 @@ public enum SecondEar {
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
         let result = write(places, of: second, into: first, runs: runs, words: words)
         // Cleanup hears a command even with a hesitation between its words.
-        guard correctionCounts(first.words) == correctionCounts(plainWords(in: result.text)) else {
+        guard first.correctionPlaces == Written(result.text).correctionPlaces else {
             return Outcome(text: text, words: words, changes: [], heardOther: true)
         }
         return result
-    }
-
-    static func correctionCounts(_ words: [PlainWord]) -> (Int, Int) {
-        CleanVerbatim.correctionSummary(words.lazy.map { String(String.UnicodeScalarView($0.letters)) }).counts
     }
 
     // MARK: - The rule by ear
@@ -644,14 +640,38 @@ public enum SecondEar {
         let range: Range<String.Index>
     }
 
+    struct CorrectionPlace: Equatable {
+        let sentence: Int
+        let words: Range<Int>
+    }
+
     /// A text and its plain words.
-    private struct Written {
+    struct Written {
         let text: String
         let words: [PlainWord]
 
         init(_ text: String) {
             self.text = text
             words = plainWords(in: text)
+        }
+
+        /// Two commands can trade places without changing the count. Anchor each
+        /// to its sentence so a word split in an earlier sentence remains harmless.
+        var correctionPlaces: [CorrectionPlace] {
+            let commands = CleanVerbatim.correctionSummary(words.lazy.map {
+                String(String.UnicodeScalarView($0.letters))
+            }).commands
+            var sentence = 0, start = 0, next = 0
+            return commands.map { command in
+                while next <= command.lowerBound {
+                    if startsSentence(next) {
+                        sentence += 1
+                        start = next
+                    }
+                    next += 1
+                }
+                return CorrectionPlace(sentence: sentence, words: (command.lowerBound - start)..<(command.upperBound - start))
+            }
         }
 
         func spelling(of word: Int) -> String { String(text.unicodeScalars[words[word].range]) }
