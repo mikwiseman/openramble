@@ -126,7 +126,7 @@ struct RambleWindow: View {
                 )
                 .onAppear { game.observeOutput(true) }
                 .onDisappear { game.observeOutput(false) }
-                .onChange(of: state.voiceLockEnabled) { _, enabled in if !enabled { window.leave() } }
+                .onChange(of: state.voiceLockEnabled) { _, enabled in window.gameVoiceLockChanged(enabled) }
             } else {
                 Color.clear.onAppear(perform: window.leave)
             }

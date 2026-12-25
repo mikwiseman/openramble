@@ -22,6 +22,10 @@ extension WindowRequest {
 }
 
 extension WindowModel {
+    func gameVoiceLockChanged(_ enabled: Bool) {
+        if !enabled { leave() }
+    }
+
     /// `visit` says how things stood when it was asked for out of another app,
     /// or with the window closed.
     func carryOut(_ request: WindowRequest, from visit: WindowVisit? = nil) {

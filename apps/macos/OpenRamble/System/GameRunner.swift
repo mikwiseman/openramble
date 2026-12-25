@@ -334,7 +334,7 @@ final class GameRunner: GameRunning {
         }
         // A key in this same turn can take the app's pending grant.
         let grant = requestMicrophoneAccess()
-        captureTask = Task { @MainActor [weak self, resolveInput, makeMicrophone, output] in
+        captureTask = Task { @MainActor [weak self, input, resolveInput, makeMicrophone, output] in
             guard !Task.isCancelled else { return }
             let granted = await grant.value
             guard !Task.isCancelled, self?.input === input else { return }

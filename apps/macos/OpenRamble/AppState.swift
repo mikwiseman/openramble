@@ -1841,7 +1841,17 @@ public final class AppState {
     @ObservationIgnored private var gameRunner: GameRunner?
     @ObservationIgnored private var gamePermissionTask: Task<Bool, Never>?
     @ObservationIgnored private var gameGrantRevision = 0
-    private var pendingGamePress: (handsFree: Bool, hardware: Bool, target: TargetApplication?)?
+    private var pendingGamePress: (handsFree: Bool, hardware: Bool, target: TargetApplication?)? {
+        didSet {
+            // The key has to know hands-free before it can begin: the next press ends it.
+            let isHandsFree = pendingGamePress?.handsFree == true
+            guard isHandsFree != (oldValue?.handsFree == true) else { return }
+            hotkeyMonitor.isHandsFreeActive = isHandsFree
+        }
+    }
+    /// Allow can end a pending press between two taps. The second one still
+    /// writes where the first one was made.
+    @ObservationIgnored private var firstTapDestination: (() -> TargetApplication?)?
 
     var gameCaptureActive: Bool {
         pendingGamePress != nil || dictationState != .idle || meetingState != .idle
@@ -1849,12 +1859,15 @@ public final class AppState {
 
     /// Test seams for `GameRunner`, so tests never open a real microphone,
     /// loudspeaker, or CoreML speaker model.
+    @ObservationIgnored var gameKeyIsDown: (UInt16) -> Bool = {
+        CGEventSource.keyState(.combinedSessionState, key: $0)
+    }
     @ObservationIgnored var makeGameMicrophone: (@Sendable (AudioDeviceID?) -> any MeetingAudioSource)?
     @ObservationIgnored var makeGameOutput: (@MainActor () -> any GameNoiseOutput)?
     @ObservationIgnored var makeGameRecognizer: (@MainActor () -> any GameRecognizing)?
     // Conditioning runs synchronously on its speaker actor. Never put page
     // work ahead of the person's own voice check.
-    private let gameDiarizer = CoreMLSpeakerDiarizer()
+    @ObservationIgnored var gameDiarizer: any GameVoiceModel = CoreMLSpeakerDiarizer()
     @ObservationIgnored var gameSpeakerConditioning: (@Sendable ([Float]) async -> SpeakerConditioning?)?
     @ObservationIgnored var gameStreamStallTimeout: Duration? = GameRunner.defaultStreamStallTimeout
     /// Suspends while a game-only cold warm-up runs so no diagnostic entry is
@@ -4737,6 +4750,7 @@ public final class AppState {
         }
         hotkeyMonitor.onPress = { [weak self] in
             guard let self else { return }
+            self.firstTapDestination = nil
             // Nothing before `begin`: the microphone start is where the first
             // word lives. A cold engine reloads once the take is listening.
             guard !self.isRecoveryOperationActive else {
@@ -4794,7 +4808,7 @@ public final class AppState {
                 //wouldn't have started anyway, because this one hasn't finished yet.
                 self.controller?.promoteToHandsFree()
             case .idle:
-                self.beginKeyTake(handsFree: true)
+                self.beginKeyTake(handsFree: true, destination: self.firstTapDestination)
             case .transcribing, .inserting:
                 // The first click may have begun the next take already.
                 self.controller?.promoteToHandsFree()
@@ -4846,6 +4860,7 @@ public final class AppState {
                 return
             }
             pendingGamePress = (handsFree, hardware, (destination ?? targetApplicationSnapshot)())
+            if !hardware, let press = pendingGamePress { firstTapDestination = { press.target } }
             gameRunner?.interrupt()
             return
         }
@@ -6827,7 +6842,7 @@ public final class AppState {
         qos: .utility
     )
 
-    private func pollPermissions() {
+    func pollPermissions() {
         let reader = permissions
         Self.permissionQueue.async { [weak self, awaitingGameGrant = gamePermissionTask != nil && !microphoneGranted] in
             let accessibility = reader.accessibilityGranted
@@ -7924,7 +7939,7 @@ public final class AppState {
         pendingGamePress = nil
         // A quick key-up can still be waiting for the double-tap window to close.
         if !press.hardware, !press.handsFree, let keys = hotkeyMonitor as? GlobalHotkeyMonitor,
-           !CGEventSource.keyState(.combinedSessionState, key: keys.hotkey.keyCode) { return }
+           !gameKeyIsDown(keys.hotkey.keyCode) { return }
         guard dictationState == .idle, explainIfNotReady() else { return }
         controller?.begin(
             handsFree: press.handsFree, isEnabled: isDictationReady,
@@ -7939,7 +7954,7 @@ public final class AppState {
         let revision = gameGrantRevision
         let reader = permissions
         let task = Task { @MainActor [weak self] in
-            let allowed = await withCheckedContinuation { done in
+            let allowed: Bool = await withCheckedContinuation { done in
                 Self.permissionQueue.async { done.resume(returning: reader.microphoneGranted) }
             }
             guard let self else { return false }
@@ -9371,6 +9386,16 @@ public final class AppState {
         notify(DictationNotice(kind: .warning, message: problem.message))
     }
 }
+
+/// The game owns a separate speaker model for the lifetime of its pages.
+protocol GameVoiceModel: Sendable {
+    func speakerConditioning(
+        samples: [Float], profile: VoiceLockProfile, modelDirectory: URL
+    ) async -> SpeakerConditioning?
+    func unload() async
+}
+
+extension CoreMLSpeakerDiarizer: GameVoiceModel {}
 
 /// Bridges `GameRunner`'s recognition needs onto `AppState`'s shared engine
 /// and text pipeline without touching History, statistics, or logs.

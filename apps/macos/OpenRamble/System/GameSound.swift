@@ -111,6 +111,8 @@ final class GamePlayback: Sendable {
         var head = 0
         var count = 0
         var offset = 0
+        /// Whether the last block that was played made a sound.
+        var isSounding = false
         var deadline: ContinuousClock.Instant?
 
         var isSilent: Bool {
@@ -146,6 +148,8 @@ final class GamePlayback: Sendable {
     func finish(after seconds: Double) {
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         ring.withLock { state in
+            // A guest nobody has heard yet must not begin inside the fade.
+            if !state.isSounding, state.blocks[state.head].played > -120 { state.deadline = .now }
             // Nothing queued yet means there is nothing to fade.
             state.deadline = state.count == 0 ? .now : min(state.deadline ?? end, end)
             // The first guest may be queued behind a block of silence.
@@ -171,6 +175,7 @@ final class GamePlayback: Sendable {
             guard !state.isSilent else { return }
             var written = 0
             while written < buffer.count, state.count > 0 {
+                state.isSounding = state.blocks[state.head].played > -120
                 let samples = state.blocks[state.head].samples
                 let n = min(buffer.count - written, samples.count - state.offset)
                 samples.withUnsafeBufferPointer { source in

@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use crate::loud::{self, Trouble};
+use crate::loud::{self, Levels, Trouble};
 pub use crate::rules::BEATEN;
 use crate::rules::{self, Reader};
 use crate::{Beaten, Guest, Hint, Line, Outcome, Scene, Verdict, View};
@@ -122,7 +122,7 @@ enum MissingOrigin {
 #[derive(Debug)]
 struct ReadingState {
     reader: Reader,
-    levels: Vec<f64>,
+    levels: Levels,
     clipped_sum: f64,
     heard: VecDeque<f64>,
     wanted: VecDeque<f64>,
@@ -597,7 +597,7 @@ impl Game {
             )
         };
 
-        state.levels.push(level);
+        state.levels.add(level);
         state.clipped_sum += clipped;
         state.reader.feed(level, noise, is_quiet);
 
@@ -661,7 +661,8 @@ impl Game {
 
     fn finish_reading(&mut self, state: ReadingState, verdict: Verdict, effects: &mut Vec<Effect>) {
         self.over = 0.0;
-        let loud = loud::measure(&state.levels).voice;
+        let measured = state.levels.measure();
+        let loud = measured.voice;
         let peaks = if state.levels.is_empty() {
             0.0
         } else {
@@ -669,7 +670,7 @@ impl Game {
         };
         let active = self.active_guests();
         let wrong = if active.is_empty() {
-            loud::trouble(&state.levels, peaks, "")
+            loud::trouble(measured, peaks, "")
         } else {
             None
         };
@@ -967,7 +968,7 @@ impl Game {
         effects.push(Effect::Begin { page: self.at });
         self.phase = Phase::PageReading(Box::new(ReadingState {
             reader,
-            levels: Vec::new(),
+            levels: Levels::default(),
             clipped_sum: 0.0,
             heard: VecDeque::with_capacity(GONE_WINDOW_FRAMES),
             wanted: VecDeque::with_capacity(GONE_WINDOW_FRAMES),
