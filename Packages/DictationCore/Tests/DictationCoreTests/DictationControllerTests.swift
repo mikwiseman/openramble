@@ -522,6 +522,15 @@ final class DictationControllerTests: XCTestCase {
             readable: readable,
             durable: durable
         )
+        // Unlike the one-byte marker in the missing-audio test, a timed-out
+        // writer can leave a full second of PCM under its unsealed header.
+        var raw = Data([
+            82, 73, 70, 70, 36, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32,
+            16, 0, 0, 0, 1, 0, 1, 0, 128, 62, 0, 0, 0, 125, 0, 0, 2, 0, 16, 0,
+            100, 97, 116, 97, 0, 0, 0, 0
+        ])
+        raw.append(Data(repeating: 7, count: 32_000))
+        try raw.write(to: milestone.fileURL)
         var notices: [DictationNotice] = []
         let controller = DictationController(
             capture: milestone,

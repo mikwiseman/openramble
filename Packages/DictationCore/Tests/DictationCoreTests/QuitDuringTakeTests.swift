@@ -111,6 +111,7 @@ final class QuitDuringTakeTests: XCTestCase {
 
     func testAnOverdueCopyFromMemoryStillBlocksQuit() async throws {
         let capture = SuspendedRebuild()
+        defer { try? FileManager.default.removeItem(at: capture.file) }
         let controller = DictationController(
             capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
             transcribeSamples: { _ in ASRResult(text: "", audioDuration: 1, processingDuration: 0) },
@@ -140,8 +141,70 @@ private actor SuspendedRebuild: AudioCapturing {
             url: file, duration: 1, samples: [0.1], readableTask: failed, durableTask: failed,
             materializeRecovery: { [gate, file] in
                 await gate.pass()
+                try Data(count: 32_044).write(to: file)
                 return file
             }
         )
+    }
+}
+
+extension QuitDuringTakeTests {
+    func testDeleteAfterTheRecoveryDeadlineAlsoDeletesTheLateRebuild() async throws {
+        let capture = SuspendedRebuild()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { _ in throw AudioCaptureError.notRecording },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingPreserveDeadline: .milliseconds(10)
+        )
+        controller.historyEndsWithApp = { false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        let file = capture.file
+        defer { try? FileManager.default.removeItem(at: file) }
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        XCTAssertTrue(controller.hasStoppedTakes)
+        controller.deleteStoppedTakes()
+        await capture.gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+        let marker = file.appendingPathExtension("marker")
+        try Data([1]).write(to: marker)
+        RecordingFileDisposer.shared.submit(marker)
+        try await until { !FileManager.default.fileExists(atPath: marker.path) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+}
+
+extension QuitDuringTakeTests {
+    func testDeleteAllAfterAWriterTimedOutRemovesTheUnpublishedRecording() async throws {
+        let gate = Gate()
+        let capture = MilestoneCapture(samples: nil, readable: gate, durable: gate)
+        let url = capture.fileURL
+        defer { try? FileManager.default.removeItem(at: url) }
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingReadableDeadline: .milliseconds(20)
+        )
+        var notice: DictationNotice?
+        controller.onNotice = { notice = $0 }
+        controller.historyEndsWithApp = { false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        XCTAssertEqual(notice?.reason, .recordingFinishTimedOut)
+        XCTAssertFalse(try XCTUnwrap(notice).message.contains("audio is saved"))
+        XCTAssertTrue(controller.hasStoppedTakes)
+        controller.deleteStoppedTakes()
+        await gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+        let marker = url.appendingPathExtension("marker")
+        try Data([1]).write(to: marker)
+        RecordingFileDisposer.shared.submit(marker)
+        try await until { !FileManager.default.fileExists(atPath: marker.path) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 }

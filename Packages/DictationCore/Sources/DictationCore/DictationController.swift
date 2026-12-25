@@ -1265,8 +1265,16 @@ public final class DictationController {
             : L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
     }
 
-    private var failedButSaved: String {
-        isUnfinishedListed
+    private func confirmedAudio(_ disposition: RecordingDisposition?) async -> Bool {
+        guard let disposition else { return false }
+        return (try? await withTranscriptionDeadline(recoveryForegroundGrace) {
+            disposition.hasRecoverableAudio()
+        }) == true
+    }
+
+    private func recordingFailure(_ disposition: RecordingDisposition?) async -> String {
+        guard await confirmedAudio(disposition) else { return L10n.tr("Couldn't transcribe speech.") }
+        return isUnfinishedListed
             ? L10n.tr("That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list.")
             : L10n.tr("That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
     }
@@ -1280,6 +1288,11 @@ public final class DictationController {
     ) async -> (saved: URL?, suffix: String) {
         defer {
             if !isCurrent(session) { activeRecoveryTickets[session] = nil }
+            // Published items have their own Delete command. A failed or
+            // overdue save can still be writing into the take's original paths.
+            if recording.disposition.state == .published || recording.disposition.state == .deleteRequested {
+                unfiled[session] = nil
+            }
         }
         do {
             let source = try await recoverySourceURL(for: recording)
@@ -1328,15 +1341,14 @@ public final class DictationController {
                             + L10n.tr(" (Settings → General → Show support folder).")
             )
         } catch is TranscriptionTimeout {
-            // The source reached the disk before the move began.
-            return (nil, audioIsSaved)
+            // Only a started move proves that the source became readable.
+            let saved = activeRecoveryTickets[session] != nil
+            if saved || recording.disposition.state == .published { return (nil, audioIsSaved) }
+            return (nil, await confirmedAudio(recording.disposition) ? audioIsSaved : "")
         } catch {
             // A failed writer can still have left a usable prefix. Never
             // send someone looking for a recording that did not reach disk.
-            let url = recording.url
-            let hasSound = await Task.detached {
-                ((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) >= 46
-            }.value
+            let hasSound = await confirmedAudio(recording.disposition)
             return (nil, hasSound ? audioIsSaved : L10n.tr(" The recording couldn’t be kept."))
         }
     }
@@ -1345,6 +1357,7 @@ public final class DictationController {
         _ recording: CapturedRecording,
         session: DictationSessionID
     ) async -> (saved: URL?, suffix: String) {
+        if isUnfinishedListed { unfiled[session] = recording.disposition }
         let background = Task { [weak self] in
             guard let self else {
                 return (saved: URL?.none, suffix: L10n.tr(" The recording couldn’t be kept."))
@@ -1357,7 +1370,8 @@ public final class DictationController {
                 await background.value
             }
         } catch {
-            return (nil, audioIsSaved)
+            let ready = activeRecoveryTickets[session] != nil || recording.disposition.state == .published
+            return (nil, ready ? audioIsSaved : "")
         }
     }
 
@@ -1502,6 +1516,8 @@ public final class DictationController {
                     : L10n.tr("Nothing was recognized. The recording is in Ramble.")
             case false?:
                 if case .success? = arrived {
+                    message = why + audioIsSaved
+                } else if await confirmedAudio(recording.disposition) {
                     message = why + audioIsSaved
                 } else {
                     message = why + L10n.tr(" The recording couldn’t be kept.")
@@ -1821,9 +1837,10 @@ public final class DictationController {
                 }
             }
             currentDisposition?.keepInBackground()
+            if isUnfinishedListed { unfiled[session] = currentDisposition }
             let notice = DictationNotice(
                 kind: .failure,
-                message: failedButSaved,
+                message: await recordingFailure(currentDisposition),
                 wordsDidNotLand: true,
                 reason: .stopTimedOut
             )
@@ -2114,9 +2131,11 @@ public final class DictationController {
                 return
             }
             recordStageFailure(true)
+            recording.disposition.keepInBackground()
+            if isUnfinishedListed { unfiled[session] = recording.disposition }
             let notice = DictationNotice(
                 kind: .failure,
-                message: failedButSaved,
+                message: await recordingFailure(recording.disposition),
                 wordsDidNotLand: true,
                 reason: .recordingFinishTimedOut
             )

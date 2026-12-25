@@ -109,6 +109,13 @@ public final class RecordingDisposition: @unchecked Sendable {
         if deleted { dispose([destination]) }
     }
 
+    /// Read file sizes off the main actor, including a rebuild that only
+    /// missed its rename. Never ask the filesystem while holding the lock.
+    func hasRecoverableAudio() -> Bool {
+        let files = lock.withLock { paths }
+        return files.contains(where: TakeFile.holdsSpeech)
+    }
+
     private func pathsToDelete() -> [URL]? {
         lock.withLock {
             guard current != .published else { return nil }
