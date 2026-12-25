@@ -2537,7 +2537,8 @@ public final class DictationController {
                 }
                 await archiveTake(
                     processed.text, recording: recording, session: session, target: insertionTarget,
-                    words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck
+                    words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
+                    failedEdit: true
                 )
                 let notice = DictationNotice(
                     kind: .failure,
@@ -2590,19 +2591,24 @@ public final class DictationController {
     /// a closed, readable file and must confirm the copy before disposal.
     private func archiveTake(
         _ text: String, recording: CapturedRecording, session: DictationSessionID,
-        target: TargetApplication?, words: [ASRResult.Word], leftOutByLock: Bool, lockCouldNotCheck: Bool
+        target: TargetApplication?, words: [ASRResult.Word], leftOutByLock: Bool, lockCouldNotCheck: Bool,
+        failedEdit: Bool = false
     ) async {
-        let wantsAudio = (onFinishedTake != nil || onTakeFinished != nil) && historyEndsWithApp?() != true
+        let wantsAudio = (onFinishedTake != nil || onTakeFinished != nil)
+            && (failedEdit || historyEndsWithApp?() != true)
         let microphone = takeMicrophone?()
         let source = wantsAudio ? try? await recoverySourceURL(for: recording) : nil
         guard shouldContinue(session), recording.disposition.state != .deleteRequested else {
             recording.disposition.requestDelete()
             return
         }
+        // A failed edit left no words in the field. With History off the
+        // host keeps just the sound until quit, as for an unrecognized take.
+        let temporary = failedEdit && historyEndsWithApp?() == true
         let kept = handOverFinishedTake(FinishedTake(
-            session: session, text: text, audio: source?.url ?? recording.url, target: target,
+            session: session, text: temporary ? "" : text, audio: source?.url ?? recording.url, target: target,
             leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck, microphone: microphone,
-            words: words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
+            words: temporary ? [] : words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
             isLate: false, hasWholeAudio: source != nil
         ))
         if wantsAudio && historyEndsWithApp?() != true && (kept != true || source == nil) {

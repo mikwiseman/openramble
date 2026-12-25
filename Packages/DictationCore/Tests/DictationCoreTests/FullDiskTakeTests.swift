@@ -152,6 +152,14 @@ extension FullDiskTakeTests {
 }
 
 extension FullDiskTakeTests {
+    func testFailedEditWithHistoryOffKeepsOnlyTemporaryAudio() async throws {
+        let capture = try DiskCapture(directory, samples, failed: true)
+        try await dictate("Make it shorter.", capture, off: true, failEdit: true)
+        XCTAssertEqual(archived.first?.0, "")
+        XCTAssertEqual(archived.first?.1, capture.rebuilt)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: capture.rebuilt.path))
+    }
+
     func testFailedEditKeepsTheInstructionWithoutPastingIt() async throws {
         let capture = try DiskCapture(directory, samples)
         try await dictate("Make it shorter.", capture, failEdit: true)
