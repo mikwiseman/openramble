@@ -193,7 +193,8 @@ public struct CapturedRecording: Sendable {
     public let disposition: RecordingDisposition
 
     private let readableTask: Task<URL, Error>
-    private let durableTask: Task<URL, Error>
+    // Quit follows this writer without retaining a take’s samples.
+    let durableTask: Task<URL, Error>
     private let materializeRecovery: (@Sendable () async throws -> URL)?
 
     /// A capture whose file is already closed and durable. This is the

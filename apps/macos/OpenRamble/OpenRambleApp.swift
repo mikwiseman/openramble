@@ -193,15 +193,19 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// only irreversible act in the feature. The recording is filed before
     /// AppKit gets its reply.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let state, state.isRecordingInProgress else { return .terminateNow }
+        guard let state else { return .terminateNow }
+        return state.prepareForTermination(confirmStop: confirmRecordingStop) {
+            sender.reply(toApplicationShouldTerminate: $0)
+        }
+    }
+
+    private func confirmRecordingStop() -> Bool {
         let alert = NSAlert()
         alert.messageText = L10n.tr("Stop recording and quit?")
         alert.informativeText = L10n.tr("Everything recorded so far will be kept.")
         alert.addButton(withTitle: L10n.tr("Stop and quit"))
         alert.addButton(withTitle: L10n.tr("Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
-        state.stopRecordingBeforeTermination()
-        return .terminateLater
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     func application(_ sender: NSApplication, open urls: [URL]) {

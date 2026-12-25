@@ -1,0 +1,147 @@
+import XCTest
+@testable import DictationCore
+
+@MainActor
+final class QuitDuringTakeTests: XCTestCase {
+    private func until(_ condition: () async -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(4)
+        while !(await condition()) {
+            guard ContinuousClock.now < deadline else {
+                XCTFail("Quit did not reach the expected stage")
+                throw CancellationError()
+            }
+            try await Task.sleep(for: .milliseconds(3))
+        }
+    }
+
+    func testQuitStopsHandsFreeAndBlocksPressesThroughIdle() async throws {
+        let gate = Gate()
+        let capture = FakeCapture()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in
+                await gate.pass()
+                return ASRResult(text: "Done.", audioDuration: 2, processingDuration: 0.1)
+            }, inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds()
+        )
+        var saved = 0
+        controller.onTakeFinished = { _, _, _, _, _ in saved += 1; return true }
+        controller.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.isQuitting = true
+        XCTAssertEqual(controller.state, .transcribing)
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        XCTAssertFalse(controller.isTakeWaiting)
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        await gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+        XCTAssertEqual(saved, 1)
+        controller.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        XCTAssertEqual(controller.state, .idle)
+        controller.isQuitting = false
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        XCTAssertEqual(controller.state, .preparing)
+        controller.cancel()
+    }
+
+    func testQuitDuringOpeningSurvivesLatePromotion() async throws {
+        let gate = Gate()
+        let capture = TrackedCapture()
+        await capture.setStartGate(gate)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "Done.", audioDuration: 2, processingDuration: 0.1) },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds()
+        )
+        var filed = 0
+        controller.onTakeFinished = { _, _, _, _, _ in filed += 1; return true }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { await capture.inFlight == 1 }
+        controller.isQuitting = true
+        controller.promoteToHandsFree()
+        await gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+        let stillRecording = await capture.isRecording
+        XCTAssertFalse(stillRecording)
+        XCTAssertEqual(filed, 1)
+    }
+
+    func testIdleDoesNotMeanTheLateHistoryCopyOrWriterFinished() async throws {
+        let readable = Gate()
+        let durable = Gate()
+        let capture = MilestoneCapture(samples: [0.2], readable: readable, durable: durable)
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2, processingDuration: 0.1) },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recoveryForegroundGrace: .milliseconds(5)
+        )
+        var saved = false
+        controller.onTakeFinished = { _, _, _, _, _ in saved = true; return true }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        controller.isQuitting = true
+        XCTAssertFalse(saved)
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        await readable.open()
+        try await until { saved }
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        await durable.open()
+        try await until { !controller.hasUnfinishedTakes }
+    }
+
+    func testTimedOutRecoveryMoveStillOwnsTheTake() async throws {
+        let gate = Gate()
+        let controller = DictationController(
+            capture: FakeCapture(), transcribe: { _ in throw AudioCaptureError.notRecording },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingRecovery: StalledRecoveryStore(gate: gate),
+            recordingPreserveDeadline: .milliseconds(10)
+        )
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        controller.isQuitting = true
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        await gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+    }
+
+    func testAnOverdueCopyFromMemoryStillBlocksQuit() async throws {
+        let capture = SuspendedRebuild()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 1, processingDuration: 0) },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingPreserveDeadline: .milliseconds(10)
+        )
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        controller.isQuitting = true
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        await capture.gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+    }
+}
+
+private actor SuspendedRebuild: AudioCapturing {
+    let gate = Gate()
+    let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    func startRecording() async throws -> URL { file }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, 1) }
+    func abortRecording() async {}
+    func freezeRecording() async throws -> CapturedRecording {
+        let failed = Task<URL, Error> { throw CocoaError(.fileWriteOutOfSpace) }
+        return CapturedRecording(
+            url: file, duration: 1, samples: [0.1], readableTask: failed, durableTask: failed,
+            materializeRecovery: { [gate, file] in
+                await gate.pass()
+                return file
+            }
+        )
+    }
+}

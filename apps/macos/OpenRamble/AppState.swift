@@ -1918,7 +1918,7 @@ public final class AppState {
     @ObservationIgnored nonisolated(unsafe) private var systemObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
     public var isDictationReady: Bool {
-        accessibilityGranted && microphoneGranted && modelState.isReady
+        !terminationPending && accessibilityGranted && microphoneGranted && modelState.isReady
             && (isEngineReady || hasEngineBeenReady)
     }
 
@@ -4851,7 +4851,7 @@ public final class AppState {
     /// its AAC sink exists before the existing meeting capture is started;
     /// then both writers share the same aligned audio timeline.
     public func startScreenRecording() {
-        guard meetingState == .idle, let meetingStore else { return }
+        guard !terminationPending, meetingState == .idle, let meetingStore else { return }
         guard !screenDisplays.isEmpty, let displayID = screenRecordingOptions.displayID else {
             screenSetupIssue = .noDisplay
             return
@@ -5183,7 +5183,7 @@ public final class AppState {
     }
 
     public func startRecording(includingSystemAudio: Bool, solo: Bool = false) {
-        guard meetingState == .idle, let meetingStore else { return }
+        guard !terminationPending, meetingState == .idle, let meetingStore else { return }
         guard microphoneGranted else {
             notify(DictationNotice(kind: .warning, message: L10n.tr("Allow the microphone to record.")))
             requestMicrophone()
@@ -5357,10 +5357,6 @@ public final class AppState {
                 self.lastFinishedRecordingID = metadata.id
                 self.finishTranscription(for: metadata.id)
                 if let notice = Self.endNotice(for: metadata.endReason) { self.notify(notice) }
-                if self.terminationPending {
-                    self.terminationPending = false
-                    NSApplication.shared.reply(toApplicationShouldTerminate: true)
-                }
             }
         }
     }
@@ -5434,10 +5430,6 @@ public final class AppState {
                 self.lastFinishedRecordingID = metadata.id
                 self.finishTranscription(for: metadata.id)
                 if let notice = Self.endNotice(for: metadata.endReason) { self.notify(notice) }
-                if self.terminationPending {
-                    self.terminationPending = false
-                    NSApplication.shared.reply(toApplicationShouldTerminate: true)
-                }
             }
         }
     }
@@ -5496,18 +5488,43 @@ public final class AppState {
         }
     }
 
-    /// Whether ⌘Q has to wait. A recording that is only starting or only
-    /// stopping is left to the launch-time recovery: the file is on disk
-    /// either way.
     public var isRecordingInProgress: Bool {
         meetingState == .recording || meetingState == .paused
     }
 
-    /// Called by the app delegate after the person chose to stop and quit;
-    /// the reply to AppKit is sent when the recording has been filed.
-    public func stopRecordingBeforeTermination() {
+    /// Give AppKit one answer for both recorders. A slow save vetoes Quit.
+    func prepareForTermination(
+        timeout: Duration = .seconds(3), confirmStop: () -> Bool,
+        reply: @escaping @MainActor (Bool) -> Void
+    ) -> NSApplication.TerminateReply {
+        guard !terminationPending else { return .terminateLater }
         terminationPending = true
-        stopRecording()
+        if (isRecordingInProgress || meetingState == .starting) && !confirmStop() {
+            terminationPending = false
+            return .terminateCancel
+        }
+        controller?.isQuitting = true
+        recordContact = nil
+        if meetingState == .starting { pendingRelease = .stopping }
+        if isRecordingInProgress { stopRecording() }
+        guard hasUnfinishedRecordings else { return .terminateNow }
+        let deadline = ContinuousClock.now + timeout
+        Task {
+            while hasUnfinishedRecordings && ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            let ready = !hasUnfinishedRecordings
+            if !ready {
+                controller?.isQuitting = false
+                terminationPending = false
+            }
+            reply(ready)
+        }
+        return .terminateLater
+    }
+
+    private var hasUnfinishedRecordings: Bool {
+        meetingState != .idle || controller?.hasUnfinishedTakes == true || MicrophoneCapture.hasUnfinishedCaptures
     }
 
     public func reloadRecordings() {

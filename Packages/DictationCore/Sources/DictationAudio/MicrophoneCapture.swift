@@ -456,6 +456,7 @@ final class RecordingFreezeRecoveryContainment: @unchecked Sendable {
     private let lock = NSLock()
     private let maximumOutstanding: Int
     private var reservations: Set<RecordingFreezeRecoveryReservation> = []
+    var hasUnfinishedCaptures: Bool { lock.withLock { !reservations.isEmpty } }
 
     init(maximumOutstanding: Int = 2) {
         precondition(maximumOutstanding >= 1)
@@ -2756,6 +2757,10 @@ private func scheduleCancelledFreezePreservation(
 /// The built-in microphone then spends ~180 ms more on near silence before the room is
 /// audible, whatever opened it; that part only a microphone left open could hide.
 public actor MicrophoneCapture: AudioCapturing {
+    public static var hasUnfinishedCaptures: Bool {
+        RecordingFreezeRecoveryContainment.shared.hasUnfinishedCaptures
+    }
+
     public typealias ConverterFactory = @Sendable (AVAudioFormat, AVAudioFormat) -> AVAudioConverter?
     private let logger = Logger(subsystem: "is.waiwai.dictation", category: "capture")
 

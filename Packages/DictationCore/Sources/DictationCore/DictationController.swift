@@ -634,6 +634,32 @@ public final class DictationController {
         self.returnDeadline = returnDeadline
     }
 
+    /// Block begin even between queued takes. Drop only presses with no microphone yet.
+    public var isQuitting = false {
+        didSet {
+            guard isQuitting, !oldValue else { return }
+            for index in nextTakes.indices.reversed() {
+                if case .taken = nextTakes[index].microphone { forgetNextTake(at: index) }
+            }
+            stopHandsFree()
+            stop()
+        }
+    }
+
+    public var hasUnfinishedTakes: Bool {
+        currentSession != nil || isTakeWaiting || outstandingWrites > 0
+    }
+
+    /// Only Quit waits for writes beyond the recovery deadline.
+    private var outstandingWrites = 0
+    private func finishInBackground(_ write: @escaping @MainActor () async -> Void) {
+        outstandingWrites += 1
+        Task { [weak self] in
+            await write()
+            self?.outstandingWrites -= 1
+        }
+    }
+
     // MARK: - Beginning
 
     /// Hotkey pressed.
@@ -643,6 +669,7 @@ public final class DictationController {
         handsFree: Bool, isEnabled: Bool, isModelReady: Bool,
         destination: (() -> TargetApplication?)? = nil
     ) {
+        guard !isQuitting else { return }
         let snapshot = destination ?? targetApplicationSnapshot
         if state == .inserting {
             // The paste may be waiting for its read: nothing has appeared, so
@@ -952,6 +979,7 @@ public final class DictationController {
     /// Delayed release is reset: it belonged to the previous gesture, and in
     /// in the new mode the key is supposed to be released.
     public func promoteToHandsFree() {
+        guard !isQuitting else { return }
         if let index = nextTakes.indices.last {
             guard nextTakes[index].isOpen else { return }
             nextTakes[index].isHandsFree = true
@@ -1133,6 +1161,7 @@ public final class DictationController {
                 if let recordingAhead { return try await recordingAhead.value }
                 return try await capture.freezeRecording(session: session, expectedURL: expectedURL)
             }
+            finishInBackground { [writer = recording.durableTask] in _ = await writer.result }
             giveBackMicrophone(session)
             return recording
         } catch is TranscriptionTimeout {
@@ -1156,9 +1185,10 @@ public final class DictationController {
         do {
             return (try await readableURL(for: recording), false)
         } catch let readableFailure {
-            let rebuilt = try await withTranscriptionDeadline(recordingPreserveDeadline) {
-                try await recording.materializedRecoveryURL()
-            }
+            try Task.checkCancellation()
+            let copy = Task { try await recording.materializedRecoveryURL() }
+            finishInBackground { _ = await copy.result }
+            let rebuilt = try await withTranscriptionDeadline(recordingPreserveDeadline) { try await copy.value }
             guard let rebuilt else { throw readableFailure }
             return (rebuilt, true)
         }
@@ -1195,6 +1225,7 @@ public final class DictationController {
         do {
             let source = try await recoverySourceURL(for: recording)
             let ticket = recordingRecovery.beginPreserve(source.url)
+            finishInBackground { _ = await ticket.value() }
             if recording.disposition.state == .deleteRequested {
                 ticket.requestDelete()
             }
@@ -1265,6 +1296,7 @@ public final class DictationController {
             }
             return await self.preserveForRetry(recording, session: session)
         }
+        finishInBackground { _ = await background.value }
         do {
             return try await withTranscriptionDeadline(recoveryForegroundGrace) {
                 await background.value
@@ -1383,7 +1415,7 @@ public final class DictationController {
                 )
             } else {
                 kept = nil
-                Task { [weak self] in
+                finishInBackground { [weak self] in
                     let late = await file.result
                     _ = self?.keepWordlessTake(
                         late, of: recording, leftOutByLock: leftOutByLock, microphone: microphone,
