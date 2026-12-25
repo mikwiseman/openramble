@@ -253,3 +253,19 @@ extension FullDiskTakeTests {
         XCTAssertFalse(FileManager.default.fileExists(atPath: capture.url.path))
     }
 }
+
+extension FullDiskTakeTests {
+    func testDeleteAllBeforeTheWordlessFileArrivesInTemporaryHistory() async throws {
+        let gate = Gate()
+        let capture = MilestoneCapture(samples: samples, readable: gate, durable: gate)
+        let controller = try await dictate("", capture, off: true)
+        XCTAssertTrue(archived.isEmpty)
+        XCTAssertTrue(controller.hasStoppedTakes)
+        controller.deleteStoppedTakes()
+        await gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+        try await drainDisposer()
+        XCTAssertTrue(archived.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: capture.fileURL.path))
+    }
+}

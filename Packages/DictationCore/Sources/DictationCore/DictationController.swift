@@ -1417,7 +1417,9 @@ public final class DictationController {
             // History on its own. The notice says where the take went
             // only once that is known.
             let started = ContinuousClock.now
-            if historyEndsWithApp?() == false { unfiled[session] = recording.disposition }
+            // Even with History off, the public app keeps wordless sound
+            // until quit. A late handover must respect Delete All too.
+            if onFinishedTake != nil || onTakeFinished != nil { unfiled[session] = recording.disposition }
             let file = Task { [weak self] in
                 guard let self else { throw CancellationError() }
                 return try await self.recoverySourceURL(for: recording)
