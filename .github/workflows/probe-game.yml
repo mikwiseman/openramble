@@ -29,9 +29,6 @@ jobs:
           cat .github/probe-game.swift >> apps/macos/OpenRambleTests/GameRulesTests.swift
           # GitHub's Macs ask for reduced motion, and then the reeds stand upright.
           sed -i '' 's/@Environment(\\.accessibilityReduceMotion) private var still/private let still = false/' apps/macos/OpenRamble/UI/Window/Game/*.swift
-          # A test program is never told that its window is seen, and then the field stands bare.
-          grep -c 'window?.occlusionState.contains(.visible) ?? false' design/ReedsView.swift
-          sed -i '' 's/window?.occlusionState.contains(.visible) ?? false/window != nil/' design/ReedsView.swift
           cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination 'platform=macOS,arch=arm64' \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
@@ -40,7 +37,7 @@ jobs:
         run: |
           mkdir -p /tmp/probe-out
           x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
-          perl -e 'alarm shift; exec @ARGV' 300 xcrun xctest -XCTest OpenRambleTests.GamePageWiringTests/testProbePictures "$x" 2>&1 | grep -E "^PROBE|error:|Executed" | cut -c1-400
+          perl -e 'alarm shift; exec @ARGV' 420 xcrun xctest -XCTest OpenRambleTests.GamePageWiringTests/testProbePictures "$x" 2>&1 | grep -E "^PROBE|error:|Executed" | cut -c1-400
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

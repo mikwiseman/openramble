@@ -19,7 +19,7 @@ extension GamePageWiringTests {
             host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             host.titleVisibility = .hidden
             host.titlebarAppearsTransparent = true
-            try await Task.sleep(for: .seconds(4))
+            try await Task.sleep(for: .seconds(1))
             let content = try XCTUnwrap(host.contentView)
             let picture = try XCTUnwrap(NSBitmapImageRep(
                 bitmapDataPlanes: nil, pixelsWide: Int(content.bounds.width * 2), pixelsHigh: Int(content.bounds.height * 2),
@@ -33,6 +33,35 @@ extension GamePageWiringTests {
             }
             edges(in: content).forEach { $0.isHidden = true }
             content.cacheDisplay(in: content.bounds, to: picture)
+            // The field has a layer of its own, which such a picture leaves out.
+            // So it is drawn by itself, until it has grown, and laid on top.
+            func fields(in view: NSView) -> [FieldLayer] {
+                view.subviews.flatMap { fields(in: $0) } + ([view as? FieldLayer].compactMap { $0 })
+            }
+            func drawn(_ field: NSView) throws -> NSBitmapImageRep {
+                let reeds = try XCTUnwrap(NSBitmapImageRep(
+                    bitmapDataPlanes: nil, pixelsWide: Int(field.bounds.width * 2), pixelsHigh: Int(field.bounds.height * 2),
+                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+                ))
+                reeds.size = field.bounds.size
+                field.cacheDisplay(in: field.bounds, to: reeds)
+                return reeds
+            }
+            for field in fields(in: content) {
+                for _ in 0..<45 {
+                    _ = try drawn(field)
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                let reeds = try drawn(field)
+                var place = content.convert(field.bounds, from: field)
+                if content.isFlipped { place.origin.y = content.bounds.height - place.maxY }
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
+                reeds.draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+                NSGraphicsContext.restoreGraphicsState()
+                print("PROBE field \(place)")
+            }
             try picture.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(name + ".png"))
             print("PROBE \(name) \(content.bounds.size)")
         }
