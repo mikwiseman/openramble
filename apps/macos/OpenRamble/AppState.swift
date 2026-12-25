@@ -3149,7 +3149,9 @@ public final class AppState {
             if takenUp.contains(recording.lastPathComponent) { return false }
             // The paste can still retire this exact recording. Do not turn
             // it into a second, independent History entry in the meantime.
-            if recoveredFile?.owns(recording) == true || unseenWaitingWords?.file?.owns(recording) == true { return false }
+            if controller?.isProcessingRecording(recording) == true
+                || recoveredFile?.owns(recording) == true
+                || unseenWaitingWords?.file?.owns(recording) == true { return false }
             guard let updated = try? historyStore.takeUp(recording, limit: historyLimit) else { return true }
             takenUp.insert(recording.lastPathComponent)
             history = updated

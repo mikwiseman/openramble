@@ -331,6 +331,21 @@ extension FullDiskTakeTests {
         return controller
     }
 
+    func testDeleteAllLeavesIndependentRecoveredRecordingsAlone() async throws {
+        let folder = directory.appending(path: "RecoveredAudio")
+        let store = RecordingRecoveryStore(directory: folder)
+        let independent = try DiskCapture(directory, samples)
+        let original = try await store.preserve(independent.url)
+        let capture = try DiskCapture(directory, samples)
+        let controller = try await waiting(capture, store: store)
+        _ = try await store.preserve(capture.url)
+        controller.deleteStoppedTakes()
+        try await until { !controller.hasUnfinishedTakes }
+        try await drainDisposer()
+        let afterRestart = try await RecordingRecoveryStore(directory: folder).recordings()
+        XCTAssertEqual(afterRestart, [try XCTUnwrap(original)])
+    }
+
     func testTwoIdenticalRetriesRetireIndependentlyEvenWhenTheSourceNameWasReused() async throws {
         let folder = directory.appending(path: "RecoveredAudio")
         let store = RecordingRecoveryStore(directory: folder)

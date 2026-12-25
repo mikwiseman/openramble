@@ -590,6 +590,12 @@ public final class DictationController {
     // separate recordings the recovery store has published for review.
     private var unfiled: [DictationSessionID: RecordingDisposition] = [:]
 
+    /// The recovery scan can move a take while the original paste is still
+    /// waiting for its answer. Only one of them may add it to History.
+    public func isProcessingRecording(_ url: URL) -> Bool {
+        currentDisposition?.owns(url) == true || nextTakes.contains { $0.disposition.owns(url) }
+    }
+
     public var hasStoppedTakes: Bool {
         !unfiled.isEmpty || state == .transcribing || state == .inserting || deferredStopRequested
             || nextTakes.contains { !$0.isOpen }
