@@ -265,3 +265,11 @@ final class TextPipelineTests: XCTestCase {
         XCTAssertNil(output.command)
     }
 }
+
+extension TextPipelineTests {
+    func testACueRightAfterACueAndAPause() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Новый пункт.\u{2029}Новый пункт хлеб.").text, "-\n- Хлеб.")
+        XCTAssertEqual(prose.process("New bullet.\u{2029}New bullet bread.").text, "-\n- Bread.")
+    }
+}

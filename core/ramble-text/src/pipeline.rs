@@ -812,6 +812,22 @@ mod tests {
         assert!(!output.text.to_lowercase().contains("\u{043D}\u{043E}\u{0432}\u{0430}\u{044F} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0430}"));
     }
 
+    #[test]
+    fn a_cue_right_after_a_cue_and_a_pause() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose.process("Новый пункт.\u{2029}Новый пункт хлеб.").text,
+            "-\n- Хлеб."
+        );
+        assert_eq!(
+            prose.process("New bullet.\u{2029}New bullet bread.").text,
+            "-\n- Bread."
+        );
+    }
+
     /// A person who pauses before saying "New line." still gets a line break,
     /// not the words under a blank line.
     #[test]
