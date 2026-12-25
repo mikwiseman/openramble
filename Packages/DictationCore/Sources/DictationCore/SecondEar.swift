@@ -26,7 +26,11 @@ import Foundation
 ///   Russian knows no other language.
 /// - English: where the two texts as a whole are nearly the same, both heard
 ///   the same person, and a word inside the take need not sound alike.
-///
+/// - A place with a number or a sign in either text stays: the texts are
+///   compared without their marks, so "sixty-two percent" would become "62",
+///   "NW-4-4729" one number, "AT&T" "ATT" and "15,50" "1550".
+/// - A word that says no stays: without its "не" or its "not" a sentence says
+///   the opposite, and so short a word is easily missed (`losesANo`).
 /// - Of a take it read in pieces, the first one's words also stay where the
 ///   second left some out (`withoutLosses`).
 ///
@@ -47,10 +51,19 @@ import Foundation
 public enum SecondEar {
     /// From this certainty of its least certain piece on, a word stays.
     private static let certain = 0.98
+    /// What means something by itself, unlike a comma or a hyphen.
+    private static let signs = Set("%$€£₽¥°№#@&+=_/\\*~^<>|".unicodeScalars)
     /// How many words a place may grow by.
     private static let growth = 2
     /// From this share of the letters on, fewer words are the same words.
     private static let whole = 0.9
+    /// Words that turn a sentence around. "Don't" ends in one as well: see
+    /// `Written.saysNo`.
+    private static let noes: Set<String> = [
+        "не", "ни", "нет", "без", "not", "no", "never", "cannot", "without",
+    ]
+    /// What they are inside a Russian word: "неправ", "никто", "бесполезно".
+    private static let beginningsOfNo = ["не", "ни", "без", "бес"].map { Array($0.unicodeScalars) }
 
     /// How much less likely than its own words the first recognizer may find
     /// those of the second, in the sound of the place: natural logarithm, over
@@ -246,6 +259,7 @@ public enum SecondEar {
                   step.old.contains(where: { certainty[$0] < certain }) else { return false }
             let old = first.words[step.old].flatMap(\.letters)
             if language == .russian, old.contains(where: { ("a"..."z").contains($0) }) { return false }
+            if first.hasNumberOrSign(step.old) || second.hasNumberOrSign(step.new) { return false }
             if let listener {
                 return hears(
                     step, by: listener, of: second, in: first, runs: runs, words: words, reach: reach(language)
@@ -259,8 +273,14 @@ public enum SecondEar {
         if inPieces || listener != nil && language == .russian {
             places = places.flatMap { withoutLosses($0, of: second.words, in: first.words) }
         }
+        places.removeAll { losesANo($0, of: second, in: first) }
         guard !places.isEmpty else { return Outcome(text: text, words: words, changes: [], heardOther: true) }
-        return write(places, of: second, into: first, runs: runs, words: words)
+        let result = write(places, of: second, into: first, runs: runs, words: words)
+        // Cleanup hears a command even with a hesitation between its words.
+        guard first.keepsTakeBacks(in: Written(result.text)) else {
+            return Outcome(text: text, words: words, changes: [], heardOther: true)
+        }
+        return result
     }
 
     // MARK: - The rule by ear
@@ -432,6 +452,15 @@ public enum SecondEar {
             j -= 1
         }
         return parts.reversed()
+    }
+
+    /// Whether a word that says no would be gone from a place: the second one
+    /// has fewer of them there than the first one.
+    private static func losesANo(_ place: Step, of second: Written, in first: Written) -> Bool {
+        let said = place.old.count(where: first.saysNo)
+        return said > 0 && said > place.new.count { word in
+            second.saysNo(word) || beginningsOfNo.contains { second.words[word].letters.starts(with: $0) }
+        }
     }
 
     /// Whether two texts are nearly the same: at most three words in ten have
@@ -611,14 +640,64 @@ public enum SecondEar {
         let range: Range<String.Index>
     }
 
+    struct CorrectionPlace: Equatable {
+        let sentence: Int
+        let words: Range<Int>
+    }
+
     /// A text and its plain words.
-    private struct Written {
+    struct Written {
         let text: String
         let words: [PlainWord]
 
         init(_ text: String) {
             self.text = text
             words = plainWords(in: text)
+        }
+
+        /// Two commands can trade places without changing the count. Anchor each
+        /// to its sentence so a word split in an earlier sentence remains harmless.
+        var correctionPlaces: [CorrectionPlace] {
+            let commands = CleanVerbatim.correctionSummary(words.lazy.map {
+                String(String.UnicodeScalarView($0.letters))
+            }).commands
+            var sentence = 0, start = 0, next = 0
+            return commands.map { command in
+                while next <= command.lowerBound {
+                    if startsSentence(next) {
+                        sentence += 1
+                        start = next
+                    }
+                    next += 1
+                }
+                return CorrectionPlace(sentence: sentence, words: (command.lowerBound - start)..<(command.upperBound - start))
+            }
+        }
+
+        /// A stop can move while the command still opens the same numbered sentence.
+        /// Line up the words cleanup saw. A split or join is safe only within one
+        /// sentence, with every word taken back by the same command or kept.
+        func keepsTakeBacks(in revised: Written) -> Bool {
+            let places = correctionPlaces
+            guard places == revised.correctionPlaces else { return false }
+            guard !places.isEmpty else { return true }
+            let old = CleanVerbatim.throughLastCorrection(text)
+            let new = CleanVerbatim.throughLastCorrection(revised.text)
+            let aligned = steps(
+                from: old.map { Array($0.word.unicodeScalars) },
+                to: new.map { Array($0.word.unicodeScalars) }
+            )
+            for step in aligned {
+                let left = old[step.old], right = new[step.new]
+                guard let first = left.first, !right.isEmpty else { return false }
+                if left.count == right.count {
+                    for (a, b) in zip(left, right) where a.place != b.place { return false }
+                } else {
+                    guard left.allSatisfy({ $0.place == first.place }),
+                          right.allSatisfy({ $0.place == first.place }) else { return false }
+                }
+            }
+            return true
         }
 
         func spelling(of word: Int) -> String { String(text.unicodeScalars[words[word].range]) }
@@ -632,6 +711,27 @@ public enum SecondEar {
         func gap(before word: Int) -> String {
             let start = word == 0 ? text.startIndex : words[word - 1].range.upperBound
             return String(text.unicodeScalars[start..<words[word].range.lowerBound])
+        }
+
+        /// A digit in these words, or a sign in them or right beside them:
+        /// "62%", "$5", "AT&T", "C++", "first_name".
+        func hasNumberOrSign(_ place: Range<Int>) -> Bool {
+            guard let begin = words[place].first?.range.lowerBound, let end = words[place].last?.range.upperBound else { return false }
+            let scalars = text.unicodeScalars
+            if scalars[begin..<end].contains(where: { ("0"..."9").contains($0) }) { return true }
+            let before = scalars[..<begin].reversed().prefix { !$0.properties.isWhitespace }
+            let behind = scalars[end...].prefix { !$0.properties.isWhitespace }
+            return before.contains(where: signs.contains) || scalars[begin..<end].contains(where: signs.contains)
+                || behind.contains(where: signs.contains)
+        }
+
+        /// "Don't" is two words here, and its "t" is the one that says no.
+        func saysNo(_ word: Int) -> Bool {
+            let letters = words[word].letters
+            if letters == ["t"], word > 0, words[word - 1].letters.last == "n" {
+                return ["'", "\u{2019}"].contains(gap(before: word))
+            }
+            return noes.contains(String(String.UnicodeScalarView(letters)))
         }
 
         func startsSentence(_ word: Int) -> Bool {

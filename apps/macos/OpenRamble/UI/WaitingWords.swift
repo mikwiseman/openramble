@@ -65,8 +65,10 @@ struct WaitingWords: Equatable {
     /// History could not keep this take, so the block is the only place the
     /// words are. Said on the block, and Later does not claim otherwise.
     var isKeptNowhereElse = false
+    /// Intentionally skipped. Not now remains available, even without a saved copy.
+    var omittedFromHistory = false
 
-    /// Later promises a place in History. Dismiss is separate after Copy.
+    /// An actual storage failure needs attention. Dismiss is separate after Copy.
     var canKeepForLater: Bool { !isCopied && !isKeptNowhereElse }
 
     /// What else the person must know, or `nil`.
@@ -178,8 +180,8 @@ enum TakeOutcome: Equatable {
     /// The words landed after waiting. `app` is where, when known.
     case pasted(into: String?)
     /// The person chose Later, or pressed Escape. `chord` is the paste-last
-    /// shortcut, when one is set. `inHistory` is false for the rare take
-    /// History could not keep: then the chord is the only way back.
+    /// shortcut, when one is set. With no History copy the words last only
+    /// until another take replaces them or Ramble quits.
     case kept(inHistory: Bool = true, chord: String?)
 
     /// Pasted and kept share the done sign. A take History could not keep needs the

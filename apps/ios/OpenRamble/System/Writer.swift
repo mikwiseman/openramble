@@ -189,16 +189,24 @@ actor Writer {
         await transcriber.trimMemory()
     }
 
-    /// The written forms of the person's dictionary, which the engine leans
-    /// toward while it decodes.
-    func know(_ terms: [String]) async {
-        await transcriber.setVocabulary(terms)
+    /// Only written forms are hints. Spelling also needs the forms that the
+    /// dictionary and snippets will look for after recognition.
+    func know(_ polish: Polish) async {
+        await transcriber.setTaught(TaughtForm.forms(
+            for: polish.replacements, snippets: polish.snippets, ownNames: polish.ownNames
+        ))
+        await transcriber.setVocabulary(polish.vocabulary)
     }
 
-    /// The languages the person writes in; see `PersonLanguages`. Someone
-    /// else's recording, in the share sheet, is written without them.
+    /// The languages the person writes in. See `PersonLanguages`.
     func expect(_ languages: [String]) async {
         await transcriber.setLanguages(languages)
+    }
+
+    /// Opened and shared files can hold anyone's voice. The keyboard retries
+    /// a long dictation as a file, still in the person's own languages.
+    static func usesPersonLanguages(isDictation: Bool, fromKeyboard: Bool) -> Bool {
+        isDictation || fromKeyboard
     }
 
     /// Lock-safe check for whether the currently loaded model supports native
@@ -239,33 +247,37 @@ actor Writer {
     func write(
         fileURL: URL,
         isDictation: Bool = false,
+        fromKeyboard: Bool = false,
         polish: Polish,
         speakerConditioning: SpeakerConditioning? = nil,
         maxSegmentSeconds: Int? = nil,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
     ) async throws -> Words {
         guard isReady else { throw Failure.notReady }
-        if let maxSegmentSeconds {
-            return try await writeSegmented(
+        let useLanguages = Self.usesPersonLanguages(isDictation: isDictation, fromKeyboard: fromKeyboard)
+        return try await OreAdapter.$usesPersonLanguages.withValue(useLanguages) {
+            if let maxSegmentSeconds {
+                return try await writeSegmented(
+                    fileURL: fileURL,
+                    polish: polish,
+                    speakerConditioning: speakerConditioning,
+                    maxSegmentSeconds: maxSegmentSeconds,
+                    onProgress: onProgress
+                )
+            }
+            let heard = try await transcriber.transcribeTimed(
                 fileURL: fileURL,
-                polish: polish,
+                isDictation: isDictation,
                 speakerConditioning: speakerConditioning,
-                maxSegmentSeconds: maxSegmentSeconds,
                 onProgress: onProgress
             )
+            return Words(
+                text: polish(heard.text, words: heard.words),
+                heard: heard.words.map(TimedWord.init),
+                audioDuration: heard.audioDuration,
+                usedSpeakerConditioning: heard.usedSpeakerConditioning
+            )
         }
-        let heard = try await transcriber.transcribeTimed(
-            fileURL: fileURL,
-            isDictation: isDictation,
-            speakerConditioning: speakerConditioning,
-            onProgress: onProgress
-        )
-        return Words(
-            text: polish(heard.text, words: heard.words),
-            heard: heard.words.map(TimedWord.init),
-            audioDuration: heard.audioDuration,
-            usedSpeakerConditioning: heard.usedSpeakerConditioning
-        )
     }
 
     private func writeSegmented(
@@ -315,12 +327,15 @@ actor Writer {
                     endSample: piece.end
                 )
                 let cancelled = OSAllocatedUnfairLock(initialState: false)
+                let cut = RecognitionCut.piece(before: piece.start > 0, after: !ended || piece.end < processedFrames)
                 let result = try await withTaskCancellationHandler {
-                    try await transcriber.transcribeTimed(
-                        samples: piece.samples,
-                        speakerConditioning: segmentConditioning,
-                        shouldYield: { cancelled.withLock { $0 } }
-                    )
+                    try await RecognitionCut.$current.withValue(cut) {
+                        try await transcriber.transcribeTimed(
+                            samples: piece.samples,
+                            speakerConditioning: segmentConditioning,
+                            shouldYield: { cancelled.withLock { $0 } }
+                        )
+                    }
                 } onCancel: {
                     cancelled.withLock { $0 = true }
                 }

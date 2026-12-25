@@ -19,6 +19,7 @@ extension AppState {
     /// Tells the second recognizers whom they are for, and the first one that
     /// it has to say how sure it is.
     func connectSecondEars() {
+        secondEars.isEnabled = checksWordsTwice
         secondEars.person = { [weak self] in
             guard let self else { return ([], []) }
             let keyboards = keyboardLanguages().enabled
@@ -26,7 +27,7 @@ extension AppState {
         }
         secondEars.onChange = { [weak self] in
             guard let self else { return }
-            await transcriber?.setReportsCertainty(secondEars.isAnyReady)
+            await transcriber?.setReportsCertainty(checksWordsTwice && secondEars.isAnyReady)
         }
     }
 
@@ -34,7 +35,7 @@ extension AppState {
     func secondEarSource() -> SecondEarSource? {
         let readers = secondEars.readers
         guard !readers.isEmpty else { return nil }
-        return SecondEarSource(
+        var source = SecondEarSource(
             // The words that call a snippet are taught as well.
             taught: replacements + snippets.map {
                 DictionaryReplacement(spoken: $0.trigger, written: $0.trigger, inflects: false)
@@ -48,6 +49,8 @@ extension AppState {
             readers: readers,
             isEnglish: SecondEars.isEnglish
         )
+        if let limit = secondEars.limit { source.limit = { _ in limit } }
+        return source
     }
 
     /// Numbers only: never what was said, nor what became of it.
@@ -55,7 +58,9 @@ extension AppState {
         String(
             format: "second ear language=%@ audio=%.2fs waited=%.2fs decided=%.3fs answered=%@ changes=%d",
             report.language.rawValue, report.audio.appSeconds, report.waited.appSeconds,
-            report.decided?.appSeconds ?? 0, report.answered ? "yes" : "no", report.changes
+            // A bare "?? 0" is a whole number here, which an Intel Mac hands
+            // over in another place than a Double: all after it is misread.
+            (report.decided ?? .zero).appSeconds, report.answered ? "yes" : "no", report.changes
         )
     }
 }

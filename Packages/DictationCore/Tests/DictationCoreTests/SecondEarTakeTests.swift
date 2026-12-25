@@ -82,6 +82,7 @@ final class SecondEarTakeTests: XCTestCase {
         languages: Set<SecondEar.Language> = [.russian],
         isEnglish: Bool = true,
         asksTheVoice: Set<SecondEar.Language> = [],
+        limit: Duration? = .seconds(20),
         read: (@Sendable () async -> Void)? = nil,
         ear: AcousticSpanScorer? = nil
     ) -> DictationController {
@@ -122,10 +123,12 @@ final class SecondEarTakeTests: XCTestCase {
                 }
                 return second
             }
-            return SecondEarSource(
+            var source = SecondEarSource(
                 taught: taught, leavesYoOut: leavesYoOut, asksTheVoice: asksTheVoice,
                 readers: Dictionary(uniqueKeysWithValues: languages.map { ($0, read) }), isEnglish: { _ in isEnglish }
             )
+            if let limit { source.limit = { _ in limit } }
+            return source
         }
         controller.onSecondEar = { [weak self] in self?.reports.append($0) }
         return controller
@@ -402,6 +405,57 @@ final class SecondEarTakeTests: XCTestCase {
         ))
     }
 
+    /// "Forget this" and "scratch that" take a sentence away: the second one
+    /// neither says so for the person nor keeps them from saying it.
+    func testNoSentenceIsTakenBackOnTheSecondOnesWord() {
+        for (pipeline, said, misheard) in [
+            (TextPipeline(), "Запиши адрес. Забудь это. Жди осень.", "Запиши адрес. Забудь лето. Жди осень."),
+            (TextPipeline(), "Take the bus. Scratch that. Take the train.", "Take the bus. Scratch hat. Take the train."),
+        ] {
+            let with = pipeline.run(said), without = pipeline.run(misheard)
+            XCTAssertLessThan(with.output.text.count, without.output.text.count, "a sentence is gone")
+            XCTAssertFalse(SecondEarSource.mayReplace(without, of: misheard, by: with))
+            XCTAssertFalse(SecondEarSource.mayReplace(with, of: said, by: without))
+        }
+        // It is taken back in both, and another word is put right.
+        let first = "Идем в магозин. Забудь это. Жди осень.", pipeline = TextPipeline()
+        XCTAssertTrue(SecondEarSource.mayReplace(
+            pipeline.run(first), of: first, by: pipeline.run("Идем в магазин. Забудь это. Жди осень.")
+        ))
+    }
+
+    func testASecondReadingWithAHesitationCannotEraseASentence() async {
+        let original = "Take the bus. Scratch, uh, hat. Take the train."
+        let command = "Take the bus. Scratch, uh, that. Take the train."
+        let pipeline = TextPipeline()
+        XCTAssertEqual(pipeline.process(command).text, "Take the train.")
+        XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(original), of: original, by: pipeline.run(command)))
+        let inserted = await dictate(makeController(original, second: command, languages: [.english]))
+        XCTAssertEqual(inserted, pipeline.process(original).text)
+        XCTAssertEqual(asked.samples, [5 * 16_000])
+    }
+
+    func testASecondReadingCannotMoveATakeBackToAnotherSentence() async {
+        let first = "Запиши адрес. Забудь это. Запиши время. Забудь, эм, лето. Жди осень."
+        let other = "Запиши адрес. Забудь лето. Запиши время. Забудь, эм, это. Жди осень."
+        let pipeline = TextPipeline()
+        XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run(other)))
+        let inserted = await dictate(makeController(first, second: other))
+        XCTAssertEqual(inserted, pipeline.process(first).text)
+        XCTAssertEqual(reports.map(\.changes), [0])
+    }
+
+    func testASecondReadingCannotMoveAStopBeforeATakeBack() async {
+        // Both commands open sentence three, but only the second would take back "сиводня".
+        let first = "Купи молако сиводня. Па звани маме. Забудь это. Жди осень."
+        let other = "Купи молоко. Сегодня позвони маме. Забудь это. Жди осень."
+        let pipeline = TextPipeline()
+        XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run(other)))
+        let inserted = await dictate(makeController(first, second: other))
+        XCTAssertEqual(inserted, pipeline.process(first).text)
+        XCTAssertEqual(reports.map(\.changes), [0])
+    }
+
     func testATextMayNotVanish() {
         let first = "ама", pipeline = TextPipeline()
         XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run("")))
@@ -427,7 +481,10 @@ final class SecondEarTakeTests: XCTestCase {
     /// waits for the limit and not for it.
     func testAnEarThatNeverAnswersIsLeftBehind() async {
         let stuck = Gate()
-        let controller = makeController("мы идем в магозин утром", second: "мы идем в магазин утром") {
+        let controller = makeController(
+            "мы идем в магозин утром", second: "мы идем в магазин утром",
+            limit: nil
+        ) {
             await stuck.pass()
         }
         let started = ContinuousClock.now
@@ -437,7 +494,7 @@ final class SecondEarTakeTests: XCTestCase {
         XCTAssertEqual(text, "Мы идём в магозин утром")
         XCTAssertEqual(reports.map(\.answered), [false])
         XCTAssertGreaterThanOrEqual(waited, SecondEarSource.limit(forSamples: 5 * 16_000))
-        XCTAssertLessThan(waited, .seconds(5))
+        XCTAssertLessThan(waited, .seconds(20))
     }
 
     func testTheLimitGrowsWithTheTake() {

@@ -27,6 +27,14 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// and hears it again. The same as `LISTENING_AGAIN_MS` of ramble-engine.
     static let listeningAgainMilliseconds: Int32 = 300
 
+    /// How much longer a run may take to hear an unsure piece again. Words
+    /// that are still being said are heard once, and so is a file: half a
+    /// minute of it takes about as long as the clock allows here, so a busy
+    /// Mac would write other words from the same file.
+    static func listeningAgain(marks: Bool, isDictation: Bool) -> Int32 {
+        marks && isDictation ? listeningAgainMilliseconds : 0
+    }
+
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
     /// background transitions and dynamic CPU thread capping) with the active
     /// C session's lifetime.
@@ -147,6 +155,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
         /// The terms the session was last given. Read and written only on
         /// `queue`.
         var appliedVocabulary: [String] = []
+        var appliedTaught: [TaughtForm] = []
         var appliedLanguages: [String] = []
         /// The number of the last run on `queue`, when it decoded a single clip:
         /// only then do `ore_score_span` and the frames kept from that run speak
@@ -208,7 +217,12 @@ public actor OreAdapter: DirectedASREngineAdapting {
     private let threadCount: Int32
     private let control: SessionControl
     private var vocabulary: [String] = []
+    private var taught: [TaughtForm] = []
     private var languages: [String] = []
+
+    /// An import can share the recognizer with a live dictation. Keep the
+    /// choice local to each task, including every piece of a long file.
+    @TaskLocal public static var usesPersonLanguages = true
 
     /// `threadCount` of zero lets the engine choose: up to four threads on Mac
     /// and desktop, or two performance-core threads on iPhone. The engine's
@@ -224,6 +238,10 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// own; it never starts one. With no terms a run is what it was.
     public func setVocabulary(_ terms: [String]) {
         vocabulary = terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    public func setTaught(_ forms: [TaughtForm]) {
+        taught = forms.filter { !$0.text.utf8.contains(0) }
     }
 
     /// The languages the person writes in. They settle close calls in takes of
@@ -854,13 +872,15 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// `marks` false leaves out the pass that adds commas and full stops to
     /// spontaneous speech. It is told to the engine before every run, so a
     /// take never inherits what a look asked for. With `certainty` the timed
-    /// words say how sure the engine was of them.
+    /// words say how sure the engine was of them. `isDictation` false is for
+    /// a file, see `listeningAgain`.
     public func transcribe(
         batch: [[Float]],
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
         certainty: Bool = false,
+        isDictation: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         try Task.checkCancellation()
@@ -874,6 +894,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
             speakerConditioning: speakerConditioning,
             marks: marks,
             certainty: certainty,
+            isDictation: isDictation,
             cancellation: Cancellation(shouldYield: shouldYield)
         )
         try Task.checkCancellation()
@@ -886,19 +907,23 @@ public actor OreAdapter: DirectedASREngineAdapting {
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
         certainty: Bool = false,
+        isDictation: Bool = true,
         cancellation: Cancellation
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard let engine else { throw ASREngineError.modelsNotLoaded }
         let vocabulary = vocabulary
-        let languages = languages
+        let taught = taught
+        let cut = RecognitionCut.current
+        let languages = Self.usesPersonLanguages ? languages : []
         let started = ContinuousClock.now
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 engine.queue.async {
                     let results = Self.recognize(
                         clips, on: engine, vocabulary: vocabulary, languages: languages, timestamps: timestamps,
-                        speakerConditioning: speakerConditioning, marks: marks,
-                        certainty: certainty, cancellation: cancellation, queuedAt: started
+                        taught: taught, cut: cut,
+                        speakerConditioning: speakerConditioning, marks: marks, certainty: certainty,
+                        isDictation: isDictation, cancellation: cancellation, queuedAt: started
                     )
                     // Held to here: the pointers carry no ownership, and
                     // `unload()` must not free the session under a run.
@@ -915,7 +940,8 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// copied before the next run, which clears them.
     private static func recognize(
         _ clips: [[Float]], on engine: Engine, vocabulary: [String], languages: [String], timestamps: Bool,
-        speakerConditioning: SpeakerConditioning?, marks: Bool, certainty: Bool,
+        taught: [TaughtForm], cut: RecognitionCut,
+        speakerConditioning: SpeakerConditioning?, marks: Bool, certainty: Bool, isDictation: Bool,
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
         // A look that was called off on its way here leaves the session as the
@@ -927,7 +953,7 @@ public actor OreAdapter: DirectedASREngineAdapting {
         // Words that are still being said change with every look, so nothing is
         // crossed out of them and nothing is heard twice.
         ore_session_set_crossing_out(session, marks ? 1 : 0)
-        ore_session_set_listening_again(session, marks ? Self.listeningAgainMilliseconds : 0)
+        ore_session_set_listening_again(session, Self.listeningAgain(marks: marks, isDictation: isDictation))
         // Always reset speaker conditioning on exit so an owner voiceprint
         // never leaks into a subsequent unconditioned dictation (even on
         // error or cancellation).
@@ -969,6 +995,20 @@ public actor OreAdapter: DirectedASREngineAdapting {
             }
             engine.appliedVocabulary = vocabulary
         }
+
+        if engine.appliedTaught != taught {
+            let copies = taught.map { strdup($0.text) }
+            defer { copies.forEach { free($0) } }
+            let forms = zip(copies, taught).map { copy, form in
+                ore_taught_form(text: UnsafePointer(copy), takes_endings: form.takesEndings ? 1 : 0)
+            }
+            guard !copies.contains(where: { $0 == nil }), let count = Int32(exactly: forms.count),
+                  ore_session_set_taught(session, forms, count) == ORE_OK else {
+                return clips.map { _ in .failure(.inferenceFailed("not enough memory for the taught forms")) }
+            }
+            engine.appliedTaught = taught
+        }
+        ore_session_set_cut(session, cut.before ? 1 : 0, cut.after ? 1 : 0)
 
         if engine.appliedLanguages != languages {
             let copies = languages.map { strdup($0) }

@@ -144,6 +144,13 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     var onHeldModifiers: (@Sendable () -> Void)?
     /// Bringing an application forward puts it in front, as the system does.
     var activatePutsInFront = false
+    /// The application a click put in front, and when. It has the keyboard at
+    /// once; `frontmostApplication()` names it only 100 ms later.
+    private var clicked: (application: TargetApplication, at: ContinuousClock.Instant)?
+    /// The main thread has not heard of the click yet.
+    private var isUnheard = false
+    /// Who had the keyboard at each post.
+    private var receivers: [TargetApplication?] = []
 
     let log: CallLog
 
@@ -155,7 +162,13 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
 
     func setSecureInput(_ value: Bool) { withLock { secureInput = value } }
     func setTrusted(_ value: Bool) { withLock { trusted = value } }
-    func setFrontmost(_ value: TargetApplication?) { withLock { frontmost = value } }
+    func setFrontmost(_ value: TargetApplication?) { withLock { frontmost = value; clicked = nil } }
+    func click(_ application: TargetApplication) { withLock { clicked = (application, .now) } }
+    /// The same, told on the main thread, as the real system does it.
+    func clickHeardOnTheMainThread(_ application: TargetApplication) {
+        withLock { clicked = (application, .now); isUnheard = true }
+        DispatchQueue.main.async { [self] in withLock { isUnheard = false } }
+    }
     func setActivateResult(_ value: Bool) { withLock { activateResult = value } }
     func setHeldPlan(_ plan: [CGEventFlags]) { withLock { heldPlan = plan.isEmpty ? [[]] : plan } }
     func setPostError(_ error: TextInsertionError?) { withLock { postError = error } }
@@ -164,6 +177,7 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     // MARK: Observation
 
     var postedKeys: [(keyCode: CGKeyCode, flags: CGEventFlags)] { withLock { posted } }
+    var receiversOfPosts: [TargetApplication?] { withLock { receivers } }
     var typedKeys: [TypedKey] { withLock { typed } }
     var heldModifiersCallCount: Int { withLock { heldCalls } }
 
@@ -172,7 +186,18 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     var isSecureInputEnabled: Bool { withLock { secureInput } }
     var isAccessibilityTrusted: Bool { withLock { trusted } }
 
-    func frontmostApplication() -> TargetApplication? { withLock { frontmost } }
+    func frontmostApplication() -> TargetApplication? {
+        withLock {
+            if let clicked, !isUnheard, clicked.at.duration(to: .now) >= .milliseconds(100) {
+                return clicked.application
+            }
+            return frontmost
+        }
+    }
+
+    func secondsSinceAClick() -> TimeInterval {
+        withLock { clicked.map { $0.at.duration(to: .now) / .seconds(1) } ?? .infinity }
+    }
 
     func heldModifiers() -> CGEventFlags {
         let value = withLock {
@@ -195,7 +220,10 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     func post(keyCode: CGKeyCode, flags: CGEventFlags) throws {
         log.record("post")
         if let error = withLock({ postError }) { throw error }
-        withLock { posted.append((keyCode, flags)) }
+        withLock {
+            posted.append((keyCode, flags))
+            receivers.append(clicked?.application ?? frontmost)
+        }
         onPost?()
     }
 
@@ -347,10 +375,14 @@ actor FakeCapture: AudioCapturing {
     /// Whoever listens along while the take runs.
     private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
 
-    func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) { liveSink = sink }
+    func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async { liveSink = sink }
 
     /// The person has said this so far.
     func hear(_ samples: [Float]) { liveSink?(.look(samples: samples, baseOffset: 0)) }
+
+    func startSpeculative(_ samples: [Float]) {
+        liveSink?(.startSpeculative(samples: samples, baseOffset: 0))
+    }
 
     func holdStarts() { isHoldingStarts = true }
 
@@ -364,6 +396,7 @@ actor FakeCapture: AudioCapturing {
     /// The same for the moment after: the microphone runs and hears nothing.
     private var isHoldingWake = false
     private var heldWakes: [CheckedContinuation<Void, Never>] = []
+    var isWaitingForWake: Bool { !heldWakes.isEmpty }
 
     func holdWake() { isHoldingWake = true }
 
@@ -628,6 +661,7 @@ final class AppHarness {
     let recordingMonitor = FakeShortcutMonitor()
     let screenRecordingMonitor = FakeShortcutMonitor()
     let momentFlagMonitor = FakeShortcutMonitor()
+    var soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver()
     /// The engine imported files are transcribed with.
     let importEngine = ScriptedImportRecognizer()
     let overlay = FakeOverlay()
@@ -821,6 +855,7 @@ final class AppHarness {
                 screenRecordingShortcutMonitor: screenRecordingMonitor,
                 editSelectionShortcutMonitor: editSelectionMonitor,
                 momentFlagShortcutMonitor: momentFlagMonitor,
+                soundVolumeDriver: soundVolumeDriver,
                 protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,

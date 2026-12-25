@@ -103,7 +103,16 @@ final class WindowPlaceTests: XCTestCase {
 
     func testEverySettingIsFoundByItsName() {
         for setting in Setting.allCases {
-            XCTAssertTrue(Setting.matching(setting.title.uppercased()).contains(setting), setting.rawValue)
+            let query = setting.title.uppercased()
+            let all = Setting.matching(query, hasAudioProcesses: true)
+            let earlier = Setting.matching(query, hasAudioProcesses: false)
+            XCTAssertTrue(all.contains(setting), setting.rawValue)
+            XCTAssertEqual(earlier, all.filter { $0 != .quieterSound })
+            if #available(macOS 14.2, *) {
+                XCTAssertEqual(Setting.matching(query), all)
+            } else {
+                XCTAssertEqual(Setting.matching(query), earlier)
+            }
         }
         XCTAssertEqual(Setting.matching("  "), [])
     }

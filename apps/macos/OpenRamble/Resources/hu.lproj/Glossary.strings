@@ -232,6 +232,8 @@
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
 "Turn sound down while I talk" = "Hang halkítása, amíg beszélek";
 "Not in headphones, and never in a call" = "Fejhallgatóban nem, és hívás közben soha";
+"Better text in noise" = "Pontosabb szöveg zajban";
+"Your text comes a moment later" = "A szöveg egy pillanattal később jelenik meg";
 "Write in the app I started in" = "Írás abba az alkalmazásba, ahol elkezdtem";
 "Space after each dictation" = "Szóköz minden diktálás után";
 "Sound when words did not land" = "Hangjelzés, ha a szavak nem értek célba";

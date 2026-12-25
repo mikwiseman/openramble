@@ -17,13 +17,13 @@ use ramble_core::segmenter::{
     DEFAULT_SPEECH_PEAK,
 };
 use ramble_engine::{Recognized, Watch, Word};
-use ramble_text::thinking_pauses::{Pauses, Sound};
+use ramble_text::thinking_pauses::{Listen, Pauses, Sound};
 use ramble_text::TimedWordSpan;
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// What the capture says about a take while it runs.
 #[derive(Debug, PartialEq)]
@@ -150,6 +150,13 @@ enum Work {
     MaybeLast(Vec<f32>, Arc<AtomicBool>),
 }
 
+/// Only one pause is in flight. Key-up wakes the worker even if the engine
+/// is still preparing the sound and cannot see its stop flag yet.
+enum PauseEvent {
+    Heard(Option<(Listen, Recognized)>),
+    KeyUp(Instant),
+}
+
 /// Handle held by `Dictation` for the lifetime of an active recording.
 pub struct StreamedTake {
     cancelled: Arc<AtomicBool>,
@@ -160,6 +167,8 @@ pub struct StreamedTake {
     /// is up or the take is off once `enough` is set, and nothing new begins.
     pauses: Arc<Mutex<Pauses>>,
     enough: Arc<AtomicBool>,
+    pause_events: mpsc::Sender<PauseEvent>,
+    key_up: OnceLock<Instant>,
     worker: Option<JoinHandle<StreamOutcome>>,
 }
 
@@ -185,6 +194,10 @@ impl StreamedTake {
         let worker_pauses = Arc::clone(&pauses);
         let enough = Arc::new(AtomicBool::new(false));
         let worker_enough = Arc::clone(&enough);
+        let (pause_events, events) = mpsc::channel();
+        let replies = pause_events.clone();
+        // Even a late native call has exclusive use of this recognizer.
+        let engine = Arc::new(Mutex::new(recognize));
 
         let worker = std::thread::Builder::new()
             .name("openramble-stream-asr".into())
@@ -194,6 +207,9 @@ impl StreamedTake {
                 let mut sample_counts = Vec::new();
                 let mut conditioned = Vec::new();
                 let mut early: Option<Early> = None;
+                let recognize = |samples: &[f32], whole, watch: Watch<'_>| {
+                    engine.lock().unwrap_or_else(|e| e.into_inner())(samples, whole, watch)
+                };
                 let hear_pauses = |heard: &[Word], samples: &[f32], base: usize, is_kept: bool| {
                     let mut pauses = worker_pauses
                         .lock()
@@ -204,15 +220,42 @@ impl StreamedTake {
                             return;
                         }
                         pauses.begin();
-                        let watch = Watch {
-                            stop: Some(&worker_enough),
-                            awaited: Some(&worker_awaited),
+                        // Key-up stops new listens. The one already running
+                        // can still answer until the shared deadline.
+                        let cancel_listen = Arc::new(AtomicBool::new(false));
+                        let stop = Arc::clone(&cancel_listen);
+                        let awaited = Arc::clone(&worker_awaited);
+                        let engine = Arc::clone(&engine);
+                        let reply = replies.clone();
+                        let started = std::thread::Builder::new().spawn(move || {
+                            let watch = Watch {
+                                stop: Some(&stop),
+                                awaited: Some(&awaited),
+                            };
+                            let found = engine.lock().unwrap_or_else(|e| e.into_inner())(
+                                &listen.samples,
+                                false,
+                                watch,
+                            );
+                            let _ = reply.send(PauseEvent::Heard(
+                                found.ok().map(|a| (listen, a.recognized)),
+                            ));
+                        });
+                        if started.is_err() {
+                            return;
+                        }
+                        let event = match events.recv() {
+                            Ok(PauseEvent::KeyUp(end)) => events
+                                .recv_timeout(end.saturating_duration_since(Instant::now()))
+                                .ok()
+                                .filter(|_| Instant::now() < end),
+                            other => other.ok(),
                         };
-                        // The piece has its words, whatever becomes of this.
-                        let Ok(answer) = recognize(&listen.samples, false, watch) else {
+                        let Some(PauseEvent::Heard(Some((listen, answer)))) = event else {
+                            cancel_listen.store(true, Ordering::Relaxed);
                             return;
                         };
-                        pauses.keep(&listen, &timed(&answer.recognized.words));
+                        pauses.keep(&listen, &timed(&answer.words));
                     }
                 };
                 while let Ok(work) = rx.recv() {
@@ -320,6 +363,8 @@ impl StreamedTake {
                 head,
                 pauses,
                 enough,
+                pause_events,
+                key_up: OnceLock::new(),
                 worker: Some(worker),
             },
             submit,
@@ -331,12 +376,24 @@ impl StreamedTake {
     pub fn cancel(&mut self) {
         self.cancelled.store(true, Ordering::Relaxed);
         self.enough.store(true, Ordering::Relaxed);
+        let _ = self.pause_events.send(PauseEvent::KeyUp(Instant::now()));
         *begun(&self.head) = Head::default();
     }
 
     /// What was heard at the thinking pauses, complete once `finish` is back.
     pub fn pauses(&self) -> Arc<Mutex<Pauses>> {
         Arc::clone(&self.pauses)
+    }
+
+    /// Start the one wait at release, even if capture is still closing or
+    /// another take is being written first.
+    pub fn key_up(&self) -> Instant {
+        *self.key_up.get_or_init(|| {
+            let up = Instant::now();
+            self.enough.store(true, Ordering::Relaxed);
+            let _ = self.pause_events.send(PauseEvent::KeyUp(up + PATIENCE));
+            up
+        })
     }
 
     /// Wait for the worker to finish draining segments already submitted before
@@ -346,11 +403,11 @@ impl StreamedTake {
     /// `full_samples` is the take. Where somebody speaks in it after that
     /// pause, its recognition ends now: the real one must not wait behind it.
     pub fn finish(mut self, full_samples: &[f32]) -> StreamOutcome {
+        self.key_up();
         begun(&self.head)
             .last
             .take_if(|last| post_cut_peak(full_samples, last.end) >= DEFAULT_SPEECH_PEAK);
         self.awaited.store(true, Ordering::Relaxed);
-        self.enough.store(true, Ordering::Relaxed);
         match self.worker.take() {
             Some(handle) => handle
                 .join()
@@ -507,33 +564,43 @@ pub fn settle_pauses(
     pauses: &mut Pauses,
     recognized: Recognized,
     take: &[f32],
-    recognize: impl Fn(&[f32], Watch<'_>) -> Option<Recognized>,
+    key_up: Instant,
+    recognize: impl Fn(&[f32], Watch<'_>) -> Option<Recognized> + Send + 'static,
 ) -> (String, Vec<TimedWordSpan>) {
     let words = timed(&recognized.words);
     let take = sound(take, ramble_audio::ENGINE_SAMPLE_RATE);
-    let listens = pauses.left(&words, take);
-    if !listens.is_empty() {
-        let enough = &AtomicBool::new(false);
-        let (done, is_done) = mpsc::channel::<()>();
-        std::thread::scope(|scope| {
-            scope.spawn(move || {
-                if is_done.recv_timeout(PATIENCE) == Err(mpsc::RecvTimeoutError::Timeout) {
-                    enough.store(true, Ordering::Relaxed);
+    let remaining = move || PATIENCE.saturating_sub(key_up.elapsed());
+    if !remaining().is_zero() {
+        let listens = pauses.left(&words, take);
+        if !listens.is_empty() && !remaining().is_zero() {
+            let enough = Arc::new(AtomicBool::new(false));
+            let stop = Arc::clone(&enough);
+            let (send, results) = mpsc::channel();
+            pauses.begin();
+            // Only completed answers cross back. A scoped thread would still
+            // join an uninterruptible engine call after the deadline.
+            let _ = std::thread::Builder::new().spawn(move || {
+                for listen in listens {
+                    if stop.load(Ordering::Relaxed) || remaining().is_zero() {
+                        break;
+                    }
+                    let watch = Watch {
+                        stop: Some(&stop),
+                        awaited: None,
+                    };
+                    let Some(heard) = recognize(&listen.samples, watch) else {
+                        break;
+                    };
+                    if remaining().is_zero() || send.send((listen, heard)).is_err() {
+                        break;
+                    }
                 }
             });
-            for listen in &listens {
-                pauses.begin();
-                let watch = Watch {
-                    stop: Some(enough),
-                    awaited: None,
-                };
-                let Some(heard) = recognize(&listen.samples, watch) else {
-                    break;
-                };
-                pauses.keep(listen, &timed(&heard.words));
+            while let Ok((listen, heard)) = results.recv_timeout(remaining()) {
+                pauses.keep(&listen, &timed(&heard.words));
             }
-            drop(done);
-        });
+            enough.store(true, Ordering::Relaxed);
+        }
     }
     pauses
         .settled(&recognized.text, &words)
@@ -1157,6 +1224,9 @@ mod tests {
     const RATE: usize = 16_000;
     /// What takes longer than this never comes.
     const SOON: Duration = Duration::from_secs(20);
+    /// The words wait once for the pauses, however many of them are left. A
+    /// second wait would take this long, and so would the engine.
+    const TWO_WAITS: Duration = Duration::from_millis(2 * PATIENCE.as_millis() as u64);
 
     fn answer(text: &str) -> Answer {
         heard(fake_recognized(text, 0, 900)).unwrap()
@@ -1488,10 +1558,17 @@ mod tests {
     fn a_stop_that_a_pause_made_goes_when_the_take_is_over() {
         let (samples, recognized) = broken_in_two();
         let mut pauses = Pauses::default();
-        let (text, words) = settle_pauses(&mut pauses, recognized, &samples, |stretch, _| {
-            assert!(stretch.len() < samples.len() - 2 * 16_000);
-            Some(heard_again())
-        });
+        let length = samples.len();
+        let (text, words) = settle_pauses(
+            &mut pauses,
+            recognized,
+            &samples,
+            Instant::now(),
+            move |stretch, _| {
+                assert!(stretch.len() < length - 2 * 16_000);
+                Some(heard_again())
+            },
+        );
         assert_eq!(text, "Мы хотели поехать туда.");
         assert_eq!(words[2].start_ms, 4_100);
         assert!(pauses.has_listened());
@@ -1500,20 +1577,119 @@ mod tests {
     #[test]
     fn nobody_waits_long_for_a_pause() {
         let (samples, recognized) = broken_in_two();
+        let (stopped, done) = mpsc::channel();
         let started = std::time::Instant::now();
         let mut pauses = Pauses::default();
         let before = recognized.text.clone();
-        let (text, _) = settle_pauses(&mut pauses, recognized, &samples, |_, watch| {
-            while !watch.stop.unwrap().load(Ordering::Relaxed) {
-                assert!(started.elapsed() < Duration::from_secs(20));
-                std::thread::sleep(Duration::from_millis(2));
-            }
-            None
-        });
+        let (text, _) = settle_pauses(
+            &mut pauses,
+            recognized,
+            &samples,
+            started,
+            move |_, watch| {
+                while !watch.stop.unwrap().load(Ordering::Relaxed) {
+                    assert!(started.elapsed() < Duration::from_secs(20));
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                stopped.send(()).unwrap();
+                None
+            },
+        );
         assert_eq!(text, before);
         assert!(started.elapsed() >= PATIENCE);
+        done.recv_timeout(SOON.saturating_sub(started.elapsed()))
+            .unwrap();
         // The engine heard something else since, whatever became of it.
         assert!(pauses.has_listened());
+    }
+
+    #[test]
+    fn an_uninterruptible_final_pause_cannot_hold_up_the_words() {
+        let (samples, recognized) = broken_in_two();
+        let before = recognized.text.clone();
+        let mut pauses = Pauses::default();
+        let (begins, begun) = mpsc::channel();
+        let started = Instant::now();
+        let (text, _) = settle_pauses(&mut pauses, recognized, &samples, started, move |_, _| {
+            begins.send(()).unwrap();
+            std::thread::sleep(Duration::from_secs(2));
+            Some(heard_again())
+        });
+        begun.try_recv().unwrap();
+        assert!(started.elapsed() < TWO_WAITS, "{:?}", started.elapsed());
+        assert_eq!(text, before);
+        assert!(pauses.has_listened());
+    }
+
+    #[test]
+    fn key_up_allows_a_pause_in_progress_to_answer_once() {
+        let (samples, recognized) = broken_in_two();
+        let (begins, begun) = mpsc::channel();
+        let (release, released) = mpsc::channel();
+        let (stream, mut sink) = StreamedTake::start(16_000, unseen(), move |_, whole, watch| {
+            if whole {
+                return heard(broken_in_two().1);
+            }
+            begins.send(()).unwrap();
+            released.recv_timeout(SOON).unwrap();
+            if watch.stop.unwrap().load(Ordering::Relaxed) {
+                return Err("cancelled".into());
+            }
+            heard(heard_again())
+        });
+        sink(Piece::MaybeLast(samples.clone()));
+        drop(sink);
+        begun.recv_timeout(SOON).unwrap();
+        let pauses = stream.pauses();
+        stream.key_up();
+        release.send(()).unwrap();
+        let _ = stream.finish(&samples);
+        let pauses = pauses.lock().unwrap();
+        let words = timed(&recognized.words);
+        assert!(pauses.left(&words, sound(&samples, 16_000)).is_empty());
+        assert_eq!(
+            pauses.settled(&recognized.text, &words).unwrap().0,
+            "Мы хотели поехать туда."
+        );
+    }
+
+    #[test]
+    fn finish_keeps_both_pieces_during_an_uninterruptible_pause() {
+        let (begins, begun) = mpsc::channel();
+        let calls = AtomicUsize::new(0);
+        let (stream, mut sink) = StreamedTake::start(16_000, unseen(), move |_, _, _| {
+            heard(match calls.fetch_add(1, Ordering::SeqCst) {
+                0 => said(&[("Мы", 100), ("долго", 1_000), ("хотели.", 6_500)]),
+                1 => said(&[("Поехать", 1_100), ("туда", 2_000), ("летом.", 6_500)]),
+                _ => {
+                    begins.send(()).unwrap();
+                    std::thread::sleep(Duration::from_secs(2));
+                    heard_again()
+                }
+            })
+        });
+        let first = [vec![0.3; 7 * 16_000], vec![0.0; 16_000]].concat();
+        let second = [vec![0.0; 16_000], vec![0.3; 6 * 16_000]].concat();
+        let take = [first.clone(), second.clone()].concat();
+        sink(Piece::Finished(first));
+        sink(Piece::Finished(second));
+        drop(sink);
+        begun.recv_timeout(SOON).unwrap();
+        let pauses = stream.pauses();
+        let up = Instant::now();
+        let outcome = stream.finish(&take);
+        assert!(up.elapsed() < TWO_WAITS, "{:?}", up.elapsed());
+        let joined = finish_streamed(outcome, &take, 16_000, |_| true, |_| unreachable!())
+            .unwrap()
+            .unwrap();
+        assert_eq!(joined.text, "Мы долго хотели. Поехать туда летом.");
+        let mut pauses = std::mem::take(&mut *pauses.lock().unwrap());
+        let (text, _) = settle_pauses(&mut pauses, joined, &take, up, |_, _| {
+            std::thread::sleep(Duration::from_secs(2));
+            None
+        });
+        assert_eq!(text, "Мы долго хотели. Поехать туда летом.");
+        assert!(up.elapsed() < TWO_WAITS, "{:?}", up.elapsed());
     }
 
     #[test]
@@ -1521,7 +1697,13 @@ mod tests {
         let (samples, _) = broken_in_two();
         let fluent = said(&[("Мы", 100), ("хотели", 500), ("поехать", 4_100)]);
         let mut pauses = Pauses::default();
-        let (text, _) = settle_pauses(&mut pauses, fluent, &samples, |_, _| unreachable!());
+        let (text, _) = settle_pauses(
+            &mut pauses,
+            fluent,
+            &samples,
+            Instant::now(),
+            |_, _| unreachable!(),
+        );
         assert_eq!(text, "Мы хотели поехать");
         assert!(!pauses.has_listened());
     }
@@ -1554,9 +1736,17 @@ mod tests {
         let outcome = stream.finish(&take);
         let joined = finish_streamed(outcome, &take, 16_000, |_| true, |_| unreachable!());
         let mut pauses = std::mem::take(&mut *pauses.lock().unwrap());
-        let (text, _) = settle_pauses(&mut pauses, joined.unwrap().unwrap(), &take, |_, _| {
-            unreachable!("nothing is left to hear")
-        });
+        let counted = Arc::clone(&calls);
+        let (text, _) = settle_pauses(
+            &mut pauses,
+            joined.unwrap().unwrap(),
+            &take,
+            Instant::now(),
+            move |_, _| {
+                counted.fetch_add(1, Ordering::SeqCst);
+                unreachable!("nothing is left to hear")
+            },
+        );
         assert_eq!(text, "Мы долго хотели поехать туда летом.");
         assert_eq!(calls.load(Ordering::SeqCst), 3);
     }

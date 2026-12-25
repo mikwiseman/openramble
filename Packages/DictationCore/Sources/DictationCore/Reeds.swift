@@ -76,6 +76,10 @@ public struct ReedField {
     /// The loudness of the last second, newest first.
     private var heard = [Float](repeating: 0, count: 128)
 
+    /// How dark the lines of writing are. Beside a word or a page of text they
+    /// are quiet. Where the reeds are all there is, they have to be seen.
+    public var written = 0.1
+
     /// In the statistics, the day that is read out: it stands in full ink.
     public var chosen: Int?
 
@@ -205,6 +209,7 @@ extension ReedField {
         field.room = room
         field.level = level
         field.heard = heard
+        field.written = written
         // Every reed goes on as the one that stood where it stands now.
         let before = reeds.sorted { $0.across < $1.across }
         guard !before.isEmpty else { return field }
@@ -427,7 +432,7 @@ extension ReedField {
         let belly = CGPoint(x: foot.x + sin(low) * long * 0.56, y: foot.y - cos(low) * long * 0.56)
         // A leaning reed turns its face to the light, so a gust is a bright wave.
         let light = isChosen ? 1 : (days ? 0.4 : 0.46) + 0.54 * clamped(abs(reed.lean) * 1.6)
-        let strength = mix(row.ink * light * mix(1, 0.6, down) * up, 0.1, flat)
+        let strength = mix(row.ink * light * mix(1, 0.6, down) * up, written, flat)
         let shade = Int((strength * Self.shades).rounded())
         guard shade > 0 else { return nil }
         var ear: (CGPoint, Double, Double, Double)?
@@ -554,7 +559,9 @@ func blade(
 // MARK: - Arithmetic
 
 func clamped(_ value: Double, _ low: Double = 0, _ high: Double = 1) -> Double { min(high, max(low, value)) }
-func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { from + (to - from) * amount }
+/// Exactly `to` in the end: reeds that lie down as one word lie in one place,
+/// and `ReedPainter` fills that place once.
+func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { amount == 1 ? to : from + (to - from) * amount }
 func eased(_ amount: Double) -> Double { amount * amount * (3 - 2 * amount) }
 private func toward(_ value: Double, _ goal: Double, _ by: Double) -> Double {
     value < goal ? min(goal, value + by) : max(goal, value - by)

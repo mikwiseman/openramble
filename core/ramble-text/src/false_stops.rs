@@ -57,7 +57,7 @@ const OPENERS: &[&str] = &[
     "you know", "um", "uh", "uhh", "uhm", "umm", "er", "erm", "hm", "hmm", "mm", "mmm", "ah", "oh", "ok", "okay",
     "number", "step", "item", "нет", "ой", "ох", "ах", "то есть", "точнее", "вернее", "стоп", "подожди", "погоди",
     "прости", "простите", "извини", "извините", "сорри", "ладно", "ну", "э", "ээ", "эээ", "эм", "эмм", "мм", "ммм",
-    "отправь", "отправить", "энтер", "буллет", "пункт", "номер", "шаг",
+    "отправь", "отправить", "энтер", "буллет", "булет", "пункт", "номер", "шаг",
 ];
 
 /// Words that open a sentence when a comma follows them: "first, milk".
@@ -192,7 +192,7 @@ pub(crate) fn opens_its_own_sentence<'a>(words: impl Iterator<Item = &'a str> + 
         .clone()
         .next()
         .and_then(|word| word.strip_suffix(','))
-        .is_some_and(|word| OPENERS_WITH_A_COMMA.contains(&word));
+        .is_some_and(|word| OPENERS_WITH_A_COMMA.contains(&word.to_lowercase().as_str()));
     with_a_comma
         || openings(words)
             .iter()
@@ -202,6 +202,21 @@ pub(crate) fn opens_its_own_sentence<'a>(words: impl Iterator<Item = &'a str> + 
 /// An ordinary word in small letters, and not a name that is always small.
 fn continues(chars: &[char], start: usize) -> bool {
     let word = word_at(chars, start);
+    // The Latin spellings are commands only in Russian context.
+    if word == "enter"
+        && chars[start + word.len()..]
+            .iter()
+            .all(|c| ".!?,;: ".contains(*c))
+        && chars[..start]
+            .iter()
+            .copied()
+            .any(crate::cyrillic::is_russian_letter)
+    {
+        return false;
+    }
+    if word == "bullet" && crate::lists::opens_latin_bullet(&chars[start + word.len()..]) {
+        return false;
+    }
     let rest: String = chars[start..].iter().take(60).collect();
     word.chars().next().is_some_and(char::is_lowercase)
         && word

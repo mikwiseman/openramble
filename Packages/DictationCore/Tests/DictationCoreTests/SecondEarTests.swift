@@ -169,6 +169,148 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(outcome.text, "мой дамик")
     }
 
+    /// The texts are compared without their marks, so a number or a name
+    /// from the second one would lose its percent sign, its hyphen, its "&".
+    func testEnglishNumbersAndSignsStayTheFirstOnes() {
+        func outcome(_ text: String, _ other: String) -> String {
+            let pieces = text.split(separator: " ").map { SecondEar.Piece(text: "\u{2581}" + $0, certainty: 0.5) }
+            return SecondEar.respell(text, words: [], pieces: pieces, other: other, language: .english, keeping: []).text
+        }
+        for (text, other) in [
+            ("The rate went up to sixty-two percent in the last year.", "The rate went up to 62% in the last year."),
+            ("Please send part NW-4-4729 to the office today.", "Please send part NW-44729 to the office today."),
+            ("It costs $1,500 a month for all of us here.", "It costs 1500 dollars a month for all of us here."),
+            ("It was €35 for each of us in the old town.", "It was 35 euros for each of us in the old town."),
+            ("On December 24th we go home to the big house.", "On December 24 we go home to the big house."),
+            ("We met in the spring of '99 in the old town.", "We met in the spring of 1999 in the old town."),
+            ("Write to version 2.4.1 of the app next week, please.", "Write to version 241 of the app next week, please."),
+            ("The people at AT&T said that they will call back.", "The people at ATT said that they will call back."),
+            ("Write to anna_lee@gmail.com about the big house.", "Write to annalee@gmail.com about the big house."),
+        ] {
+            XCTAssertEqual(outcome(text, other), text)
+        }
+        XCTAssertEqual(
+            outcome("We meat at 6:30 p.m. in the big hall there.", "We meet at 630 p.m. in the big hall there."),
+            "We meet at 6:30 p.m. in the big hall there."
+        )
+    }
+
+    /// The same for Russian: "15,50" would become "1550".
+    func testRussianNumbersAndSignsStayTheFirstOnes() {
+        for (said, other) in [
+            ("с вас 15,50 рублей за кофе", "с вас 1550 рублей за кофе"),
+            ("скидка 20% на магозин до пятницы", "скидка 20 на магозин до пятницы"),
+            ("это стоит двацать рублей у нас", "это стоит 20 рублей у нас"),
+        ] {
+            XCTAssertEqual(text(said, other), said)
+        }
+        XCTAssertEqual(text("с вас 15,50 в магозине утром", "с вас 1550 в магазине утром"), "с вас 15,50 в магазине утром")
+    }
+
+    func testARespellingCannotAddOrRemoveAHesitantTakeBack() {
+        let original = "Запиши адрес. Забудь, эм, лето. Жди осень."
+        let command = "Запиши адрес. Забудь, эм, это. Жди осень."
+        XCTAssertEqual(text(original, command), original)
+        XCTAssertEqual(text(command, original), command)
+        XCTAssertEqual(TextPipeline().process(command).text, "Жди осень.")
+    }
+
+    func testACommandAcrossAHesitationCannotTradePlacesWithADirectOne() {
+        let first = "Запиши адрес. Забудь лето, забудь, эм, это. Жди осень."
+        let other = "Запиши адрес. Забудь это, забудь, эм, лето. Жди осень."
+        XCTAssertEqual(text(first, other), first)
+        XCTAssertEqual(text(other, first), other)
+    }
+
+    func testEqualTakeBackCountsDoNotIdentifyTheSentence() {
+        let pipeline = TextPipeline()
+        for cue in ["Забудь", "Забудь, эм,"] {
+            let first = "Запиши адрес. \(cue) это. Запиши время. \(cue) лето. Жди осень."
+            let other = "Запиши адрес. \(cue) лето. Запиши время. \(cue) это. Жди осень."
+            let result = hear(first, other)
+            XCTAssertEqual(result.text, first)
+            XCTAssertTrue(result.changes.isEmpty)
+            XCTAssertEqual(text(other, first), other)
+            XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run(other)))
+        }
+    }
+
+    func testARespellingCannotMoveAStopBeforeATakeBack() {
+        let first = "Купи молако сиводня. Па звани маме."
+        let other = "Купи молоко. Сегодня позвони маме."
+        for last in [" Забудь это. Жди осень.", " Забудь, эм, это. Жди осень."] {
+            let result = hear(first + last, other + last)
+            XCTAssertEqual(result.text, first + last)
+            XCTAssertTrue(result.changes.isEmpty)
+            XCTAssertEqual(text(other + last, first + last), other + last)
+        }
+        // The same spelling is still taken without a command or after the last one.
+        for last in [" Жди осень.", " Не забудь это летом."] {
+            XCTAssertEqual(text(first + last, other + last), other + last)
+        }
+        let earlier = "Запиши адрес. Забудь это. "
+        XCTAssertEqual(text(earlier + first, earlier + other), earlier + other)
+    }
+
+    func testATakeBackCannotReachPastANewHesitation() {
+        let first = "Купи молоко. Ем. Забудь это. Жди осень."
+        let other = "Купи молоко. Эм. Забудь это. Жди осень."
+        XCTAssertEqual(text(first, other), first)
+        XCTAssertEqual(text(other, first), other)
+    }
+
+    func testAnEarlierWordCanSplitWithoutMovingATakeBack() {
+        let first = "Вот нисомной тут. Запиши адрес. Забудь это. Жди осень."
+        let other = "Вот не со мной тут. Запиши адрес. Забудь это. Жди осень."
+        XCTAssertEqual(text(first, other), other)
+    }
+
+    // MARK: A word that says no
+
+    /// Without its "не" a sentence says the opposite, and leaving a short word
+    /// out costs little in the sound.
+    func testAWordThatSaysNoStays() {
+        let everything: [(SecondEar.Language, String, String, String)] = [
+            // Nearly as many letters, so no word seemed to be missing.
+            (.russian, "прошу не оплачивать этот счет", "прошу оплачивайте этот счет", "прошу не оплачивать этот счет"),
+            // As many words, but none of them says no.
+            (.russian, "это не лучшие процедуры для нас", "это наилучшие из процедур для нас", "это не лучшие процедуры для нас"),
+            (.russian, "мы не едем", "мы на едем", "мы не едем"),
+            (.english, "please do not pay this bill today", "please do paid this bill today", "please do not pay this bill today"),
+            (.english, "we don't know them at all here", "we do know them at all here", "we don't know them at all here"),
+            // It says no as well, in other words.
+            (.russian, "это не которые из нас", "это некоторые из нас", "это некоторые из нас"),
+            (.russian, "он не прав совсем", "он неправ совсем", "он неправ совсем"),
+            (.english, "we can not come to the harbor today", "we cannot come to the harbor today", "we cannot come to the harbor today"),
+            // What only the second one denies comes in as before.
+            (.russian, "вот нисомной тут", "вот не со мной тут", "вот не со мной тут"),
+            // The word beside it is still put right.
+            (.russian, "мы не идем в магозин утром", "мы не идем в магазин утром", "мы не идем в магазин утром"),
+        ]
+        for (language, said, other, expected) in everything {
+            let words = said.split(separator: " ").enumerated().map {
+                ASRResult.Word(text: String($1), start: Double($0), end: Double($0) + 0.5)
+            }
+            let outcome = SecondEar.respell(
+                said, words: words, pieces: words.map { .init(text: "\u{2581}" + $0.text, certainty: 0.5) },
+                other: other, language: language, keeping: [], listener: .init(length: 9_000) { _, _, _ in -1 }
+            )
+            XCTAssertEqual(outcome.text, expected)
+        }
+    }
+
+    /// Where the place falls apart into words, the "не" stays and the word
+    /// beside it is put right.
+    func testInPiecesAWordThatSaysNoStays() {
+        XCTAssertEqual(
+            hear("мы не магозин ищем", "мы магазин ищем", inPieces: true).text, "мы не магазин ищем"
+        )
+        XCTAssertEqual(
+            hear("прошу не оплачивать этот счет", "прошу оплачивайте этот счет", inPieces: true).text,
+            "прошу не оплачивать этот счет"
+        )
+    }
+
     /// By ear it counts how likely the words are in the sound, and nothing else.
     /// The spans and the spellings it asks for are among the shared cases.
     func testByEarTheSoundDecides() {
@@ -494,13 +636,19 @@ final class SecondEarTests: XCTestCase {
             return DictionaryReplacement(spoken: word, written: word)
         }
 
+        // This thread's own work: what else a busy Mac does isn't counted.
+        func worked() -> Duration {
+            var time = timespec()
+            clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
+            return .seconds(time.tv_sec) + .nanoseconds(time.tv_nsec)
+        }
         var best = Duration.seconds(1)
         for _ in 0..<20 {
-            best = min(best, ContinuousClock().measure {
-                let kept = SecondEar.keeping(in: text, afterDictionary: text, taught: taught)
-                let outcome = SecondEar.respell(text, words: words, pieces: pieces, other: other, keeping: kept)
-                XCTAssertEqual(outcome.changes.count, 6)
-            })
+            let before = worked()
+            let kept = SecondEar.keeping(in: text, afterDictionary: text, taught: taught)
+            let outcome = SecondEar.respell(text, words: words, pieces: pieces, other: other, keeping: kept)
+            best = min(best, worked() - before)
+            XCTAssertEqual(outcome.changes.count, 6)
         }
         print("SecondEar, a long take: \(best)")
         #if DEBUG

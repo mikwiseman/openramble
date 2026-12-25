@@ -341,9 +341,11 @@ sys.exit(4)'
 
   # Exercise the CLI from this artifact, including its embedded runtime.
   # Building a separate benchmark here would miss broken packaging.
+  # Its support folder is this run's own: the real one holds the lock and the
+  # voices of the Ramble somebody may be dictating into.
   for architecture in "$HOST_ARCH"; do
     CLI_STATUS=0
-    WAI_MODELS_ROOT="$MODELS_ROOT" sandbox-exec -f "$PROFILE" /usr/bin/arch -"$architecture" "$CLI" "$FIXTURE" \
+    OPENRAMBLE_SUPPORT_ROOT="$TEMP_DIRECTORY/support" WAI_MODELS_ROOT="$MODELS_ROOT" sandbox-exec -f "$PROFILE" /usr/bin/arch -"$architecture" "$CLI" "$FIXTURE" \
       > "$TEMP_DIRECTORY/transcript-$architecture.txt" 2> "$TEMP_DIRECTORY/diagnostics.txt" || CLI_STATUS=$?
     if [[ "$CLI_STATUS" != "0" ]]; then
       echo "The packaged $architecture CLI failed with network access denied (code $CLI_STATUS):" >&2

@@ -10,14 +10,15 @@ public final class DictationPriority: @unchecked Sendable {
     private let mutex = NSLock()
     private var held = false
 
-    public init(url: URL? = nil) throws {
-        let location: URL
-        if let url { location = url }
-        else {
-            location = try FileManager.default.url(for: .applicationSupportDirectory,
-                in: .userDomainMask, appropriateFor: nil, create: true)
-                .appending(path: "OpenRamble/dictation-priority.lock")
-        }
+    /// Where the app and the command-line tool meet, under the folder that
+    /// holds OpenRamble's own (Application Support for the installed one).
+    public static func location(under root: URL) -> URL {
+        root.appending(path: "OpenRamble/dictation-priority.lock")
+    }
+
+    /// The place has no default: a test that forgot to name one would hold the
+    /// lock of the Ramble somebody is dictating into.
+    public init(url location: URL) throws {
         try FileManager.default.createDirectory(at: location.deletingLastPathComponent(), withIntermediateDirectories: true)
         descriptor = open(location.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard descriptor >= 0 else { throw Self.failure() }

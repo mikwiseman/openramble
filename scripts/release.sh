@@ -286,6 +286,11 @@ Then run the script again. The release stops before the expensive build
 and notarization steps."
 fi
 
+# The second recognizer for English has not been counted on a Mac yet; see
+# scripts/build-dmg.sh. Before the tests, because they take minutes.
+[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_ENGLISH_HELPER:-0}" != "1" ]] \
+  || fail "The second recognizer for English is not for the public yet: release from a folder without Packages/CohereEar/CohereEar.xcframework."
+
 # The application links the shared core, and that binary is generated rather
 # than committed — so a fresh checkout, which is exactly what a release worktree
 # is, does not have it. Built before anything that compiles Swift.

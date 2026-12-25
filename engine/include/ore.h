@@ -62,6 +62,28 @@ void          ore_session_close(ore_session * session);
 // copied. Passing NULL or 0 clears the list.
 ore_status ore_session_set_vocabulary(ore_session * session, const char * const * terms, int n_terms);
 
+// What a person's dictionary looks for in the finished text: a word or a phrase as it
+// comes out, and the way they want it written. With `takes_endings` a Russian one is
+// looked for with its case endings too.
+typedef struct ore_taught_form {
+    const char * text;
+    int          takes_endings;
+} ore_taught_form;
+
+// Every form of the person's own dictionary, so that their entries still find them:
+// whoever taught "клод" for "Claude" would get "cloud" from ore_session_set_spelling()
+// otherwise. A place that holds a form keeps its words and letters as they were heard,
+// in every step that would put others there or take some away, and gets no mark
+// inside. The rest of the clip is what it is without them. The strings are copied, NULL
+// or empty ones are skipped, and a list takes the place of the one before it. NULL and
+// 0 clear it. After ORE_ERR_MEMORY the list from before is still there.
+ore_status ore_session_set_taught(ore_session * session, const ore_taught_form * forms, int n);
+
+// 1 where the caller has cut the next clips out of a longer recording whose text it puts
+// together again: before them, after them. A taught phrase may lie across a cut, so the
+// part of one that a clip begins or ends with there stays as well. 0 and 0 by default.
+void ore_session_set_cut(ore_session * session, int before, int after);
+
 // The languages the person writes in, as their keyboards say: "en", "ru-RU".
 // One to four words that came out as no language spells, or in a-z when one of
 // theirs has another alphabet, are read again in their letters, and that

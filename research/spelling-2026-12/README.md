@@ -23,10 +23,15 @@ choose: `ore_usual_spelling` at the end of `engine/src/ore_decoder.c`.
 Left alone: words from the person's dictionary, words that Voice Lock's second look put in, and texts in
 Ukrainian, Bulgarian and other languages with these letters (the test of `core/ramble-text/src/cyrillic.rs`).
 
+So are 28 mishearings that the app's own dictionary repairs. It knows "фичер флэк" as "feature flag" and
+"брандж" as "branch". On the first Mac run the engine made "фичер Fleck" and "brands" of them, and then the
+dictionary knew neither. They are in the table as phrases that nothing outweighs.
+
 ## The table
 
-`scripts/build_spelling.py` makes `spelling.bin` (1.27 MB, 401,374 words, hashes only) from word counts in
-Russian sentences, that is, with at least three Russian words and at least half of the words Russian:
+`scripts/build_spelling.py` makes `spelling.bin` (1.27 MB, 401,374 words and the 28 mishearings, hashes
+only) from word counts in Russian sentences, that is, with at least three Russian words and at least half of
+the words Russian:
 
 - Habr Q&A (`its5Q/habr_qna`, CC0): 19 million words of technical questions and answers, code left out;
 - Russian web pages of FineWeb-2 (ODC-By): 96 million words from four files far apart. Two of them were
@@ -70,6 +75,8 @@ words not right of 153 (one guess on the same videos: 62 to 43).
 - A Russian ending on an English word gets lost: "в Яндексе" can become "в Yandex".
 - "Брекзит" became "Brexit" once in plain Russian. Both are typed.
 - An English word that the model misheard stays misheard. That was 1 in 8 of the English words in talk.
+- What a person taught Ramble to replace is known here only by its right form. Taught "клод" for "Claude",
+  Ramble can still get "cloud" from here. The heard forms have to be handed over too.
 
 ## Tried and left out
 

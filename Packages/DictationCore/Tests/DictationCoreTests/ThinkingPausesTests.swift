@@ -56,6 +56,14 @@ final class ThinkingPausesTests: XCTestCase {
         }
     }
 
+    func testCapitalizedOpenersWithCommasKeepTheirStop() {
+        let samples = sound(1, -2, 1)
+        for opener in ["Первое,", "Затем,"] {
+            let take = words([("План", 0.1), ("готов.", 0.5), (opener, 3.1), ("позвонить.", 3.6)])
+            XCTAssertTrue(ThinkingPauses.doubts(in: take, samples: samples).isEmpty, opener)
+        }
+    }
+
     // MARK: - What is heard again
 
     func testThePauseIsShortenedAndItsMiddleIsKnown() {
@@ -142,6 +150,39 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertEqual(settled.processingDuration, 0.2, accuracy: 0.001)
     }
 
+    func testOrdinaryWordsAfterAPauseTakeNothingBack() async {
+        let again = result([("хотели", 0.5), ("поехать", 1.6)])
+        let samples = sound(1, -2, 4)
+        for end in ["Удали последнее сообщение.", "Не забудь это.", "Сотри последнее слово."] {
+            let tail = end.split(separator: " ").enumerated().map { (String($1), 4.5 + Double($0) * 0.4) }
+            let take = result([("Мы", 0.1), ("хотели.", 0.5), ("Поехать", 3.1), ("туда.", 3.6)] + tail)
+            let settled = await PauseListener { _ in again }.settled(take, samples: samples)
+            XCTAssertEqual(settled.text, "Мы хотели поехать туда. \(end)")
+            XCTAssertEqual(TextPipeline().process(settled.text).text, settled.text)
+        }
+    }
+
+    func testTakingBackASentenceCannotCrossAStopThatWasHeardFirst() async {
+        let again = result([("десять,", 0.8), ("договор", 1.6)])
+        let take = result([
+            ("Встреча", 0.1), ("в", 0.5), ("десять.", 0.8), ("Договор", 3.1), ("готов.", 3.5),
+            ("Удали", 4), ("последнее.", 4.5),
+        ])
+        let listener = PauseListener { _ in again }
+        let settled = await listener.settled(take, samples: sound(1, -2, 2))
+        XCTAssertEqual(settled.text, take.text)
+        XCTAssertEqual(TextPipeline().process(settled.text).text, "Встреча в 10.")
+    }
+
+    func testThePairAtThePauseDecidesEvenWhenThePreviousPairFits() async {
+        let take = result([("Проверка", 0.1), ("проекта.", 0.5), ("Проект", 3.1), ("готов.", 3.6)])
+        let samples = sound(1, -2, 1)
+        let again = result([("Проверка", 0.1), ("проекта.", 0.5), ("Проект", 1.6), ("готов.", 2.1)])
+        let listener = PauseListener { _ in again }
+        let settled = await listener.settled(take, samples: samples)
+        XCTAssertEqual(settled.text, take.text)
+    }
+
     func testATakeWithoutSuchAPauseIsNotHeardAgain() async {
         let ear = Ear()
         let listener = PauseListener { ear.note($0); throw CancellationError() }
@@ -165,6 +206,117 @@ final class ThinkingPausesTests: XCTestCase {
         let afterWaiting = await slow.settled(take, samples: sound(1, -2, 1))
         XCTAssertEqual(afterWaiting, take)
         XCTAssertLessThan(started.duration(to: .now), .seconds(20))
+    }
+
+    func testATaughtPhraseAcrossAPauseKeepsItsCutOnlyOnThePieces() async {
+        let first = result([("Выбери", 0.1), ("реал.", 0.5)])
+        let second = result([("Тайм", 1.1), ("сегодня.", 1.8)])
+        let again = result([("реал", 0.5), ("тайм", 1.6)])
+        let ear = Ear()
+        let stream = StreamedSegmentRecognizer { samples in
+            ear.note(samples)
+            let cut = RecognitionCut.current
+            switch ear.lengths.count {
+            case 1:
+                XCTAssertFalse(cut.before)
+                XCTAssertTrue(cut.after)
+                return first
+            case 2:
+                XCTAssertTrue(cut.before && cut.after)
+                return second
+            default:
+                XCTAssertFalse(cut.before || cut.after)
+                return again
+            }
+        }
+        stream.submit(sound(1, -1))
+        stream.submit(sound(-1, 1))
+        guard case let .recognized(parts) = await stream.finish() else { return XCTFail("the take is lost") }
+        XCTAssertEqual(parts, [first.text, second.text])
+        let take = result([("Выбери", 0.1), ("реал.", 0.5), ("Тайм", 3.1), ("сегодня.", 3.8)])
+        let settled = await stream.settled(take, samples: sound(1, -2, 1))
+        let pipeline = TextPipeline(replacements: [.init(spoken: "реал тайм", written: "RealTime")])
+        XCTAssertEqual(pipeline.process(settled.text).text, "Выбери RealTime сегодня.")
+        XCTAssertEqual(ear.lengths.count, 3)
+    }
+
+    func testKeyUpAllowsAPauseInProgressToAnswerOnce() async {
+        let take = result([("Мы", 0.1), ("хотели.", 0.5), ("Поехать", 3.1), ("туда.", 3.6)])
+        let again = result([("Мы", 0.1), ("хотели", 0.5), ("поехать", 1.5), ("туда.", 2.0)])
+        let gate = AsyncStream<Void>.makeStream()
+        let listener = PauseListener { _ in
+            for await _ in gate.stream {}
+            try Task.checkCancellation()
+            return again
+        }
+        let samples = sound(1, -2, 1)
+        let work = Task {
+            await listener.listen(to: take, samples: samples, baseOffset: 0, isKept: false) { true }
+        }
+        defer { gate.continuation.finish() }
+        let started = ContinuousClock.now
+        while !listener.hasListened {
+            guard started.duration(to: .now) < .seconds(5) else { return XCTFail("pause never started") }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        listener.keyUp()
+        gate.continuation.finish()
+        await work.value
+        XCTAssertEqual(listener.settled(take).text, "Мы хотели поехать туда.")
+    }
+
+    func testAPauseHeardBeforeReleaseDoesNotChargeForTheLastWords() async {
+        let first = result([("План", 0.1), ("готов.", 0.5), ("Сейчас", 3.1), ("едем.", 4)])
+        let again = result([("готов.", 0.5), ("Сейчас", 1.6), ("хотели", 4.5), ("поехать", 5.6)])
+        let listener = PauseListener { _ in again }
+        let head = sound(1, -2, 4)
+        await listener.listen(to: first, samples: head, baseOffset: 0, isKept: true) { true }
+        XCTAssertTrue(listener.hasListened)
+        let take = result([
+            ("План", 0.1), ("готов.", 0.5), ("Сейчас", 3.1), ("едем.", 4),
+            ("Мы", 7.1), ("хотели.", 7.5), ("Поехать", 10.1), ("туда.", 10.6),
+        ])
+        listener.keyUp()
+        try? await Task.sleep(for: PauseListener.patience)
+        let settled = await listener.settled(take, samples: head + sound(1, -2, 2))
+        XCTAssertEqual(settled.text, "План готов. Сейчас едем. Мы хотели поехать туда.")
+    }
+
+    func testFinishDoesNotWaitForAnUninterruptiblePause() async {
+        let first = result([("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5)])
+        let second = result([("Поехать", 1.1), ("туда", 2.0), ("летом.", 6.5)])
+        let ear = Ear()
+        let recognizer = StreamedSegmentRecognizer { samples in
+            ear.note(samples)
+            switch ear.lengths.count {
+            case 1: return first
+            case 2: return second
+            default:
+                // Like native work that cannot see cancellation until it returns.
+                try await Task.detached { try await Task.sleep(for: .seconds(2)) }.value
+                throw CancellationError()
+            }
+        }
+        recognizer.submit(sound(7, -1))
+        recognizer.submit(sound(-1, 6))
+        let whole = result([
+            ("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5), ("Поехать", 9.1), ("туда", 10.0), ("летом.", 14.5),
+        ])
+        let samples = sound(7, -2, 6)
+        let waiting = ContinuousClock.now
+        while ear.lengths.count < 3 {
+            guard waiting.duration(to: .now) < .seconds(5) else { return XCTFail("pause never started") }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let up = ContinuousClock.now
+        guard case let .recognized(texts) = await recognizer.finish() else { return XCTFail("the take is lost") }
+        XCTAssertEqual(texts, [first.text, second.text])
+        // One wait for all pauses: a second one, or the engine, would take longer.
+        XCTAssertLessThan(up.duration(to: .now), PauseListener.patience * 2)
+        let settled = await recognizer.settled(whole, samples: samples)
+        XCTAssertEqual(settled.text, whole.text)
+        XCTAssertLessThan(up.duration(to: .now), PauseListener.patience * 2)
+        XCTAssertEqual(ear.lengths.count, 3)
     }
 
     /// A take cut at a pause: the halves are heard one by one, and the pause

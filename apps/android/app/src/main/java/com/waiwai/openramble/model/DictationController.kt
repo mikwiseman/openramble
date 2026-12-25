@@ -510,7 +510,7 @@ class DictationController(
             for (id in store.takes.value.map { it.id }) {
                 if (store.take(id)?.let { !it.unseen && hasSoundToWrite(it) } != true) continue
                 store.update(id) { it.copy(state = TakeState.WRITING, failure = null, unseen = true) }
-                transcribeTake(id, autoCopy = false, fromMicrophone = true, waits = true)
+                transcribeTake(id, autoCopy = false, waits = true)
             }
         }
     }
@@ -646,20 +646,47 @@ class DictationController(
         }
         runCatching {
             engine.open(file, threads = 0)
-            syncVocabulary()
+            // Before anybody's words are recognized: without it one that they taught could be lost.
+            tellEngine()
             _ui.value = _ui.value.copy(kernels = engine.lastKernels.ifEmpty { NativeBridge.processorKernels() })
         }.onFailure {
             showNotice(Notice.Error(text(R.string.notice_model_not_opened)), 4000L)
         }.getOrThrow()
     }
 
+    // A second edit must not be overwritten by the first one finishing late.
+    private val vocabularyUpdate = Mutex()
+
     fun syncVocabulary() {
         scope.launch {
-            if (engine.isReady) {
-                engine.setVocabulary(wordBook.acousticVocabulary())
-                engine.setLanguages(AppLanguage.deviceTags(context))
+            runCatching { tellEngine() }.onFailure {
+                showNotice(Notice.Error(text(R.string.notice_model_not_opened)), 4000L)
             }
         }
+    }
+
+    private suspend fun tellEngine() = vocabularyUpdate.withLock {
+        if (engine.isReady) {
+            wordBook.load()
+            engine.setVocabulary(wordBook.acousticVocabulary())
+            engine.setTaught(ownReplacements(), ownSnippets(), ownNames.known)
+            engine.setLanguages(AppLanguage.deviceTags(context))
+        }
+    }
+
+    private fun ownReplacements() = wordBook.entries.value.map {
+        PipelineReplacementInput(
+            id = it.id,
+            spoken = it.spoken,
+            written = it.written,
+            inflects = it.inflects,
+            noAcousticBoost = it.noAcousticBoost,
+            allowsPhoneticMatching = it.allowsPhoneticMatching,
+        )
+    }
+
+    private fun ownSnippets() = wordBook.snippets.value.map {
+        PipelineSnippetInput(id = it.id, trigger = it.trigger, expansion = it.expansion)
     }
 
     private var continuationTargetId: String? = null
@@ -917,7 +944,6 @@ class DictationController(
                 id,
                 autoCopy = field == null && settings.state.value.autoCopy,
                 streamed = streamed,
-                fromMicrophone = true,
                 deviceUid = heard.deviceUid,
                 continuationTargetTakeId = targetContinueId,
                 targetPackage = field?.app,
@@ -1014,7 +1040,6 @@ class DictationController(
                 held.id,
                 autoCopy = settings.state.value.autoCopy,
                 streamed = null,
-                fromMicrophone = true,
                 deviceUid = held.deviceUid,
             )
         }
@@ -1092,7 +1117,7 @@ class DictationController(
     fun rewriteTake(id: String) {
         val before = store.take(id)?.takeIf { it.state != TakeState.WRITING } ?: return
         store.update(id) { it.copy(state = TakeState.WRITING, failure = null) }
-        scope.launch { transcribeTake(id, autoCopy = false, fromMicrophone = before.isRecorded, before = before) }
+        scope.launch { transcribeTake(id, autoCopy = false, before = before) }
     }
 
     /** Writing [id] gave no words. Those it had [before] stay, and [notice] says that there are no new ones. */
@@ -1153,7 +1178,10 @@ class DictationController(
         var anyChunk = false
         sound.pieces(from, follow = if (follows) { stretch -> speakerConditioning(stretch, deviceUid) } else null) { piece ->
             NativeBridge.raise(piece.samples, gain)
-            val res = engine.recognize(piece.samples, piece.voice, piece.voiceOverTime)
+            val work = EngineWork(cutBefore = piece.from > 0, cutAfter = piece.to < sound.samples)
+            val res = engine.recognize(
+                piece.samples, piece.voice, piece.voiceOverTime, owner = work, fromMicrophone = fromMicrophone,
+            )
             if (res.status != "ok") {
                 throw RecognitionStopped(failureOf(res.status))
             }
@@ -1236,7 +1264,6 @@ class DictationController(
         id: String,
         autoCopy: Boolean,
         streamed: StreamedResult? = null,
-        fromMicrophone: Boolean = false,
         deviceUid: String? = null,
         continuationTargetTakeId: String? = null,
         targetPackage: String? = null,
@@ -1258,6 +1285,7 @@ class DictationController(
             return ""
         }
         val take = store.takeOrRemoved(id) ?: return null
+        val fromMicrophone = take.isRecorded
         val file = store.audioFileFor(take)
         if (file == null || !file.exists()) return failed(TakeFailure.RECORDING_MISSING)
 
@@ -1500,19 +1528,8 @@ class DictationController(
             return raw
         }
         val cfg = PipelineConfigInput(
-            replacements = wordBook.entries.value.map {
-                PipelineReplacementInput(
-                    id = it.id,
-                    spoken = it.spoken,
-                    written = it.written,
-                    inflects = it.inflects,
-                    noAcousticBoost = it.noAcousticBoost,
-                    allowsPhoneticMatching = it.allowsPhoneticMatching,
-                )
-            },
-            snippets = wordBook.snippets.value.map {
-                PipelineSnippetInput(id = it.id, trigger = it.trigger, expansion = it.expansion)
-            },
+            replacements = ownReplacements(),
+            snippets = ownSnippets(),
             words = words,
             includeStarter = true,
             proseMode = effectiveStyle != ToneStyle.CODE_TERMINAL,
@@ -1528,7 +1545,13 @@ class DictationController(
 
     /** Searches the kept dictations for the person's names, now and after every change, beside whatever else runs. */
     suspend fun followOwnNames() {
-        withContext(Dispatchers.Default) { store.takes.collect { ownNames.search(it) } }
+        withContext(Dispatchers.Default) {
+            store.takes.collect {
+                val previous = ownNames.known
+                ownNames.search(it)
+                if (ownNames.known != previous) syncVocabulary()
+            }
+        }
     }
 
     private fun startMetering() {

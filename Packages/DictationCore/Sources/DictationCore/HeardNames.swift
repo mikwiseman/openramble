@@ -172,11 +172,43 @@ enum HeardNames {
         }
     }
 
+    /// Words the engine may respell before we hear them ("клод" becomes "cloud").
+    /// Index by name so a large dictionary needs only one pass.
+    private static let readingsByName: [String: String] = {
+        guard let url = Bundle.module.url(forResource: "name-spellings", withExtension: "tsv"),
+              let data = try? LocalFile.read(url) else { return [:] }
+        var result: [String: String] = [:]
+        for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline) {
+            let pair = line.split(separator: "\t")
+            if pair.count == 2 { result[pair[0].lowercased()] = String(pair[1]) }
+        }
+        return result
+    }()
+
+    /// Keep a possible reading for the full sentence to decide (e.g. Клод Моне).
+    /// Reuse the same eligibility rules for explicit spellings and history as apply.
+    static func readings(for replacements: [DictionaryReplacement], ownNames: [String]) -> [String] {
+        let entries = replacements.filter { readingsByName[$0.written.lowercased()] != nil }
+        let remembered = ownNames.filter { readingsByName[$0.lowercased()] != nil }
+        let candidates = names(in: entries, unspelledOnly: true) + foundNames(remembered, besides: replacements)
+        return candidates.compactMap { name in
+            guard let word = readingsByName[name.written.lowercased()], let letters = oddWord(Array(word)[...]),
+                  name.isPlain(orBrand: RussianBrands.known.contains(letters)), name.isHeard(in: letters)
+            else { return nil }
+            return word
+        }
+    }
+
     /// The Latin names of the dictionary, by the Russian spellings it has for
     /// them, or by the way Latin letters are read where it has none.
-    static func names(in replacements: [DictionaryReplacement]) -> [Name] {
+    static func names(in replacements: [DictionaryReplacement], unspelledOnly: Bool = false) -> [Name] {
         var spellings: [String: [[UInt16]]] = [:]
         for replacement in replacements where replacement.spoken.unicodeScalars.contains(where: isCyrillic) {
+            // A supplied spelling already reaches the engine with its own ending policy.
+            if unspelledOnly {
+                spellings[replacement.written.lowercased()] = []
+                continue
+            }
             let letters = russianLetters(replacement.spoken.filter { $0 != " " })
             // One that may only be matched as it stands says nothing about sounds.
             let known = replacement.allowsPhoneticMatching ? [letters].compactMap { $0 } : []

@@ -3,6 +3,7 @@ import AppKit
 import DictationCore
 import Darwin
 import Foundation
+import LocalASR
 
 // MARK: - Active application snapshot
 
@@ -14,13 +15,45 @@ import Foundation
 /// recording. NSWorkspace already publishes the exact application in its
 /// activation notification, so production keeps that answer ahead of time and
 /// key-down reads that cache and schedules the field lookup off-thread.
+///
+/// That notification comes a moment after the application. Whoever changes to
+/// another window and presses the key in the same moment would dictate into the
+/// one they left, so an activation reported right after a press corrects it.
 final class ActiveApplicationSnapshot: @unchecked Sendable {
+    /// Nobody presses the key and then goes to another application in less:
+    /// what is reported so soon after a press was in front before it.
+    static let reportedLate = Duration.milliseconds(250)
+
+    /// What a press was told, and the correction. Guarded by `lock`.
+    private final class Press: @unchecked Sendable {
+        let at: ContinuousClock.Instant
+        let place: TargetApplication
+        var correction: TargetApplication?
+
+        init(at: ContinuousClock.Instant, place: TargetApplication) {
+            self.at = at
+            self.place = place
+        }
+    }
+
     private let lock = NSLock()
+    private let now: @Sendable () -> ContinuousClock.Instant
+    private var presses: [Press] = []
     private let center: NotificationCenter
     private var observer: (any NSObjectProtocol)?
     private var target: TargetApplication?
+    private let visit: WritingVisit?
 
-    init(workspace: NSWorkspace = .shared) {
+    /// Told by hand which application comes to the front, for tests.
+    init(visit: WritingVisit?, now: @escaping @Sendable () -> ContinuousClock.Instant) {
+        self.visit = visit
+        self.now = now
+        center = NotificationCenter()
+    }
+
+    init(workspace: NSWorkspace = .shared, visit: WritingVisit? = nil) {
+        self.visit = visit
+        now = { .now }
         center = workspace.notificationCenter
         observer = center.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
@@ -49,7 +82,31 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
 
     func current() -> TargetApplication? {
         guard let app = lock.withLock({ target }) else { return nil }
-        return app.guardingFocus()
+        var place = visit?.placeOfThePerson(whileInFront: app) ?? app.guardingFocus()
+        let press = Press(at: now(), place: place)
+        lock.withLock {
+            presses.removeAll { $0.at + Self.reportedLate <= press.at }
+            presses.append(press)
+        }
+        place.reportedLate = { [lock] in lock.withLock { press.correction } }
+        return place
+    }
+
+    /// Told by the system, a moment after it happened.
+    func cameToTheFront(_ application: TargetApplication) {
+        // Ramble brings a window forward to write in it. The person did not go
+        // there, and neither did they when one of Ramble's own windows opens.
+        let isThePersons = visit?.placeOfThePerson(whileInFront: application) == nil
+            && application.processIdentifier != getpid()
+        lock.withLock { target = application }
+        visit?.cameToTheFront(application)
+        guard isThePersons else { return }
+        let time = now()
+        lock.withLock {
+            for press in presses where time < press.at + Self.reportedLate {
+                press.correction = application.isSameApplication(as: press.place) ? nil : application.guardingFocus()
+            }
+        }
     }
 
     private func store(_ application: NSRunningApplication, onlyIfEmpty: Bool) {
@@ -58,8 +115,10 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
             processIdentifier: application.processIdentifier,
             localizedName: application.localizedName
         )
-        lock.withLock {
-            if !onlyIfEmpty || target == nil { target = snapshot }
+        if onlyIfEmpty {
+            lock.withLock { target = target ?? snapshot }
+        } else {
+            cameToTheFront(snapshot)
         }
     }
 }
@@ -620,7 +679,8 @@ public struct AppPaths: Sendable {
     /// the file the command-line tool probes to step aside; under a test
     /// root it is the test's own, never the installed app's.
     public func dictationPriorityLock() throws -> URL {
-        try support().appending(path: "dictation-priority.lock")
+        _ = try support()
+        return DictationPriority.location(under: root)
     }
 
     /// The volume that was found while the sound is turned down for a

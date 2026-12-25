@@ -2528,6 +2528,269 @@ int ore_letters_set(struct ore_session * s, const char * const * codes, int n) {
     return 1;
 }
 
+// ---- what the person taught --------------------------------------------------------
+//
+// Somebody teaches Ramble that the "клод" it writes is their "Claude". The caller's
+// dictionary puts it right in the finished text. Until then the place has to stay as it
+// was heard: once it says "cloud", the dictionary doesn't know it any more, and the
+// person's own word is lost. So the steps after the search leave alone what holds a
+// taught form.
+//
+// What holds one is decided as the dictionary decides it (apply_exact() in
+// core/ramble-text/src/dictionary.rs, applyExact in DictionaryReplacements.swift): whole
+// words, large letters like small ones, "ё" like "е", any white space between two words,
+// and one of the Russian case endings where the entry takes them. A full stop before
+// white space is looked past, because the text steps take one back that was written for
+// a pause, and they do it before the dictionary reads.
+
+enum { TAUGHT_HERE = 1, TAUGHT_GOES_ON = 2 };  // a word of a taught form, and the form has another word after it
+
+typedef struct {
+    const char * text;  // its letters, without the "й" that an ending stands for
+    size_t       len;
+    uint8_t      endings;  // the Russian ones may follow
+    uint8_t      short_i;  // and "й" too
+} taught_form;
+
+struct ore_taught {
+    char *        text;
+    taught_form * form;  // in the order of their letters
+    int           n;
+};
+
+static int is_any_letter(uint32_t cp);
+
+static int is_white(uint32_t cp) {
+    return cp == ' ' || (cp >= '\t' && cp <= '\r') || cp == 0x00A0u || cp == 0x1680u || (cp >= 0x2000u && cp <= 0x200Au) ||
+           cp == 0x2028u || cp == 0x2029u || cp == 0x202Fu || cp == 0x205Fu || cp == 0x3000u;
+}
+
+// Appends text to `out` as forms are compared. It never takes more room than it had.
+static size_t taught_letters(const char * text, size_t len, char * out, size_t n) {
+    for (size_t i = 0; i < len;) {
+        uint32_t     cp   = 0;
+        const size_t step = dec_utf8_cp(text + i, len - i, &cp);
+        if (is_white(cp)) {
+            while (n > 0 && out[n - 1] == '.') --n;
+            if (n > 0 && out[n - 1] != ' ') out[n++] = ' ';
+        } else if (cp < 0x80u || step == 1) {
+            out[n++] = cp >= 'A' && cp <= 'Z' ? (char) (cp + 32u) : (char) cp;  // or a byte that is no UTF-8
+        } else {
+            cp = fold_letter(cp);
+            n += enc_utf8_cp(cp == 0x0451u ? 0x0435u : cp, out + n);
+        }
+        i += step;
+    }
+    return n;
+}
+
+static size_t taught_length(const char * text, size_t n) {
+    while (n > 0 && (text[n - 1] == '.' || text[n - 1] == ' ')) --n;
+    return n;
+}
+
+// Whether the dictionary looks for case endings on it, see is_inflectable() there.
+static int takes_endings(const char * text, size_t len) {
+    size_t last = 0;  // the letters of its last word
+    for (size_t i = 0; i < len;) {
+        uint32_t cp = 0;
+        i += dec_utf8_cp(text + i, len - i, &cp);
+        if (cp != ' ' && cp != '-' && !(cp >= 0x0400u && cp <= 0x04FFu)) return 0;
+        last = cp == ' ' ? 0 : last + 1;
+    }
+    return last >= 4;
+}
+
+static int compare_forms(const void * a, const void * b) {
+    const taught_form * x = (const taught_form *) a, *y = (const taught_form *) b;
+    const int           order = memcmp(x->text, y->text, ORE_MIN(x->len, y->len));
+    return order != 0 ? order : (x->len > y->len) - (x->len < y->len);
+}
+
+void ore_taught_free(struct ore_taught * t) {
+    if (!t) return;
+    free(t->text);
+    free(t->form);
+    free(t);
+}
+
+// Returns 0 when out of memory, and then nothing has changed.
+int ore_taught_set(struct ore_session * s, const ore_taught_form * forms, int n) {
+    struct ore_taught * t     = NULL;
+    size_t              bytes = 0, count = 0;
+    for (int i = 0; i < n; ++i) {
+        const size_t len = forms[i].text ? strlen(forms[i].text) : 0;
+        if (len > SIZE_MAX - bytes) return 0;
+        bytes += len;
+        count += len > 0;
+    }
+    if (count > SIZE_MAX / sizeof(taught_form)) return 0;
+    if (count > 0) {
+        t = (struct ore_taught *) calloc(1, sizeof(*t));
+        if (t) t->text = (char *) malloc(bytes);
+        if (t) t->form = (taught_form *) malloc(sizeof(*t->form) * count);
+        if (!t || !t->text || !t->form) {
+            ore_taught_free(t);
+            return 0;
+        }
+    }
+    char * room = t ? t->text : NULL;
+    for (int i = 0; t && i < n; ++i) {
+        if (!forms[i].text) continue;
+        const size_t len = taught_length(room, taught_letters(forms[i].text, strlen(forms[i].text), room, 0));
+        if (len == 0) continue;  // nothing to look for
+        taught_form * form = &t->form[t->n++];
+        *form              = (taught_form) { room, len, 0, 0 };
+        form->endings      = forms[i].takes_endings && takes_endings(room, len);
+        form->short_i      = form->endings && memcmp(room + len - 2, "й", 2) == 0;
+        if (form->short_i) form->len -= 2;
+        room += len;
+    }
+    if (t && t->n > 1) qsort(t->form, (size_t) t->n, sizeof(*t->form), compare_forms);
+    ore_taught_free(s->taught);
+    s->taught = t;
+    return 1;
+}
+
+static int is_word_end(const char * text, size_t len, size_t at) {
+    uint32_t cp = 0;
+    if (at >= len) return 1;
+    if (((unsigned char) text[at] & 0xC0u) == 0x80u) return 0;  // inside a letter
+    dec_utf8_cp(text + at, len - at, &cp);
+    return !is_any_letter(cp);
+}
+
+// Whether a word ends at `at`, where the letters of the form do, or one ending later.
+static int form_ends(const taught_form * f, const char * text, size_t len, size_t at) {
+    static const char * const k_endings[] = { "ами", "ями", "ой", "ей", "ом", "ем", "ов", "ев", "ам", "ям",
+                                              "ах",  "ях",  "а",  "е",  "и",  "ы",  "у",  "ю",  "я",  "й" };
+    const size_t              n_endings   = sizeof(k_endings) / sizeof(k_endings[0]) - !f->short_i;
+    if (is_word_end(text, len, at)) return 1;
+    for (size_t i = 0; f->endings && i < n_endings; ++i) {
+        const size_t n = strlen(k_endings[i]);
+        if (at + n <= len && memcmp(text + at, k_endings[i], n) == 0 && is_word_end(text, len, at + n)) return 1;
+    }
+    return 0;
+}
+
+// Of the forms [*from, *to), which have their first `k` bytes in common, those whose next
+// one is `next`.
+static void forms_with(const struct ore_taught * t, int * from, int * to, size_t k, char next) {
+    const unsigned char want = (unsigned char) next;
+    int                 a = *from, b = *to;
+    while (a < b) {
+        const int mid = a + (b - a) / 2;
+        if ((unsigned char) t->form[mid].text[k] < want) a = mid + 1;
+        else b = mid;
+    }
+    *from = a;
+    b     = *to;
+    while (a < b) {
+        const int mid = a + (b - a) / 2;
+        if ((unsigned char) t->form[mid].text[k] <= want) a = mid + 1;
+        else b = mid;
+    }
+    *to = a;
+}
+
+// Where the longest form ends that begins at `at`, without its ending. 0 when there is
+// none. At the end of a piece of a longer recording a form may go on in the next piece:
+// then its end is past the text.
+static size_t taught_from(const struct ore_taught * t, const char * text, size_t len, size_t at, int goes_on) {
+    size_t reach = 0;
+    int    from = 0, to = t->n;
+    for (size_t k = 0; from < to; ++k) {
+        for (; from < to && t->form[from].len == k; ++from) {
+            if (form_ends(&t->form[from], text, len, at + k)) reach = at + k;
+        }
+        if (at + k == len) {
+            if (goes_on) forms_with(t, &from, &to, k, ' ');
+            return goes_on && from < to ? len + 1 : reach;
+        }
+        forms_with(t, &from, &to, k, text[at + k]);
+    }
+    return reach;
+}
+
+// The same for the first words of a piece, when the form began in the piece before it.
+static size_t taught_since(const struct ore_taught * t, const char * text, size_t len, int goes_on) {
+    size_t reach = 0;
+    for (int i = 0; i < t->n; ++i) {
+        const taught_form * f = &t->form[i];
+        for (size_t k = 1; k < f->len; ++k) {
+            const size_t left = f->len - k;
+            if (f->text[k - 1] != ' ' || memcmp(text, f->text + k, ORE_MIN(left, len)) != 0) continue;
+            if (left > len ? goes_on && f->text[k + len] == ' ' : form_ends(f, text, len, left)) {
+                reach = ORE_MAX(reach, left > len ? len + 1 : left);
+            }
+        }
+    }
+    return reach;
+}
+
+// For each token whether its word is one of a taught form, as TAUGHT_*. The caller frees
+// them. NULL when nothing was taught, or, with `*ok` 0, when out of memory: then nothing
+// is known, and every word has to stay.
+static uint8_t * find_taught(const struct ore_session * s, const ore_raw_token * raw, int n_raw, int * ok) {
+    const struct ore_model * m     = s->m;
+    size_t                   bytes = 0;
+    *ok                            = 1;
+    if (!s->taught || n_raw <= 0) return NULL;
+    for (int i = 0; i < n_raw; ++i) bytes += (size_t) m->vocab.piece_len[raw[i].id] + 8;
+    uint8_t * holds = (uint8_t *) calloc((size_t) n_raw, 1);
+    size_t *  first = (size_t *) malloc(sizeof(*first) * 2 * (size_t) n_raw);  // where the token's word begins
+    char *    text  = (char *) malloc(2 * bytes);
+    if (!holds || !first || !text) {
+        free(holds);
+        free(first);
+        free(text);
+        *ok = 0;
+        return NULL;
+    }
+    size_t * end = first + n_raw;  // and where the next one does
+    size_t   len = 0;
+    for (int i = 0; i < n_raw;) {
+        // A piece can be one byte of a letter, so a word is put together first.
+        const int from = i;
+        char *    word = text + bytes;
+        size_t    n    = 0;
+        do n += ore_raw_text(m, raw, n_raw, i++, word + n);
+        while (i < n_raw && !ore_piece_starts_word(m, raw[i].id));
+        const int gap = n > 0 && word[0] == ' ';
+        len           = taught_letters(word, (size_t) gap, text, len);
+        for (int k = from; k < i; ++k) first[k] = len;
+        len = taught_letters(word + gap, n - (size_t) gap, text, len);
+    }
+    len = taught_length(text, len);
+    for (int i = n_raw - 1; i >= 0; --i) {
+        end[i] = i + 1 == n_raw ? len : first[i + 1] != first[i] ? first[i + 1] : end[i + 1];
+    }
+    int begins = 1;  // a word may
+    for (size_t at = 0; at < len;) {
+        uint32_t     cp    = 0;
+        const size_t step  = dec_utf8_cp(text + at, len - at, &cp);
+        size_t       reach = begins && cp != ' ' ? taught_from(s->taught, text, len, at, s->goes_on) : 0;
+        if (at == 0 && s->went_before) reach = ORE_MAX(reach, taught_since(s->taught, text, len, s->goes_on));
+        for (int i = 0; reach > 0 && i < n_raw; ++i) {
+            if (first[i] < reach && end[i] > at) holds[i] |= (uint8_t) (end[i] < reach ? TAUGHT_HERE | TAUGHT_GOES_ON : TAUGHT_HERE);
+        }
+        begins = !is_any_letter(cp);
+        at += step;
+    }
+    free(first);
+    free(text);
+    return holds;
+}
+
+// Whether a taught form is in what the decoder has written. Also when that is not known.
+static int holds_taught(const struct ore_session * s) {
+    int       ok = 1, any = 0;
+    uint8_t * holds = find_taught(s, s->dec.raw, s->dec.n_raw, &ok);
+    for (int i = 0; holds && i < s->dec.n_raw; ++i) any |= holds[i];
+    free(holds);
+    return any || !ok;
+}
+
 // Greedy TDT decode over the projected encoder frames. When `step1_before_first`
 // is set, blanks advance one frame at a time until a first token emits so a
 // multi-frame duration jump cannot leap past a brief word onset; `first_blank_bias`
@@ -2975,6 +3238,8 @@ static int keep_persons_letters(struct ore_session * s, const float * proj, int 
     const int     strange  = (written & ORE_LETTERS_FOREIGN) != 0 && !spelled_in_one_language(s);
     if (words > ORE_LETTERS_MAX_WORDS || !alphabet || (alphabet & ~s->letters_mine)) return 1;
     if (!strange && !(latin && others)) return 1;
+    // The dictionary knows this word as it is written here.
+    if (holds_taught(s)) return 1;
 
     const int       n_first = d->n_raw;
     ore_raw_token * kept    = (ore_raw_token *) malloc(sizeof(ore_raw_token) * (size_t) n_first);
@@ -3474,7 +3739,12 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         }
         if (w == n) --w;
     }
-    return n;
+    // Nor inside one that the dictionary puts right: it would not know it with a comma.
+    int       known = 1;
+    uint8_t * holds = find_taught(s, raw, n_raw, &known);
+    for (int w = 0; holds && w < n; ++w) words[w].marked |= (holds[words[w].first] & TAUGHT_GOES_ON) != 0;
+    free(holds);
+    return known ? n : 0;
 }
 
 // The pieces that spell token `id` with its first letter large. Returns their
@@ -3760,7 +4030,13 @@ static int find_lone_letters(const struct ore_session * s, const ore_raw_token *
             if (words[w].first <= i && words[w + 1].first > from) words[w].letter = 0;
         }
     }
-    return n;
+    int       known = 1;
+    uint8_t * holds = find_taught(s, raw, n_raw, &known);
+    for (int w = 0; holds && w < n; ++w) {
+        if (holds[words[w].first]) words[w].letter = 0;
+    }
+    free(holds);
+    return known ? n : 0;
 }
 
 void ore_drop_stray_letters(struct ore_session * s) {
@@ -3990,7 +4266,11 @@ static int find_words_said(const struct ore_session * s, const ore_raw_token * r
             if (words[w].first <= i && words[w].end > from) words[w].stay = 1;
         }
     }
-    return n;
+    int       known = 1;
+    uint8_t * holds = find_taught(s, raw, n_raw, &known);
+    for (int w = 0; holds && w < n; ++w) words[w].stay |= holds[words[w].first] != 0;
+    free(holds);
+    return known ? n : 0;
 }
 
 // The words [a, b) said again right after them.
@@ -4287,6 +4567,8 @@ done:
 
 #define ORE_SPELLING_STEP    6.0f  // the table counts in sixths of a doubling
 #define ORE_SPELLING_NEAR    4     // frames between two looks at one word
+#define ORE_SPELLING_KEPT    127   // more often than any word: a phrase that stays
+#define ORE_SPELLING_PHRASE  3     // the words of the longest of these
 
 static const float k_leans[] = { 5.0f, 8.0f };  // nats, the gentle look goes first
 #define ORE_LEANS ((int) (sizeof(k_leans) / sizeof(k_leans[0])))
@@ -4296,7 +4578,8 @@ typedef struct {
     int     text, len;   // small letters and digits, "-" between its parts
     uint8_t russian;     // has a Russian letter
     uint8_t large;       // begins with a large letter
-    uint8_t taught;      // from the person's dictionary: keeps its letters
+    uint8_t taught;      // the original vocabulary or built-in repairs veto a whole change
+    uint8_t personal;    // a personal form keeps its own words in an aligned change
 } spelled_word;
 
 typedef struct {
@@ -4398,7 +4681,8 @@ static uint32_t table_u32(const uint8_t * p) {
 // The table: "ORS1", the number of words, where each of 16,384 buckets begins and
 // the last one ends, then three bytes a word: 16 bits of its hash, and how often
 // it is typed, with a mark in the top bit for words mostly written with large
-// letters.
+// letters. A phrase that the app's own dictionary repairs is in it as one word with
+// "-" between its parts, typed ORE_SPELLING_KEPT often.
 #define ORE_SPELLING_BUCKETS 16384u
 #define ORE_SPELLING_HEAD    (8u + 4u * (ORE_SPELLING_BUCKETS + 1u))
 
@@ -4581,9 +4865,48 @@ static void next_common(const spelled_text * a, int * i, const spelled_text * b,
     *j = b->n;
 }
 
+// The spelling key folds "1,5" and "1.5" to "1-5" and loses a leading
+// minus or trailing percent. Get the digits and marks from the pieces.
+static int spelling_number(const struct ore_model * m, const spelled_text * t, int first, int end, char * text, size_t cap) {
+    // A sign can stand on its own just before or after an unchanged number.
+    int       k    = ORE_MAX(0, first - 1);
+    const int stop = ORE_MIN(t->n, end + 1);
+    while (k < stop && !strpbrk(t->text + t->words[k].text, "0123456789")) ++k;
+    if (k == stop) return 0;
+
+    size_t len = 0;
+    for (int p = t->words[first].first; p < t->words[end - 1].end; ++p) {
+        // Leave room for ore_raw_text. Never approve a truncated comparison.
+        if (m->vocab.piece_len[t->raw[p].id] >= (cap - len) / 4) return -1;
+        len += ore_raw_text(m, t->raw, t->n_raw, p, text + len);
+    }
+    // Collapse the name from its first to its last letter, including any
+    // spaces or hyphens between them. Never collapse across a digit.
+    int n = 0, name = -1;
+    for (size_t at = 0; at < len;) {
+        uint32_t     cp   = 0;
+        const size_t step = dec_utf8_cp(text + at, len - at, &cp);
+        if (letter_alphabet(fold_letter(cp))) {
+            if (name < 0) name = n;
+            text[name] = 'a';
+            n = name + 1;
+        } else {
+            if (cp >= '0' && cp <= '9') {
+                name = -1;
+                // The two looks can still split "15" as "1 5".
+                if (n >= 2 && text[n - 1] == ' ' && text[n - 2] >= '0' && text[n - 2] <= '9') --n;
+            }
+            memmove(text + n, text + at, step);
+            n += (int) step;
+        }
+        at += step;
+    }
+    return n;
+}
+
 // Whether words [u, v) of the leaning look are how people write [i, j).
-static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int i, int j, const spelled_text * b, int u,
-                             int v) {
+static int is_usual_spelling(const struct ore_session * s, const spelled_text * a, int i, int j, const spelled_text * b,
+                             int u, int v) {
     // A real mistake of one look changes more than this.
     if (i == j || u == v || j - i > 3 || v - u > 4) return 0;
     float heard = 0.f, other = 0.f, rarest = INFINITY, unused = INFINITY;
@@ -4591,21 +4914,42 @@ static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int 
     for (int k = i; k < j; ++k) {
         if (a->words[k].taught) return 0;
         russian |= a->words[k].russian;
-        add_typed(table, a, &a->words[k], 1, &heard, &n_heard, &unused);
+        add_typed(s->spelling, a, &a->words[k], 1, &heard, &n_heard, &unused);
     }
     for (int k = u; k < v; ++k) {
         if (b->words[k].russian) return 0;
-        add_typed(table, b, &b->words[k], 0, &other, &n_other, &rarest);
+        add_typed(s->spelling, b, &b->words[k], 0, &other, &n_other, &rarest);
     }
     if (!russian || !n_heard || !n_other || rarest < 0.5f) return 0;
     if (other / (float) n_other <= heard / (float) n_heard) return 0;
     char         sa[ORE_SOUND], sb[ORE_SOUND];
     const size_t na = words_sound(a, i, j, sa), nb = words_sound(b, u, v, sb);
-    return sound_alike(sa, na, sb, nb);
+    if (!sound_alike(sa, na, sb, nb)) return 0;
+
+    // A close sound can change a name's spelling, never its number.
+    char      x[512], y[512];
+    const int nx = spelling_number(s->m, a, i, j, x, sizeof(x));
+    const int ny = spelling_number(s->m, b, u, v, y, sizeof(y));
+    return nx >= 0 && nx == ny && memcmp(x, y, (size_t) nx) == 0;
 }
 
-// Marks the words that the person's dictionary spells.
-static void mark_taught(const struct ore_session * s, spelled_text * t) {
+// Marks the words that the person's dictionary spells or puts right, and what the app's
+// own one repairs: it knows "фичер флэк" as "feature flag", and would not know "фичер
+// Fleck". Returns 0 when out of memory.
+static int mark_taught(const struct ore_session * s, spelled_text * t) {
+    for (int w = 0; w < t->n; ++w) {
+        char   phrase[4 * ORE_SOUND];
+        size_t len = 0;
+        for (int k = w; k < t->n && k < w + ORE_SPELLING_PHRASE; ++k) {
+            const size_t more = (size_t) t->words[k].len;
+            if (more == 0 || len + more + 1 > sizeof(phrase)) break;
+            if (len > 0) phrase[len++] = '-';
+            memcpy(phrase + len, t->text + t->words[k].text, more);
+            len += more;
+            if (typed_often(s->spelling, phrase, len, NULL) < ORE_SPELLING_KEPT / ORE_SPELLING_STEP) continue;
+            for (int i = w; i <= k; ++i) t->words[i].taught = 1;
+        }
+    }
     const struct ore_trie * bo = s->dec.boost;
     for (int state = 0, i = 0; bo && i < t->n_raw; ++i) {
         state = ore_trie_next(bo, state, t->raw[i].id, NULL);
@@ -4615,6 +4959,11 @@ static void mark_taught(const struct ore_session * s, spelled_text * t) {
             if (t->words[w].first <= i && t->words[w].end > from) t->words[w].taught = 1;
         }
     }
+    int       known = 1;
+    uint8_t * holds = find_taught(s, t->raw, t->n_raw, &known);
+    for (int w = 0; holds && w < t->n; ++w) t->words[w].personal = holds[t->words[w].first] != 0;
+    free(holds);
+    return known;
 }
 
 // Appends one word of a leaning look. Its first letter is as large as in the word
@@ -4688,8 +5037,7 @@ void ore_usual_spelling(struct ore_session * s) {
     }
     respelling * at = NULL;
     if (nearest < k_leans[ORE_LEANS - 1] && !other_cyrillic(&heard)) at = (respelling *) calloc((size_t) heard.n, sizeof(*at));
-    if (!at) goto done;
-    mark_taught(s, &heard);
+    if (!at || !mark_taught(s, &heard)) goto done;
     for (int l = 0; l < ORE_LEANS; ++l) {
         if (nearest >= k_leans[l]) continue;
         if (!ore_decode_leaning(s, k_leans[l]) || !spelled_take(s, &look[l])) break;
@@ -4703,9 +5051,24 @@ void ore_usual_spelling(struct ore_session * s) {
                 const spelled_word * w = &heard.words[k];
                 free_place &= !at[k].until && (w->end <= d->other_from || w->first >= d->other_to);
             }
-            if (free_place && is_usual_spelling(s->spelling, &heard, i, j, &look[l], u, v)) {
-                for (int k = i; k < j; ++k) at[k] = (respelling) { l, u, v, j };
-                found = 1;
+            if (free_place && is_usual_spelling(s, &heard, i, j, &look[l], u, v)) {
+                // A look may have respelled two adjacent words together. Where
+                // the words line up, keep the same change for the neighbours.
+                // A split or a join cannot safely be taken apart.
+                int personal = 0;
+                for (int k = i; k < j; ++k) personal |= heard.words[k].personal;
+                if (!personal) {
+                    for (int k = i; k < j; ++k) at[k] = (respelling) { l, u, v, j };
+                    found = 1;
+                } else if (j - i == v - u) {
+                    for (int k = i; k < j; ++k) {
+                        if (heard.words[k].personal) continue;
+                        const int pos = u + (k - i);
+                        if (!is_usual_spelling(s, &heard, k, k + 1, &look[l], pos, pos + 1)) continue;
+                        at[k] = (respelling) { l, pos, pos + 1, k + 1 };
+                        found = 1;
+                    }
+                }
             }
             i = j + 1;
             u = v + 1;

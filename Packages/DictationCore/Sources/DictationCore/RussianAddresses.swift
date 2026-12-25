@@ -92,7 +92,7 @@ enum RussianAddresses {
         "здесь", "мой", "моя", "моё", "мое", "мои", "наш", "наша", "ваш", "ваша", "его", "её", "ее", "их", "мне",
         "меня", "нам", "вам", "ему", "ей", "сайт", "сайте", "сайта", "адрес", "адресу", "почта", "почту",
         "почте", "ссылка", "ссылку", "домен", "ник", "логин", "страница", "страницу", "собака", "точка",
-        "слэш", "слеш", "двоеточие", "подчёркивание", "подчеркивание", "дефис",
+        "слэш", "слеш", "slash", "двоеточие", "подчёркивание", "подчеркивание", "дефис",
     ]
 
     /// Words that make "собака" and a name a handle: "мой ник в телеграме
@@ -104,7 +104,7 @@ enum RussianAddresses {
         "инсте", "канал", "канала", "аккаунт", "аккаунта", "аккаунте", "гитхаб", "гитхабе",
     ]
 
-    static let slashes: Set<String> = ["слэш", "слеш"]
+    static let slashes: Set<String> = ["слэш", "слеш", "slash"]
     static let localhost: Set<String> = ["localhost", "локалхост", "локахост"]
 
     /// Russian letters in Latin, the way people spell their addresses.
@@ -333,6 +333,9 @@ enum RussianAddresses {
             if localhost.contains(said) {
                 host = "localhost"
                 spoken = said != "localhost"
+            } else if said == "local", bare(index), free(index + 1), word(index + 1) == "host" {
+                // "локалхост" as the recognizer spells it in English.
+                (hostEnd, host, spoken) = (index + 1, "localhost", true)
             } else if WrittenForms.isAddress(items[index].core) {
                 host = items[index].core
                 spoken = false

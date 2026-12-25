@@ -320,9 +320,10 @@
       // How the reeds stand in each size: the room beside them, and how far
       // away the tiny ones are. A word and the clock need the normal size.
       const looks = {
-        normal: { sides: 0, zoom: 1 },
-        small: { sides: 14, zoom: 1 },
-        tiny: { sides: 6, zoom: 0.6 },
+        normal: { sides: 0, zoom: 1, written: 0.1 },
+        // No word says here that Ramble writes, so its lines have to be seen.
+        small: { sides: 14, zoom: 1, written: 0.5 },
+        tiny: { sides: 6, zoom: 0.6, written: 0.5 },
       };
       let size = "normal";
       /** A take that goes well may be small. Whatever has to be read is not. */

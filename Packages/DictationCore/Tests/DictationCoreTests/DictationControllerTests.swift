@@ -212,25 +212,40 @@ actor FakeInserter: TextInserting {
     nonisolated func frontmostApplication() -> TargetApplication? { frontmost }
 }
 
-/// Sends ⌘V that nobody reads, and waits for the read until told to stop,
-/// the way the real inserter does.
+/// The first ⌘V is one that nobody reads, and it waits for the read until a
+/// press ends the wait. The real inserter then still gives the target a quiet
+/// moment of 50 ms, and here that moment lasts until the test ends it. Every
+/// later paste is read at once.
 private final class ReadWaitingInserter: TextInserting, @unchecked Sendable {
     private let lock = NSLock()
     private var waiting = false
-    private var ended = false
+    private var pressed = false
+    private var quietIsOver = false
+    private var read: [String] = []
 
     var isWaiting: Bool { lock.withLock { waiting } }
+    var wasPressed: Bool { lock.withLock { pressed } }
+    var texts: [String] { lock.withLock { read } }
 
     func insert(_ text: String, into target: TargetApplication?) async throws {
-        lock.withLock { waiting = true }
-        for _ in 0..<1000 where !lock.withLock({ ended }) {
+        let isFirst = lock.withLock {
+            defer { waiting = true }
+            if waiting { read.append(text) }
+            return !waiting
+        }
+        guard isFirst else { return }
+        for _ in 0..<2000 where !lock.withLock({ quietIsOver }) {
             try await Task.sleep(for: .milliseconds(5))
         }
         throw TextInsertionError.pasteNotRead
     }
 
     func endTheReadWait() {
-        lock.withLock { if waiting { ended = true } }
+        lock.withLock { if waiting { pressed = true } }
+    }
+
+    func endTheQuietMoment() {
+        lock.withLock { quietIsOver = true }
     }
 
     func pressReturn() async throws {}
@@ -274,11 +289,13 @@ private final class LandedPasteInserter: TextInserting, @unchecked Sendable {
 
 actor FakeOverlay: OverlayPresenting {
     private(set) var presentedStates: [DictationState] = []
+    private(set) var lastElapsed: TimeInterval?
     private(set) var dismissCount = 0
     private(set) var notices: [DictationNotice] = []
 
     func present(_ state: DictationState, elapsed: TimeInterval) async {
         presentedStates.append(state)
+        lastElapsed = elapsed
     }
     func dismiss() async { dismissCount += 1 }
     func presentNotice(_ notice: DictationNotice) async { notices.append(notice) }
@@ -355,6 +372,19 @@ final class DictationControllerTests: XCTestCase {
             sounds: sounds,
             pipeline: { _ in TextPipeline(replacements: replacements) }
         )
+    }
+
+    private func until(
+        _ what: String, file: StaticString = #filePath, line: UInt = #line,
+        _ condition: () async -> Bool
+    ) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline {
+            if await condition() { return }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTFail("waited in vain for \(what)", file: file, line: line)
+        throw CancellationError()
     }
 
     /// Let the controller's background tasks finish their work.
@@ -992,14 +1022,15 @@ final class DictationControllerTests: XCTestCase {
 
     /// The person presses the key again while the paste waits for its read:
     /// nothing has appeared, so they are trying again. The press ends the
-    /// wait, and the paste nobody read is said out loud now — never a press
-    /// that vanishes while they speak into nothing. The next press starts.
-    func testAPressWhileThePasteWaitsForItsReadEndsTheWaitOutLoud() async throws {
+    /// wait, and the paste nobody read is said out loud now. They may already
+    /// be speaking, so the press is heard too, and its words land.
+    func testAPressWhileThePasteWaitsForItsReadIsHeardAndEndsTheWaitOutLoud() async throws {
         let waiting = ReadWaitingInserter()
         let controller = DictationController(
             capture: capture,
-            transcribe: { _ in
-                ASRResult(text: "nobody read this", audioDuration: 2, processingDuration: 0.1)
+            transcribe: { [capture] _ in
+                let text = await capture!.startCount == 1 ? "nobody read this" : "this one is read"
+                return ASRResult(text: text, audioDuration: 2, processingDuration: 0.1)
             },
             inserter: waiting,
             overlay: overlay,
@@ -1010,13 +1041,15 @@ final class DictationControllerTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
         controller.stop()
-        for _ in 0..<400 where !waiting.isWaiting {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        try await until("the paste") { waiting.isWaiting }
         XCTAssertEqual(controller.state, .inserting)
+        XCTAssertFalse(waiting.wasPressed)
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await settle()
+        XCTAssertTrue(waiting.wasPressed, "the press ends the wait")
+        try await until("the microphone") { await capture.startCount == 2 }
+        waiting.endTheQuietMoment()
+        try await until("the second take") { controller.state == .listening }
 
         let notices = await overlay.notices
         let notice = try XCTUnwrap(notices.last)
@@ -1025,14 +1058,12 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(controller.pendingRecovery?.text, "Nobody read this")
         let plays = await sounds.attentionPlays
         XCTAssertEqual(plays, 1)
-        XCTAssertEqual(controller.state, .idle)
-        let startsAfterThePress = await capture.startCount
-        XCTAssertEqual(startsAfterThePress, 1, "the press that ended the wait is not a take")
 
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await settle()
-        let startsAfterTheNextPress = await capture.startCount
-        XCTAssertEqual(startsAfterTheNextPress, 2, "the next press starts normally")
+        controller.stop()
+        try await until("the second paste") { !waiting.texts.isEmpty }
+        XCTAssertEqual(waiting.texts, ["This one is read"], "each text once, and the first one is kept")
+        let starts = await capture.startCount
+        XCTAssertEqual(starts, 2)
     }
 
     /// The text is already in place, but the insertion holds on to the
@@ -1244,6 +1275,30 @@ final class DictationControllerTests: XCTestCase {
 
         let targets = await inserter.targets
         XCTAssertEqual(targets.first ?? nil, cached)
+    }
+
+    /// The press came a moment before the system said that the person had
+    /// changed applications.
+    func testWordsGoToTheApplicationThatWasReportedLate() async throws {
+        let safari = TargetApplication(bundleIdentifier: "com.apple.Safari", processIdentifier: 2, localizedName: "Safari")
+        var told = TargetApplication(bundleIdentifier: "com.apple.TextEdit", processIdentifier: 1, localizedName: "TextEdit")
+        told.reportedLate = { safari }
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "hello", audioDuration: 1, processingDuration: 0.01) },
+            inserter: inserter,
+            targetApplicationSnapshot: { [told] in told },
+            overlay: overlay,
+            sounds: sounds
+        )
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop()
+        await settle()
+
+        let targets = await inserter.targets
+        XCTAssertEqual(targets, [safari])
     }
 
     func testQueuedPressKeepsItsKeyDownDestination() async throws {

@@ -7,6 +7,7 @@ import argparse
 import array
 import fcntl
 import json
+import os
 from pathlib import Path
 import signal
 import subprocess
@@ -29,6 +30,10 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="OpenRamble CLI checks ") as directory:
         root = Path(directory)
+        # The installed Ramble's own lock would stop it from dictating meanwhile.
+        support = root / "support"
+        support.mkdir()
+        os.environ["OPENRAMBLE_SUPPORT_ROOT"] = str(support)
         audio = root / "spoken fixture.wav"
         subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", args.audio, str(audio)], check=True)
         run("--check-model")
@@ -76,7 +81,23 @@ def main():
         began = time.monotonic()
         baseline = run(long_audio, "--format", "json").stdout
         finish_budget = max(2, 2 * (time.monotonic() - began))
-        lock = Path.home() / "Library/Application Support/OpenRamble/dictation-priority.lock"
+        # Three at once take the Mac's time from each other. No clock may decide
+        # about the words of a file, so all of them write what one alone wrote.
+        busy = [(root / f"busy {i}.json").open("w+") for i in range(3)]
+        crowd = [subprocess.Popen([cli, str(long_audio), "--format", "json"],
+                                  stdout=target, stderr=subprocess.DEVNULL) for target in busy]
+        try:
+            for process, target in zip(crowd, busy):
+                assert process.wait(timeout=90) == 0
+                target.seek(0)
+                assert target.read() == baseline, "a busy Mac wrote other words from the same file"
+        finally:
+            for process, target in zip(crowd, busy):
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+                target.close()
+        lock = support / "OpenRamble/dictation-priority.lock"
         with lock.open("a+b") as priority, (root / "resumed.json").open("w+") as resumed:
             process = subprocess.Popen([cli, str(long_audio), "--format", "json"],
                                        stdout=resumed, stderr=subprocess.PIPE, text=True)
@@ -129,7 +150,7 @@ def main():
             if process.poll() is None:
                 process.kill()
                 process.wait()
-        print("Packaged CLI: formats, stereo, partial failure, no overwrite, priority resume and cancellation passed.")
+        print("Packaged CLI: formats, stereo, partial failure, no overwrite, a busy Mac, priority resume and cancellation passed.")
 
 
 if __name__ == "__main__":

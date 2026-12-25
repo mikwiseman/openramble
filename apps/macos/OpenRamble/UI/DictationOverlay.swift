@@ -615,7 +615,9 @@ final class OverlayModel: ObservableObject {
         clearOutcome()
         cancelAutoHide()
         notice = nil
-        dismissAfterNotice = false
+        // Replacing a notice cancels its timer, including the pending end
+        // of Writing. The waiting words already keep the panel visible.
+        if dismissAfterNotice { finishHiding() }
         setVisible(true)
         announceContent()
     }
@@ -955,7 +957,7 @@ struct OverlayView: View {
         return ReedsView(
             motion: model.reeds, phase: content.reeds,
             ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink,
-            sides: field.sides, zoom: field.zoom
+            sides: field.sides, zoom: field.zoom, written: field.written
         ) { [model] in model.loudness }
             .frame(width: field.width, height: field.size.height)
     }
@@ -991,6 +993,9 @@ struct OverlayView: View {
             }
         }
         .padding(.vertical, preview.isEmpty ? 0 : 8)
+        // Beside words also the tiny field keeps the margin of the small one:
+        // the edge that is close to it alone is a panel's edge now.
+        .padding(.leading, preview.isEmpty ? 0 : DictationOverlaySize.small.reeds.sides - content.size.reeds.sides)
     }
 
     private func takeInWords(_ content: OverlayContent) -> some View {

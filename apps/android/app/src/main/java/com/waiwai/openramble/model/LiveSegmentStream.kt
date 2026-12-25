@@ -130,7 +130,8 @@ internal class LiveSegmentStream(
 
     private class Phrase(val samples: FloatArray, val early: Early?) : Waiting
 
-    private class Early(val samples: FloatArray, val begunAt: Long) : EngineWork(), Waiting {
+    private class Early(val samples: FloatArray, val begunAt: Long, cutBefore: Boolean) :
+        EngineWork(cutBefore, cutAfter = true), Waiting {
         @Volatile
         var result: RecognizeResult? = null
     }
@@ -139,8 +140,9 @@ internal class LiveSegmentStream(
     private val phrases = PhraseBuffer(decide = decide)
     private val queue = Channel<Waiting>(Channel.UNLIMITED)
 
-    /** Whose work every phrase is. */
-    private val phraseWork = EngineWork()
+    /** Whose work every phrase is. Only the first one has nothing before it. */
+    @Volatile
+    private var phraseWork = EngineWork(cutAfter = true)
 
     /** Whose work a second listen to a pause is. It ends with the recording. */
     private val pauseWork = EngineWork()
@@ -215,7 +217,7 @@ internal class LiveSegmentStream(
                 enqueue(Phrase(waited.samples, before))
             }
             Pause.MAY_BE_THE_END -> if (isWorthIt(waited.samples.size)) {
-                val work = Early(waited.samples, begunAt = heard)
+                val work = Early(waited.samples, begunAt = heard, cutBefore = hasPhrase)
                 early = work
                 engine.makeRoom(forPhrase = false)
                 enqueue(work)
@@ -262,6 +264,7 @@ internal class LiveSegmentStream(
             return
         }
         val base = recognized.samples
+        if (base == 0) phraseWork = EngineWork(cutBefore = true, cutAfter = true)
         recognized = recognized.plus(result, phrase.samples.size)
         drafts.trySend(recognized)
         runCatching { pauses?.hear(result.words, phrase.samples, base, isKept = true) }

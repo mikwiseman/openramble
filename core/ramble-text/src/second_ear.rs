@@ -14,10 +14,19 @@ use crate::dictionary::{is_inflectable, DictionaryReplacement, ENDINGS};
 
 /// From this certainty of its least certain piece on, a word stays.
 const CERTAIN: f64 = 0.98;
+/// What means something by itself, unlike a comma or a hyphen.
+const SIGNS: &str = "%$€£₽¥°№#@&+=_/\\*~^<>|";
 /// How many words a place may grow by.
 const GROWTH: usize = 2;
 /// From this share of the letters on, fewer words are the same words.
 const WHOLE: f64 = 0.9;
+/// Words that turn a sentence around. "Don't" ends in one as well: see
+/// [`Written::says_no`].
+const NOES: [&str; 9] = [
+    "не", "ни", "нет", "без", "not", "no", "never", "cannot", "without",
+];
+/// What they are inside a Russian word: "неправ", "никто", "бесполезно".
+const BEGINNINGS_OF_NO: [&str; 4] = ["не", "ни", "без", "бес"];
 /// How a recognizer marks the beginning of a word in its vocabulary.
 const WORD_START: char = '\u{2581}';
 
@@ -237,6 +246,10 @@ pub fn respell(
             if language == Language::Russian && old.iter().any(char::is_ascii_lowercase) {
                 return false;
             }
+            let new = joined(&second.words[step.new.clone()]);
+            if first.has_number_or_sign(&step.old) || second.has_number_or_sign(&step.new) {
+                return false;
+            }
             if let Some(listener) = listener {
                 return listener.hears(step, &second, &first, &runs, words, reach(language));
             }
@@ -245,7 +258,7 @@ pub fn respell(
             }
             // At either end of a take somebody else may have been heard.
             let is_inside = *index > 0 && *index < last;
-            is_near && is_inside || sound_alike(&old, &joined(&second.words[step.new.clone()]))
+            is_near && is_inside || sound_alike(&old, &new)
         })
         .map(|(_, step)| step)
         .collect();
@@ -255,10 +268,70 @@ pub fn respell(
             .flat_map(|place| without_losses(place, &second.words, &first.words))
             .collect();
     }
+    places.retain(|place| !loses_a_no(place, &second, &first));
     if places.is_empty() {
         return unchanged(true);
     }
-    write(&places, &second, &first, &runs, words)
+    let result = write(&places, &second, &first, &runs, words);
+    // Cleanup hears a command even with a hesitation between its words.
+    if !keeps_take_backs(&first, &Written::of(&result.text)) {
+        return unchanged(true);
+    }
+    result
+}
+
+/// Two commands can trade places without changing the count. Anchor each
+/// to its sentence so a word split in an earlier sentence remains harmless.
+fn correction_places(text: &Written) -> Vec<(usize, Range<usize>)> {
+    let (commands, _) = crate::clean::correction_summary(
+        text.words.iter().map(|word| word.letters.iter().collect()),
+    );
+    let (mut sentence, mut start, mut next) = (0, 0, 0);
+    commands
+        .into_iter()
+        .map(|command| {
+            while next <= command.start {
+                if text.starts_sentence(next) {
+                    sentence += 1;
+                    start = next;
+                }
+                next += 1;
+            }
+            (sentence, command.start - start..command.end - start)
+        })
+        .collect()
+}
+
+/// A stop can move while the command still opens the same numbered sentence.
+/// Line up the words cleanup saw. A split or join is safe only within one
+/// sentence, with every word taken back by the same command or kept.
+fn keeps_take_backs(first: &Written, revised: &Written) -> bool {
+    let places = correction_places(first);
+    if places != correction_places(revised) {
+        return false;
+    }
+    if places.is_empty() {
+        return true;
+    }
+    let old = crate::clean::through_last_correction(first.text);
+    let new = crate::clean::through_last_correction(revised.text);
+    let letters = |words: &[crate::clean::CorrectionWord]| -> Vec<Vec<char>> {
+        words.iter().map(|w| w.word.chars().collect()).collect()
+    };
+    for step in steps(&letters(&old), &letters(&new)) {
+        let (left, right) = (&old[step.old], &new[step.new]);
+        if left.is_empty() || right.is_empty() {
+            return false;
+        }
+        if left.len() == right.len() {
+            if left.iter().zip(right).any(|(a, b)| a.place != b.place) {
+                return false;
+            }
+        } else if left.iter().chain(right).any(|w| w.place != left[0].place) {
+            return false;
+        }
+    }
+    true
 }
 
 // The rule by ear
@@ -477,6 +550,22 @@ fn without_losses(place: Step, second: &[PlainWord], first: &[PlainWord]) -> Vec
     }
     parts.reverse();
     parts
+}
+
+/// Whether a word that says no would be gone from a place: the second one has
+/// fewer of them there than the first one. Without its "не" or its "not" a
+/// sentence says the opposite, and so short a word is easily missed.
+fn loses_a_no(place: &Step, second: &Written, first: &Written) -> bool {
+    let said = place
+        .old
+        .clone()
+        .filter(|&word| first.says_no(word))
+        .count();
+    let kept = place.new.clone().filter(|&word| {
+        let letters: String = second.words[word].letters.iter().collect();
+        second.says_no(word) || BEGINNINGS_OF_NO.iter().any(|no| letters.starts_with(no))
+    });
+    said > 0 && said > kept.count()
 }
 
 /// Whether two texts are nearly the same: at most three words in ten have to
@@ -758,6 +847,32 @@ impl<'a> Written<'a> {
         &self.text[start..self.words[word].range.start]
     }
 
+    /// A digit in these words, or a sign in them or right beside them: "62%",
+    /// "$5", "AT&T", "C++", "first_name".
+    fn has_number_or_sign(&self, place: &Range<usize>) -> bool {
+        let words = &self.words[place.clone()];
+        let (Some(first), Some(last)) = (words.first(), words.last()) else {
+            return false;
+        };
+        let (before, rest) = self.text.split_at(first.range.start);
+        let (inside, behind) = rest.split_at(last.range.end - first.range.start);
+        let before = before.rsplit(char::is_whitespace).next().unwrap_or("");
+        let behind = behind.split(char::is_whitespace).next().unwrap_or("");
+        inside.contains(|c: char| c.is_ascii_digit())
+            || [before, inside, behind]
+                .iter()
+                .any(|part| part.contains(|c| SIGNS.contains(c)))
+    }
+
+    /// "Don't" is two words here, and its "t" is the one that says no.
+    fn says_no(&self, word: usize) -> bool {
+        let letters: String = self.words[word].letters.iter().collect();
+        if letters == "t" && word > 0 && self.words[word - 1].letters.last() == Some(&'n') {
+            return matches!(self.gap_before(word), "'" | "\u{2019}");
+        }
+        NOES.contains(&letters.as_str())
+    }
+
     fn starts_sentence(&self, word: usize) -> bool {
         word == 0
             || self
@@ -1001,6 +1116,79 @@ mod tests {
     }
 
     #[test]
+    fn respelling_cannot_add_or_remove_a_hesitant_take_back() {
+        let original = "Запиши адрес. Забудь, эм, лето. Жди осень.";
+        let command = "Запиши адрес. Забудь, эм, это. Жди осень.";
+        assert_eq!(text(original, command), original);
+        assert_eq!(text(command, original), command);
+        assert_eq!(TextPipeline::default().process(command).text, "Жди осень.");
+    }
+
+    #[test]
+    fn respelling_cannot_move_a_take_back_to_another_sentence() {
+        let first = "Запиши адрес. Забудь это. Запиши время. Забудь, эм, лето. Жди осень.";
+        let other = "Запиши адрес. Забудь лето. Запиши время. Забудь, эм, это. Жди осень.";
+        assert_eq!(text(first, other), first);
+    }
+
+    #[test]
+    fn a_command_across_a_hesitation_cannot_trade_places_with_a_direct_one() {
+        let first = "Запиши адрес. Забудь лето, забудь, эм, это. Жди осень.";
+        let other = "Запиши адрес. Забудь это, забудь, эм, лето. Жди осень.";
+        assert_eq!(text(first, other), first);
+        assert_eq!(text(other, first), other);
+    }
+
+    #[test]
+    fn equal_take_back_counts_do_not_identify_the_sentence() {
+        for cue in ["Забудь", "Забудь, эм,"] {
+            let first = format!("Запиши адрес. {cue} это. Запиши время. {cue} лето. Жди осень.");
+            let other = format!("Запиши адрес. {cue} лето. Запиши время. {cue} это. Жди осень.");
+            let result = hear(&first, &other, 0.5, &[]);
+            assert_eq!(result.text, first);
+            assert!(result.changes.is_empty());
+            assert_eq!(text(&other, &first), other);
+        }
+    }
+
+    #[test]
+    fn a_respelling_cannot_move_a_stop_before_a_take_back() {
+        let first = "Купи молако сиводня. Па звани маме.";
+        let other = "Купи молоко. Сегодня позвони маме.";
+        for last in [" Забудь это. Жди осень.", " Забудь, эм, это. Жди осень."]
+        {
+            let (a, b) = (format!("{first}{last}"), format!("{other}{last}"));
+            let result = hear(&a, &b, 0.5, &[]);
+            assert_eq!(result.text, a);
+            assert!(result.changes.is_empty());
+            assert_eq!(text(&b, &a), b);
+        }
+        for (start, end) in [
+            ("", " Жди осень."),
+            ("", " Не забудь это летом."),
+            ("Запиши адрес. Забудь это. ", ""),
+        ] {
+            let other = format!("{start}{other}{end}");
+            assert_eq!(text(&format!("{start}{first}{end}"), &other), other);
+        }
+    }
+
+    #[test]
+    fn a_take_back_cannot_reach_past_a_new_hesitation() {
+        let first = "Купи молоко. Ем. Забудь это. Жди осень.";
+        let other = "Купи молоко. Эм. Забудь это. Жди осень.";
+        assert_eq!(text(first, other), first);
+        assert_eq!(text(other, first), other);
+    }
+
+    #[test]
+    fn an_earlier_word_can_split_without_moving_a_take_back() {
+        let first = "Вот нисомной тут. Запиши адрес. Забудь это. Жди осень.";
+        let other = "Вот не со мной тут. Запиши адрес. Забудь это. Жди осень.";
+        assert_eq!(text(first, other), other);
+    }
+
+    #[test]
     fn it_is_asked_as_soon_as_a_russian_letter_is_there() {
         assert!(asks("Привет, world") && asks("Ё"));
         for other in ["Hello, world.", "12", " ", ""] {
@@ -1186,6 +1374,76 @@ mod tests {
             None,
         );
         assert_eq!(bare.text, "мой дамик");
+    }
+
+    /// Without its "не" or its "not" a sentence says the opposite.
+    #[test]
+    fn a_word_that_says_no_stays() {
+        use Language::{English, Russian};
+        for (language, said, other, expected) in [
+            // Nearly as many letters, so no word seemed to be missing.
+            (
+                Russian,
+                "прошу не оплачивать этот счет",
+                "прошу оплачивайте этот счет",
+                "прошу не оплачивать этот счет",
+            ),
+            // As many words, but none of them says no.
+            (
+                Russian,
+                "это не лучшие процедуры для нас",
+                "это наилучшие из процедур для нас",
+                "это не лучшие процедуры для нас",
+            ),
+            (
+                English,
+                "we don't know them at all here",
+                "we do know them at all here",
+                "we don't know them at all here",
+            ),
+            // It says no as well, in other words.
+            (
+                Russian,
+                "это не которые из нас",
+                "это некоторые из нас",
+                "это некоторые из нас",
+            ),
+            (
+                English,
+                "we can not come to the harbor today",
+                "we cannot come to the harbor today",
+                "we cannot come to the harbor today",
+            ),
+            // The number stays as in English.
+            (
+                Russian,
+                "с вас 15,50 в магозине утром",
+                "с вас 1550 в магазине утром",
+                "с вас 15,50 в магазине утром",
+            ),
+        ] {
+            let words: Vec<TimedWord> = said
+                .split(' ')
+                .enumerate()
+                .map(|(index, word)| TimedWord {
+                    text: word.to_string(),
+                    start: index as f64,
+                    end: index as f64 + 0.5,
+                })
+                .collect();
+            let pieces: Vec<Piece> = words
+                .iter()
+                .map(|word| piece(&format!("\u{2581}{}", word.text), 0.5))
+                .collect();
+            let listener = Listener {
+                score: &|_, _, _| Some(-1.0),
+                length: 9_000,
+            };
+            let kept = BTreeSet::new();
+            let ear = Some(&listener);
+            let outcome = respell(said, &words, &pieces, other, language, &kept, false, ear);
+            assert_eq!(outcome.text, expected);
+        }
     }
 
     #[test]

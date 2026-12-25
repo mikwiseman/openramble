@@ -303,6 +303,14 @@ pub struct Watch<'a> {
     pub awaited: Option<&'a AtomicBool>,
 }
 
+/// Where a clip was cut out of a longer recording whose text is put together
+/// again. A phrase the person taught may lie across a cut.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Cut {
+    pub before: bool,
+    pub after: bool,
+}
+
 /// A loaded recognizer.
 ///
 /// The session is behind a mutex because two takes must not decode through one
@@ -311,6 +319,8 @@ pub struct Watch<'a> {
 /// than a hope.
 pub struct Engine {
     recognizer: Mutex<ore::Recognizer>,
+    /// Whether the next clips are pieces of longer recordings.
+    cut: Mutex<Cut>,
     /// Beside the recognizer, for what must not wait for a recognition.
     model: Arc<ore::Model>,
     report: BackendReport,
@@ -360,6 +370,7 @@ impl Engine {
         Ok(Engine {
             model: recognizer.model(),
             recognizer: Mutex::new(recognizer),
+            cut: Mutex::default(),
             report,
             has_speaker_cond,
             last_single_run: AtomicBool::new(false),
@@ -433,6 +444,34 @@ impl Engine {
                 ore::Failure::Aborted => EngineError::Cancelled,
                 ore::Failure::Other(detail) => EngineError::Run(detail.into()),
             })
+    }
+
+    /// Set what the person's own dictionary looks for in the finished text, each
+    /// with whether its Russian case endings count: `ramble_text::taught_forms`.
+    ///
+    /// Such places stay as they were heard. Whoever taught "клод" for "Claude"
+    /// would otherwise get "cloud", which their entry doesn't find. An empty slice
+    /// clears the list.
+    pub fn set_taught(&self, forms: &[(String, bool)]) -> Result<(), EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer
+            .set_taught(forms)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
+    /// Say whether the next clips were cut out of a longer recording. Clips that
+    /// are cut in here, because they are longer than a run, need nobody to say so.
+    pub fn set_cut(&self, cut: Cut) {
+        *self
+            .cut
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = cut;
     }
 
     /// Say which languages the person writes in, such as "en" and "ru-RU". One
@@ -591,13 +630,22 @@ impl Engine {
         let mut texts = Vec::new();
         let segments = runs(samples);
         let is_single = segments.len() == 1;
+        let last = segments.len().saturating_sub(1);
+        let cut = *self
+            .cut
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let active_cond = if self.has_speaker_cond {
             speaker_cond
         } else {
             None
         };
-        for run in segments {
+        for (index, run) in segments.into_iter().enumerate() {
             let offset = clip_ms(run.start);
+            guard.0.set_cut(Cut {
+                before: cut.before || index > 0,
+                after: cut.after || index < last,
+            });
             if let Some(cond) = active_cond {
                 let (fddt_slice, slice_steps) = slice_fddt_for_run(cond, &run);
                 guard

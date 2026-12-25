@@ -143,7 +143,9 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
             let before = last
             let task = Task { [weak self, read] () -> Reading? in
                 _ = await before?.value
-                guard !Task.isCancelled else { return nil }
+                // Closing drops all unwanted pieces before cancelling their tasks.
+                // Cancelling the previous task can wake this one in between.
+                guard !Task.isCancelled, self?.progress(of: piece).isStarted == true else { return nil }
                 let reading = await read(samples, text)
                 self?.finish(piece)
                 return reading

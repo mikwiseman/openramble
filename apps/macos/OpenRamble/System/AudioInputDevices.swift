@@ -278,8 +278,12 @@ public enum AudioInputDevices {
 
     /// Output route category used by `MediaAutoPausePolicy`.
     public static func defaultOutputMediaRoute() -> MediaOutputRoute {
-        guard let output = defaultOutputDescriptor() else { return .other }
-        switch output.transport {
+        guard let id = defaultOutputID(), uid(of: id) != nil else { return .other }
+        return outputMediaRoute(of: id)
+    }
+
+    static func outputMediaRoute(of id: AudioDeviceID) -> MediaOutputRoute {
+        switch transportType(of: id, isInput: false) {
         case .builtIn: return .speakers
         case .bluetoothA2DP, .bluetoothHFP: return .bluetooth
         case .wiredJack: return .wired

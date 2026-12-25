@@ -359,10 +359,14 @@ int ore_ear_metal_encode(ore_ear * e, const float * frames, int T0, const float 
                 if (ore_ear_stopped(e)) return 0;
             }
         }
+        // Also after one that failed: the others still read the file and write
+        // into the rooms, and the caller goes on with both.
+        int whole = 1;
         for (int s = 0; s < m->n_stacks; ++s) {
             [sent[s] waitUntilCompleted];
-            if (sent[s].status != MTLCommandBufferStatusCompleted) return -1;
+            whole &= sent[s].status == MTLCommandBufferStatusCompleted;
         }
+        if (!whole) return -1;
         if (ore_ear_stopped(e)) return 0;
         *proj = (const float *) [z->room[ROOM_PROJ] contents];
         return 1;

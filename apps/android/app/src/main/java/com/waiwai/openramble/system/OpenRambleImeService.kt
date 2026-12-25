@@ -12,6 +12,7 @@ import android.graphics.drawable.StateListDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
@@ -342,9 +343,13 @@ class OpenRambleImeService : InputMethodService() {
             visibility = View.GONE
             setOnClickListener {
                 // The cursor may have moved since, and then other words would go.
-                val before = currentInputConnection?.getTextBeforeCursor(lastInserted.length, 0)
-                if (before?.toString() == lastInserted) {
-                    currentInputConnection?.deleteSurroundingText(lastInserted.length, 0)
+                val ic = currentInputConnection
+                val active = editor.current(ic)
+                if (ic != null && field() != Field.SECRET && lastInserted.isNotEmpty()) {
+                    val before = ic.getTextBeforeCursor(lastInserted.length, 0)
+                    if (CursorSpacing.stands(lastInserted, before) && active === editor.current(currentInputConnection)) {
+                        ic.deleteSurroundingText(lastInserted.length, 0)
+                    }
                 }
                 lastInserted = ""
                 visibility = View.GONE
@@ -504,18 +509,47 @@ class OpenRambleImeService : InputMethodService() {
         undoButton?.visibility = View.GONE
     }
 
+    private fun field() = Field.from(currentInputEditorInfo?.inputType)
+
+    internal enum class Field {
+        PROSE, EXACT, SECRET;
+
+        companion object {
+            fun from(type: Int?): Field {
+                if (type == null) return Field.SECRET
+                val variation = type and InputType.TYPE_MASK_VARIATION
+                return when (type and InputType.TYPE_MASK_CLASS) {
+                    InputType.TYPE_CLASS_TEXT -> when (variation) {
+                        InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                        InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> Field.SECRET
+                        InputType.TYPE_TEXT_VARIATION_URI, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                        InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> Field.EXACT
+                        else -> Field.PROSE
+                    }
+                    InputType.TYPE_CLASS_NUMBER ->
+                        if (variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) Field.SECRET else Field.EXACT
+                    else -> Field.EXACT
+                }
+            }
+        }
+    }
+
     /** `false` when the words did not reach the field. */
     private fun insertText(text: String, target: WeakReference<InputConnection>? = null): Boolean {
         val ic = currentInputConnection
         val active = editor.current(ic)
         if (ic == null || (target != null && target !== active)) return false
-        val needsSpace = ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWhitespace() == false
-        val payload = if (needsSpace) " $text" else text
-        if (target != null && target !== editor.current(currentInputConnection)) return false
+        val field = field()
+        val payload = if (field == Field.PROSE) {
+            val edge = ic.getTextBeforeCursor(1, 0)
+            val before = if (active == null) edge else CursorSpacing.quoteContext(edge, lastInserted)
+            CursorSpacing.joined(before, ic.getTextAfterCursor(1, 0), text)
+        } else text
+        if (active !== editor.current(currentInputConnection)) return false
         if (!ic.commitText(payload, 1)) return false
-        if (target != null && target !== editor.current(currentInputConnection)) return true
-        lastInserted = payload
-        undoButton?.visibility = View.VISIBLE
+        if (active !== editor.current(currentInputConnection)) return true
+        lastInserted = if (field == Field.SECRET) "" else payload
+        undoButton?.visibility = if (lastInserted.isEmpty()) View.GONE else View.VISIBLE
         return true
     }
 

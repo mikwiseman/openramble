@@ -43,15 +43,22 @@ public enum QuieterSoundPolicy {
     }
 }
 
-/// The volume as Ramble found it and as Ramble left it. It is on disk from
-/// before the sound goes down until it is back, so that a crash in between
-/// leaves nobody with a quiet computer.
+/// Only the device and starting position go to disk. On relaunch the device's
+/// curve gives us the request again, but the reading is lost.
 public struct TurnedDownVolume: Codable, Sendable, Equatable {
     /// The device it belongs to: the default can be another one by the end.
     public let device: String
-    /// Both as positions of the volume control, from 0 to 1.
+    /// Starting, requested and observed positions of the control, from 0 to 1.
     public let before: Double
-    public private(set) var during: Double
+    public private(set) var during: Double?
+    public private(set) var observed: Double?
+
+    /// A hand was seen while the device could still answer.
+    private var isHandSeen = false
+    private static let tolerance = 0.055
+
+    // Reconstruct the requested level from the device's curve on relaunch.
+    private enum CodingKeys: String, CodingKey { case device, before }
 
     public init(device: String, before: Double, during: Double) {
         self.device = device
@@ -59,10 +66,29 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
         self.during = during
     }
 
-    /// A device may take the nearest step it has.
-    public mutating func deviceTook(_ volume: Double) { during = volume }
+    /// Trust any change on the synchronous read. Later, a full keyboard
+    /// step could be a hand, so accept only readings close to the request.
+    public mutating func deviceTook(_ volume: Double, immediately: Bool = true) {
+        guard !isHandSeen, observed == nil, volume != before, let during,
+              immediately || (during - Self.tolerance...during + Self.tolerance).contains(volume) else { return }
+        observed = volume
+    }
 
-    /// Whether the volume is still where Ramble put it. Anywhere else, the
-    /// person has moved it, and theirs stays.
-    public func isUntouched(at volume: Double) -> Bool { abs(volume - during) < 0.005 }
+    /// Some devices repeat the request first and show their own step a moment
+    /// later. A first reading that is just the request may be corrected once.
+    /// Slow or not, a device stays between the old level and the request.
+    public mutating func deviceSettled(at volume: Double) {
+        if let during, volume > before || volume < during - Self.tolerance { isHandSeen = true }
+        guard !isHandSeen else { return }
+        let first = observed
+        if let during, let first, Float(first) == Float(during) { observed = nil }
+        deviceTook(volume, immediately: false)
+        observed = observed ?? first
+    }
+
+    /// Once seen, even the smallest change belongs to the person. After a
+    /// hand, so does every level: a drag can end just where the device stood.
+    public func isUntouched(at volume: Double) -> Bool {
+        !isHandSeen && volume == (observed ?? during)
+    }
 }

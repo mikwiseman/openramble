@@ -757,6 +757,44 @@ enum CleanVerbatim {
         ["забудь", "это"],
     ]
 
+    /// Keep the first hearing through the last possible take-back. Only cleanup
+    /// knows how many sentences successive commands will reach, skipping fillers.
+    /// Keep each command's full range, including any hesitation in it.
+    static func correctionSummary(_ words: some Sequence<String>) -> (commands: [Range<Int>], end: Int) {
+        var previous = "", previousIndex = 0
+        var commands: [Range<Int>] = []
+        for (index, word) in words.enumerated() {
+            if fillers.contains(word) || guardedFillers.contains(word) { continue }
+            if corrections.contains([previous, word]) {
+                commands.append(previousIndex..<(index + 1))
+            }
+            previous = word
+            previousIndex = index
+        }
+        return (commands, commands.last?.upperBound ?? 0)
+    }
+
+    /// Which sentence each word belongs to and which command, if any, removes
+    /// it. Follow the real removals: a sentence of hesitation is skipped over
+    /// and a second take-back can reach past the first one.
+    static func throughLastCorrection(_ text: String) -> [(word: String, place: (sentence: Int, takenBy: Int))] {
+        var tokens = Tokens(text)
+        var sentence = 0
+        var words = tokens.items.indices.map { i in
+            if i > 0, tokens.endsSentence(at: i - 1) { sentence += 1 }
+            return (word: tokens.items[i].word, place: (sentence: sentence, takenBy: 0))
+        }
+        var remaining = Array(words.indices)
+        var command = 0, end = 0
+        _ = tokens.removeCorrections { range in
+            command += 1
+            end = max(end, remaining[range.upperBound] + 1)
+            for i in remaining[range] { words[i].place.takenBy = command }
+            remaining.removeSubrange(range)
+        }
+        return Array(words.prefix(end))
+    }
+
     /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
     /// Before the command they do not stop it from opening the sentence. "ah" is here
     /// because the model writes a spoken "uh" that way.
@@ -1526,11 +1564,12 @@ extension CleanVerbatim {
             return result
         }
 
-        mutating func removeCorrections() -> Bool {
+        mutating func removeCorrections(report: (ClosedRange<Int>) -> Void = { _ in }) -> Bool {
             var changed = false
             // Each removal shortens the text, so the bound is the token count.
             for _ in 0..<items.count {
                 guard let range = nextCorrection() else { break }
+                report(range)
                 let opener = !items[range.lowerBound].startsLowercase
                 remove(range)
                 changed = true

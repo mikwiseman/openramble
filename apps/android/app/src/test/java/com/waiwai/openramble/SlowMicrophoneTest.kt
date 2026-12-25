@@ -128,6 +128,7 @@ class SlowMicrophoneTest {
             fddt: FloatArray?,
             owner: Any?,
             marks: Boolean,
+            fromMicrophone: Boolean,
         ): RecognizeResult {
             val words = says
             waitsFor?.await()

@@ -26,7 +26,8 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::tone::ToneProfile;
 use ramble_text::{
-    paragraphs, starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet,
+    paragraphs, starter, taught::taught_forms_with_names, AcousticSpanScorer, PromptMode,
+    TimedWordSpan, VoiceSnippet,
 };
 use serde::{Deserialize, Serialize};
 
@@ -66,6 +67,12 @@ struct RawTimings {
     decode_ms: f64,
 }
 
+#[repr(C)]
+struct RawTaughtForm {
+    text: *const c_char,
+    takes_endings: c_int,
+}
+
 /// How often people type a spelling, so that English words in a Russian text
 /// come out in the letters people type them in.
 static SPELLING: &[u8] =
@@ -94,6 +101,12 @@ extern "C" {
         terms: *const *const c_char,
         n_terms: c_int,
     ) -> c_int;
+    fn ore_session_set_taught(
+        session: *mut RawSession,
+        forms: *const RawTaughtForm,
+        n: c_int,
+    ) -> c_int;
+    fn ore_session_set_cut(session: *mut RawSession, before: c_int, after: c_int);
     fn ore_session_set_languages(
         session: *mut RawSession,
         codes: *const *const c_char,
@@ -214,10 +227,34 @@ unsafe fn owned_cstr(ptr: *const c_char) -> String {
     CStr::from_ptr(ptr).to_string_lossy().into_owned()
 }
 
+// One session reads both dictation and other people's recordings. Rebuilding
+// the engine's alphabet visits every token, so do it only on a change.
+#[derive(Default)]
+struct DeviceLanguages {
+    codes: Vec<CString>,
+    applied: Option<bool>,
+}
+
+impl DeviceLanguages {
+    fn sync(&mut self, codes: Vec<CString>) {
+        self.codes = codes;
+        self.applied = None;
+    }
+
+    fn change_for(&mut self, from_microphone: bool) -> Option<&[CString]> {
+        if self.applied == Some(from_microphone) {
+            return None;
+        }
+        self.applied = Some(from_microphone);
+        Some(if from_microphone { &self.codes } else { &[] })
+    }
+}
+
 struct SessionInner {
     model: *mut RawModel,
     session: *mut RawSession,
     bpe_lm: *mut RawBpeLm,
+    languages: DeviceLanguages,
 }
 
 unsafe impl Send for SessionInner {}
@@ -359,6 +396,67 @@ struct PipelineResponse {
     trailing_command: Option<String>,
 }
 
+/// The person's own entries, without those that would do nothing.
+fn replacements_in(inputs: Vec<ReplacementInput>) -> Vec<DictionaryReplacement> {
+    let entries = inputs.into_iter().enumerate();
+    entries
+        .filter_map(|(idx, r)| {
+            let spoken = r.spoken.trim().to_string();
+            let written = r.written.trim().to_string();
+            if spoken.is_empty() || written.is_empty() {
+                return None;
+            }
+            let id = if r.id.is_empty() {
+                format!("user-{idx}")
+            } else {
+                r.id
+            };
+            Some(DictionaryReplacement {
+                id,
+                spoken,
+                written,
+                inflects: r.inflects,
+                no_acoustic_boost: r.no_acoustic_boost,
+                allows_phonetic_matching: r.allows_phonetic_matching,
+            })
+        })
+        .collect()
+}
+
+/// The person's snippets, without those that would do nothing.
+fn snippets_in(inputs: Vec<SnippetInput>) -> Vec<VoiceSnippet> {
+    let snippets = inputs.into_iter().enumerate();
+    snippets
+        .filter_map(|(idx, s)| {
+            let trigger = s.trigger.trim().to_string();
+            if trigger.is_empty() || s.expansion.is_empty() {
+                return None;
+            }
+            Some(VoiceSnippet {
+                id: if s.id.is_empty() {
+                    format!("snip-{idx}")
+                } else {
+                    s.id
+                },
+                trigger,
+                expansion: s.expansion,
+            })
+        })
+        .collect()
+}
+
+/// What the entries and snippets of a pipeline's configuration look for, which the
+/// engine has to leave as it hears it.
+fn taught_in(config_json: &str) -> Result<Vec<(String, bool)>, String> {
+    let cfg: PipelineConfigInput =
+        serde_json::from_str(config_json).map_err(|e| format!("invalid config: {e}"))?;
+    Ok(taught_forms_with_names(
+        &replacements_in(cfg.replacements),
+        &snippets_in(cfg.snippets),
+        &cfg.own_names,
+    ))
+}
+
 pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String> {
     run_pipeline_with_acoustic(raw_text, config_json, None)
 }
@@ -376,47 +474,8 @@ pub fn run_pipeline_with_acoustic(
     } else {
         Vec::new()
     };
-    for (idx, r) in cfg.replacements.into_iter().enumerate() {
-        let spoken = r.spoken.trim().to_string();
-        let written = r.written.trim().to_string();
-        if spoken.is_empty() || written.is_empty() {
-            continue;
-        }
-        let id = if r.id.is_empty() {
-            format!("user-{idx}")
-        } else {
-            r.id
-        };
-        replacements.push(DictionaryReplacement {
-            id,
-            spoken,
-            written,
-            inflects: r.inflects,
-            no_acoustic_boost: r.no_acoustic_boost,
-            allows_phonetic_matching: r.allows_phonetic_matching,
-        });
-    }
-
-    let snippets: Vec<VoiceSnippet> = cfg
-        .snippets
-        .into_iter()
-        .enumerate()
-        .filter_map(|(idx, s)| {
-            let trigger = s.trigger.trim().to_string();
-            if trigger.is_empty() || s.expansion.is_empty() {
-                return None;
-            }
-            Some(VoiceSnippet {
-                id: if s.id.is_empty() {
-                    format!("snip-{idx}")
-                } else {
-                    s.id
-                },
-                trigger,
-                expansion: s.expansion,
-            })
-        })
-        .collect();
+    replacements.extend(replacements_in(cfg.replacements));
+    let snippets = snippets_in(cfg.snippets);
 
     let tone_profile = parse_tone_profile(cfg.tone_profile.as_deref());
     if tone_profile == Some(ToneProfile::Literal) {
@@ -539,24 +598,31 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOpen
         }
     };
 
+    match open_engine(&c_path, threads as c_int) {
+        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Err(message) => {
+            throw_runtime(&mut env, &message);
+            0
+        }
+    }
+}
+
+fn open_engine(path: &CStr, threads: c_int) -> Result<EngineHandle, String> {
     let mut error: *const c_char = std::ptr::null();
-    let model = unsafe { ore_model_open(c_path.as_ptr(), &mut error) };
+    let model = unsafe { ore_model_open(path.as_ptr(), &mut error) };
     if model.is_null() {
         let detail = unsafe { owned_cstr(error) };
-        let msg = if detail.is_empty() {
+        return Err(if detail.is_empty() {
             "the model file could not be opened".to_string()
         } else {
             detail
-        };
-        throw_runtime(&mut env, &msg);
-        return 0;
+        });
     }
 
-    let session = unsafe { ore_session_open(model, threads as c_int) };
+    let session = unsafe { ore_session_open(model, threads) };
     if session.is_null() {
         unsafe { ore_model_close(model) };
-        throw_runtime(&mut env, "not enough memory to start the recognizer");
-        return 0;
+        return Err("not enough memory to start the recognizer".to_string());
     }
     unsafe { ore_session_set_spelling(session, SPELLING.as_ptr().cast(), SPELLING.len()) };
 
@@ -569,15 +635,15 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOpen
         );
     }
 
-    let handle = Box::new(EngineHandle {
+    Ok(EngineHandle {
         inner: Mutex::new(SessionInner {
             model,
             session,
             bpe_lm: std::ptr::null_mut(),
+            languages: DeviceLanguages::default(),
         }),
         abort_flag,
-    });
-    Box::into_raw(handle) as jlong
+    })
 }
 
 #[no_mangle]
@@ -662,6 +728,68 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetV
     }
 }
 
+/// Tells the engine what the person's entries and snippets look for in its words. Without
+/// memory for that it still knows what it knew before, and answers `false`.
+fn set_taught(engine: &EngineHandle, forms: &[(String, bool)]) -> bool {
+    let texts: Vec<(CString, bool)> = forms
+        .iter()
+        .filter_map(|(text, endings)| Some((CString::new(text.as_str()).ok()?, *endings)))
+        .collect();
+    let raw: Vec<RawTaughtForm> = texts
+        .iter()
+        .map(|(text, endings)| RawTaughtForm {
+            text: text.as_ptr(),
+            takes_endings: c_int::from(*endings),
+        })
+        .collect();
+    let Ok(guard) = engine.inner.lock() else {
+        return false;
+    };
+    // The engine copies every string it keeps.
+    unsafe { ore_session_set_taught(guard.session, raw.as_ptr(), raw.len() as c_int) == ORE_OK }
+}
+
+/// `words_json` holds the replacements and snippets that `nativeProcessText` gets.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetTaught(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    words_json: JString,
+) {
+    if handle == 0 {
+        return;
+    }
+    let json: String = env
+        .get_string(&words_json)
+        .map(Into::into)
+        .unwrap_or_default();
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    if !taught_in(&json).is_ok_and(|forms| set_taught(engine, &forms)) {
+        throw_runtime(&mut env, "could not update the taught forms");
+    }
+}
+
+/// Where the next clip was cut out of a longer recording.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetCut(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    before: jboolean,
+    after: jboolean,
+) {
+    if handle == 0 {
+        return;
+    }
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    if let Ok(guard) = engine.inner.lock() {
+        unsafe {
+            ore_session_set_cut(guard.session, c_int::from(before), c_int::from(after));
+        }
+    }
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetLanguages(
     mut env: JNIEnv,
@@ -672,13 +800,10 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetL
     if handle == 0 {
         return;
     }
-    let cstrings = c_strings(&mut env, &codes);
-    let ptrs: Vec<*const c_char> = cstrings.iter().map(|s| s.as_ptr()).collect();
+    let codes = c_strings(&mut env, &codes);
     let engine = unsafe { &*(handle as *const EngineHandle) };
-    if let Ok(guard) = engine.inner.lock() {
-        unsafe {
-            ore_session_set_languages(guard.session, ptrs.as_ptr(), ptrs.len() as c_int);
-        }
+    if let Ok(mut guard) = engine.inner.lock() {
+        guard.languages.sync(codes);
     }
 }
 
@@ -826,6 +951,7 @@ fn recognize_with_optional_cond(
     owner: Option<&[f32]>,
     fddt: Option<&[f32]>,
     marks: bool,
+    from_microphone: bool,
 ) -> Result<RecognizeResponse, &'static str> {
     struct SpeakerCondReset(*mut RawSession);
     impl Drop for SpeakerCondReset {
@@ -839,7 +965,15 @@ fn recognize_with_optional_cond(
         }
     }
 
-    let guard = engine.inner.lock().map_err(|_| "engine mutex poisoned")?;
+    let mut guard = engine.inner.lock().map_err(|_| "engine mutex poisoned")?;
+    if let Some(codes) = guard.languages.change_for(from_microphone) {
+        let ptrs: Vec<_> = codes.iter().map(|s| s.as_ptr()).collect();
+        if unsafe { ore_session_set_languages(guard.session, ptrs.as_ptr(), ptrs.len() as c_int) }
+            != ORE_OK
+        {
+            guard.languages.applied = None;
+        }
+    }
     let _reset = SpeakerCondReset(guard.session);
     unsafe {
         let _ = ore_session_set_speaker_cond(guard.session, std::ptr::null(), std::ptr::null(), 0);
@@ -958,6 +1092,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
     handle: jlong,
     samples_array: JFloatArray,
     marks: jboolean,
+    from_microphone: jboolean,
 ) -> jstring {
     if handle == 0 {
         let resp = RecognizeResponse {
@@ -991,8 +1126,14 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
     }
 
     let engine = unsafe { &*(handle as *const EngineHandle) };
-    let resp = match recognize_with_optional_cond(engine, &samples, None, None, marks != JNI_FALSE)
-    {
+    let resp = match recognize_with_optional_cond(
+        engine,
+        &samples,
+        None,
+        None,
+        marks != JNI_FALSE,
+        from_microphone != JNI_FALSE,
+    ) {
         Ok(r) => r,
         Err(msg) => {
             throw_runtime(&mut env, msg);
@@ -1071,6 +1212,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
         (owner.len() == ORE_SPEAKER_DIM).then_some(owner.as_slice()),
         (!fddt.is_empty()).then_some(fddt.as_slice()),
         true,
+        true, // Voice Lock follows the microphone only.
     ) {
         Ok(r) => r,
         Err(msg) => {
@@ -1790,6 +1932,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn files_clear_device_languages_until_the_next_dictation() {
+        let tags = vec![CString::new("en-US").unwrap(), CString::new("ru").unwrap()];
+        let mut languages = DeviceLanguages::default();
+        languages.sync(tags.clone());
+        assert_eq!(languages.change_for(true), Some(tags.as_slice()));
+        assert_eq!(languages.change_for(false), Some([].as_slice()));
+        assert_eq!(languages.change_for(false), None);
+        // A vocabulary sync may arrive between two pieces of the same file.
+        let updated = vec![CString::new("cs").unwrap()];
+        languages.sync(updated.clone());
+        assert_eq!(languages.change_for(false), Some([].as_slice()));
+        assert_eq!(languages.change_for(true), Some(updated.as_slice()));
+        assert_eq!(languages.change_for(true), None);
+    }
+
+    #[test]
     fn pipeline_cleans_fillers_and_applies_dictionary_and_snippets() {
         let cfg = r#"{
             "replacements": [{"spoken": "open ramble", "written": "OpenRamble"}],
@@ -1802,6 +1960,96 @@ mod tests {
         let out = run_pipeline("Um, open ramble is at my site.", cfg).unwrap();
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["text"], "OpenRamble is at https://waiwai.is/ramble");
+    }
+
+    /// From sound to the finished text, with a tiny model that hears the same sentence in
+    /// any sound (`engine/tests/saying_model.py`). `words` is what Kotlin hands over.
+    fn dictate(engine: &EngineHandle, words: &str, from_microphone: bool) -> String {
+        assert!(set_taught(engine, &taught_in(words).unwrap()));
+        let mut noise = 1u32;
+        let sound: Vec<f32> = (0..48_000)
+            .map(|_| {
+                noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (noise >> 16) as f32 / 65_536.0 * 0.4 - 0.2
+            })
+            .collect();
+        let heard = recognize_with_optional_cond(engine, &sound, None, None, true, from_microphone)
+            .unwrap();
+        assert_eq!(heard.status, "ok");
+        if words.contains("trigger") {
+            assert!(heard.text.contains("на скрам в"));
+        }
+        let finished = run_pipeline(&heard.text, words).unwrap();
+        let finished: serde_json::Value = serde_json::from_str(&finished).unwrap();
+        finished["text"].as_str().unwrap().to_string()
+    }
+
+    #[test]
+    fn imports_keep_taught_words_when_keyboard_languages_are_cleared() {
+        let model = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../engine/tests/saying.gguf"
+        );
+        let engine = open_engine(&CString::new(model).unwrap(), 1).unwrap();
+        engine.inner.lock().unwrap().languages.sync(vec![
+            CString::new("ru").unwrap(),
+            CString::new("en").unwrap(),
+        ]);
+        let words = r#"{"replacements": [{"spoken": "клод", "written": "Claude"}]}"#;
+        for microphone in [true, false, true] {
+            assert_eq!(
+                dictate(&engine, words, microphone),
+                "Time покажи Claude и digital у Claude на scrum в real"
+            );
+            assert_eq!(
+                engine.inner.lock().unwrap().languages.applied,
+                Some(microphone)
+            );
+        }
+    }
+
+    #[test]
+    fn what_a_person_taught_arrives_from_sound_to_text() {
+        let model = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../engine/tests/saying.gguf"
+        );
+        let engine = open_engine(&CString::new(model).unwrap(), 1).unwrap();
+        // The engine hears "клод" and "скрам", and people type "cloud" and "scrum".
+        assert_eq!(
+            dictate(&engine, "{}", true),
+            "Time покажи cloud и digital у Cloud на scrum в real"
+        );
+        for config in [
+            r#"{"replacements":[{"spoken":"Claude","written":"Claude"}]}"#,
+            r#"{"ownNames":["Claude"]}"#,
+        ] {
+            assert_eq!(
+                dictate(&engine, config, true),
+                "Time покажи Claude и digital у Claude на scrum в real"
+            );
+        }
+        let word = r#"{"replacements": [
+            {"id": "", "spoken": "клод", "written": "Claude", "noAcousticBoost": true},
+            {"id": "", "spoken": "реал", "written": " "}
+        ]}"#;
+        assert_eq!(
+            dictate(&engine, word, true),
+            "Time покажи Claude и digital у Claude на scrum в real"
+        );
+        let snippet = r#"{"snippets": [
+            {"id": "", "trigger": "Скрам", "expansion": "https://meet.example/scrum"},
+            {"id": "", "trigger": "диджитал", "expansion": ""}
+        ]}"#;
+        assert_eq!(
+            dictate(&engine, snippet, true),
+            "Time покажи cloud и digital у Cloud на https://meet.example/scrum в real"
+        );
+        assert_eq!(
+            dictate(&engine, "{}", true),
+            "Time покажи cloud и digital у Cloud на scrum в real",
+            "a deleted word is forgotten"
+        );
     }
 
     #[test]

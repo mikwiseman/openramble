@@ -3,6 +3,7 @@
 //! Ported from `SpokenLists.swift`.
 
 use crate::clean::PromptMode;
+use crate::cyrillic::is_russian_letter;
 use crate::span::ProtectedSpan;
 
 const BULLET_CUES: &[&[&str]] = &[
@@ -10,7 +11,33 @@ const BULLET_CUES: &[&[&str]] = &[
     &["new", "bullet"],
     &["новый", "пункт"],
     &["буллет"],
+    &["булет"],
+    LATIN_BULLET,
 ];
+
+/// "буллет" as the recognizer also writes it: a cue only before a Russian word.
+const LATIN_BULLET: &[&str] = &["bullet"];
+
+pub(crate) fn opens_latin_bullet(rest: &[char]) -> bool {
+    let rest = match rest {
+        [',' | ':' | ';' | '.', tail @ ..] => tail,
+        _ => rest,
+    };
+    if !rest.first().is_some_and(|c| c.is_whitespace()) {
+        return false;
+    }
+    let mut words = rest.split(|c| c.is_whitespace()).filter(|w| !w.is_empty());
+    let Some(first) = words.next() else {
+        return false;
+    };
+    // A quantity or a product like GitHub can precede the Russian word.
+    // Require a capital after the first letter so "Bullet Journal" stays prose.
+    is_russian_letter(first[0])
+        || (first.iter().all(char::is_ascii_digit)
+            || first.iter().all(char::is_ascii_alphabetic)
+                && first[1..].iter().any(char::is_ascii_uppercase))
+            && words.next().is_some_and(|next| is_russian_letter(next[0]))
+}
 
 pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
     if mode != PromptMode::Prose || text.is_empty() {
@@ -50,7 +77,10 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
                     after += 1;
                 }
                 // Require whitespace after cue (or punctuation+whitespace) followed by non-whitespace.
-                if after > ws_start && after < n {
+                if after > ws_start
+                    && after < n
+                    && (*cue != LATIN_BULLET || opens_latin_bullet(&chars[cue_end..]))
+                {
                     matched_end = Some(after);
                     break;
                 }
@@ -84,7 +114,7 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
             out.push_str("\n- ");
         }
         // Capitalize the first character of the bullet item if lowercase.
-        if end < n {
+        if end < n && !spans.iter().any(|s| s.start <= end && end < s.end) {
             let first = chars[end];
             let upper: String = first.to_uppercase().collect();
             out.push_str(&upper);

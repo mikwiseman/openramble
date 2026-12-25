@@ -193,12 +193,12 @@ final class TimedTranscriptionTests: XCTestCase {
             batch: [[Float]], timestamps: Bool, shouldYield: @escaping @Sendable () -> Bool
         ) async throws -> [Result<ASRResult, ASREngineError>] {
             try await transcribe(batch: batch, timestamps: timestamps, speakerConditioning: nil, marks: true,
-                                 certainty: false, shouldYield: shouldYield)
+                                 certainty: false, isDictation: true, shouldYield: shouldYield)
         }
 
         func transcribe(
             batch: [[Float]], timestamps: Bool, speakerConditioning: SpeakerConditioning?, marks: Bool,
-            certainty: Bool, shouldYield: @escaping @Sendable () -> Bool
+            certainty: Bool, isDictation: Bool, shouldYield: @escaping @Sendable () -> Bool
         ) async throws -> [Result<ASRResult, ASREngineError>] {
             batch.map { samples in
                 let word = ASRResult.Word(text: "hello", start: 0.2, end: 0.6, confidence: certainty ? 0.5 : nil)

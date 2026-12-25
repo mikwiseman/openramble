@@ -25,7 +25,7 @@ use ramble_audio::wind::{self, Wind};
 use ramble_core::segmenter::{self, SpeechSegmenter};
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
-use ramble_engine::{Engine, EngineError, SpeakerConditioning, Watch};
+use ramble_engine::{Cut, Engine, EngineError, SpeakerConditioning, Watch};
 use ramble_history::flags::MomentFlag;
 use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
@@ -92,6 +92,12 @@ enum VoiceRoute {
     WordFilter,
     Conditioned,
     Review,
+}
+
+enum NameCheck {
+    OnTake,
+    AfterPause,
+    TextOnly,
 }
 
 /// The model the Mac ships, OpenRamble Voice v5 in Q8_0.
@@ -297,6 +303,41 @@ pub struct WindowTake {
 /// The recognizer, once it is loaded, and the folder of its model.
 type LoadedEngine = Option<(PathBuf, Engine)>;
 
+/// What the person taught, as the engine wants to know it.
+#[derive(Clone, Default)]
+struct Vocabulary {
+    /// The words to lean toward, as they are written.
+    words: Vec<String>,
+    /// What their dictionary looks for afterwards, which has to stay as it was heard.
+    /// This app has no voice snippets, so none are in here.
+    forms: Vec<(String, bool)>,
+    /// Refresh the forms when either the dictionary or the history changes.
+    personal: Arc<[ramble_text::dictionary::DictionaryReplacement]>,
+    own_names: Vec<String>,
+}
+
+impl Vocabulary {
+    fn refresh_forms(&mut self) {
+        self.forms =
+            ramble_text::taught::taught_forms_with_names(&self.personal, &[], &self.own_names);
+    }
+}
+
+/// Sound for the engine at its own rate, and where it was cut out of a longer take.
+#[derive(Clone, Copy)]
+struct Clip<'a> {
+    samples: &'a [f32],
+    cut: Cut,
+}
+
+impl<'a> From<&'a [f32]> for Clip<'a> {
+    /// A whole one.
+    fn from(samples: &'a [f32]) -> Self {
+        let cut = Cut::default();
+        Clip { samples, cut }
+    }
+}
+
 /// The running dictation service.
 pub struct Dictation {
     /// Of the take that records.
@@ -314,11 +355,9 @@ pub struct Dictation {
     /// cold load from a broken app.
     engine: Arc<Mutex<LoadedEngine>>,
     engine_use: Arc<EngineUse>,
-    /// Taught words sent to the recognition engine's acoustic boost.
-    vocabulary: Arc<Mutex<Vec<String>>>,
+    /// What the person taught, for the recognition engine.
+    vocabulary: Arc<Mutex<Vocabulary>>,
     pipeline: Mutex<TextPipeline>,
-    /// Names the person says, spelled as Ramble already wrote them. Never saved.
-    own_names: Mutex<Vec<String>>,
     store: ModelStore,
     speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
@@ -388,6 +427,8 @@ pub(crate) enum Landing {
 
 /// What the microphone heard of one take.
 struct TakeSound {
+    /// When release caught the worker listening to a pause.
+    pause_wait: Option<std::time::Instant>,
     samples: Vec<f32>,
     rate: u32,
     device_uid: Option<String>,
@@ -448,7 +489,7 @@ impl Dictation {
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
             engine_use: Arc::default(),
-            vocabulary: Arc::new(Mutex::new(Vec::new())),
+            vocabulary: Arc::default(),
             // The supplied terms are on from the start, as they are on the
             // Mac. Someone dictating Russian with English terms should not have
             // to discover a dictionary before the product works for them.
@@ -458,7 +499,6 @@ impl Dictation {
             store,
             speaker_store,
             previous_store,
-            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -530,7 +570,7 @@ impl Dictation {
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
             engine_use: Arc::default(),
-            vocabulary: Arc::new(Mutex::new(Vec::new())),
+            vocabulary: Arc::default(),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
@@ -541,7 +581,6 @@ impl Dictation {
                 root.join("Models"),
             ),
             previous_store: None,
-            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -567,11 +606,11 @@ impl Dictation {
     }
 
     /// Rebuild the pipeline from the supplied terms plus the person's own, and
-    /// note the terms to boost. Every recognition gives them to the engine
+    /// note what the engine has to know. Every recognition gives it to the engine
     /// before it begins, so nobody waits here for the one that is running.
     fn reload_pipeline(&self) {
         let personal = self.personal_terms();
-        let vocab: Vec<String> = {
+        let words: Vec<String> = {
             let mut seen = std::collections::HashSet::new();
             personal
                 .iter()
@@ -580,10 +619,15 @@ impl Dictation {
                 .map(|entry| entry.written.clone())
                 .collect()
         };
-        *self
-            .vocabulary
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = vocab;
+        {
+            let mut vocabulary = self
+                .vocabulary
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            vocabulary.words = words;
+            vocabulary.personal = Arc::from(personal.as_slice());
+            vocabulary.refresh_forms();
+        }
 
         let mut replacements = ramble_text::starter::developer();
         replacements.extend(personal);
@@ -877,7 +921,7 @@ impl Dictation {
                     &self.engine,
                     &self.vocabulary,
                     &directory,
-                    mix,
+                    mix.into(),
                     nobody,
                     false,
                     watch,
@@ -907,10 +951,14 @@ impl Dictation {
             .map(|row| row.text.as_str())
             .collect();
         let found = ramble_text::own_names::found(&texts);
-        *self
-            .own_names
+        let mut vocabulary = self
+            .vocabulary
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = found;
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if vocabulary.own_names != found {
+            vocabulary.own_names = found;
+            vocabulary.refresh_forms();
+        }
     }
 
     fn pipeline_for_current_prefs(&self, app_id: Option<&str>) -> TextPipeline {
@@ -920,9 +968,10 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
         pipeline.context.own_names = self
-            .own_names
+            .vocabulary
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .own_names
             .clone();
         let prefs = self.preferences.get();
         let resolved = crate::roadmap::resolve_tone_profile(
@@ -1005,11 +1054,18 @@ impl Dictation {
                         let resampled = ramble_audio::resample(segment, sample_rate)
                             .map_err(|e| e.to_string())?;
                         before.wait_until_written();
+                        let cut = Cut {
+                            before: !whole,
+                            after: !whole,
+                        };
                         Self::recognize_slot(
                             &engine_ref,
                             &vocab_ref,
                             &engine_dir,
-                            &resampled,
+                            Clip {
+                                samples: &resampled,
+                                cut,
+                            },
                             Some((&voice_lock_ref, device_uid.as_deref())),
                             whole && holds_a_crowd,
                             watch,
@@ -1099,11 +1155,18 @@ impl Dictation {
                     return Err(EngineError::Run("The recording is over.".into()));
                 }
                 let voice_lock = Some((&*voice_lock, None));
+                let cut = Cut {
+                    before: true,
+                    after: true,
+                };
                 Self::recognize_slot(
                     &engine,
                     &vocabulary,
                     &directory,
-                    piece,
+                    Clip {
+                        samples: piece,
+                        cut,
+                    },
                     voice_lock,
                     false,
                     watch,
@@ -1281,11 +1344,20 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
+        let pause_wait = stream.as_ref().and_then(|stream| {
+            // The worker holds this lock throughout a listen. Stop new listens
+            // while it is idle, without ever waiting on the microphone path.
+            let pauses = stream.pauses();
+            let idle = pauses.try_lock();
+            let up = stream.key_up();
+            idle.is_err().then_some(up)
+        });
         let sound = capture.map(|capture| {
             let rate = capture.sample_rate();
             let device_uid = capture.device_uid().map(str::to_string);
             let (samples, truncated) = capture.finish();
             TakeSound {
+                pause_wait,
                 samples,
                 rate,
                 device_uid,
@@ -1338,6 +1410,7 @@ impl Dictation {
         files: &mut Option<TakeFiles>,
     ) -> Outcome {
         let Some(TakeSound {
+            pause_wait,
             samples: raw_samples,
             rate,
             device_uid,
@@ -1373,6 +1446,7 @@ impl Dictation {
         // for History. It is made meanwhile: a long one takes a while, and the
         // words must not wait for it.
         let now = Watch::default();
+        let mut waited_for_pauses = std::time::Duration::ZERO;
         let pauses = active_stream.as_ref().map(StreamedTake::pauses);
         let has_listened = || {
             let heard = pauses.as_ref().and_then(|pauses| pauses.lock().ok());
@@ -1382,6 +1456,9 @@ impl Dictation {
             let whole = scope.spawn(|| ramble_audio::resample(&raw_samples, rate));
             let streamed = active_stream.and_then(|stream| {
                 let mut outcome = stream.finish(&raw_samples);
+                if let Some(up) = pause_wait.filter(|_| has_listened()) {
+                    waited_for_pauses = up.elapsed();
+                }
                 let is_silent = |after| self.is_silent_after(&raw_samples, rate, after);
                 let whole = outcome.whole_take(is_silent);
                 // After a second listen at a pause the engine has other sound,
@@ -1389,12 +1466,20 @@ impl Dictation {
                 let listened = has_listened();
                 if let Some(whole) = whole.filter(|whole| listened || self.is_last_heard(whole.run))
                 {
-                    return Some((whole.recognized, listened, whole.review && !truncated));
+                    return Some((whole.recognized, false, whole.review && !truncated));
                 }
                 finish_streamed(outcome, &raw_samples, rate, is_silent, |tail| {
                     let resampled =
                         ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                    self.recognize_for_dictation(&resampled, device_uid.as_deref(), false, now)
+                    let cut = Cut {
+                        before: tail.len() < raw_samples.len(),
+                        after: false,
+                    };
+                    let tail = Clip {
+                        samples: &resampled,
+                        cut,
+                    };
+                    self.recognize_for_dictation(tail, device_uid.as_deref(), false, now)
                         .map(|answer| answer.recognized)
                         .map_err(|error| error.to_string())
                 })
@@ -1411,12 +1496,12 @@ impl Dictation {
             Err(error) => return self.failed(error.to_string(), &raw_samples, rate, files),
         };
         drop(raw_samples);
-        let (recognized, used_streamed, review) = match streamed_recognized {
+        let (recognized, heard_in_pieces, review) = match streamed_recognized {
             Some(streamed) => streamed,
             None => {
                 let device_uid = device_uid.as_deref();
                 let spoken = self.without_silent_end(&samples);
-                match self.recognize_for_dictation(spoken, device_uid, !truncated, now) {
+                match self.recognize_for_dictation(spoken.into(), device_uid, !truncated, now) {
                     Ok(heard) => (heard.recognized, false, heard.review),
                     Err(error) => {
                         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
@@ -1440,16 +1525,48 @@ impl Dictation {
                 std::mem::take(&mut *held)
             })
             .unwrap_or_default();
-        let (text, timed_words) =
-            settle_pauses(&mut pauses, recognized, &samples, |stretch, watch| {
-                self.recognize_for_dictation(stretch, device_uid.as_deref(), false, watch)
-                    .ok()
-                    .map(|answer| answer.recognized)
-            });
+        let engine = Arc::clone(&self.engine);
+        let vocabulary = Arc::clone(&self.vocabulary);
+        let voice_lock = Arc::clone(&self.voice_lock);
+        let device = device_uid.clone();
+        // Charge the earlier wait once, leaving the last words out of it.
+        let start = std::time::Instant::now() - waited_for_pauses;
+        let (text, timed_words) = settle_pauses(
+            &mut pauses,
+            recognized,
+            &samples,
+            start,
+            move |stretch, watch| {
+                let directory = engine
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .as_ref()?
+                    .0
+                    .clone();
+                Self::recognize_slot(
+                    &engine,
+                    &vocabulary,
+                    &directory,
+                    stretch.into(),
+                    Some((&voice_lock, device.as_deref())),
+                    false,
+                    watch,
+                )
+                .ok()
+                .map(|answer| answer.recognized)
+            },
+        );
         self.process_and_deliver_recognized(
             text,
             timed_words,
-            !used_streamed && !pauses.has_listened(),
+            // Only a whole take can lose its sound to a second listen.
+            if heard_in_pieces {
+                NameCheck::TextOnly
+            } else if pauses.has_listened() {
+                NameCheck::AfterPause
+            } else {
+                NameCheck::OnTake
+            },
             route,
             &samples,
             device_uid.as_deref(),
@@ -1496,7 +1613,7 @@ impl Dictation {
         let spoken = self.without_silent_end(samples);
         let Answer {
             recognized, review, ..
-        } = self.recognize_for_dictation(spoken, device_uid, true, watch)?;
+        } = self.recognize_for_dictation(spoken.into(), device_uid, true, watch)?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -1626,7 +1743,7 @@ impl Dictation {
         &self,
         raw_text: String,
         timed_words: Vec<TimedWordSpan>,
-        allow_acoustic_rescore: bool,
+        name_check: NameCheck,
         route: VoiceRoute,
         samples: &[f32],
         device_uid: Option<&str>,
@@ -1641,13 +1758,17 @@ impl Dictation {
         // A long pause after a sentence marks a paragraph; the pipeline decides
         // whether the app the words are going to wants one.
         let marked = paragraphs::mark(&effective_text, &effective_words);
-        let output = if !allow_acoustic_rescore || effective_words.is_empty() {
-            pipeline.process(&marked)
-        } else {
-            let scorer = |candidate: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
-                self.score_span(candidate, start_ms, end_ms)
-            };
-            pipeline.process_with_acoustic(&marked, &effective_words, Some(&scorer))
+        let output = match name_check {
+            NameCheck::OnTake if !effective_words.is_empty() => {
+                let scorer = |candidate: &str, start_ms: i64, end_ms: i64| {
+                    self.score_span(candidate, start_ms, end_ms)
+                };
+                pipeline.process_with_acoustic(&marked, &effective_words, Some(&scorer))
+            }
+            NameCheck::AfterPause => {
+                pipeline.process_with_acoustic(&marked, &effective_words, None)
+            }
+            _ => pipeline.process(&marked),
         };
 
         let effects = self.go_on_writing(Event::Transcribed {
@@ -2458,22 +2579,29 @@ impl Dictation {
 
     fn recognize_slot(
         engine: &Mutex<LoadedEngine>,
-        vocabulary: &Mutex<Vec<String>>,
+        vocabulary: &Mutex<Vocabulary>,
         directory: &Path,
-        samples: &[f32],
+        clip: Clip<'_>,
         voice_lock: Option<(&VoiceLockService, Option<&str>)>,
         check_pause: bool,
         watch: Watch<'_>,
     ) -> Result<Answer, EngineError> {
-        let vocab = vocabulary
+        let Clip { samples, cut } = clip;
+        let taught = vocabulary
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
         let mut slot = engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if watch.stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
+            return Err(EngineError::Cancelled);
+        }
         let loaded = Self::loaded(&mut slot, directory)?;
-        let _ = loaded.set_vocabulary(&vocab);
+        let _ = loaded.set_vocabulary(&taught.words);
+        // Without this list a word the person taught could be respelled and lost.
+        loaded.set_taught(&taught.forms)?;
+        loaded.set_cut(cut);
         // Only a dictation brings a voice to look for, and only a dictation is
         // surely the person's own: a file can hold anybody's voice.
         let languages = match voice_lock {
@@ -2532,7 +2660,7 @@ impl Dictation {
 
     fn recognize_for_dictation(
         &self,
-        samples: &[f32],
+        clip: Clip<'_>,
         device_uid: Option<&str>,
         whole: bool,
         watch: Watch<'_>,
@@ -2541,7 +2669,7 @@ impl Dictation {
         if let Some(stand_in) = &self.stand_in {
             return Ok(Answer {
                 recognized: ramble_engine::Recognized {
-                    text: (stand_in.writes)(samples),
+                    text: (stand_in.writes)(clip.samples),
                     words: Vec::new(),
                     truncated: false,
                     used_speaker_conditioning: true,
@@ -2555,7 +2683,7 @@ impl Dictation {
             &self.engine,
             &self.vocabulary,
             &store.engine_directory(),
-            samples,
+            clip,
             Some((&self.voice_lock, device_uid)),
             whole && Self::holds_a_crowd(store),
             watch,
@@ -2643,7 +2771,7 @@ impl Dictation {
                 &self.engine,
                 &self.vocabulary,
                 &directory,
-                samples,
+                samples.into(),
                 None,
                 false,
                 watch,
@@ -2888,7 +3016,7 @@ pub(crate) mod tests {
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
             engine_use: Arc::default(),
-            vocabulary: Arc::new(Mutex::new(Vec::new())),
+            vocabulary: Arc::default(),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
@@ -2899,7 +3027,6 @@ pub(crate) mod tests {
                 root.join("Models"),
             ),
             previous_store: None,
-            own_names: Mutex::default(),
             history: HistoryStore::new(history),
             folder: TakeFolder::new(root),
             files: Mutex::new(None),
@@ -3076,7 +3203,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                true,
+                NameCheck::OnTake,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -3094,7 +3221,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                true,
+                NameCheck::OnTake,
                 VoiceRoute::Review,
                 &samples,
                 None,
@@ -3258,7 +3385,7 @@ pub(crate) mod tests {
         dictation.process_and_deliver_recognized(
             "Ship it Friday.".into(),
             vec![],
-            true,
+            NameCheck::OnTake,
             VoiceRoute::Conditioned,
             &[0.25; 16_000],
             None,
@@ -3288,7 +3415,7 @@ pub(crate) mod tests {
             let outcome = dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 route,
                 &sound,
                 None,
@@ -3410,7 +3537,7 @@ pub(crate) mod tests {
         dictation.process_and_deliver_recognized(
             "Bring the contract.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &[0.25; 32_000],
             None,
@@ -3488,7 +3615,7 @@ pub(crate) mod tests {
         let outcome = dictation.process_and_deliver_recognized(
             "Ship it Friday.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &sound,
             None,
@@ -3642,7 +3769,7 @@ pub(crate) mod tests {
             let outcome = dictation.process_and_deliver_recognized(
                 String::new(),
                 vec![],
-                true,
+                NameCheck::OnTake,
                 VoiceRoute::WordFilter,
                 sound,
                 None,
@@ -3822,7 +3949,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Ship it Friday.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &sound,
                 None,
@@ -3915,7 +4042,7 @@ pub(crate) mod tests {
         let outcome = dictation.process_and_deliver_recognized(
             "Ship it Friday.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &[0.25; 16_000],
             None,
@@ -4112,7 +4239,11 @@ pub(crate) mod tests {
             drop(busy);
             assert!(waited.is_ok(), "it waited for the engine");
         });
-        assert_eq!(*dictation.vocabulary.lock().unwrap(), ["WaiWai"]);
+        let taught = dictation.vocabulary.lock().unwrap().clone();
+        assert_eq!(taught.words, ["WaiWai"]);
+        // Both ends of the entry stay as the engine hears them.
+        let forms = ["wai wai", "WaiWai"].map(|form| (form.to_string(), true));
+        assert_eq!(taught.forms, forms);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -4144,6 +4275,24 @@ pub(crate) mod tests {
         assert!(terms[1].no_acoustic_boost);
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_completed_pause_does_not_start_the_wait_at_release() {
+        for listening in [true, false] {
+            let dictation = dictation_delivering(typing(pastes));
+            let (stream, send) =
+                StreamedTake::start(16_000, dictation.live.begin(), |_, _, _| unreachable!());
+            let pauses = stream.pauses();
+            pauses.lock().unwrap().begin();
+            // A listen in flight holds this lock until it answers or times out.
+            let _held = listening.then(|| pauses.lock().unwrap());
+            *dictation.stream.lock().unwrap() = Some(stream);
+            dictation.record_with(Capture::that_heard(&[0.2; 16_000]));
+            drop(send);
+            let ended = dictation.end(std::time::Duration::from_secs(1), None);
+            assert_eq!(ended.sound.unwrap().pause_wait.is_some(), listening);
+        }
     }
 
     #[test]
@@ -4307,7 +4456,7 @@ pub(crate) mod tests {
                 start_ms: 0,
                 end_ms: 500,
             }],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &stranger_audio,
             Some("mic-A"),
@@ -4328,7 +4477,7 @@ pub(crate) mod tests {
         let held = review.process_and_deliver_recognized(
             "Keep the middle and the end.".into(),
             vec![],
-            true,
+            NameCheck::OnTake,
             VoiceRoute::Review,
             &stranger_audio,
             Some("mic-A"),
@@ -4360,7 +4509,7 @@ pub(crate) mod tests {
                 start_ms: 0,
                 end_ms: 500,
             }],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::WordFilter,
             &stranger_audio,
             Some("mic-A"),
@@ -4371,6 +4520,139 @@ pub(crate) mod tests {
         assert_eq!(suppressed, Outcome::VoiceLocked);
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_pause_in_a_streamed_take_keeps_the_names_written_from_text() {
+        let root = fresh_root("streamed-names");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.pipeline.lock().unwrap().context.use_built_in_pack = true;
+        dictation.pipeline.lock().unwrap().replacements =
+            vec![ramble_text::dictionary::DictionaryReplacement::new(
+                "1", "Smurfit", "Smurfit",
+            )];
+        let mut samples = vec![0.2; 17 * 16_000];
+        samples[16_000..48_000].fill(0.0);
+        let (heard, again) = std::sync::mpsc::channel();
+        let (stream, mut send) =
+            StreamedTake::start(16_000, dictation.live.begin(), move |s, _, _| {
+                let (text, starts) = if s.len() == 17 * 16_000 {
+                    (
+                        "План готов. Мы открыли квен и смерфит вместе.",
+                        vec![100, 500, 3100, 3900, 5000, 5500, 6100, 6900],
+                    )
+                } else {
+                    heard.send(()).unwrap();
+                    ("готов. Мы", vec![500, 1600])
+                };
+                Ok(Answer {
+                    recognized: ramble_engine::Recognized {
+                        text: text.into(),
+                        words: text
+                            .split_whitespace()
+                            .zip(starts)
+                            .map(|(word, start_ms)| ramble_engine::Word {
+                                text: word.into(),
+                                start_ms,
+                                end_ms: start_ms + 300,
+                            })
+                            .collect(),
+                        ..Default::default()
+                    },
+                    review: false,
+                    run: 0,
+                })
+            });
+        dictation.record_with(Capture::that_heard(&samples));
+        send(crate::stream::Piece::Finished(samples));
+        drop(send);
+        again
+            .recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap();
+        *dictation.stream.lock().unwrap() = Some(stream);
+        assert_eq!(
+            dictation.finish(std::time::Duration::from_secs(17), None),
+            Outcome::Inserted
+        );
+        let rows = dictation.history().load();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(
+            rows[0].text,
+            "План готов. Мы открыли Qwen и Smurfit вместе."
+        );
+    }
+
+    #[test]
+    fn an_exact_personal_rule_still_applies_after_a_second_listen() {
+        let root = fresh_root("taught-at-pause");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let mut entry =
+            ramble_text::dictionary::DictionaryReplacement::new("1", "рейкост", "Raycast");
+        entry.no_acoustic_boost = true;
+        dictation.set_personal_entries(&[entry]).unwrap();
+        let taught = dictation.vocabulary.lock().unwrap().clone();
+        assert!(taught.words.is_empty());
+        assert!(taught.forms.iter().any(|(word, _)| word == "рейкост"));
+        let text = "Мы хотели открыть рейкост.";
+        let words = text
+            .split_whitespace()
+            .zip([100, 500, 3100, 3800])
+            .map(|(word, start_ms)| TimedWordSpan {
+                text: word.into(),
+                start_ms,
+                end_ms: start_ms + 300,
+            })
+            .collect();
+        let outcome = dictation.process_and_deliver_recognized(
+            text.into(),
+            words,
+            NameCheck::AfterPause,
+            VoiceRoute::Conditioned,
+            &[0.1; 80_000],
+            None,
+            false,
+            None,
+            &mut None,
+        );
+        assert_eq!(outcome, Outcome::Inserted);
+        let rows = dictation.history().load();
+        assert_eq!(rows[0].text, "Мы хотели открыть Raycast.");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_second_listen_cannot_turn_a_word_into_an_unverified_name() {
+        let root = fresh_root("pause-name");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.pipeline.lock().unwrap().replacements =
+            vec![ramble_text::dictionary::DictionaryReplacement::new(
+                "1", "Raycast", "Raycast",
+            )];
+        let text = "Мы хотели открыть рейкост.";
+        let words = text
+            .split_whitespace()
+            .enumerate()
+            .map(|(i, word)| TimedWordSpan {
+                text: word.into(),
+                start_ms: i as i64 * 300,
+                end_ms: (i as i64 + 1) * 300,
+            })
+            .collect();
+        let outcome = dictation.process_and_deliver_recognized(
+            text.into(),
+            words,
+            NameCheck::AfterPause,
+            VoiceRoute::Conditioned,
+            &[0.1; 32_000],
+            None,
+            false,
+            None,
+            &mut None,
+        );
+        assert_eq!(outcome, Outcome::Inserted);
+        let rows = dictation.history().load();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(rows[0].text, text);
     }
 
     #[test]
@@ -4393,7 +4675,7 @@ pub(crate) mod tests {
         let outcome = dictation.process_and_deliver_recognized(
             "Sounds good to me.".into(),
             vec![],
-            false,
+            NameCheck::TextOnly,
             VoiceRoute::Conditioned,
             &samples,
             None,
@@ -4441,7 +4723,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "Sounds good to me.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4458,7 +4740,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "hello world. second sentence.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4478,7 +4760,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "cargo test\n--all-targets.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4498,7 +4780,7 @@ pub(crate) mod tests {
             dictation.process_and_deliver_recognized(
                 "um, raw AS spoken.".into(),
                 vec![],
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &samples,
                 None,
@@ -4534,7 +4816,7 @@ pub(crate) mod tests {
                         end_ms: start_ms + 300,
                     })
                     .to_vec(),
-                false,
+                NameCheck::TextOnly,
                 VoiceRoute::Conditioned,
                 &[0.1; 16_000],
                 None,
@@ -4688,13 +4970,18 @@ pub(crate) mod tests {
             let pipeline = dictation.pipeline_for_current_prefs(None);
             pipeline.process("сборка упала в битрайз").text
         };
+        let vocabulary = || dictation.vocabulary.lock().unwrap().clone();
         keep("Открой Bitrise сейчас.", false);
         keep("Чужой Bitrise молчит.", true);
         assert_eq!(written(), "Сборка упала в битрайз");
+        assert!(vocabulary().forms.is_empty());
         keep("Упал Bitrise ночью.", false);
         assert_eq!(written(), "Сборка упала в Bitrise");
+        assert_eq!(vocabulary().forms, [("битрайз".into(), true)]);
+        assert!(vocabulary().words.is_empty());
         dictation.delete_all().unwrap();
         assert_eq!(written(), "Сборка упала в битрайз");
+        assert!(vocabulary().forms.is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -30,6 +30,9 @@ public struct SecondEarSource: Sendable {
     let readers: [SecondEar.Language: Reader]
     /// Whether a text in Latin letters is English, as the system sees it.
     let isEnglish: @Sendable (_ text: String) -> Bool
+    /// The longest a person waits for so many samples. Tests in which the second
+    /// one answers give it more: a busy Mac can take a second to run anything.
+    public var limit: @Sendable (_ samples: Int) -> Duration = { Self.limit(forSamples: $0) }
 
     public init(
         taught: [DictionaryReplacement],
@@ -91,7 +94,7 @@ public struct SecondEarSource: Sendable {
         guard samples.count > Self.longestTake else {
             early?.cancel()
             guard let read = readers[language] else { return nil }
-            return try? await withTranscriptionDeadline(Self.limit(forSamples: samples.count)) { await read(samples) }
+            return try? await withTranscriptionDeadline(limit(samples.count)) { await read(samples) }
         }
         guard let early else { return nil }
         early.close(keeping: stretches.map(\.range))
@@ -99,7 +102,7 @@ public struct SecondEarSource: Sendable {
         // that is read whole.
         let missing = stretches.filter { isFor($0) && !early.progress(of: $0.range).isDone }
         let count = min(missing.reduce(0) { $0 + $1.range.count }, Self.longestTake)
-        let end = ContinuousClock.now + Self.limit(forSamples: count)
+        let end = ContinuousClock.now + limit(count)
         var texts: [String] = []
         var heardAny = false
         for stretch in stretches {
@@ -160,15 +163,18 @@ public struct SecondEarSource: Sendable {
 
     /// Whether the respelled take may stand in for `first`: it presses the same
     /// key at the end, breaks the line as often, loses all of the text to
-    /// cleanup no more than `first` did, and still has every word the
-    /// dictionary steps had put in.
+    /// cleanup no more than `first` did, takes back the same sentence, and
+    /// still has every word the dictionary steps had put in.
     static func mayReplace(_ first: TextPipeline.Run, of text: String, by second: TextPipeline.Run) -> Bool {
         guard second.output.command == first.output.command,
               // A spoken "new line" is no command by now but a break in the text.
               second.output.text.count(where: \.isNewline) == first.output.text.count(where: \.isNewline),
               second.output.text.isEmpty == first.output.text.isEmpty else { return false }
-        let before = SecondEar.plainWords(in: first.provenance.afterDictionary).map(\.letters)
-        let after = SecondEar.plainWords(in: second.provenance.afterDictionary).map(\.letters)
+        let original = SecondEar.Written(first.provenance.afterDictionary)
+        let revised = SecondEar.Written(second.provenance.afterDictionary)
+        guard original.keepsTakeBacks(in: revised) else { return false }
+        let before = original.words.map(\.letters)
+        let after = revised.words.map(\.letters)
         var rest = after[...]
         // In their order, each behind the one before.
         for step in SecondEar.steps(from: SecondEar.plainWords(in: text).map(\.letters), to: before)

@@ -238,6 +238,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         state?.stopLipCameraForTermination()
         state?.devices?.tell(.stop)
+        state?.mediaPlaybackController.setEnabled(false)
         state?.quieterSoundController.appQuits()
         state?.forgetWhatStaysUntilQuit()
         state?.diagnostics.record(.appTerminating)

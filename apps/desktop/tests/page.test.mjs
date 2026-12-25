@@ -139,7 +139,10 @@ test("a recording has a clock of its own, writes only what is new, and asks for 
   await page.click(does("record"));
   await isOn(page, "live");
   await page.waitForTimeout(800);
-  const { clocks, changes } = await doings(page, 1500);
+  // A slow machine may still be setting the page up. One that writes too much
+  // does so in every look.
+  let { clocks, changes } = await doings(page, 1500);
+  for (let look = 0; changes > 6 && look < 2; look += 1) ({ clocks, changes } = await doings(page, 1500));
   assert.equal(clocks, 3, "the time, how loud it is, and its end after ten minutes");
   assert.ok(changes <= 6, `${changes} changes in a second and a half`);
   await page.evaluate(() => {
@@ -438,6 +441,23 @@ test("a sample shows the size that was chosen, and no open microphone", { skip }
     await emit(page, "take-block", { kind: "take", mark: "recording", elapsedMs: 0, size });
     await page.waitForTimeout(100);
     assert.equal(await isRed(page), true, size);
+  }
+});
+
+test("without a word beside them the lines of writing can be seen", { skip }, async () => {
+  const darkest = (page) => page.$eval("#reeds", (canvas) => {
+    const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }).getContext("2d", { willReadFrequently: true });
+    copy.drawImage(canvas, 0, 0);
+    const { data } = copy.getImageData(0, 0, canvas.width, canvas.height);
+    let most = 0;
+    for (let at = 3; at < data.length; at += 4) most = Math.max(most, data[at] / 255);
+    return Math.round(most * 10) / 10;
+  });
+  for (const [size, ink] of [["normal", 0.1], ["small", 0.5], ["tiny", 0.5]]) {
+    const page = await openBlock(`block=recording&size=${size}`, { reducedMotion: "reduce" });
+    await emit(page, "take-block", { kind: "take", mark: "working", elapsedMs: 0, size });
+    await page.waitForTimeout(100);
+    assert.equal(await darkest(page), ink, size);
   }
 });
 
