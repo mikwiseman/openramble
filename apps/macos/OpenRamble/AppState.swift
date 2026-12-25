@@ -858,11 +858,8 @@ public final class AppState {
 
     /// Words that could not land while the next take was said, kept until that
     /// one is over.
-    private var unseenWaitingWords: WaitingWords? {
-        didSet { unseenWaitingFile = unseenWaitingWords == nil ? nil : recoveredFile ?? unseenWaitingFile }
-    }
+    private var unseenWaitingWords: (waiting: WaitingWords, file: RecordingDisposition?)?
     @ObservationIgnored private var recoveredFile: RecordingDisposition?
-    @ObservationIgnored private var unseenWaitingFile: RecordingDisposition?
 
     /// Whether a take waits for the one before it to be written.
     private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
@@ -2574,7 +2571,11 @@ public final class AppState {
                     // The waiting words are in History already; a new take
                     // is the news now. Unless nobody has seen them yet, because
                     // this take was being said when they could not land.
-                    self?.unseenWaitingWords = followed ? self?.waitingWords ?? self?.unseenWaitingWords : nil
+                    if !followed {
+                        self?.unseenWaitingWords = nil
+                    } else if let waiting = self?.waitingWords {
+                        self?.unseenWaitingWords = (waiting, self?.recoveredFile)
+                    }
                     self?.waitingWords = nil
                     self?.takeNotKept = false
                     self?.audioNotKept = false
@@ -3148,7 +3149,7 @@ public final class AppState {
             if takenUp.contains(recording.lastPathComponent) { return false }
             // The paste can still retire this exact recording. Do not turn
             // it into a second, independent History entry in the meantime.
-            if recoveredFile?.owns(recording) == true || unseenWaitingFile?.owns(recording) == true { return false }
+            if recoveredFile?.owns(recording) == true || unseenWaitingWords?.file?.owns(recording) == true { return false }
             guard let updated = try? historyStore.takeUp(recording, limit: historyLimit) else { return true }
             takenUp.insert(recording.lastPathComponent)
             history = updated
@@ -3916,12 +3917,11 @@ public final class AppState {
     /// take after it that wait too are the news, and these are in History.
     private func showUnseenWaitingWords() {
         guard let unseen = unseenWaitingWords, waitingWords == nil, !isTakeWaiting else { return }
-        let file = unseenWaitingFile
         unseenWaitingWords = nil
-        recoveredText = unseen.words
-        recoveredFile = file
-        waitingWords = unseen
-        if unseen.isCopied { scheduleCopiedDismissal(after: copiedDismissDelay) }
+        recoveredText = unseen.waiting.words
+        recoveredFile = unseen.file
+        waitingWords = unseen.waiting
+        if unseen.waiting.isCopied { scheduleCopiedDismissal(after: copiedDismissDelay) }
     }
 
     private func scheduleCopiedDismissal(after delay: Duration) {
