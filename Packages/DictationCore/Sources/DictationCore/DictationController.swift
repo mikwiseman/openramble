@@ -1277,6 +1277,34 @@ public final class DictationController {
         }
     }
 
+    /// A late start can leave just the last word, below the recognition
+    /// minimum. Keep it under the usual History and Voice Lock rules.
+    private func keepShortSound(
+        _ recording: CapturedRecording, session: DictationSessionID, interruption: String? = nil
+    ) async -> Bool {
+        guard recording.duration > 0 else { return false }
+        var samples = recording.samples
+        if samples?.isEmpty != false, let readSamples, let file = try? await readableURL(for: recording) {
+            samples = try? await withTranscriptionDeadline(recordingReadableDeadline) {
+                try await readSamples(file)
+            }
+        }
+        guard shouldContinue(session) else {
+            await discard(recording.url, session: session)
+            await finishWithoutInsertion(session: session)
+            return true
+        }
+        // Legacy file-only captures may report a momentary start with
+        // neither frames nor a reader. Preserve the existing tap behaviour.
+        if samples?.isEmpty != false, readSamples == nil, recording.duration < 0.25 { return false }
+        guard !SilentTakePolicy.heardOnlySilence(samples) else { return false }
+        await endWordlessTake(
+            recording, samples: samples, target: targetApplication, session: session,
+            hadWords: true, interruption: interruption
+        )
+        return true
+    }
+
     /// End a take that came out without a word: silence is thrown away with a
     /// warning, and sound is kept for History.
     ///
@@ -1291,7 +1319,8 @@ public final class DictationController {
         session: DictationSessionID,
         leftOutByLock: Bool = false,
         hadWords: Bool = false,
-        lockCouldNotCheck: Bool = false
+        lockCouldNotCheck: Bool = false,
+        interruption: String? = nil
     ) async {
         let microphone = takeMicrophone?()
         // An empty result is not an error: the person could remain silent, speak
@@ -1392,7 +1421,10 @@ public final class DictationController {
                 kind: lockCouldNotCheck ? .warning : .info, message: message, wordsDidNotLand: true
             )
         }
-        await report(notice, session: session)
+        let outcome = interruption.map {
+            DictationNotice(kind: .failure, message: $0, reason: .recordingInterrupted)
+        } ?? notice
+        await report(outcome, session: session)
         await cleanup(session: session)
     }
 
@@ -1698,17 +1730,9 @@ public final class DictationController {
             return
         }
 
-        // Pressed and immediately released - nothing to recognize. The engine on such
-        // records refuse to work, but show an error because of this
-        // incorrect: the person simply changed his mind.
-        //
-        // The recorded audio alone does not tell these two stories apart. The key,
-        // held for a dozen seconds against a muted, dead or occupied microphone,
-        // gives exactly the same empty recording - and being silent about it means
-        // eating up an entire dictated paragraph without a single word of
-        // explanation. Therefore, the hold is asked here, and this is the only
-        // place where the session needs it.
+        // The recognizer needs a minimum duration. History does not.
         guard DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) else {
+            if await keepShortSound(recording, session: session) { return }
             // A queued take may open after release or wait for another take
             // to finish. Neither instant measures how long its key was down.
             let held: TimeInterval
@@ -2734,12 +2758,7 @@ public final class DictationController {
             let notice: DictationNotice
             if let recording,
                !DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) {
-                // The device vanished a moment after the start: the take holds
-                // not a single word, there is nothing to rescue. The main path
-                // deletes such fragments silently — here we name the reason of
-                // the interruption and nothing else, otherwise a one-second
-                // device hiccup leaves a "recording for retry" whose retry can
-                // only ever produce an empty result.
+                if await self.keepShortSound(recording, session: session, interruption: message) { return }
                 await self.discard(recording.url, session: session)
                 notice = DictationNotice(kind: .failure, message: message, reason: .recordingInterrupted)
             } else {
