@@ -2,6 +2,14 @@ import XCTest
 @testable import DictationCore
 
 final class TaughtSnippetTests: XCTestCase {
+    func testAnAliasNeedsRussianInItsOwnSentence() {
+        let pipeline = TextPipeline(snippets: [VoiceSnippet(trigger: "линк", expansion: "private")])
+        for sentence in ["Привет! Send me the link tomorrow.", "Send the link. Спасибо."] {
+            XCTAssertEqual(pipeline.process(sentence).text, sentence)
+        }
+        XCTAssertEqual(pipeline.process("Дай link завтра. Send the link.").text, "Дай private завтра. Send the link.")
+    }
+
     func testOneRussianWordDoesNotTurnEnglishProseIntoAShortcut() {
         let snippet = VoiceSnippet(trigger: "линк", expansion: "private")
         let pipeline = TextPipeline(snippets: [snippet])

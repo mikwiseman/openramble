@@ -49,6 +49,7 @@ public enum VoiceSnippets {
         guard !active.isEmpty, !text.isEmpty else { return text }
 
         let triggers = SnippetSpelling.includingAliases(active, in: text)
+        let singleAliases = Set(triggers.dropFirst(active.count).map(\.trigger).filter { !$0.contains(" ") })
         // The ordinary matcher protects CamelCase. Only a whole Russian
         // shortcut with a known product name can mean the shortcut here.
         if SnippetSpelling.isProductName(spans) {
@@ -84,6 +85,16 @@ public enum VoiceSnippets {
         for span in utf16Ranges(for: spans, in: text) {
             occupied.insert(integersIn: span.location..<NSMaxRange(span))
         }
+        // A standalone alias was handled above. In running text a single
+        // borrowed word needs Russian in its own sentence.
+        var russian = IndexSet()
+        if !singleAliases.isEmpty {
+            let sentences = text.split { $0.isNewline || ".!?…。！？".contains($0) }
+            for sentence in sentences where sentence.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter) {
+                let range = NSRange(sentence.startIndex..<sentence.endIndex, in: text)
+                russian.insert(integersIn: range.location..<NSMaxRange(range))
+            }
+        }
         var edits: [(Range<String.Index>, String)] = []
         let whole = NSRange(text.startIndex..., in: text)
         for snippet in ordered {
@@ -94,12 +105,14 @@ public enum VoiceSnippets {
             // candidate in "go go go".
             let pattern = "(?<![\\p{L}\\p{N}])(?=(" + body + ")(?![\\p{L}\\p{N}]))"
             guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
+            let needsRussian = singleAliases.contains(snippet.trigger)
             let clean = expansionEndsCleanly(snippet.expansion)
             for match in regex.matches(in: text, range: whole) {
                 let hit = match.range(at: 1)
                 let end = NSMaxRange(hit)
                 guard !occupied.intersects(integersIn: hit.location..<end),
                       var range = Range(hit, in: text) else { continue }
+                if needsRussian, !russian.contains(hit.location) { continue }
                 // Swallow a bare sentence dot only if it too is free.
                 if clean, !occupied.contains(end), range.upperBound < text.endIndex, text[range.upperBound] == "." {
                     let afterDot = text.index(after: range.upperBound)

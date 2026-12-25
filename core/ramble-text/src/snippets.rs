@@ -28,7 +28,13 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
         return text.to_string();
     }
 
+    let explicit = active.len();
     crate::snippet_spelling::add_aliases(&mut active, text);
+    let single_aliases: std::collections::HashSet<_> = active[explicit..]
+        .iter()
+        .filter(|s| !s.trigger.contains(' '))
+        .map(|s| s.trigger.clone())
+        .collect();
     // A brand like GitHub looks like code. Only allow the entire Russian
     // shortcut, with that exact product name as a separate word.
     if let [name] = spans {
@@ -77,6 +83,18 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
         }
     }
 
+    // A standalone alias was handled above. In running text a single
+    // borrowed word needs Russian in its own sentence.
+    let mut russian = Vec::new();
+    if !single_aliases.is_empty() {
+        for sentence in chars.split_inclusive(|c| ".!?…。！？\r\n".contains(*c)) {
+            let has_russian = sentence
+                .iter()
+                .copied()
+                .any(crate::cyrillic::is_russian_letter);
+            russian.resize(russian.len() + sentence.len(), has_russian);
+        }
+    }
     let mut edits = Vec::new();
     for snippet in &active {
         let words: Vec<Vec<char>> = snippet
@@ -84,9 +102,13 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
             .split_whitespace()
             .map(|w| w.to_lowercase().chars().collect())
             .collect();
+        let needs_russian = single_aliases.contains(&snippet.trigger);
         let clean = expansion_ends_cleanly(&snippet.expansion);
         for start in 0..n {
-            if occupied[start] || (start > 0 && is_word_char(chars[start - 1])) {
+            if occupied[start]
+                || (needs_russian && !russian[start])
+                || (start > 0 && is_word_char(chars[start - 1]))
+            {
                 continue;
             }
             let Some(mut end) = match_phrase_at(&chars, &lower_chars, start, &words) else {

@@ -1,6 +1,28 @@
 use ramble_text::{TextPipeline, VoiceSnippet};
 
 #[test]
+fn an_alias_needs_russian_in_its_own_sentence() {
+    let pipeline = TextPipeline {
+        snippets: vec![VoiceSnippet {
+            id: "s".into(),
+            trigger: "линк".into(),
+            expansion: "private".into(),
+        }],
+        ..TextPipeline::default()
+    };
+    for sentence in [
+        "Привет! Send me the link tomorrow.",
+        "Send the link. Спасибо.",
+    ] {
+        assert_eq!(pipeline.process(sentence).text, sentence);
+    }
+    assert_eq!(
+        pipeline.process("Дай link завтра. Send the link.").text,
+        "Дай private завтра. Send the link."
+    );
+}
+
+#[test]
 fn one_russian_word_does_not_turn_english_prose_into_a_shortcut() {
     let mut pipeline = TextPipeline {
         snippets: vec![VoiceSnippet {
