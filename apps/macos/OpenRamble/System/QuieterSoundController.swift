@@ -249,7 +249,7 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
         return SoundOutput(device: device, volume: position, sound: PlayingSound(
             route: route(of: id, device),
             isPlaying: !isMuted(id) && PausableMedia.isHeard(processes, isMusicPaused: isMusicPaused),
-            isInCall: processes.contains(where: \.isUsingMicrophone),
+            isInCall: PausableMedia.isInCall(processes),
             volume: levels.volume,
             softest: levels.softest
         ))

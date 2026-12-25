@@ -687,6 +687,16 @@ final class QuieterSoundTests: XCTestCase {
         }
     }
 
+    func testTheSystemsOwnSpeechServiceIsNoCall() {
+        let service = AudioProcess(bundleID: "com.apple.CoreSpeech", isPlaying: false, isUsingMicrophone: true)
+        let phone = AudioProcess(bundleID: "com.apple.avconferenced", isPlaying: true, isUsingMicrophone: true)
+        let unknown = AudioProcess(bundleID: nil, isPlaying: false, isUsingMicrophone: true)
+        let music = AudioProcess(bundleID: "com.apple.Music", isPlaying: true, isUsingMicrophone: false)
+        XCTAssertFalse(PausableMedia.isInCall([music, service]))
+        XCTAssertTrue(PausableMedia.isInCall([service, phone]))
+        XCTAssertTrue(PausableMedia.isInCall([unknown]))
+    }
+
     /// Music that was just paused goes on sending silence. A browser does not.
     func testPausedMusicIsNotHeard() {
         let music = AudioProcess(bundleID: "com.spotify.client.helper", isPlaying: true, isUsingMicrophone: false)
