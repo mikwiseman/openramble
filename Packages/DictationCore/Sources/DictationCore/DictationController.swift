@@ -1694,7 +1694,8 @@ public final class DictationController {
         speculativeTail: StreamedSegmentRecognizer.SpeculativeResult? = nil,
         skipSilentTail: Bool = false,
         hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?,
-        transcribe: @Sendable ([Float]) async throws -> ASRResult
+        transcribe: @Sendable ([Float]) async throws -> ASRResult,
+        verifyPiece: @Sendable ([ASRResult.Word], [Float]) async -> VoiceLockWordFilterResult
     ) async throws -> ASRResult {
         guard consumedSamples >= 0, consumedSamples <= samples.count,
               texts.count == segmentSampleCounts.count,
@@ -1729,21 +1730,37 @@ public final class DictationController {
             tail = nil
         }
         if let tail {
-            // A short ending can make the combined decode blank. Keep the
-            // committed words unless a speaker filter may have excluded them.
+            // A short ending can make the combined decode blank. For a
+            // locked take only the original piece can prove whose words
+            // these were. A blank retry is never permission to bypass it.
             let index = pieces.count
+            var text = tail.text
+            var words = tail.words
             if index < texts.count, index < segmentConditioned.count,
-               !segmentConditioned[index], !tail.usedSpeakerConditioning,
-               tail.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                !texts[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                pieces.append(texts[index])
-                timings.append(index < segmentWords.count ? segmentWords[index] : [])
-                conditioned.append(false)
-            } else {
-                pieces.append(tail.text)
-                timings.append(tail.words)
-                conditioned.append(tail.usedSpeakerConditioning)
+                let previous = index < segmentWords.count ? segmentWords[index] : []
+                if !segmentConditioned[index], !tail.usedSpeakerConditioning {
+                    text = texts[index]
+                    words = previous
+                } else if segmentConditioned[index], tail.usedSpeakerConditioning, !previous.isEmpty {
+                    let decision = await verifyPiece(previous, Array(samples[tailStart..<consumedSamples]))
+                    try Task.checkCancellation()
+                    switch decision {
+                    case .passThrough(.speakerMatched):
+                        text = texts[index]
+                        words = previous
+                    case let .keepSubset(indices):
+                        let allowed = Set(indices)
+                        words = previous.indices.filter(allowed.contains).map { previous[$0] }
+                        text = words.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " ")
+                    default: break
+                    }
+                }
             }
+            pieces.append(text)
+            timings.append(words)
+            conditioned.append(tail.usedSpeakerConditioning)
             counts.append(samples.count - tailStart)
         }
 
@@ -1986,6 +2003,12 @@ public final class DictationController {
             let streamed = streamedSegments
             let consumedSamples = recording.consumedSampleCount
             let hasSpeechAfter = self.hasSpeechAfter
+            // Runs under the same deadline as the combined recognition.
+            let verifyPiece: @Sendable ([ASRResult.Word], [Float]) async -> VoiceLockWordFilterResult = {
+                [filterVoiceLockWords] words, samples in
+                guard let filterVoiceLockWords else { return .unavailable }
+                return await filterVoiceLockWords(words) { samples }
+            }
             let framedRecognition: @Sendable () async throws -> ASRResult = {
                 [transcribe, transcribeSamples, readSamples, streamed, consumedSamples, hasSpeechAfter] in
                 pickedUpBox.set(dispatchedAt.duration(to: clockNow()))
@@ -2034,7 +2057,8 @@ public final class DictationController {
                                     samples: bufferedSamples,
                                     speculativeTail: speculative,
                                     hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples
+                                    transcribe: transcribeSamples,
+                                    verifyPiece: verifyPiece
                                 )
                             }
                             if !texts.isEmpty {
@@ -2052,7 +2076,8 @@ public final class DictationController {
                                     samples: bufferedSamples,
                                     skipSilentTail: silentTail,
                                     hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples
+                                    transcribe: transcribeSamples,
+                                    verifyPiece: verifyPiece
                                 )
                             }
                         }
@@ -2113,7 +2138,8 @@ public final class DictationController {
                             speculativeTail: speculative,
                             skipSilentTail: silentTail,
                             hasSpeechAfter: hasSpeechAfter,
-                            transcribe: transcribeSamples
+                            transcribe: transcribeSamples,
+                            verifyPiece: verifyPiece
                         )
                     }
                     if case let .failed(error) = outcome {
