@@ -225,15 +225,15 @@ private struct NextTake {
     var stopped: (at: ContinuousClock.Instant, date: Date)?
     /// What the microphone heard, from the moment the key came up.
     var recording: Task<CapturedRecording, any Error>?
-    var loss: Loss?
+    var loss: (reason: Loss, date: Date)?
 
     /// Somebody may still be speaking into it.
     var isOpen: Bool { stopped == nil && loss == nil }
 
     /// How long it was said, once it is.
     var length: TimeInterval {
-        guard case let .open(_, since) = microphone, let stopped else { return 0 }
-        return max(0, stopped.date.timeIntervalSince(since))
+        guard case let .open(_, since) = microphone, let end = stopped?.date ?? loss?.date else { return 0 }
+        return max(0, end.timeIntervalSince(since))
     }
 }
 
@@ -3092,7 +3092,7 @@ public final class DictationController {
     private func loseNextTake(_ session: DictationSessionID, to loss: NextTake.Loss) -> Bool {
         guard let index = nextTakes.firstIndex(where: { $0.session == session }) else { return false }
         if nextTakes[index].isOpen {
-            nextTakes[index].loss = loss
+            nextTakes[index].loss = (loss, now())
             tellPanel(.transcribing, elapsed: nextTakes[index].length, session: session)
             stopHearing(session)
             letTheWordsLand()
@@ -3202,7 +3202,7 @@ public final class DictationController {
             )
             if take.stopped != nil { stopArrivedBeforeTheMicrophoneOpened(session: take.session) }
         }
-        switch take.loss {
+        switch take.loss?.reason {
         case let .preserve(message): preserveActiveRecording(session: take.session, reason: message)
         case let .interrupt(message): interrupt(session: take.session, reason: message)
         case nil: break
