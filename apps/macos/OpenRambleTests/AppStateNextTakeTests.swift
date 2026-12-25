@@ -17,6 +17,7 @@ private struct TestSpeakers: SoundVolumeDriving {
         ))
     }
 
+    func isSpeakerOutput(_ device: String) -> Bool { device == "speakers" }
     func volume(of device: String) -> Double? { current }
     func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? {
         (position * 100 - 100, -100)

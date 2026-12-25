@@ -34,6 +34,9 @@ final class QuieterSoundTests: XCTestCase {
                 ))
             }
         }
+        func isSpeakerOutput(_ device: String) -> Bool {
+            device == self.device ? route == .speakers : device == "speakers"
+        }
         func volume(of device: String) -> Double? {
             if missedReads > 0 {
                 missedReads -= 1
@@ -384,6 +387,34 @@ final class QuieterSoundTests: XCTestCase {
                 controller.settleForTests()
             }
             XCTAssertEqual(driver.volumes["speakers"], before)
+            XCTAssertFalse(isNoteThere)
+        }
+    }
+
+    func testTheHeadphoneJackCanShareTheSpeakerDeviceID() throws {
+        for sameLevel in [true, false] {
+            let driver = FakeVolume()
+            let controller = makeController(driver, delay: .seconds(60))
+            controller.dictationStarted(isMusicPaused: false)
+            controller.settleForTests()
+            let low = try XCTUnwrap(driver.volumes["speakers"])
+
+            // The source changes on one built-in device. Each has its own level.
+            driver.route = .wired
+            let headphones = sameLevel ? low : 0.4
+            driver.volumes["speakers"] = headphones
+            controller.dictationEnded()
+            controller.macWoke()
+            controller.settleForTests()
+            XCTAssertEqual(driver.volumes["speakers"], headphones)
+            XCTAssertEqual(driver.writes.count, 1)
+            XCTAssertTrue(isNoteThere)
+
+            driver.route = .speakers
+            driver.volumes["speakers"] = low
+            controller.macWoke()
+            controller.settleForTests()
+            XCTAssertEqual(driver.volumes["speakers"], 0.8)
             XCTAssertFalse(isNoteThere)
         }
     }
