@@ -866,3 +866,26 @@ private final class SteppedDate: @unchecked Sendable {
         }
     }
 }
+
+extension NextTakeTests {
+    func testDeleteAllForgetsStoppedTakesButKeepsTheOpenMicrophone() async throws {
+        let controller = makeController()
+        var archived: [String] = []
+        controller.onTakeFinished = { text, _, _, _, _ in archived.append(text); return true }
+        try await sayTheFirst(controller)
+        press(controller, in: "Chat")
+        try await until("second") { await capture.opened.count == 2 }
+        release(controller)
+        try await until("second closed") { await capture.closed.count == 2 }
+        press(controller, in: "Notes")
+        try await until("third") { await capture.opened.count == 3 }
+        XCTAssertTrue(controller.hasStoppedTakes)
+        controller.deleteStoppedTakes()
+        release(controller)
+        for index in 1...3 { await recognizer.letWrite(index) }
+        try await until("third finished") { controller.state == .idle && !controller.isTakeWaiting }
+        XCTAssertEqual(archived, ["Third."])
+        XCTAssertEqual(inserter.pasted, ["Third. > Notes"])
+        XCTAssertNil(controller.pendingRecovery)
+    }
+}

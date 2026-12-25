@@ -565,6 +565,14 @@ public final class DictationController {
     private var beganAt: ContinuousClock.Instant?
     private var activeRecoveryTickets: [DictationSessionID: RecordingRecoveryTicket] = [:]
     private var currentDisposition: RecordingDisposition?
+    // Stopped takes that History does not own yet. Never includes the
+    // separate recordings the recovery store has published for review.
+    private var unfiled: [DictationSessionID: RecordingDisposition] = [:]
+
+    public var hasStoppedTakes: Bool {
+        !unfiled.isEmpty || state == .transcribing || state == .inserting || deferredStopRequested
+            || nextTakes.contains { !$0.isOpen }
+    }
     private var recordingStartedAt: Date?
     /// The path returned at capture start remains the cancellation handle even
     /// while a stop operation is suspended before it can return its artifact.
@@ -1409,6 +1417,7 @@ public final class DictationController {
             // History on its own. The notice says where the take went
             // only once that is known.
             let started = ContinuousClock.now
+            if historyEndsWithApp?() == false { unfiled[session] = recording.disposition }
             let file = Task { [weak self] in
                 guard let self else { throw CancellationError() }
                 return try await self.recoverySourceURL(for: recording)
@@ -1520,6 +1529,7 @@ public final class DictationController {
     ) -> Bool {
         let thrownAway = recording.disposition.state == .deleteRequested
             || (isCurrent(session) && !shouldContinue(session))
+        if thrownAway { unfiled[session] = nil }
         let source: (url: URL, rebuiltFromPCM: Bool)
         switch file {
         case let .success(found):
@@ -1552,6 +1562,7 @@ public final class DictationController {
             if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(recording.url) }
             return false
         }
+        unfiled[session] = nil
         // History made its own copy; the take and any rebuilt one are needed by nobody after.
         RecordingFileDisposer.shared.submit(source.rebuiltFromPCM ? [source.url, recording.url] : [recording.url])
         return true
@@ -2515,6 +2526,7 @@ public final class DictationController {
         ))
         if wantsAudio && historyEndsWithApp?() != true && (kept != true || source == nil) {
             // Keep the best available file for the existing recovery scan.
+            unfiled[session] = recording.disposition
             recording.disposition.keepInBackground()
             if source?.rebuiltFromPCM == true { RecordingFileDisposer.shared.submit(recording.url) }
         } else if let source, source.rebuiltFromPCM {
@@ -2737,6 +2749,24 @@ public final class DictationController {
             return
         }
         guard DictationStopPolicy.canCancel(state: state) else { return }
+        cancelCurrentTake()
+    }
+
+    /// Delete All reaches a key-up even if the writer, recognizer or paste
+    /// has not answered. It leaves an open microphone and published items alone.
+    public func deleteStoppedTakes() {
+        pendingRecovery = nil
+        for file in unfiled.values { file.requestDelete() }
+        unfiled.removeAll()
+        for index in nextTakes.indices.reversed() where !nextTakes[index].isOpen {
+            cancelNextTake(at: index)
+        }
+        if state == .transcribing || state == .inserting || deferredStopRequested {
+            cancelCurrentTake()
+        }
+    }
+
+    private func cancelCurrentTake() {
         streamedSegments?.cancel()
         endLiveWords()
         onLivePreviewChange?(nil)
@@ -3167,7 +3197,7 @@ public final class DictationController {
         take.turn.neverComes()
         take.stream?.cancel()
         take.live?.stop()
-        isHandsFreeActive = false
+        isHandsFreeActive = nextTakes.last.map { $0.isOpen && $0.isHandsFree } ?? false
         giveBackMicrophone(take.session)
         letTheWordsLand()
     }

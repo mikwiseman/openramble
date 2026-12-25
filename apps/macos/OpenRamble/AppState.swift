@@ -3641,6 +3641,7 @@ public final class AppState {
     public var canClearHistory: Bool {
         !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
             || lastTakeText != nil || unseenWaitingWords != nil || justDeleted != nil || isRecoveryOperationActive
+            || controller?.hasStoppedTakes == true
     }
 
     public func clearHistory() {
@@ -3651,6 +3652,7 @@ public final class AppState {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
             return
         }
+        controller?.deleteStoppedTakes()
         forgetMomentFlags(of: history.map(\.id))
         forgetDeleted()
         history = []
