@@ -311,6 +311,16 @@ struct Vocabulary {
     /// What their dictionary looks for afterwards, which has to stay as it was heard.
     /// This app has no voice snippets, so none are in here.
     forms: Vec<(String, bool)>,
+    /// Refresh the forms when either the dictionary or the history changes.
+    personal: Arc<[ramble_text::dictionary::DictionaryReplacement]>,
+    own_names: Vec<String>,
+}
+
+impl Vocabulary {
+    fn refresh_forms(&mut self) {
+        self.forms =
+            ramble_text::taught::taught_forms_with_names(&self.personal, &[], &self.own_names);
+    }
 }
 
 /// Sound for the engine at its own rate, and where it was cut out of a longer take.
@@ -348,8 +358,6 @@ pub struct Dictation {
     /// What the person taught, for the recognition engine.
     vocabulary: Arc<Mutex<Vocabulary>>,
     pipeline: Mutex<TextPipeline>,
-    /// Names the person says, spelled as Ramble already wrote them. Never saved.
-    own_names: Mutex<Vec<String>>,
     store: ModelStore,
     speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
@@ -489,7 +497,6 @@ impl Dictation {
             store,
             speaker_store,
             previous_store,
-            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -572,7 +579,6 @@ impl Dictation {
                 root.join("Models"),
             ),
             previous_store: None,
-            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -611,13 +617,15 @@ impl Dictation {
                 .map(|entry| entry.written.clone())
                 .collect()
         };
-        *self
-            .vocabulary
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Vocabulary {
-            words,
-            forms: ramble_text::taught_forms(&personal, &[]),
-        };
+        {
+            let mut vocabulary = self
+                .vocabulary
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            vocabulary.words = words;
+            vocabulary.personal = Arc::from(personal.as_slice());
+            vocabulary.refresh_forms();
+        }
 
         let mut replacements = ramble_text::starter::developer();
         replacements.extend(personal);
@@ -941,10 +949,14 @@ impl Dictation {
             .map(|row| row.text.as_str())
             .collect();
         let found = ramble_text::own_names::found(&texts);
-        *self
-            .own_names
+        let mut vocabulary = self
+            .vocabulary
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = found;
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if vocabulary.own_names != found {
+            vocabulary.own_names = found;
+            vocabulary.refresh_forms();
+        }
     }
 
     fn pipeline_for_current_prefs(&self, app_id: Option<&str>) -> TextPipeline {
@@ -954,9 +966,10 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
         pipeline.context.own_names = self
-            .own_names
+            .vocabulary
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .own_names
             .clone();
         let prefs = self.preferences.get();
         let resolved = crate::roadmap::resolve_tone_profile(
@@ -3004,7 +3017,6 @@ pub(crate) mod tests {
                 root.join("Models"),
             ),
             previous_store: None,
-            own_names: Mutex::default(),
             history: HistoryStore::new(history),
             folder: TakeFolder::new(root),
             files: Mutex::new(None),
@@ -4930,13 +4942,18 @@ pub(crate) mod tests {
             let pipeline = dictation.pipeline_for_current_prefs(None);
             pipeline.process("сборка упала в битрайз").text
         };
+        let vocabulary = || dictation.vocabulary.lock().unwrap().clone();
         keep("Открой Bitrise сейчас.", false);
         keep("Чужой Bitrise молчит.", true);
         assert_eq!(written(), "Сборка упала в битрайз");
+        assert!(vocabulary().forms.is_empty());
         keep("Упал Bitrise ночью.", false);
         assert_eq!(written(), "Сборка упала в Bitrise");
+        assert_eq!(vocabulary().forms, [("битрайз".into(), true)]);
+        assert!(vocabulary().words.is_empty());
         dictation.delete_all().unwrap();
         assert_eq!(written(), "Сборка упала в битрайз");
+        assert!(vocabulary().forms.is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 

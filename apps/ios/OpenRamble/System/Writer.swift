@@ -192,7 +192,9 @@ actor Writer {
     /// Only written forms are hints. Spelling also needs the forms that the
     /// dictionary and snippets will look for after recognition.
     func know(_ polish: Polish) async {
-        await transcriber.setTaught(TaughtForm.forms(for: polish.replacements, snippets: polish.snippets))
+        await transcriber.setTaught(TaughtForm.forms(
+            for: polish.replacements, snippets: polish.snippets, ownNames: polish.ownNames
+        ))
         await transcriber.setVocabulary(polish.vocabulary)
     }
 

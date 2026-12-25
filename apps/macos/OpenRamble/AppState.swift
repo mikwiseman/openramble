@@ -1168,8 +1168,9 @@ public final class AppState {
         ownNamesSearch?.cancel()
         ownNamesSearch = Task { [weak self] in
             let found = await Task.detached(priority: .utility) { OwnNames.found(in: takes) }.value
-            guard !Task.isCancelled else { return }
-            self?.ownNames = found
+            guard !Task.isCancelled, let self, ownNames != found else { return }
+            ownNames = found
+            publishVocabulary()
         }
     }
 
@@ -1678,7 +1679,7 @@ public final class AppState {
     func publishVocabulary() {
         let base = Self.vocabularyTerms(from: replacements)
         let dictationTerms = effectiveRecognitionVocabulary
-        let forms = TaughtForm.forms(for: replacements, snippets: snippets)
+        let forms = TaughtForm.forms(for: replacements, snippets: snippets, ownNames: ownNames)
         Task { [transcriber, importRecognizer] in
             await transcriber?.setTaught(forms)
             await transcriber?.setVocabulary(dictationTerms)
