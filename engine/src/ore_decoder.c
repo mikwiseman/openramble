@@ -4766,19 +4766,48 @@ static void next_common(const spelled_text * a, int * i, const spelled_text * b,
     *j = b->n;
 }
 
-// Words lie next to one another in text, separated by NULs. Read through
-// those too: the two looks can split the same digits into different words.
-static char next_spelling_digit(const char * text, int * at, int end) {
-    while (*at < end) {
-        const char c = text[(*at)++];
-        if (c >= '0' && c <= '9') return c;
+// The spelling key folds "1,5" and "1.5" to "1-5" and loses a leading
+// minus or trailing percent. Get the digits and marks from the pieces.
+static int spelling_number(const struct ore_model * m, const spelled_text * t, int first, int end, char * text, size_t cap) {
+    // A sign can stand on its own just before or after an unchanged number.
+    int       k    = ORE_MAX(0, first - 1);
+    const int stop = ORE_MIN(t->n, end + 1);
+    while (k < stop && !strpbrk(t->text + t->words[k].text, "0123456789")) ++k;
+    if (k == stop) return 0;
+
+    size_t len = 0;
+    for (int p = t->words[first].first; p < t->words[end - 1].end; ++p) {
+        // Leave room for ore_raw_text. Never approve a truncated comparison.
+        if (m->vocab.piece_len[t->raw[p].id] >= (cap - len) / 4) return -1;
+        len += ore_raw_text(m, t->raw, t->n_raw, p, text + len);
     }
-    return 0;
+    // Collapse the name from its first to its last letter, including any
+    // spaces or hyphens between them. Never collapse across a digit.
+    int n = 0, name = -1;
+    for (size_t at = 0; at < len;) {
+        uint32_t     cp   = 0;
+        const size_t step = dec_utf8_cp(text + at, len - at, &cp);
+        if (letter_alphabet(fold_letter(cp))) {
+            if (name < 0) name = n;
+            text[name] = 'a';
+            n = name + 1;
+        } else {
+            if (cp >= '0' && cp <= '9') {
+                name = -1;
+                // The two looks can still split "15" as "1 5".
+                if (n >= 2 && text[n - 1] == ' ' && text[n - 2] >= '0' && text[n - 2] <= '9') --n;
+            }
+            memmove(text + n, text + at, step);
+            n += (int) step;
+        }
+        at += step;
+    }
+    return n;
 }
 
 // Whether words [u, v) of the leaning look are how people write [i, j).
-static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int i, int j, const spelled_text * b, int u,
-                             int v) {
+static int is_usual_spelling(const struct ore_session * s, const spelled_text * a, int i, int j, const spelled_text * b,
+                             int u, int v) {
     // A real mistake of one look changes more than this.
     if (i == j || u == v || j - i > 3 || v - u > 4) return 0;
     float heard = 0.f, other = 0.f, rarest = INFINITY, unused = INFINITY;
@@ -4786,11 +4815,11 @@ static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int 
     for (int k = i; k < j; ++k) {
         if (a->words[k].taught) return 0;
         russian |= a->words[k].russian;
-        add_typed(table, a, &a->words[k], 1, &heard, &n_heard, &unused);
+        add_typed(s->spelling, a, &a->words[k], 1, &heard, &n_heard, &unused);
     }
     for (int k = u; k < v; ++k) {
         if (b->words[k].russian) return 0;
-        add_typed(table, b, &b->words[k], 0, &other, &n_other, &rarest);
+        add_typed(s->spelling, b, &b->words[k], 0, &other, &n_other, &rarest);
     }
     if (!russian || !n_heard || !n_other || rarest < 0.5f) return 0;
     if (other / (float) n_other <= heard / (float) n_heard) return 0;
@@ -4799,14 +4828,10 @@ static int is_usual_spelling(const uint8_t * table, const spelled_text * a, int 
     if (!sound_alike(sa, na, sb, nb)) return 0;
 
     // A close sound can change a name's spelling, never its number.
-    int       x = a->words[i].text, y = b->words[u].text;
-    const int ax = a->words[j - 1].text + a->words[j - 1].len;
-    const int by = b->words[v - 1].text + b->words[v - 1].len;
-    for (;;) {
-        const char digit = next_spelling_digit(a->text, &x, ax);
-        if (digit != next_spelling_digit(b->text, &y, by)) return 0;
-        if (!digit) return 1;
-    }
+    char      x[512], y[512];
+    const int nx = spelling_number(s->m, a, i, j, x, sizeof(x));
+    const int ny = spelling_number(s->m, b, u, v, y, sizeof(y));
+    return nx >= 0 && nx == ny && memcmp(x, y, (size_t) nx) == 0;
 }
 
 // Marks the words that the person's dictionary spells or puts right, and what the app's
@@ -4927,7 +4952,7 @@ void ore_usual_spelling(struct ore_session * s) {
                 const spelled_word * w = &heard.words[k];
                 free_place &= !at[k].until && (w->end <= d->other_from || w->first >= d->other_to);
             }
-            if (free_place && is_usual_spelling(s->spelling, &heard, i, j, &look[l], u, v)) {
+            if (free_place && is_usual_spelling(s, &heard, i, j, &look[l], u, v)) {
                 // A look may have respelled two adjacent words together. Where
                 // the words line up, keep the same change for the neighbours.
                 // A split or a join cannot safely be taken apart.
@@ -4940,7 +4965,7 @@ void ore_usual_spelling(struct ore_session * s) {
                     for (int k = i; k < j; ++k) {
                         if (heard.words[k].personal) continue;
                         const int pos = u + (k - i);
-                        if (!is_usual_spelling(s->spelling, &heard, k, k + 1, &look[l], pos, pos + 1)) continue;
+                        if (!is_usual_spelling(s, &heard, k, k + 1, &look[l], pos, pos + 1)) continue;
                         at[k] = (respelling) { l, pos, pos + 1, k + 1 };
                         found = 1;
                     }

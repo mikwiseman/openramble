@@ -149,17 +149,13 @@ private extension TimeInterval {
 }
 
 /// The two stores the Mac would migrate onto next, checked against the trees the
-/// Swift app actually wrote on this machine.
+/// Swift code actually wrote.
 ///
-/// Skipped where there is nothing installed: an absent model is not a defect in
-/// this code, and a test that fails on a clean checkout teaches people to ignore
-/// failures.
+/// The model is looked for only where WAI_MODELS_ROOT says, never in the
+/// installed app's folder, and without one the test is skipped: an absent model
+/// is not a defect in this code, and a test that fails on a clean checkout
+/// teaches people to ignore failures.
 final class StoreBoundaryTests: XCTestCase {
-    private var supportRoot: URL {
-        URL(fileURLWithPath: NSHomeDirectory())
-            .appending(path: "Library/Application Support/OpenRamble", directoryHint: .isDirectory)
-    }
-
     private var manifestJSON: String? {
         let path = "Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"
         for base in [FileManager.default.currentDirectoryPath, "../..", "../../.."] {
@@ -173,12 +169,11 @@ final class StoreBoundaryTests: XCTestCase {
         guard let manifest = manifestJSON else {
             throw XCTSkip("the shipping manifest is not reachable from here")
         }
-        let models = supportRoot.appending(path: "Models", directoryHint: .isDirectory)
-        guard FileManager.default.fileExists(atPath: models.path) else {
-            throw XCTSkip("no models directory on this machine")
+        guard let models = ProcessInfo.processInfo.environment["WAI_MODELS_ROOT"], !models.isEmpty else {
+            throw XCTSkip("set WAI_MODELS_ROOT to a folder of models")
         }
 
-        let report = try inspectModel(manifestJson: manifest, root: models.path)
+        let report = try inspectModel(manifestJson: manifest, root: models)
         guard report.state == .ready else {
             throw XCTSkip("no complete install here: \(report.state)")
         }

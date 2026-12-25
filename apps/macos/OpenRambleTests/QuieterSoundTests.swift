@@ -21,6 +21,7 @@ final class QuieterSoundTests: XCTestCase {
         var missedReads = 0
         var delayLowering = false
         var pending: Double?
+        var levelDuringConversion: Double?
         var manualLevel: Double?
         var onRestore: (() -> Void)?
         var captureNoteAtWrite: URL?
@@ -33,6 +34,12 @@ final class QuieterSoundTests: XCTestCase {
                     route: route, isPlaying: true, isInCall: inCall, volume: decibels(at: $0), softest: -100
                 ))
             }
+        }
+        func stillCurrent(_ output: SoundOutput) -> Bool {
+            device == output.device && isSpeakerOutput(device) && volumes[device] == output.volume
+        }
+        func isSpeakerOutput(_ device: String) -> Bool {
+            device == self.device ? route == .speakers : device == "speakers"
         }
         func volume(of device: String) -> Double? {
             if missedReads > 0 {
@@ -62,7 +69,8 @@ final class QuieterSoundTests: XCTestCase {
         private func decibels(at position: Double) -> Double {
             (decibelStep > 0 ? position * position : position) * 100 - 100
         }
-        func volume(at decibels: Double, of _: String) -> Double? {
+        func volume(at decibels: Double, of device: String) -> Double? {
+            if let levelDuringConversion { volumes[device] = levelDuringConversion }
             let fraction = decibels / 100 + 1
             return decibelStep > 0 ? fraction.squareRoot() : fraction
         }
@@ -129,6 +137,51 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertEqual(driver.volumes["speakers"], 0.8)
     }
 
+    /// Halfway up, the speakers of a Mac stand at -18.6 decibels. Asked for
+    /// the decibels there they say -31.75, and the sound went down twice as far.
+    func testTheLevelIsSearchedOnTheCurveThatTheSpeakersFollow() throws {
+        func position(_ decibels: Double) -> Double? {
+            let share = decibels / 63.5 + 1
+            return share * share
+        }
+        for step in 1...16 {
+            let place = Double(step) / 16
+            let level = try XCTUnwrap(SystemSoundVolumeDriver.decibels(
+                at: place, softest: -63.5, loudest: 0, position: position
+            ))
+            XCTAssertEqual(level, 63.5 * (place.squareRoot() - 1), accuracy: 0.01)
+        }
+        XCTAssertNil(SystemSoundVolumeDriver.decibels(at: 0.5, softest: -63.5, loudest: 0, position: { _ in nil }))
+    }
+
+    /// The same on the speakers of this Mac, if it has any. It only asks them.
+    /// The room is for coarse steps. The straight line is off by up to 0.25.
+    func testTheRealSpeakersLeadFromALevelBackToItsPosition() throws {
+        let driver = SystemSoundVolumeDriver()
+        guard let device = AudioInputDevices.defaultOutputDescriptor()?.id, driver.isSpeakerOutput(device),
+              driver.levels(at: 0.5, of: device) != nil
+        else { throw XCTSkip("no loudspeakers with a volume") }
+        for step in 1...16 {
+            let place = Double(step) / 16
+            let level = try XCTUnwrap(driver.levels(at: place, of: device)).volume
+            let back = try XCTUnwrap(driver.volume(at: level, of: device))
+            XCTAssertEqual(back, place, accuracy: 0.02)
+        }
+    }
+
+    func testTurningDownByHandWhileTheTargetIsCalculatedWins() {
+        let driver = FakeVolume()
+        driver.levelDuringConversion = 0.2
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        XCTAssertTrue(driver.writes.isEmpty)
+        XCTAssertEqual(driver.volumes["speakers"], 0.2)
+        XCTAssertFalse(isNoteThere)
+        end(controller)
+        XCTAssertEqual(driver.volumes["speakers"], 0.2)
+    }
+
     func testAVolumeMovedDuringTheDictationStays() {
         let driver = FakeVolume()
         let controller = makeController(driver)
@@ -182,6 +235,25 @@ final class QuieterSoundTests: XCTestCase {
             XCTAssertEqual(driver.writes.count, 1)
             XCTAssertFalse(isNoteThere)
         }
+    }
+
+    /// The slider goes down and back to the very level that was asked for.
+    func testADragBackToTheSameLevelIsNotTakenBack() throws {
+        let driver = FakeVolume()
+        let controller = makeController(driver)
+        controller.dictationStarted(isMusicPaused: false)
+        controller.settleForTests()
+        let low = try XCTUnwrap(driver.volumes["speakers"])
+        driver.volumes["speakers"] = 0.3
+        let seen = expectation(description: "a reading in the middle of the drag")
+        driver.onSettledRead = { seen.fulfill() }
+        wait(for: [seen], timeout: 2)
+        controller.settleForTests()
+        driver.volumes["speakers"] = low
+        end(controller)
+        XCTAssertEqual(driver.volumes["speakers"], low)
+        XCTAssertEqual(driver.writes.count, 1)
+        XCTAssertFalse(isNoteThere)
     }
 
     /// The nearest step of the device is not the person's hand.
@@ -384,6 +456,34 @@ final class QuieterSoundTests: XCTestCase {
                 controller.settleForTests()
             }
             XCTAssertEqual(driver.volumes["speakers"], before)
+            XCTAssertFalse(isNoteThere)
+        }
+    }
+
+    func testTheHeadphoneJackCanShareTheSpeakerDeviceID() throws {
+        for sameLevel in [true, false] {
+            let driver = FakeVolume()
+            let controller = makeController(driver, delay: .seconds(60))
+            controller.dictationStarted(isMusicPaused: false)
+            controller.settleForTests()
+            let low = try XCTUnwrap(driver.volumes["speakers"])
+
+            // The source changes on one built-in device. Each has its own level.
+            driver.route = .wired
+            let headphones = sameLevel ? low : 0.4
+            driver.volumes["speakers"] = headphones
+            controller.dictationEnded()
+            controller.macWoke()
+            controller.settleForTests()
+            XCTAssertEqual(driver.volumes["speakers"], headphones)
+            XCTAssertEqual(driver.writes.count, 1)
+            XCTAssertTrue(isNoteThere)
+
+            driver.route = .speakers
+            driver.volumes["speakers"] = low
+            controller.macWoke()
+            controller.settleForTests()
+            XCTAssertEqual(driver.volumes["speakers"], 0.8)
             XCTAssertFalse(isNoteThere)
         }
     }
@@ -636,6 +736,16 @@ final class QuieterSoundTests: XCTestCase {
         } else {
             XCTAssertFalse(SettingsPlan.rows(of: .dictation).contains(.quieterSound))
         }
+    }
+
+    func testTheSystemsOwnSpeechServiceIsNoCall() {
+        let service = AudioProcess(bundleID: "com.apple.CoreSpeech", isPlaying: false, isUsingMicrophone: true)
+        let phone = AudioProcess(bundleID: "com.apple.avconferenced", isPlaying: true, isUsingMicrophone: true)
+        let unknown = AudioProcess(bundleID: nil, isPlaying: false, isUsingMicrophone: true)
+        let music = AudioProcess(bundleID: "com.apple.Music", isPlaying: true, isUsingMicrophone: false)
+        XCTAssertFalse(PausableMedia.isInCall([music, service]))
+        XCTAssertTrue(PausableMedia.isInCall([service, phone]))
+        XCTAssertTrue(PausableMedia.isInCall([unknown]))
     }
 
     /// Music that was just paused goes on sending silence. A browser does not.

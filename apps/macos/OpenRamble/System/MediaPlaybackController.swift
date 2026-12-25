@@ -83,6 +83,12 @@ enum PausableMedia {
         return false
     }
 
+    /// Whether another app listens, most likely for a call. The system's own
+    /// speech service listens now and then, and nobody is on the line.
+    static func isInCall(_ processes: [AudioProcess]) -> Bool {
+        processes.contains { $0.isUsingMicrophone && $0.bundleID != "com.apple.CoreSpeech" }
+    }
+
     private static func player(_ process: AudioProcess) -> String? {
         guard let id = process.bundleID?.lowercased() else { return nil }
         return players.first { id == $0 || id.hasPrefix($0 + ".") }
@@ -177,7 +183,8 @@ public final class MediaPlaybackController {
     /// Whether the volume controller can discount all music as a silent tail.
     /// The policy still owes a resume when the key paused one of several.
     public var didPauseMediaForCurrentSession: Bool {
-        policy.didPauseMediaForCurrentSession && pausedOnlyPlayer
+        // After confirmed silence, any playing process is new sound.
+        policy.didPauseMediaForCurrentSession && pausedOnlyPlayer && !hasFallenSilent
     }
 
     public func setEnabled(_ enabled: Bool) {

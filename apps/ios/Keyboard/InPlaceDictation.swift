@@ -315,7 +315,7 @@ final class InPlaceDictation {
         } else if secondsAllowFileRetry && duration > FilePiecePlanner.wholeSeconds {
             // Speech that never paused. Its file is long enough to be cut into
             // pieces the keyboard has room for.
-            words = try? await writer.write(fileURL: take.audio, polish: polish)
+            words = try? await writer.write(fileURL: take.audio, fromKeyboard: true, polish: polish)
         }
         guard let words else {
             // The recording is in its file, and the app writes it when it

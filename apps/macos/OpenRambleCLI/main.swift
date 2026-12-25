@@ -47,7 +47,7 @@ Options:
 
 Environment:
   WAI_MODELS_ROOT          model install root (Application Support by default)
-  OPENRAMBLE_SUPPORT_ROOT  support folder override for `last`, `history`, `listen`, and `meetings`
+  OPENRAMBLE_SUPPORT_ROOT  support folder override for everything but the models
   OPENRAMBLE_DEFAULTS_SUITE preferences suite override for `dictionary` subcommand (default: is.waiwai.dictation)
 """
 
@@ -1305,9 +1305,8 @@ func run(_ options: Options) async throws -> Int32 {
     }
     let savedVoiceprints: [Voiceprint]
     if options.diarize {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            .map { $0.appending(path: "OpenRamble/voiceprints.json") }
-        savedVoiceprints = support.map { VoiceprintStore(fileURL: $0).load() } ?? []
+        let file = try resolveSupportBase().appending(path: "OpenRamble/voiceprints.json")
+        savedVoiceprints = VoiceprintStore(fileURL: file).load()
     } else {
         savedVoiceprints = []
     }
@@ -1339,7 +1338,7 @@ func run(_ options: Options) async throws -> Int32 {
         }
     }
     guard !jobs.isEmpty else { return 1 }
-    let priority = try DictationPriority()
+    let priority = try DictationPriority(url: DictationPriority.location(under: resolveSupportBase()))
     try await priority.waitForTurn()
     let transcriber = LocalTranscriber()
     do {

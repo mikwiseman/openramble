@@ -100,8 +100,8 @@ final class SpeakerDiarizerWindowTests: XCTestCase {
     /// about 6 s of speech and 4 s of silence. When the voice embedding heard
     /// that silence, it read as a second person at the very end of the clip.
     func testOneVoiceWithUnevenLengthStaysOneSpeakerToTheEnd() async throws {
-        guard let modelDir = Self.installedSpeakerModelDirectory() else {
-            throw XCTSkip("Optional speaker models are not installed on this machine")
+        guard let modelDir = Self.speakerModelDirectory() else {
+            throw XCTSkip("no speaker models under WAI_MODELS_ROOT")
         }
         let diarizer = CoreMLSpeakerDiarizer()
         let cases: [(voice: String, text: String, seconds: [Double])] = [
@@ -188,9 +188,12 @@ final class SpeakerDiarizerWindowTests: XCTestCase {
         return String(decoding: data, as: UTF8.self)
     }
 
-    private static func installedSpeakerModelDirectory() -> URL? {
-        let base = FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Application Support/OpenRamble/Models/speaker-diarization-coreml", directoryHint: .isDirectory)
+    /// Only in the folder of models that the run names, as in the end-to-end
+    /// tests. What the installed Ramble uses is never opened.
+    private static func speakerModelDirectory() -> URL? {
+        guard let root = ProcessInfo.processInfo.environment["WAI_MODELS_ROOT"], !root.isEmpty else { return nil }
+        let base = URL(fileURLWithPath: root, isDirectory: true)
+            .appending(path: "speaker-diarization-coreml", directoryHint: .isDirectory)
         guard let enumerator = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil) else {
             return nil
         }

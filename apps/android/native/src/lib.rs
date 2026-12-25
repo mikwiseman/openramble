@@ -26,7 +26,8 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::tone::ToneProfile;
 use ramble_text::{
-    paragraphs, starter, taught_forms, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet,
+    paragraphs, starter, taught::taught_forms_with_names, AcousticSpanScorer, PromptMode,
+    TimedWordSpan, VoiceSnippet,
 };
 use serde::{Deserialize, Serialize};
 
@@ -449,9 +450,10 @@ fn snippets_in(inputs: Vec<SnippetInput>) -> Vec<VoiceSnippet> {
 fn taught_in(config_json: &str) -> Result<Vec<(String, bool)>, String> {
     let cfg: PipelineConfigInput =
         serde_json::from_str(config_json).map_err(|e| format!("invalid config: {e}"))?;
-    Ok(taught_forms(
+    Ok(taught_forms_with_names(
         &replacements_in(cfg.replacements),
         &snippets_in(cfg.snippets),
+        &cfg.own_names,
     ))
 }
 
@@ -2018,6 +2020,15 @@ mod tests {
             dictate(&engine, "{}", true),
             "Time покажи cloud и digital у Cloud на scrum в real"
         );
+        for config in [
+            r#"{"replacements":[{"spoken":"Claude","written":"Claude"}]}"#,
+            r#"{"ownNames":["Claude"]}"#,
+        ] {
+            assert_eq!(
+                dictate(&engine, config, true),
+                "Time покажи Claude и digital у Claude на scrum в real"
+            );
+        }
         let word = r#"{"replacements": [
             {"id": "", "spoken": "клод", "written": "Claude", "noAcousticBoost": true},
             {"id": "", "spoken": "реал", "written": " "}

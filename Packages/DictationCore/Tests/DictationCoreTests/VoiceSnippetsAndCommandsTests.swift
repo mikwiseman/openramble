@@ -2,6 +2,34 @@ import XCTest
 @testable import DictationCore
 
 final class VoiceSnippetsAndCommandsTests: XCTestCase {
+    func testShortcutsSurviveTheStarterDictionaryAndYo() {
+        for (trigger, heard, expected) in [
+            ("мой отчет", "Мой отчет.", "DONE"),
+            ("еще раз", "Повтори еще раз завтра.", "Повтори DONE завтра."),
+            ("зеленый шаблон", "Возьми зеленый шаблон сейчас.", "Возьми DONE сейчас."),
+            ("мой деплой", "Проверь мой деплой.com сегодня.", "Проверь мой deploy.com сегодня."),
+            ("пул реквест", "Отмени пул реквест. Забудь это. Send a pull request now.", "Send a pull request now."),
+            ("мой гитхаб", "Вот мой гитхаб и `code`.", "Вот DONE и `code`."),
+            ("кабинет сорок пять", "Нужен кабинет сорок пять.", "Нужен DONE."),
+            ("mom’s address", "Send mom's address today.", "Send DONE today."),
+            ("мой деплой", "Мой деплой.", "DONE"),
+            ("дизайн ревью", "Вставь дизайн ревью сюда.", "Вставь DONE сюда."),
+            ("чеклист релиза", "Вот чеклист релиза.", "Вот DONE."),
+            ("мой гитхаб", "Вот мой гитхаб для тебя.", "Вот DONE для тебя."),
+            ("ссылка на фигму", "Ссылка на фигму.", "DONE"),
+            ("пул реквест", "Вставь пул реквест сюда.", "Вставь DONE сюда."),
+            ("мой деплой", "Проверь мой деплоймент.", "Проверь мой deployment."),
+            ("мой гитхаб", "Вот мой GitHub для тебя.", "Вот мой GitHub для тебя."),
+            ("пул реквест", "Review my pull request today.", "Review my pull request today."),
+        ] {
+            let pipeline = TextPipeline(
+                replacements: StarterDictionary.developer,
+                snippets: [VoiceSnippet(trigger: trigger, expansion: "DONE")]
+            )
+            XCTAssertEqual(pipeline.process(heard).text, expected, heard)
+        }
+    }
+
     func testOnlySpokenTriggersExpand() {
         let pipeline = TextPipeline(snippets: [
             VoiceSnippet(trigger: "my signoff", expansion: "working from home today"),

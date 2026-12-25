@@ -273,6 +273,44 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(inserted.first, "One whole take.")
     }
 
+    func testAPauseInAStreamedTakeKeepsTheNamesWrittenFromText() async {
+        let loud = [Float](repeating: 0.2, count: 16_000)
+        let samples = loud + [Float](repeating: 0, count: 32_000) + [Float](repeating: 0.2, count: 14 * 16_000)
+        let capture = StreamingCapture(samples: samples, segments: [samples.count])
+        let inserter = FakeInserter()
+        let pipeline = TextPipeline(
+            replacements: [DictionaryReplacement(spoken: "Smurfit", written: "Smurfit")],
+            context: DictationContext(useBuiltInPack: true)
+        )
+        let decodes = UncheckedBox(0)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { heard in
+                decodes.value += 1
+                let (text, starts) = heard.count == samples.count
+                    ? ("План готов. Мы открыли квен и смерфит вместе.", [0.1, 0.5, 3.1, 3.9, 5, 5.5, 6.1, 6.9])
+                    : ("готов. Мы", [0.5, 1.6])
+                let words = zip(text.split(separator: " "), starts).map {
+                    ASRResult.Word(text: String($0), start: $1, end: $1 + 0.3)
+                }
+                return ASRResult(text: text, words: words, audioDuration: Double(heard.count) / 16_000, processingDuration: 0.01)
+            },
+            readSamples: { _ in samples },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            pipeline: { _ in pipeline },
+            scoreSpan: { _, _, _ in XCTFail("the sound belongs to a piece"); return nil }
+        )
+        await run(controller)
+        for _ in 0..<100 {
+            if !(await inserter.insertedTexts).isEmpty { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(decodes.value, 2)
+        XCTAssertEqual(inserted, ["План готов. Мы открыли Qwen и Smurfit вместе."])
+    }
+
     /// The engine can only say how a word sounded in the last thing it heard.
     /// After a second listen at a pause that is another stretch of sound, so
     /// nobody may ask it about the words of the take any more.

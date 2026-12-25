@@ -21,6 +21,15 @@ pub fn taught_forms(
     replacements: &[DictionaryReplacement],
     snippets: &[VoiceSnippet],
 ) -> Vec<(String, bool)> {
+    taught_forms_with_names(replacements, snippets, &[])
+}
+
+/// Also protect names found in earlier takes, without adding acoustic hints.
+pub fn taught_forms_with_names(
+    replacements: &[DictionaryReplacement],
+    snippets: &[VoiceSnippet],
+    own_names: &[String],
+) -> Vec<(String, bool)> {
     let mut forms = Vec::with_capacity(2 * replacements.len() + snippets.len());
     for entry in replacements {
         forms.push((entry.spoken.clone(), entry.inflects));
@@ -35,12 +44,52 @@ pub fn taught_forms(
             .map(|snippet| (snippet.trigger.clone(), false)),
     );
     forms.retain(|(form, _)| !form.trim().is_empty());
+    for reading in crate::heard_names::readings_for_spelling(replacements, own_names) {
+        forms.push((reading.to_string(), true));
+    }
     forms
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_name_that_can_be_heard_gets_a_russian_form() {
+        let mut literal = DictionaryReplacement::new("a", "Claude", "Claude");
+        literal.allows_phonetic_matching = false;
+        assert_eq!(
+            taught_forms_with_names(&[literal], &[], &["Claude".into()]),
+            [("Claude".into(), true)]
+        );
+        let explicit = DictionaryReplacement::new("b", "другая форма", "Claude");
+        assert_eq!(
+            taught_forms_with_names(&[explicit], &[], &["Claude".into()]),
+            [("другая форма".into(), true), ("Claude".into(), true)]
+        );
+        let mut rigid = DictionaryReplacement::new("c", "свифт", "Swift");
+        rigid.inflects = false;
+        assert_eq!(
+            taught_forms_with_names(&[rigid], &[], &["Swift".into()]),
+            [("свифт".into(), false), ("Swift".into(), false)]
+        );
+    }
+
+    #[test]
+    fn every_protected_reading_matches_the_name_it_keeps() {
+        for line in crate::heard_names::NAME_SPELLINGS.lines() {
+            let (name, heard) = line.split_once('\t').unwrap();
+            let entry = DictionaryReplacement::new("c", name, name);
+            assert!(
+                taught_forms(&[entry], &[]).contains(&(heard.into(), true)),
+                "{name}"
+            );
+            assert_eq!(
+                taught_forms_with_names(&[], &[], &[name.into()]),
+                [(heard.into(), true)]
+            );
+        }
+    }
 
     #[test]
     fn everything_a_person_taught_is_there_and_nothing_empty() {

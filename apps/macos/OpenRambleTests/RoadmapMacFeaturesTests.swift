@@ -155,6 +155,24 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertFalse(driver.playing)
     }
 
+    func testPlaybackRestartedBetweenTakesIsAudibleToTheVolumeControl() {
+        let driver = FakeMediaDriver()
+        driver.route = .speakers
+        let media = MediaPlaybackController(driver: driver, isEnabled: true)
+        media.handleDictationStarted()
+        XCTAssertTrue(media.didPauseMediaForCurrentSession)
+        XCTAssertTrue(media.checkForSilence())
+        media.handleDictationEnded()
+
+        driver.playing = true
+        media.handleDictationStarted()
+        XCTAssertFalse(media.didPauseMediaForCurrentSession)
+        media.handleDictationEndedImmediatelyForTests()
+        XCTAssertTrue(driver.playing)
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 0)
+    }
+
     func testWiredHeadphonesBetweenTakesKeepTheOriginalResume() {
         let driver = FakeMediaDriver()
         driver.route = .speakers

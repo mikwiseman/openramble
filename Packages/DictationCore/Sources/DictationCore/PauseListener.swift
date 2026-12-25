@@ -35,6 +35,7 @@ public final class PauseListener: @unchecked Sendable {
     private var processing: TimeInterval = 0
     private var hasBegun = false
     private var deadline: ContinuousClock.Instant?
+    private var remaining = PauseListener.patience
     private var pending: AsyncStream<ASRResult>.Continuation?
 
     /// Whether the engine heard anything for this take but the take itself.
@@ -103,7 +104,11 @@ public final class PauseListener: @unchecked Sendable {
         }
         defer {
             work.cancel()
-            lock.withLock { pending = nil }
+            lock.withLock {
+                pending = nil
+                // Charge only the part of this listen that ran after release.
+                if let deadline { remaining = ContinuousClock.now.duration(to: deadline) }
+            }
         }
         let answer = await answers.first { _ in true }
         if let end = lock.withLock({ deadline }), ContinuousClock.now >= end { return nil }
@@ -150,8 +155,8 @@ public final class PauseListener: @unchecked Sendable {
 
     /// Hears the pauses of `piece` that nobody has heard yet, for a short time.
     private func listenToTheRest(of piece: Piece) async {
-        // A take heard only after release spent no time waiting for pauses.
-        let end = lock.withLock { hasBegun ? deadline : nil } ?? .now + Self.patience
+        // The last words or a turn in the queue cost no pause time.
+        let end = ContinuousClock.now + lock.withLock { self.remaining }
         guard ContinuousClock.now < end else { return }
         let doubts = ThinkingPauses.doubts(in: piece.words, samples: piece.samples, peak: piece.peak)
             .filter { known($0.quiet.moved(by: piece.base)) == nil }

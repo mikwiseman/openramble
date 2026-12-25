@@ -21,6 +21,10 @@ public struct SoundOutput: Sendable, Equatable {
 public protocol SoundVolumeDriving: Sendable {
     /// `nil` where nothing can be said about the sound or its volume cannot be set.
     func output(isMusicPaused: Bool) -> SoundOutput?
+    /// The default output and its volume can change while saving the note.
+    func stillCurrent(_ output: SoundOutput) -> Bool
+    /// A device can switch between speakers and a jack without changing its ID.
+    func isSpeakerOutput(_ device: String) -> Bool
     func volume(of device: String) -> Double?
     /// The original level and the device floor in decibels, even on a
     /// device that is no longer the default.
@@ -34,6 +38,8 @@ public protocol SoundVolumeDriving: Sendable {
 public struct NoOpSoundVolumeDriver: SoundVolumeDriving {
     public init() {}
     public func output(isMusicPaused: Bool) -> SoundOutput? { nil }
+    public func stillCurrent(_ output: SoundOutput) -> Bool { false }
+    public func isSpeakerOutput(_ device: String) -> Bool { false }
     public func volume(of device: String) -> Double? { nil }
     public func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? { nil }
     public func volume(at decibels: Double, of device: String) -> Double? { nil }
@@ -113,14 +119,14 @@ public final class QuieterSoundController: @unchecked Sendable {
         comingBack = nil
         let output = driver.output(isMusicPaused: isMusicPaused)
         // Never lower a hand adjustment again on the next key-down.
-        if var held, let output, output.device == held.device {
+        if var held, let output, output.device == held.device, output.sound.route == .speakers {
             held.deviceTook(output.volume, immediately: false)
             self.held = held
             // A late write can still show the starting level. Keep it for
             // the next take only if these speakers are still eligible.
             let pending = output.volume == held.before && held.observed == nil
             let moved = !pending && !held.isUntouched(at: output.volume)
-            if moved || output.sound.isInCall || output.sound.route != .speakers || !output.sound.isPlaying {
+            if moved || output.sound.isInCall || !output.sound.isPlaying {
                 giveBack()
             }
             return
@@ -131,9 +137,13 @@ public final class QuieterSoundController: @unchecked Sendable {
         let turned = TurnedDownVolume(device: output.device, before: output.volume, during: quieter)
         // Without a note there would be no way back after a crash.
         guard write(turned) else { return }
+        guard driver.stillCurrent(output) else {
+            if let note { try? FileManager.default.removeItem(at: note) }
+            return
+        }
         held = turned
         driver.setVolume(quieter, of: output.device)
-        if let now = driver.volume(of: output.device), now != turned.before {
+        if let now = speakerVolume(of: output.device), now != turned.before {
             held?.deviceTook(now)
             // Neither the old level nor the request: this is the device's own step.
             if Float(now) != Float(quieter) { return }
@@ -141,12 +151,16 @@ public final class QuieterSoundController: @unchecked Sendable {
         for ms in [50, 150, 320] {
             let sample = DispatchWorkItem { [weak self] in
                 guard let self, self.held != nil,
-                      let now = self.driver.volume(of: turned.device) else { return }
+                      let now = self.speakerVolume(of: turned.device) else { return }
                 self.held?.deviceSettled(at: now)
             }
             samples.append(sample)
             queue.asyncAfter(deadline: .now() + .milliseconds(ms), execute: sample)
         }
+    }
+
+    private func speakerVolume(of device: String) -> Double? {
+        driver.isSpeakerOutput(device) ? driver.volume(of: device) : nil
     }
 
     /// Keep keyboard positions on keyboard steps, including on recovery.
@@ -191,7 +205,8 @@ public final class QuieterSoundController: @unchecked Sendable {
         if held.during == nil {
             // The note proves this was playing on speakers outside a call.
             // Today's default output and processes say nothing about that take.
-            guard let levels = driver.levels(at: held.before, of: held.device) else { return false }
+            guard driver.isSpeakerOutput(held.device),
+                  let levels = driver.levels(at: held.before, of: held.device) else { return false }
             let sound = PlayingSound(route: .speakers, isPlaying: true, isInCall: false,
                                      volume: levels.volume, softest: levels.softest)
             guard let quieter = target(for: sound, from: held.before, on: held.device) else { return false }
@@ -199,7 +214,7 @@ public final class QuieterSoundController: @unchecked Sendable {
             self.held = held
         }
         // Read after any curve lookups so a hand adjustment during recovery wins.
-        guard let now = driver.volume(of: held.device) else { return false }
+        guard let now = speakerVolume(of: held.device) else { return false }
         // A short take can end before the write arrives. Check again off
         // the recording path before discarding an apparently unused note.
         if now == held.before { return held.observed != nil || attempt >= 2 }
@@ -207,7 +222,7 @@ public final class QuieterSoundController: @unchecked Sendable {
         self.held = held
         guard held.isUntouched(at: now) else { return true }
         driver.setVolume(held.before, of: held.device)
-        guard let after = driver.volume(of: held.device) else { return false }
+        guard let after = speakerVolume(of: held.device) else { return false }
         return after != now && abs(after - held.before) < 0.005
     }
 
@@ -234,10 +249,20 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
         return SoundOutput(device: device, volume: position, sound: PlayingSound(
             route: route(of: id, device),
             isPlaying: !isMuted(id) && PausableMedia.isHeard(processes, isMusicPaused: isMusicPaused),
-            isInCall: processes.contains(where: \.isUsingMicrophone),
+            isInCall: PausableMedia.isInCall(processes),
             volume: levels.volume,
             softest: levels.softest
         ))
+    }
+
+    public func stillCurrent(_ output: SoundOutput) -> Bool {
+        AudioInputDevices.defaultOutputDescriptor()?.id == output.device
+            && isSpeakerOutput(output.device) && volume(of: output.device) == output.volume
+    }
+
+    public func isSpeakerOutput(_ device: String) -> Bool {
+        guard let id = AudioInputDevices.outputID(forUID: device) else { return false }
+        return route(of: id, device) == .speakers
     }
 
     public func volume(of device: String) -> Double? {
@@ -255,9 +280,27 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
     }
 
     private func levels(at position: Double, of id: AudioDeviceID) -> (volume: Double, softest: Double)? {
-        guard let decibels = convert(position, kAudioDevicePropertyVolumeScalarToDecibels, on: id),
-              let lowest = softest(of: id) else { return nil }
-        return (decibels, lowest)
+        guard let range = decibelRange(of: id),
+              let decibels = Self.decibels(at: position, softest: range.mMinimum, loudest: range.mMaximum, position: {
+                  convert($0, kAudioDevicePropertyVolumeDecibelsToScalar, on: id)
+              })
+        else { return nil }
+        return (decibels, range.mMinimum)
+    }
+
+    /// Core Audio can also turn a position into decibels, but the speakers of a
+    /// Mac answer that with a straight line that their own level does not
+    /// follow. The other way round they are right, so that way is searched.
+    static func decibels(
+        at place: Double, softest: Double, loudest: Double, position: (Double) -> Double?
+    ) -> Double? {
+        var (low, high) = (softest, loudest)
+        for _ in 0..<14 {
+            let middle = (low + high) / 2
+            guard let reached = position(middle) else { return nil }
+            if reached < place { low = middle } else { high = middle }
+        }
+        return (low + high) / 2
     }
 
     public func volume(at decibels: Double, of device: String) -> Double? {
@@ -267,7 +310,7 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
     }
 
     public func setVolume(_ volume: Double, of device: String) {
-        guard let id = AudioInputDevices.outputID(forUID: device) else { return }
+        guard let id = AudioInputDevices.outputID(forUID: device), route(of: id, device) == .speakers else { return }
         var address = Self.mainVolume
         var value = Float32(min(max(volume, 0), 1))
         AudioObjectSetPropertyData(id, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &value)
@@ -287,7 +330,7 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
     /// Headphones in the Mac's own socket are built in too. The source tells
     /// them apart, or their name where a Mac has a device for each.
     private func route(of id: AudioDeviceID, _ device: String) -> MediaOutputRoute {
-        let route = AudioInputDevices.defaultOutputMediaRoute()
+        let route = AudioInputDevices.outputMediaRoute(of: id)
         guard route == .speakers else { return route }
         let headphones: UInt32 = 0x6864_706E // 'hdpn', kIOAudioOutputPortSubTypeHeadphones
         let source = read(UInt32(0), Self.property(kAudioDevicePropertyDataSource), of: id)
@@ -298,8 +341,8 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
         read(UInt32(0), Self.property(kAudioDevicePropertyMute), of: id) == 1
     }
 
-    private func softest(of id: AudioDeviceID) -> Double? {
-        read(AudioValueRange(), Self.property(kAudioDevicePropertyVolumeRangeDecibels, channel(of: id)), of: id)?.mMinimum
+    private func decibelRange(of id: AudioDeviceID) -> AudioValueRange? {
+        read(AudioValueRange(), Self.property(kAudioDevicePropertyVolumeRangeDecibels, channel(of: id)), of: id)
     }
 
     /// Core Audio takes the number in the place where it puts the answer.

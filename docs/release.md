@@ -71,7 +71,9 @@ The release script requires:
 - an installed recognition model for both offline runtime checks;
   `WAI_MODELS_ROOT` is honoured by them, so keep a release-only copy
   (`~/.openramble/release-models`, installed with `asr-bench install`
-  under that root) and export it for the release. A machine
+  under that root) and export it for the release. The tests with real models
+  look only there too, for the speaker models as well
+  (`speaker-diarization-coreml`), and are skipped without it. A machine
   wiped for a from-scratch install test can then still cut a release, and the
   release never depends on the tester's own installation;
 - a valid Developer ID identity and App Store Connect notarization key;

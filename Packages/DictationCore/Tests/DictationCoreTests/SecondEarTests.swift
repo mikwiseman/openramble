@@ -222,6 +222,43 @@ final class SecondEarTests: XCTestCase {
         XCTAssertEqual(text(other, first), other)
     }
 
+    func testEqualTakeBackCountsDoNotIdentifyTheSentence() {
+        let pipeline = TextPipeline()
+        for cue in ["Забудь", "Забудь, эм,"] {
+            let first = "Запиши адрес. \(cue) это. Запиши время. \(cue) лето. Жди осень."
+            let other = "Запиши адрес. \(cue) лето. Запиши время. \(cue) это. Жди осень."
+            let result = hear(first, other)
+            XCTAssertEqual(result.text, first)
+            XCTAssertTrue(result.changes.isEmpty)
+            XCTAssertEqual(text(other, first), other)
+            XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run(other)))
+        }
+    }
+
+    func testARespellingCannotMoveAStopBeforeATakeBack() {
+        let first = "Купи молако сиводня. Па звани маме."
+        let other = "Купи молоко. Сегодня позвони маме."
+        for last in [" Забудь это. Жди осень.", " Забудь, эм, это. Жди осень."] {
+            let result = hear(first + last, other + last)
+            XCTAssertEqual(result.text, first + last)
+            XCTAssertTrue(result.changes.isEmpty)
+            XCTAssertEqual(text(other + last, first + last), other + last)
+        }
+        // The same spelling is still taken without a command or after the last one.
+        for last in [" Жди осень.", " Не забудь это летом."] {
+            XCTAssertEqual(text(first + last, other + last), other + last)
+        }
+        let earlier = "Запиши адрес. Забудь это. "
+        XCTAssertEqual(text(earlier + first, earlier + other), earlier + other)
+    }
+
+    func testATakeBackCannotReachPastANewHesitation() {
+        let first = "Купи молоко. Ем. Забудь это. Жди осень."
+        let other = "Купи молоко. Эм. Забудь это. Жди осень."
+        XCTAssertEqual(text(first, other), first)
+        XCTAssertEqual(text(other, first), other)
+    }
+
     func testAnEarlierWordCanSplitWithoutMovingATakeBack() {
         let first = "Вот нисомной тут. Запиши адрес. Забудь это. Жди осень."
         let other = "Вот не со мной тут. Запиши адрес. Забудь это. Жди осень."

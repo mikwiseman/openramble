@@ -669,7 +669,7 @@ class DictationController(
         if (engine.isReady) {
             wordBook.load()
             engine.setVocabulary(wordBook.acousticVocabulary())
-            engine.setTaught(ownReplacements(), ownSnippets())
+            engine.setTaught(ownReplacements(), ownSnippets(), ownNames.known)
             engine.setLanguages(AppLanguage.deviceTags(context))
         }
     }
@@ -1545,7 +1545,13 @@ class DictationController(
 
     /** Searches the kept dictations for the person's names, now and after every change, beside whatever else runs. */
     suspend fun followOwnNames() {
-        withContext(Dispatchers.Default) { store.takes.collect { ownNames.search(it) } }
+        withContext(Dispatchers.Default) {
+            store.takes.collect {
+                val previous = ownNames.known
+                ownNames.search(it)
+                if (ownNames.known != previous) syncVocabulary()
+            }
+        }
     }
 
     private fun startMetering() {

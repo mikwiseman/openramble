@@ -1,6 +1,28 @@
 use ramble_text::{TextPipeline, VoiceSnippet};
 
 #[test]
+fn an_alias_needs_russian_in_its_own_sentence() {
+    let pipeline = TextPipeline {
+        snippets: vec![VoiceSnippet {
+            id: "s".into(),
+            trigger: "линк".into(),
+            expansion: "private".into(),
+        }],
+        ..TextPipeline::default()
+    };
+    for sentence in [
+        "Привет! Send me the link tomorrow.",
+        "Send the link. Спасибо.",
+    ] {
+        assert_eq!(pipeline.process(sentence).text, sentence);
+    }
+    assert_eq!(
+        pipeline.process("Дай link завтра. Send the link.").text,
+        "Дай private завтра. Send the link."
+    );
+}
+
+#[test]
 fn one_russian_word_does_not_turn_english_prose_into_a_shortcut() {
     let mut pipeline = TextPipeline {
         snippets: vec![VoiceSnippet {
@@ -67,6 +89,26 @@ fn only_unambiguous_whole_triggers_expand_outside_protected_text() {
     assert_eq!(
         apply("Google Meet!", &[snippet("гугл мит", "room")]),
         "room"
+    );
+}
+
+#[test]
+fn two_spellings_with_the_same_saved_text_agree() {
+    let pipeline = TextPipeline {
+        snippets: ["мой имейл", "мой емейл"]
+            .into_iter()
+            .map(|name| VoiceSnippet {
+                id: name.into(),
+                trigger: name.into(),
+                expansion: "me@example.com".into(),
+            })
+            .collect(),
+        ..TextPipeline::default()
+    };
+    assert_eq!(pipeline.process("Мой email.").text, "me@example.com");
+    assert_eq!(
+        pipeline.process("Напиши на мой email завтра.").text,
+        "Напиши на me@example.com завтра."
     );
 }
 

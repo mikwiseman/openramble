@@ -48,7 +48,7 @@ pub(crate) fn add_aliases(active: &mut Vec<VoiceSnippet>, text: &str) {
         || text.split_whitespace().nth(1).is_none();
     let mut taken = HashSet::new();
     let mut aliases = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen = HashMap::new();
     for snippet in active.iter() {
         let trigger = snippet.trigger.to_lowercase();
         let words: Vec<_> = trigger.split_whitespace().collect();
@@ -62,8 +62,11 @@ pub(crate) fn add_aliases(active: &mut Vec<VoiceSnippet>, text: &str) {
             .collect();
         if words != alternate && (allow_single || words.len() > 1) {
             let trigger = alternate.join(" ");
-            if !seen.insert(trigger.clone()) {
-                taken.insert(trigger.clone());
+            if let Some(previous) = seen.insert(trigger.clone(), &snippet.expansion) {
+                if previous != &snippet.expansion {
+                    taken.insert(trigger);
+                }
+                continue;
             }
             aliases.push(VoiceSnippet {
                 trigger,

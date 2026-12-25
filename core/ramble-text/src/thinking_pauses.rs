@@ -230,8 +230,26 @@ impl Pauses {
         if self.heard.is_empty() {
             return None;
         }
-        let (_, kept) =
-            crate::clean::correction_summary(words.iter().map(|w| bare(&w.text).to_lowercase()));
+        // "Не забудь это" is negated. "Удали последнее сообщение" has an
+        // object. Keep the indices, including hesitations, for real commands.
+        let (_, kept) = crate::clean::correction_summary(words.iter().enumerate().map(|(i, w)| {
+            if i > 0 && words[i - 1].text.to_lowercase() == "не" {
+                return String::new();
+            }
+            let word = bare(&w.text).to_lowercase();
+            if matches!(word.as_str(), "последнее" | "это")
+                && w.text.ends_with(char::is_alphabetic)
+                && i + 1 < words.len()
+                && is_russian(bare(&words[i + 1].text))
+                && !crate::clean::is_only_hesitation(&words[i + 1].text)
+                && !false_stops::opens_its_own_sentence(
+                    words[i + 1..].iter().take(3).map(|w| w.text.as_str()),
+                )
+            {
+                return String::new();
+            }
+            word
+        }));
         let answers: Vec<(usize, Answer)> = self
             .heard
             .iter()
@@ -784,6 +802,39 @@ mod tests {
         assert_eq!(settled, "Мы долго хотели поехать туда летом.");
         // Another text than the words is nobody's sentence.
         assert!(pauses.settled("Мы хотели.", &whole).is_none());
+    }
+
+    #[test]
+    fn ordinary_words_after_a_pause_take_nothing_back() {
+        let mut pauses = Pauses::default();
+        let start = words(&[
+            ("Мы", 100),
+            ("хотели.", 500),
+            ("Поехать", 3_100),
+            ("туда.", 3_600),
+        ]);
+        for listen in pauses.left(&start, heard(&sound(&[1.0, -2.0, 4.0]))) {
+            pauses.keep(&listen, &words(&[("хотели", 500), ("поехать", 1_600)]));
+        }
+        for end in [
+            "Удали последнее сообщение.",
+            "Не забудь это.",
+            "Сотри последнее слово.",
+        ] {
+            let mut take = start.clone();
+            take.extend(words(
+                &end.split_whitespace()
+                    .zip([4500, 4900, 5300])
+                    .collect::<Vec<_>>(),
+            ));
+            let text = format!("Мы хотели. Поехать туда. {end}");
+            let settled = pauses.settled(&text, &take).map_or(text, |(s, _)| s);
+            assert_eq!(settled, format!("Мы хотели поехать туда. {end}"));
+            assert_eq!(
+                crate::TextPipeline::default().process(&settled).text,
+                settled
+            );
+        }
     }
 
     #[test]

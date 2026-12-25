@@ -449,11 +449,13 @@ open class SpeechEngine {
     suspend fun setTaught(
         replacements: List<PipelineReplacementInput>,
         snippets: List<PipelineSnippetInput>,
+        ownNames: List<String>,
     ) = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
             if (h != 0L) {
-                NativeBridge.nativeSetTaught(h, NativeBridge.asJson(PipelineConfigInput(replacements, snippets)))
+                val config = PipelineConfigInput(replacements, snippets, ownNames = ownNames)
+                NativeBridge.nativeSetTaught(h, NativeBridge.asJson(config))
             }
         }
     }

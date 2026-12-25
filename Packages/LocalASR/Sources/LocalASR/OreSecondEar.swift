@@ -29,7 +29,7 @@ public final class OreSecondEar: @unchecked Sendable {
     public static func file(inModels models: URL, published: [ModelManifest.File] = published) -> URL? {
         #if arch(arm64)
         published.lazy.map { (file: $0, url: folder(inModels: models).appending(path: $0.path, directoryHint: .notDirectory)) }
-            .first { Stamp(of: $0.url)?.byteCount == $0.file.byteCount }?.url
+            .first { SecondEarFileStamp(of: $0.url)?.byteCount == $0.file.byteCount }?.url
         #else
         nil
         #endif
@@ -45,9 +45,9 @@ public final class OreSecondEar: @unchecked Sendable {
     private let queue = DispatchQueue(label: "is.waiwai.dictation.second-ear", qos: .userInitiated)
     private var open: Open?
     /// The file as it was when all of it was read and found right.
-    private var checked: Stamp?
+    private var checked: SecondEarFileStamp?
     /// The file as it was when it was found wrong. It isn't read again until it changes.
-    private var refused: Stamp?
+    private var refused: SecondEarFileStamp?
     private var pressure: DispatchSourceMemoryPressure?
     private var isShortOfMemory = false
 
@@ -73,7 +73,7 @@ public final class OreSecondEar: @unchecked Sendable {
             let reader = opened()
             if let reader { ore_ear_model_read_ahead(reader.model) }
             // That the right file can't be opened, for lack of memory, is not its fault.
-            isWhole?(Stamp(of: file).map { $0 != refused } ?? false)
+            isWhole?(SecondEarFileStamp(of: file).map { $0 != refused } ?? false)
         }
     }
 
@@ -118,7 +118,7 @@ public final class OreSecondEar: @unchecked Sendable {
     }
 
     private func opened() -> Open? {
-        guard !isShortOfMemory, let stamp = Stamp(of: file), stamp != refused else {
+        guard !isShortOfMemory, let stamp = SecondEarFileStamp(of: file), stamp != refused else {
             open = nil
             return nil
         }
@@ -161,23 +161,6 @@ public final class OreSecondEar: @unchecked Sendable {
         deinit {
             ore_ear_close(ear)
             ore_ear_model_close(model)
-        }
-    }
-
-    /// Which file it is, as far as that can be told without reading it.
-    private struct Stamp: Equatable {
-        let byteCount: Int64
-        let modifiedAt: Date?
-
-        init?(of url: URL) {
-            // A URL remembers what it was asked before.
-            var url = url
-            url.removeAllCachedResourceValues()
-            guard let values = try? url.resourceValues(forKeys: [
-                .isRegularFileKey, .fileSizeKey, .contentModificationDateKey,
-            ]), values.isRegularFile == true, let size = values.fileSize else { return nil }
-            byteCount = Int64(size)
-            modifiedAt = values.contentModificationDate
         }
     }
 

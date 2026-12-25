@@ -58,7 +58,9 @@ extension AppState {
         String(
             format: "second ear language=%@ audio=%.2fs waited=%.2fs decided=%.3fs answered=%@ changes=%d",
             report.language.rawValue, report.audio.appSeconds, report.waited.appSeconds,
-            report.decided?.appSeconds ?? 0, report.answered ? "yes" : "no", report.changes
+            // A bare "?? 0" is a whole number here, which an Intel Mac hands
+            // over in another place than a Double: all after it is misread.
+            (report.decided ?? .zero).appSeconds, report.answered ? "yes" : "no", report.changes
         )
     }
 }

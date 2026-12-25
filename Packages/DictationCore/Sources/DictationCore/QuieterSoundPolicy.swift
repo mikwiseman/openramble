@@ -53,6 +53,10 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
     public private(set) var during: Double?
     public private(set) var observed: Double?
 
+    /// A hand was seen while the device could still answer.
+    private var isHandSeen = false
+    private static let tolerance = 0.055
+
     // Reconstruct the requested level from the device's curve on relaunch.
     private enum CodingKeys: String, CodingKey { case device, before }
 
@@ -65,23 +69,26 @@ public struct TurnedDownVolume: Codable, Sendable, Equatable {
     /// Trust any change on the synchronous read. Later, a full keyboard
     /// step could be a hand, so accept only readings close to the request.
     public mutating func deviceTook(_ volume: Double, immediately: Bool = true) {
-        let tolerance = 0.055
-        guard observed == nil, volume != before, let during,
-              immediately || (during - tolerance...during + tolerance).contains(volume) else { return }
+        guard !isHandSeen, observed == nil, volume != before, let during,
+              immediately || (during - Self.tolerance...during + Self.tolerance).contains(volume) else { return }
         observed = volume
     }
 
     /// Some devices repeat the request first and show their own step a moment
     /// later. A first reading that is just the request may be corrected once.
+    /// Slow or not, a device stays between the old level and the request.
     public mutating func deviceSettled(at volume: Double) {
+        if let during, volume > before || volume < during - Self.tolerance { isHandSeen = true }
+        guard !isHandSeen else { return }
         let first = observed
         if let during, let first, Float(first) == Float(during) { observed = nil }
         deviceTook(volume, immediately: false)
         observed = observed ?? first
     }
 
-    /// Once seen, even the smallest change belongs to the person.
+    /// Once seen, even the smallest change belongs to the person. After a
+    /// hand, so does every level: a drag can end just where the device stood.
     public func isUntouched(at volume: Double) -> Bool {
-        volume == (observed ?? during)
+        !isHandSeen && volume == (observed ?? during)
     }
 }

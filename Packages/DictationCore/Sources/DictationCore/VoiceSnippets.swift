@@ -49,6 +49,7 @@ public enum VoiceSnippets {
         guard !active.isEmpty, !text.isEmpty else { return text }
 
         let triggers = SnippetSpelling.includingAliases(active, in: text)
+        let singleAliases = Set(triggers.dropFirst(active.count).map(\.trigger).filter { !$0.contains(" ") })
         // The ordinary matcher protects CamelCase. Only a whole Russian
         // shortcut with a known product name can mean the shortcut here.
         if SnippetSpelling.isProductName(spans) {
@@ -84,6 +85,16 @@ public enum VoiceSnippets {
         for span in utf16Ranges(for: spans, in: text) {
             occupied.insert(integersIn: span.location..<NSMaxRange(span))
         }
+        // A standalone alias was handled above. In running text a single
+        // borrowed word needs Russian in its own sentence.
+        var russian = IndexSet()
+        if !singleAliases.isEmpty {
+            let sentences = text.split { $0.isNewline || ".!?…。！？".contains($0) }
+            for sentence in sentences where sentence.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter) {
+                let range = NSRange(sentence.startIndex..<sentence.endIndex, in: text)
+                russian.insert(integersIn: range.location..<NSMaxRange(range))
+            }
+        }
         var edits: [(Range<String.Index>, String)] = []
         let whole = NSRange(text.startIndex..., in: text)
         for snippet in ordered {
@@ -94,12 +105,14 @@ public enum VoiceSnippets {
             // candidate in "go go go".
             let pattern = "(?<![\\p{L}\\p{N}])(?=(" + body + ")(?![\\p{L}\\p{N}]))"
             guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
+            let needsRussian = singleAliases.contains(snippet.trigger)
             let clean = expansionEndsCleanly(snippet.expansion)
             for match in regex.matches(in: text, range: whole) {
                 let hit = match.range(at: 1)
                 let end = NSMaxRange(hit)
                 guard !occupied.intersects(integersIn: hit.location..<end),
                       var range = Range(hit, in: text) else { continue }
+                if needsRussian, !russian.contains(hit.location) { continue }
                 // Swallow a bare sentence dot only if it too is free.
                 if clean, !occupied.contains(end), range.upperBound < text.endIndex, text[range.upperBound] == "." {
                     let afterDot = text.index(after: range.upperBound)
@@ -144,6 +157,54 @@ public enum VoiceSnippets {
 
     private static func normalizedWords(_ text: String) -> String {
         text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// A literal shortcut the dictionary has just rewritten is still a shortcut.
+    /// Only replay deterministic spelling steps for a name actually spoken. A
+    /// Russian "пул реквест" must not register "pull request" in English prose.
+    static func applyAfterSpelling(
+        _ snippets: [VoiceSnippet], source: String, to text: String, replacements: [DictionaryReplacement]
+    ) -> String {
+        guard !snippets.isEmpty, !text.isEmpty else { return text }
+        var spans = ProtectedSpanDetector.detect(in: text)
+        let spoken = normalizedWords(source).replacing("’", with: "'").replacing("ё", with: "е")
+        let written = normalizedWords(text)
+        let names = Set(snippets.filter { !$0.expansion.isEmpty }.map { normalizedWords($0.trigger) })
+        var rules = snippets
+        for snippet in snippets {
+            let name = normalizedWords(snippet.trigger)
+            let key = name.replacing("’", with: "'").replacing("ё", with: "е")
+            guard !key.isEmpty, !snippet.expansion.isEmpty, spoken.contains(key) else { continue }
+            let places = wordPositions(of: key, in: spoken)
+            guard !places.isEmpty else { continue }
+            let exact = DictionaryReplacements.applyExact(replacements, to: name)
+            let form = WrittenForms.write(exact)
+            let folded = TypographyFold.fold(form, protecting: ProtectedSpanDetector.detect(in: form))
+            let alias = normalizedWords(YoRestoration.restore(folded))
+            guard !alias.isEmpty, !names.contains(alias), written.contains(alias) else { continue }
+            // A take-back could remove the trigger and leave the same number
+            // of English phrases elsewhere. Require the same whole-word positions.
+            guard places.count == written.ranges(of: alias).count,
+                  places == wordPositions(of: alias, in: written),
+                  alias == key || !spoken.contains(alias) else { continue }
+            // The dictionary can introduce a protected product name. Release
+            // only that one occurrence, never a path, backticks or literal code.
+            spans.removeAll { span in
+                let product = span.text.lowercased()
+                return SnippetSpelling.isProductName([span])
+                    && exact.split(whereSeparator: \.isWhitespace).contains(Substring(span.text))
+                    && !spoken.contains(product) && written.ranges(of: product).count == 1
+            }
+            rules.append(VoiceSnippet(id: snippet.id, trigger: alias, expansion: snippet.expansion))
+        }
+        return apply(rules, to: text, protecting: spans)
+    }
+
+    private static func wordPositions(of phrase: String, in text: String) -> [Int] {
+        let edges = CharacterSet(charactersIn: ".,!?;:…()«»“”\"")
+        let words = text.split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: edges) }
+        let name = phrase.split(whereSeparator: \.isWhitespace).map(String.init)
+        return words.indices.filter { words[$0...].starts(with: name) }
     }
 
     private static func expansionEndsCleanly(_ expansion: String) -> Bool {

@@ -17,6 +17,8 @@ private struct TestSpeakers: SoundVolumeDriving {
         ))
     }
 
+    func stillCurrent(_ output: SoundOutput) -> Bool { isSpeakerOutput(output.device) && current == output.volume }
+    func isSpeakerOutput(_ device: String) -> Bool { device == "speakers" }
     func volume(of device: String) -> Double? { current }
     func levels(at position: Double, of device: String) -> (volume: Double, softest: Double)? {
         (position * 100 - 100, -100)
@@ -111,6 +113,30 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("the original volume") { speakers.current == 0.8 }
         XCTAssertEqual(speakers.checks, 2, "handover of a stopped take must leave the sound alone")
         XCTAssertEqual(state.menuBarState, .idle)
+    }
+
+    func testSoundSwitchFollowsTheAwakeQueuedMicrophone() async throws {
+        let speakers = TestSpeakers()
+        harness.soundVolumeDriver = speakers
+        harness.defaults.set(false, forKey: RoadmapKeys.quieterSound)
+        let state = try await firstTakeIsBeingWritten()
+        try await pressAgain()
+        try await until("the second red dot") { state.menuBarState == .listening }
+        XCTAssertEqual(state.dictationState, .transcribing)
+        XCTAssertEqual(speakers.checks, 0)
+
+        state.quieterSound = true
+        state.quieterSoundController.settleForTests()
+        XCTAssertEqual(speakers.current, 0.65, accuracy: 0.001)
+        state.quieterSound = false
+        state.quieterSound = true
+        state.quieterSoundController.macWoke()
+        state.quieterSoundController.settleForTests()
+        XCTAssertEqual(speakers.current, 0.65, accuracy: 0.001)
+
+        harness.monitor.onRelease?()
+        try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        try await until("the original volume") { speakers.current == 0.8 }
     }
 
     func testBothTakesLandInTheirOwnWindows() async throws {

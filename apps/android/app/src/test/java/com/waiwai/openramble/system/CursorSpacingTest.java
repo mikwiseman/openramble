@@ -14,8 +14,9 @@ public class CursorSpacingTest {
             if (c.length != 6) throw new AssertionError("Bad cursor case");
             String left = c[1].equals("∅") ? null : c[1];
             String right = c[3].equals("∅") ? null : c[3];
-            String payload = CursorSpacing.joined(
-                    left == null || left.isEmpty() ? left : left.substring(left.length() - 1),
+            String edge = left == null || left.isEmpty() ? left : left.substring(left.length() - 1);
+            String inserted = c[0].startsWith("take ") ? left : "";
+            String payload = CursorSpacing.joined(CursorSpacing.quoteContext(edge, inserted),
                     right == null || right.isEmpty() ? right : right.substring(0, 1), c[2]);
             if (!payload.equals(c[4])) throw new AssertionError(c[0]);
             String before = left == null ? "" : left, after = right == null ? "" : right;

@@ -220,7 +220,10 @@ impl StreamedTake {
                             return;
                         }
                         pauses.begin();
-                        let stop = Arc::clone(&worker_enough);
+                        // Key-up stops new listens. The one already running
+                        // can still answer until the shared deadline.
+                        let cancel_listen = Arc::new(AtomicBool::new(false));
+                        let stop = Arc::clone(&cancel_listen);
                         let awaited = Arc::clone(&worker_awaited);
                         let engine = Arc::clone(&engine);
                         let reply = replies.clone();
@@ -249,6 +252,7 @@ impl StreamedTake {
                             other => other.ok(),
                         };
                         let Some(PauseEvent::Heard(Some((listen, answer)))) = event else {
+                            cancel_listen.store(true, Ordering::Relaxed);
                             return;
                         };
                         pauses.keep(&listen, &timed(&answer.words));
@@ -1615,6 +1619,38 @@ mod tests {
         assert!(started.elapsed() < TWO_WAITS, "{:?}", started.elapsed());
         assert_eq!(text, before);
         assert!(pauses.has_listened());
+    }
+
+    #[test]
+    fn key_up_allows_a_pause_in_progress_to_answer_once() {
+        let (samples, recognized) = broken_in_two();
+        let (begins, begun) = mpsc::channel();
+        let (release, released) = mpsc::channel();
+        let (stream, mut sink) = StreamedTake::start(16_000, unseen(), move |_, whole, watch| {
+            if whole {
+                return heard(broken_in_two().1);
+            }
+            begins.send(()).unwrap();
+            released.recv_timeout(SOON).unwrap();
+            if watch.stop.unwrap().load(Ordering::Relaxed) {
+                return Err("cancelled".into());
+            }
+            heard(heard_again())
+        });
+        sink(Piece::MaybeLast(samples.clone()));
+        drop(sink);
+        begun.recv_timeout(SOON).unwrap();
+        let pauses = stream.pauses();
+        stream.key_up();
+        release.send(()).unwrap();
+        let _ = stream.finish(&samples);
+        let pauses = pauses.lock().unwrap();
+        let words = timed(&recognized.words);
+        assert!(pauses.left(&words, sound(&samples, 16_000)).is_empty());
+        assert_eq!(
+            pauses.settled(&recognized.text, &words).unwrap().0,
+            "Мы хотели поехать туда."
+        );
     }
 
     #[test]
