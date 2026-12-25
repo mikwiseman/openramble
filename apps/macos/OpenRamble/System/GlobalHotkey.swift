@@ -120,7 +120,10 @@ public struct HotkeyEvent: Sendable, Equatable {
     public let rawFlags: UInt
     public let at: Date
 
-    public init(keyCode: UInt16, rawFlags: UInt, at: Date) {
+    public let recipient: Int32?
+
+    public init(keyCode: UInt16, rawFlags: UInt, at: Date, recipient: Int32? = nil) {
+        self.recipient = recipient.flatMap { $0 > 0 ? $0 : nil }
         self.keyCode = keyCode
         self.rawFlags = rawFlags
         self.at = at
@@ -393,7 +396,8 @@ extension HotkeyEvent {
         self.init(
             keyCode: event.keyCode,
             rawFlags: event.modifierFlags.rawValue,
-            at: Date(timeIntervalSinceNow: event.timestamp - ProcessInfo.processInfo.systemUptime)
+            at: Date(timeIntervalSinceNow: event.timestamp - ProcessInfo.processInfo.systemUptime),
+            recipient: Int32(exactly: event.cgEvent?.getIntegerValueField(.eventTargetUnixProcessID) ?? 0)
         )
     }
 }
@@ -435,6 +439,8 @@ public protocol HotkeyMonitoring: AnyObject {
 
 @MainActor
 public final class GlobalHotkeyMonitor: HotkeyMonitoring {
+    private(set) var pressedAt: ContinuousClock.Instant?
+    private(set) var pressRecipient: Int32?
     public var onPress: (() -> Void)?
     public var onRelease: (() -> Void)?
     public var onDoubleTap: (() -> Void)?
@@ -515,11 +521,18 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
         flagsMonitor = nil
         keyMonitor = nil
         isRunning = false
+        pressedAt = nil
+        pressRecipient = nil
         machine.reset()
     }
 
     private func handleFlagsChanged(_ event: HotkeyEvent) {
-        deliver(machine.handle(event))
+        let action = machine.handle(event)
+        if action == .press {
+            pressedAt = ContinuousClock.now + .seconds(min(0, event.at.timeIntervalSinceNow))
+            pressRecipient = event.recipient
+        }
+        deliver(action)
     }
 
     private func handleKeyDown(_ event: HotkeyEvent) {

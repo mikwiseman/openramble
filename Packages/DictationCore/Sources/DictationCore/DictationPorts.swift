@@ -642,6 +642,8 @@ public struct TargetApplication: Sendable, Equatable {
     /// only after it. The press reads what the system has told so far, and
     /// that is a moment behind somebody who has just changed applications.
     public var reportedLate: (@Sendable () -> TargetApplication?)?
+    /// A late report can name a candidate without proving it owned the key.
+    public var requiresExplicitPaste: (@Sendable () -> Bool)?
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.processIdentifier == rhs.processIdentifier &&

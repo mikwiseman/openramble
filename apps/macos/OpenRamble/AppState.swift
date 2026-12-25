@@ -76,6 +76,7 @@ public struct AppEnvironment {
     /// shipping path never asks AppKit/WindowServer synchronously after the
     /// microphone has started.
     public var targetApplicationSnapshot: @Sendable () -> TargetApplication?
+    var keyDestination: (() -> TargetApplication?)?
     public var overlay: any OverlayPresenting
     /// Builds the attention sound, given the live "sounds enabled" reading.
     ///
@@ -403,12 +404,13 @@ public struct AppEnvironment {
         let visit = WritingVisit()
         let activeApplication = ActiveApplicationSnapshot(visit: visit)
         let sharedMicrophoneFeed = SharedMicrophoneFeed()
-        return AppEnvironment(
+        let keys = GlobalHotkeyMonitor()
+        var environment = AppEnvironment(
             defaults: .standard,
             paths: .standard(),
             permissions: SystemPermissions(),
             accessibilityManager: SystemAccessibilityManager(),
-            hotkeyMonitor: GlobalHotkeyMonitor(),
+            hotkeyMonitor: keys,
             // Carbon hot keys, all three: the one kind of shortcut that still
             // fires while typing is protected, and that the app in front does
             // not also receive. Record used to be an event monitor: ⌃⌘R
@@ -502,6 +504,10 @@ public struct AppEnvironment {
                 )
             },
         )
+        environment.keyDestination = {
+            activeApplication.current(at: keys.pressedAt, recipient: keys.pressRecipient)
+        }
+        return environment
     }
 }
 
@@ -1698,6 +1704,7 @@ public final class AppState {
     let intelligence: any OnDeviceIntelligenceServicing
     private let inserter: any TextInserting
     let targetApplicationSnapshot: @Sendable () -> TargetApplication?
+    private let keyDestination: () -> TargetApplication?
     private let clipboardRestoreReporter: ClipboardRestoreReporter?
     let overlay: any OverlayPresenting
     private let makeSounds: @MainActor (@escaping @MainActor () -> Bool) -> any Sounding
@@ -2011,6 +2018,7 @@ public final class AppState {
         intelligence = environment.intelligence
         inserter = environment.inserter
         targetApplicationSnapshot = environment.targetApplicationSnapshot
+        keyDestination = environment.keyDestination ?? environment.targetApplicationSnapshot
         clipboardRestoreReporter = environment.clipboardRestoreReporter
         overlay = environment.overlay
         makeSounds = environment.makeSounds
@@ -3905,12 +3913,12 @@ public final class AppState {
         // Copied words have nothing left to press: the key dictates again.
         guard waitingWords?.isCopied != true else {
             waitingWords = nil
-            beginHoldToTalk()
+            beginHoldToTalk(destination: keyDestination)
             return
         }
         waitingPresenter?.setKeyDown(true)
         let limit = waitingTapLimit
-        let target = targetApplicationSnapshot()
+        let target = keyDestination()
         waitingKeyHold = Task { [weak self] in
             try? await Task.sleep(for: limit)
             guard let self, !Task.isCancelled else { return }
@@ -4625,7 +4633,7 @@ public final class AppState {
                 // the text has landed and only the restore floor is left:
                 // then the press starts its take once that is over.
                 self.inserter.endTheReadWait()
-                self.pressDuringRecovery = (self.targetApplicationSnapshot(), false)
+                self.pressDuringRecovery = (self.keyDestination(), false)
                 return
             }
             // Over waiting words the key does what the block says. Which of
@@ -4634,7 +4642,7 @@ public final class AppState {
                 self.keyWentDownOverWaitingWords()
                 return
             }
-            self.beginHoldToTalk()
+            self.beginHoldToTalk(destination: self.keyDestination)
         }
         hotkeyMonitor.onRelease = { [weak self] in
             guard let self else { return }
@@ -4675,7 +4683,8 @@ public final class AppState {
                 self.controller?.begin(
                     handsFree: true,
                     isEnabled: self.isDictationReady,
-                    isModelReady: self.modelState.isReady
+                    isModelReady: self.modelState.isReady,
+                    destination: self.keyDestination
                 )
             case .transcribing, .inserting:
                 // The first click may have begun the next take already.

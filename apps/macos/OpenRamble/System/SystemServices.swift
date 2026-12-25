@@ -15,21 +15,20 @@ import Foundation
 /// activation notification, so production keeps that answer ahead of time and
 /// key-down reads that cache and schedules the field lookup off-thread.
 ///
-/// That notification comes a moment after the application. Whoever changes to
-/// another window and presses the key in the same moment would dictate into the
-/// one they left, so an activation reported right after a press corrects it.
+/// A notification can lag the switch. Within this interval it could
+/// describe either side of a press. Only the event can settle that tie.
 final class ActiveApplicationSnapshot: @unchecked Sendable {
-    /// Nobody presses the key and then goes to another application in less:
-    /// what is reported so soon after a press was in front before it.
     static let reportedLate = Duration.milliseconds(250)
 
     /// What a press was told, and the correction. Guarded by `lock`.
     private final class Press: @unchecked Sendable {
         let at: ContinuousClock.Instant
         let place: TargetApplication
+        let recipient: Int32?
         var correction: TargetApplication?
 
-        init(at: ContinuousClock.Instant, place: TargetApplication) {
+        init(at: ContinuousClock.Instant, place: TargetApplication, recipient: Int32?) {
+            self.recipient = recipient
             self.at = at
             self.place = place
         }
@@ -40,7 +39,9 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
     private var presses: [Press] = []
     private let center: NotificationCenter
     private var observer: (any NSObjectProtocol)?
-    private var target: TargetApplication?
+    private var target: TargetApplication? { didSet { observedAt = now() } }
+    private var previous: TargetApplication?
+    private var observedAt: ContinuousClock.Instant?
     private let visit: WritingVisit?
 
     /// Told by hand which application comes to the front, for tests.
@@ -79,31 +80,50 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
         if let observer { center.removeObserver(observer) }
     }
 
-    func current() -> TargetApplication? {
-        guard let app = lock.withLock({ target }) else { return nil }
-        var place = visit?.placeOfThePerson(whileInFront: app) ?? app.guardingFocus()
-        let press = Press(at: now(), place: place)
+    func current(at event: ContinuousClock.Instant? = nil, recipient: Int32? = nil) -> TargetApplication? {
         lock.withLock {
-            presses.removeAll { $0.at + Self.reportedLate <= press.at }
+            guard let app = target else { return nil }
+            let at = event ?? now()
+            let visiting = visit?.placeOfThePerson(whileInFront: app)
+            if let recipient, recipient == app.processIdentifier || recipient == visiting?.processIdentifier {
+                return visiting ?? app.guardingFocus()
+            }
+            // A key delivered after a switch needs evidence of its earlier destination.
+            if let observedAt, at < observedAt {
+                guard let previous, previous.processIdentifier == recipient else { return nil }
+                return previous.guardingFocus()
+            }
+            var place = visiting ?? app.guardingFocus()
+            let press = Press(at: at, place: place, recipient: recipient)
+            presses.removeAll { $0.at + Self.reportedLate <= at }
             presses.append(press)
+            place.reportedLate = { [lock] in lock.withLock { press.correction } }
+            place.requiresExplicitPaste = { [lock] in
+                lock.withLock { press.recipient != nil || press.correction != nil }
+            }
+            return place
         }
-        place.reportedLate = { [lock] in lock.withLock { press.correction } }
-        return place
     }
 
-    /// Told by the system, a moment after it happened.
     func cameToTheFront(_ application: TargetApplication) {
-        // Ramble brings a window forward to write in it. The person did not go
-        // there, and neither did they when one of Ramble's own windows opens.
-        let isThePersons = visit?.placeOfThePerson(whileInFront: application) == nil
-            && application.processIdentifier != getpid()
-        lock.withLock { target = application }
-        visit?.cameToTheFront(application)
-        guard isThePersons else { return }
-        let time = now()
         lock.withLock {
-            for press in presses where time < press.at + Self.reportedLate {
-                press.correction = application.isSameApplication(as: press.place) ? nil : application.guardingFocus()
+            // A temporary visit to write another take is not the person's switch.
+            let isThePersons = visit?.placeOfThePerson(whileInFront: application) == nil
+                && application.processIdentifier != getpid()
+            let time = now()
+            previous = target.flatMap { visit?.placeOfThePerson(whileInFront: $0) ?? $0 }
+            target = application
+            visit?.cameToTheFront(application)
+            guard isThePersons else { return }
+            for press in presses where time < press.at + Self.reportedLate && press.correction == nil {
+                if let recipient = press.recipient {
+                    if recipient == application.processIdentifier { press.correction = application.guardingFocus() }
+                } else if !application.isSameApplication(as: press.place) {
+                    // Keep both places blocked even if the person switches back.
+                    var candidate = application
+                    candidate.requiresExplicitPaste = { true }
+                    press.correction = candidate
+                }
             }
         }
     }
@@ -115,7 +135,7 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
             localizedName: application.localizedName
         )
         if onlyIfEmpty {
-            lock.withLock { target = target ?? snapshot }
+            lock.withLock { if target == nil { target = snapshot } }
         } else {
             cameToTheFront(snapshot)
         }
