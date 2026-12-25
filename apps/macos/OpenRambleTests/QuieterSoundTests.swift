@@ -137,6 +137,38 @@ final class QuieterSoundTests: XCTestCase {
         XCTAssertEqual(driver.volumes["speakers"], 0.8)
     }
 
+    /// Halfway up, the speakers of a Mac stand at -18.6 decibels. Asked for
+    /// the decibels there they say -31.75, and the sound went down twice as far.
+    func testTheLevelIsSearchedOnTheCurveThatTheSpeakersFollow() throws {
+        func position(_ decibels: Double) -> Double? {
+            let share = decibels / 63.5 + 1
+            return share * share
+        }
+        for step in 1...16 {
+            let place = Double(step) / 16
+            let level = try XCTUnwrap(SystemSoundVolumeDriver.decibels(
+                at: place, softest: -63.5, loudest: 0, position: position
+            ))
+            XCTAssertEqual(level, 63.5 * (place.squareRoot() - 1), accuracy: 0.01)
+        }
+        XCTAssertNil(SystemSoundVolumeDriver.decibels(at: 0.5, softest: -63.5, loudest: 0, position: { _ in nil }))
+    }
+
+    /// The same on the speakers of this Mac, if it has any. It only asks them.
+    /// The room is for coarse steps. The straight line is off by up to 0.25.
+    func testTheRealSpeakersLeadFromALevelBackToItsPosition() throws {
+        let driver = SystemSoundVolumeDriver()
+        guard let device = AudioInputDevices.defaultOutputDescriptor()?.id, driver.isSpeakerOutput(device),
+              driver.levels(at: 0.5, of: device) != nil
+        else { throw XCTSkip("no loudspeakers with a volume") }
+        for step in 1...16 {
+            let place = Double(step) / 16
+            let level = try XCTUnwrap(driver.levels(at: place, of: device)).volume
+            let back = try XCTUnwrap(driver.volume(at: level, of: device))
+            XCTAssertEqual(back, place, accuracy: 0.02)
+        }
+    }
+
     func testTurningDownByHandWhileTheTargetIsCalculatedWins() {
         let driver = FakeVolume()
         driver.levelDuringConversion = 0.2

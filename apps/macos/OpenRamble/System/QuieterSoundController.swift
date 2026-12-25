@@ -280,9 +280,27 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
     }
 
     private func levels(at position: Double, of id: AudioDeviceID) -> (volume: Double, softest: Double)? {
-        guard let decibels = convert(position, kAudioDevicePropertyVolumeScalarToDecibels, on: id),
-              let lowest = softest(of: id) else { return nil }
-        return (decibels, lowest)
+        guard let range = decibelRange(of: id),
+              let decibels = Self.decibels(at: position, softest: range.mMinimum, loudest: range.mMaximum, position: {
+                  convert($0, kAudioDevicePropertyVolumeDecibelsToScalar, on: id)
+              })
+        else { return nil }
+        return (decibels, range.mMinimum)
+    }
+
+    /// Core Audio can also turn a position into decibels, but the speakers of a
+    /// Mac answer that with a straight line that their own level does not
+    /// follow. The other way round they are right, so that way is searched.
+    static func decibels(
+        at place: Double, softest: Double, loudest: Double, position: (Double) -> Double?
+    ) -> Double? {
+        var (low, high) = (softest, loudest)
+        for _ in 0..<14 {
+            let middle = (low + high) / 2
+            guard let reached = position(middle) else { return nil }
+            if reached < place { low = middle } else { high = middle }
+        }
+        return (low + high) / 2
     }
 
     public func volume(at decibels: Double, of device: String) -> Double? {
@@ -323,8 +341,8 @@ public struct SystemSoundVolumeDriver: SoundVolumeDriving {
         read(UInt32(0), Self.property(kAudioDevicePropertyMute), of: id) == 1
     }
 
-    private func softest(of id: AudioDeviceID) -> Double? {
-        read(AudioValueRange(), Self.property(kAudioDevicePropertyVolumeRangeDecibels, channel(of: id)), of: id)?.mMinimum
+    private func decibelRange(of id: AudioDeviceID) -> AudioValueRange? {
+        read(AudioValueRange(), Self.property(kAudioDevicePropertyVolumeRangeDecibels, channel(of: id)), of: id)
     }
 
     /// Core Audio takes the number in the place where it puts the answer.
