@@ -542,8 +542,11 @@ final class LipReadingAppTests: XCTestCase {
         let joiner = FakeJoiner { req in
             LipPieceJoinResult(joinedText: req.todayText.replacingOccurrences(of: "bat", with: "cat"))
         }
+        // With "um" still present, all four words reach the language detector. macOS can guess German.
+        let transcript = "um the bat sat"
+        harness.lipReadingLanguageDetectorOverride = { $0 == transcript }
         let state = try await configureReadyApp(
-            text: "um the bat sat",
+            text: transcript,
             camera: camera,
             joiner: joiner,
             clock: clock
@@ -555,6 +558,7 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(pasted, "The SuperCat sat")
         XCTAssertEqual(camera.starts, 1)
         XCTAssertEqual(joiner.calls, 1)
+        XCTAssertEqual(joiner.requests.first?.todayText, transcript)
 
         // Verify zero picture, crop, or score files were written to disk or support logs.
         let newFiles = Set(allFiles(under: harness.root)).subtracting(filesBefore)
