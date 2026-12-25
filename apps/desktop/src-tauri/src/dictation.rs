@@ -427,6 +427,8 @@ pub(crate) enum Landing {
 
 /// What the microphone heard of one take.
 struct TakeSound {
+    /// When release caught the worker listening to a pause.
+    pause_wait: Option<std::time::Instant>,
     samples: Vec<f32>,
     rate: u32,
     device_uid: Option<String>,
@@ -1342,14 +1344,20 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
-        if let Some(stream) = &stream {
-            stream.key_up();
-        }
+        let pause_wait = stream.as_ref().and_then(|stream| {
+            // The worker holds this lock throughout a listen. Stop new listens
+            // while it is idle, without ever waiting on the microphone path.
+            let pauses = stream.pauses();
+            let idle = pauses.try_lock();
+            let up = stream.key_up();
+            idle.is_err().then_some(up)
+        });
         let sound = capture.map(|capture| {
             let rate = capture.sample_rate();
             let device_uid = capture.device_uid().map(str::to_string);
             let (samples, truncated) = capture.finish();
             TakeSound {
+                pause_wait,
                 samples,
                 rate,
                 device_uid,
@@ -1402,6 +1410,7 @@ impl Dictation {
         files: &mut Option<TakeFiles>,
     ) -> Outcome {
         let Some(TakeSound {
+            pause_wait,
             samples: raw_samples,
             rate,
             device_uid,
@@ -1437,7 +1446,7 @@ impl Dictation {
         // for History. It is made meanwhile: a long one takes a while, and the
         // words must not wait for it.
         let now = Watch::default();
-        let key_up = active_stream.as_ref().map(StreamedTake::key_up);
+        let mut waited_for_pauses = std::time::Duration::ZERO;
         let pauses = active_stream.as_ref().map(StreamedTake::pauses);
         let has_listened = || {
             let heard = pauses.as_ref().and_then(|pauses| pauses.lock().ok());
@@ -1447,6 +1456,9 @@ impl Dictation {
             let whole = scope.spawn(|| ramble_audio::resample(&raw_samples, rate));
             let streamed = active_stream.and_then(|stream| {
                 let mut outcome = stream.finish(&raw_samples);
+                if let Some(up) = pause_wait.filter(|_| has_listened()) {
+                    waited_for_pauses = up.elapsed();
+                }
                 let is_silent = |after| self.is_silent_after(&raw_samples, rate, after);
                 let whole = outcome.whole_take(is_silent);
                 // After a second listen at a pause the engine has other sound,
@@ -1517,10 +1529,8 @@ impl Dictation {
         let vocabulary = Arc::clone(&self.vocabulary);
         let voice_lock = Arc::clone(&self.voice_lock);
         let device = device_uid.clone();
-        // A take heard only after release spent no time waiting for pauses.
-        let start = key_up
-            .filter(|_| pauses.has_listened())
-            .unwrap_or_else(std::time::Instant::now);
+        // Charge the earlier wait once, leaving the last words out of it.
+        let start = std::time::Instant::now() - waited_for_pauses;
         let (text, timed_words) = settle_pauses(
             &mut pauses,
             recognized,
@@ -4265,6 +4275,24 @@ pub(crate) mod tests {
         assert!(terms[1].no_acoustic_boost);
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_completed_pause_does_not_start_the_wait_at_release() {
+        for listening in [true, false] {
+            let dictation = dictation_delivering(typing(pastes));
+            let (stream, send) =
+                StreamedTake::start(16_000, dictation.live.begin(), |_, _, _| unreachable!());
+            let pauses = stream.pauses();
+            pauses.lock().unwrap().begin();
+            // A listen in flight holds this lock until it answers or times out.
+            let _held = listening.then(|| pauses.lock().unwrap());
+            *dictation.stream.lock().unwrap() = Some(stream);
+            dictation.record_with(Capture::that_heard(&[0.2; 16_000]));
+            drop(send);
+            let ended = dictation.end(std::time::Duration::from_secs(1), None);
+            assert_eq!(ended.sound.unwrap().pause_wait.is_some(), listening);
+        }
     }
 
     #[test]

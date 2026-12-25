@@ -265,6 +265,23 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertEqual(listener.settled(take).text, "Мы хотели поехать туда.")
     }
 
+    func testAPauseHeardBeforeReleaseDoesNotChargeForTheLastWords() async {
+        let first = result([("План", 0.1), ("готов.", 0.5), ("Сейчас", 3.1), ("едем.", 4)])
+        let again = result([("готов.", 0.5), ("Сейчас", 1.6), ("хотели", 4.5), ("поехать", 5.6)])
+        let listener = PauseListener { _ in again }
+        let head = sound(1, -2, 4)
+        await listener.listen(to: first, samples: head, baseOffset: 0, isKept: true) { true }
+        XCTAssertTrue(listener.hasListened)
+        let take = result([
+            ("План", 0.1), ("готов.", 0.5), ("Сейчас", 3.1), ("едем.", 4),
+            ("Мы", 7.1), ("хотели.", 7.5), ("Поехать", 10.1), ("туда.", 10.6),
+        ])
+        listener.keyUp()
+        try? await Task.sleep(for: PauseListener.patience)
+        let settled = await listener.settled(take, samples: head + sound(1, -2, 2))
+        XCTAssertEqual(settled.text, "План готов. Сейчас едем. Мы хотели поехать туда.")
+    }
+
     func testFinishDoesNotWaitForAnUninterruptiblePause() async {
         let first = result([("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5)])
         let second = result([("Поехать", 1.1), ("туда", 2.0), ("летом.", 6.5)])
