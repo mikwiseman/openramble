@@ -615,7 +615,9 @@ final class OverlayModel: ObservableObject {
         clearOutcome()
         cancelAutoHide()
         notice = nil
-        dismissAfterNotice = false
+        // Replacing a notice cancels its timer, including the pending end
+        // of Writing. The waiting words already keep the panel visible.
+        if dismissAfterNotice { finishHiding() }
         setVisible(true)
         announceContent()
     }
