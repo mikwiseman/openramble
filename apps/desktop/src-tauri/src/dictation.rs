@@ -1441,7 +1441,7 @@ impl Dictation {
                 let listened = has_listened();
                 if let Some(whole) = whole.filter(|whole| listened || self.is_last_heard(whole.run))
                 {
-                    return Some((whole.recognized, listened, whole.review && !truncated));
+                    return Some((whole.recognized, false, whole.review && !truncated));
                 }
                 finish_streamed(outcome, &raw_samples, rate, is_silent, |tail| {
                     let resampled =
@@ -1471,7 +1471,7 @@ impl Dictation {
             Err(error) => return self.failed(error.to_string(), &raw_samples, rate, files),
         };
         drop(raw_samples);
-        let (recognized, used_streamed, review) = match streamed_recognized {
+        let (recognized, heard_in_pieces, review) = match streamed_recognized {
             Some(streamed) => streamed,
             None => {
                 let device_uid = device_uid.as_deref();
@@ -1536,10 +1536,11 @@ impl Dictation {
         self.process_and_deliver_recognized(
             text,
             timed_words,
-            if pauses.has_listened() {
-                NameCheck::AfterPause
-            } else if used_streamed {
+            // Only a whole take can lose its sound to a second listen.
+            if heard_in_pieces {
                 NameCheck::TextOnly
+            } else if pauses.has_listened() {
+                NameCheck::AfterPause
             } else {
                 NameCheck::OnTake
             },
@@ -4479,6 +4480,66 @@ pub(crate) mod tests {
         assert_eq!(suppressed, Outcome::VoiceLocked);
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_pause_in_a_streamed_take_keeps_the_names_written_from_text() {
+        let root = fresh_root("streamed-names");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.pipeline.lock().unwrap().context.use_built_in_pack = true;
+        dictation.pipeline.lock().unwrap().replacements =
+            vec![ramble_text::dictionary::DictionaryReplacement::new(
+                "1", "Smurfit", "Smurfit",
+            )];
+        let mut samples = vec![0.2; 17 * 16_000];
+        samples[16_000..48_000].fill(0.0);
+        let (heard, again) = std::sync::mpsc::channel();
+        let (stream, mut send) =
+            StreamedTake::start(16_000, dictation.live.begin(), move |s, _, _| {
+                let (text, starts) = if s.len() == 17 * 16_000 {
+                    (
+                        "План готов. Мы открыли квен и смерфит вместе.",
+                        vec![100, 500, 3100, 3900, 5000, 5500, 6100, 6900],
+                    )
+                } else {
+                    heard.send(()).unwrap();
+                    ("готов. Мы", vec![500, 1600])
+                };
+                Ok(Answer {
+                    recognized: ramble_engine::Recognized {
+                        text: text.into(),
+                        words: text
+                            .split_whitespace()
+                            .zip(starts)
+                            .map(|(word, start_ms)| ramble_engine::Word {
+                                text: word.into(),
+                                start_ms,
+                                end_ms: start_ms + 300,
+                            })
+                            .collect(),
+                        ..Default::default()
+                    },
+                    review: false,
+                    run: 0,
+                })
+            });
+        dictation.record_with(Capture::that_heard(&samples));
+        send(crate::stream::Piece::Finished(samples));
+        drop(send);
+        again
+            .recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap();
+        *dictation.stream.lock().unwrap() = Some(stream);
+        assert_eq!(
+            dictation.finish(std::time::Duration::from_secs(17), None),
+            Outcome::Inserted
+        );
+        let rows = dictation.history().load();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(
+            rows[0].text,
+            "План готов. Мы открыли Qwen и Smurfit вместе."
+        );
     }
 
     #[test]

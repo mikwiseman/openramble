@@ -2343,10 +2343,11 @@ public final class DictationController {
         // whether the app the words are going to wants one.
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
-        // After a second listen to a pause the engine's last run is no longer the take.
-        let afterPause = streamedSegments?.hasListenedToPauses == true
-        let isEngineOnTake = streamedSegmentCount == 0 && !afterPause
-        let scorer = isEngineOnTake && recognized.audioDuration <= 30.0 ? scoreSpan : nil
+        // A take heard in pieces or too long to score uses text alone.
+        // Only a whole, scorable take can lose its sound to a second listen.
+        let canScoreTake = streamedSegmentCount == 0 && recognized.audioDuration <= 30.0
+        let afterPause = canScoreTake && streamedSegments?.hasListenedToPauses == true
+        let scorer = canScoreTake && !afterPause ? scoreSpan : nil
         var run: TextPipeline.Run
         let stretches = stretchBox.get() ?? [TakeStretch(range: 0..<(bufferedSamples?.count ?? 0), text: effectiveText)]
         if let secondEar = secondEar?(), let samples = bufferedSamples, !filterTookWords,
