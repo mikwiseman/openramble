@@ -150,3 +150,12 @@ extension FullDiskTakeTests {
         XCTAssertFalse(notices[0].message.contains("audio is saved"))
     }
 }
+
+extension FullDiskTakeTests {
+    func testFailedEditKeepsTheInstructionWithoutPastingIt() async throws {
+        let capture = try DiskCapture(directory, samples)
+        try await dictate("Make it shorter.", capture, failEdit: true)
+        XCTAssertEqual(archived.first?.0, "Make it shorter.")
+        XCTAssertEqual(archived.first?.1, capture.url)
+    }
+}

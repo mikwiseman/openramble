@@ -2339,7 +2339,7 @@ public final class DictationController {
         // whether the app the words are going to wants one.
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
-        let run: TextPipeline.Run
+        var run: TextPipeline.Run
         if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
             let timedWords = effectiveWords.map {
                 TimedWordSpan(
@@ -2430,9 +2430,26 @@ public final class DictationController {
                     await finishWithoutInsertion(session: session)
                     return
                 }
+                let edges = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+                let revision = rewritten.trimmingCharacters(in: edges)
+                guard !revision.isEmpty,
+                      revision.caseInsensitiveCompare(processed.text.trimmingCharacters(in: edges)) != .orderedSame
+                else { throw OnDeviceIntelligenceError.emptyOutput }
                 finalOutput = TextPipeline.Output(text: rewritten, command: nil)
+                // Copy Last must use what replaced the selection, never the instruction.
+                run = TextPipeline.Run(output: finalOutput, provenance: PipelineProvenance(
+                    afterDictionary: rewritten, finalText: rewritten, spans: ProtectedSpanDetector.detect(in: rewritten)
+                ))
             } catch {
-                await discard(recording.url, session: session)
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return
+                }
+                await archiveTake(
+                    processed.text, recording: recording, session: session, target: insertionTarget,
+                    words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck
+                )
                 let notice = DictationNotice(
                     kind: .failure,
                     message: L10n.tr("Couldn't edit the selection: %@", error.localizedDescription),
