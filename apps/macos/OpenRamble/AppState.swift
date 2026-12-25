@@ -879,7 +879,9 @@ public final class AppState {
     public private(set) var newestRecoveredRecording: Date?
     /// One re-run at a time: the engine takes one call, and a queue of them
     /// would be a queue nobody asked for.
-    public private(set) var isRetranscribing = false
+    private var retranscribingID: HistoryEntry.ID?
+    public var isRetranscribing: Bool { retranscribingID != nil }
+    @ObservationIgnored private var retryWasDeleted = false
     /// Fail-closed recovery state after the bounded delete-intent lane could
     /// no longer retain exact identities. Ambiguous audio stays untouched and
     /// the menu exposes the Support folder instead of silently guessing.
@@ -1144,6 +1146,9 @@ public final class AppState {
     /// deletion that left the words one click away would not be one.
     public internal(set) var history: [HistoryEntry] = [] {
         didSet {
+            if let id = retranscribingID, !history.contains(where: { $0.id == id }) {
+                retryWasDeleted = true
+            }
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
                 lastDictation = nil
             }
@@ -3379,7 +3384,7 @@ public final class AppState {
     ///
     /// A take Voice Lock left words out of stays held to the same voice.
     public func retranscribeHistoryEntry(_ entry: HistoryEntry) {
-        guard !isRetranscribing else { return }
+        guard !isRetranscribing, history.contains(where: { $0.id == entry.id }) else { return }
         guard let audio = historyAudioURL(for: entry) else {
             notify(DictationNotice(kind: .info, message: L10n.tr("That dictation's audio is gone.")))
             return
@@ -3388,17 +3393,19 @@ public final class AppState {
             notify(DictationNotice(kind: .info, message: L10n.tr("The speech model isn't ready yet.")))
             return
         }
-        isRetranscribing = true
+        retranscribingID = entry.id
+        retryWasDeleted = false
         Task { [weak self] in
-            defer { Task { @MainActor in self?.isRetranscribing = false } }
+            defer { self?.retranscribingID = nil }
+            guard self?.retryWasDeleted == false else { return }
             do {
                 let result = try await transcriber.transcribe(dictationURL: audio, speakerConditioning: nil)
-                guard let own = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
+                guard self?.retryWasDeleted == false, let own = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
                 let text = self?.makePipeline(for: entry.appCategory ?? .unknown)
                     .run(ParagraphBreaks.mark(own.text, words: own.words))
                     .output.text ?? own.text
                 await MainActor.run {
-                    guard let self, let store = self.historyStore else { return }
+                    guard let self, !self.retryWasDeleted, let store = self.historyStore else { return }
                     // A take that never had words says so again, rather than
                     // claiming to have kept text it does not have.
                     if text.isEmpty, entry.text.isEmpty {
@@ -3430,6 +3437,7 @@ public final class AppState {
                 }
             } catch {
                 await MainActor.run {
+                    guard self?.retryWasDeleted == false else { return }
                     self?.notify(
                         DictationNotice(
                             kind: .failure,
