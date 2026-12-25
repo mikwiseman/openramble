@@ -30,10 +30,41 @@ final class BackgroundModelDownloader: NSObject, ModelDownloading, @unchecked Se
         let url: URL
         let expectedBytes: Int64
         let onProgress: @Sendable (Int64) -> Void
+        let transfer: Transfer
         let continuation: CheckedContinuation<URL, any Error>
     }
 
-    private lazy var session: URLSession = {
+    /// The task that brings a file now. One that broke off is followed by
+    /// another, and a cancel has to reach that one.
+    private final class Transfer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var task: URLSessionTask
+        private var isCancelled = false
+
+        init(_ task: URLSessionTask) { self.task = task }
+
+        func goesOn(in next: URLSessionTask) {
+            lock.lock()
+            task = next
+            let tooLate = isCancelled
+            lock.unlock()
+            if tooLate { next.cancel() }
+        }
+
+        func cancel() {
+            lock.lock()
+            isCancelled = true
+            let current = task
+            lock.unlock()
+            current.cancel()
+        }
+    }
+
+    /// How a transfer that broke off goes on. Only a test puts something else
+    /// here, and into `session`: a background transfer cannot be stood in for.
+    var goOn: @Sendable (URLSession, Data) -> URLSessionDownloadTask = { $0.downloadTask(withResumeData: $1) }
+
+    lazy var session: URLSession = {
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         // The person asked for it and is watching: start now, on whatever
         // network there is, including cellular and Low Data Mode.
@@ -119,18 +150,20 @@ final class BackgroundModelDownloader: NSObject, ModelDownloading, @unchecked Se
         }
         let running = tasks.first { $0.state == .running || $0.state == .suspended }
         let task = running ?? session.downloadTask(with: url)
+        let transfer = Transfer(task)
 
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 lock.withLock {
                     waiting[task.taskIdentifier] = Waiting(
-                        url: url, expectedBytes: expectedBytes, onProgress: onProgress, continuation: continuation
+                        url: url, expectedBytes: expectedBytes, onProgress: onProgress, transfer: transfer,
+                        continuation: continuation
                     )
                 }
                 task.resume()
             }
         } onCancel: {
-            task.cancel()
+            transfer.cancel()
         }
     }
 
@@ -237,12 +270,13 @@ extension BackgroundModelDownloader: URLSessionDownloadDelegate {
         // three times; after that ModelStore decides whether to try the mirror.
         let attempts = lock.withLock { resumeAttempts[task.taskIdentifier, default: 0] }
         if attempts < 3, let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-            let next = session.downloadTask(withResumeData: data)
+            let next = goOn(session, data)
             lock.withLock {
                 resumeAttempts[next.taskIdentifier] = attempts + 1
                 waiting[next.taskIdentifier] = entry
             }
             next.resume()
+            entry.transfer.goesOn(in: next)
             return
         }
         entry.continuation.resume(throwing: ModelDownloadError.network(error.localizedDescription))

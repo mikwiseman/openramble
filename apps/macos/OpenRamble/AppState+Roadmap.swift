@@ -91,7 +91,7 @@ extension AppState {
         isRamblePaused = false
         (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
 
-        guard mayWriteHistory, let store = crashRecoveryDraftStore else { return }
+        guard mayWriteHistory, !isRunningTakeDeleted, let store = crashRecoveryDraftStore else { return }
         // Nothing was heard yet: there would be nothing to give back.
         if let snapshot, hasLiveWords {
             let draft = CrashRecoveryDraft(
@@ -125,6 +125,7 @@ extension AppState {
 
     func persistActiveRecoveryCheckpoint(at now: Date = Date()) {
         guard mayWriteHistory,
+              !isRunningTakeDeleted,
               hasLiveWords,
               ramblePauseState.isActive,
               let startedAt = ramblePauseState.startedAt,

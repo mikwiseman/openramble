@@ -775,6 +775,28 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(notices.count, 1)
     }
 
+    func testTheQueuedClockFreezesWhenTheMicrophoneDisappears() async throws {
+        let clock = SteppedDate()
+        let controller = makeController(now: { clock.now })
+        try await sayTheFirst(controller)
+        try await until("the first stop") { await overlay.presentedStates.last == .transcribing }
+        press(controller)
+        try await until("the listening panel") { await overlay.presentedStates.last == .listening }
+        clock.advance(14)
+        inserter.setHeld(false)
+        let second = await capture.opened[1]
+        controller.preserveActiveRecording(session: second, reason: "Disconnected")
+        clock.advance(2)
+        try await until("the stopped panel") { await overlay.presentedStates.last == .transcribing }
+        let frozen = await overlay.lastElapsed
+        XCTAssertEqual(frozen, 14)
+
+        await recognizer.letWrite(1)
+        try await until("the interruption") { controller.state == .idle && !notices.isEmpty }
+        XCTAssertEqual(notices.map(\.reason), [.recordingInterrupted])
+        XCTAssertEqual(inserter.pasted, ["First. > Letter"])
+    }
+
     /// The microphone goes away during the second take: what it heard until
     /// then is kept for another try, as in any take.
     func testAMicrophoneThatGoesAwayDuringTheNextTakeIsSaid() async throws {

@@ -44,6 +44,35 @@ final class QuieterSoundPolicyTests: XCTestCase {
         }
     }
 
+    /// Dragged away and back while the device may still answer. Taken for the
+    /// device's own, the last level would jump up at the end.
+    func testADragIsTheHandWhereverItEnds() {
+        let request = 9.0 / 16
+        for (before, away) in [(1.0, 0.25), (0.9, 0.95)] {
+            for first in [before, request, request + 0.002] {
+                for end in [request, request + 0.002, request + 0.01] {
+                    var held = TurnedDownVolume(device: "speakers", before: before, during: request)
+                    held.deviceTook(first)
+                    held.deviceSettled(at: away)
+                    held.deviceSettled(at: request + 0.01)
+                    held.deviceTook(end, immediately: false)
+                    XCTAssertFalse(held.isUntouched(at: end), "\(before), \(first), \(end)")
+                }
+            }
+        }
+    }
+
+    func testADeviceOnItsWayDownIsNotTakenForAHand() {
+        for first in [0.8, 0.65] {
+            var held = TurnedDownVolume(device: "speakers", before: 0.8, during: 0.65)
+            held.deviceTook(first)
+            held.deviceSettled(at: 0.8)
+            held.deviceSettled(at: 0.72)
+            held.deviceSettled(at: 0.652)
+            XCTAssertTrue(held.isUntouched(at: 0.652), "\(first)")
+        }
+    }
+
     func testAVolumeThatThePersonMovedIsTheirs() {
         var held = TurnedDownVolume(device: "speakers", before: 0.75, during: 0.31)
         XCTAssertTrue(held.isUntouched(at: 0.31))
