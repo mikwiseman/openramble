@@ -113,3 +113,36 @@ french spaces|« |bonjour| »|bonjour|
 nested wrapped|[|«hello»|]|«hello»|
 wide|（|hello|）|hello|
 emoji at end|a|hello|🙂| hello|
+# Signs at the end of one take or just before existing words
+percent ru|Скидка 45%|на всё.|| на всё.|
+percent en|It is 50%|of the price.|| of the price.|
+cpp|We use C++|at work.|| at work.|
+sharp|She teaches C#|on Fridays.|| on Fridays.|
+currency|The trip costs 20 €|per person.|| per person.|
+ampersand|We invited Tom &|Jerry.|| Jerry.|
+emoji|Thanks 🙂|See you.|| See you.|
+thumb|Спасибо 👍|До встречи.|| До встречи.|
+family|Great news 👨‍👩‍👧‍👦|Congratulations!|| Congratulations!|
+heart|Good luck ❤️|Call me.|| Call me.|
+insert percent ru|Скидка |45%|на всё.|45% |
+insert percent en|It is |50%|of the price.|50% |
+insert cpp|We use |C++|at work.|C++ |
+insert sharp|She teaches |C#|on Fridays.|C# |
+insert ruble|Цена |100 ₽|за штуку.|100 ₽ |
+insert euro|It costs |20 €|today.|20 € |
+insert emoji|Hi, |see you 🙂|bye!|see you 🙂 |
+insert thumb|Спасибо |👍|До встречи.|👍 |
+insert heart|Good luck |❤️|Call me.|❤️ |
+insert degree|It was |30°|yesterday.|30° |
+percent before stop|We saved |10%|.|10%|
+space supplied|She teaches |C# |on Fridays.|C# |
+link plus|user+|label|name@example.org|label|
+link percent|https://example.org/%|2|0|2|
+link anchor|https://example.org/#|a|link|a|
+link ampersand|?x=y&|new|key=1|new|
+path ending|Use |/usr/|bin|/usr/|
+emoji to han|很好🙂|再见||再见|
+emoji from kana|また |ね🙂|tomorrow|ね🙂|
+link text|Try |https://example.org/?q=|word|https://example.org/?q=|
+mail text|Write to |team+|name@example.org|team+|
+keycap|Press |#️⃣|now.|#️⃣ |
