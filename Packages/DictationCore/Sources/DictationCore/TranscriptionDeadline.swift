@@ -61,27 +61,28 @@ private final class ResumeClaim: @unchecked Sendable {
 /// their handles. Remembering that cancellation under the same lock ensures
 /// late publication cancels them immediately instead of leaving a detached,
 /// cancellation-deaf CoreML call behind due to a data race.
-private final class DeadlineTasks: @unchecked Sendable {
+final class DeadlineTasks: @unchecked Sendable {
     private let lock = NSLock()
     private var work: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
     private var cancellationRequested = false
+    private var timeoutRequested = false
 
     func install(work: Task<Void, Never>, watchdog: Task<Void, Never>) {
         lock.lock()
         self.work = work
         self.watchdog = watchdog
         let cancelImmediately = cancellationRequested
+        let timedOut = timeoutRequested
         lock.unlock()
 
-        if cancelImmediately {
-            work.cancel()
-            watchdog.cancel()
-        }
+        if cancelImmediately || timedOut { work.cancel() }
+        if cancelImmediately { watchdog.cancel() }
     }
 
     func cancelWork() {
         lock.lock()
+        timeoutRequested = true
         let task = work
         lock.unlock()
         task?.cancel()
