@@ -569,7 +569,8 @@ public actor LocalTranscriber {
             melDuration: heard.melDuration,
             encodeDuration: heard.encodeDuration,
             decodeDuration: heard.decodeDuration,
-            usedSpeakerConditioning: heard.usedSpeakerConditioning
+            usedSpeakerConditioning: heard.usedSpeakerConditioning,
+            engineRun: heard.engineRun
         )
     }
 
@@ -641,6 +642,22 @@ public actor LocalTranscriber {
     /// supports native `TS-FastConformer` speaker conditioning.
     public nonisolated var hasSpeakerConditioning: Bool {
         (engine as? OreAdapter)?.hasSpeakerConditioningImmediately ?? false
+    }
+
+    /// Whether the underlying engine exposes transducer inner steps for
+    /// audiovisual lattice joining (`OreAdapter`).
+    public nonisolated var isLipJointAvailable: Bool {
+        engine is OreAdapter
+    }
+
+    /// What the engine heard in run `run`, for the lips to be joined with; see
+    /// `OreAdapter.lipJointContext`.
+    public nonisolated func lipJointContext(
+        run: UInt64,
+        seconds: Range<Double>?,
+        shouldAbort: @escaping @Sendable () -> Bool
+    ) async -> OreAdapter.LipJointContext? {
+        await (engine as? OreAdapter)?.lipJointContext(run: run, seconds: seconds, shouldAbort: shouldAbort)
     }
 
     /// Immediately enables or disables GPU acceleration on `OreAdapter`

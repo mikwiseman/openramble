@@ -113,6 +113,18 @@ public func withTranscriptionDeadline<T: Sendable>(
     clock: ContinuousClock = ContinuousClock(),
     operation: @escaping @Sendable () async throws -> T
 ) async throws -> T {
+    try await withTranscriptionDeadline(deadline, sleep: {
+        try await clock.sleep(for: deadline)
+    }, operation: operation)
+}
+
+/// Also lets a caller with an existing absolute deadline sleep until that
+/// instant, even if the watchdog itself starts late.
+func withTranscriptionDeadline<T: Sendable>(
+    _ deadline: Duration,
+    sleep: @escaping @Sendable () async throws -> Void,
+    operation: @escaping @Sendable () async throws -> T
+) async throws -> T {
     // A caller cancelled before the race starts must not spawn an
     // uncancellable copy of the operation.
     try Task.checkCancellation()
@@ -123,7 +135,7 @@ public func withTranscriptionDeadline<T: Sendable>(
     return try await withTaskCancellationHandler {
         try await withCheckedThrowingContinuation { continuation in
             let watchdog = Task {
-                try? await clock.sleep(for: deadline)
+                try? await sleep()
                 guard claim.claim() else { return }
                 tasks.cancelWork()
                 if Task.isCancelled {

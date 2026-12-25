@@ -1,0 +1,63 @@
+name: Camera piece
+
+# Only for this branch, and gone before it joins anything: one Mac compiles the
+# camera piece for the first time and runs its tests. Each step goes on after a
+# failed one, so that one round shows all errors. The whole CI runs later.
+# A Mac is asked for only by a commit that says [mac]; any other push stops a
+# round that still waits.
+on:
+  push:
+    branches: [claude/project-thread-krgj0l]
+
+concurrency:
+  group: camera-build
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (Mac)
+    if: contains(github.event.head_commit.message, '[mac]')
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+      - name: DictationCore builds
+        id: core
+        if: always()
+        run: swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors
+      - name: DictationCore tests
+        if: always() && steps.core.outcome == 'success'
+        run: swift test --skip-build --package-path Packages/DictationCore
+      - name: LocalASR builds
+        id: asr
+        if: always()
+        run: swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors
+      - name: LocalASR tests
+        if: always() && steps.asr.outcome == 'success'
+        run: swift test --skip-build --package-path Packages/LocalASR
+      - name: Engine tests
+        if: always()
+        run: |
+          cmake -S engine -B "$RUNNER_TEMP/engine" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/engine" -j 3
+          ctest --test-dir "$RUNNER_TEMP/engine" --output-on-failure
+      - name: Shared core for Swift
+        id: ffi
+        if: always()
+        env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh
+      - name: Mac app builds and is tested
+        if: always() && steps.ffi.outcome == 'success'
+        run: |
+          cd apps/macos
+          XCODEGEN=$(../../scripts/pinned-xcodegen.sh)
+          "$XCODEGEN" generate
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
+            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO test

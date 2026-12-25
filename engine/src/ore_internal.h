@@ -222,6 +222,7 @@ typedef struct {
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;
+    int             last_has_owner;  // 1 when last_proj came from a Voice Lock conditioned pass
     double          last_stretch;  // how much longer than the clip those frames are, 0 = not at all
     uint8_t         alphabets;             // while a reading is held to them: ORE_LETTERS_*, else 0
     int             want_score;

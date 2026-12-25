@@ -47,7 +47,10 @@ let package = Package(
         ),
         .testTarget(
             name: "LocalASRTests",
-            dependencies: ["LocalASR"],
+            dependencies: [
+                "LocalASR",
+                .product(name: "DictationCore", package: "DictationCore"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // End-to-end tests: dictation controller, real model and real

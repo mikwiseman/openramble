@@ -1,0 +1,375 @@
+import DictationCore
+import Foundation
+
+/// Optional lifecycle hook implemented by `OreLipPieceJoiner` so the Mac app
+/// can release mapped weights and Metal buffers on idle unload or app quit.
+public protocol LipPieceJoinerResting: Sendable {
+    func rest()
+}
+
+/// The lip reader as `OreLipPieceJoiner` uses it: `OreLipsReader`, or a made-up
+/// one in tests. Every call names its take; see `OreLipsReader` for the rules.
+public protocol LipVisualReading: Sendable, LipJoin.LipDecoding, LipJoin.LipWordScoring {
+    func isReady() async -> Bool
+    func begin(_ take: DictationSessionID) async -> Bool
+    func feed(lip: [UInt8], face: [UInt8], frameCount: Int, for take: DictationSessionID) async -> Bool
+    func finish(_ take: DictationSessionID, within deadline: Duration?) async -> Bool
+    var frameCount: Int { get }
+    func cancel(_ take: DictationSessionID)
+    func rest()
+}
+
+/// The ear as `OreLipPieceJoiner` uses it: `LocalTranscriberLipEar`, or a
+/// made-up one in tests.
+public protocol LipAcousticProviding: Sendable {
+    associatedtype Context: LipEarJointContext & Sendable
+
+    var isReady: Bool { get async }
+
+    /// What was heard in run `run` of the engine, or in a part of it. Nil when
+    /// that run is gone: nothing is ever heard a second time for the lips.
+    func prepareJointContext(
+        run: UInt64,
+        seconds: Range<Double>?,
+        shouldAbort: @escaping @Sendable () -> Bool
+    ) async -> Context?
+}
+
+private let earNBest = 8
+private let lipBeam = 10
+/// A take that has shown more pictures than this is too long for the lips.
+private let mostLivePictures = Int(LipReadingPolicy.longestTakeSeconds * LipCropSequence.targetFPS) + 1
+
+/// Joins what the lips said with what the ear heard: `earSentences` and `say`
+/// side by side, then `slots` and `choose`.
+///
+/// - The newest take has the reader. It stops the work of an older one at once,
+///   and an older or cancelled take is refused from then on.
+/// - Pictures are read while the key is held. The finished take goes on from
+///   there when the reader was given exactly the pictures the take turned out
+///   to have; otherwise the reader starts again from the first one.
+/// - The caller holds the clock. Here every step looks whether it is still
+///   wanted, so that nothing works on long after the answer was given up.
+/// - Never writes pictures, crops, words or scores to disk or to a log.
+public final class OreLipPieceJoiner<
+    Reader: LipVisualReading,
+    Ear: LipAcousticProviding
+>: LipPieceJoining, LipPieceJoinerResting, @unchecked Sendable {
+    private let reader: Reader
+    private let ear: Ear
+    private let lock = NSLock()
+    /// The newest take. Its `live` is only touched under `lock`.
+    private var turn: LipTurn?
+    private var readerBusy = false
+
+    public init(reader: Reader, ear: Ear) {
+        self.reader = reader
+        self.ear = ear
+    }
+
+    deinit {
+        rest()
+    }
+
+    // A file read or model open cannot be interrupted. A new take skips
+    // that attempt immediately and can try again once the reader is free.
+    // Keep the same reservation during synchronous decoding: begin must
+    // never swap the pictures under a running search.
+    private func reserveReader(for owner: LipTurn? = nil) -> Bool {
+        lock.withLock {
+            guard !readerBusy else { return false }
+            if let owner, owner !== turn || owner.isStopped { return false }
+            readerBusy = true
+            return true
+        }
+    }
+
+    private func releaseReader() { lock.withLock { readerBusy = false } }
+
+    private func beginReading(_ owner: LipTurn) async -> Bool {
+        guard reserveReader(for: owner) else { return false }
+        defer { releaseReader() }
+        return await reader.begin(owner.take)
+    }
+
+    public var isReady: Bool {
+        get async {
+            guard reserveReader() else { return false }
+            let ready = await reader.isReady()
+            releaseReader()
+            guard ready, !Task.isCancelled else { return false }
+            return await ear.isReady
+        }
+    }
+
+    public func beginTake(session: DictationSessionID, gridStart: Double) async {
+        guard let turn = admit(session) else { return }
+        lock.withLock {
+            if turn.live == nil { turn.live = LiveLipPictures(grid: LipPictureGrid(start: gridStart)) }
+        }
+    }
+
+    public func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async {
+        guard let turn = admit(session) else { return }
+        let step = lock.withLock { turn.live?.add(cut) ?? .wait }
+        switch step {
+        case .wait:
+            return
+        case .tooLong:
+            end(session)
+        case let .feed(pictures, isFirst):
+            var isRead = true
+            if isFirst { isRead = await beginReading(turn) }
+            if isRead {
+                isRead = await reader.feed(
+                    lip: pictures.lip, face: pictures.face, frameCount: pictures.count, for: session
+                )
+            }
+            if !isRead { lock.withLock { turn.live = nil } }
+        }
+    }
+
+    public func cancelTake(session: DictationSessionID) async {
+        end(session)
+    }
+
+    public func rest() {
+        lock.withLock {
+            turn?.stop()
+            turn?.live = nil
+        }
+        reader.rest()
+    }
+
+    public func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult? {
+        let end = ContinuousClock.now.advanced(by: request.deadline)
+        guard request.deadline > .zero, request.crops.isValid, !Task.isCancelled,
+              let turn = admit(request.sessionID) else { return nil }
+        let isUnwanted: @Sendable () -> Bool = { turn.isStopped || ContinuousClock.now >= end }
+        return await withTaskCancellationHandler {
+            async let looked = look(request, turn: turn, until: end)
+            async let listened = listen(request, isUnwanted: isUnwanted)
+            let (seen, heard) = await (looked, listened)
+            guard let heard, !seen.isEmpty, !isUnwanted() else { return nil }
+            let joined = await awayFromThePool { [self] () -> String? in
+                let slots = LipJoin.slots(heard.sentences + seen.map(\.text))
+                guard !slots.isEmpty, !isUnwanted(), reserveReader(for: turn) else { return nil }
+                defer { releaseReader() }
+                return LipJoin.choose(
+                    ear: heard.context,
+                    frameCount: heard.context.frameCount,
+                    lips: reader,
+                    slots: slots,
+                    lipWeight: request.lipWeight,
+                    wordBonus: request.wordBonus,
+                    index: heard.context.pieceIndex
+                ).first?.text
+            }
+            guard !isUnwanted(),
+                  let text = joined?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            let lipsBest = seen[0].text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return LipPieceJoinResult(joinedText: text, lipsBest: lipsBest.isEmpty ? nil : lipsBest)
+        } onCancel: {
+            self.end(request.sessionID)
+        }
+    }
+
+    // MARK: - Whose turn it is
+
+    /// Nil for a take that was cancelled or that a newer one has followed.
+    private func admit(_ take: DictationSessionID) -> LipTurn? {
+        lock.withLock {
+            if let turn {
+                if turn.take == take { return turn.isStopped ? nil : turn }
+                if take < turn.take { return nil }
+                turn.stop()
+                turn.live = nil
+                reader.cancel(turn.take)
+            }
+            let next = LipTurn(take: take)
+            turn = next
+            return next
+        }
+    }
+
+    private func end(_ take: DictationSessionID) {
+        lock.withLock {
+            if turn.map({ $0.take < take }) ?? true { turn = LipTurn(take: take) }
+            guard let turn, turn.take == take else { return }
+            turn.stop()
+            turn.live = nil
+        }
+        reader.cancel(take)
+    }
+
+    // MARK: - The two halves
+
+    /// What the lips may have said, the best first. Empty when the reader
+    /// couldn't say or was stopped.
+    private func look(
+        _ request: LipPieceJoinRequest, turn: LipTurn, until end: ContinuousClock.Instant
+    ) async -> [LipJoin.LipSentence] {
+        let take = request.sessionID
+        let crops = request.crops
+        let given = lock.withLock {
+            defer { turn.live = nil }
+            return turn.live?.given(of: crops) ?? 0
+        }
+        if given == 0 {
+            guard await beginReading(turn) else { return [] }
+        }
+        if given < crops.frameCount {
+            let rest = (given * LipCropSequence.pixelsPerFrame)...
+            guard await reader.feed(
+                lip: Array(crops.lip[rest]), face: Array(crops.face[rest]),
+                frameCount: crops.frameCount - given, for: take
+            ) else { return [] }
+        }
+        guard await reader.finish(take, within: ContinuousClock.now.duration(to: end)) else { return [] }
+        return await awayFromThePool { [self] in
+            guard ContinuousClock.now < end, reserveReader(for: turn) else { return [] }
+            defer { releaseReader() }
+            return LipJoin.say(decoder: reader, frameCount: reader.frameCount, beam: lipBeam)
+        }
+    }
+
+    /// What the ear may have heard, from the run that today's text came from.
+    private func listen(
+        _ request: LipPieceJoinRequest, isUnwanted: @escaping @Sendable () -> Bool
+    ) async -> (context: Ear.Context, sentences: [String])? {
+        guard let context = await ear.prepareJointContext(
+            run: request.engineRun, seconds: request.seconds, shouldAbort: isUnwanted
+        ), context.usedVoiceLock == request.useVoiceLock, context.frameCount > 0 else { return nil }
+        let sentences = await awayFromThePool {
+            LipJoin.earSentences(ear: context, frameCount: context.frameCount, nbest: earNBest)
+        }
+        return sentences.isEmpty ? nil : (context, sentences)
+    }
+}
+
+/// Keep long searches off the cooperative executor used by dictation.
+private func awayFromThePool<Value: Sendable>(_ work: @escaping @Sendable () -> Value) async -> Value {
+    await withCheckedContinuation { continuation in
+        DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: work()) }
+    }
+}
+
+/// One take's time with the reader.
+private final class LipTurn: @unchecked Sendable {
+    let take: DictationSessionID
+    /// What the reader was given while the key was held. Only under the lock of
+    /// the joiner; nil when that can't be gone on with.
+    var live: LiveLipPictures?
+    private let lock = NSLock()
+    private var stopped = false
+
+    init(take: DictationSessionID) {
+        self.take = take
+    }
+
+    var isStopped: Bool { lock.withLock { stopped } }
+    func stop() { lock.withLock { stopped = true } }
+}
+
+/// Puts the pictures of a running take on the clock that the finished take is
+/// cut by (`LipPictureGrid`, `LipCropAligner`), so that both name the same ones.
+///
+/// The reader starts with the first picture that shows a face. A picture goes to
+/// it when the next one has come, because until then a nearer one may follow; a
+/// gap goes with the picture after it.
+private struct LiveLipPictures: Sendable {
+    struct Pictures: Sendable {
+        let lip: [UInt8]
+        let face: [UInt8]
+        let count: Int
+    }
+
+    enum Step: Sendable {
+        case wait
+        case feed(Pictures, isFirst: Bool)
+        case tooLong
+    }
+
+    let grid: LipPictureGrid
+    private var newest: (slot: Int, distance: Double, cut: LipCutFrame)?
+    private var first: Int?
+    /// What the reader was given from `first` on: a face, or a gap.
+    private var seen: [Bool] = []
+
+    init(grid: LipPictureGrid) {
+        self.grid = grid
+    }
+
+    mutating func add(_ cut: LipCutFrame) -> Step {
+        guard cut.isValid, let slot = grid.slot(at: cut.timestampSeconds) else { return .wait }
+        let picture = (slot: slot, distance: grid.distance(of: cut.timestampSeconds, from: slot), cut: cut)
+        guard let last = newest, slot >= last.slot else {
+            if newest == nil { newest = picture }
+            return .wait
+        }
+        if slot == last.slot {
+            if picture.distance < last.distance { newest = picture }
+            return .wait
+        }
+        newest = picture
+        guard last.cut.faceSeen else { return .wait }
+
+        let start = first ?? last.slot
+        guard last.slot - start < mostLivePictures else { return .tooLong }
+        first = start
+        let gap = last.slot - start - seen.count
+        let blank = [UInt8](repeating: 0, count: gap * LipCropSequence.pixelsPerFrame)
+        let isFirst = seen.isEmpty
+        seen += [Bool](repeating: false, count: gap) + [true]
+        return .feed(
+            Pictures(lip: blank + last.cut.lip, face: blank + last.cut.face, count: gap + 1), isFirst: isFirst
+        )
+    }
+
+    /// How many of `crops` the reader has already, when they are the same ones.
+    func given(of crops: LipCropSequence) -> Int {
+        guard let first, first == grid.slot(at: crops.firstFrameTimestamp),
+              seen.count <= crops.frameCount, crops.faceSeen.starts(with: seen) else { return 0 }
+        return seen.count
+    }
+}
+
+#if os(macOS)
+extension OreLipsReader: LipVisualReading {}
+
+/// The ear of the engine that dictation uses.
+public struct LocalTranscriberLipEar: LipAcousticProviding {
+    private let transcriber: LocalTranscriber
+
+    public init(transcriber: LocalTranscriber) {
+        self.transcriber = transcriber
+    }
+
+    public var isReady: Bool {
+        get async {
+            guard transcriber.isLipJointAvailable else { return false }
+            return await transcriber.isPrepared
+        }
+    }
+
+    public func prepareJointContext(
+        run: UInt64,
+        seconds: Range<Double>?,
+        shouldAbort: @escaping @Sendable () -> Bool
+    ) async -> OreAdapter.LipJointContext? {
+        await transcriber.lipJointContext(run: run, seconds: seconds, shouldAbort: shouldAbort)
+    }
+}
+
+/// The Mac app's joiner. Cheap to make: it opens no file and compiles nothing
+/// until a take is worth looking at.
+public func makeOreLipPieceJoiner(
+    modelPath: LipReadingPolicy.LocalModelPath,
+    transcriber: LocalTranscriber
+) -> any LipPieceJoining {
+    OreLipPieceJoiner(
+        reader: OreLipsReader(modelPath: modelPath),
+        ear: LocalTranscriberLipEar(transcriber: transcriber)
+    )
+}
+#endif
