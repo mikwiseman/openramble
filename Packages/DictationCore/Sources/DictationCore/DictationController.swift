@@ -281,6 +281,27 @@ public final class DictationController {
     }
 
     public private(set) var pendingRecovery: RecoveredDictation?
+    public private(set) var pendingRecoveryFile: RecordingDisposition?
+
+    /// A paste receipt belongs to one take, even if two have identical text.
+    public func retryLanded(_ file: RecordingDisposition) {
+        guard let session = unfiled.first(where: { $0.value === file })?.key else { return }
+        unfiled[session] = nil
+        if pendingRecoveryFile === file {
+            pendingRecoveryFile = nil
+            pendingRecovery = nil
+        }
+        retire(file)
+    }
+
+    private func retire(_ file: RecordingDisposition) {
+        guard let receipt = file.retire() else { return }
+        finishInBackground {
+            _ = await receipt.value()
+            // Until the marker is durable the recovery scan still needs its owner.
+            withExtendedLifetime(file) {}
+        }
+    }
 
     public var onStateChange: (@MainActor (DictationState) -> Void)?
     /// The microphone of the running take really hears now, a moment after
@@ -764,6 +785,7 @@ public final class DictationController {
         turn: TakeTurn? = nil
     ) -> (StreamedSegmentRecognizer?, LiveWords?) {
         let capture = capture
+        recordingRecovery.follow(disposition)
         // One stream per take. Built here rather than lazily so the sink is in
         // place before the first frame: a segment cut before anybody was
         // listening would be audio nobody ever recognizes.
@@ -1187,6 +1209,12 @@ public final class DictationController {
             let recording = try await withTranscriptionDeadline(budget) { [capture, recordingAhead] in
                 if let recordingAhead { return try await recordingAhead.value }
                 return try await capture.freezeRecording(session: session, expectedURL: expectedURL)
+            }
+            // A legacy capture can return a different owner at freeze.
+            if isCurrent(session), currentDisposition !== recording.disposition {
+                recordingRecovery.follow(recording.disposition)
+                if currentDisposition?.state == .deleteRequested { recording.disposition.requestDelete() }
+                currentDisposition = recording.disposition
             }
             finishInBackground { [writer = recording.durableTask] in _ = await writer.result }
             giveBackMicrophone(session)
@@ -2503,6 +2531,9 @@ public final class DictationController {
             finalOutput.text, recording: recording, session: session, target: insertionTarget,
             words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck
         )
+        if notice?.recoverableText != nil, shouldContinue(session) {
+            pendingRecoveryFile = unfiled[session]
+        }
         // A press that only ended the wait for a paste nobody read is no take.
         if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
             forgetNextTake(at: nextTakes.count - 1)
@@ -2674,6 +2705,7 @@ public final class DictationController {
     /// irreversible boundary before the watchdog fired. Keep a copy and tell
     /// the person exactly that, while freeing the next dictation immediately.
     private func insertionTimeoutNotice(text: String) -> DictationNotice {
+        pendingRecoveryFile = nil
         pendingRecovery = RecoveredDictation(text: text)
         return DictationNotice(
             kind: .warning,
@@ -2697,6 +2729,7 @@ public final class DictationController {
 
     /// The text was recognized, but it was not possible to insert it - we save it so that it does not disappear.
     private func insertionFailureNotice(_ error: Error, text: String) -> DictationNotice {
+        pendingRecoveryFile = nil
         pendingRecovery = RecoveredDictation(text: text)
 
         let message: String
@@ -2761,7 +2794,8 @@ public final class DictationController {
     /// has not answered. It leaves an open microphone and published items alone.
     public func deleteStoppedTakes() {
         pendingRecovery = nil
-        for file in unfiled.values { file.requestDelete() }
+        pendingRecoveryFile = nil
+        for file in unfiled.values { retire(file) }
         unfiled.removeAll()
         for index in nextTakes.indices.reversed() where !nextTakes[index].isOpen {
             cancelNextTake(at: index)

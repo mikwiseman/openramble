@@ -827,6 +827,7 @@ public final class AppState {
     /// the slot goes with it, as Copy Last's does.
     public private(set) var recoveredText: String? {
         didSet {
+            recoveredFile = nil
             recoveredEntryID = recoveredText.flatMap(historyEntryID(holding:))
             // Words that are gone cannot wait: deleting the take's History
             // entry takes the block with it.
@@ -857,7 +858,11 @@ public final class AppState {
 
     /// Words that could not land while the next take was said, kept until that
     /// one is over.
-    private var unseenWaitingWords: WaitingWords?
+    private var unseenWaitingWords: WaitingWords? {
+        didSet { unseenWaitingFile = unseenWaitingWords == nil ? nil : recoveredFile ?? unseenWaitingFile }
+    }
+    @ObservationIgnored private var recoveredFile: RecordingDisposition?
+    @ObservationIgnored private var unseenWaitingFile: RecordingDisposition?
 
     /// Whether a take waits for the one before it to be written.
     private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
@@ -2631,6 +2636,7 @@ public final class AppState {
                 // loses nothing.
                 if let text = notice.recoverableText {
                     self?.recoveredText = text
+                    self?.recoveredFile = self?.controller?.pendingRecoveryFile
                     if notice.wordsDidNotLand {
                         self?.wordsWait(
                             text,
@@ -3130,6 +3136,9 @@ public final class AppState {
             // Its file may take a moment to go. Meanwhile the person can have
             // deleted the dictation, and it must not come back.
             if takenUp.contains(recording.lastPathComponent) { return false }
+            // The paste can still retire this exact recording. Do not turn
+            // it into a second, independent History entry in the meantime.
+            if recoveredFile?.owns(recording) == true || unseenWaitingFile?.owns(recording) == true { return false }
             guard let updated = try? historyStore.takeUp(recording, limit: historyLimit) else { return true }
             takenUp.insert(recording.lastPathComponent)
             history = updated
@@ -3881,8 +3890,10 @@ public final class AppState {
     /// take after it that wait too are the news, and these are in History.
     private func showUnseenWaitingWords() {
         guard let unseen = unseenWaitingWords, waitingWords == nil, !isTakeWaiting else { return }
+        let file = unseenWaitingFile
         unseenWaitingWords = nil
         recoveredText = unseen.words
+        recoveredFile = file
         waitingWords = unseen
         if unseen.isCopied { scheduleCopiedDismissal(after: copiedDismissDelay) }
     }
@@ -4019,6 +4030,7 @@ public final class AppState {
         let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
         let wereWaiting = isLastTake && waitingWords != nil
         let neverLanded = isLastTake && recoveredText != nil
+        let waitingFile = neverLanded ? recoveredFile : nil
         pastingEntryID = neverLanded ? recoveredEntryID
             : ([lastDictation].compactMap { $0 } + earlierTakes).first { $0.insertedText == words }?.historyEntryID
         dictationState = .inserting
@@ -4038,6 +4050,10 @@ public final class AppState {
                 }
                 guard !Task.isCancelled else { return }
                 landed = true
+                if let waitingFile {
+                    self.controller?.retryLanded(waitingFile)
+                    if self.recoveredFile === waitingFile { self.recoveredFile = nil }
+                }
                 if neverLanded {
                     // The words already joined History at failure time;
                     // appending again here would duplicate them. The

@@ -269,3 +269,114 @@ extension FullDiskTakeTests {
         XCTAssertFalse(FileManager.default.fileExists(atPath: capture.fileURL.path))
     }
 }
+
+extension FullDiskTakeTests {
+    func testManualPasteRetiresSoundMovedBeforeTheFailureNotice() async throws {
+        let storeURL = directory.appending(path: "RecoveredAudio")
+        let store = RecordingRecoveryStore(directory: storeURL)
+        let capture = try DiskCapture(directory, samples)
+        let inserter = FakeInserter()
+        await inserter.setError(.pasteNotRead)
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw CancellationError() },
+            transcribeSamples: { _ in
+                _ = try await store.preserve(capture.url)
+                return ASRResult(text: "Waiting.", audioDuration: 2, processingDuration: 0)
+            }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+        controller.historyEndsWithApp = { false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        let words = try XCTUnwrap(controller.pendingRecovery?.text)
+        let unpasted = try await store.recordings()
+        XCTAssertEqual(unpasted.count, 1)
+        let retry = try XCTUnwrap(controller.pendingRecoveryFile)
+        XCTAssertTrue(retry.owns(try XCTUnwrap(unpasted.first)))
+        await inserter.setError(nil)
+        try await inserter.insert(words, into: nil)
+        controller.retryLanded(retry)
+        try await until { !controller.hasUnfinishedTakes }
+        try await drainDisposer()
+        let nextLaunch = try await RecordingRecoveryStore(directory: storeURL).recordings()
+        XCTAssertTrue(nextLaunch.isEmpty)
+    }
+}
+
+extension FullDiskTakeTests {
+    @MainActor
+    private func waiting(_ capture: DiskCapture, store: RecordingRecoveryStore) async throws -> DictationController {
+        let inserter = FakeInserter()
+        await inserter.setError(.pasteNotRead)
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw CancellationError() },
+            transcribeSamples: { _ in ASRResult(text: "Same words.", audioDuration: 2, processingDuration: 0) },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        return controller
+    }
+
+    func testTwoIdenticalRetriesRetireIndependentlyEvenWhenTheSourceNameWasReused() async throws {
+        let folder = directory.appending(path: "RecoveredAudio")
+        let store = RecordingRecoveryStore(directory: folder)
+        let first = try DiskCapture(directory, samples)
+        let one = try await waiting(first, store: store)
+        let firstFile = try XCTUnwrap(one.pendingRecoveryFile)
+        let moved = try await store.preserve(first.url)
+        XCTAssertTrue(firstFile.owns(try XCTUnwrap(moved)))
+        let second = try DiskCapture(directory, samples)
+        let two = try await waiting(second, store: store)
+        let next = try await store.preserve(second.url)
+        let other = try XCTUnwrap(next)
+        let secondFile = try XCTUnwrap(two.pendingRecoveryFile)
+        XCTAssertTrue(secondFile.owns(other))
+        XCTAssertFalse(firstFile.owns(other))
+        one.retryLanded(firstFile)
+        try await until { !one.hasUnfinishedTakes }
+        try await drainDisposer()
+        let afterRestart = try await RecordingRecoveryStore(directory: folder).recordings()
+        XCTAssertEqual(afterRestart, [other])
+        two.retryLanded(secondFile)
+        try await until { !two.hasUnfinishedTakes }
+        try await drainDisposer()
+        let empty = try await RecordingRecoveryStore(directory: folder).recordings()
+        XCTAssertTrue(empty.isEmpty)
+    }
+
+    func testPasteDuringMoveEvenAfterTheCallerForgetsTheFile() async throws {
+        let folder = directory.appending(path: "RecoveredAudio")
+        let manager = DelayedMove()
+        let store = RecordingRecoveryStore(directory: folder, fileManager: manager)
+        let capture = try DiskCapture(directory, samples)
+        let controller = try await waiting(capture, store: store)
+        let copying = Task.detached { try await store.preserve(capture.url) }
+        defer { manager.resume.signal() }
+        let entered = await Task.detached { manager.moved.wait(timeout: .now() + 5) }.value
+        XCTAssertEqual(entered, .success)
+        controller.retryLanded(try XCTUnwrap(controller.pendingRecoveryFile))
+        XCTAssertNil(controller.pendingRecoveryFile)
+        manager.resume.signal()
+        _ = try await copying.value
+        try await until { !controller.hasUnfinishedTakes }
+        try await drainDisposer()
+        let afterRestart = try await RecordingRecoveryStore(directory: folder).recordings()
+        XCTAssertTrue(afterRestart.isEmpty)
+    }
+}
+
+private final class DelayedMove: FileManager, @unchecked Sendable {
+    let moved = DispatchSemaphore(value: 0)
+    let resume = DispatchSemaphore(value: 0)
+    override func moveItem(at src: URL, to dst: URL) throws {
+        try super.moveItem(at: src, to: dst)
+        moved.signal()
+        _ = resume.wait(timeout: .now() + 10)
+    }
+}

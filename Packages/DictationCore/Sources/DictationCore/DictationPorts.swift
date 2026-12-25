@@ -83,17 +83,53 @@ public final class RecordingDisposition: @unchecked Sendable {
         if !lateDelete.isEmpty { dispose(lateDelete) }
     }
 
+    /// Capture and a recovery scan can spell the parent folder differently
+    /// (for example /var and /private/var). Only the parent needs to exist.
+    public func owns(_ url: URL) -> Bool { !matchingPaths(url).isEmpty }
+
+    private func matchingPaths(_ url: URL) -> [URL] {
+        let candidates = lock.withLock { paths.filter { $0.lastPathComponent == url.lastPathComponent } }
+        return candidates.filter { path in
+            path == url || path.deletingLastPathComponent().resolvingSymlinksInPath().path
+                == url.deletingLastPathComponent().resolvingSymlinksInPath().path
+        }
+    }
+
+    func moved(from source: URL, to destination: URL) {
+        let old = Set(matchingPaths(source))
+        let deleted = lock.withLock {
+            guard !pathSet.isDisjoint(with: old) else { return false }
+            // A later take may use the old name. Transfer ownership, leaving
+            // no interval in which a concurrent deletion can miss both names.
+            pathSet.subtract(old)
+            paths.removeAll(where: old.contains)
+            if pathSet.insert(destination).inserted { paths.append(destination) }
+            return current == .deleteRequested
+        }
+        if deleted { dispose([destination]) }
+    }
+
+    private func pathsToDelete() -> [URL]? {
+        lock.withLock {
+            guard current != .published else { return nil }
+            current = .deleteRequested
+            return paths
+        }
+    }
+
+    /// Quit must wait for a retired recording's durable deletion intent.
+    func retire() -> RecordingDeletionIntentReceipt? {
+        guard let paths = pathsToDelete() else { return nil }
+        return RecordingFileDisposer.shared.submitAcknowledged(paths)
+    }
+
     /// User cancellation wins over active/background recovery, but never over
     /// an already published Retry item (that item has its own explicit Delete).
     @discardableResult
     public func requestDelete() -> Bool {
-        let result: (Bool, [URL]) = lock.withLock {
-            guard current != .published else { return (false, []) }
-            current = .deleteRequested
-            return (true, paths)
-        }
-        if !result.1.isEmpty { dispose(result.1) }
-        return result.0
+        guard let paths = pathsToDelete() else { return false }
+        if !paths.isEmpty { dispose(paths) }
+        return true
     }
 
     /// A technical failure transfers ownership from the foreground UI to the
