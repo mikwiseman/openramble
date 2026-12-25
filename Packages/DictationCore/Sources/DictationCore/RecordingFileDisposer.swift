@@ -268,6 +268,8 @@ public final class RecordingFileDisposer: @unchecked Sendable {
     private let maximumPendingBatches: Int
     private var intentInFlight = false
     private var pendingIntentBatches: [IntentBatch] = []
+    private var retryPause: Task<Void, Never>?
+    private var hasNewIntents = false
     private var deletionInFlight = false
     private var pendingDeletionBatches: [[URL]] = []
     private var storageFaultDirectories: Set<URL> = []
@@ -338,6 +340,9 @@ public final class RecordingFileDisposer: @unchecked Sendable {
                     recordStorageFault(for: displaced.urls)
                 }
                 pendingIntentBatches.append(submitted)
+                // Ramble may end before the pause does.
+                hasNewIntents = true
+                retryPause?.cancel()
             } else {
                 intentInFlight = true
                 shouldLaunch = true
@@ -368,9 +373,18 @@ public final class RecordingFileDisposer: @unchecked Sendable {
                 enqueueDeletion(batch.urls.filter(RecordingDeletionIntent.owns))
                 persistStorageFaults()
                 if remainingInPass == 0 {
-                    try? await Task.sleep(for: retryDelay)
+                    let pause = Task { [retryDelay] in _ = try? await Task.sleep(for: retryDelay) }
+                    lock.withLock {
+                        retryPause = pause
+                        if hasNewIntents { pause.cancel() }
+                    }
+                    await pause.value
                     retryDelay = min(retryDelay * 2, .seconds(2))
-                    remainingInPass = lock.withLock { pendingIntentBatches.count }
+                    remainingInPass = lock.withLock {
+                        retryPause = nil
+                        hasNewIntents = false
+                        return pendingIntentBatches.count
+                    }
                 }
                 lock.withLock {
                     guard !pendingIntentBatches.isEmpty else { return }
