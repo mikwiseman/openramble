@@ -228,6 +228,31 @@ final class ThinkingPausesTests: XCTestCase {
         XCTAssertEqual(ear.lengths.count, 3)
     }
 
+    func testKeyUpAllowsAPauseInProgressToAnswerOnce() async {
+        let take = result([("Мы", 0.1), ("хотели.", 0.5), ("Поехать", 3.1), ("туда.", 3.6)])
+        let again = result([("Мы", 0.1), ("хотели", 0.5), ("поехать", 1.5), ("туда.", 2.0)])
+        let gate = AsyncStream<Void>.makeStream()
+        let listener = PauseListener { _ in
+            for await _ in gate.stream {}
+            try Task.checkCancellation()
+            return again
+        }
+        let samples = sound(1, -2, 1)
+        let work = Task {
+            await listener.listen(to: take, samples: samples, baseOffset: 0, isKept: false) { true }
+        }
+        defer { gate.continuation.finish() }
+        let started = ContinuousClock.now
+        while !listener.hasListened {
+            guard started.duration(to: .now) < .seconds(5) else { return XCTFail("pause never started") }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        listener.keyUp()
+        gate.continuation.finish()
+        await work.value
+        XCTAssertEqual(listener.settled(take).text, "Мы хотели поехать туда.")
+    }
+
     func testFinishDoesNotWaitForAnUninterruptiblePause() async {
         let first = result([("Мы", 0.1), ("долго", 1.0), ("хотели.", 6.5)])
         let second = result([("Поехать", 1.1), ("туда", 2.0), ("летом.", 6.5)])
