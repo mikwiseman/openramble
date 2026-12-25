@@ -34,34 +34,55 @@ extension GamePageWiringTests {
             edges(in: content).forEach { $0.isHidden = true }
             content.cacheDisplay(in: content.bounds, to: picture)
             // The field has a layer of its own, which such a picture leaves out.
-            // So it is drawn by itself, until it has grown, and laid on top.
+            // So it draws itself, until it has grown, and is laid on top.
             func fields(in view: NSView) -> [FieldLayer] {
-                view.subviews.flatMap { fields(in: $0) } + ([view as? FieldLayer].compactMap { $0 })
-            }
-            func drawn(_ field: NSView) throws -> NSBitmapImageRep {
-                let reeds = try XCTUnwrap(NSBitmapImageRep(
-                    bitmapDataPlanes: nil, pixelsWide: Int(field.bounds.width * 2), pixelsHigh: Int(field.bounds.height * 2),
-                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-                ))
-                reeds.size = field.bounds.size
-                field.cacheDisplay(in: field.bounds, to: reeds)
-                return reeds
+                view.subviews.flatMap { fields(in: $0) } + [view as? FieldLayer].compactMap { $0 }
             }
             for field in fields(in: content) {
+                let size = field.bounds.size
+                func drawn() throws -> NSBitmapImageRep {
+                    let reeds = try XCTUnwrap(NSBitmapImageRep(
+                        bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+                    ))
+                    reeds.size = size
+                    let canvas = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: reeds))
+                    canvas.cgContext.translateBy(x: 0, y: size.height)
+                    canvas.cgContext.scaleBy(x: 1, y: -1)
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current = NSGraphicsContext(cgContext: canvas.cgContext, flipped: true)
+                    field.draw(field.bounds)
+                    NSGraphicsContext.restoreGraphicsState()
+                    return reeds
+                }
                 for _ in 0..<45 {
-                    _ = try drawn(field)
+                    _ = try drawn()
                     try await Task.sleep(for: .milliseconds(100))
                 }
-                let reeds = try drawn(field)
+                let reeds = try drawn()
+                var ink = 0
+                for x in stride(from: 0, to: reeds.pixelsWide, by: 16) {
+                    for y in stride(from: 0, to: reeds.pixelsHigh, by: 8) where (reeds.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.1 { ink += 1 }
+                }
                 var place = content.convert(field.bounds, from: field)
                 if content.isFlipped { place.origin.y = content.bounds.height - place.maxY }
                 NSGraphicsContext.saveGraphicsState()
                 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
                 reeds.draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
                 NSGraphicsContext.restoreGraphicsState()
-                print("PROBE field \(place)")
+                print("PROBE field \(place) ink \(ink)")
             }
+            // What the screen really shows.
+            host.setFrameOrigin(NSPoint(x: 20, y: 20))
+            host.orderFrontRegardless()
+            try await Task.sleep(for: .seconds(3))
+            let camera = Process()
+            camera.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            camera.arguments = ["-x", "-o", "-l\(host.windowNumber)", folder.appendingPathComponent("screen-\(name).png").path]
+            try camera.run()
+            for _ in 0..<50 where camera.isRunning { try await Task.sleep(for: .milliseconds(100)) }
+            if camera.isRunning { camera.terminate(); print("PROBE no answer from the camera") }
             try picture.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(name + ".png"))
             print("PROBE \(name) \(content.bounds.size)")
         }

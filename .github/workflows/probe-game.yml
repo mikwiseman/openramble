@@ -29,6 +29,8 @@ jobs:
           cat .github/probe-game.swift >> apps/macos/OpenRambleTests/GameRulesTests.swift
           # GitHub's Macs ask for reduced motion, and then the reeds stand upright.
           sed -i '' 's/@Environment(\\.accessibilityReduceMotion) private var still/private let still = false/' apps/macos/OpenRamble/UI/Window/Game/*.swift
+          # A test program is never told that its window is seen, and then the field stands bare.
+          sed -i '' 's/window?.occlusionState.contains(.visible) ?? false/window != nil/' design/ReedsView.swift
           cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination 'platform=macOS,arch=arm64' \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
