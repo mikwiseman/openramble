@@ -341,13 +341,15 @@ public final class SystemHotkeyEventSource: HotkeyEventSource {
         // directly. Wrapping it in a separate task would not guarantee order:
         // pressing and releasing could come in reverse order, and
         // dictation would remain enabled.
+        // AppKit can deliver a pre-sleep event to a newly installed monitor.
+        let installed = ProcessInfo.processInfo.systemUptime
         let global = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { event in
-            guard !event.isFromThisProcess else { return }
+            guard event.timestamp >= installed, !event.isFromThisProcess else { return }
             MainActor.assumeIsolated { handler(HotkeyEvent(event)) }
         }
         guard let global else { return nil }
         let local = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { event in
-            if !event.isFromThisProcess { handler(HotkeyEvent(event)) }
+            if event.timestamp >= installed, !event.isFromThisProcess { handler(HotkeyEvent(event)) }
             return event
         }
         guard let local else {
@@ -431,6 +433,8 @@ public protocol HotkeyMonitoring: AnyObject {
     /// Is recording currently taking place without holding.
     var isHandsFreeActive: Bool { get set }
     var isRunning: Bool { get }
+    /// A delayed start needs fresh evidence from the bound key.
+    var isKeyDown: Bool { get }
 
     func setHotkey(_ hotkey: DictationHotkey)
     func start()
@@ -462,6 +466,11 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
     private var flagsMonitor: Any?
     private var keyMonitor: Any?
     private var pendingRelease: Task<Void, Never>?
+    private var registration: UInt64 = 0
+
+    public var isKeyDown: Bool {
+        isRunning && machine.isHeld && CGEventSource.keyState(.hidSystemState, key: hotkey.keyCode)
+    }
 
     public init(
         source: any HotkeyEventSource = SystemHotkeyEventSource(),
@@ -493,12 +502,15 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
         guard !isRunning else { return }
         guard source.isTrusted else { return }
 
-        guard let flags = source.addFlagsMonitor({ [weak self] event in
-            self?.handleFlagsChanged(event)
+        registration &+= 1
+        guard let flags = source.addFlagsMonitor({ [weak self, registration] event in
+            guard let self, isRunning, self.registration == registration else { return }
+            handleFlagsChanged(event)
         }) else { return }
 
-        guard let keys = source.addKeyDownMonitor({ [weak self] event in
-            self?.handleKeyDown(event)
+        guard let keys = source.addKeyDownMonitor({ [weak self, registration] event in
+            guard let self, isRunning, self.registration == registration else { return }
+            handleKeyDown(event)
         }) else {
             // There should be no semi-working tracking. Left without a mate
             // the monitor is not removed by anyone, and `start()` is called at each check
@@ -514,6 +526,7 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
     }
 
     public func stop() {
+        registration &+= 1
         pendingRelease?.cancel()
         pendingRelease = nil
         if let flagsMonitor { source.removeMonitor(flagsMonitor) }

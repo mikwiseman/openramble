@@ -1521,7 +1521,7 @@ public final class AppState {
     /// runs already keeps them, or nothing could end it.
     private func applyDictationKeys() {
         let isListening = isRecordingShortcut && dictationState == .idle
-        if accessibilityGranted, !isListening {
+        if !macIsAsleep, accessibilityGranted, !isListening {
             hotkeyMonitor.start()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
@@ -1926,7 +1926,7 @@ public final class AppState {
     @ObservationIgnored nonisolated(unsafe) private var systemObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
     public var isDictationReady: Bool {
-        !terminationPending && accessibilityGranted && microphoneGranted && modelState.isReady
+        !terminationPending && !macIsAsleep && accessibilityGranted && microphoneGranted && modelState.isReady
             && (isEngineReady || hasEngineBeenReady)
     }
 
@@ -3916,14 +3916,17 @@ public final class AppState {
             beginHoldToTalk(destination: keyDestination)
             return
         }
+        waitingKeyHold?.cancel()
         waitingPresenter?.setKeyDown(true)
         let limit = waitingTapLimit
         let target = keyDestination()
         waitingKeyHold = Task { [weak self] in
             try? await Task.sleep(for: limit)
             guard let self, !Task.isCancelled else { return }
-            self.waitingKeyHold = nil
             self.waitingPresenter?.setKeyDown(false)
+            // A release may already be on its way to the tap action.
+            guard self.hotkeyMonitor.isKeyDown else { return }
+            self.waitingKeyHold = nil
             // A hold is a new take. The waiting words are already in History.
             self.waitingWords = nil
             self.beginHoldToTalk { target }
@@ -3976,7 +3979,7 @@ public final class AppState {
                 self.pressDuringRecovery = nil
                 // Every other ending says what happened, and the press goes
                 // with it, as it does after a dictation.
-                if landed, let press {
+                if landed, let press, self.hotkeyMonitor.isKeyDown {
                     self.beginHoldToTalk { press.target }
                     if press.released { self.controller?.stop() }
                 }
@@ -4043,8 +4046,16 @@ public final class AppState {
     /// Both subscriptions exist for the same reason: dictation should not
     /// stay on when there is nothing else to listen to.
     private func observeSystemEvents() {
-        observe(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
-        observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
+        // Reset the gesture before a delayed hold or paste can start a microphone.
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification] {
+            let token = workspaceNotifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if name == NSWorkspace.willSleepNotification { self?.handleSleep() }
+                    else { self?.handleWake() }
+                }
+            }
+            systemObservers.append((workspaceNotifications, token))
+        }
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.audience.displaysAreAsleep = true
         }
@@ -4130,6 +4141,15 @@ public final class AppState {
         systemObservers.append((center, token))
     }
 
+    private var macIsAsleep = false
+
+    private func forgetKeyGestures() {
+        endWaitingKeyHold()
+        pressDuringRecovery = nil
+        hotkeyMonitor.stop()
+        hardwareTriggers.stopMonitoring()
+    }
+
     /// The computer goes to sleep.
     ///
     /// The release of a key that happened in a dream will not reach us: the system does not
@@ -4137,6 +4157,8 @@ public final class AppState {
     /// “listening” forever - with the microphone on and the indicator on
     /// records, and the only way out of this would be through Escape.
     private func handleSleep() {
+        macIsAsleep = true
+        forgetKeyGestures()
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
@@ -4167,14 +4189,17 @@ public final class AppState {
     /// the monitor still considers it clamped and will swallow the next press.
     /// Restarting tracking is the only thing that erases the memory of the started gesture.
     private func handleWake() {
+        forgetKeyGestures()
+        if !macIsAsleep, dictationState == .listening || dictationState == .preparing || controller?.isNextTakeOpen == true {
+            stopRecordingForSleep()
+        }
+        macIsAsleep = false
         diagnostics.record(.systemWoke)
-        hotkeyMonitor.stop()
         lastTakeShortcutMonitor?.stop()
         recordingShortcutMonitor?.stop()
         screenRecordingShortcutMonitor?.stop()
         editSelectionShortcutMonitor?.stop()
         momentFlagShortcutMonitor?.stop()
-        hardwareTriggers.stopMonitoring()
         spacebarPauseInterceptor.setActive(false)
         // Whoever woke the Mac is there, whether or not the displays said so.
         audience.displaysAreAsleep = false
