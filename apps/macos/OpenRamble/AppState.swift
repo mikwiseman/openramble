@@ -2580,7 +2580,7 @@ public final class AppState {
                 // 291 → 378 ms; a second run, no change). The load has the
                 // whole take to finish.
                 if state == .listening {
-                    self?.beginRambleSessionTracking()
+                    self?.beginRambleSessionTracking(sessionID: self?.controller?.currentSessionID?.rawValue ?? UUID())
                     self?.captureFieldContextIfEnabled()
                     self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
@@ -2701,11 +2701,23 @@ public final class AppState {
                 return self.voiceLockTakeDeviceKey
                     ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
             }
-            controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock, microphone in
+            controller.onFinishedTake = { [weak self] finished in
                 guard let self else { return false }
-                defer { self.lockCouldNotCompareTake = false }
-                self.finishRambleSessionTracking()
-
+                let previousFailure = self.takeNotKept
+                defer { if finished.isLate { self.takeNotKept = previousFailure } }
+                let text = finished.text
+                let audio = finished.audio
+                let target = finished.target
+                let leftOutByLock = finished.leftOutByLock
+                let microphone = finished.microphone
+                let isLate = finished.isLate
+                let lockCouldNotCompare = isLate
+                    ? finished.lockCouldNotCheck
+                    : (finished.lockCouldNotCheck || self.lockCouldNotCompareTake)
+                defer {
+                    if !isLate { self.lockCouldNotCompareTake = false }
+                }
+                self.finishRambleSessionTracking(sessionID: finished.session.rawValue)
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.
                 let locked = leftOutByLock || (text.isEmpty && self.isVoiceLockActive)
@@ -2720,8 +2732,8 @@ public final class AppState {
                 // person is told, here or by the controller. When the
                 // lock could not say whose take it was, the person was just
                 // told so: that one stays for recovery.
-                if text.isEmpty, self.historyRetention == .never, !self.lockCouldNotCompareTake {
-                    self.continuingHistoryEntryID = nil
+                if text.isEmpty, self.historyRetention == .never, !lockCouldNotCompare {
+                    if !isLate { self.continuingHistoryEntryID = nil }
                     guard self.archive(
                               text: "", audio: audio, appCategory: PromptModePolicy.category(for: target),
                               voiceLockDeviceKey: voiceLockDeviceKey, untilQuit: true
@@ -2737,24 +2749,24 @@ public final class AppState {
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
-                    if self.dictationState == .idle { self.notify(notice) } else { self.noticeAfterSession = notice }
+                    if self.dictationState == .idle { self.notify(notice) } else if !isLate { self.noticeAfterSession = notice }
                     return true
                 }
 
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
-                if let continueID = self.continuingHistoryEntryID,
+                if !isLate, let continueID = self.continuingHistoryEntryID,
                    let existing = self.history.first(where: { $0.id == continueID }),
                    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     let duration = max(
                         DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
-                        self.controller?.lastTakeWords.last?.end ?? 0
+                        finished.words.last?.end ?? 0
                     )
                     let joined = self.appendSegmentToHistoryEntry(
                         existing,
                         transcript: text,
                         duration: duration,
                         audio: audio,
-                        words: self.controller?.lastTakeWords ?? [],
+                        words: finished.words,
                         voiceLockDeviceKey: leftOutByLock ? microphone : nil
                     )
                     if joined {
@@ -2763,7 +2775,7 @@ public final class AppState {
                     }
                     // It could not be joined, so it is kept as a take of its own.
                 }
-                self.continuingHistoryEntryID = nil
+                if !isLate { self.continuingHistoryEntryID = nil }
 
                 guard self.archive(
                           text: text,
@@ -2772,7 +2784,7 @@ public final class AppState {
                           appName: target?.localizedName,
                           language: self.keyboardLanguages().current,
                           voiceLockDeviceKey: voiceLockDeviceKey,
-                          words: self.controller?.lastTakeWords
+                          words: finished.words
                       )
                 else { return false }
 
@@ -2780,7 +2792,7 @@ public final class AppState {
                     let duration = max(
                         newest.durationSeconds ?? 0,
                         DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
-                        self.controller?.lastTakeWords.last?.end ?? 0
+                        finished.words.last?.end ?? 0
                     )
                     self.countDictation(text: text, audioSeconds: duration)
                 }
@@ -3240,7 +3252,7 @@ public final class AppState {
             // This take's insertion set Copy Last a moment ago, so the entry
             // just recorded keeps its words. One an earlier failed write left
             // untied ties here too, which only lets a delete take it sooner.
-            if lastDictation?.historyEntryID == nil {
+            if !text.isEmpty, lastDictation?.historyEntryID == nil {
                 lastDictation?.historyEntryID = history.first?.id
             }
             // A failed insertion may have filled Insert Last before its entry

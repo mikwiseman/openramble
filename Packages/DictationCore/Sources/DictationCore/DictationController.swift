@@ -241,6 +241,20 @@ private struct NextTake {
 /// must not be killed just as it is about to become ready.
 private struct DictationPreparationTimeout: Error, Sendable {}
 
+/// A delayed file belongs to the take that produced it, including its
+/// timestamps and lock decision. The foreground may already have moved on.
+public struct FinishedTake: Sendable {
+    public let session: DictationSessionID
+    public let text: String
+    public let audio: URL
+    public let target: TargetApplication?
+    public let leftOutByLock: Bool
+    public let lockCouldNotCheck: Bool
+    public let microphone: String?
+    public let words: [WordTimestamp]
+    public let isLate: Bool
+}
+
 /// Dictation core.
 ///
 /// Holds the state of the session and carries it through from keypress to text insertion.
@@ -320,6 +334,9 @@ public final class DictationController {
     /// keep. With no words, the notice tells the person where the take went,
     /// and only the owner knows.
     public var onTakeFinished: (@MainActor (String, URL, TargetApplication?, Bool, String?) -> Bool)?
+    /// Session-aware History callback, preferred when supplied.
+    public var onFinishedTake: (@MainActor (FinishedTake) -> Bool)?
+    public var currentSessionID: DictationSessionID? { currentSession }
     /// Which microphone the current take was recorded on. Asked before the take
     /// lets go of the foreground: a slow file can reach `onTakeFinished` when
     /// the next take is already being recorded on another microphone.
@@ -1410,7 +1427,8 @@ public final class DictationController {
             let kept: Bool?
             if let arrived {
                 kept = keepWordlessTake(
-                    arrived, of: recording, leftOutByLock: leftOutByLock, microphone: microphone,
+                    arrived, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
+                    microphone: microphone,
                     target: target, session: session, since: started
                 )
             } else {
@@ -1418,8 +1436,8 @@ public final class DictationController {
                 finishInBackground { [weak self] in
                     let late = await file.result
                     _ = self?.keepWordlessTake(
-                        late, of: recording, leftOutByLock: leftOutByLock, microphone: microphone,
-                        target: target, session: session, since: started
+                        late, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
+                        microphone: microphone, target: target, session: session, since: started
                     )
                 }
             }
@@ -1460,6 +1478,22 @@ public final class DictationController {
         await cleanup(session: session)
     }
 
+    private func handOverFinishedTake(_ finished: FinishedTake) -> Bool? {
+        if !finished.isLate {
+            lastTakeWords = finished.words
+        }
+        if let onFinishedTake {
+            return onFinishedTake(finished)
+        }
+        return onTakeFinished?(
+            finished.text,
+            finished.audio,
+            finished.target,
+            finished.leftOutByLock,
+            finished.microphone
+        )
+    }
+
     /// Hand a take with no words to History, and say whether History kept it.
     ///
     /// With no words the file is all there is, so History must get it whole:
@@ -1475,6 +1509,7 @@ public final class DictationController {
         _ file: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
         of recording: CapturedRecording,
         leftOutByLock: Bool,
+        lockCouldNotCheck: Bool,
         microphone: String?,
         target: TargetApplication?,
         session: DictationSessionID,
@@ -1496,8 +1531,18 @@ public final class DictationController {
             if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(source.url) }
             return false
         }
-        lastTakeWords = []
-        guard onTakeFinished?("", source.url, target, leftOutByLock, microphone) == true else {
+        let finished = FinishedTake(
+            session: session,
+            text: "",
+            audio: source.url,
+            target: target,
+            leftOutByLock: leftOutByLock,
+            lockCouldNotCheck: lockCouldNotCheck,
+            microphone: microphone,
+            words: [],
+            isLate: !isCurrent(session)
+        )
+        guard handOverFinishedTake(finished) == true else {
             // Left where automatic recovery looks. A copy rebuilt from the
             // samples is the whole take, and the writer's partial file beside
             // it would come back as a second, shorter one.
@@ -2321,8 +2366,11 @@ public final class DictationController {
             // correction or only hesitation. That is not a failure, so no alarm
             // — and the take stays in History with what was heard, so a
             // take-back the person did not mean can be undone.
-            lastTakeWords = effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
-            _ = onTakeFinished?(effectiveText, recording.url, insertionTarget, wordsLeftOut, takeMicrophone?())
+            _ = handOverFinishedTake(FinishedTake(
+                session: session, text: effectiveText, audio: recording.url, target: insertionTarget,
+                leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck, microphone: takeMicrophone?(),
+                words: effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }, isLate: false
+            ))
             await discard(recording.url, session: session)
             let notice = DictationNotice(
                 kind: .info,
@@ -2414,8 +2462,11 @@ public final class DictationController {
         // The last moment the take still exists. Whoever keeps a history has to
         // take its copy now; the next line deletes the original, and that
         // deletion is the promise that a recording does not outlive its use.
-        lastTakeWords = effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
-        _ = onTakeFinished?(finalOutput.text, recording.url, insertionTarget, wordsLeftOut, takeMicrophone?())
+        _ = handOverFinishedTake(FinishedTake(
+            session: session, text: finalOutput.text, audio: recording.url, target: insertionTarget,
+            leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck, microphone: takeMicrophone?(),
+            words: effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }, isLate: false
+        ))
         await discard(recording.url, session: session)
         guard case let .ended(notice) = outcome else { return }
         // A press that only ended the wait for a paste nobody read is no take.
