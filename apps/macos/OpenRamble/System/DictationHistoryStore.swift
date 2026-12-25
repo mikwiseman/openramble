@@ -337,8 +337,11 @@ public struct DictationHistoryStore: Sendable {
                 if resolvedDuration == nil {
                     resolvedDuration = Self.wavDurationSeconds(at: destination)
                 }
-            } catch where !trimmedText.isEmpty {
-                // A missing or unreadable take must not cost the person the text.
+            } catch {
+                // A failed copy can leave a partial file with no History owner.
+                try? fileManager.removeItem(at: destination)
+                if trimmedText.isEmpty { throw error }
+                // Keep the text. The caller can see that audioFileName is nil.
             }
         }
 

@@ -253,6 +253,8 @@ public struct FinishedTake: Sendable {
     public let microphone: String?
     public let words: [WordTimestamp]
     public let isLate: Bool
+    /// A failed disk writer can still leave its name or a partial file.
+    public internal(set) var hasWholeAudio = true
 }
 
 /// Dictation core.
@@ -1203,7 +1205,11 @@ public final class DictationController {
             return (try await readableURL(for: recording), false)
         } catch let readableFailure {
             try Task.checkCancellation()
-            let copy = Task { try await recording.materializedRecoveryURL() }
+            let copy = Task {
+                let url = try await recording.materializedRecoveryURL()
+                if let url { recording.disposition.register([url]) }
+                return url
+            }
             finishInBackground { _ = await copy.result }
             let rebuilt = try await withTranscriptionDeadline(recordingPreserveDeadline) { try await copy.value }
             guard let rebuilt else { throw readableFailure }
@@ -2366,12 +2372,10 @@ public final class DictationController {
             // correction or only hesitation. That is not a failure, so no alarm
             // — and the take stays in History with what was heard, so a
             // take-back the person did not mean can be undone.
-            _ = handOverFinishedTake(FinishedTake(
-                session: session, text: effectiveText, audio: recording.url, target: insertionTarget,
-                leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck, microphone: takeMicrophone?(),
-                words: effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }, isLate: false
-            ))
-            await discard(recording.url, session: session)
+            await archiveTake(
+                effectiveText, recording: recording, session: session, target: insertionTarget,
+                words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck
+            )
             let notice = DictationNotice(
                 kind: .info,
                 message: L10n.tr("Nothing left to insert after cleanup."),
@@ -2459,21 +2463,49 @@ public final class DictationController {
             target: insertionTarget,
             session: session
         )
-        // The last moment the take still exists. Whoever keeps a history has to
-        // take its copy now; the next line deletes the original, and that
-        // deletion is the promise that a recording does not outlive its use.
-        _ = handOverFinishedTake(FinishedTake(
-            session: session, text: finalOutput.text, audio: recording.url, target: insertionTarget,
-            leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck, microphone: takeMicrophone?(),
-            words: effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }, isLate: false
-        ))
-        await discard(recording.url, session: session)
-        guard case let .ended(notice) = outcome else { return }
+        guard case let .ended(notice) = outcome else {
+            await discard(recording.url, session: session)
+            return
+        }
+        await archiveTake(
+            finalOutput.text, recording: recording, session: session, target: insertionTarget,
+            words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck
+        )
         // A press that only ended the wait for a paste nobody read is no take.
         if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
             forgetNextTake(at: nextTakes.count - 1)
         }
         await end(session, saying: notice)
+    }
+
+    /// Paste can use the in-memory samples immediately. History needs
+    /// a closed, readable file and must confirm the copy before disposal.
+    private func archiveTake(
+        _ text: String, recording: CapturedRecording, session: DictationSessionID,
+        target: TargetApplication?, words: [ASRResult.Word], leftOutByLock: Bool, lockCouldNotCheck: Bool
+    ) async {
+        let wantsAudio = (onFinishedTake != nil || onTakeFinished != nil) && historyEndsWithApp?() != true
+        let microphone = takeMicrophone?()
+        let source = wantsAudio ? try? await recoverySourceURL(for: recording) : nil
+        guard shouldContinue(session), recording.disposition.state != .deleteRequested else {
+            recording.disposition.requestDelete()
+            return
+        }
+        let kept = handOverFinishedTake(FinishedTake(
+            session: session, text: text, audio: source?.url ?? recording.url, target: target,
+            leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck, microphone: microphone,
+            words: words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
+            isLate: false, hasWholeAudio: source != nil
+        ))
+        if wantsAudio && historyEndsWithApp?() != true && (kept != true || source == nil) {
+            // Keep the best available file for the existing recovery scan.
+            recording.disposition.keepInBackground()
+            if source?.rebuiltFromPCM == true { RecordingFileDisposer.shared.submit(recording.url) }
+        } else if let source, source.rebuiltFromPCM {
+            RecordingFileDisposer.shared.submit([source.url, recording.url])
+        } else {
+            await discard(recording.url, session: session)
+        }
     }
 
     /// The end of a take that produced text, once its owner has kept it: one

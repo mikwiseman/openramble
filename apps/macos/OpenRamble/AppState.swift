@@ -1836,6 +1836,7 @@ public final class AppState {
     /// History could not keep the take now ending. Said inside the take's
     /// one notice, by `takeEndingNotice`.
     @ObservationIgnored private var takeNotKept = false
+    @ObservationIgnored private var audioNotKept = false
     /// Model preparation is single-flight at the AppState boundary as well as
     /// inside the worker. This keeps UI state and recovery decisions causal
     /// when startup, wake and memory-pressure events arrive together.
@@ -2538,6 +2539,7 @@ public final class AppState {
                     self?.unseenWaitingWords = followed ? self?.waitingWords ?? self?.unseenWaitingWords : nil
                     self?.waitingWords = nil
                     self?.takeNotKept = false
+                    self?.audioNotKept = false
                     self?.lockCouldNotCompareTake = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
                 }
@@ -2707,6 +2709,7 @@ public final class AppState {
                 defer { if finished.isLate { self.takeNotKept = previousFailure } }
                 let text = finished.text
                 let audio = finished.audio
+                let wholeAudio = finished.hasWholeAudio ? audio : nil
                 let target = finished.target
                 let leftOutByLock = finished.leftOutByLock
                 let microphone = finished.microphone
@@ -2754,7 +2757,7 @@ public final class AppState {
                 }
 
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
-                if !isLate, let continueID = self.continuingHistoryEntryID,
+                if !isLate, let audio = wholeAudio, let continueID = self.continuingHistoryEntryID,
                    let existing = self.history.first(where: { $0.id == continueID }),
                    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     let duration = max(
@@ -2779,7 +2782,7 @@ public final class AppState {
 
                 guard self.archive(
                           text: text,
-                          audio: audio,
+                          audio: wholeAudio,
                           appCategory: PromptModePolicy.category(for: target),
                           appName: target?.localizedName,
                           language: self.keyboardLanguages().current,
@@ -2791,7 +2794,7 @@ public final class AppState {
                 if let newest = self.history.first {
                     let duration = max(
                         newest.durationSeconds ?? 0,
-                        DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
+                        wholeAudio.flatMap(DictationHistoryStore.wavDurationSeconds(at:)) ?? 0,
                         finished.words.last?.end ?? 0
                     )
                     self.countDictation(text: text, audioSeconds: duration)
@@ -2799,6 +2802,12 @@ public final class AppState {
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
                 if text.isEmpty { self.countUnrecognized() }
+                // record() can save the words alone on a full disk. The
+                // original sound must survive for automatic recovery.
+                guard self.history.first?.audioFileName != nil else {
+                    if !isLate { self.audioNotKept = true }
+                    return false
+                }
                 return true
             }
             controller.historyEndsWithApp = { [weak self] in self?.historyRetention == .never }
@@ -3223,7 +3232,7 @@ public final class AppState {
 
     private func archive(
         text: String,
-        audio: URL,
+        audio: URL?,
         appCategory: ApplicationCategory,
         appName: String? = nil,
         language: String? = nil,
@@ -3284,9 +3293,11 @@ public final class AppState {
     /// reason this app stopped the take, instead of hiding it or being hidden
     /// by it.
     private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
-        guard takeNotKept else { return notice }
+        guard takeNotKept || audioNotKept else { return notice }
+        let lostWords = takeNotKept
         takeNotKept = false
-        let notKept = L10n.mac("This dictation couldn’t be saved.")
+        audioNotKept = false
+        let notKept = lostWords ? L10n.mac("This dictation couldn’t be saved.") : L10n.tr("Couldn't save the audio.")
         guard let said = notice ?? noticeAfterSession else {
             return DictationNotice(kind: .warning, message: notKept, wordsDidNotLand: false, reason: .storage)
         }
@@ -3300,7 +3311,7 @@ public final class AppState {
             wordsDidNotLand: said.wordsDidNotLand,
             // A paste's own reason gives way here: that the take is kept
             // nowhere else is the fact the block has to act on.
-            reason: said.insertionFailure != nil ? .storage : (said.reason ?? .storage),
+            reason: lostWords && said.insertionFailure != nil ? .storage : (said.reason ?? .storage),
             insertionFailure: said.insertionFailure
         )
     }
