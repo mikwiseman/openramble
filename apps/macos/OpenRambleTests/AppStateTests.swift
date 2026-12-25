@@ -2562,6 +2562,43 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertNil(state.recoveredText, "Insert Last must have nothing left to insert")
     }
 
+    func testHistoryCannotReopenWithAnIndexThatOptOutFailedToDelete() async throws {
+        let state = harness.makeState()
+        let store = try XCTUnwrap(state.historyStore)
+        state.history = try store.record(text: "Private", audio: nil, limit: 0)
+        let index = try AppPaths(root: harness.root).support().appending(path: "History/history.json")
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: index.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: index.path) }
+        state.historyRetention = .never
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertTrue(state.canClearHistory)
+        state.historyRetention = .forever
+        XCTAssertEqual(state.historyRetention, .never)
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: index.path)
+        state.historyRetention = .forever
+        XCTAssertEqual(state.historyRetention, .forever)
+        XCTAssertEqual(try store.record(text: "New", audio: nil, limit: 0).map(\.text), ["New"])
+    }
+
+    /// The hourly look at the sounds may have begun before History was
+    /// switched off. It does not bring back a list the disk refused to delete.
+    func testPackingDoesNotReopenAListThatCouldNotBeDeleted() async throws {
+        let state = harness.makeState()
+        let store = try XCTUnwrap(state.historyStore)
+        state.history = try store.record(text: "Private", audio: nil, limit: 0)
+        let index = try AppPaths(root: harness.root).support().appending(path: "History/history.json")
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: index.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: index.path) }
+
+        let packing = Task { await state.packSounds() }
+        // It looks at the files off the main actor now.
+        await Task.yield()
+        state.historyRetention = .never
+        await packing.value
+
+        XCTAssertTrue(state.history.isEmpty)
+    }
+
     /// A history that silently stops recording looks exactly like a history
     /// of someone who stopped dictating.
     func testAHistoryWriteFailureIsShown() async throws {
