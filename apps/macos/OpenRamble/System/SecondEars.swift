@@ -185,7 +185,10 @@ final class SecondEars {
                 self.states[language] = .repairRequired("the file is not the published one")
                 // A file seen while off can replace one still being checked.
                 // Check it on the new turn, or leave it unopened until then.
-                if turn != self.turn { self.use(file, for: language) }
+                if turn != self.turn {
+                    self.use(file, for: language)
+                    if self.isEnabled { self.restAllButOne() }
+                }
                 await self.onChange()
             }
         }

@@ -344,6 +344,26 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ears.english.preparations, 2, "the replacement seen while off is checked when switched on")
     }
 
+    func testLateRecheckOnASmallMacLeavesOnlyTheCurrentReaderOpen() async throws {
+        let ears = try twoEars(memory: 16 << 30)
+        ears.english.holdPreparation = true
+        await ears.both.refresh()
+        let finish = try XCTUnwrap(ears.english.finishPreparation)
+        ears.both.isEnabled = false
+        try Data([1]).write(to: ears.english.file, options: .atomic)
+        await ears.both.refresh()
+        ears.both.isEnabled = true
+        ears.english.holdPreparation = false
+        ears.both.prepare()
+        let rests = (ears.russian.rests, ears.english.rests)
+
+        finish(false)
+        try await waitUntil { ears.english.preparations == 2 }
+        XCTAssertEqual(ears.russian.rests, rests.0)
+        XCTAssertEqual(ears.english.rests, rests.1 + 1)
+        XCTAssertNotNil(ears.both.readers[.english])
+    }
+
     func testAReplacementFoundWhileOffIsCheckedEvenIfTheOldFailureArrivesLast() async throws {
         for switchOnFirst in [false, true] {
             let ears = try twoEars(memory: 24 << 30)
