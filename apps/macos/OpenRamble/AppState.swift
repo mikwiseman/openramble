@@ -2626,6 +2626,8 @@ public final class AppState {
                     self?.showUnseenWaitingWords()
                     self?.isEditingSelection = false
                     self?.stopRecoveryCheckpointTimer()
+                    self?.controller?.releaseDeliveredWords()
+                    self?.lastLivePreviewText = nil
                     self?.isRamblePaused = false
                     (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
                     if let self {
@@ -3758,6 +3760,7 @@ public final class AppState {
     private func recordSuccessfulDictation(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        if lastNotice?.recoverableText != nil { lastNotice = nil }
         recoveredText = nil
     }
 

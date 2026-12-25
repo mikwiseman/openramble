@@ -272,6 +272,12 @@ public final class DictationController {
 
     public private(set) var pendingRecovery: RecoveredDictation?
 
+    /// The host now owns retry and word times, including their deletion.
+    public func releaseDeliveredWords() {
+        pendingRecovery = nil
+        lastTakeWords = []
+    }
+
     public var onStateChange: (@MainActor (DictationState) -> Void)?
     /// Paired with the panel's red dot, including while a previous take
     /// is still being written. Handover alone changes neither.

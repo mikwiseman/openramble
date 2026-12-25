@@ -2221,6 +2221,35 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.recentDictations.map(\.text), ["Ping test"])
     }
 
+    func testDeletingAFailedTakeAfterASuccessLeavesNoRecoveryCopies() async throws {
+        try harness.installModelMarker()
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setNextSamples([
+            ASRResult(text: "Private", words: [.init(text: "Private", start: 0, end: 0.8)],
+                      audioDuration: 1, processingDuration: 0),
+            ASRResult(text: "Public", audioDuration: 1, processingDuration: 0)
+        ])
+        harness.recognizer = recognizer
+        await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 16_000))
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<400 where !state.isEngineReady { await settle(1) }
+        await harness.inserter.setError(.clipboardWriteFailed)
+        await dictate(state)
+        let entry = try XCTUnwrap(state.history.first)
+        let controller = try XCTUnwrap(state.controller)
+        XCTAssertEqual(state.historyWords(for: entry)?.first?.text, "Private")
+        XCTAssertTrue(controller.lastTakeWords.isEmpty)
+        XCTAssertEqual(state.recoveredText, "Private")
+        state.keepWaitingWordsForLater()
+        await harness.inserter.setError(nil)
+        await dictate(state)
+        state.deleteHistoryEntry(entry)
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertEqual(state.lastTakeText, "Public")
+    }
+
     /// Retrying and failing again must not fill the history with copies.
     func testFailedRetryDoesNotDuplicateHistory() async throws {
         try harness.installModelMarker()
