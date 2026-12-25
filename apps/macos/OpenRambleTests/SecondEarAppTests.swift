@@ -367,23 +367,30 @@ final class SecondEarAppTests: XCTestCase {
     }
 
     func testLateRecheckOnASmallMacLeavesOnlyTheCurrentReaderOpen() async throws {
-        let ears = try twoEars(memory: 16 << 30)
-        ears.english.holdPreparation = true
-        await ears.both.refresh()
-        let finish = try XCTUnwrap(ears.english.finishPreparation)
-        ears.both.isEnabled = false
-        try Data([1]).write(to: ears.english.file, options: .atomic)
-        await ears.both.refresh()
-        ears.both.isEnabled = true
-        ears.english.holdPreparation = false
-        ears.both.prepare()
-        let rests = (ears.russian.rests, ears.english.rests)
+        for isReplaced in [false, true] {
+            let ears = try twoEars(memory: 16 << 30)
+            ears.english.holdPreparation = true
+            await ears.both.refresh()
+            let finish = try XCTUnwrap(ears.english.finishPreparation)
+            ears.both.isEnabled = false
+            if isReplaced { try Data([1]).write(to: ears.english.file, options: .atomic) }
+            await ears.both.refresh()
+            ears.english.holdPreparation = false
+            ears.both.isEnabled = true
+            // A new file is looked at, and let go of, as soon as the switch is
+            // on. The same file waits for the late answer.
+            XCTAssertEqual(ears.english.preparations, isReplaced ? 2 : 1)
+            ears.both.prepare()
+            let rests = (ears.russian.rests, ears.english.rests)
 
-        finish(false)
-        try await waitUntil { ears.english.preparations == 2 }
-        XCTAssertEqual(ears.russian.rests, rests.0)
-        XCTAssertEqual(ears.english.rests, rests.1 + 1)
-        XCTAssertNotNil(ears.both.readers[.english])
+            finish(false)
+            try await waitUntil { ears.english.preparations == 2 }
+            for _ in 0..<20 { await Task.yield() }
+            XCTAssertEqual(ears.english.preparations, 2)
+            XCTAssertEqual(ears.russian.rests, rests.0)
+            XCTAssertEqual(ears.english.rests, isReplaced ? rests.1 : rests.1 + 1)
+            XCTAssertNotNil(ears.both.readers[.english])
+        }
     }
 
     func testAReplacementFoundWhileOffIsCheckedEvenIfTheOldFailureArrivesLast() async throws {
