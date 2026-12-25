@@ -33,6 +33,7 @@ struct ore_gguf {
     const uint8_t * base;
     size_t          size;
     int             borrowed;  // the bytes are the caller's, not a mapping
+    int             packed;    // a Q3_K or a Q6_K tensor is welcome
 #if defined(_WIN32)
     HANDLE file;
     HANDLE mapping;
@@ -142,6 +143,12 @@ static size_t tensor_bytes(uint32_t type, uint64_t n_elem, int * ok) {
         case ORE_T_Q8_0:
             if (n_elem % ORE_Q80_BLOCK) { *ok = 0; return 0; }
             return (size_t) (n_elem / ORE_Q80_BLOCK) * ORE_Q80_BYTES;
+        case ORE_T_Q3_K:
+            if (n_elem % ORE_Q3K_BLOCK) { *ok = 0; return 0; }
+            return (size_t) (n_elem / ORE_Q3K_BLOCK) * ORE_Q3K_BYTES;
+        case ORE_T_Q6_K:
+            if (n_elem % ORE_Q6K_BLOCK) { *ok = 0; return 0; }
+            return (size_t) (n_elem / ORE_Q6K_BLOCK) * ORE_Q6K_BYTES;
         case ORE_T_Q4_K:
             if (n_elem % ORE_Q4K_BLOCK) { *ok = 0; return 0; }
             return (size_t) (n_elem / ORE_Q4K_BLOCK) * ORE_Q4K_BYTES;
@@ -270,6 +277,7 @@ static ore_gguf * read_tables(ore_gguf * g, const char ** err) {
         offsets[i] = rd_u64(&c);
         int ok;
         t->bytes = tensor_bytes(t->type, n_elem, &ok);
+        if ((t->type == ORE_T_Q3_K || t->type == ORE_T_Q6_K) && !g->packed) ok = 0;
         if (c.bad || !ok) { free(offsets); e = "unsupported tensor type"; goto fail; }
     }
     size_t header = (size_t) (c.p - g->base);
@@ -303,13 +311,18 @@ fail:
     return NULL;
 }
 
-ore_gguf * ore_gguf_open(const char * path, const char ** err) {
+static ore_gguf * open_file(const char * path, int packed, const char ** err) {
     ore_gguf * g = (ore_gguf *) calloc(1, sizeof(*g));
+    if (g) g->packed = packed;
     if (g && map_file(g, path)) return read_tables(g, err);
     if (err) *err = g ? "cannot open or map the file" : "out of memory";
     ore_gguf_close(g);
     return NULL;
 }
+
+ore_gguf * ore_gguf_open(const char * path, const char ** err) { return open_file(path, 0, err); }
+
+ore_gguf * ore_gguf_open_packed(const char * path, const char ** err) { return open_file(path, 1, err); }
 
 ore_gguf * ore_gguf_open_memory(const void * bytes, size_t size, const char ** err) {
     ore_gguf * g = (ore_gguf *) calloc(1, sizeof(*g));

@@ -49,8 +49,9 @@ public struct SecondEarModel: Sendable, Equatable {
             SecondEarModel(language: .russian, files: OreSecondEar.published, manifest: manifest(for: .russian)),
         ]
         #if os(macOS)
-        if CohereSecondEar.isBuilt {
-            models.append(.init(language: .english, files: CohereSecondEar.published, manifest: manifest(for: .english)))
+        let english = CohereSecondEar.readable
+        if !english.isEmpty {
+            models.append(.init(language: .english, files: english, manifest: manifest(for: .english)))
         }
         #endif
         return models

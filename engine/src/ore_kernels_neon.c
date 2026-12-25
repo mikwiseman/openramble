@@ -797,6 +797,37 @@ static void softmax_neon(float * s, int n) {
     for (; i < n; ++i) s[i] = s[i] * inv;
 }
 
+static float log_sum_exp_neon(const float * v, int n) {
+    float32x4_t top = vdupq_n_f32(v[0]);
+    int         i   = 0;
+    for (; i + 4 <= n; i += 4) {
+        // Only what is larger, so what is not a number is passed over as in the plain loop.
+        const float32x4_t x = vld1q_f32(v + i);
+        top                 = vbslq_f32(vcgtq_f32(x, top), x, top);
+    }
+    float mx = vmaxvq_f32(top);
+    for (; i < n; ++i) {
+        if (v[i] > mx) mx = v[i];
+    }
+    const float32x4_t most = vdupq_n_f32(mx), least = vdupq_n_f32(-14.0f);
+    float64x2_t       s0 = vdupq_n_f64(0), s1 = s0;
+    for (i = 0; i + 4 <= n; i += 4) {
+        const float32x4_t d     = vsubq_f32(vld1q_f32(v + i), most);
+        const uint32x4_t  count = vcgtq_f32(d, least);
+        if (vmaxvq_u32(count) == 0) continue;
+        const float32x4_t near = vreinterpretq_f32_u32(vandq_u32(count, vreinterpretq_u32_f32(d)));
+        const float32x4_t e    = vreinterpretq_f32_u32(vandq_u32(count, vreinterpretq_u32_f32(vexp(near))));
+        s0                     = vaddq_f64(s0, vcvt_f64_f32(vget_low_f32(e)));
+        s1                     = vaddq_f64(s1, vcvt_high_f64_f32(e));
+    }
+    double sum = vaddvq_f64(vaddq_f64(s0, s1));
+    for (; i < n; ++i) {
+        const float d = v[i] - mx;
+        if (d > -14.0f) sum += (double) ore_expf(d);
+    }
+    return sum < 512.0 ? mx + (float) log(sum) : ore_kernels_generic.log_sum_exp(v, n);
+}
+
 static void dwconv_bn_silu_neon(const float * const * taps, const float * w, int k, int n, const float * scale,
                                 const float * bias, float * out) {
     int c = 0;
@@ -1017,10 +1048,31 @@ static void gemv_q80_nvec_neon(const uint8_t * w, int rows, int cols, int n_vec,
     }
 }
 
+// ---- Q3_K rows as Q8_0 ones ------------------------------------------------------
+
+static void q3k_to_q80_neon(const uint8_t * w, size_t blocks, uint8_t * out) {
+    const uint8x16_t three = vdupq_n_u8(3), four = vdupq_n_u8(4);
+    for (; blocks > 0; --blocks, w += ORE_Q3K_BYTES) {
+        const uint16_t d = ore_q3k_scale(w);
+        uint8_t        sc[16];
+        ore_q3k_scales(w, sc);
+        for (int i = 0; i < 8; ++i, out += ORE_Q80_BYTES) {
+            const int8x16_t  by  = vdupq_n_s8((int8_t) (-2 * (i & 3)));
+            const uint8x16_t one = vdupq_n_u8((uint8_t) (1 << i));
+            memcpy(out, &d, 2);
+            for (int h = 0; h < 2; ++h) {
+                const uint8x16_t a = vandq_u8(vshlq_u8(vld1q_u8(w + 32 + (i >> 2) * 32 + h * 16), by), three);
+                const uint8x16_t b = vandq_u8(vtstq_u8(vld1q_u8(w + h * 16), one), four);
+                vst1q_s8((int8_t *) out + 2 + h * 16, vqtbl1q_s8(vld1q_s8(ore_q3k_values[sc[2 * i + h]]), vorrq_u8(a, b)));
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_neon = {
     "neon",        quantize_q8k_neon, quantize_q80_neon, gemm_q4k_neon, gemm_q80_neon, gemm_f32_neon,
-    layer_norm_neon, silu_neon,       glu_neon,          softmax_neon,  dwconv_bn_silu_neon, dwconv_bias_neon,
-    gemv_f32_neon, gemv_q80_neon,     gemv_q80_nvec_neon,
+    layer_norm_neon, silu_neon,       glu_neon,          softmax_neon,  log_sum_exp_neon, dwconv_bn_silu_neon, dwconv_bias_neon,
+    gemv_f32_neon, gemv_q80_neon,     gemv_q80_nvec_neon, q3k_to_q80_neon,
 };
 
 #endif  // ORE_ARM64

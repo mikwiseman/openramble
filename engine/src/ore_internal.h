@@ -170,6 +170,9 @@ ORE_INLINE float * ore_buf_need(ore_buf * b, size_t n) {
     return b->p;
 }
 
+// One vector as int8, with a scale for every 32 columns (ore_decoder.c).
+void ore_quantize_vec_q80(const float * x, int cols, int8_t * xq, float * xd);
+
 // The input of a matrix product, with whichever prepared forms the weight
 // types that consume it have asked for.
 typedef struct {

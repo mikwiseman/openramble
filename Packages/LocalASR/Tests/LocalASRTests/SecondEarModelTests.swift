@@ -16,12 +16,17 @@ final class SecondEarModelTests: XCTestCase {
         }
     }
 
-    /// An app that was built without the one for English says nothing of it.
-    func testEnglishIsThereWhereItWasBuilt() {
+    /// Ramble's own engine reads the one for English, so every Mac app has it,
+    /// built with transcribe.cpp or without. An Intel Mac has none.
+    func testEnglishNeedsNoOtherLibrary() {
         let languages = SecondEarModel.all().map(\.language)
         XCTAssertTrue(languages.contains(.russian))
         #if os(macOS)
-        XCTAssertEqual(languages.contains(.english), CohereSecondEar.isBuilt)
+        #if arch(arm64)
+        XCTAssertTrue(languages.contains(.english))
+        #else
+        XCTAssertFalse(languages.contains(.english))
+        #endif
         #endif
     }
 

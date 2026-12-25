@@ -786,6 +786,34 @@ static void softmax_sse(float * s, int n) {
     for (; i < n; ++i) s[i] = s[i] * inv;
 }
 
+// Without fused multiply-add the exponential has other bits, so only the search
+// for those that count is wide.
+ORE_SSE
+static float log_sum_exp_sse(const float * v, int n) {
+    // The largest so far comes second: maxps gives that one back when the other
+    // is not a number, as the plain loop does.
+    __m128 top = _mm_set1_ps(v[0]);
+    int    i   = 0;
+    for (; i + 4 <= n; i += 4) top = _mm_max_ps(_mm_loadu_ps(v + i), top);
+    float mx = hmax128(top);
+    for (; i < n; ++i) {
+        if (v[i] > mx) mx = v[i];
+    }
+    const __m128 most = _mm_set1_ps(mx), least = _mm_set1_ps(-14.0f);
+    double       sum = 0.0;
+    for (i = 0; i < n;) {
+        if (i + 4 <= n && !_mm_movemask_ps(_mm_cmpgt_ps(_mm_sub_ps(_mm_loadu_ps(v + i), most), least))) {
+            i += 4;
+            continue;
+        }
+        for (const int end = ORE_MIN(n, i + 4); i < end; ++i) {
+            const float d = v[i] - mx;
+            if (d > -14.0f) sum += (double) ore_expf(d);
+        }
+    }
+    return mx + (float) log(sum);
+}
+
 ORE_SSE ORE_INLINE __m128 taps_sum(const float * const * taps, const float * w, int k, int n, int c) {
     __m128 acc = _mm_setzero_ps();
     for (int j = 0; j < k; ++j) {
@@ -937,10 +965,34 @@ static void gemv_q80_nvec_sse(const uint8_t * w, int rows, int cols, int n_vec, 
     }
 }
 
+// ---- Q3_K rows as Q8_0 ones ------------------------------------------------------
+
+ORE_SSE
+static void q3k_to_q80_sse(const uint8_t * w, size_t blocks, uint8_t * out) {
+    const __m128i three = _mm_set1_epi8(3), four = _mm_set1_epi8(4);
+    for (; blocks > 0; --blocks, w += ORE_Q3K_BYTES) {
+        const uint16_t d = ore_q3k_scale(w);
+        uint8_t        sc[16];
+        ore_q3k_scales(w, sc);
+        for (int i = 0; i < 8; ++i, out += ORE_Q80_BYTES) {
+            const __m128i one = _mm_set1_epi8((char) (1 << i)), by = _mm_cvtsi32_si128(2 * (i & 3));
+            memcpy(out, &d, 2);
+            for (int h = 0; h < 2; ++h) {
+                const __m128i low = _mm_loadu_si128((const __m128i *) (w + 32 + (i >> 2) * 32 + h * 16));
+                const __m128i top = _mm_loadu_si128((const __m128i *) (w + h * 16));
+                const __m128i a   = _mm_and_si128(_mm_srl_epi16(low, by), three);
+                const __m128i b   = _mm_and_si128(_mm_cmpeq_epi8(_mm_and_si128(top, one), one), four);
+                const __m128i v   = _mm_loadu_si128((const __m128i *) ore_q3k_values[sc[2 * i + h]]);
+                _mm_storeu_si128((__m128i *) (out + 2 + h * 16), _mm_shuffle_epi8(v, _mm_or_si128(a, b)));
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_sse = {
     "sse",          quantize_q8k_sse, quantize_q80_sse, gemm_q4k_sse, gemm_q80_sse,       gemm_f32_sse,
-    layer_norm_sse, silu_sse,         glu_sse,          softmax_sse,  dwconv_bn_silu_sse, dwconv_bias_sse,
-    gemv_f32_sse,   gemv_q80_sse,     gemv_q80_nvec_sse,
+    layer_norm_sse, silu_sse,         glu_sse,          softmax_sse,  log_sum_exp_sse, dwconv_bn_silu_sse, dwconv_bias_sse,
+    gemv_f32_sse,   gemv_q80_sse,     gemv_q80_nvec_sse, q3k_to_q80_sse,
 };
 
 #endif  // ORE_X86 || ORE_WASM

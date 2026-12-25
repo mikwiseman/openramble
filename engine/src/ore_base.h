@@ -217,7 +217,9 @@ enum {
     ORE_T_F32  = 0,
     ORE_T_F16  = 1,
     ORE_T_Q8_0 = 8,
+    ORE_T_Q3_K = 11,  // this and Q6_K only in files opened by ore_gguf_open_packed
     ORE_T_Q4_K = 12,
+    ORE_T_Q6_K = 14,
 };
 
 // Q4_K: 256 weights in 144 bytes: f16 d, f16 dmin, 12 bytes of 6-bit scales
@@ -227,6 +229,14 @@ enum {
 // Q8_0: 32 weights in 34 bytes: f16 d, then 32 int8.
 #define ORE_Q80_BLOCK 32
 #define ORE_Q80_BYTES 34
+// Q3_K: 256 weights in 110 bytes: 32 bytes with every weight's top bit, 64
+// with the two below it, 12 bytes of 6-bit scales for 16 groups of 16, f16 d.
+#define ORE_Q3K_BLOCK 256
+#define ORE_Q3K_BYTES 110
+// Q6_K: 256 weights in 210 bytes: 128 with the low halves of the values, 64
+// with their two top bits, 16 int8 scales for groups of 16, f16 d.
+#define ORE_Q6K_BLOCK 256
+#define ORE_Q6K_BYTES 210
 
 // Unpack one Q4_K block's group scales and mins (0..63 each).
 ORE_INLINE void ore_q4k_scales(const uint8_t * blk, uint8_t sc[8], uint8_t mn[8]) {

@@ -6,8 +6,10 @@ import Foundation
 /// Whatever goes wrong on this way, the first recognizer's words stand.
 public struct SecondEarSource: Sendable {
     /// What a second recognizer hears in 16 kHz samples, or nothing when it
-    /// failed. It stops when its task is cancelled.
-    public typealias Reader = @Sendable (_ samples: [Float]) async -> String?
+    /// failed. It stops when its task is cancelled. `first` is what the first
+    /// one wrote for the same samples: a help to read faster, and nothing it
+    /// hears may depend on it.
+    public typealias Reader = @Sendable (_ samples: [Float], _ first: String) async -> String?
 
     /// The longest stretch it is given at once: 30 seconds. A longer take is the
     /// first recognizer's alone, unless `hearsLongTakes`.
@@ -59,7 +61,7 @@ public struct SecondEarSource: Sendable {
     /// What the recognizer for `text` hears in `samples`.
     private func read(_ samples: [Float], as text: String) async -> String? {
         guard let language = language(of: text), let read = readers[language] else { return nil }
-        return await read(samples)
+        return await read(samples, text)
     }
 
     /// Follows a take that begins now, in case it becomes a long one.
@@ -94,7 +96,8 @@ public struct SecondEarSource: Sendable {
         guard samples.count > Self.longestTake else {
             early?.cancel()
             guard let read = readers[language] else { return nil }
-            return try? await withTranscriptionDeadline(limit(samples.count)) { await read(samples) }
+            let first = stretches.map(\.text).joined(separator: " ")
+            return try? await withTranscriptionDeadline(limit(samples.count)) { await read(samples, first) }
         }
         guard let early else { return nil }
         early.close(keeping: stretches.map(\.range))

@@ -610,7 +610,7 @@ static void job_proj(void * v, int b, int e, int thread) {
 
 // One vector through a large matrix, the rows shared among the threads. Each
 // row is summed by one thread exactly as it would be alone.
-static void quantize_vec_q80(const float * x, int cols, int8_t * xq, float * xd) {
+void ore_quantize_vec_q80(const float * x, int cols, int8_t * xq, float * xd) {
     const int nb = cols / ORE_Q80_BLOCK;
     for (int b = 0; b < nb; ++b) {
         const float * xb   = x + (size_t) b * 32;
@@ -664,7 +664,7 @@ static void gemv_mat(struct ore_session * s, const ore_dec_mat * w, int rows, in
             if (xd != stack_xd) free(xd);
             return;
         }
-        quantize_vec_q80(x, cols, xq, xd);
+        ore_quantize_vec_q80(x, cols, xq, xd);
     }
     gemv_ctx c = { s->k, w, x, xq, xd, y, cols };
     // Avoid thread-pool wakeup overhead for tiny matrices; parallelize large ones.
@@ -758,7 +758,7 @@ static void gemv_mat_pair(struct ore_session * s, const ore_dec_mat * w0, const 
             gemv_mat(s, w1, rows, cols, x1, y1);
             return;
         }
-        quantize_vec_q80(x0, cols, xq0, xd0);
+        ore_quantize_vec_q80(x0, cols, xq0, xd0);
     }
     if (w1->q80) {
         xq1 = cols <= 2048 ? stack_xq1 : (int8_t *) malloc((size_t) cols);
@@ -772,7 +772,7 @@ static void gemv_mat_pair(struct ore_session * s, const ore_dec_mat * w0, const 
             gemv_mat(s, w1, rows, cols, x1, y1);
             return;
         }
-        quantize_vec_q80(x1, cols, xq1, xd1);
+        ore_quantize_vec_q80(x1, cols, xq1, xd1);
     }
     gemv_pair_ctx c = { s->k, w0, w1, x0, x1, xq0, xd0, xq1, xd1, y0, y1, rows, cols };
     ore_parallel_for(s->pool, 2 * rows, 512, job_gemv_pair, &c);
@@ -1066,19 +1066,6 @@ static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_po
     bl->n = keep;
 }
 
-static float log_sum_exp(const float * v, int n) {
-    float mx = v[0];
-    for (int i = 1; i < n; ++i) {
-        if (v[i] > mx) mx = v[i];
-    }
-    double sum = 0.0;
-    for (int i = 0; i < n; ++i) {
-        const float d = v[i] - mx;
-        if (d > -14.0f) sum += (double) ore_expf(d);
-    }
-    return mx + (float) log(sum);
-}
-
 static float log_sum_exp_with_max(const float * v, int n, float mx) {
     double sum = 0.0;
     for (int i = 0; i < n; ++i) {
@@ -1142,7 +1129,7 @@ static void gemv_mat_batch(struct ore_session * s, const ore_dec_mat * w, int ro
         if (w->q80) {
             int8_t * xq = use_heap ? hxq + (size_t) vi * (size_t) cols : stack_xq[vi];
             float *  xd = use_heap ? hxd + (size_t) vi * (size_t) (cols / 32) : stack_xd[vi];
-            quantize_vec_q80(xs[vi], cols, xq, xd);
+            ore_quantize_vec_q80(xs[vi], cols, xq, xd);
             c.xq[vi] = xq;
             c.xd[vi] = xd;
         }
@@ -1244,14 +1231,14 @@ static void gemv_mat_pair_batch(struct ore_session * s, const ore_dec_mat * w0, 
         if (w0->q80) {
             int8_t * xq = use_heap0 ? hxq0 + (size_t) vi * (size_t) cols : stack_xq0[vi];
             float *  xd = use_heap0 ? hxd0 + (size_t) vi * (size_t) (cols / 32) : stack_xd0[vi];
-            quantize_vec_q80(xs0[vi], cols, xq, xd);
+            ore_quantize_vec_q80(xs0[vi], cols, xq, xd);
             c.xq0[vi] = xq;
             c.xd0[vi] = xd;
         }
         if (w1->q80) {
             int8_t * xq = use_heap1 ? hxq1 + (size_t) vi * (size_t) cols : stack_xq1[vi];
             float *  xd = use_heap1 ? hxd1 + (size_t) vi * (size_t) (cols / 32) : stack_xd1[vi];
-            quantize_vec_q80(xs1[vi], cols, xq, xd);
+            ore_quantize_vec_q80(xs1[vi], cols, xq, xd);
             c.xq1[vi] = xq;
             c.xd1[vi] = xd;
         }
@@ -1543,7 +1530,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 uniq_best_nb[ui]    = best_nb;
                 uniq_best_nb_id[ui] = best_id;
                 uniq_lse_raw[ui]    = log_sum_exp_with_max(lg, NT, best_raw);
-                uniq_lse_dur[ui]    = log_sum_exp(lg + NT, ND);
+                uniq_lse_dur[ui]    = s->k->log_sum_exp(lg + NT, ND);
                 int   di0 = 0, di1 = -1;
                 float dv0 = lg[NT], dv1 = -1e30f;
                 for (int di = 1; di < ND; ++di) {
@@ -1637,7 +1624,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                     ore_trie_apply(bo, h.bstate, boost, NT, blank);
                     rank_logits = boost;
                 }
-                const float lse_rank = apply_boost ? log_sum_exp(rank_logits, NT) : lse_tok;
+                const float lse_rank = apply_boost ? s->k->log_sum_exp(rank_logits, NT) : lse_tok;
 
                 const int k_cand = use_lm ? ORE_MIN(ORE_MAX(beam_width * 2, 8), 16) : beam_width;
                 int       cand_id[16];
@@ -1696,14 +1683,14 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                         }
                     }
                     if (eff_lam > 0.0f) {
-                        const float lse_raw = log_sum_exp(cand_lp, n_cand);
+                        const float lse_raw = s->k->log_sum_exp(cand_lp, n_cand);
                         for (int ci = 0; ci < n_cand; ++ci) {
                             const float lp10 = ore_bpe_lm_log10_prob(lm, lm_h1, lm_h2, cand_id[ci]);
                             cand_lp10[ci]    = lp10;
                             cand_lp[ci] += eff_lam * (float) ((double) lp10 * 2.3025850929940459);
                         }
                         cand_have_lp10        = 1;
-                        const float lse_fused = log_sum_exp(cand_lp, n_cand);
+                        const float lse_fused = s->k->log_sum_exp(cand_lp, n_cand);
                         const float shift     = lse_raw - lse_fused + lm_bonus;
                         for (int ci = 0; ci < n_cand; ++ci) cand_lp[ci] += shift;
                         for (int i = 1; i < n_cand; ++i) {
@@ -1932,6 +1919,7 @@ static void job_span_gemm_q80(void * v, int b, int e, int thread) {
 enum { SPAN_SUM, SPAN_BLANK, SPAN_PIECE, SPAN_DUR };
 enum { SPAN_ROW_KNOWN = 1, SPAN_PIECE_KNOWN = 2 };
 #define SPAN_COLUMNS 96
+#define SPAN_MOST_COLUMNS 1024
 
 typedef struct {
     struct ore_session * s;
@@ -1972,8 +1960,8 @@ static void job_span_rows(void * v, int b, int e, int thread) {
         const int column = c->columns[k], frame = c->frames[k];
         float *   lg     = g->b_log + (size_t) k * (size_t) m->joint_n;
         for (int i = 0; i < m->joint_n; ++i) lg[i] = lg[i] + m->out_b[i];
-        const float lse_tok = log_sum_exp(lg, NT);
-        const float lse_dur = log_sum_exp(lg + NT, ND);
+        const float lse_tok = g->s->k->log_sum_exp(lg, NT);
+        const float lse_dur = g->s->k->log_sum_exp(lg + NT, ND);
         float *     dst     = span_row(g, column, frame);
         dst[SPAN_SUM]       = lse_tok;
         dst[SPAN_BLANK]     = lg[m->blank_id] - lse_tok;
@@ -2140,28 +2128,57 @@ static int span_forward(const span_columns * g, const int * path, int U, float f
     return 1;
 }
 
-// Makes `d->span_*` ready for a question about the frames of `g` behind `prefix`:
-// what is there stays when it is about the same, with room for U more columns.
-// Returns 2 when nothing was, 0 without memory.
-static int span_open(const span_columns * g, const int * prefix, int n_prefix, int U) {
+// The column of the text of column `c` with `piece` after it, or `d->span_n`
+// when there is none yet.
+static int span_after(const ore_dec * d, int c, int piece) {
+    int next = c + 1;
+    while (next < d->span_n && (d->span_from[2 * next] != c || d->span_from[2 * next + 1] != piece)) ++next;
+    return next;
+}
+
+// Makes room for `cap` columns and keeps those that are there. 0 without memory.
+static int span_room(const span_columns * g, int cap) {
+    ore_dec * d    = &g->s->dec;
+    int *     from = (int *) realloc(d->span_from, sizeof(int) * 2 * (size_t) cap);
+    if (!from) return 0;
+    d->span_from    = from;
+    uint8_t * known = (uint8_t *) realloc(d->span_known, (size_t) cap * (size_t) g->F);
+    if (!known) return 0;
+    d->span_known     = known;
+    const size_t need = (size_t) cap * g->column;
+    if (d->span_n == 0) {
+        if (!ore_buf_need(&d->span_val, need)) return 0;
+    } else if (need > d->span_val.cap) {
+        float * val = (float *) ore_alloc(need * sizeof(float));
+        if (!val) return 0;
+        memcpy(val, d->span_val.p, (size_t) d->span_n * g->column * sizeof(float));
+        ore_free(d->span_val.p);
+        d->span_val = (ore_buf) { val, need };
+    }
+    d->span_cap = cap;
+    return 1;
+}
+
+// Makes `d->span_*` ready for the question about `ids` in the frames of `g`
+// behind `prefix`: what is there stays when it is about the same, with room for
+// what is new in this text. Returns 2 when nothing was, 0 without memory.
+static int span_open(const span_columns * g, const int * prefix, int n_prefix, const int * ids, int U) {
     ore_dec *    d      = &g->s->dec;
     const size_t frames = (size_t) g->F * (size_t) g->s->m->joint_hidden;
     if (d->span_n > 0 && d->span_F == g->F && n_prefix <= 8 && d->span_key_n == n_prefix &&
         (n_prefix == 0 || memcmp(d->span_key, prefix, (size_t) n_prefix * sizeof(int)) == 0) &&
-        d->span_n + U <= d->span_cap && memcmp(d->span_proj.p, g->proj, frames * sizeof(float)) == 0) {
-        return 1;
+        memcmp(d->span_proj.p, g->proj, frames * sizeof(float)) == 0) {
+        int u = 0;
+        for (int c = 0; u < U && (c = span_after(d, c, ids[u])) < d->span_n; ++u) {}
+        const int want = d->span_n + U - u;
+        if (want <= d->span_cap) return 1;
+        // Without memory for both the old and the new, what is there goes.
+        if (want <= SPAN_MOST_COLUMNS && span_room(g, ORE_MIN(2 * want, SPAN_MOST_COLUMNS))) return 1;
     }
-    d->span_n     = 0;
-    const int cap = ORE_MAX(SPAN_COLUMNS, U + 1);
-    int *     from = (int *) realloc(d->span_from, sizeof(int) * 2 * (size_t) cap);
-    if (from) d->span_from = from;
-    uint8_t * known = (uint8_t *) realloc(d->span_known, (size_t) cap * (size_t) g->F);
-    if (known) d->span_known = known;
+    d->span_n    = 0;
     float * keys = ore_buf_need(&d->span_proj, frames);
-    float * val  = ore_buf_need(&d->span_val, (size_t) cap * g->column);
-    if (!from || !known || !keys || !val) return 0;
+    if (!keys || !span_room(g, ORE_MAX(SPAN_COLUMNS, U + 1))) return 0;
     memcpy(keys, g->proj, frames * sizeof(float));
-    d->span_cap   = cap;
     d->span_F     = g->F;
     d->span_key_n = n_prefix <= 8 ? n_prefix : -1;
     if (n_prefix > 0 && n_prefix <= 8) memcpy(d->span_key, prefix, (size_t) n_prefix * sizeof(int));
@@ -2210,7 +2227,7 @@ static int score_span_frames(struct ore_session * s, const float * proj, int T, 
                             m->out_w.q80 != NULL && JH % ORE_Q80_BLOCK == 0,
                             ore_buf_need(&d->span_act, (size_t) ORE_FB * (size_t) JH),
                             ore_buf_need(&d->span_log, (size_t) ORE_FB * (size_t) m->joint_n) };
-    const int opened = span_open(&g, prefix, n_prefix, U);
+    const int opened = span_open(&g, prefix, n_prefix, ids, U);
     float *   dp     = (float *) malloc(sizeof(float) * (size_t) (F + 1) * (size_t) (U + 1));
     int *     path   = (int *) malloc(sizeof(int) * (size_t) (U + 1));
     float *   hc     = opened == 2 ? (float *) calloc(2 * hc_dim, sizeof(float)) : NULL;
@@ -2263,8 +2280,7 @@ static int score_span_frames(struct ore_session * s, const float * proj, int T, 
 
     path[0] = 0;
     for (int u = 0; u < U; ++u) {
-        int next = path[u] + 1;
-        while (next < d->span_n && (d->span_from[2 * next] != path[u] || d->span_from[2 * next + 1] != ids[u])) ++next;
+        const int next = span_after(d, path[u], ids[u]);
         if (next == d->span_n) {
             predictor_step(s, span_state(&g, path[u]), ids[u], span_state(&g, next), span_pred(&g, next), xin, ga, re);
             memset(span_known(&g, next), 0, (size_t) F);
@@ -2883,8 +2899,8 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
         const int duration = m->durations[di];
         const int is_blank = token == blank;
         if (d->want_score) {
-            d->path_score += (double) (logits[token] - log_sum_exp(logits, NT)) +
-                             (double) (logits[NT + di] - log_sum_exp(logits + NT, m->n_dur));
+            d->path_score += (double) (logits[token] - s->k->log_sum_exp(logits, NT)) +
+                             (double) (logits[NT + di] - s->k->log_sum_exp(logits + NT, m->n_dur));
         }
         if (!is_blank) {
             if (!push_token(d, token, confidence(logits, NT, probs), step, duration)) return 0;

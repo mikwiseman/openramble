@@ -56,6 +56,7 @@ final class SecondEarAppTests: XCTestCase {
         let inserted = try await dictate(state)
         XCTAssertEqual(inserted, "Мы идём в магазин утром")
         XCTAssertEqual(ear.readings, 1)
+        XCTAssertEqual(ear.first, "мы идем в магозин утром")
         XCTAssertEqual(ear.preparations, 2, "its file is fetched while the person still speaks")
     }
 
@@ -143,7 +144,7 @@ final class SecondEarAppTests: XCTestCase {
         state.checksWordsTwice = false
         XCTAssertEqual(ear.rests, 1)
         XCTAssertNil(state.secondEarSource())
-        let answer = await earlier([0])
+        let answer = await earlier([0], "")
         XCTAssertNil(answer)
         harness.monitor.onRelease?()
         try await waitUntil { state.dictationState == .idle }
@@ -152,7 +153,7 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ear.readings, 0)
 
         state.checksWordsTwice = true
-        let stale = await earlier([0])
+        let stale = await earlier([0], "")
         XCTAssertNil(stale, "only a fresh reader belongs to the next take")
         XCTAssertEqual(state.secondEarSource()?.hearsLongTakes, true)
         XCTAssertEqual(state.secondEarSource()?.asksTheVoice, [.russian])
@@ -324,7 +325,7 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ears.english.rests, 1, "both are checked, and one stays open")
         XCTAssertEqual(ears.russian.rests, 0)
 
-        _ = await ears.both.readers[.english]?([0])
+        _ = await ears.both.readers[.english]?([0], "")
         XCTAssertEqual(ears.english.readings, 1)
         XCTAssertEqual(ears.russian.rests, 1)
 
@@ -338,8 +339,8 @@ final class SecondEarAppTests: XCTestCase {
     func testOnALargeMacBothStayOpen() async throws {
         let ears = try twoEars(memory: 24 << 30)
         await ears.both.refresh()
-        _ = await ears.both.readers[.english]?([0])
-        _ = await ears.both.readers[.russian]?([0])
+        _ = await ears.both.readers[.english]?([0], "")
+        _ = await ears.both.readers[.russian]?([0], "")
         ears.both.prepare()
         XCTAssertEqual([ears.russian.rests, ears.english.rests], [0, 0])
         XCTAssertEqual([ears.russian.preparations, ears.english.preparations], [2, 2])
@@ -693,10 +694,13 @@ private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
     var finishPreparation: (@Sendable (Bool) -> Void)?
     private var whole = true
     private var url = URL(fileURLWithPath: "/")
+    private var known: String?
 
     var file: URL { get { lock.withLock { url } } set { lock.withLock { url = newValue } } }
     var text: String? { get { lock.withLock { answer } } set { lock.withLock { answer = newValue } } }
     var isWhole: Bool { get { lock.withLock { whole } } set { lock.withLock { whole = newValue } } }
+    /// The first one's words it was told last.
+    var first: String? { lock.withLock { known } }
     var preparations: Int { lock.withLock { counts.preparations } }
     var readings: Int { lock.withLock { counts.readings } }
     var rests: Int { lock.withLock { counts.rests } }
@@ -707,8 +711,8 @@ private final class ScriptedSecondEar: SecondEarReading, @unchecked Sendable {
         if holdPreparation { finishPreparation = tell } else { tell?(isWhole) }
     }
 
-    func read(_ samples: [Float]) async -> String? {
-        lock.withLock { counts.readings += 1 }
+    func read(_ samples: [Float], knowing first: String) async -> String? {
+        lock.withLock { counts.readings += 1; known = first }
         if let waitForAnswer { for await _ in waitForAnswer {} }
         return text
     }

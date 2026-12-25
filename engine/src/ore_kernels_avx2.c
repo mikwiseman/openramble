@@ -584,6 +584,37 @@ static void softmax_avx2(float * s, int n) {
 }
 
 ORE_AVX2
+static float log_sum_exp_avx2(const float * v, int n) {
+    // The largest so far comes second: maxps gives that one back when the other
+    // is not a number, as the plain loop does.
+    __m256 top = _mm256_set1_ps(v[0]);
+    int    i   = 0;
+    for (; i + 8 <= n; i += 8) top = _mm256_max_ps(_mm256_loadu_ps(v + i), top);
+    float mx = hmax256(top);
+    for (; i < n; ++i) {
+        if (v[i] > mx) mx = v[i];
+    }
+    const __m256 most = _mm256_set1_ps(mx), least = _mm256_set1_ps(-14.0f);
+    __m256d      s0 = _mm256_setzero_pd(), s1 = s0;
+    for (i = 0; i + 8 <= n; i += 8) {
+        const __m256 d     = _mm256_sub_ps(_mm256_loadu_ps(v + i), most);
+        const __m256 count = _mm256_cmp_ps(d, least, _CMP_GT_OQ);
+        if (_mm256_testz_ps(count, count)) continue;
+        const __m256 e = _mm256_and_ps(count, vexp(_mm256_and_ps(count, d)));
+        s0             = _mm256_add_pd(s0, _mm256_cvtps_pd(_mm256_castps256_ps128(e)));
+        s1             = _mm256_add_pd(s1, _mm256_cvtps_pd(_mm256_extractf128_ps(e, 1)));
+    }
+    double lane[4], sum = 0.0;
+    _mm256_storeu_pd(lane, _mm256_add_pd(s0, s1));
+    for (; i < n; ++i) {
+        const float d = v[i] - mx;
+        if (d > -14.0f) sum += (double) ore_expf(d);
+    }
+    sum += (lane[0] + lane[1]) + (lane[2] + lane[3]);
+    return sum < 512.0 ? mx + (float) log(sum) : ore_kernels_generic.log_sum_exp(v, n);
+}
+
+ORE_AVX2
 static void dwconv_bn_silu_avx2(const float * const * taps, const float * w, int k, int n, const float * scale,
                                 const float * bias, float * out) {
     int c = 0;
@@ -800,10 +831,36 @@ static void gemv_q80_nvec_avx2(const uint8_t * w, int rows, int cols, int n_vec,
     }
 }
 
+// ---- Q3_K rows as Q8_0 ones ------------------------------------------------------
+
+// 32 weights are one bit and two bits of 32 bytes each, and the two halves of a
+// register look up in the values of two groups.
+ORE_AVX2
+static void q3k_to_q80_avx2(const uint8_t * w, size_t blocks, uint8_t * out) {
+    const __m256i three = _mm256_set1_epi8(3), four = _mm256_set1_epi8(4);
+    for (; blocks > 0; --blocks, w += ORE_Q3K_BYTES) {
+        const uint16_t d   = ore_q3k_scale(w);
+        const __m256i  top = _mm256_loadu_si256((const __m256i *) w);
+        uint8_t        sc[16];
+        ore_q3k_scales(w, sc);
+        for (int i = 0; i < 8; ++i, out += ORE_Q80_BYTES) {
+            const __m256i low = _mm256_loadu_si256((const __m256i *) (w + 32 + (i >> 2) * 32));
+            const __m256i one = _mm256_set1_epi8((char) (1 << i));
+            const __m256i a   = _mm256_and_si256(_mm256_srl_epi16(low, _mm_cvtsi32_si128(2 * (i & 3))), three);
+            const __m256i b   = _mm256_and_si256(_mm256_cmpeq_epi8(_mm256_and_si256(top, one), one), four);
+            const __m256i v   = _mm256_inserti128_si256(
+                _mm256_castsi128_si256(_mm_loadu_si128((const __m128i *) ore_q3k_values[sc[2 * i]])),
+                _mm_loadu_si128((const __m128i *) ore_q3k_values[sc[2 * i + 1]]), 1);
+            memcpy(out, &d, 2);
+            _mm256_storeu_si256((__m256i *) (out + 2), _mm256_shuffle_epi8(v, _mm256_or_si256(a, b)));
+        }
+    }
+}
+
 const ore_kernels ore_kernels_avx2 = {
     "avx2",          quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx2, gemm_q80_avx2, gemm_f32_avx2,
-    layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,  dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx2,
+    layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,  log_sum_exp_avx2, dwconv_bn_silu_avx2, dwconv_bias_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx2, q3k_to_q80_avx2,
 };
 
 // ---- AVX-512 with VNNI ------------------------------------------------------
@@ -1176,8 +1233,8 @@ static void gemv_q80_nvec_avx512(const uint8_t * w, int rows, int cols, int n_ve
 
 const ore_kernels ore_kernels_avx512 = {
     "avx512",        quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx512, gemm_q80_avx512,     gemm_f32_avx512,
-    layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx512,
+    layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    log_sum_exp_avx2, dwconv_bn_silu_avx2, dwconv_bias_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx512, q3k_to_q80_avx2,
 };
 
 // The same table with the 256-bit float product, for processors that run a
@@ -1186,8 +1243,8 @@ const ore_kernels ore_kernels_avx512 = {
 // against 43 billion multiply-adds a second on an EPYC 9V74.
 const ore_kernels ore_kernels_avx512_f256 = {
     "avx512+avx2",   quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx512, gemm_q80_avx512,     gemm_f32_avx2,
-    layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx512,
+    layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    log_sum_exp_avx2, dwconv_bn_silu_avx2, dwconv_bias_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx512, q3k_to_q80_avx2,
 };
 
 #endif  // ORE_X86

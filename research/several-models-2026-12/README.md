@@ -89,8 +89,45 @@ after 10, 0.33 after 30, and 15 to 46 MB beside the mapped file of 855 MB.
 |---|---|---|
 | FastConformer with a transducer | Parakeet v2, v3, Ultra and what is trained from them | nothing, `ore_session_open` runs it today |
 | Conformer with a transducer or CTC | GigaAM | done for GigaAM (`ore_ear.c`), a new converter for each other one |
-| Conformer with a writing decoder | Cohere Transcribe | the encoder's own parts, and a decoder that writes word by word with a memory of what it wrote. Word times come from a CTC head of its own ([Cohere's page](https://docs.cohere.com/docs/transcribe)) |
+| Conformer with a writing decoder | Cohere Transcribe 2.0 | done on 24 December (`ore_scribe.c`), see below |
 | encoder in front of a language model | Granite, Qwen | a language model runtime, the largest piece of work |
 
 A helper of the last two kinds writes one word after another, so its time grows with the words, and it
 can't be stopped halfway with a use for what it has.
+
+## Cohere Transcribe 2.0 in our own engine
+
+`ore_scribe.h` reads the 3-bit file (971 MB, Apache 2.0) that transcribe.cpp also reads, so a Mac needs one
+download for either. Both programs read the same 86 clips, made of FLEURS English (development part):
+
+| clips | words | transcribe.cpp, wrong of 100 | our engine, wrong of 100 |
+|---|---:|---:|---:|
+| 40 quiet | 809 | 3.09 | 3.09 |
+| 40 with people talking, 3 dB under the voice | 839 | 13.59 | 13.47 |
+| 6 joined ones of 30 to 34 s | 386 | 6.48 | 6.22 |
+
+81 of the 86 have the very same text. The rest differ in a word or two, because the two programs round the
+sound inside the network differently (blocks of 256 numbers there, of 32 here). These are the arithmetic's
+own small changes and say nothing about which is better.
+
+- The encoder also runs on the Mac's graphics chip, in half precision, and the part that writes on the
+  processor. No Mac has run it yet. On Linux an imitation of that chip runs the same shaders and the same
+  code around them: all tests pass, and in the two clips that were tried the real network writes the same words
+  as on the processor.
+- On four slow cloud cores 7 seconds of speech take about 2 s, which is why it needs the graphics chip.
+- The part that writes doesn't start from nothing. It is told what Voice 5.1 heard, takes up to 16 pieces of
+  words of that at once and keeps those it would have written itself. Where it disagrees it writes its own
+  piece and looks for the place where the two texts meet again. In the quiet clips that is 209 rounds instead
+  of 1,241, with people talking 310 instead of 1,195. A round of 16 costs as much as two of one, so on a
+  processor the writing takes about half the time (7 clips, 1.0 s instead of 2.1). The text is the same, and
+  the test holds the network's scores to the last bit, whatever it is told.
+- It holds about 65 MB beside the mapped file on a processor.
+- Networks of this kind can begin to repeat themselves where only other people talk. Ours stops at 16 pieces of
+  words a second and keeps nothing of such a text, as transcribe.cpp does here, and `test_scribe` holds it to
+  that. In 92 made clips with only pauses, noise, music, faint other voices, or two seconds of an owner and then
+  others, that happened once, in 8 seconds of people talking at once: it gave nothing, so the first recognizer's words
+  would stand. Without a limit transcribe.cpp writes 502 words there.
+- An app built without `scripts/build-cohere-ear.sh` reads English with this engine, one built with it with
+  transcribe.cpp. That is the whole choice: no setting, and the same file.
+- `test_scribe` found two faults the clips had hidden: with one thread, work meant for small parts got all
+  of a clip at once.

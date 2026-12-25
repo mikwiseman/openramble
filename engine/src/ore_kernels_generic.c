@@ -303,6 +303,19 @@ static void softmax_generic(float * s, int n) {
     for (int i = 0; i < n; ++i) s[i] = s[i] * inv;
 }
 
+static float log_sum_exp_generic(const float * v, int n) {
+    float mx = v[0];
+    for (int i = 1; i < n; ++i) {
+        if (v[i] > mx) mx = v[i];
+    }
+    double sum = 0.0;
+    for (int i = 0; i < n; ++i) {
+        const float d = v[i] - mx;
+        if (d > -14.0f) sum += (double) ore_expf(d);
+    }
+    return mx + (float) log(sum);
+}
+
 static void dwconv_bn_silu_generic(const float * const * taps, const float * w, int k, int n, const float * scale,
                                    const float * bias, float * out) {
     for (int c = 0; c < n; ++c) {
@@ -385,8 +398,36 @@ static void gemv_q80_nvec_generic(const uint8_t * w, int rows, int cols, int n_v
     }
 }
 
+// ---- Q3_K rows as Q8_0 ones ------------------------------------------------------
+
+#define Q3K_HALF(s) (int8_t) (4 * (s)), (int8_t) (3 * (s)), (int8_t) (2 * (s)), (int8_t) (s), 0, (int8_t) - (s), \
+                    (int8_t) (-2 * (s)), (int8_t) (-3 * (s))
+#define Q3K_1(s) { Q3K_HALF(s), Q3K_HALF(s) }
+#define Q3K_4(s) Q3K_1(s), Q3K_1((s) + 1), Q3K_1((s) + 2), Q3K_1((s) + 3)
+#define Q3K_16(s) Q3K_4(s), Q3K_4((s) + 4), Q3K_4((s) + 8), Q3K_4((s) + 12)
+
+const int8_t ore_q3k_values[64][16] = { Q3K_16(-32), Q3K_16(-16), Q3K_16(0), Q3K_16(16) };
+
+static void q3k_to_q80_generic(const uint8_t * w, size_t blocks, uint8_t * out) {
+    for (; blocks > 0; --blocks, w += ORE_Q3K_BYTES) {
+        const uint16_t d = ore_q3k_scale(w);
+        uint8_t        sc[16];
+        ore_q3k_scales(w, sc);
+        for (int i = 0; i < 8; ++i, out += ORE_Q80_BYTES) {
+            const uint8_t * low = w + 32 + (i >> 2) * 32;
+            memcpy(out, &d, 2);
+            for (int k = 0; k < 32; ++k) {
+                const int bits = ((low[k] >> (2 * (i & 3))) & 3) | (((w[k] >> i) & 1) << 2);
+                out[2 + k]     = (uint8_t) ore_q3k_values[sc[2 * i + (k >> 4)]][bits];
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_generic = {
     "generic",          quantize_q8k_generic, quantize_q80_generic, gemm_q4k_generic, gemm_q80_generic,
     gemm_f32_generic,   layer_norm_generic,   silu_generic,         glu_generic,      softmax_generic,
+    log_sum_exp_generic,
     dwconv_bn_silu_generic, dwconv_bias_generic, gemv_f32_generic, gemv_q80_generic, gemv_q80_nvec_generic,
+    q3k_to_q80_generic,
 };

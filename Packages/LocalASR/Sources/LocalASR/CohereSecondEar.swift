@@ -8,9 +8,12 @@ import Foundation
 /// elsewhere. From outside it is used like the second recognizer for Russian.
 ///
 /// Its file is neither shipped nor downloaded. Whoever tries it puts one of
-/// `published` into `Models/SecondEar`; on a Mac without one nothing of this
-/// is shown, opened or computed. The same holds for an app that was built
-/// without it (`isBuilt`).
+/// `readable` into `Models/SecondEar`; on a Mac without one nothing of this
+/// is shown, opened or computed.
+///
+/// Two programs can read the same file and hear the same: transcribe.cpp in an
+/// app that was built with it (`isBuilt`), and Ramble's own engine in every
+/// other one.
 ///
 /// `read` gives nothing when anything is wrong: no file, another file, no
 /// memory, a cancelled take. The caller has the first recognizer's words.
@@ -30,20 +33,28 @@ public final class CohereSecondEar: @unchecked Sendable {
         ),
     ]
 
-    /// Whether this app has the recognizer in it. scripts/build-cohere-ear.sh
+    /// Whether this app has transcribe.cpp in it. scripts/build-cohere-ear.sh
     /// puts it there, for Apple silicon.
     public static var isBuilt: Bool { cohere_ear_is_built() }
+
+    /// The ones this app reads: those its program was measured with. An Intel
+    /// Mac would need longer than anybody waits.
+    public static var readable: [ModelManifest.File] {
+        #if arch(arm64)
+        isBuilt ? published : [published[0]]
+        #else
+        []
+        #endif
+    }
 
     /// Where second recognizers lie.
     static func folder(inModels models: URL) -> URL {
         models.appending(path: "SecondEar", directoryHint: .isDirectory)
     }
 
-    /// The first of `published` that lies on this Mac. Only its size is looked
+    /// The first of `readable` that lies on this Mac. Only its size is looked
     /// at: what is inside is checked before the first reading.
-    public static func file(inModels models: URL) -> URL? {
-        isBuilt ? file(inModels: models, published: published) : nil
-    }
+    public static func file(inModels models: URL) -> URL? { file(inModels: models, published: readable) }
 
     static func file(inModels models: URL, published: [ModelManifest.File]) -> URL? {
         let folder = folder(inModels: models)
@@ -67,7 +78,9 @@ public final class CohereSecondEar: @unchecked Sendable {
     private var isShortOfMemory = false
 
     public convenience init(file: URL) {
-        self.init(file: file, published: Self.published) { CohereEarReader($0) }
+        self.init(file: file, published: Self.readable) { file in
+            if Self.isBuilt { CohereEarReader(file) } else { OreScribeReader(file) }
+        }
     }
 
     init(file: URL, published: [ModelManifest.File], open: @escaping @Sendable (URL) -> (any CohereReader)?) {
@@ -101,11 +114,15 @@ public final class CohereSecondEar: @unchecked Sendable {
     }
 
     /// What it hears in 16 kHz samples. It stops soon after its task is cancelled.
-    public func read(_ samples: [Float]) async -> String? {
+    ///
+    /// Told what the first recognizer wrote for the same samples, Ramble's own
+    /// engine checks those words together instead of writing one after another.
+    /// It hears the same with them, without them and with wrong ones.
+    public func read(_ samples: [Float], knowing first: String = "") async -> String? {
         let stop = Stop()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                queue.async { [self] in continuation.resume(returning: text(of: samples, until: stop)) }
+                queue.async { [self] in continuation.resume(returning: text(of: samples, knowing: first, until: stop)) }
             }
         } onCancel: {
             stop.now()
@@ -119,9 +136,9 @@ public final class CohereSecondEar: @unchecked Sendable {
 
     // MARK: - On the queue
 
-    private func text(of samples: [Float], until stop: Stop) -> String? {
+    private func text(of samples: [Float], knowing first: String, until stop: Stop) -> String? {
         guard !stop.isAsked, !samples.isEmpty, samples.count <= Int(Int32.max), let reader = opened() else { return nil }
-        let reading = reader.read(samples, until: stop)
+        let reading = reader.read(samples, knowing: first, until: stop)
         took(reading)
         guard case .text(let text) = reading else { return nil }
         return text
@@ -181,12 +198,13 @@ enum CohereReading: Equatable {
 
 /// An open file. The tests put their own in its place.
 protocol CohereReader: AnyObject {
-    func read(_ samples: [Float], until stop: CohereSecondEar.Stop) -> CohereReading
+    /// `first` is what the first recognizer wrote for the same samples.
+    func read(_ samples: [Float], knowing first: String, until stop: CohereSecondEar.Stop) -> CohereReading
     /// Has the graphics processor touch everything a reading needs.
     func warmUp() -> CohereReading
 }
 
-/// The recognizer itself; see cohere_ear.h.
+/// transcribe.cpp; see cohere_ear.h.
 final class CohereEarReader: CohereReader {
     private let ear: OpaquePointer
 
@@ -197,7 +215,7 @@ final class CohereEarReader: CohereReader {
 
     deinit { cohere_ear_close(ear) }
 
-    func read(_ samples: [Float], until stop: CohereSecondEar.Stop) -> CohereReading {
+    func read(_ samples: [Float], knowing _: String, until stop: CohereSecondEar.Stop) -> CohereReading {
         withExtendedLifetime(stop) {
             let result = cohere_ear_run(ear, samples, Int32(samples.count), { stop in
                 guard let stop else { return false }

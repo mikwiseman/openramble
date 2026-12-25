@@ -1,12 +1,13 @@
 // team_bench.c - what it costs to have more than one model read a dictation.
 //
-//   team-bench VOICE.gguf CLIP.wav [CLIP.wav...] [--ear EAR.gguf] [--third VOICE.gguf]
+//   team-bench VOICE.gguf CLIP.wav [CLIP.wav...] [--ear EAR.gguf] [--third EAR.gguf]
 //              [--seconds 5,10,20,30] [--rounds N] [--rest MS] [--cpu]
 //
-// VOICE is the recognizer the person dictates with, EAR the second network of
-// ore_ear.h, and --third one more recognizer, which stands in for a helper the
-// engine can't run yet. Every take is made of the clips, joined with a little
-// quiet. Prints, for each length of a take:
+// VOICE is the recognizer the person dictates with. EAR and --third are its
+// helpers: a network of ore_ear.h or ore_scribe.h, or another recognizer, which
+// stands in for a helper the engine can't run yet. A helper that starts after
+// VOICE and can use its words gets them. Every take is made of the clips, joined
+// with a little quiet. Prints, for each length of a take:
 //
 //   how long the person waits, from the key going up to the last model's words:
 //     alone         VOICE only, as the app is today
@@ -16,7 +17,8 @@
 //     last piece    the helpers have read all but the last five seconds before
 //   the memory of the process after each step, and how much of each model file
 //     the system keeps in memory;
-//   on a Mac, the energy of one reading, without what the Mac uses anyway.
+//   on a Mac, the energy of one reading, without what the Mac uses anyway;
+//   for a network of ore_scribe.h, how long each of its parts takes.
 //
 // Between two takes it rests as long as --rest says, because a graphics chip that
 // has just worked answers faster than one that has slept. The energy is the
@@ -24,6 +26,7 @@
 // every arrangement gives the same words as each model alone is checked.
 #include "ore.h"
 #include "ore_ear.h"
+#include "ore_scribe.h"
 #include "tools.h"
 
 #include <fcntl.h>
@@ -44,12 +47,14 @@ enum { MAX_READERS = 3, MAX_CLIPS = 64, MAX_LENGTHS = 8, MAX_ROUNDS = 64, RATE =
 // ---- a model on a thread of its own --------------------------------------------------
 
 typedef struct {
-    const char *    name;
-    const char *    path;
-    ore_model *     model;  // one of the two kinds
-    ore_session *   session;
-    ore_ear_model * ear_model;
-    ore_ear *       ear;
+    const char *       name;
+    const char *       path;
+    ore_model *        model;  // one of the three kinds
+    ore_session *      session;
+    ore_ear_model *    ear_model;
+    ore_ear *          ear;
+    ore_scribe_model * scribe_model;
+    ore_scribe *       scribe;
 
     pthread_t       thread;
     pthread_mutex_t lock;
@@ -59,7 +64,8 @@ typedef struct {
     int             asked, done, quit;
     double          finished;  // now_ms() when the last reading was over
     uint64_t        words;     // a number made from the words of the last reading
-    int             failed;
+    int             expect_gpu;
+    const char *    failure;
 } reader;
 
 static uint64_t number_of(const char * text) {
@@ -69,10 +75,19 @@ static uint64_t number_of(const char * text) {
 }
 
 static void read_now(reader * r, const float * pcm, int n) {
-    const ore_status st = r->ear ? ore_ear_run(r->ear, pcm, n) : ore_run(r->session, pcm, n);
+    const ore_status st = r->ear      ? ore_ear_run(r->ear, pcm, n)
+                          : r->scribe ? ore_scribe_run(r->scribe, pcm, n, "en")
+                                      : ore_run(r->session, pcm, n);
     r->finished         = now_ms();
-    r->failed |= st != ORE_OK;
-    r->words = number_of(r->ear ? ore_ear_text(r->ear) : ore_text(r->session));
+    const char * text = r->ear ? ore_ear_text(r->ear) : r->scribe ? ore_scribe_text(r->scribe) : ore_text(r->session);
+    if (st != ORE_OK) r->failure = "reading failed";
+    else if (!text || !text[strspn(text, " \t\r\n\v\f")]) r->failure = "no words to compare";
+    else if (r->expect_gpu) {
+        ore_scribe_timings took;
+        ore_scribe_last_timings(r->scribe, &took);
+        if (!took.graphics) r->failure = "fell back to processor";
+    }
+    r->words = number_of(text);
 }
 
 static void * reader_main(void * arg) {
@@ -109,20 +124,29 @@ static void wait_for(reader * r) {
     pthread_mutex_lock(&r->lock);
     while (r->asked != r->done) pthread_cond_wait(&r->changed, &r->lock);
     pthread_mutex_unlock(&r->lock);
+    if (r->failure) {
+        fprintf(stderr, "%s: %s\n", r->name, r->failure);
+        exit(1);
+    }
 }
 
-static int open_reader(reader * r, const char * name, const char * path, int is_ear, int cpu) {
+// A helper is of the kind its file is.
+static int open_reader(reader * r, const char * name, const char * path, int is_helper, int cpu) {
     const char * err = NULL;
     memset(r, 0, sizeof(*r));
     r->name = name;
     r->path = path;
-    if (is_ear) {
-        r->ear_model = ore_ear_model_open(path, &err);
-        if (r->ear_model) {
-            ore_ear_model_read_ahead(r->ear_model);
-            r->ear = ore_ear_open(r->ear_model, 0);
-        }
-        if (r->ear && cpu) ore_ear_set_gpu_enabled(r->ear, 0);
+    if (is_helper) r->ear_model = ore_ear_model_open(path, &err);
+    if (is_helper && !r->ear_model) r->scribe_model = ore_scribe_model_open(path, &err);
+    if (r->ear_model) {
+        ore_ear_model_read_ahead(r->ear_model);
+        r->ear = ore_ear_open(r->ear_model, 0);
+        if (cpu) ore_ear_set_gpu_enabled(r->ear, 0);
+    } else if (r->scribe_model) {
+        ore_scribe_model_read_ahead(r->scribe_model);
+        r->scribe = ore_scribe_open(r->scribe_model, 0);
+        if (cpu) ore_scribe_set_gpu_enabled(r->scribe, 0);
+        r->expect_gpu = ore_scribe_uses_gpu(r->scribe);
     } else {
         r->model = ore_model_open(path, &err);
         if (r->model) {
@@ -131,7 +155,7 @@ static int open_reader(reader * r, const char * name, const char * path, int is_
         }
         if (r->session && cpu) ore_session_set_gpu_enabled(r->session, 0);
     }
-    if (!r->ear && !r->session) {
+    if (!r->ear && !r->scribe && !r->session) {
         fprintf(stderr, "cannot open %s: %s\n", path, err ? err : "no memory");
         return 0;
     }
@@ -148,6 +172,8 @@ static void close_reader(reader * r) {
     pthread_join(r->thread, NULL);
     ore_ear_close(r->ear);
     ore_ear_model_close(r->ear_model);
+    ore_scribe_close(r->scribe);
+    ore_scribe_model_close(r->scribe_model);
     ore_session_close(r->session);
     ore_model_close(r->model);
 }
@@ -314,6 +340,7 @@ static double key_up(reader * r, int count, int way, const clip * take, int rest
         ask(&r[0], take->pcm, n);
         wait_for(&r[0]);
         for (int i = 1; i < count && way != ALONE; ++i) {
+            if (way != LAST_PIECE_ONLY) ore_scribe_expect(r[i].scribe, ore_text(r[0].session));
             if (way == LAST_PIECE_ONLY) {
                 ask(&r[i], take->pcm + (n - last), last);
             } else {
@@ -338,6 +365,11 @@ static int numbers(const char * list, int * out, int most) {
         list = *end == ',' ? end + 1 : end;
     }
     return n;
+}
+
+static const char * place_of(const reader * r) {
+    if (r->session) return ore_session_kernels(r->session);
+    return ore_ear_uses_gpu(r->ear) || ore_scribe_uses_gpu(r->scribe) ? "graphics" : "processor";
 }
 
 static void print_memory(const char * step, const reader * r, int count) {
@@ -401,7 +433,7 @@ int main(int argc, char ** argv) {
         }
     }
     if (!voice || !n_clips || !n_lengths || rounds < 1 || rounds > MAX_ROUNDS || (!ear && !third)) {
-        fprintf(stderr, "usage: team-bench VOICE.gguf CLIP.wav [CLIP.wav...] [--ear EAR.gguf] [--third VOICE.gguf]\n"
+        fprintf(stderr, "usage: team-bench VOICE.gguf CLIP.wav [CLIP.wav...] [--ear EAR.gguf] [--third EAR.gguf]\n"
                         "                  [--seconds 5,10,20,30] [--rounds N] [--rest MS] [--cpu]\n");
         return 2;
     }
@@ -415,15 +447,35 @@ int main(int argc, char ** argv) {
     for (int i = 0; i < 3; ++i) {
         if (!paths[i]) continue;
         const double t0 = now_ms();
-        if (!open_reader(&r[count], names[i], paths[i], i == 1, cpu)) return 1;
+        if (!open_reader(&r[count], names[i], paths[i], i > 0, cpu)) return 1;
         const double opened = now_ms() - t0;
         ++count;
         ask(&r[count - 1], whole.pcm, (int) whole.n);
         wait_for(&r[count - 1]);
-        printf("open\t%s\t%.0f ms\t%s\n", names[i], opened,
-               i == 1 ? (ore_ear_uses_gpu(r[count - 1].ear) ? "graphics" : "processor")
-                      : ore_session_kernels(r[count - 1].session));
+        printf("open\t%s\t%.0f ms\t%s\n", names[i], opened, place_of(&r[count - 1]));
+        if (i) printf("kind\t%s\t%s\n", names[i], r[count - 1].scribe ? "scribe" : r[count - 1].ear ? "ear" : "voice");
         print_memory(names[i], r, count);
+    }
+
+    for (int i = 1; i < count; ++i) {
+        for (int l = 0; l < n_lengths && r[i].scribe; ++l) {
+            const clip         t = take_of(clips, n_clips, 0, lengths[l]);
+            ore_scribe_timings p;
+            ask(&r[0], t.pcm, (int) t.n);
+            wait_for(&r[0]);
+            for (int told = 0; told < 2; ++told) {
+                for (int k = 0; k < 2; ++k) {
+                    if (told) ore_scribe_expect(r[i].scribe, ore_text(r[0].session));
+                    ask(&r[i], t.pcm, (int) t.n);
+                    wait_for(&r[i]);
+                }
+                ore_scribe_last_timings(r[i].scribe, &p);
+                printf("parts\t%s\t%d s\tsound %.0f ms\tencoder %.0f ms\twords %.0f ms\t%d pieces in %d rounds%s\n",
+                       r[i].name, lengths[l], p.sound_ms, p.encoder_ms, p.words_ms, p.pieces, p.rounds,
+                       told ? ", knowing the recognizer's text" : "");
+            }
+            free(t.pcm);
+        }
     }
 
     int wrong = 0;
@@ -464,9 +516,7 @@ int main(int argc, char ** argv) {
         }
         fflush(stdout);
     }
-    int failed = 0;
-    for (int i = 0; i < count; ++i) failed |= r[i].failed;
-    printf("words\t%d readings differ from the model alone%s\n", wrong, failed ? "; a reading failed" : "");
+    printf("words\t%d readings differ from the model alone\n", wrong);
     print_memory("after everything", r, count);
 
 #if defined(__APPLE__) && defined(__aarch64__)
@@ -488,5 +538,5 @@ int main(int argc, char ** argv) {
     close_reader(&r[0]);
     free(whole.pcm);
     for (int i = 0; i < n_clips; ++i) free(clips[i].pcm);
-    return wrong || failed;
+    return wrong != 0;
 }
