@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "Ramble uporablja mikrofon, da vaš govor spremeni v besedilo. Vaš glas ostane v tem Macu in se nikoli nikamor ne pošlje.";
 "NSAudioCaptureUsageDescription" = "Ramble snema zvok, ki ga predvaja Mac, da so v prepisu tudi sogovorniki na sestanku. Posnetek ostane v tem Macu in se nikoli nikamor ne pošlje.";
-"NSCameraUsageDescription" = "Ramble uporablja kamero samo, ko pri snemanju zaslona vklopite krogec kamere. Video ostane v tem Macu.";
+"NSCameraUsageDescription" = "Ramble uporablja kamero samo, ko jo vklopite: za krogec kamere pri snemanju zaslona ali za Moje ustnice, kar pomaga ločiti vaš glas od drugih. Slike ostanejo v tem Macu.";
 "NSScreenCaptureUsageDescription" = "Ramble snema zaslon, ki ga izberete ob začetku snemanja zaslona. Video ostane v tem Macu.";
 "NSLocalNetworkUsageDescription" = "Ramble išče vaše naprave, da so slovar in številke na vseh enaki. Prek interneta ne gre nič.";
 "NSDownloadsFolderUsageDescription" = "Ko iz posnetka ustvarite stran, jo Ramble shrani v vašo mapo Prenosi.";

@@ -2110,6 +2110,17 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
     }
 }
 
+/// The take's `TakeClock`, fed by the audio callbacks and read when it ends.
+final class SoundClock: Sendable {
+    private let clock = OSAllocatedUnfairLock(initialState: TakeClock())
+
+    func heard(_ samples: Int, at instant: ContinuousClock.Instant) {
+        clock.withLock { $0.heard(samples, at: instant) }
+    }
+
+    var beganAt: ContinuousClock.Instant? { clock.withLock { $0.beganAt } }
+}
+
 /// Cycles the device produced that never reached the capture, read from the
 /// device's own sample times: each buffer should begin where the last ended.
 ///
@@ -2215,6 +2226,7 @@ private final class RecordingContext: @unchecked Sendable {
     let freezeRecoveryLease: RecordingFreezeRecoveryLease
     let startedAt: ContinuousClock.Instant
     let continuity: DeviceContinuity
+    let soundClock: SoundClock
     let streamHealth: RecordingStreamHealthMonitor
     let makeHandler: @Sendable (AVAudioConverter?) -> CaptureHandler
     let onLost: @Sendable () -> Void
@@ -2239,11 +2251,13 @@ private final class RecordingContext: @unchecked Sendable {
         freezeRecoveryLease: RecordingFreezeRecoveryLease,
         startedAt: ContinuousClock.Instant,
         continuity: DeviceContinuity,
+        soundClock: SoundClock,
         streamHealth: RecordingStreamHealthMonitor,
         makeHandler: @escaping @Sendable (AVAudioConverter?) -> CaptureHandler,
         onLost: @escaping @Sendable () -> Void
     ) {
         self.continuity = continuity
+        self.soundClock = soundClock
         self.streamHealth = streamHealth
         self.makeHandler = makeHandler
         self.onLost = onLost
@@ -2415,6 +2429,7 @@ func finalizeCapturedRecording(
     frozen: FrozenPCM,
     sampleRate: Double,
     startupLatency: Duration? = nil,
+    soundBeganAt: ContinuousClock.Instant? = nil,
     lostAudio: Duration? = nil,
     microphone: TakeMicrophone? = nil,
     disposition: RecordingDisposition = RecordingDisposition(),
@@ -2495,6 +2510,7 @@ func finalizeCapturedRecording(
         duration: Double(frozen.totalSamples) / sampleRate,
         samples: frozen.samples,
         startupLatency: startupLatency,
+        soundBeganAt: soundBeganAt,
         lostAudio: lostAudio,
         microphone: microphone,
         disposition: disposition,
@@ -2514,6 +2530,7 @@ func finalizeMemoryOnlyCapturedRecording(
     frozen: FrozenPCM,
     sampleRate: Double,
     startupLatency: Duration? = nil,
+    soundBeganAt: ContinuousClock.Instant? = nil,
     lostAudio: Duration? = nil,
     microphone: TakeMicrophone? = nil,
     disposition: RecordingDisposition = RecordingDisposition(),
@@ -2541,6 +2558,7 @@ func finalizeMemoryOnlyCapturedRecording(
         duration: Double(frozen.totalSamples) / sampleRate,
         samples: frozen.samples,
         startupLatency: startupLatency,
+        soundBeganAt: soundBeganAt,
         lostAudio: lostAudio,
         microphone: microphone,
         disposition: disposition,
@@ -2577,6 +2595,7 @@ private func finalizeRecordingContext(
             frozen: frozen,
             sampleRate: sampleRate,
             startupLatency: startupLatency,
+            soundBeganAt: context.soundClock.beganAt,
             lostAudio: context.continuity.lost,
             microphone: microphone,
             disposition: context.disposition,
@@ -2588,6 +2607,7 @@ private func finalizeRecordingContext(
         frozen: frozen,
         sampleRate: sampleRate,
         startupLatency: startupLatency,
+        soundBeganAt: context.soundClock.beganAt,
         lostAudio: context.continuity.lost,
         microphone: microphone,
         disposition: context.disposition,
@@ -3064,6 +3084,7 @@ public actor MicrophoneCapture: AudioCapturing {
         segmentAttachment.setSink(segmentSink)
         segmentAttachment.setLiveSink(liveSegmentSink)
         let continuity = DeviceContinuity()
+        let soundClock = SoundClock()
         let streamHealth = RecordingStreamHealthMonitor(thresholds: streamHealthThresholds)
         let sampleObserver = sampleObserver
         sampleObserver.reset()
@@ -3108,6 +3129,7 @@ public actor MicrophoneCapture: AudioCapturing {
                             // its WAV, metering, or first-frame observer.
                             return []
                         }
+                        soundClock.heard(samples.count, at: at)
                         if append.isFirstFrame {
                             Task { [weak self] in
                                 await self?.markFirstFrame(sessionID: sessionID, at: at)
@@ -3193,6 +3215,7 @@ public actor MicrophoneCapture: AudioCapturing {
             freezeRecoveryLease: freezeRecoveryLease,
             startedAt: acceptedAt,
             continuity: continuity,
+            soundClock: soundClock,
             streamHealth: streamHealth,
             makeHandler: makeHandler,
             onLost: onLost

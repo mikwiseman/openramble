@@ -76,6 +76,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     /// `texts`.
     private var words: [[ASRResult.Word]] = []
     private var conditioned: [Bool] = []
+    private var fddts: [[VoiceConditioningStep?]] = []
     private var sampleCounts: [Int] = []
     /// Engine seconds spent on the segments recognized so far.
     private var processing: TimeInterval = 0
@@ -141,7 +142,8 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                         text,
                         words: result.words,
                         processing: result.processingDuration,
-                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                        usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        speakerConditioningFDDT: result.speakerConditioningFDDT
                     )
                     await self.listenToPauses(result, samples: samples, baseOffset: totalCommitted, isKept: true)
                     return
@@ -156,7 +158,8 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                         text,
                         words: result.words,
                         processing: result.processingDuration,
-                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                        usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        speakerConditioningFDDT: result.speakerConditioningFDDT
                     )
                     self.onHeard?(result, samples, totalCommitted)
                     await self.listenToPauses(result, samples: samples, baseOffset: totalCommitted, isKept: true)
@@ -274,7 +277,8 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         _ text: String,
         words segmentWords: [ASRResult.Word],
         processing seconds: TimeInterval,
-        usedSpeakerConditioning: Bool
+        usedSpeakerConditioning: Bool,
+        speakerConditioningFDDT: [VoiceConditioningStep?]
     ) {
         let joined: String? = lock.withLock {
             guard failure == nil, !cancelled else { return nil }
@@ -287,6 +291,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
             texts.append(text)
             words.append(segmentWords)
             conditioned.append(usedSpeakerConditioning)
+            fddts.append(speakerConditioningFDDT)
             guard !text.isEmpty else { return nil }
             let combined = texts.filter { !$0.isEmpty }.joined(separator: " ")
             return combined.isEmpty ? nil : combined
@@ -309,6 +314,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
             texts.removeAll()
             words.removeAll()
             conditioned.removeAll()
+            fddts.removeAll()
             let currentSpec = speculative
             speculative = nil
             resolvedSpeculative = nil
@@ -377,6 +383,9 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     /// Whether each recognized segment used native in-encoder speaker
     /// conditioning, aligned with the texts `finish()` returns.
     public var recognizedConditioned: [Bool] { lock.withLock { conditioned } }
+
+    /// 80 ms FDDT steps for each recognized segment, aligned with `texts` and `words`.
+    public var recognizedFDDT: [[VoiceConditioningStep?]] { lock.withLock { fddts } }
 
     /// Sample counts of the segments handed over, in order.
     ///

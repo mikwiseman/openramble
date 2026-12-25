@@ -31,6 +31,7 @@ let package = Package(
         .testTarget(
             name: "DictationCoreTests",
             dependencies: ["DictationCore"],
+            exclude: ["Fixtures"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(

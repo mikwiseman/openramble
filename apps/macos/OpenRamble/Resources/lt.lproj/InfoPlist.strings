@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "Ramble naudoja mikrofoną, kad jūsų kalbą paverstų tekstu. Jūsų balsas lieka šiame Mac kompiuteryje ir niekur nesiunčiamas.";
 "NSAudioCaptureUsageDescription" = "Ramble įrašo garsą, kurį groja jūsų Mac, kad transkripcijoje būtų ir kitų susitikimo dalyvių žodžiai. Įrašas lieka šiame Mac kompiuteryje ir niekur nesiunčiamas.";
-"NSCameraUsageDescription" = "Ramble naudoja kamerą tik tada, kai įrašydami ekraną įjungiate kameros langelį. Vaizdo įrašas lieka šiame Mac kompiuteryje.";
+"NSCameraUsageDescription" = "Ramble naudoja kamerą tik tada, kai ją įjungiate: kameros langeliui įrašant ekraną arba funkcijai „Mano lūpos“, kuri padeda atskirti jūsų balsą nuo kitų. Vaizdai lieka šiame Mac kompiuteryje.";
 "NSScreenCaptureUsageDescription" = "Ramble įrašo ekraną, kurį pasirenkate pradėdami ekrano įrašymą. Vaizdo įrašas lieka šiame Mac kompiuteryje.";
 "NSLocalNetworkUsageDescription" = "Ramble ieško jūsų įrenginių, kad žodynas ir skaičiai visuose būtų vienodi. Internetu niekas nesiunčiama.";
 "NSDownloadsFolderUsageDescription" = "Kai iš įrašo sukuriate puslapį, Ramble jį įdeda į jūsų atsisiuntimų aplanką.";

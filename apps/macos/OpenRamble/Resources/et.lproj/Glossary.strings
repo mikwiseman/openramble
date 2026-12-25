@@ -362,3 +362,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Teine kõnemudel kontrollib sõnu, milles Ramble pole kindel. Tekst tuleb hetk hiljem.";
 "Remove the second model?" = "Kas eemaldada teine mudel?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Dikteerimine töötab ka ilma selleta. Selle tagasisaamiseks tuleb uuesti alla laadida %@ MB.";
+
+"My lips" = "Minu huuled";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Kaamera töötab dikteerimise ajal, et eristada teie häält teistest. Ühtegi pilti ei salvestata.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble ei tohi kaamerat kasutada. Lubage see rakenduses System Settings.";

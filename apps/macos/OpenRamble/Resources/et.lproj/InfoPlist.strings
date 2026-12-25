@@ -1,6 +1,6 @@
 "NSMicrophoneUsageDescription" = "Ramble kasutab mikrofoni, et muuta teie kõne tekstiks. Teie hääl jääb sellesse Maci ja seda ei saadeta kunagi kuhugi.";
 "NSAudioCaptureUsageDescription" = "Ramble salvestab heli, mida teie Mac esitab, et koosoleku teised osalejad jõuaksid ärakirja. Salvestis jääb sellesse Maci ja seda ei saadeta kunagi kuhugi.";
-"NSCameraUsageDescription" = "Ramble kasutab kaamerat ainult siis, kui lülitate ekraanisalvestuse jaoks sisse kaameramulli. Video jääb sellesse Maci.";
+"NSCameraUsageDescription" = "Ramble kasutab kaamerat ainult siis, kui selle sisse lülitate: ekraanisalvestuse kaameramulli jaoks või valiku Minu huuled jaoks, mis aitab teie häält teistest eristada. Pildid jäävad sellesse Maci.";
 "NSScreenCaptureUsageDescription" = "Ramble salvestab ekraani, mille valite ekraanisalvestust alustades. Video jääb sellesse Maci.";
 "NSLocalNetworkUsageDescription" = "Ramble otsib teie seadmeid, et sõnastik ja arvud oleksid kõigis ühesugused. Interneti kaudu ei liigu midagi.";
 "NSDownloadsFolderUsageDescription" = "Kui teete salvestisest lehe, paneb Ramble selle teie allalaadimiste kausta.";

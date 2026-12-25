@@ -58,6 +58,8 @@ Your voice and your words stay on your device. Ramble has no account, no analyti
 
 Dictations and recordings are kept on your device until you delete them, or for as long as you set. An [automatic check](scripts/check-network-surface.sh) fails the build if any other code reaches for the network. [Everything Ramble stores and sends](docs/privacy.md)
 
+**My lips (optional).** Off unless you turn it on. While you dictate with Only me, Ramble looks through the camera to check that the voice it hears is yours. The pictures stay in memory and are gone when your text is written. Ramble keeps only a few numbers for each camera and microphone: how late one is against the other, and how well they fit. They stay on this Mac, are left out of backups, and go when you turn My lips off or forget your voice.
+
 ## The engine
 
 Ramble recognizes speech with its own [engine](engine/README.md), written in C, with Metal on Apple silicon. On an M4 Pro, with the same Parakeet v3 model and the same 200 recordings, a typical one of ten seconds takes 53 ms. FluidAudio on the Neural Engine takes 60 ms and transcribe.cpp 100 ms. [All numbers and how they were measured](research/ore-bench-2026-12/BOARD.md)

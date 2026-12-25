@@ -183,6 +183,10 @@ public struct CapturedRecording: Sendable {
     /// post-ASR actor hop from delaying insertion or accidentally reading the
     /// next session's metric.
     public let startupLatency: Duration?
+    /// When the sound of this take began (`TakeClock`), to lay the camera's
+    /// pictures beside it. `nil` when a stretch is missing in the sound, and
+    /// from captures that cannot tell.
+    public let soundBeganAt: ContinuousClock.Instant?
     /// Audio the device produced and the capture never received: cycles it
     /// skipped because the thread reading it was late. `nil` from a capture
     /// that cannot tell; zero is a measurement.
@@ -203,6 +207,7 @@ public struct CapturedRecording: Sendable {
         duration: TimeInterval,
         samples: [Float]? = nil,
         startupLatency: Duration? = nil,
+        soundBeganAt: ContinuousClock.Instant? = nil,
         lostAudio: Duration? = nil,
         microphone: TakeMicrophone? = nil,
         disposition: RecordingDisposition = RecordingDisposition(),
@@ -215,6 +220,7 @@ public struct CapturedRecording: Sendable {
             duration: duration,
             samples: samples,
             startupLatency: startupLatency,
+            soundBeganAt: soundBeganAt,
             lostAudio: lostAudio,
             microphone: microphone,
             disposition: disposition,
@@ -235,6 +241,7 @@ public struct CapturedRecording: Sendable {
         duration: TimeInterval,
         samples: [Float]?,
         startupLatency: Duration? = nil,
+        soundBeganAt: ContinuousClock.Instant? = nil,
         lostAudio: Duration? = nil,
         microphone: TakeMicrophone? = nil,
         disposition: RecordingDisposition = RecordingDisposition(),
@@ -248,6 +255,7 @@ public struct CapturedRecording: Sendable {
         self.samples = samples
         self.consumedSampleCount = consumedSampleCount
         self.startupLatency = startupLatency
+        self.soundBeganAt = soundBeganAt
         self.lostAudio = lostAudio
         self.microphone = microphone
         self.disposition = disposition

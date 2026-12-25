@@ -351,6 +351,8 @@ actor FakeCapture: AudioCapturing {
     private var duration: TimeInterval = 2.0
     /// The take's PCM, when a test needs to say what it sounded like.
     private var bufferedSamples: [Float]?
+    /// When the take's sound began, when a test says so.
+    private var soundBeganAt: ContinuousClock.Instant?
 
     private let file: URL
     /// Whether sound is being kept out of the take right now.
@@ -369,8 +371,20 @@ actor FakeCapture: AudioCapturing {
 
     func setDuration(_ value: TimeInterval) { duration = value }
     func setBufferedSamples(_ samples: [Float]?) { bufferedSamples = samples }
+    func setSoundBeganAt(_ value: ContinuousClock.Instant?) { soundBeganAt = value }
 
     func takeBufferedSamples() async -> [Float]? { bufferedSamples }
+
+    func freezeRecording() async throws -> CapturedRecording {
+        let stopped = try await stopRecording()
+        return CapturedRecording(
+            url: stopped.url,
+            duration: stopped.duration,
+            samples: bufferedSamples,
+            startupLatency: await startupLatency(),
+            soundBeganAt: soundBeganAt
+        )
+    }
 
     private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
     func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async {
@@ -690,7 +704,16 @@ final class AppHarness {
     var cleanupLegacyAgentStaging: @Sendable () throws -> Void = {}
     var screenCameraPermission: Permissions.CaptureState = .granted
     var screenMicrophonePermission: Permissions.CaptureState = .granted
+    private(set) var screenCapturePermissionReadCount = 0
     var screenDisplays = [ScreenDisplayOption(id: 1, name: "Built-in Retina Display")]
+    var lipsVoiceBuildEnabled = true
+    let lipCamera = FakeLipCameraCapture()
+    var injectFakeLipCamera = true
+    var cameraAccessGranted = true
+    var cameraAccessRequestCount = 0
+    var lipVoiceWeightsOverride: LipVoiceWeights?
+    private let lipVoiceWeightsLoads = OSAllocatedUnfairLock(initialState: 0)
+    var lipVoiceWeightsLoadCount: Int { lipVoiceWeightsLoads.withLock { $0 } }
 
     /// Every prompt the "Still recording?" capsule was asked to show.
     var stillRecordingPrompts: [AppState.StillRecordingPrompt?] = []
@@ -875,7 +898,9 @@ final class AppHarness {
                             text: transcription.text,
                             words: transcription.words,
                             audioDuration: 2,
-                            processingDuration: 0.05
+                            processingDuration: 0.05,
+                            usedSpeakerConditioning: transcription.usedSpeakerConditioning,
+                            speakerConditioningFDDT: transcription.speakerConditioningFDDT
                         )
                     }
                 },
@@ -918,7 +943,8 @@ final class AppHarness {
                     return screenCapture
                 },
                 readScreenCapturePermissionState: { [weak self] in
-                    (
+                    self?.screenCapturePermissionReadCount += 1
+                    return (
                         self?.screenCameraPermission ?? .granted,
                         self?.screenMicrophonePermission ?? .granted
                     )
@@ -944,7 +970,19 @@ final class AppHarness {
                     self?.keyboardLanguages ?? KeyboardLanguages(current: "en", enabled: ["en"])
                 },
                 keyboardNotifications: keyboardNotifications,
-                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:)
+                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:),
+                lipsVoiceBuildEnabled: lipsVoiceBuildEnabled,
+                lipCameraCapture: injectFakeLipCamera ? lipCamera : nil,
+                requestCameraAccess: { [weak self] in
+                    guard let self else { return false }
+                    self.cameraAccessRequestCount += 1
+                    self.screenCameraPermission = self.cameraAccessGranted ? .granted : .denied
+                    return self.cameraAccessGranted
+                },
+                loadLipVoiceWeights: { [lipVoiceWeightsLoads, lipVoiceWeightsOverride] in
+                    lipVoiceWeightsLoads.withLock { $0 += 1 }
+                    return lipVoiceWeightsOverride ?? LipVoiceWeights.bundled
+                }
             )
         )
     }
@@ -1170,6 +1208,8 @@ final class FakeTranscription: @unchecked Sendable {
     var text = "Ping test"
     /// Word timings, for the takes where a pause matters.
     var words: [ASRResult.Word] = []
+    var usedSpeakerConditioning = false
+    var speakerConditioningFDDT: [VoiceConditioningStep?] = []
     var error: (any Error)?
     var delay: Duration?
 
@@ -1622,5 +1662,36 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     func updateBubblePosition(_ position: NormalizedPoint) {
         options.bubblePosition = position
         onBubbleChange?(options)
+    }
+}
+
+final class FakeLipCameraCapture: LipCameraCapturing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _startCount = 0
+    private var _finishCount = 0
+    private var _cancelCount = 0
+    private var _snapshot: LipCameraTakeSnapshot = .empty
+
+    var startCount: Int { lock.withLock { _startCount } }
+    var finishCount: Int { lock.withLock { _finishCount } }
+    var cancelCount: Int { lock.withLock { _cancelCount } }
+
+    func setSnapshot(_ snapshot: LipCameraTakeSnapshot) {
+        lock.withLock { _snapshot = snapshot }
+    }
+
+    func start(session: DictationSessionID) {
+        lock.withLock { _startCount += 1 }
+    }
+
+    func finish(session: DictationSessionID) -> LipCameraTakeSnapshot {
+        lock.withLock {
+            _finishCount += 1
+            return _snapshot
+        }
+    }
+
+    func cancel(session: DictationSessionID) {
+        lock.withLock { _cancelCount += 1 }
     }
 }

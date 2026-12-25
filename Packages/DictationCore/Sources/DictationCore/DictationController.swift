@@ -377,6 +377,17 @@ public final class DictationController {
     /// over whole-take `evaluateVoiceLock` when set; `.passThrough` leaves raw
     /// recognition byte-identical.
     public var filterVoiceLockWords: (@MainActor (_ words: [ASRResult.Word], _ samples: @Sendable () async -> [Float]?) async -> VoiceLockWordFilterResult)?
+    /// Optional post-recognition lips-and-voice filter evaluated after
+    /// speaker-conditioned recognition when word timings are present.
+    /// Returns the word indices to keep (`[]` means every word was cut), or
+    /// `nil` to leave the recognized text completely untouched.
+    public var filterLipsVoiceWords: (
+        @MainActor (
+            _ recognized: ASRResult,
+            _ soundBeganAt: ContinuousClock.Instant?,
+            _ samples: @Sendable () async -> [Float]?
+        ) async -> [Int]?
+    )?
     /// Who may respell the words the recognizer was unsure of, asked for every
     /// take. `nil`, or returning it, leaves a take exactly as it was.
     public var secondEar: (@MainActor () -> SecondEarSource?)?
@@ -1566,6 +1577,7 @@ public final class DictationController {
         texts: [String],
         segmentWords: [[ASRResult.Word]] = [],
         segmentConditioned: [Bool] = [],
+        segmentFDDT: [[VoiceConditioningStep?]] = [],
         segmentSampleCounts: [Int],
         consumedSamples: Int,
         samples: [Float],
@@ -1599,6 +1611,7 @@ public final class DictationController {
         // and speaker information must go away with it.
         var timings = pieces.indices.map { $0 < segmentWords.count ? segmentWords[$0] : [] }
         var conditioned = pieces.indices.map { $0 < segmentConditioned.count && segmentConditioned[$0] }
+        var pieceFDDTs = pieces.indices.map { $0 < segmentFDDT.count ? segmentFDDT[$0] : [] }
         var counts = Array(segmentSampleCounts.prefix(pieces.count))
         let tail: ASRResult?
         if let speculativeTail {
@@ -1622,10 +1635,12 @@ public final class DictationController {
                 pieces.append(texts[index])
                 timings.append(index < segmentWords.count ? segmentWords[index] : [])
                 conditioned.append(false)
+                pieceFDDTs.append(index < segmentFDDT.count ? segmentFDDT[index] : [])
             } else {
                 pieces.append(tail.text)
                 timings.append(tail.words)
                 conditioned.append(tail.usedSpeakerConditioning)
+                pieceFDDTs.append(tail.speakerConditioningFDDT)
             }
             counts.append(samples.count - tailStart)
         }
@@ -1635,6 +1650,7 @@ public final class DictationController {
         var dispatch = speculativeTail == nil ? tail?.engineDispatchDuration ?? 0 : 0
         var words: [ASRResult.Word]? = []
         var stretches: [TakeStretch] = []
+        var fddtPieces: [FDDTPiece] = []
         var offset = 0
         for index in pieces.indices {
             let end = offset + counts[index]
@@ -1656,6 +1672,10 @@ public final class DictationController {
                     timings[index] = shift(recovered, by: -context)
                     pieces[index] = recovered.map(\.text).joined(separator: " ")
                     conditioned[index] = retry.usedSpeakerConditioning
+                    pieceFDDTs[index] = FDDTJoiner.sliceForRetry(
+                        retry.speakerConditioningFDDT,
+                        contextSamples: context
+                    )
                 }
             }
             // Timings only make sense when every nonempty piece supplied them.
@@ -1664,6 +1684,7 @@ public final class DictationController {
                 words = nil
             }
             words?.append(contentsOf: shift(timings[index], by: offset))
+            fddtPieces.append(FDDTPiece(startSample: offset, sampleCount: counts[index], steps: pieceFDDTs[index]))
             // An ending read in the pause stops where the pause was cut.
             let read = index == pieces.count - 1 ? speculativeTail?.sampleCount : nil
             stretches.append(TakeStretch(range: offset..<(read.map { offset + $0 } ?? end), text: pieces[index]))
@@ -1691,7 +1712,8 @@ public final class DictationController {
             melDuration: tail?.melDuration,
             encodeDuration: tail?.encodeDuration,
             decodeDuration: tail?.decodeDuration,
-            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 }
+            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 },
+            speakerConditioningFDDT: FDDTJoiner.join(pieces: fddtPieces, totalSamples: samples.count)
         )
     }
 
@@ -1972,6 +1994,7 @@ public final class DictationController {
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
                                     segmentConditioned: streamed?.recognizedConditioned ?? [],
+                                    segmentFDDT: streamed?.recognizedFDDT ?? [],
                                     segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
@@ -1991,6 +2014,7 @@ public final class DictationController {
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
                                     segmentConditioned: streamed?.recognizedConditioned ?? [],
+                                    segmentFDDT: streamed?.recognizedFDDT ?? [],
                                     segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
@@ -2050,6 +2074,7 @@ public final class DictationController {
                             texts: texts,
                             segmentWords: streamed?.recognizedWords ?? [],
                             segmentConditioned: streamed?.recognizedConditioned ?? [],
+                            segmentFDDT: streamed?.recognizedFDDT ?? [],
                             segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                             consumedSamples: consumedSamples,
                             samples: samples,
@@ -2324,6 +2349,61 @@ public final class DictationController {
             }
         } else {
             voiceLockFiltered = false
+        }
+
+        // Dedicated fail-open lips-and-voice hook for speaker-conditioned takes
+        // (Voice 5.1). Returns `[Int]?` (`nil` = leave today's text untouched,
+        // `[]` = every word cut -> `endWordlessTake(leftOutByLock: true, hadWords: true)`).
+        if let filterLipsVoiceWords,
+           recognized.usedSpeakerConditioning,
+           !suppressedByVoiceLock,
+           !recognized.words.isEmpty,
+           !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let capturedSamples = bufferedSamples
+            let readSamples = self.readSamples
+            let readableDeadline = recordingReadableDeadline
+            let keptIndices = await filterLipsVoiceWords(recognized, recording.soundBeganAt) {
+                if let capturedSamples, !capturedSamples.isEmpty {
+                    return capturedSamples
+                }
+                guard let readSamples,
+                      let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
+                          try await recording.readableURL()
+                      }) else {
+                    return nil
+                }
+                return try? await withTranscriptionDeadline(readableDeadline) {
+                    try await readSamples(file)
+                }
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            if let keptIndices {
+                var seenIndices: Set<Int> = []
+                let keptWords = keptIndices.compactMap { idx -> ASRResult.Word? in
+                    guard idx >= 0, idx < recognized.words.count, seenIndices.insert(idx).inserted else {
+                        return nil
+                    }
+                    return recognized.words[idx]
+                }
+                if keptWords.count < recognized.words.count {
+                    let keptText = keptWords
+                        .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    if keptText.isEmpty {
+                        suppressedByVoiceLock = true
+                    } else {
+                        effectiveText = keptText
+                        effectiveWords = keptWords
+                        wordsLeftOut = true
+                        filterTookWords = true
+                    }
+                }
+            }
         }
 
         // A locked take is final. Never retry it with the speaker filter off

@@ -44,6 +44,7 @@ fi
 UNSIGNED_RELEASE_TOPOLOGY="${UNSIGNED_RELEASE_TOPOLOGY:-0}"
 BUILD_NUMBER_OVERRIDE="${BUILD_NUMBER_OVERRIDE:-}"
 BUILD_OVERRIDES=()
+ONE_MAC_MARKER=""
 
 # shellcheck source=lib/notary-credentials.sh
 source scripts/lib/notary-credentials.sh
@@ -111,6 +112,19 @@ fi
 if [[ "${OPENRAMBLE_DIAGNOSTICS:-0}" == "1" ]]; then
   BUILD_OVERRIDES+=(OPENRAMBLE_DIAGNOSTICS_CONDITION=OPENRAMBLE_DIAGNOSTICS)
   echo "→ Diagnostics build: per-take records go to Application Support/OpenRamble/Diagnostics"
+  echo "  This artifact must not be distributed."
+fi
+
+# "My lips" is for trying on one Mac until it has passed its test. The marker in
+# Info.plist is the diagnostics build's, so scripts/release.sh refuses it too.
+if [[ "${LIPS_TRIAL:-0}" == "1" ]]; then
+  if [[ "${OPENRAMBLE_DIAGNOSTICS:-0}" == "1" ]]; then
+    echo "LIPS_TRIAL cannot be combined with OPENRAMBLE_DIAGNOSTICS." >&2
+    exit 1
+  fi
+  BUILD_OVERRIDES+=(OPENRAMBLE_DIAGNOSTICS_CONDITION=LIPS_TRIAL)
+  ONE_MAC_MARKER=LIPS_TRIAL
+  echo "→ With \"My lips\" in Settings"
   echo "  This artifact must not be distributed."
 fi
 
@@ -593,6 +607,7 @@ EXPECTED_BUILD="$EXPECTED_BUILD_NUMBER" \
 EXPECTED_MIN_OS="$EXPECTED_MIN_OS" \
 EXPECTED_FEED_URL="$OFFICIAL_FEED_URL" \
 EXPECTED_PUBLIC_KEY="$PERMANENT_PUBLIC_KEY" \
+ONE_MAC_MARKER="$ONE_MAC_MARKER" \
 REQUIRE_DEVELOPER_ID="$REQUIRE_DEVELOPER_ID_VALUE" \
 REQUIRE_OFFLINE_RECOGNITION="$REQUIRE_OFFLINE_RECOGNITION" \
 ./scripts/smoke-installed-artifact.sh "$DMG_PATH"

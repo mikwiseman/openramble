@@ -5,7 +5,11 @@ import Foundation
 /// Every setting there is, by the name it has on the page. The page draws them
 /// from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable {
-    case key, microphone, whoIsHeard, voice, liveWords, wordsPlace, windowSize, handsFreeEnd
+    case key, microphone, whoIsHeard, voice
+    #if DEBUG || LIPS_TRIAL
+    case lips
+    #endif
+    case liveWords, wordsPlace, windowSize, handsFreeEnd
     case quieterSound, checksWordsTwice, pauseMusic, startingApp, spaceAfter, soundWhenNotLanded, sendIt
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
@@ -17,6 +21,9 @@ enum Setting: String, CaseIterable, Identifiable {
 
     var group: SettingsGroup {
         switch self {
+        #if DEBUG || LIPS_TRIAL
+        case .lips: .dictation
+        #endif
         case .key, .microphone, .whoIsHeard, .voice, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
              .quieterSound, .checksWordsTwice, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
         case .callOffer, .knownVoices: .recordings
@@ -33,6 +40,9 @@ enum Setting: String, CaseIterable, Identifiable {
         case .microphone: L10n.tr("Microphone")
         case .whoIsHeard: L10n.mac("Ramble hears")
         case .voice: L10n.mac("My voice")
+        #if DEBUG || LIPS_TRIAL
+        case .lips: L10n.mac("My lips")
+        #endif
         case .liveWords: L10n.mac("Show words while I talk")
         case .wordsPlace: L10n.mac("Where the words show")
         case .windowSize: L10n.mac("Size of the listening window")

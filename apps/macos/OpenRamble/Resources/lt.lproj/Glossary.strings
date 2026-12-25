@@ -362,3 +362,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Antras kalbos modelis patikrina žodžius, dėl kurių Ramble nėra tikras. Tekstas pasirodo akimirką vėliau.";
 "Remove the second model?" = "Pašalinti antrą modelį?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Diktavimas veikia ir be jo. Norint jį vėl turėti, teks dar kartą atsisiųsti %@ MB.";
+
+"My lips" = "Mano lūpos";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Kamera įjungta, kol diktuojate, kad atskirtų jūsų balsą nuo kitų. Joks vaizdas neišsaugomas.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble negali naudoti kameros. Leiskite tai „System Settings“ lange.";

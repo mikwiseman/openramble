@@ -238,6 +238,24 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
+    /// Whether this build has "My lips". Release builds hide it and never start
+    /// the camera for a dictation, even if the preference is set. A release
+    /// build for trying it out is made with the condition LIPS_TRIAL.
+    public static var defaultLipsVoiceBuildEnabled: Bool {
+        #if DEBUG || LIPS_TRIAL
+        return true
+        #else
+        return false
+        #endif
+    }
+    public var lipsVoiceBuildEnabled: Bool
+    /// Non-blocking dictation camera capture for "My lips" (created lazily on first use when `nil`).
+    public var lipCameraCapture: (any LipCameraCapturing)?
+    /// Camera permission prompt invoked only when toggling "My lips" on.
+    public var requestCameraAccess: @MainActor () async -> Bool
+    /// Bundled linear lips-and-voice weights.
+    public var lipVoiceWeights: LipVoiceWeights?
+    public var loadLipVoiceWeights: @Sendable () -> LipVoiceWeights?
     /// Shared with the worker supervisor so its off-main recovery loop can
     /// read the pressure tier without hopping through AppState.
 
@@ -338,7 +356,12 @@ public struct AppEnvironment {
         copiedHoverResumeDelay: Duration = .milliseconds(1800),
         keyboardLanguages: @escaping @MainActor () -> KeyboardLanguages = { KeyboardLanguages.system() },
         keyboardNotifications: NotificationCenter = DistributedNotificationCenter.default(),
-        activeInputDeviceUID: @escaping @Sendable (AudioDeviceID?) -> String? = AudioInputDevices.recordingUID(of:)
+        activeInputDeviceUID: @escaping @Sendable (AudioDeviceID?) -> String? = AudioInputDevices.recordingUID(of:),
+        lipsVoiceBuildEnabled: Bool = AppEnvironment.defaultLipsVoiceBuildEnabled,
+        lipCameraCapture: (any LipCameraCapturing)? = nil,
+        requestCameraAccess: @escaping @MainActor () async -> Bool = { await Permissions.requestCamera() },
+        lipVoiceWeights: LipVoiceWeights? = nil,
+        loadLipVoiceWeights: @escaping @Sendable () -> LipVoiceWeights? = { LipVoiceWeights.bundled }
     ) {
         self.defaults = defaults
         self.paths = paths
@@ -398,6 +421,11 @@ public struct AppEnvironment {
         self.announcer = announcer
         self.openSystemAudioSettings = openSystemAudioSettings
         self.playSystemAudioProbe = playSystemAudioProbe
+        self.lipsVoiceBuildEnabled = lipsVoiceBuildEnabled
+        self.lipCameraCapture = lipCameraCapture
+        self.requestCameraAccess = requestCameraAccess
+        self.lipVoiceWeights = lipVoiceWeights
+        self.loadLipVoiceWeights = loadLipVoiceWeights
     }
 
     /// Real edges are what a working application is built from.
@@ -792,6 +820,52 @@ public final class AppState {
     /// tell voices apart, and then it holds every dictation back.
     public var isVoiceLockActive: Bool { voiceLockEnabled && knowsVoice }
 
+    /// Latest camera permission state read for the "My lips" row hint.
+    public private(set) var lipsCameraPermission: Permissions.CaptureState = .notDetermined
+
+    /// Whether the "My lips" row appears in Settings (development builds only
+    /// until the lips have passed their test, and only while Ramble hears "Only me").
+    public var showsLipsSetting: Bool {
+        LipVoiceFeatureGate.isRowShown(
+            isDevelopmentBuild: lipsVoiceBuildEnabled,
+            isVoiceLockActive: isVoiceLockActive
+        )
+    }
+
+    /// Whether macOS has refused or restricted camera access while "My lips"
+    /// is turned on.
+    public var isLipsCameraDenied: Bool {
+        lipsVoiceEnabled && (lipsCameraPermission == .denied || lipsCameraPermission == .restricted)
+    }
+
+    private var isScreenRecordingActive: Bool {
+        screenRecordingCapture != nil
+            || liveRecording?.captureKind == .screen
+            || (isScreenRecordingSetupPresented && screenRecordingOptions.cameraEnabled)
+    }
+
+    /// Whether a dictation may start the lips camera right now. A release
+    /// build always returns `false`, even if the preference is somehow on.
+    public var shouldStartLipCamera: Bool {
+        guard lipsVoiceBuildEnabled,
+              lipsVoiceEnabled,
+              isVoiceLockActive,
+              !isScreenRecordingActive,
+              !isScreenLocked,
+              !isSystemSleeping,
+              !audience.displaysAreAsleep,
+              !audience.anotherPersonIsLoggedIn else {
+            return false
+        }
+        return LipVoiceFeatureGate.shouldStartCamera(
+            isDevelopmentBuild: lipsVoiceBuildEnabled,
+            isVoiceLockActive: isVoiceLockActive,
+            lipsEnabled: lipsVoiceEnabled,
+            isScreenRecordingActive: isScreenRecordingActive,
+            cameraAuthorized: readScreenCapturePermissionState().camera == .granted
+        )
+    }
+
     /// Whether the person has taught Ramble their voice.
     var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
 
@@ -998,6 +1072,9 @@ public final class AppState {
             defaults.set(data, forKey: Self.screenRecordingOptionsKey)
             if oldValue.cameraEnabled != screenRecordingOptions.cameraEnabled {
                 diagnostics.record(screenRecordingOptions.cameraEnabled ? .cameraEnabled : .cameraDisabled)
+                if isScreenRecordingSetupPresented && screenRecordingOptions.cameraEnabled {
+                    cancelLipCameraCapture()
+                }
             }
         }
     }
@@ -1310,7 +1387,35 @@ public final class AppState {
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
             } else {
+                cancelLipCameraCapture()
                 invalidateVoiceLockEnrollment()
+            }
+        }
+    }
+
+    /// Optional camera-assisted Voice Lock ("My lips"). Off by default, hidden
+    /// and inert in release builds until the lips have passed their test. Turning it off deletes
+    /// saved per-(camera, microphone) delay numbers immediately.
+    public var lipsVoiceEnabled: Bool {
+        didSet {
+            guard oldValue != lipsVoiceEnabled else { return }
+            defaults.set(lipsVoiceEnabled, forKey: Keys.lipsVoiceEnabled)
+            let needed = lipsVoiceBuildEnabled && lipsVoiceEnabled
+            lipsFDDTNeeded.withLock { $0 = needed }
+            syncLipsVoiceHook()
+            if !lipsVoiceEnabled {
+                cancelLipCameraCapture()
+                clearLipDelayCalibrations()
+            } else if lipsVoiceBuildEnabled {
+                lipsCameraPermission = readScreenCapturePermissionState().camera
+                if lipsCameraPermission == .notDetermined {
+                    let request = requestCameraAccess
+                    Task { @MainActor [weak self] in
+                        _ = await request()
+                        guard let self else { return }
+                        self.lipsCameraPermission = self.readScreenCapturePermissionState().camera
+                    }
+                }
             }
         }
     }
@@ -1731,6 +1836,7 @@ public final class AppState {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
+        static let lipsVoiceEnabled = "lipsVoiceEnabled"
         static let usesPersonalModel = "usesPersonalModel"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
@@ -1834,6 +1940,24 @@ public final class AppState {
     @ObservationIgnored private var isDiarizationStoreBusy = false
     @ObservationIgnored private var voiceprintStore: VoiceprintStore?
     @ObservationIgnored var voiceLockStore: VoiceLockProfileStore?
+    private let lipsVoiceBuildEnabled: Bool
+    @ObservationIgnored private var lipCameraCapture: (any LipCameraCapturing)?
+    var hasLipCameraCapture: Bool { lipCameraCapture != nil }
+    var systemObserverCount: Int { systemObservers.count }
+    private let requestCameraAccess: @MainActor () async -> Bool
+    private let lipVoiceWeights: LipVoiceWeights?
+    private let loadLipVoiceWeights: @Sendable () -> LipVoiceWeights?
+    @ObservationIgnored private let lipsFDDTNeeded = OSAllocatedUnfairLock(initialState: false)
+    var isLipsFDDTNeeded: Bool { lipsFDDTNeeded.withLock { $0 } }
+    @ObservationIgnored var lipDelayStore: LipDelayCalibrationStore?
+    @ObservationIgnored private var activeLipCameraSession: DictationSessionID?
+    @ObservationIgnored private var pendingLipTakes = LipTakeQueue()
+    @ObservationIgnored private var lipDelayResetGeneration: UInt64 = 0
+    /// Optional synchronization hook used only by tests to hold an in-flight
+    /// detached lip-take evaluation across a setting toggle or calibration reset.
+    @ObservationIgnored var lipTakeEvaluationHook: (@Sendable () async -> Void)?
+    @ObservationIgnored private var isScreenLocked = false
+    @ObservationIgnored private var isSystemSleeping = false
     private let voiceLockGate = VoiceLockGate()
     @ObservationIgnored var voiceLockEnrollmentTask: Task<Void, Never>?
     @ObservationIgnored private var voiceLockTeachingTask: Task<Void, Never>?
@@ -2126,6 +2250,11 @@ public final class AppState {
         keyboardNotifications = environment.keyboardNotifications
         announcer = environment.announcer
         openSystemAudioSettingsPane = environment.openSystemAudioSettings
+        lipsVoiceBuildEnabled = environment.lipsVoiceBuildEnabled
+        lipCameraCapture = environment.lipCameraCapture
+        requestCameraAccess = environment.requestCameraAccess
+        lipVoiceWeights = environment.lipVoiceWeights
+        loadLipVoiceWeights = environment.loadLipVoiceWeights
         playSystemAudioProbe = environment.playSystemAudioProbe
 
         hotkey = DictationHotkey(rawValue: environment.defaults.string(forKey: Keys.hotkey) ?? "")
@@ -2187,6 +2316,11 @@ public final class AppState {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
+        let lipsOn = environment.defaults.object(forKey: Keys.lipsVoiceEnabled) as? Bool
+            ?? SettingsDefaults.lipsVoiceEnabled
+        lipsVoiceEnabled = lipsOn
+        let areLipsNeeded = environment.lipsVoiceBuildEnabled && lipsOn
+        lipsFDDTNeeded.withLock { $0 = areLipsNeeded }
         usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
             ?? SettingsDefaults.usesPersonalModel
         let loaded = replacementsStore.load()
@@ -2219,6 +2353,9 @@ public final class AppState {
         // after the death of the owner: a weak link inside saves from falling, but
         // not from waking up.
         permissionTimer?.invalidate()
+        if let session = activeLipCameraSession {
+            lipCameraCapture?.cancel(session: session)
+        }
         gpuKeepAwakeTask?.cancel()
         engineWarmupTask?.cancel()
         engineWarmupRetryTask?.cancel()
@@ -2392,6 +2529,9 @@ public final class AppState {
             voiceLockStore = vlStore
             voiceLockProfiles = vlStore.loadAll()
             voiceLockProfile = vlStore.load()
+            lipDelayStore = LipDelayCalibrationStore(
+                fileURL: try paths.support().appending(path: "lips-voice-delay.json", directoryHint: .notDirectory)
+            )
 
             publishRemainingDownload(main: modelState, speaker: diarizationModelState)
 
@@ -2459,6 +2599,7 @@ public final class AppState {
             let scoreSpan: AcousticSpanScorer?
 
             let quietTake = QuietTake()
+            let lipsFDDTNeeded = self.lipsFDDTNeeded
             if let transcriber {
                 transcribeSamples = { [weak self] samples in
                     // Voice Lock knows the voice as the microphone hears it.
@@ -2499,7 +2640,10 @@ public final class AppState {
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
-                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                        usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        speakerConditioningFDDT: (result.usedSpeakerConditioning && lipsFDDTNeeded.withLock { $0 })
+                            ? speakerCond.map { VoiceConditioningStep.fromFlatFDDT($0.fddt).map(Optional.some) } ?? []
+                            : []
                     )
                 }
                 hasSpeechAfter = { cutSample, samples in
@@ -2541,7 +2685,10 @@ public final class AppState {
                             melDuration: result.melDuration,
                             encodeDuration: result.encodeDuration,
                             decodeDuration: result.decodeDuration,
-                            usedSpeakerConditioning: result.usedSpeakerConditioning
+                            usedSpeakerConditioning: result.usedSpeakerConditioning,
+                            speakerConditioningFDDT: (result.usedSpeakerConditioning && lipsFDDTNeeded.withLock { $0 })
+                                ? VoiceConditioningStep.fromFlatFDDT(speakerCond.fddt).map(Optional.some)
+                                : []
                         )
                     }
                     return try await baseTranscribeFile(url)
@@ -2602,11 +2749,15 @@ public final class AppState {
                     if !followed { quietTake.begin() }
                     self?.secondEars.prepare()
                     self?.beginVoiceLockCapture()
+                    self?.beginLipCameraCaptureIfAllowed()
                     self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
                 if state == .listening {
                     self?.noteVoiceLockMicrophone()
+                }
+                if state == .transcribing {
+                    self?.finishLipCameraCaptureForCurrentTake()
                 }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
@@ -2625,6 +2776,7 @@ public final class AppState {
                 }
                 if state == .idle {
                     self?.showUnseenWaitingWords()
+                    self?.cancelLipCameraCapture()
                     self?.isEditingSelection = false
                     self?.stopRecoveryCheckpointTimer()
                     self?.controller?.releaseDeliveredWords()
@@ -2912,6 +3064,7 @@ public final class AppState {
                 default: return .suppressAll(score: 0)
                 }
             }
+            syncLipsVoiceHook(on: controller)
             // The paste landed, but the person's own clipboard could not be put
             // back. The insertion still counts as one; losing what they had
             // copied is said here, on the side, rather than swallowed.
@@ -4145,15 +4298,29 @@ public final class AppState {
         observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.audience.displaysAreAsleep = true
+            $0.cancelLipCameraCapture()
         }
         observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
             $0.audience.displaysAreAsleep = false
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = true
+            $0.cancelLipCameraCapture()
         }
         observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
+        }
+        if lipsVoiceBuildEnabled {
+            observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
+                $0.isScreenLocked = true
+                $0.cancelLipCameraCapture()
+            }
+            observe(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
+                $0.isScreenLocked = false
+            }
+            observe(notifications, NSApplication.willTerminateNotification) {
+                $0.cancelLipCameraCapture()
+            }
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
@@ -4237,6 +4404,8 @@ public final class AppState {
     /// records, and the only way out of this would be through Escape.
     private func handleSleep() {
         diagnostics.record(.systemSleeping)
+        isSystemSleeping = true
+        cancelLipCameraCapture()
         switch dictationState {
         case .listening:
             stopRecordingForSleep()
@@ -4277,6 +4446,7 @@ public final class AppState {
         hardwareTriggers.stopMonitoring()
         spacebarPauseInterceptor.setActive(false)
         // Whoever woke the Mac is there, whether or not the displays said so.
+        isSystemSleeping = false
         audience.displaysAreAsleep = false
         refreshPermissions()
         revalidateEngineAfterWake()
@@ -4914,6 +5084,9 @@ public final class AppState {
         screenRecordingSettingsOpened = false
         refreshScreenRecordingPermissions()
         isScreenRecordingSetupPresented = true
+        if screenRecordingOptions.cameraEnabled {
+            cancelLipCameraCapture()
+        }
         if defaults.data(forKey: Self.screenRecordingOptionsKey) == nil {
             // The screen flow follows the current meeting-audio choice on its
             // first presentation. Once the person changes it, preserve that
@@ -5004,6 +5177,7 @@ public final class AppState {
         }
 
         cancelIdleUnload()
+        cancelLipCameraCapture()
         var options = screenRecordingOptions
         options.displayID = displayID
         let metadata = MeetingRecordingMetadata(
@@ -6764,6 +6938,9 @@ public final class AppState {
 
     public func refreshPermissions() {
         let microphone = permissions.microphoneGranted
+        if lipsVoiceBuildEnabled && lipsVoiceEnabled {
+            lipsCameraPermission = readScreenCapturePermissionState().camera
+        }
         applyPermissionSnapshot(
             accessibility: permissions.accessibilityGranted,
             microphone: microphone,
@@ -7740,6 +7917,9 @@ public final class AppState {
         stopVoiceLockTeaching()
         forgetLesson()
         voiceLockEnabled = false
+        lipsVoiceEnabled = false
+        cancelLipCameraCapture()
+        clearLipDelayCalibrations()
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
         voiceLockProfiles = [:]
@@ -8100,6 +8280,130 @@ public final class AppState {
     private func beginVoiceLockCapture() {
         voiceLockTakeGeneration = voiceLockEnabled ? voiceLockResetGeneration : nil
         voiceLockTakeDeviceKey = nil
+    }
+
+    private func resolveLipCameraCapture() -> any LipCameraCapturing {
+        if let existing = lipCameraCapture { return existing }
+        let created: any LipCameraCapturing = lipsVoiceBuildEnabled ? LipCameraCapture() : NoOpLipCameraCapture()
+        lipCameraCapture = created
+        return created
+    }
+
+    private func beginLipCameraCaptureIfAllowed() {
+        guard shouldStartLipCamera else { return }
+        let capture = resolveLipCameraCapture()
+        if let stale = activeLipCameraSession {
+            activeLipCameraSession = nil
+            capture.cancel(session: stale)
+        }
+        let session = DictationSessionID()
+        activeLipCameraSession = session
+        capture.start(session: session)
+    }
+
+    private func finishLipCameraCaptureForCurrentTake() {
+        guard let session = activeLipCameraSession else { return }
+        activeLipCameraSession = nil
+        if let snapshot = lipCameraCapture?.finish(session: session) { pendingLipTakes.add(snapshot) }
+    }
+
+    func cancelLipCameraCapture() {
+        if let session = activeLipCameraSession {
+            activeLipCameraSession = nil
+            lipCameraCapture?.cancel(session: session)
+        }
+        pendingLipTakes = LipTakeQueue()
+    }
+
+    private func clearLipDelayCalibrations() {
+        lipDelayResetGeneration &+= 1
+        try? lipDelayStore?.clear()
+    }
+
+    private func syncLipsVoiceHook(on target: DictationController? = nil) {
+        guard let controller = target ?? self.controller else { return }
+        if lipsVoiceBuildEnabled && lipsVoiceEnabled {
+            controller.filterLipsVoiceWords = { [weak self] recognized, soundBeganAt, samplesProvider in
+                guard let self else { return nil }
+                return await self.evaluateLipsVoiceWordsForCurrentTake(
+                    recognized: recognized,
+                    soundBeganAt: soundBeganAt,
+                    samplesProvider: samplesProvider
+                )
+            }
+        } else {
+            controller.filterLipsVoiceWords = nil
+        }
+    }
+
+    private func evaluateLipsVoiceWordsForCurrentTake(
+        recognized: ASRResult,
+        soundBeganAt: ContinuousClock.Instant?,
+        samplesProvider: @Sendable () async -> [Float]?
+    ) async -> [Int]? {
+        guard lipsVoiceBuildEnabled,
+              lipsVoiceEnabled,
+              isVoiceLockActive,
+              !isScreenRecordingActive,
+              !recognized.speakerConditioningFDDT.isEmpty,
+              let soundBeganAt,
+              let snapshot = pendingLipTakes.take(
+                  from: soundBeganAt, to: soundBeganAt + .seconds(recognized.audioDuration)
+              ) else {
+            return nil
+        }
+
+        let micUID = voiceLockTakeDeviceKey ?? activeInputDeviceUID(preferredInputDeviceID)
+        guard let pair = LipVoiceDevicePair.identified(
+            cameraUID: snapshot.cameraUID,
+            microphoneUID: micUID
+        ) else {
+            return nil
+        }
+
+        guard let weights = lipVoiceWeights ?? loadLipVoiceWeights() else {
+            return nil
+        }
+
+        let generation = lipDelayResetGeneration
+        guard let samples = await samplesProvider(), !samples.isEmpty else {
+            return nil
+        }
+        guard !Task.isCancelled, generation == lipDelayResetGeneration else {
+            return nil
+        }
+
+        let priorCalibration = lipDelayStore?.load(for: pair) ?? LipDelayCalibration()
+        let words = recognized.words
+        let fddt = recognized.speakerConditioningFDDT
+        let pictures = snapshot.pictures
+        let evaluationHook = lipTakeEvaluationHook
+
+        let outcome = await Task.detached(priority: .userInitiated) {
+            let result = LipVoiceTakeEvaluator(weights: weights).evaluate(
+                words: words,
+                fddt: fddt,
+                samples: samples,
+                audioStart: soundBeganAt,
+                timedPictures: pictures,
+                calibration: priorCalibration,
+                enabled: true
+            )
+            if let evaluationHook {
+                await evaluationHook()
+            }
+            return result
+        }.value
+
+        if let updated = outcome.updatedCalibration,
+           !Task.isCancelled,
+           lipsVoiceBuildEnabled,
+           lipsVoiceEnabled,
+           isVoiceLockActive,
+           generation == lipDelayResetGeneration {
+            try? lipDelayStore?.save(updated, for: pair)
+        }
+        return outcome.keptIndices
     }
 
     private func noteVoiceLockMicrophone() {

@@ -53,6 +53,10 @@ public struct ASRResult: Sendable, Equatable {
     /// (owner FiLM + 80 ms FDDT) ran across every segment of this recognition.
     /// Callers skip post-hoc Voice Lock word deletion when this is true.
     public let usedSpeakerConditioning: Bool
+    /// Optional 80 ms Voice 5.1 FDDT steps kept beside `words` so post-recognition
+    /// lips matching reuses them without running the speaker encoder a second time.
+    /// A `nil` entry marks a step without FDDT (treated as "no face", words stay).
+    public let speakerConditioningFDDT: [VoiceConditioningStep?]
 
     public init(
         text: String,
@@ -65,7 +69,8 @@ public struct ASRResult: Sendable, Equatable {
         melDuration: TimeInterval? = nil,
         encodeDuration: TimeInterval? = nil,
         decodeDuration: TimeInterval? = nil,
-        usedSpeakerConditioning: Bool = false
+        usedSpeakerConditioning: Bool = false,
+        speakerConditioningFDDT: [VoiceConditioningStep?] = []
     ) {
         self.text = text
         self.words = words
@@ -78,6 +83,7 @@ public struct ASRResult: Sendable, Equatable {
         self.encodeDuration = encodeDuration
         self.decodeDuration = decodeDuration
         self.usedSpeakerConditioning = usedSpeakerConditioning
+        self.speakerConditioningFDDT = speakerConditioningFDDT
     }
 }
 

@@ -362,3 +362,7 @@
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Втори модел за реч проверява думите, в които Ramble не е сигурен. Текстът идва миг по-късно.";
 "Remove the second model?" = "Да се премахне ли вторият модел?";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Диктовката продължава да работи и без него. За да го върнете, ще трябва да изтеглите отново %@ МБ.";
+
+"My lips" = "Моите устни";
+"The camera is on while you dictate, to tell your voice from others. No picture is kept." = "Камерата е включена, докато диктувате, за да отличава гласа ви от чуждите. Не се запазват изображения.";
+"Ramble may not use the camera. Allow it in System Settings." = "Ramble няма достъп до камерата. Разрешете го в System Settings.";

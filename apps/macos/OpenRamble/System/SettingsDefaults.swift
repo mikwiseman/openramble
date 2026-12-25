@@ -28,6 +28,7 @@ public enum SettingsDefaults {
     public static let detectCalls = true
     public static let spotlightIndexingEnabled = false
     public static let voiceLockEnabled = false
+    public static let lipsVoiceEnabled = false
     public static let usesPersonalModel = false
     public static let quieterSound = true
     public static let checksWordsTwice = true
