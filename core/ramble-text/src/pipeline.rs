@@ -433,7 +433,8 @@ impl TextPipeline {
             restored
         };
         // Stage 8.5: voice snippets expand verbatim outside spans.
-        let expanded = snippets::apply(&self.snippets, &toned, &span::detect(&toned));
+        let expanded =
+            snippets::apply_after_spelling(&self.snippets, text, &toned, &self.replacements);
         (after_dictionary, expanded)
     }
 

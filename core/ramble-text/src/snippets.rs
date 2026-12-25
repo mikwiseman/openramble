@@ -32,13 +32,7 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
     // A brand like GitHub looks like code. Only allow the entire Russian
     // shortcut, with that exact product name as a separate word.
     if let [name] = spans {
-        if name.kind == span::SpanKind::Identifier
-            && matches!(
-                name.text.as_str(),
-                "LinkedIn" | "GitHub" | "GitLab" | "WhatsApp" | "YouTube"
-            )
-            && text.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c))
-        {
+        if is_product(name) && text.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c)) {
             let input = strip_trailing_sentence_dot(text.trim());
             if input.split_whitespace().any(|word| word == name.text) {
                 let input = normalized_words(input);
@@ -189,6 +183,90 @@ fn expansion_ends_cleanly(expansion: &str) -> bool {
     matches!(last, '.' | '!' | '?' | '\n') || expansion.contains("://") || expansion.contains('@')
 }
 
+/// A literal shortcut the dictionary has just rewritten is still a shortcut.
+/// Only replay deterministic spelling steps for a name actually spoken. A
+/// Russian "пул реквест" must not register "pull request" in English prose.
+pub(crate) fn apply_after_spelling(
+    snippets: &[VoiceSnippet],
+    source: &str,
+    text: &str,
+    replacements: &[crate::dictionary::DictionaryReplacement],
+) -> String {
+    if snippets.is_empty() || text.is_empty() {
+        return text.to_owned();
+    }
+    let mut spans = span::detect(text);
+    let spoken = normalized_words(source).replace('’', "'").replace('ё', "е");
+    let written = normalized_words(text);
+    let names: std::collections::HashSet<_> = snippets
+        .iter()
+        .filter(|s| !s.expansion.is_empty())
+        .map(|s| normalized_words(&s.trigger))
+        .collect();
+    let mut rules = std::borrow::Cow::Borrowed(snippets);
+    for snippet in snippets {
+        let name = normalized_words(&snippet.trigger);
+        let key = name.replace('’', "'").replace('ё', "е");
+        if key.is_empty() || snippet.expansion.is_empty() || !spoken.contains(&key) {
+            continue;
+        }
+        let places = word_positions(&spoken, &key);
+        if places.is_empty() {
+            continue;
+        }
+        let exact = crate::dictionary::apply_exact(replacements, &name);
+        let form = crate::written::write(&exact);
+        let folded = crate::typography::fold(&form, &span::detect(&form));
+        let alias = normalized_words(&crate::yo::restore(&folded, &Default::default()));
+        if alias.is_empty() || names.contains(&alias) || !written.contains(&alias) {
+            continue;
+        }
+        // A take-back could remove the trigger and leave the same number
+        // of English phrases elsewhere. Require the same whole-word positions.
+        if places.len() != written.matches(&alias).count()
+            || places != word_positions(&written, &alias)
+            || (alias != key && spoken.contains(&alias))
+        {
+            continue;
+        }
+        // The dictionary can introduce a protected product name. Release
+        // only that one occurrence, never a path, backticks or literal code.
+        spans.retain(|span| {
+            let product = span.text.to_lowercase();
+            !(is_product(span)
+                && exact.split_whitespace().any(|w| w == span.text)
+                && !spoken.contains(&product)
+                && written.matches(&product).count() == 1)
+        });
+        rules.to_mut().push(VoiceSnippet {
+            trigger: alias,
+            ..snippet.clone()
+        });
+    }
+    apply(&rules, text, &spans)
+}
+
+fn is_product(span: &ProtectedSpan) -> bool {
+    span.kind == span::SpanKind::Identifier
+        && matches!(
+            span.text.as_str(),
+            "LinkedIn" | "GitHub" | "GitLab" | "WhatsApp" | "YouTube"
+        )
+}
+
+fn word_positions(text: &str, phrase: &str) -> Vec<usize> {
+    let words: Vec<_> = text
+        .split_whitespace()
+        .map(|w| w.trim_matches(|c| ".,!?;:…()«»“”\"".contains(c)))
+        .collect();
+    let name: Vec<_> = phrase.split(' ').collect();
+    words
+        .windows(name.len())
+        .enumerate()
+        .filter_map(|(at, part)| (part == name).then_some(at))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,6 +278,84 @@ mod tests {
             id: "1".to_string(),
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
+        }
+    }
+
+    #[test]
+    fn shortcuts_survive_the_starter_dictionary_and_yo() {
+        for (trigger, heard, expected) in [
+            ("мой отчет", "Мой отчет.", "DONE"),
+            ("еще раз", "Повтори еще раз завтра.", "Повтори DONE завтра."),
+            (
+                "зеленый шаблон",
+                "Возьми зеленый шаблон сейчас.",
+                "Возьми DONE сейчас.",
+            ),
+            (
+                "мой деплой",
+                "Проверь мой деплой.com сегодня.",
+                "Проверь мой deploy.com сегодня.",
+            ),
+            (
+                "пул реквест",
+                "Отмени пул реквест. Забудь это. Send a pull request now.",
+                "Send a pull request now.",
+            ),
+            (
+                "мой гитхаб",
+                "Вот мой гитхаб и `code`.",
+                "Вот DONE и `code`.",
+            ),
+            (
+                "кабинет сорок пять",
+                "Нужен кабинет сорок пять.",
+                "Нужен DONE.",
+            ),
+            (
+                "mom’s address",
+                "Send mom's address today.",
+                "Send DONE today.",
+            ),
+            ("мой деплой", "Мой деплой.", "DONE"),
+            (
+                "дизайн ревью",
+                "Вставь дизайн ревью сюда.",
+                "Вставь DONE сюда.",
+            ),
+            ("чеклист релиза", "Вот чеклист релиза.", "Вот DONE."),
+            (
+                "мой гитхаб",
+                "Вот мой гитхаб для тебя.",
+                "Вот DONE для тебя.",
+            ),
+            ("ссылка на фигму", "Ссылка на фигму.", "DONE"),
+            (
+                "пул реквест",
+                "Вставь пул реквест сюда.",
+                "Вставь DONE сюда.",
+            ),
+            (
+                "мой деплой",
+                "Проверь мой деплоймент.",
+                "Проверь мой deployment.",
+            ),
+            (
+                "мой гитхаб",
+                "Вот мой GitHub для тебя.",
+                "Вот мой GitHub для тебя.",
+            ),
+            (
+                "пул реквест",
+                "Review my pull request today.",
+                "Review my pull request today.",
+            ),
+        ] {
+            let pipeline = TextPipeline {
+                replacements: crate::starter::developer(),
+                snippets: vec![snippet(trigger, "DONE")],
+                ..Default::default()
+            };
+            assert_eq!(pipeline.process(heard).text, expected, "{heard}");
         }
     }
 
