@@ -6,6 +6,16 @@ import SwiftUI
 private enum PutAway {
     static let keptAudio = "homeKeptAudioPutAway"
     static let failedModel = "homeFailedModelPutAway"
+    static let secondEars = "homeSecondEarsPutAway"
+
+    /// The languages in the value of `secondEars`, "russian,english".
+    static func languages(_ value: String) -> Set<SecondEar.Language> {
+        Set(value.split(separator: ",").compactMap { SecondEar.Language(rawValue: String($0)) })
+    }
+
+    static func adding(_ languages: [SecondEar.Language], to value: String) -> String {
+        self.languages(value).union(languages).map(\.rawValue).sorted().joined(separator: ",")
+    }
 }
 
 /// Watches everything that can need the person and keeps the one thing that
@@ -19,6 +29,7 @@ struct NeedWatch: View {
     @AppStorage(PutAway.keptAudio) private var keptAudioPutAway = 0.0
     /// The model whose failed download was put away.
     @AppStorage(PutAway.failedModel) private var failedModel = ""
+    @AppStorage(PutAway.secondEars) private var secondEarsPutAway = ""
     @State private var knows = false
     @State private var lasts = false
 
@@ -66,6 +77,10 @@ struct NeedWatch: View {
         facts.isKeepingOff = state.recordingRecoveryStorageFaulted
         facts.betterModel = HomeNeed.BetterModel(state.upgradeState, isOffered: state.isVoiceUpgradeOfferPresented)
         if facts.betterModel == .failed, failedModel == state.availableUpgradeName { facts.betterModel = nil }
+        facts.secondEars = HomeNeed.SecondEarNeed(
+            state.secondEars.states, offered: state.secondEars.offered,
+            putAway: PutAway.languages(secondEarsPutAway), checksWordsTwice: state.checksWordsTwice
+        )
         return facts
     }
 }
@@ -88,6 +103,7 @@ struct NeedCard: View {
             case let .interrupted(id): InterruptedNeed(state: state, id: id)
             case .keptAudio, .keepingIsOff: KeptAudioNeed(state: state)
             case .betterModel: BetterModelNeed(state: state)
+            case let .secondEars(need): SecondEarsNeed(ears: state.secondEars, need: need)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -402,5 +418,50 @@ private struct BetterModelNeed: View {
                 }
             }
         }
+    }
+}
+
+private struct SecondEarsNeed: View {
+    let ears: SecondEars
+    let need: HomeNeed.SecondEarNeed
+    @AppStorage(PutAway.secondEars) private var putAway = ""
+
+    var body: some View {
+        switch need {
+        case let .offered(languages):
+            let megabytes = languages.reduce(0) { $0 + ears.megabytes(of: $1) }
+            HomeCard(words: SecondEarWords.title(for: languages), note: SecondEarWords.whatItDoes) {
+                Button(L10n.mac("Download · %@ MB", String(megabytes))) { languages.forEach { ears.install($0) } }
+                    .buttonStyle(.pill(.ink))
+                notNow(languages)
+            }
+        case let .onItsWay(language):
+            let status = status(of: language)
+            HomeCard(
+                about: SecondEarWords.title(for: [language]), words: status.title, note: status.detail,
+                progress: status.progress, progressLabel: status.progressLabel, hasButtons: !status.actions.isEmpty
+            ) {
+                Button(L10n.tr("Cancel download")) { ears.cancelInstall(language) }.buttonStyle(.pill(.quiet))
+            }
+        case let .failed(language):
+            let status = status(of: language)
+            HomeCard(about: SecondEarWords.title(for: [language]), words: status.title, note: status.detail) {
+                if ears.canDownload(language) {
+                    Button(L10n.tr("Try again")) { ears.install(language) }.buttonStyle(.pill(.ink))
+                }
+                notNow([language])
+            }
+        }
+    }
+
+    private func status(of language: SecondEar.Language) -> ModelStatus {
+        ModelStatus.secondEar(
+            state: ears.state(of: language), downloadMegabytes: ears.megabytes(of: language),
+            canDownload: ears.canDownload(language)
+        )
+    }
+
+    private func notNow(_ languages: [SecondEar.Language]) -> some View {
+        Button(L10n.tr("Not now")) { putAway = PutAway.adding(languages, to: putAway) }.buttonStyle(.pill(.quiet))
     }
 }

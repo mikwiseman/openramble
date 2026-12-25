@@ -264,6 +264,8 @@
   "settings.pauseMusic": "Mettre la musique en pause quand je parle",
   "settings.privacy": "Confidentialité",
   "settings.privacyNote": "La parole est reconnue sur cet ordinateur. Ramble n’utilise Internet que pour télécharger le modèle vocal.",
+  "settings.quieterSound": "Baisser le son quand je parle",
+  "settings.quieterSoundNote": "Pas dans un casque, et jamais pendant un appel",
   "settings.quit": "Quitter",
   "settings.showMe": "Montrez-moi",
   "settings.teachAgain": "Réapprendre…",

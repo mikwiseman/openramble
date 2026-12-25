@@ -553,8 +553,9 @@ final class Dictation {
         ownNamesSearch?.cancel()
         ownNamesSearch = Task { [weak self] in
             let found = await Task.detached(priority: .utility) { OwnNames.found(in: texts) }.value
-            guard !Task.isCancelled else { return }
-            self?.polish.ownNames = found
+            guard !Task.isCancelled, let self, polish.ownNames != found else { return }
+            polish.ownNames = found
+            await writer.know(polish)
         }
     }
 
@@ -1007,6 +1008,13 @@ final class Dictation {
         }
     }
 
+    /// The languages the person writes in: the engine writes a word or two in
+    /// their letters when it is a close call.
+    func expect(_ languages: [String]) {
+        Task { [writer] in await writer.expect(languages) }
+        KeyboardBridge.saveLanguages(languages, container: keyboardContainer)
+    }
+
     /// The person's own words and voice snippets changed: the cleanup applies
     /// them from now on, and the engine leans toward dictionary spellings.
     func learn(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {
@@ -1014,8 +1022,7 @@ final class Dictation {
         let ownNames = polish.ownNames
         polish = Polish(replacements: replacements, snippets: snippets)
         polish.ownNames = ownNames
-        let terms = polish.vocabulary
-        Task { await writer.know(terms) }
+        Task { [writer, polish] in await writer.know(polish) }
         syncKeyboardSnapshot()
         // The keyboard writes words down itself, so it is given the same book.
         if let file = try? DictionaryTransfer.export(replacements, snippets: snippets) {

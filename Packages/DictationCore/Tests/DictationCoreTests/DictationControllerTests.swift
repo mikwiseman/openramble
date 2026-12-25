@@ -289,11 +289,13 @@ private final class LandedPasteInserter: TextInserting, @unchecked Sendable {
 
 actor FakeOverlay: OverlayPresenting {
     private(set) var presentedStates: [DictationState] = []
+    private(set) var lastElapsed: TimeInterval?
     private(set) var dismissCount = 0
     private(set) var notices: [DictationNotice] = []
 
     func present(_ state: DictationState, elapsed: TimeInterval) async {
         presentedStates.append(state)
+        lastElapsed = elapsed
     }
     func dismiss() async { dismissCount += 1 }
     func presentNotice(_ notice: DictationNotice) async { notices.append(notice) }

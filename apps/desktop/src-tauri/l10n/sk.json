@@ -266,6 +266,8 @@
   "settings.pauseMusic": "Pozastaviť hudbu, kým hovorím",
   "settings.privacy": "Súkromie",
   "settings.privacyNote": "Reč sa rozpoznáva na tomto počítači. Ramble sa pripája na internet, len keď sťahuje rečový model.",
+  "settings.quieterSound": "Stíšiť zvuk, kým hovorím",
+  "settings.quieterSoundNote": "Nie v slúchadlách a nikdy počas hovoru",
   "settings.quit": "Ukončiť",
   "settings.showMe": "Ukázať",
   "settings.teachAgain": "Naučiť znova…",

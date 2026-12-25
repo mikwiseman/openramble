@@ -72,6 +72,7 @@ class WordsInTimeTest {
             fddt: FloatArray?,
             owner: Any?,
             marks: Boolean,
+            fromMicrophone: Boolean,
         ): RecognizeResult {
             if (previews.complete(owner)) {
                 assertEquals(owner, cutShort.await())

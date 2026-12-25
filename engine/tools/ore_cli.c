@@ -9,9 +9,12 @@
 // Environment, for testing: ORE_KERNELS names a kernel table ("generic");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
 // receives every intermediate tensor of a run as raw little-endian floats;
+// ORE_SPELLING or --spelling PATH gives the table of usual spellings;
+// --taught PATH is a person's dictionary, "what comes out<TAB>how they write it" a line;
 // ORE_OWNER_WAV and ORE_SPEAKER_WEIGHTS enable Target-Speaker conditioning.
 #include "ore.h"
 #include "tools.h"
+#include <limits.h>
 
 // Declared by the library for its tools.
 ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
@@ -50,6 +53,52 @@ static int load_vocabulary(ore_session * s, const char * path) {
     return ore_session_set_vocabulary(s, terms, n) == ORE_OK;
 }
 
+// A whole file with a zero behind it, NULL when it cannot be read.
+static char * read_whole(const char * path, size_t * size) {
+    FILE * f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    const long n     = ftell(f);
+    char *     bytes = n >= 0 ? (char *) malloc((size_t) n + 1) : NULL;
+    rewind(f);
+    if (bytes && fread(bytes, 1, (size_t) n, f) != (size_t) n) {
+        free(bytes);
+        bytes = NULL;
+    }
+    fclose(f);
+    if (bytes) bytes[n] = 0;
+    *size = bytes ? (size_t) n : 0;
+    return bytes;
+}
+
+// The session reads the table where it is, so it stays until the program ends.
+static int load_spelling(ore_session * s, const char * path) {
+    static char * table;
+    size_t        size = 0;
+    table              = read_whole(path, &size);
+    return table && ore_session_set_spelling(s, table, size);
+}
+
+static int load_taught(ore_session * s, const char * path) {
+    size_t size = 0, n = 1;
+    char * text = read_whole(path, &size);
+    if (!text) return 0;
+    for (size_t i = 0; i < size; ++i) n += text[i] == '\t' || text[i] == '\r' || text[i] == '\n';
+    if (n > INT_MAX || n > SIZE_MAX / sizeof(ore_taught_form)) {
+        free(text);
+        return 0;
+    }
+    ore_taught_form * forms = (ore_taught_form *) malloc(sizeof(*forms) * n);
+    int               count = 0;
+    for (char * form = strtok(text, "\t\r\n"); forms && form; form = strtok(NULL, "\t\r\n")) {
+        forms[count++] = (ore_taught_form) { form, 1 };
+    }
+    const int ok = forms && ore_session_set_taught(s, forms, count) == ORE_OK;
+    free(forms);
+    free(text);
+    return ok;
+}
+
 static int enroll_owner_wav(ore_speaker * spk, const char * owner_wav, float out_emb[ORE_SPEAKER_DIM]) {
     long    n   = 0;
     float * pcm = wav_read(owner_wav, &n);
@@ -80,6 +129,14 @@ static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const flo
     return ok;
 }
 
+// "en,ru": the languages of the person's keyboards.
+static int set_languages(ore_session * s, char * list) {
+    const char * codes[16];
+    int          n = 0;
+    for (char * code = strtok(list, ","); code && n < 16; code = strtok(NULL, ",")) codes[n++] = code;
+    return ore_session_set_languages(s, codes, n) == ORE_OK;
+}
+
 int main(int argc, char ** argv) {
     const char * owner_wav        = getenv("ORE_OWNER_WAV");
     const char * speaker_weights  = getenv("ORE_SPEAKER_WEIGHTS");
@@ -89,6 +146,9 @@ int main(int argc, char ** argv) {
     const char * lm_path          = getenv("ORE_LM");
     const char * lm_weight_arg    = getenv("ORE_LM_WEIGHT");
     const char * lm_bonus_arg     = getenv("ORE_LM_BONUS");
+    const char * spelling_path    = getenv("ORE_SPELLING");
+    const char * taught_path      = NULL;
+    char *       languages        = NULL;
     int          marks            = 1;
     if (owner_wav && !*owner_wav) owner_wav = NULL;
     if (speaker_weights && !*speaker_weights) speaker_weights = NULL;
@@ -98,6 +158,7 @@ int main(int argc, char ** argv) {
     if (lm_path && !*lm_path) lm_path = NULL;
     if (lm_weight_arg && !*lm_weight_arg) lm_weight_arg = NULL;
     if (lm_bonus_arg && !*lm_bonus_arg) lm_bonus_arg = NULL;
+    if (spelling_path && !*spelling_path) spelling_path = NULL;
 
     // Extract optional CLI flags while keeping all positional arguments 100% backward-compatible.
     char ** pos  = (char **) malloc((size_t) (argc + 1) * sizeof(char *));
@@ -121,6 +182,12 @@ int main(int argc, char ** argv) {
             lm_weight_arg = argv[++i];
         } else if (strcmp(argv[i], "--lm-bonus") == 0 && i + 1 < argc) {
             lm_bonus_arg = argv[++i];
+        } else if (strcmp(argv[i], "--spelling") == 0 && i + 1 < argc) {
+            spelling_path = argv[++i];
+        } else if (strcmp(argv[i], "--taught") == 0 && i + 1 < argc) {
+            taught_path = argv[++i];
+        } else if (strcmp(argv[i], "--languages") == 0 && i + 1 < argc) {
+            languages = argv[++i];
         } else if (strcmp(argv[i], "--no-marks") == 0) {
             marks = 0;
         } else {
@@ -133,7 +200,7 @@ int main(int argc, char ** argv) {
         fprintf(stderr,
                 "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...] "
                 "[--beam N] [--blank-bias F] [--token-reward F] [--lm PATH] [--lm-weight F] [--lm-bonus F] "
-                "[--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
+                "[--spelling PATH] [--taught PATH] [--languages en,ru] [--no-marks] [--owner-wav PATH] [--speaker-weights PATH]\n");
         free(pos);
         return 2;
     }
@@ -164,9 +231,20 @@ int main(int argc, char ** argv) {
         free(pos);
         return 1;
     }
+    const char * unread = spelling_path && !load_spelling(s, spelling_path) ? spelling_path
+                          : taught_path && !load_taught(s, taught_path)     ? taught_path
+                                                                            : NULL;
+    if (unread) {
+        fprintf(stderr, "cannot read the spelling table or taught forms\n");
+        ore_session_close(s);
+        ore_model_close(m);
+        free(pos);
+        return 1;
+    }
     const char * dd = getenv("ORE_DUMP_DIR");
     if (dd && *dd) ore_session_set_dump(s, dump_tensor, (void *) dd);
     if (!marks) ore_session_set_marks(s, 0);
+    if (languages) set_languages(s, languages);
     if (beam_arg && *beam_arg) ore_session_set_beam_width(s, atoi(beam_arg));
     if (blank_bias_arg && *blank_bias_arg) ore_session_set_blank_bias(s, (float) atof(blank_bias_arg));
     if (token_reward_arg && *token_reward_arg) ore_session_set_token_reward(s, (float) atof(token_reward_arg));

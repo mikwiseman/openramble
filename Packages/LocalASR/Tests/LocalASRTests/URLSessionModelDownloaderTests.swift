@@ -66,6 +66,32 @@ final class URLSessionModelDownloaderTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), body)
     }
 
+    /// A download that broke off and went on is answered with 206 and the
+    /// length of the missing part only. The file is whole all the same.
+    func testTheRestOfABrokenDownloadIsAccepted() async throws {
+        let body = Data("model".utf8)
+        ModelDownloadURLProtocol.response = response(status: 206, length: 2, body: body)
+
+        let file = try await downloader().download(from: url, expectedBytes: Int64(body.count)) { _ in }
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        XCTAssertEqual(try Data(contentsOf: file), body)
+    }
+
+    func testAContinuedDownloadOfTheWrongSizeIsRefused() async {
+        let body = Data("mode".utf8)
+        ModelDownloadURLProtocol.response = response(status: 206, length: 5, body: body)
+
+        do {
+            _ = try await downloader().download(from: url, expectedBytes: 5) { _ in }
+            XCTFail("Expected the size of the file to be refused")
+        } catch let error as ModelDownloadError {
+            XCTAssertEqual(error, .unexpectedSize(expected: 5, actual: 4))
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testHTTPFailureIsNotPromotedAsModelData() async {
         let body = Data("server error".utf8)
         ModelDownloadURLProtocol.response = response(status: 503, length: body.count, body: body)

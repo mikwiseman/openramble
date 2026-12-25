@@ -751,6 +751,18 @@ final class OverlayModelWaitingTests: XCTestCase {
         XCTAssertTrue(model.isVisible, "no timer takes the words away")
     }
 
+    func testRefusedHistoryOptOutDoesNotLeaveWritingOverAFailedPaste() {
+        model.show(.transcribing, elapsed: 4)
+        model.showNotice(DictationNotice(kind: .failure, message: "Couldn’t delete the history.", reason: .storage))
+        model.hide() // Insertion begins. The notice defers dismissal.
+        model.setWaiting(waiting)
+
+        XCTAssertEqual(model.state, .idle)
+        XCTAssertEqual(model.visibleContent?.waiting, waiting)
+        model.setWaiting(nil)
+        XCTAssertFalse(model.isVisible)
+    }
+
     /// The failure notice that carries the words is not a four-second toast:
     /// the block that holds them says everything it said, and stays.
     func testTheNoticeThatCarriesWaitingWordsIsNotAToast() {

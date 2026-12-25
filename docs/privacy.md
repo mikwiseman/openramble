@@ -66,6 +66,7 @@ Everything is in `~/Library/Application Support/OpenRamble`:
   - **How you write** is four numbers in the app's settings (`writingHabits`): how often you wrote ё and how often е in its place, Вы and вы. They are counted from words you correct in Ramble's own window, and where you turned on **Learn the words I fix by hand** from the words you change or type beside a dictation. No word is kept, and nobody is told the numbers.
   - **Crash recovery drafts** keep local checkpoints of in-progress or Esc-canceled takes until cleared or recovered, until Keep my dictations says that a take of that age goes, or until you choose Delete all in Settings.
   - **Beside a take** Ramble keeps when each word was said, and any moments you flagged with their labels. Deleting the take deletes them too. A recording made in 0.64 may also hold the notes you typed beside it; they stay with it until you delete it.
+  - **The volume of your Mac** stands in `volume.json` while the sound is turned down for a dictation, with the name of the output, so that a crash cannot leave your Mac quiet. The file is gone when the sound is back.
   - **Names from your project** in terminals and code editors: the project's file names, its branch, `CLAUDE.md`, `AGENTS.md` and `.github/dictation.md`. They stay in memory for that dictation and are never written to disk or to a log.
   - **The server for AI apps (`plugins/openramble`)** talks to the app that started it over `stdio`. It opens no connection.
 
@@ -78,6 +79,7 @@ Everything is in `%LOCALAPPDATA%\OpenRamble` on Windows and `~/.local/share/open
 - **What you delete** is gone for good after ten seconds. Ramble does not ask first, so for that long Undo brings it back. Until then its files stay where they were, and the list and the search leave it out. Then Ramble erases them. They do not go to the Recycle Bin or the Trash. It erases them sooner when you delete something else or quit Ramble. If Ramble or the computer crashes in those ten seconds, what you deleted is in the list again at the next start. If something cannot be erased, Ramble says so and it stands in the list again. **Delete all** asks first and cannot be undone.
 - **Your settings** in `preferences.json`. If you choose a microphone, its name and the id the system gives it are there too, so that Ramble finds it again after it was unplugged.
 - The dictionary, the models, and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB, for every microphone). One click in Settings deletes it.
+- **The volume of the computer** in `volume.json`, only while the sound is turned down for a dictation, so that a crash cannot leave the computer quiet.
 - A file that was damaged, as when the computer stopped while it was written, is kept beside the new one with `damaged` and the time in its name, and Ramble says so. A damaged list of dictations is deleted by **Delete all** and by **Keep my dictations**, and deleting one dictation takes its words out of it.
 
 Recording and writing down work without the internet. Only the dictionary and the counts go to the devices you add yourself.

@@ -65,6 +65,8 @@ public struct AppEnvironment {
     /// A seventh, for dual-action Shape/Command dictation.
     /// Local media transport driver for auto-pausing playback during dictation.
     public var mediaTransportDriver: any MediaTransportDriving
+    /// The volume of the Mac's own sound, turned down during dictation.
+    public var soundVolumeDriver: any SoundVolumeDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
@@ -251,6 +253,7 @@ public struct AppEnvironment {
         editSelectionShortcutMonitor: (any ShortcutMonitoring)? = nil,
         momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
         mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
+        soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver(),
         spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
         protectedInputDevice: @escaping @Sendable (AudioRoutingPolicy) -> AudioDeviceID? = { _ in nil },
         intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
@@ -348,6 +351,7 @@ public struct AppEnvironment {
         self.editSelectionShortcutMonitor = editSelectionShortcutMonitor
         self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
         self.mediaTransportDriver = mediaTransportDriver
+        self.soundVolumeDriver = soundVolumeDriver
         self.spacebarPauseInterceptor = spacebarPauseInterceptor
         self.protectedInputDevice = protectedInputDevice
         self.intelligence = intelligence
@@ -419,6 +423,7 @@ public struct AppEnvironment {
             editSelectionShortcutMonitor: CarbonShortcutMonitor(identifier: 4),
             momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
             mediaTransportDriver: SystemMediaTransportDriver(),
+            soundVolumeDriver: SystemSoundVolumeDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
             inserter: TextInserter(restoreReporter: restoreReporter, visit: visit),
@@ -537,7 +542,6 @@ public final class AppState {
         didSet {
             guard oldValue != dictationState else { return }
             if dictationState != .listening {
-                microphoneHears = false
                 gpuKeepAwakeTask?.cancel()
                 gpuKeepAwakeTask = nil
             }
@@ -576,13 +580,13 @@ public final class AppState {
         }
     }
 
-    /// The microphone of the running take hears the room. A moment after
-    /// `.listening`, together with the panel's red dot.
+    /// The next microphone can hear the room while the previous take is written.
     private var microphoneHears = false
     /// What the menu bar's picture shows: red asks the person to speak, so it
     /// waits for the microphone as the panel does.
     var menuBarState: DictationState {
-        dictationState == .listening && !microphoneHears ? .preparing : dictationState
+        if microphoneHears { return .listening }
+        return dictationState == .listening ? .preparing : dictationState
     }
 
     private func startGPUKeepAwake() {
@@ -705,6 +709,8 @@ public final class AppState {
             Task { await refreshModelState() }
         }
     }
+    /// The recognizers that read a dictation once more, one for a language.
+    let secondEars = SecondEars()
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -848,6 +854,8 @@ public final class AppState {
     /// Words that could not land while the next take was said, kept until that
     /// one is over.
     private var unseenWaitingWords: WaitingWords?
+    /// Everything was deleted while the words of this take were on their way.
+    @ObservationIgnored private(set) var isRunningTakeDeleted = false
 
     /// Whether a take waits for the one before it to be written.
     private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
@@ -1160,8 +1168,9 @@ public final class AppState {
         ownNamesSearch?.cancel()
         ownNamesSearch = Task { [weak self] in
             let found = await Task.detached(priority: .utility) { OwnNames.found(in: takes) }.value
-            guard !Task.isCancelled else { return }
-            self?.ownNames = found
+            guard !Task.isCancelled, let self, ownNames != found else { return }
+            ownNames = found
+            publishVocabulary()
         }
     }
 
@@ -1174,7 +1183,7 @@ public final class AppState {
         didSet {
             guard oldValue != historyLimit else { return }
             defaults.set(historyLimit, forKey: DictationHistoryStore.limitKey)
-            guard let historyStore else { return }
+            guard let historyStore, !historyErasePending else { return }
             history = (try? historyStore.applyLimit(historyLimit)) ?? history
         }
     }
@@ -1187,10 +1196,20 @@ public final class AppState {
         }
     }
 
+    private var historyErasePending = false
+
     /// How long finished dictations remain in History.
     public var historyRetention: HistoryRetention {
         didSet {
             guard oldValue != historyRetention else { return }
+            if historyErasePending {
+                guard historyRetention != .never, let historyStore else { return }
+                eraseOnOptOut(historyStore)
+                if historyErasePending {
+                    historyRetention = oldValue
+                    return
+                }
+            }
             defaults.set(historyRetention.rawValue, forKey: Keys.historyRetention)
             applyHistoryRetention()
         }
@@ -1200,7 +1219,9 @@ public final class AppState {
     public private(set) var dictionaryProblem: ReplacementsStore.Problem?
 
     /// Voice snippets: spoken triggers that expand into exact links, addresses, or templates.
-    public private(set) var snippets: [VoiceSnippet] = []
+    public private(set) var snippets: [VoiceSnippet] = [] {
+        didSet { publishVocabulary() }
+    }
     public private(set) var snippetsProblem: ReplacementsStore.Problem?
 
     // Settings.
@@ -1409,6 +1430,29 @@ public final class AppState {
     public var isRamblePaused = false
     public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
+    /// The Mac's own sound goes down while the person dictates.
+    public var quieterSound: Bool {
+        didSet {
+            guard oldValue != quieterSound else { return }
+            defaults.set(quieterSound, forKey: RoadmapKeys.quieterSound)
+            if !quieterSound {
+                quieterSoundController.dictationEnded()
+            } else if microphoneHears {
+                turnSoundDown()
+            }
+        }
+    }
+
+    public var checksWordsTwice: Bool {
+        didSet {
+            guard oldValue != checksWordsTwice else { return }
+            defaults.set(checksWordsTwice, forKey: RoadmapKeys.checksWordsTwice)
+            secondEars.isEnabled = checksWordsTwice
+            if checksWordsTwice && secondEars.isAnyReady { controller?.secondEarEnabled() }
+            Task { await secondEars.onChange() }
+        }
+    }
+
     public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
@@ -1489,6 +1533,7 @@ public final class AppState {
     @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
+    let quieterSoundController: QuieterSoundController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
@@ -1634,10 +1679,21 @@ public final class AppState {
     func publishVocabulary() {
         let base = Self.vocabularyTerms(from: replacements)
         let dictationTerms = effectiveRecognitionVocabulary
+        let forms = TaughtForm.forms(for: replacements, snippets: snippets, ownNames: ownNames)
         Task { [transcriber, importRecognizer] in
+            await transcriber?.setTaught(forms)
             await transcriber?.setVocabulary(dictationTerms)
+            await importRecognizer?.setTaught(forms)
             await importRecognizer?.setVocabulary(base)
         }
+    }
+
+    /// The recognizer for dictation learns which languages the person writes
+    /// in. The one for files doesn't: a file can hold anybody's voice.
+    private func publishLanguages() {
+        let keyboards = keyboardLanguages()
+        let languages = PersonLanguages.codes(keyboards: keyboards.enabled, preferred: keyboards.preferred)
+        Task { [transcriber] in await transcriber?.setLanguages(languages) }
     }
 
     private func captureFieldContextIfEnabled() {
@@ -1799,7 +1855,7 @@ public final class AppState {
     /// The personal version the engine refused. A newer one lies in another
     /// folder and is tried again.
     @ObservationIgnored private var refusedPersonalModel: URL?
-    private let keyboardLanguages: @MainActor () -> KeyboardLanguages
+    let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
     @ObservationIgnored private var activeModel: ActiveModelDirectory?
@@ -1991,6 +2047,16 @@ public final class AppState {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
+        quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
+            ?? SettingsDefaults.quieterSound
+        checksWordsTwice = environment.defaults.object(forKey: RoadmapKeys.checksWordsTwice) as? Bool
+            ?? SettingsDefaults.checksWordsTwice
+        let quieterSoundController = QuieterSoundController(
+            driver: environment.soundVolumeDriver,
+            note: try? environment.paths.volumeNote()
+        )
+        quieterSoundController.appLaunched()
+        self.quieterSoundController = quieterSoundController
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
@@ -2139,6 +2205,7 @@ public final class AppState {
         // Observers do not run in an initializer; the loaded dictionary still
         // has to reach the recognizers.
         publishVocabulary()
+        publishLanguages()
         reconcileCallDetector()
 
         // We inform you after the build: before it there would have been nowhere to show the message.
@@ -2303,6 +2370,8 @@ public final class AppState {
             hebrewStore = ModelStore(manifest: hebrewManifest, layout: hebrewLayout, downloader: modelDownloader)
             hebrewEngineDirectory = hebrewLayout.engineDirectory
             hebrewModelMegabytes = Int(hebrewManifest.totalByteCount / 1_000_000)
+            connectSecondEars()
+            secondEars.open(SecondEarModel.all(), in: try paths.models(), downloader: modelDownloader)
 
             if let diarizationManifest = try? ModelManifest.bundledDiarization(),
                let diarizationLayout = try? ModelInstallLayout(manifest: diarizationManifest, root: try paths.models()) {
@@ -2515,18 +2584,30 @@ public final class AppState {
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onTakeReachesRecognizer = { quietTake.begin() }
-            controller.onMicrophoneAwake = { [weak self] in self?.microphoneHears = true }
+            controller.onMicrophoneAwake = { [weak self] in
+                self?.microphoneHears = true
+                self?.turnSoundDown()
+            }
+            controller.onMicrophoneStopped = { [weak self] in
+                self?.microphoneHears = false
+                self?.quieterSoundController.dictationEnded()
+            }
+            controller.secondEar = { [weak self] in self?.secondEarSource() }
+            controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.onStateChange = { [weak self] state in
                 // A take said while the one before it was written: the
                 // recognizer may have heard its first pieces already.
                 let followed = self?.controller?.followedAnotherTake == true
                 if state == .preparing {
                     if !followed { quietTake.begin() }
+                    self?.secondEars.prepare()
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
-                if state == .listening { self?.noteVoiceLockMicrophone() }
+                if state == .listening {
+                    self?.noteVoiceLockMicrophone()
+                }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
@@ -2537,6 +2618,7 @@ public final class AppState {
                     // this take was being said when they could not land.
                     self?.unseenWaitingWords = followed ? self?.waitingWords ?? self?.unseenWaitingWords : nil
                     self?.waitingWords = nil
+                    self?.isRunningTakeDeleted = false
                     self?.takeNotKept = false
                     self?.lockCouldNotCompareTake = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
@@ -2545,6 +2627,8 @@ public final class AppState {
                     self?.showUnseenWaitingWords()
                     self?.isEditingSelection = false
                     self?.stopRecoveryCheckpointTimer()
+                    self?.controller?.releaseDeliveredWords()
+                    self?.lastLivePreviewText = nil
                     self?.isRamblePaused = false
                     (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
                     if let self {
@@ -2741,6 +2825,14 @@ public final class AppState {
                     return true
                 }
 
+                // Said before everything was deleted, so it is not kept after,
+                // here or behind Copy Last. Words that did not land still wait
+                // on the block.
+                if !text.isEmpty, self.isRunningTakeDeleted {
+                    self.continuingHistoryEntryID = nil
+                    self.lastDictation = nil
+                    return false
+                }
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
                 if let continueID = self.continuingHistoryEntryID,
                    let existing = self.history.first(where: { $0.id == continueID }),
@@ -3164,6 +3256,8 @@ public final class AppState {
         let leftovers = await Task.detached(priority: .utility) { historyStore.packingLeftovers(in: known) }.value
         while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
         guard let settled = try? historyStore.settle(leftovers) else { return }
+        // Switched off meanwhile: a list that could not be deleted stays closed.
+        guard historyRetention != .never else { return }
         if settled != history { history = settled }
         var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))
             .filter { !soundsLeftAlone.contains($0) }[...]
@@ -3177,27 +3271,35 @@ public final class AppState {
             guard !packed.isEmpty else { continue }
             // It may be about to open one of these files.
             while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
-            guard let updated = try? historyStore.adopt(packed: packed) else { return }
+            guard let updated = try? historyStore.adopt(packed: packed), historyRetention != .never else { return }
             history = updated
         }
     }
 
     // MARK: - Verbatim text of the last dictation
 
-    /// Keep a finished take: its text, and a copy of its audio. Returns
-    /// whether History took it.
-    ///
-    /// Failures here are reported rather than swallowed. A history that
-    /// silently stops recording looks exactly like a history of someone who
-    /// stopped dictating.
+    /// Keep the list closed until the old index is gone.
+    private func eraseOnOptOut(_ store: DictationHistoryStore) {
+        do {
+            try store.deleteAll()
+            historyErasePending = false
+        } catch {
+            historyErasePending = true
+            // Report to the panel without adding a journal entry while off.
+            let notice = DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage)
+            Task { await overlay.presentNotice(notice) }
+        }
+    }
+
     private func applyHistoryRetention() {
         lastHistorySweep = Date()
         reloadPendingRecoveryDrafts()
         guard let historyStore else { return }
         if historyRetention == .never {
-            try? historyStore.deleteAll()
+            eraseOnOptOut(historyStore)
             forgetDeleted()
             history = []
+            forgetRunningTake()
             if spotlightIndexingEnabled {
                 SpotlightIndexer.removeAll()
                 reindexAllInSpotlight()
@@ -3209,6 +3311,12 @@ public final class AppState {
         }
     }
 
+    /// Keep a finished take: its text, and a copy of its audio. Returns
+    /// whether History took it.
+    ///
+    /// Failures here are reported rather than swallowed. A history that
+    /// silently stops recording looks exactly like a history of someone who
+    /// stopped dictating.
     private func archive(
         text: String,
         audio: URL,
@@ -3221,6 +3329,10 @@ public final class AppState {
     ) -> Bool {
         guard untilQuit || historyRetention != .never else { return false }
         guard let historyStore else { return false }
+        if historyErasePending {
+            eraseOnOptOut(historyStore)
+            guard !historyErasePending else { return false }
+        }
         do {
             history = try historyStore.record(
                 text: text,
@@ -3589,13 +3701,14 @@ public final class AppState {
     /// Whether "Delete all" has anything to delete. The list can be empty
     /// while words wait in a copy of a damaged one, or in a take cut short.
     public var canClearHistory: Bool {
-        !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
+        historyErasePending || !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
     }
 
     public func clearHistory() {
         guard let historyStore else { return }
         do {
             try historyStore.deleteAll()
+            historyErasePending = false
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
             return
@@ -3614,6 +3727,13 @@ public final class AppState {
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
+        forgetRunningTake()
+    }
+
+    /// A take that is said and not filed yet was said before the deletion. One
+    /// that is still being said goes on after it.
+    private func forgetRunningTake() {
+        isRunningTakeDeleted = dictationState == .transcribing || dictationState == .inserting
     }
 
     /// Put a stored transcript back on the clipboard: the words the page shows,
@@ -3641,6 +3761,7 @@ public final class AppState {
     private func recordSuccessfulDictation(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        if lastNotice?.recoverableText != nil { lastNotice = nil }
         recoveredText = nil
     }
 
@@ -3781,13 +3902,19 @@ public final class AppState {
                 isCopied = false
             }
         }
+        // A retry after dismissal can outlive this take's deletion flag.
+        // A fresh failure still knows whether we skipped the archive.
+        let omitted = keptNowhereElse == nil
+            ? waitingWords?.omittedFromHistory ?? (recoveredEntryID == nil)
+            : isRunningTakeDeleted || historyRetention == .never
         isWaitingHovered = false
         waitingWords = WaitingWords(
             words: words,
             cause: cause,
             isCopied: isCopied,
             // A paste tried again changes the reason, not where the words are.
-            isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false
+            isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false,
+            omittedFromHistory: omitted
         )
         if isCopied {
             scheduleCopiedDismissal(after: copiedDismissDelay)
@@ -3842,8 +3969,7 @@ public final class AppState {
         }
     }
 
-    /// Dismiss, Later, or Escape: when the words are already on the clipboard,
-    /// leave quietly; otherwise confirm they stay in History, one chord away.
+    /// Delete All can leave a failed paste waiting without a History entry.
     public func keepWaitingWordsForLater() {
         guard let waiting = waitingWords else { return }
         copiedDismissal?.cancel()
@@ -3851,9 +3977,12 @@ public final class AppState {
         isWaitingHovered = false
         waitingWords = nil
         guard !waiting.isCopied else { return }
-        waitingPresenter?.showOutcome(
-            .kept(inHistory: !waiting.isKeptNowhereElse, chord: lastTakeShortcut?.displayString)
-        )
+        let saved = !waiting.omittedFromHistory && !waiting.isKeptNowhereElse
+        if !saved, lastTakeShortcut == nil, !presence.showsMenuBarIcon {
+            notify(DictationNotice(kind: .warning, message: L10n.mac("This dictation couldn’t be saved.")))
+            return
+        }
+        waitingPresenter?.showOutcome(.kept(inHistory: saved, chord: lastTakeShortcut?.displayString))
     }
 
     /// While protected words wait, notice the moment typing works again: the
@@ -4033,6 +4162,7 @@ public final class AppState {
         // is a switch of models; see `HebrewModelRule`.
         for name in KeyboardLanguages.changes {
             observe(keyboardNotifications, name) { state in
+                state.publishLanguages()
                 Task { await state.refreshModelState() }
             }
         }
@@ -4137,6 +4267,7 @@ public final class AppState {
     /// Restarting tracking is the only thing that erases the memory of the started gesture.
     private func handleWake() {
         diagnostics.record(.systemWoke)
+        quieterSoundController.macWoke()
         hotkeyMonitor.stop()
         lastTakeShortcutMonitor?.stop()
         recordingShortcutMonitor?.stop()
@@ -4348,6 +4479,7 @@ public final class AppState {
         else { return }
         engineLog.notice("engine idle unload")
         guard await transcriber.unloadIfIdle() else { return }
+        secondEars.rest()
         isEngineReady = false
         // Unloading crosses an actor boundary. Record may have been pressed
         // while it was in flight, when beginTranscription still saw a warm
@@ -6929,6 +7061,7 @@ public final class AppState {
         // The first look at a new version reads all of it. While the switch is
         // off nothing waits for that but its own row in Settings.
         if !usesPersonalModel { await refreshPersonalModel() }
+        await secondEars.refresh()
     }
 
     /// Somebody spoke and no word came. It can be the take, and it can be a
@@ -6958,7 +7091,7 @@ public final class AppState {
     /// A look at the disk finds no model after a failed download, which is no
     /// news. The reason stays, with its Try again, until something is tried: a
     /// switch of keyboards or a visit to Settings used to take it away unread.
-    private static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
+    static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
         if case .failed = said, found == .notInstalled { return said }
         return found
     }

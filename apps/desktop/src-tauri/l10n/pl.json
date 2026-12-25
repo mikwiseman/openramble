@@ -266,6 +266,8 @@
   "settings.pauseMusic": "Wstrzymuj muzykę, gdy mówię",
   "settings.privacy": "Prywatność",
   "settings.privacyNote": "Mowa jest rozpoznawana na tym komputerze. Ramble łączy się z internetem tylko po to, aby pobrać model mowy.",
+  "settings.quieterSound": "Ściszaj dźwięk, gdy mówię",
+  "settings.quieterSoundNote": "Nie w słuchawkach i nigdy podczas rozmowy",
   "settings.quit": "Zakończ",
   "settings.showMe": "Pokaż",
   "settings.teachAgain": "Naucz ponownie…",

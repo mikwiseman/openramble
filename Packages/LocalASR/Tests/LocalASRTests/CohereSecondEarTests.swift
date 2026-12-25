@@ -1,0 +1,343 @@
+#if os(macOS)
+import CryptoKit
+import XCTest
+@testable import LocalASR
+
+/// The second recognizer for English, from the look for its file to a reading.
+///
+/// Most of it runs with a stand-in for the recognizer, so it needs neither the
+/// model nor the library. The real one is read only when it is named, and when
+/// scripts/build-cohere-ear.sh has built it:
+///
+/// ```
+/// OPENRAMBLE_TEST_ENGLISH_EAR=/path/to/second-ear-en-Q3_K_S.gguf \
+/// OPENRAMBLE_TEST_ENGLISH_READINGS=/path/to/readings.jsonl \
+/// OPENRAMBLE_TEST_ENGLISH_CLIPS=/path/to/folder/with/the/clips \
+///   swift test --package-path Packages/LocalASR --filter CohereSecondEarTests
+/// ```
+///
+/// Each line of the readings is `{"file": "clip.wav", "text": "What it heard."}`.
+final class CohereSecondEarTests: XCTestCase {
+    private var directory: URL!
+    private var url: URL!
+    private let model = Data("a model".utf8)
+    private let clip = [Float](repeating: 0.1, count: 32_000)
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appending(path: "second-ear-en-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        url = directory.appending(path: "ear.gguf", directoryHint: .notDirectory)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func entry(_ data: Data, path: String = "ear.gguf") -> ModelManifest.File {
+        ModelManifest.File(
+            path: path, byteCount: Int64(data.count),
+            sha256: SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        )
+    }
+
+    private func ear(_ log: Log = Log()) -> CohereSecondEar {
+        CohereSecondEar(file: url, published: [entry(model)]) { _ in StandIn(log) }
+    }
+
+    /// Whether the file was found whole.
+    private func prepare(_ ear: CohereSecondEar) async -> Bool {
+        await withCheckedContinuation { continuation in ear.prepare { continuation.resume(returning: $0) } }
+    }
+
+    // MARK: Reading
+
+    func testItReadsWithTheRightFile() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        let isWhole = await prepare(ear)
+        XCTAssertTrue(isWhole)
+        let text = await ear.read(clip)
+        XCTAssertEqual(text, "32000 samples")
+        XCTAssertEqual(log.events, ["open", "warm", "read"])
+
+        // Its memory given back, it takes it again.
+        ear.rest()
+        let again = await ear.read(clip)
+        XCTAssertEqual(again, text)
+        XCTAssertEqual(log.events, ["open", "warm", "read", "closed", "open", "read"])
+        let nothing = await ear.read([])
+        XCTAssertNil(nothing)
+    }
+
+    /// Every dictation begins with `prepare`. One that follows soon finds all
+    /// of it in memory.
+    func testItIsWarmedUpOnlyWhenItHasRested() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        for _ in 0..<3 { _ = await prepare(ear) }
+        _ = await ear.read(clip)
+        XCTAssertEqual(log.events, ["open", "warm", "read"])
+        ear.rest()
+        _ = await prepare(ear)
+        _ = await ear.read(clip)
+        XCTAssertEqual(log.events.suffix(3), ["open", "warm", "read"])
+    }
+
+    func testACancelledReadingGivesNothingAndTheNextOneIsWhole() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log), clip = clip
+        let reading = Task {
+            while !Task.isCancelled { await Task.yield() }
+            return await ear.read(clip)
+        }
+        reading.cancel()
+        let stopped = await reading.value
+        XCTAssertNil(stopped)
+        XCTAssertEqual(log.events, [], "nothing is opened for it")
+
+        // And one that has begun.
+        log.next = .untilStopped
+        let long = Task { await ear.read(clip) }
+        while log.events.last != "read" { await Task.yield() }
+        long.cancel()
+        let cut = await long.value
+        XCTAssertNil(cut)
+        let next = await ear.read(clip)
+        XCTAssertNotNil(next)
+        XCTAssertEqual(log.events, ["open", "read", "read"], "it stays open")
+    }
+
+    func testAfterAFailureItIsOpenedAgain() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        log.next = .broken
+        let failed = await ear.read(clip), next = await ear.read(clip)
+        XCTAssertNil(failed)
+        XCTAssertNotNil(next)
+        XCTAssertEqual(log.events, ["open", "read", "closed", "open", "read"])
+    }
+
+    // MARK: What can be wrong
+
+    func testNoFileGivesNothing() async {
+        let log = Log(), ear = ear(log)
+        let isWhole = await prepare(ear), text = await ear.read(clip)
+        XCTAssertFalse(isWhole)
+        XCTAssertNil(text)
+        XCTAssertEqual(log.events, [])
+    }
+
+    /// The length is right and the sum is not. When the right file is put
+    /// there, it is read without a restart.
+    func testADamagedFileGivesNothingUntilItIsReplaced() async throws {
+        var damaged = model
+        damaged[3] ^= 1
+        try damaged.write(to: url)
+        let log = Log(), ear = ear(log)
+        for _ in 0..<2 {
+            let isWhole = await prepare(ear), text = await ear.read(clip)
+            XCTAssertFalse(isWhole)
+            XCTAssertNil(text)
+        }
+        XCTAssertEqual(log.events, [], "a damaged model may end the program")
+
+        try FileManager.default.removeItem(at: url)
+        try model.write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(5)], ofItemAtPath: url.path)
+        let isWhole = await prepare(ear), text = await ear.read(clip)
+        XCTAssertTrue(isWhole)
+        XCTAssertNotNil(text)
+    }
+
+    func testAReplacementCannotInheritVerificationFromAnIdenticalDateAndSize() async throws {
+        var damaged = model
+        damaged[3] ^= 1
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let log = Log(), ear = ear(log)
+        for bytes in [model, damaged] {
+            try bytes.write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+            let whole = await prepare(ear)
+            XCTAssertEqual(whole, bytes == model)
+            ear.rest()
+        }
+        let answer = await ear.read(clip)
+        XCTAssertNil(answer)
+        XCTAssertEqual(log.events, ["open", "warm", "closed"])
+    }
+
+    /// The sum is right and it is no model. This one goes to the recognizer.
+    func testAFileOfAnotherKindGivesNothing() async throws {
+        for data in [model, Data("GGUF".utf8), Data("GGUF".utf8) + Data(count: 4000)] {
+            try data.write(to: url)
+            let ear = CohereSecondEar(file: url, published: [entry(data)]) { CohereEarReader($0) }
+            let isWhole = await prepare(ear), text = await ear.read(clip)
+            XCTAssertTrue(isWhole, "it is the published file, and only cannot be opened")
+            XCTAssertNil(text)
+        }
+    }
+
+    func testAFileThatDisappearsGivesNothing() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        let before = await ear.read(clip)
+        XCTAssertNotNil(before)
+        try FileManager.default.removeItem(at: url)
+        let after = await ear.read(clip)
+        XCTAssertNil(after)
+        XCTAssertEqual(log.events.last, "closed")
+    }
+
+    func testWhileMemoryIsShortItIsNotUsed() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        ear.memoryPressure(.critical)
+        // The file is not what is wrong, so Settings must not say so.
+        let isWhole = await prepare(ear), short = await ear.read(clip)
+        XCTAssertTrue(isWhole)
+        XCTAssertNil(short)
+        XCTAssertEqual(log.events, [])
+        ear.memoryPressure(.normal)
+        let normal = await ear.read(clip)
+        XCTAssertNotNil(normal)
+        ear.memoryPressure(.warning)
+        XCTAssertEqual(log.events.last, "closed", "a warning takes the memory back")
+        let warned = await ear.read(clip)
+        XCTAssertEqual(warned, normal)
+    }
+
+    // MARK: Looking for it
+
+    func testOnlyAFileOfTheRightSizeIsFound() throws {
+        let published = [entry(Data(count: 30), path: "a.gguf"), entry(Data(count: 20), path: "b.gguf")]
+        func found() -> String? { CohereSecondEar.file(inModels: directory, published: published)?.lastPathComponent }
+        XCTAssertNil(found())
+        let folder = CohereSecondEar.folder(inModels: directory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        XCTAssertNil(found())
+        try Data(count: 29).write(to: folder.appending(path: "a.gguf"))
+        XCTAssertNil(found())
+        try Data(count: 20).write(to: folder.appending(path: "b.gguf"))
+        XCTAssertEqual(found(), "b.gguf")
+        try Data(count: 30).write(to: folder.appending(path: "a.gguf"))
+        XCTAssertEqual(found(), "a.gguf")
+    }
+
+    /// An app without the recognizer offers nothing, whatever lies there.
+    func testWithoutTheRecognizerNoFileIsFound() throws {
+        let folder = CohereSecondEar.folder(inModels: directory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in CohereSecondEar.published {
+            // As long as the real one, and nothing on the disk.
+            let url = folder.appending(path: file.path, directoryHint: .notDirectory)
+            XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: UInt64(file.byteCount))
+            try handle.close()
+        }
+        XCTAssertEqual(
+            CohereSecondEar.file(inModels: directory)?.lastPathComponent,
+            CohereSecondEar.isBuilt ? CohereSecondEar.published[0].path : nil
+        )
+        #if arch(x86_64)
+        XCTAssertFalse(CohereSecondEar.isBuilt)
+        #endif
+    }
+
+    // MARK: The real one
+
+    /// The clips are read as they were when this recognizer was measured, on
+    /// another day and by a program of its own.
+    func testLiveReading() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard CohereSecondEar.isBuilt, let file = environment["OPENRAMBLE_TEST_ENGLISH_EAR"],
+              let readings = environment["OPENRAMBLE_TEST_ENGLISH_READINGS"],
+              let clips = environment["OPENRAMBLE_TEST_ENGLISH_CLIPS"] else {
+            throw XCTSkip("build it and set OPENRAMBLE_TEST_ENGLISH_EAR, _READINGS and _CLIPS")
+        }
+        struct Reading: Decodable { let file, text: String }
+        let lines = try String(contentsOfFile: readings, encoding: .utf8).split(separator: "\n")
+        let some = try stride(from: 0, to: lines.count, by: max(1, lines.count / 12))
+            .map { try JSONDecoder().decode(Reading.self, from: Data(lines[$0].utf8)) }
+        let found = Dictionary(
+            try FileManager.default.subpathsOfDirectory(atPath: clips)
+                .map { URL(fileURLWithPath: clips).appending(path: $0, directoryHint: .notDirectory) }
+                .map { ($0.lastPathComponent, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        let ear = CohereSecondEar(file: URL(fileURLWithPath: file))
+        let isWhole = await prepare(ear)
+        XCTAssertTrue(isWhole)
+        var texts: [String] = [], words = 0, others = 0
+        for reading in some {
+            let samples = try AudioFileReader().samples(from: XCTUnwrap(found[reading.file]))
+            let heard = await ear.read(samples)
+            let text = try XCTUnwrap(heard, "\(reading.file) gives nothing")
+            texts.append(text)
+            let expected = reading.text.split(separator: " ")
+            words += expected.count
+            others += text.split(separator: " ").difference(from: expected).count
+        }
+        // The same chip gives the same letters. From another machine one word
+        // in fifty may be another, which counts twice here.
+        XCTAssertGreaterThan(words, 0)
+        XCTAssertLessThanOrEqual(others * 25, words)
+
+        let tooShort = await ear.read([Float](repeating: 0.1, count: 100))
+        XCTAssertEqual(tooShort, "")
+        let silence = await ear.read([Float](repeating: 0, count: 5 * 16_000))
+        XCTAssertLessThan(silence?.count ?? 0, 40)
+        // Given back and taken again, it reads the same.
+        ear.rest()
+        let first = try XCTUnwrap(some.first), firstText = try XCTUnwrap(texts.first)
+        let again = await ear.read(try AudioFileReader().samples(from: XCTUnwrap(found[first.file])))
+        XCTAssertTrue(again == firstText)
+    }
+}
+
+/// What the stand-in was asked, and what it does next.
+private final class Log: @unchecked Sendable {
+    enum Next { case text, untilStopped, broken }
+
+    private let lock = NSLock()
+    private var all: [String] = []
+    private var following = Next.text
+    var events: [String] { lock.withLock { all } }
+    /// For the next reading only.
+    var next: Next {
+        get { lock.withLock { defer { following = .text }; return following } }
+        set { lock.withLock { following = newValue } }
+    }
+    func add(_ event: String) { lock.withLock { all.append(event) } }
+}
+
+private final class StandIn: CohereReader {
+    private let log: Log
+
+    init(_ log: Log) {
+        self.log = log
+        log.add("open")
+    }
+
+    deinit { log.add("closed") }
+
+    func read(_ samples: [Float], until stop: CohereSecondEar.Stop) -> CohereReading {
+        let next = log.next
+        log.add("read")
+        switch next {
+        case .text: return .text("\(samples.count) samples")
+        case .broken: return .broken
+        case .untilStopped:
+            while !stop.isAsked { usleep(1000) }
+            return .nothing
+        }
+    }
+
+    func warmUp() -> CohereReading {
+        log.add("warm")
+        return .nothing
+    }
+}
+#endif

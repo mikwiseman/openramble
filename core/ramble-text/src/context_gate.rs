@@ -123,6 +123,7 @@ struct TimedToken {
 /// Per-take acoustic span verifier shared across name-replacement stages.
 pub(crate) struct AcousticVerifier<'a> {
     scorer: Option<&'a dyn AcousticSpanScorer>,
+    lost_sound: bool,
     tokens: Vec<TimedToken>,
     config: AcousticVerificationConfig,
     checks_used: usize,
@@ -151,6 +152,7 @@ impl<'a> AcousticVerifier<'a> {
         }
         Self {
             scorer,
+            lost_sound: !timed_words.is_empty() && scorer.is_none(),
             tokens,
             config,
             checks_used: 0,
@@ -185,8 +187,8 @@ impl<'a> AcousticVerifier<'a> {
         best.map(|(_, s, e)| (s, e))
     }
 
-    /// Returns `true` when the replacement is acoustically supported (or when
-    /// acoustic scoring is unavailable for this clip/span).
+    /// A displaced take cannot support a new spelling. Text-only processing
+    /// and a missing score for an individual span retain their usual fallback.
     pub(crate) fn accepts(
         &mut self,
         raw: &str,
@@ -194,16 +196,16 @@ impl<'a> AcousticVerifier<'a> {
         heard_words: &[String],
         approx_index: usize,
     ) -> bool {
-        let Some(scorer) = self.scorer else {
-            return true;
-        };
-        if self.tokens.is_empty() {
-            return true;
-        }
         // Pure capitalization changes on identical letters ("cursor" -> "Cursor",
         // "codex" -> "Codex") carry no acoustic distinction; the context gate and
         // short-name safety rule decide capitalization directly.
         if raw.to_lowercase() == candidate.to_lowercase() {
+            return true;
+        }
+        let Some(scorer) = self.scorer else {
+            return !self.lost_sound;
+        };
+        if self.tokens.is_empty() {
             return true;
         }
         let Some((start_ms, end_ms)) = self.locate_span(heard_words, approx_index) else {
@@ -1540,6 +1542,14 @@ mod tests {
         assert_eq!(
             with_field
                 .process_with_acoustic("Try Queen next.", &timed, Some(&reject_scorer))
+                .text,
+            "Try Queen next."
+        );
+
+        // A second listen displaced the take. Its words still need verification.
+        assert_eq!(
+            with_field
+                .process_with_acoustic("Try Queen next.", &timed, None)
                 .text,
             "Try Queen next."
         );

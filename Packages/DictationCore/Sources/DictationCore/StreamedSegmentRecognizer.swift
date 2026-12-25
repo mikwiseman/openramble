@@ -56,6 +56,8 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     private let onPartialText: (@Sendable (String) -> Void)?
     /// Every stretch recognized while the take runs, pauses included.
     private let onHeard: (@Sendable (_ result: ASRResult, _ samples: [Float], _ baseOffset: Int) -> Void)?
+    /// Hears the thinking pauses of this take a second time.
+    private let pauses: PauseListener
     private let lock = NSLock()
     /// The end of the chain. Each submission waits for the previous one, which
     /// is what keeps both the order and the one-at-a-time rule without a queue
@@ -89,6 +91,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         self.transcribe = transcribe
         self.onPartialText = onPartialText
         self.onHeard = onHeard
+        pauses = PauseListener(transcribe: transcribe)
     }
 
     /// Dispatch a live segmenter event (permanent commit, speculative start,
@@ -140,10 +143,14 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                         processing: result.processingDuration,
                         usedSpeakerConditioning: result.usedSpeakerConditioning
                     )
+                    await self.listenToPauses(result, samples: samples, baseOffset: totalCommitted, isKept: true)
                     return
                 }
                 do {
-                    let result = try await transcribe(samples)
+                    let cut = RecognitionCut.piece(before: totalCommitted > 0, after: true)
+                    let result = try await RecognitionCut.$current.withValue(cut) {
+                        try await transcribe(samples)
+                    }
                     let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     self.append(
                         text,
@@ -152,6 +159,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                         usedSpeakerConditioning: result.usedSpeakerConditioning
                     )
                     self.onHeard?(result, samples, totalCommitted)
+                    await self.listenToPauses(result, samples: samples, baseOffset: totalCommitted, isKept: true)
                 } catch {
                     self.recordFailure(error)
                 }
@@ -179,9 +187,13 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                 await previousCommitted?.value
                 guard let self, !Task.isCancelled, !self.isAbandoned else { return nil }
                 do {
-                    let result = try await transcribe(samples)
+                    let cut = RecognitionCut.piece(before: baseOffset > 0, after: true)
+                    let result = try await RecognitionCut.$current.withValue(cut) {
+                        try await transcribe(samples)
+                    }
                     guard !Task.isCancelled, !self.isAbandoned else { return nil }
                     self.onHeard?(result, samples, baseOffset)
+                    await self.listenToPauses(result, samples: samples, baseOffset: baseOffset, isKept: false)
                     return result
                 } catch {
                     // Speculative aborts/failures fall back cleanly to key-up decode
@@ -239,6 +251,23 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         stale?.task.cancel()
     }
 
+    /// Hears the long pauses again while the take still runs. Once the key is
+    /// up nothing new begins here: `settled` does the rest, for a short time.
+    private func listenToPauses(_ result: ASRResult, samples: [Float], baseOffset: Int, isKept: Bool) async {
+        await pauses.listen(to: result, samples: samples, baseOffset: baseOffset, isKept: isKept) { [weak self] in
+            self?.lock.withLock { self?.stopped == false && self?.failure == nil } ?? false
+        }
+    }
+
+    /// The finished take, without the full stops that thinking pauses put into
+    /// its sentences. `samples` is the whole take.
+    func settled(_ result: ASRResult, samples: [Float]) async -> ASRResult {
+        await pauses.settled(result, samples: samples)
+    }
+
+    /// Whether a pause was heard a second time, see `PauseListener`.
+    var hasListenedToPauses: Bool { pauses.hasListened }
+
     private var isAbandoned: Bool { lock.withLock { failure != nil || cancelled } }
 
     private func append(
@@ -289,12 +318,16 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         pending?.cancel()
     }
 
+    /// Stop waiting for pauses on the same clock even if capture has yet to close.
+    func keyUp() { pauses.keyUp() }
+
     /// Wait for everything submitted so far, and say how it went.
     ///
     /// After this returns, no further submission is accepted — the take is
     /// over, and a segment arriving late would append text after the tail the
     /// caller is about to add.
     public func finish() async -> Outcome {
+        keyUp()
         // Scoped rather than lock/unlock around the await: `NSLock.lock()` is
         // unavailable from an async context, and holding a lock across a
         // suspension is what it is protecting against.

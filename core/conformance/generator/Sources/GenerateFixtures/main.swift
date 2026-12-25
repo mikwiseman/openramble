@@ -9,6 +9,7 @@ import Foundation
 struct Case: Codable {
     let name: String
     var dictionary: [Entry] = []
+    var snippets: [Snippet]?
     var allowPressReturnCommand = false
     var phoneticMatching = true
     /// Absent means on, as in the shipping dictation path.
@@ -19,7 +20,39 @@ struct Case: Codable {
     var context: Context?
     /// Optional tone profile ("casual", "prose", "codeTerminal", "literal").
     var toneProfile: String?
+    var pause: Pause?
     let input: String
+
+    struct Snippet: Codable {
+        let trigger: String
+        let expansion: String
+    }
+
+    /// Word starts in ms, with quiet from 1 to 3 seconds, shortened on the second listen.
+    struct Pause: Codable {
+        let starts: [Int]
+        let again: String
+        let againStarts: [Int]
+
+        func settled(_ input: String) async -> ASRResult {
+            func heard(_ text: String, _ starts: [Int]) -> ASRResult {
+                let parts = text.split(separator: " ")
+                precondition(parts.count == starts.count)
+                let words = zip(parts, starts).map { part, ms in
+                    let start = Double(ms) / 1000
+                    return ASRResult.Word(text: String(part), start: start, end: start + 0.3)
+                }
+                return ASRResult(text: text, words: words, audioDuration: 0, processingDuration: 0)
+            }
+            let take = heard(input, starts)
+            let second = heard(again, againStarts)
+            let listener = PauseListener { _ in second }
+            var samples = [Float](repeating: 0.2, count: 5 * 16_000)
+            samples[16_000..<48_000] = ArraySlice(repeating: 0, count: 32_000)
+            await listener.listen(to: take, samples: samples, baseOffset: 0, isKept: false) { true }
+            return listener.settled(take)
+        }
+    }
 
     struct Entry: Codable {
         let spoken: String
@@ -43,6 +76,7 @@ struct Case: Codable {
 struct Fixture: Codable {
     let name: String
     let dictionary: [Case.Entry]
+    let snippets: [Case.Snippet]?
     let allowPressReturnCommand: Bool
     let phoneticMatching: Bool
     let spokenCorrections: Bool?
@@ -51,6 +85,7 @@ struct Fixture: Codable {
     let toneProfile: String?
     /// What `OwnNames` found in the earlier dictations.
     let ownNames: [String]?
+    let pause: Case.Pause?
     let input: String
     let text: String
     let command: String?
@@ -74,7 +109,8 @@ guard arguments.count == 3 else {
 let corpusData = try Data(contentsOf: URL(fileURLWithPath: arguments[1]))
 let cases = try JSONDecoder().decode([Case].self, from: corpusData)
 
-let fixtures: [Fixture] = cases.map { testCase in
+var fixtures: [Fixture] = []
+for testCase in cases {
     let replacements = testCase.dictionary.map { entry in
         DictionaryReplacement(
             spoken: entry.spoken,
@@ -100,6 +136,7 @@ let fixtures: [Fixture] = cases.map { testCase in
     }
     let pipeline = TextPipeline(
         replacements: replacements,
+        snippets: (testCase.snippets ?? []).map { VoiceSnippet(trigger: $0.trigger, expansion: $0.expansion) },
         allowPressReturnCommand: testCase.allowPressReturnCommand,
         phoneticMatching: testCase.phoneticMatching,
         spokenCorrections: testCase.spokenCorrections ?? true,
@@ -107,10 +144,19 @@ let fixtures: [Fixture] = cases.map { testCase in
         context: dictationContext,
         toneProfile: testCase.toneProfile.flatMap(ToneProfile.init(rawValue:))
     )
-    let run = pipeline.run(testCase.input)
-    return Fixture(
+    let run: TextPipeline.Run
+    if let settled = await testCase.pause?.settled(testCase.input) {
+        let timed = settled.words.map {
+            TimedWordSpan(text: $0.text, startMs: Int64(($0.start * 1000).rounded()), endMs: Int64(($0.end * 1000).rounded()))
+        }
+        run = pipeline.run(settled.text, timedWords: timed, scoreSpan: nil)
+    } else {
+        run = pipeline.run(testCase.input)
+    }
+    fixtures.append(Fixture(
         name: testCase.name,
         dictionary: testCase.dictionary,
+        snippets: testCase.snippets,
         allowPressReturnCommand: testCase.allowPressReturnCommand,
         phoneticMatching: testCase.phoneticMatching,
         spokenCorrections: testCase.spokenCorrections,
@@ -118,6 +164,7 @@ let fixtures: [Fixture] = cases.map { testCase in
         context: testCase.context,
         toneProfile: testCase.toneProfile,
         ownNames: ownNames,
+        pause: testCase.pause,
         input: testCase.input,
         text: run.output.text,
         command: run.output.command?.rawValue,
@@ -125,7 +172,7 @@ let fixtures: [Fixture] = cases.map { testCase in
         spans: run.provenance.spans.map {
             Fixture.Span(kind: $0.kind.rawValue, start: $0.range.lowerBound, end: $0.range.upperBound, text: $0.text)
         }
-    )
+    ))
 }
 
 /// The starter dictionary, recorded rather than hand-copied.
@@ -420,3 +467,145 @@ shapeEncoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSl
 var shapeData = try shapeEncoder.encode(shapeFixtures)
 shapeData.append(0x0A)
 try shapeData.write(to: shapeOutput)
+
+// The second ear: what the shipping rule makes of a take, another
+// recognizer's text and a dictionary.
+struct SecondEarCase: Codable {
+    let name: String
+    let text: String
+    /// Word, start, end.
+    let words: [Word]
+    /// Piece, certainty.
+    let pieces: [Piece]
+    let other: String
+    /// Whether the other one read the take piece by piece; left out where not.
+    let inPieces: Bool?
+    let taught: [Entry]
+    /// Whose second recognizer answered. Absent means Russian.
+    let language: SecondEar.Language?
+    /// Given where the first recognizer is the judge.
+    let ear: Ear?
+
+    /// What the first recognizer finds in the sound.
+    struct Ear: Codable {
+        /// How long the take is, in milliseconds.
+        let length: Int64
+        /// A text and how likely it is, for each frame. Any other text has no
+        /// score.
+        let scores: [String: Float]
+    }
+
+    struct Entry: Codable {
+        let spoken: String
+        let written: String
+        let inflects: Bool
+    }
+
+    struct Word: Codable {
+        let text: String, start: Double, end: Double
+
+        init(text: String, start: Double, end: Double) {
+            (self.text, self.start, self.end) = (text, start, end)
+        }
+
+        init(from decoder: any Decoder) throws {
+            var list = try decoder.unkeyedContainer()
+            text = try list.decode(String.self)
+            start = try list.decode(Double.self)
+            end = try list.decode(Double.self)
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var list = encoder.unkeyedContainer()
+            try list.encode(text)
+            try list.encode(start)
+            try list.encode(end)
+        }
+    }
+
+    struct Piece: Codable {
+        let text: String, certainty: Double
+
+        init(from decoder: any Decoder) throws {
+            var list = try decoder.unkeyedContainer()
+            text = try list.decode(String.self)
+            certainty = try list.decode(Double.self)
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var list = encoder.unkeyedContainer()
+            try list.encode(text)
+            try list.encode(certainty)
+        }
+    }
+}
+
+struct SecondEarFixture: Codable {
+    let take: SecondEarCase
+    let asks: Bool
+    /// Who may be asked when the system takes the text for English.
+    let language: SecondEar.Language?
+    let kept: [Int]
+    let text: String
+    let words: [SecondEarCase.Word]
+    /// From, to in the words that came in, then in the words that go out.
+    let changes: [[Int]]
+    let heardOther: Bool
+    /// What the first recognizer was asked to score, in this order; left out
+    /// where it isn't the judge.
+    let questions: [Question]?
+
+    struct Question: Codable {
+        let text: String, from: Int64, to: Int64
+    }
+}
+
+/// Answers for the first recognizer and writes down what it was asked.
+final class Judge: @unchecked Sendable {
+    private let lock = NSLock()
+    private var asked: [SecondEarFixture.Question] = []
+    var questions: [SecondEarFixture.Question] { lock.withLock { asked } }
+
+    func score(_ text: String, _ from: Int64, _ to: Int64, _ scores: [String: Float]) -> Float? {
+        lock.withLock { asked.append(.init(text: text, from: from, to: to)) }
+        return scores[text]
+    }
+}
+
+let earCorpus = URL(fileURLWithPath: arguments[1]).deletingLastPathComponent().appendingPathComponent("corpus-second-ear.json")
+let earFixtures = try JSONDecoder().decode([SecondEarCase].self, from: Data(contentsOf: earCorpus)).map { take in
+    let taught = take.taught.map {
+        DictionaryReplacement(spoken: $0.spoken, written: $0.written, inflects: $0.inflects, allowsPhoneticMatching: $0.inflects)
+    }
+    let after = TextPipeline(replacements: taught).run(take.text).provenance.afterDictionary
+    let kept = SecondEar.keeping(in: take.text, afterDictionary: after, taught: taught)
+    let judge = Judge()
+    let outcome = SecondEar.respell(
+        take.text,
+        words: take.words.map { ASRResult.Word(text: $0.text, start: $0.start, end: $0.end) },
+        pieces: take.pieces.map { SecondEar.Piece(text: $0.text, certainty: $0.certainty) },
+        other: take.other,
+        language: take.language ?? .russian,
+        keeping: kept,
+        inPieces: take.inPieces ?? false,
+        listener: take.ear.map { ear in
+            SecondEar.Listener(length: ear.length) { judge.score($0, $1, $2, ear.scores) }
+        }
+    )
+    return SecondEarFixture(
+        take: take,
+        asks: SecondEar.asks(take.text),
+        language: SecondEar.language(of: take.text) { _ in true },
+        kept: kept.sorted(),
+        text: outcome.text,
+        words: outcome.words.map { SecondEarCase.Word(text: $0.text, start: $0.start, end: $0.end) },
+        changes: outcome.changes.map { [$0.was.lowerBound, $0.was.upperBound, $0.now.lowerBound, $0.now.upperBound] },
+        heardOther: outcome.heardOther,
+        questions: take.ear == nil ? nil : judge.questions
+    )
+}
+let earOutput = URL(fileURLWithPath: arguments[2]).deletingLastPathComponent().appendingPathComponent("second-ear.json")
+var earData = try shapeEncoder.encode(earFixtures)
+earData.append(0x0A)
+try earData.write(to: earOutput)
+FileHandle.standardError.write(Data("wrote \(earFixtures.count) second-ear fixtures\n".utf8))

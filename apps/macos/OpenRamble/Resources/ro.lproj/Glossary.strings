@@ -230,6 +230,10 @@
 "It still grows when something needs you" = "Tot se mărește când ceva cere atenție";
 "Finish when I stop talking" = "Încheiați când nu mai vorbesc";
 "Pause music while I talk" = "Puneți muzica pe pauză cât vorbesc";
+"Turn sound down while I talk" = "Dați sunetul mai încet cât vorbesc";
+"Not in headphones, and never in a call" = "Nu în căști și niciodată într-un apel";
+"Better text in noise" = "Text mai precis în locuri zgomotoase";
+"Your text comes a moment later" = "Textul apare o clipă mai târziu";
 "Write in the app I started in" = "Scrieți în aplicația în care am început";
 "Space after each dictation" = "Spațiu după fiecare dictare";
 "Sound when words did not land" = "Sunet când cuvintele nu ajung la cursor";
@@ -350,3 +354,11 @@
 "Not written down yet" = "Încă netranscris";
 "An unfinished dictation is in your list again, with its sound." = "O dictare neterminată este din nou în listă, împreună cu sunetul ei.";
 "Unfinished dictations in your list again, with their sound: %@" = "Dictări neterminate, din nou în listă împreună cu sunetul lor: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Rusă mai precisă";
+"More accurate English" = "Engleză mai precisă";
+"More accurate Russian and English" = "Rusă și engleză mai precise";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Un al doilea model de vorbire verifică cuvintele de care Ramble nu este sigur. Textul apare o clipă mai târziu.";
+"Remove the second model?" = "Eliminați al doilea model?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Dictarea funcționează și fără el. Pentru a-l readuce, veți descărca din nou %@ MB.";

@@ -315,6 +315,35 @@ enum HomeNeed: Equatable {
     /// Interrupted dictations are not kept any more, because that failed.
     case keepingIsOff
     case betterModel(BetterModel)
+    /// A second model for the languages the person dictates in.
+    case secondEars(SecondEarNeed)
+
+    enum SecondEarNeed: Equatable {
+        case offered([SecondEar.Language])
+        case onItsWay(SecondEar.Language)
+        case failed(SecondEar.Language)
+
+        /// "Not now" is for good: whoever changes their mind finds the same
+        /// button in Settings. A download that runs is always shown.
+        init?(
+            _ states: [SecondEar.Language: ModelState], offered: [SecondEar.Language],
+            putAway: Set<SecondEar.Language>, checksWordsTwice: Bool = SettingsDefaults.checksWordsTwice
+        ) {
+            let languages = SecondEar.Language.allCases
+            let wanted = offered.filter { !putAway.contains($0) }
+            if let language = languages.first(where: { states[$0]?.isOnItsWay == true }) {
+                self = .onItsWay(language)
+            } else if !checksWordsTwice {
+                return nil
+            } else if let language = languages.first(where: { states[$0]?.isFailure == true && !putAway.contains($0) }) {
+                self = .failed(language)
+            } else if !wanted.isEmpty {
+                self = .offered(wanted)
+            } else {
+                return nil
+            }
+        }
+    }
 
     enum BetterModel: Equatable {
         case offered
@@ -348,6 +377,7 @@ enum HomeNeed: Equatable {
         var keptAudioPutAway: Date?
         var isKeepingOff = false
         var betterModel: BetterModel?
+        var secondEars: SecondEarNeed?
     }
 
     static func first(_ facts: Facts) -> HomeNeed? {
@@ -365,7 +395,8 @@ enum HomeNeed: Equatable {
         }
         // This passes by itself.
         if facts.isPreparing { return .preparing }
-        return facts.betterModel.map(HomeNeed.betterModel)
+        // Everybody has the first model, so its news comes first.
+        return facts.betterModel.map(HomeNeed.betterModel) ?? facts.secondEars.map(HomeNeed.secondEars)
     }
 
     /// "Not now" is about what was there then. A later one is news, also when
@@ -382,7 +413,7 @@ enum HomeNeed: Equatable {
         switch self {
         case .microphone, .typing, .speechModel, .voiceModel: .untilRambleKnows
         case .preparing: .aMoment
-        case .waitingWords, .interrupted, .keptAudio, .keepingIsOff, .betterModel: .atOnce
+        case .waitingWords, .interrupted, .keptAudio, .keepingIsOff, .betterModel, .secondEars: .atOnce
         }
     }
 
@@ -390,5 +421,19 @@ enum HomeNeed: Equatable {
         case atOnce
         case untilRambleKnows
         case aMoment
+    }
+}
+
+private extension ModelState {
+    var isOnItsWay: Bool {
+        switch self {
+        case .downloading, .verifying: true
+        case .notInstalled, .ready, .repairRequired, .failed, .deleting: false
+        }
+    }
+
+    var isFailure: Bool {
+        if case .failed = self { return true }
+        return requiresRepair
     }
 }

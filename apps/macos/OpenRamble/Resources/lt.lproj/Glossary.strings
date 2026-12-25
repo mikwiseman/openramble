@@ -230,6 +230,10 @@
 "It still grows when something needs you" = "Vis tiek padidėja, kai kam nors reikia dėmesio";
 "Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
 "Pause music while I talk" = "Pristabdyti muziką, kol kalbu";
+"Turn sound down while I talk" = "Pritildyti garsą, kol kalbu";
+"Not in headphones, and never in a call" = "Ne ausinėse ir niekada per skambutį";
+"Better text in noise" = "Geriau atpažinti kalbą triukšme";
+"Your text comes a moment later" = "Tekstas pasirodys akimirką vėliau";
 "Write in the app I started in" = "Rašyti į programą, kurioje pradėjau";
 "Space after each dictation" = "Tarpas po kiekvieno diktavimo";
 "Sound when words did not land" = "Garso signalas, kai žodžiai neįterpti";
@@ -350,3 +354,11 @@
 "Not written down yet" = "Dar neužrašyta";
 "An unfinished dictation is in your list again, with its sound." = "Nebaigtas diktavimas vėl yra sąraše kartu su garsu.";
 "Unfinished dictations in your list again, with their sound: %@" = "Nebaigti diktavimai, kurie vėl yra sąraše kartu su garsu: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Tikslesnė rusų kalba";
+"More accurate English" = "Tikslesnė anglų kalba";
+"More accurate Russian and English" = "Tikslesnės rusų ir anglų kalbos";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Antras kalbos modelis patikrina žodžius, dėl kurių Ramble nėra tikras. Tekstas pasirodo akimirką vėliau.";
+"Remove the second model?" = "Pašalinti antrą modelį?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Diktavimas veikia ir be jo. Norint jį vėl turėti, teks dar kartą atsisiųsti %@ MB.";

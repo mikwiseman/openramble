@@ -1,11 +1,12 @@
 import DictationAudio
+import DictationCore
 import Foundation
 
 /// Every setting there is, by the name it has on the page. The page draws them
 /// from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable {
-    case key, microphone, whoIsHeard, voice, liveWords, wordsPlace, windowSize, handsFreeEnd, pauseMusic
-    case startingApp, spaceAfter, soundWhenNotLanded, sendIt
+    case key, microphone, whoIsHeard, voice, liveWords, wordsPlace, windowSize, handsFreeEnd
+    case quieterSound, checksWordsTwice, pauseMusic, startingApp, spaceAfter, soundWhenNotLanded, sendIt
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
@@ -17,7 +18,7 @@ enum Setting: String, CaseIterable, Identifiable {
     var group: SettingsGroup {
         switch self {
         case .key, .microphone, .whoIsHeard, .voice, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
-             .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+             .quieterSound, .checksWordsTwice, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
         case .callOffer, .knownVoices: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
@@ -36,6 +37,8 @@ enum Setting: String, CaseIterable, Identifiable {
         case .wordsPlace: L10n.mac("Where the words show")
         case .windowSize: L10n.mac("Size of the listening window")
         case .handsFreeEnd: L10n.mac("Finish when I stop talking")
+        case .quieterSound: L10n.mac("Turn sound down while I talk")
+        case .checksWordsTwice: L10n.mac("Better text in noise")
         case .pauseMusic: L10n.mac("Pause music while I talk")
         case .startingApp: L10n.mac("Write in the app I started in")
         case .spaceAfter: L10n.mac("Space after each dictation")
@@ -74,10 +77,23 @@ enum Setting: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What it was called before the one window, or what macOS calls it.
-    private var formerNames: [String] {
+    /// Before macOS 14.2 nothing tells a call from music, so the sound is
+    /// never turned down there, and its switch is not on the page.
+    func isShown(showsSecondEars: Bool, hasAudioProcesses: Bool = SystemAudioAvailability.isSupported) -> Bool {
+        switch self {
+        case .checksWordsTwice: showsSecondEars
+        case .quieterSound: hasAudioProcesses
+        default: true
+        }
+    }
+
+    /// Other names, including the words on a download button.
+    private func otherNames(for shownEars: [SecondEar.Language]) -> [String] {
         switch self {
         case .whoIsHeard, .voice: [L10n.tr("Voice Lock")]
+        case .checksWordsTwice:
+            ["accurate"] + shownEars.map { SecondEarWords.title(for: [$0]) }
+                + (shownEars.count > 1 ? [SecondEarWords.title(for: shownEars)] : [])
         case .keep, .everything: [L10n.tr("History")]
         case .permissions: [L10n.tr("Accessibility")]
         case .recordKeys: [L10n.tr("Record")]
@@ -87,11 +103,15 @@ enum Setting: String, CaseIterable, Identifiable {
     }
 
     /// The settings that a search finds, in the order of the page.
-    static func matching(_ query: String) -> [Setting] {
+    static func matching(
+        _ query: String, shownEars: [SecondEar.Language] = SecondEar.Language.allCases,
+        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported
+    ) -> [Setting] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         return allCases.filter { setting in
-            ([setting.title] + setting.formerNames).contains {
+            guard setting.isShown(showsSecondEars: !shownEars.isEmpty, hasAudioProcesses: hasAudioProcesses) else { return false }
+            return ([setting.title] + setting.otherNames(for: shownEars)).contains {
                 $0.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
         }

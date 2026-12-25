@@ -36,6 +36,11 @@ public protocol DictationRecognizing: Sendable {
     func unloadIfIdle() async -> Bool
     /// Words the person taught, for a recognizer that can lean toward them.
     func setVocabulary(_ terms: [String]) async
+    func setTaught(_ forms: [TaughtForm]) async
+    /// Whether timed words say how sure the recognizer was of them.
+    func setReportsCertainty(_ reports: Bool) async
+    /// The languages the person writes in, for a recognizer that can use them.
+    func setLanguages(_ codes: [String]) async
     /// Fires a tiny non-blocking GPU pulse while listening so IOGPU stays awake
     /// during active speech without background activity at rest.
     nonisolated func wakeGPUImmediately()
@@ -69,6 +74,10 @@ extension DictationRecognizing {
     public var idleDuration: Duration? { get async { nil } }
 
     public func setVocabulary(_ terms: [String]) async {}
+    public func setTaught(_ forms: [TaughtForm]) async {}
+
+    public func setReportsCertainty(_ reports: Bool) async {}
+    public func setLanguages(_ codes: [String]) async {}
 
     public nonisolated func wakeGPUImmediately() {}
 

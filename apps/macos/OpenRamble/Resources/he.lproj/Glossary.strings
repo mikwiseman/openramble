@@ -230,6 +230,10 @@
 "It still grows when something needs you" = "עדיין גדל כשמשהו דורש תשומת לב";
 "Finish when I stop talking" = "סיום כשהדיבור שלי נפסק";
 "Pause music while I talk" = "השהיית מוזיקה בזמן הדיבור";
+"Turn sound down while I talk" = "הנמכת הצליל בזמן הדיבור";
+"Not in headphones, and never in a call" = "לא באוזניות, ואף פעם לא בשיחה";
+"Better text in noise" = "זיהוי דיבור מדויק יותר ברעש";
+"Your text comes a moment later" = "הטקסט יופיע רגע מאוחר יותר";
 "Write in the app I started in" = "כתיבה ביישום שבו התחלתי";
 "Space after each dictation" = "רווח אחרי כל הכתבה";
 "Sound when words did not land" = "צליל כשהמילים לא הגיעו למקומן";
@@ -350,3 +354,11 @@
 "Not written down yet" = "עדיין לא תומלל";
 "An unfinished dictation is in your list again, with its sound." = "הכתבה שלא הושלמה חזרה לרשימה, יחד עם השמע שלה.";
 "Unfinished dictations in your list again, with their sound: %@" = "הכתבות שלא הושלמו וחזרו לרשימה, יחד עם השמע שלהן: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "רוסית מדויקת יותר";
+"More accurate English" = "אנגלית מדויקת יותר";
+"More accurate Russian and English" = "רוסית ואנגלית מדויקות יותר";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "מודל דיבור שני בודק את המילים ש-Ramble לא בטוח בהן. הטקסט מגיע רגע מאוחר יותר.";
+"Remove the second model?" = "להסיר את המודל השני?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "ההכתבה ממשיכה לעבוד גם בלעדיו. כדי להחזיר אותו יהיה צורך להוריד שוב %@ מ״ב.";

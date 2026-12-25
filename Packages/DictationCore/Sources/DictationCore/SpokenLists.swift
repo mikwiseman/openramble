@@ -6,14 +6,23 @@ import Foundation
 /// in terminals or code editors where an unexpected newline can run a command.
 /// Conservative by design: only unambiguous bullet cues ("new bullet", "bullet point",
 /// "новый пункт", "буллет") trigger formatting, and text inside protected spans
-/// (backticks, paths, flags) is never modified.
+/// (backticks, paths, flags) is never modified. The recognizer writes "буллет" as
+/// "булет" or "bullet" too. The English word is a cue only before a Russian one.
 public enum SpokenLists {
     private static let bulletCues: [String] = [
         "bullet point",
         "new bullet",
         "новый пункт",
         "буллет",
+        "булет",
     ]
+    // A quantity or a product like GitHub can precede the Russian word.
+    // Require a capital after the first letter so "Bullet Journal" stays prose.
+    private static let latinBullet = "bullet(?=[,:;.]?\\s+(?:(?:[0-9]+|(?-i:[A-Za-z]+[A-Z][A-Za-z]*))\\s+)?[а-яё])"
+
+    static func opensLatinBullet(_ text: String) -> Bool {
+        text.range(of: latinBullet, options: [.regularExpression, .anchored, .caseInsensitive]) != nil
+    }
 
     public static func format(
         _ text: String,
@@ -24,7 +33,7 @@ public enum SpokenLists {
 
         let cuePattern = bulletCues
             .map { $0.split(separator: " ").map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "\\s+") }
-            .joined(separator: "|")
+            .joined(separator: "|") + "|" + latinBullet
         // Match cue at start of text, after sentence punctuation, or after newline/colon,
         // optionally followed by a comma/colon/period and whitespace before the item text.
         let pattern = "(?:^|(?<=[.!?:\\n]))\\s*(?:" + cuePattern + ")[,:;.]?\\s+(?=\\S)"
@@ -49,7 +58,8 @@ public enum SpokenLists {
             // Capitalize the first character of the bullet item if it is lowercase.
             let afterCue = range.upperBound
             var replacement = prefix
-            if afterCue < result.endIndex {
+            if afterCue < result.endIndex,
+               !protectedNSRanges.contains(where: { NSLocationInRange(NSMaxRange(match.range), $0) }) {
                 let firstChar = result[afterCue]
                 let upper = String(firstChar).uppercased()
                 if upper != String(firstChar) {

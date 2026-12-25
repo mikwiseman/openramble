@@ -262,6 +262,8 @@
   "settings.pauseMusic": "השהיית מוזיקה בזמן הדיבור",
   "settings.privacy": "פרטיות",
   "settings.privacyNote": "הדיבור מזוהה במחשב הזה. Ramble מתחבר לאינטרנט רק כדי להוריד את מודל הדיבור.",
+  "settings.quieterSound": "הנמכת הצליל בזמן הדיבור",
+  "settings.quieterSoundNote": "לא באוזניות, ואף פעם לא בשיחה",
   "settings.quit": "יציאה",
   "settings.showMe": "הצגה",
   "settings.teachAgain": "לימוד מחדש…",

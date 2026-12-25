@@ -230,6 +230,10 @@
 "It still grows when something needs you" = "Det vokser stadig, når noget kræver opmærksomhed";
 "Finish when I stop talking" = "Afslut, når jeg holder op med at tale";
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";
+"Turn sound down while I talk" = "Skru ned for lyden, mens jeg taler";
+"Not in headphones, and never in a call" = "Ikke i hovedtelefoner og aldrig under et opkald";
+"Better text in noise" = "Genkend tale bedre i støj";
+"Your text comes a moment later" = "Teksten kommer et øjeblik senere";
 "Write in the app I started in" = "Skriv i den app, jeg startede i";
 "Space after each dictation" = "Mellemrum efter hver diktering";
 "Sound when words did not land" = "Lyd, når ordene ikke nåede frem";
@@ -350,3 +354,11 @@
 "Not written down yet" = "Ikke skrevet ned endnu";
 "An unfinished dictation is in your list again, with its sound." = "En ufærdig diktering er tilbage på listen med sin lyd.";
 "Unfinished dictations in your list again, with their sound: %@" = "Ufærdige dikteringer tilbage på listen med lyd: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Mere præcist russisk";
+"More accurate English" = "Mere præcist engelsk";
+"More accurate Russian and English" = "Mere præcist russisk og engelsk";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "En anden talemodel tjekker de ord, Ramble er i tvivl om. Teksten kommer et øjeblik senere.";
+"Remove the second model?" = "Vil du fjerne den anden model?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Diktering virker fortsat uden den. Hvis du vil have den tilbage, skal %@ MB hentes igen.";

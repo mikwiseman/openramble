@@ -230,6 +230,10 @@
 "It still grows when something needs you" = "Kasvaa silti, kun jokin vaatii huomiota";
 "Finish when I stop talking" = "Lopeta, kun lakkaan puhumasta";
 "Pause music while I talk" = "Keskeytä musiikki, kun puhun";
+"Turn sound down while I talk" = "Hiljennä ääntä, kun puhun";
+"Not in headphones, and never in a call" = "Ei kuulokkeissa eikä koskaan puhelun aikana";
+"Better text in noise" = "Tunnista puhe paremmin melussa";
+"Your text comes a moment later" = "Teksti tulee hetken myöhemmin";
 "Write in the app I started in" = "Kirjoita appiin, jossa aloitin";
 "Space after each dictation" = "Välilyönti jokaisen sanelun jälkeen";
 "Sound when words did not land" = "Äänimerkki, jos sanani eivät päässeet perille";
@@ -350,3 +354,11 @@
 "Not written down yet" = "Ei vielä kirjoitettu";
 "An unfinished dictation is in your list again, with its sound." = "Keskeneräinen sanelu on taas luettelossasi äänen kanssa.";
 "Unfinished dictations in your list again, with their sound: %@" = "Keskeneräisiä saneluja taas luettelossasi äänen kanssa: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Tarkempi venäjä";
+"More accurate English" = "Tarkempi englanti";
+"More accurate Russian and English" = "Tarkempi venäjä ja englanti";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Toinen puhemalli tarkistaa sanat, joista Ramble ei ole varma. Teksti tulee hetken myöhemmin.";
+"Remove the second model?" = "Poistetaanko toinen malli?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Sanelu toimii ilman sitä. Sen palauttamiseksi pitää ladata uudelleen %@ Mt.";

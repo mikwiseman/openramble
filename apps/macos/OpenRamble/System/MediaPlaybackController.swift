@@ -7,9 +7,14 @@ import Foundation
 /// touching the network or disturbing active window focus.
 public protocol MediaTransportDriving: Sendable {
     func isMediaActivelyPlaying() -> Bool
+    func activePlayerCount() -> Int
     func activeOutputRoute() -> MediaOutputRoute
     func sendPause()
     func sendResume()
+}
+
+public extension MediaTransportDriving {
+    func activePlayerCount() -> Int { isMediaActivelyPlaying() ? 1 : 0 }
 }
 
 /// No-op driver used in unit tests so test runs never touch the Mac's real audio playback.
@@ -58,11 +63,30 @@ enum PausableMedia {
     ]
 
     static func isPlaying(_ processes: [AudioProcess]) -> Bool {
+        activePlayerCount(processes) > 0
+    }
+
+    static func activePlayerCount(_ processes: [AudioProcess]) -> Int {
         let inCall = Set(processes.filter(\.isUsingMicrophone).compactMap(player))
-        return processes.contains { process in
-            guard process.isPlaying, let app = player(process) else { return false }
-            return !inCall.contains(app)
+        return Set(processes.filter(\.isPlaying).compactMap(player)).subtracting(inCall).count
+    }
+
+    /// Whether something is heard, apart from music that was just paused: a
+    /// player goes on sending silence for a while.
+    static func isHeard(_ processes: [AudioProcess], isMusicPaused: Bool) -> Bool {
+        var paused: String?
+        for process in processes where process.isPlaying {
+            guard isMusicPaused, let app = player(process) else { return true }
+            if let paused, paused != app { return true }
+            paused = app
         }
+        return false
+    }
+
+    /// Whether another app listens, most likely for a call. The system's own
+    /// speech service listens now and then, and nobody is on the line.
+    static func isInCall(_ processes: [AudioProcess]) -> Bool {
+        processes.contains { $0.isUsingMicrophone && $0.bundleID != "com.apple.CoreSpeech" }
     }
 
     private static func player(_ process: AudioProcess) -> String? {
@@ -81,8 +105,12 @@ public struct SystemMediaTransportDriver: MediaTransportDriving {
     public init() {}
 
     public func isMediaActivelyPlaying() -> Bool {
-        guard #available(macOS 14.2, *) else { return false }
-        return PausableMedia.isPlaying(AudioInputDevices.audioProcesses())
+        activePlayerCount() > 0
+    }
+
+    public func activePlayerCount() -> Int {
+        guard #available(macOS 14.2, *) else { return 0 }
+        return PausableMedia.activePlayerCount(AudioInputDevices.audioProcesses())
     }
 
     public func activeOutputRoute() -> MediaOutputRoute {
@@ -150,41 +178,34 @@ public final class MediaPlaybackController {
         set { policy.rules = newValue }
     }
 
+    private var pausedOnlyPlayer = false
+
+    /// Whether the volume controller can discount all music as a silent tail.
+    /// The policy still owes a resume when the key paused one of several.
     public var didPauseMediaForCurrentSession: Bool {
-        policy.didPauseMediaForCurrentSession
+        // After confirmed silence, any playing process is new sound.
+        policy.didPauseMediaForCurrentSession && pausedOnlyPlayer && !hasFallenSilent
     }
 
     public func setEnabled(_ enabled: Bool) {
         isEnabled = enabled
-        if !enabled {
-            pendingResumeTask?.cancel()
-            pendingResumeTask = nil
-            silenceWatch?.cancel()
-            policy.reset()
-        }
+        if !enabled { finishPause() }
     }
 
     public func handleDictationStarted() {
-        // The last take's pause still holds, so there is nothing to pause
-        // again: a second press of the one key would start the music.
-        let isStillPaused = pendingResumeTask != nil
+        // The route decides whether to start a pause. A pause already in
+        // effect still needs its one resume, even if the route changed.
         pendingResumeTask?.cancel()
         pendingResumeTask = nil
-        guard isEnabled else {
-            policy.reset()
-            return
-        }
+        guard isEnabled, !policy.didPauseMediaForCurrentSession else { return }
         let route = driver.activeOutputRoute()
-        if isStillPaused {
-            _ = policy.onDictationStarted(isMediaActivelyPlaying: true, outputRoute: route)
-            return
-        }
-        let playing = driver.isMediaActivelyPlaying()
+        let players = driver.activePlayerCount()
         let action = policy.onDictationStarted(
-            isMediaActivelyPlaying: playing,
+            isMediaActivelyPlaying: players > 0,
             outputRoute: route
         )
         if action == .pauseMedia {
+            pausedOnlyPlayer = players == 1
             driver.sendPause()
             hasFallenSilent = false
             silenceWatch?.cancel()
@@ -209,40 +230,33 @@ public final class MediaPlaybackController {
     }
 
     public func handleDictationEnded() {
-        pendingResumeTask?.cancel()
-        pendingResumeTask = nil
-        guard isEnabled else {
-            policy.reset()
-            return
-        }
+        guard policy.didPauseMediaForCurrentSession, pendingResumeTask == nil else { return }
         let delay = policy.rules.resumeDelaySeconds
-        guard policy.didPauseMediaForCurrentSession else { return }
-        let action = policy.onDictationEnded(isMediaCurrentlyPlaying: isPlayingAgain)
-        guard action == .resumeMedia, delay > 0 else {
-            silenceWatch?.cancel()
-            if action == .resumeMedia { driver.sendResume() }
+        let playing = isPlayingAgain
+        guard delay > 0, policy.rules.resumeAfterDictation, !playing else {
+            finishPause(playing: playing)
             return
         }
         pendingResumeTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(Int((delay * 1_000).rounded())))
-            guard !Task.isCancelled, let self else { return }
-            self.pendingResumeTask = nil
-            self.silenceWatch?.cancel()
-            if !self.isPlayingAgain { self.driver.sendResume() }
+            guard !Task.isCancelled else { return }
+            self?.finishPause()
         }
     }
 
-    /// Synchronous test helper bypassing sleep timers when delay is 0.
-    func handleDictationEndedImmediatelyForTests() {
+    /// Keep the pause in the policy until the key is actually due, including
+    /// when the setting is turned off or the app quits during the delay.
+    private func finishPause(playing: Bool? = nil) {
         pendingResumeTask?.cancel()
         pendingResumeTask = nil
-        guard isEnabled else {
-            policy.reset()
-            return
-        }
-        let action = policy.onDictationEnded(isMediaCurrentlyPlaying: isPlayingAgain)
-        if action == .resumeMedia {
+        silenceWatch?.cancel()
+        silenceWatch = nil
+        guard policy.didPauseMediaForCurrentSession else { return }
+        let playingNow = playing ?? isPlayingAgain
+        if policy.onDictationEnded(isMediaCurrentlyPlaying: playingNow) == .resumeMedia {
             driver.sendResume()
         }
     }
+
+    func handleDictationEndedImmediatelyForTests() { finishPause() }
 }

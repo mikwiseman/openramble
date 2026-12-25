@@ -273,6 +273,113 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(inserted.first, "One whole take.")
     }
 
+    func testAPauseInAStreamedTakeKeepsTheNamesWrittenFromText() async {
+        let loud = [Float](repeating: 0.2, count: 16_000)
+        let samples = loud + [Float](repeating: 0, count: 32_000) + [Float](repeating: 0.2, count: 14 * 16_000)
+        let capture = StreamingCapture(samples: samples, segments: [samples.count])
+        let inserter = FakeInserter()
+        let pipeline = TextPipeline(
+            replacements: [DictionaryReplacement(spoken: "Smurfit", written: "Smurfit")],
+            context: DictationContext(useBuiltInPack: true)
+        )
+        let decodes = UncheckedBox(0)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { heard in
+                decodes.value += 1
+                let (text, starts) = heard.count == samples.count
+                    ? ("План готов. Мы открыли квен и смерфит вместе.", [0.1, 0.5, 3.1, 3.9, 5, 5.5, 6.1, 6.9])
+                    : ("готов. Мы", [0.5, 1.6])
+                let words = zip(text.split(separator: " "), starts).map {
+                    ASRResult.Word(text: String($0), start: $1, end: $1 + 0.3)
+                }
+                return ASRResult(text: text, words: words, audioDuration: Double(heard.count) / 16_000, processingDuration: 0.01)
+            },
+            readSamples: { _ in samples },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            pipeline: { _ in pipeline },
+            scoreSpan: { _, _, _ in XCTFail("the sound belongs to a piece"); return nil }
+        )
+        await run(controller)
+        for _ in 0..<100 {
+            if !(await inserter.insertedTexts).isEmpty { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(decodes.value, 2)
+        XCTAssertEqual(inserted, ["План готов. Мы открыли Qwen и Smurfit вместе."])
+    }
+
+    /// The engine can only say how a word sounded in the last thing it heard.
+    /// After a second listen at a pause that is another stretch of sound, so
+    /// nobody may ask it about the words of the take any more.
+    func testNobodyAsksHowAWordSoundedAfterASecondListen() async {
+        let pipeline = TextPipeline(replacements: [DictionaryReplacement(spoken: "Raycast", written: "Raycast")])
+        // The text alone would change the name. A displaced recording must
+        // not be treated as a request for text-only processing.
+        XCTAssertEqual(pipeline.process("Мы хотели открыть рейкост.").text, "Мы хотели открыть Raycast.")
+
+        func dictate(stop: String, next: String, rejects: Bool = false) async -> (inserted: [String], decodes: Int, questions: Int) {
+            let loud = [Float](repeating: 0.5, count: 2 * 16_000)
+            let samples = loud + [Float](repeating: 0.001, count: 24_000) + loud
+            let capture = StreamingCapture(samples: samples, segments: [])
+            let inserter = FakeInserter()
+            let decodes = UncheckedBox(0)
+            let questions = UncheckedBox(0)
+            let whole: [ASRResult.Word] = [
+                .init(text: "Мы", start: 0.1, end: 0.4), .init(text: "хотели" + stop, start: 1.0, end: 1.6),
+                .init(text: next, start: 3.6, end: 4.0), .init(text: "рейкост.", start: 4.2, end: 4.9),
+            ]
+            let again: [ASRResult.Word] = [
+                .init(text: "хотели", start: 1.0, end: 1.6), .init(text: "открыть", start: 2.6, end: 3.0),
+            ]
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+                transcribeSamples: { heard in
+                    decodes.value += 1
+                    let words = decodes.value == 1 ? whole : again
+                    return ASRResult(
+                        text: words.map(\.text).joined(separator: " "), words: words,
+                        audioDuration: Double(heard.count) / 16_000, processingDuration: 0.01
+                    )
+                },
+                readSamples: { _ in samples },
+                inserter: inserter,
+                overlay: FakeOverlay(),
+                sounds: FakeSounds(),
+                pipeline: { _ in pipeline },
+                scoreSpan: { text, _, _ in
+                    questions.value += 1
+                    if rejects { return text == "Raycast" ? -9.0 : -0.4 }
+                    return text == "Raycast" ? -0.5 : -0.6
+                }
+            )
+            await run(controller)
+            return (await inserter.insertedTexts, decodes.value, questions.value)
+        }
+
+        let paused = await dictate(stop: ".", next: "Открыть")
+        // Even a scorer that would approve the name can no longer be consulted.
+        XCTAssertEqual(paused.inserted, ["Мы хотели открыть рейкост."])
+        XCTAssertEqual(paused.decodes, 2)
+        XCTAssertEqual(paused.questions, 0)
+
+        let fluent = await dictate(stop: "", next: "открыть")
+        XCTAssertEqual(fluent.inserted, ["Мы хотели открыть Raycast."])
+        XCTAssertEqual(fluent.decodes, 1)
+        XCTAssertGreaterThan(fluent.questions, 0)
+
+        let veto = await dictate(stop: "", next: "открыть", rejects: true)
+        XCTAssertGreaterThan(veto.questions, 0)
+        XCTAssertEqual(veto.inserted, ["Мы хотели открыть рейкост."])
+        let lostSound = await dictate(stop: ".", next: "Открыть", rejects: true)
+        XCTAssertEqual(lostSound.decodes, 2)
+        XCTAssertEqual(lostSound.questions, 0)
+        XCTAssertEqual(lostSound.inserted, veto.inserted)
+    }
+
     /// A take short enough to need no cut is the ordinary path, not a
     /// fallback. It used to be journaled as `noSegments` on 234 of 273 takes in
     /// a week, which buried the one fallback worth reading: a failed segment.

@@ -114,6 +114,21 @@ if [[ "${OPENRAMBLE_DIAGNOSTICS:-0}" == "1" ]]; then
   echo "  This artifact must not be distributed."
 fi
 
+# The second recognizer for English is for trying on one Mac until it has been
+# counted on a Mac. Once scripts/build-cohere-ear.sh has built it in a folder it
+# stays there, so an image takes it only when asked to, and scripts/release.sh
+# refuses such a folder.
+if [[ "${WITH_ENGLISH_HELPER:-0}" == "1" ]]; then
+  ./scripts/build-cohere-ear.sh --check || exit 1
+  echo "→ With the second recognizer for English"
+  echo "  This artifact must not be distributed."
+elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then
+  echo "This folder holds the second recognizer for English, which is not for the public yet." >&2
+  echo "Remove Packages/CohereEar/CohereEar.xcframework and Packages/CohereEar/Package@swift-6.swift," >&2
+  echo "or set WITH_ENGLISH_HELPER=1 for a build that stays on one Mac." >&2
+  exit 1
+fi
+
 if [[ -n "$BUILD_NUMBER_OVERRIDE" ]]; then
   [[ "$BUILD_NUMBER_OVERRIDE" =~ ^[0-9]+$ ]] || {
     echo "BUILD_NUMBER_OVERRIDE must consist of numbers only." >&2

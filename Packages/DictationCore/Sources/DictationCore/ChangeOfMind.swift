@@ -18,6 +18,7 @@ import Foundation
 ///   "$200, no, 300", "5 p.m., no, 6", "5:30, no, 45";
 /// - one of the two is a part of something longer: "from 3 to 5, no, from 4 to
 ///   6", "at the end of March, no, in April";
+/// - the second may be what a sum comes to: "20 times 3, no, 60";
 /// - the words between them have another use: "on Friday, that is, tomorrow",
 ///   "press 1, wait, 5 seconds";
 /// - the second value opens a sentence of its own: "he likes Monday, no,
@@ -245,6 +246,14 @@ enum ChangeOfMind {
         "глава", "на", "в", "за", "до", "к", "через", "около", "примерно",
     ]
 
+    /// What stands between two numbers of a sum.
+    static let signs: Set<String> = ["plus", "minus", "times", "плюс", "минус"]
+    /// "Умножаем", "поделить", "divided".
+    static let sumStems = [
+        "умнож", "домнож", "перемнож", "дели", "делю", "делен", "делён", "подели", "поделю", "поделен",
+        "поделён", "раздели", "разделю", "разделен", "разделён", "multipl", "divid",
+    ]
+
     struct Token {
         var separator: String
         let text: String
@@ -439,6 +448,8 @@ enum ChangeOfMind {
         guard !tokens[from...new.end].contains(where: \.isProtected) else { return false }
         // A bracket or a quote among them has its pair somewhere else.
         guard tokens[from...new.end].allSatisfy(\.isPlain) else { return false }
+        // The second may be what a sum comes to: "0,08 умножу на 20. Нет, 1,6".
+        if old.kind == .number, from == start, endsASum(before: start, in: tokens) { return false }
         // With no comma it may compare: "GPT 5 точнее 4".
         if tokens[end].trail.isEmpty, old.kind == .number, from == start { return false }
         // A correction in the next sentence has to be all of that sentence.
@@ -482,6 +493,41 @@ enum ChangeOfMind {
             if verbsAfterValue.contains(word) || verbsAfterValue.contains(stem) { return false }
         }
         return true
+    }
+
+    /// Whether a sum leads up to the number at `start`: "48 plus 12", "6 на 8",
+    /// "умножу на 8". "С 3 на 5" moves something, and "минус 5" alone is a number
+    /// with its sign.
+    private static func endsASum(before start: Int, in tokens: [Token]) -> Bool {
+        func before(_ back: Int) -> String {
+            guard start >= back, tokens[start - back].trail.isEmpty,
+                  !tokens[(start - back + 1)..<start].contains(where: endsSentence) else { return "" }
+            return tokens[start - back].word
+        }
+        func isNumber(_ word: String) -> Bool { signedDigits(word) != nil || isNumberWord(word) }
+        if signs.contains(before(1)) { return (2...3).contains { isNumber(before($0)) } }
+        guard ["на", "by"].contains(before(1)) else { return false }
+        // A bill or a team is being split, not a number.
+        if before(1) == "на", ["счёт", "счет", "команду"].contains(before(2)) { return false }
+        if before(1) == "by", before(2) == "bill" { return false }
+        // A change can name the item too: "Переставьте задачу 12 на 5".
+        if before(1) == "на", isNumber(before(2)),
+           before(3) == "в" || changesNumber(before(3)) || changesNumber(before(4)) {
+            return false
+        }
+        if isNumber(before(2)), !["с", "со", "от", "from"].contains(before(3)) { return true }
+        return (2...4).contains { back in sumStems.contains { before(back).hasPrefix($0) } }
+    }
+
+    /// The imperative (also polite) or infinitive of a change, never just
+    /// any imperative: "посчитайте 6 на 8" is still a sum.
+    private static func changesNumber(_ word: String) -> Bool {
+        let verb = word.hasSuffix("те") ? word.dropLast(2) : word[...]
+        guard let ending = ["ить", "ять", "ти", "и", "яй", "ь"].first(where: { verb.hasSuffix($0) }) else {
+            return false
+        }
+        let stem = String(verb.dropLast(ending.count))
+        return ["замен", "измен", "помен", "исправ", "перенес", "перестав"].contains(stem)
     }
 
     // MARK: Values

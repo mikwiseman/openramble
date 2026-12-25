@@ -230,6 +230,10 @@
 "It still grows when something needs you" = "Всё равно вырастет, если что-то потребует внимания";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Pause music while I talk" = "Ставить музыку на паузу, пока я говорю";
+"Turn sound down while I talk" = "Делать звук тише, пока я говорю";
+"Not in headphones, and never in a call" = "Не в наушниках и никогда во время звонка";
+"Better text in noise" = "Лучше слышать в шуме";
+"Your text comes a moment later" = "Текст появится чуть позже";
 "Write in the app I started in" = "Писать в то приложение, где началась диктовка";
 "Space after each dictation" = "Пробел после каждой диктовки";
 "Sound when words did not land" = "Звук, если слова не дошли";
@@ -350,3 +354,11 @@
 "Not written down yet" = "Ещё не расшифровано";
 "An unfinished dictation is in your list again, with its sound." = "Незавершённая диктовка снова в списке, вместе со звуком.";
 "Unfinished dictations in your list again, with their sound: %@" = "Незавершённых диктовок, которые снова в списке вместе со звуком: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Русский точнее";
+"More accurate English" = "Английский точнее";
+"More accurate Russian and English" = "Русский и английский точнее";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Вторая речевая модель проверяет слова, в которых Ramble не уверен. Текст появится на мгновение позже.";
+"Remove the second model?" = "Удалить вторую модель?";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Диктовка работает и без неё. Чтобы вернуть её, придётся снова скачать %@ МБ.";

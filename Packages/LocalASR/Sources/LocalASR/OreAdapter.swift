@@ -16,7 +16,7 @@ import ORE
 /// Aho-Corasick taught-word boosting across every platform; the ledger in
 /// `research/own-engine-2026-11/LEDGER.md` records the full parity and speed
 /// measurements.
-public actor OreAdapter: BatchASREngineAdapting {
+public actor OreAdapter: DirectedASREngineAdapting {
     public static var engineVersion: String { String(cString: ore_version()) }
     public static let requiredSampleRate = ParakeetInput.sampleRate
     /// Keep Voice 5.1 on the same greedy path as the released Apple apps.
@@ -145,18 +145,24 @@ public actor OreAdapter: BatchASREngineAdapting {
         /// The terms the session was last given. Read and written only on
         /// `queue`.
         var appliedVocabulary: [String] = []
+        var appliedTaught: [TaughtForm] = []
+        var appliedLanguages: [String] = []
         /// True only when the last run on `queue` decoded a single clip so
         /// `ore_score_span` targets that clip's cached encoder frames.
         var lastSingleClip = false
         /// Optional mmap-backed CompactBPELM (`.orlm` v1) attached to `session`.
         /// Mutated only on `queue` and freed after detaching in `deinit`.
         var bpeLM: OpaquePointer?
+        /// How often people type a spelling. The session reads it in place.
+        private let spelling: UnsafeRawBufferPointer?
 
         init(model: OpaquePointer, session: OpaquePointer, control: SessionControl) {
             self.model = model
             self.session = session
             self.control = control
             self.hasSpeakerConditioning = ore_model_has_speaker_cond(model) != 0
+            self.spelling = OreAdapter.usualSpelling()
+            if let spelling { ore_session_set_spelling(session, spelling.baseAddress, spelling.count) }
             control.attach(self)
         }
 
@@ -168,7 +174,20 @@ public actor OreAdapter: BatchASREngineAdapting {
             if let bpeLM {
                 ore_bpe_lm_close(bpeLM)
             }
+            if let spelling { munmap(UnsafeMutableRawPointer(mutating: spelling.baseAddress), spelling.count) }
         }
+    }
+
+    /// Maps `spelling.bin`. `nil` when it cannot be read: then English words in
+    /// a Russian text stay as the model wrote them.
+    static func usualSpelling() -> UnsafeRawBufferPointer? {
+        guard let url = Bundle.module.url(forResource: "spelling", withExtension: "bin") else { return nil }
+        let file = open(url.path, O_RDONLY)
+        guard file >= 0 else { return nil }
+        defer { close(file) }
+        let size = Int(lseek(file, 0, SEEK_END))
+        guard size > 0, let start = mmap(nil, size, PROT_READ, MAP_PRIVATE, file, 0), start != MAP_FAILED else { return nil }
+        return UnsafeRawBufferPointer(start: start, count: size)
     }
 
     private var engine: Engine?
@@ -176,6 +195,12 @@ public actor OreAdapter: BatchASREngineAdapting {
     private let threadCount: Int32
     private let control: SessionControl
     private var vocabulary: [String] = []
+    private var taught: [TaughtForm] = []
+    private var languages: [String] = []
+
+    /// An import can share the recognizer with a live dictation. Keep the
+    /// choice local to each task, including every piece of a long file.
+    @TaskLocal public static var usesPersonLanguages = true
 
     /// `threadCount` of zero lets the engine choose: up to four threads on Mac
     /// and desktop, or two performance-core threads on iPhone. The engine's
@@ -191,6 +216,17 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// own; it never starts one. With no terms a run is what it was.
     public func setVocabulary(_ terms: [String]) {
         vocabulary = terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    public func setTaught(_ forms: [TaughtForm]) {
+        taught = forms.filter { !$0.text.utf8.contains(0) }
+    }
+
+    /// The languages the person writes in. They settle close calls in takes of
+    /// up to four words, where "девять" can come out as "Devite"; longer takes
+    /// are what they were, and so is every take without languages.
+    public func setLanguages(_ codes: [String]) {
+        languages = codes
     }
 
     /// Immediately enables or disables Metal GPU execution without waiting on
@@ -542,13 +578,15 @@ public actor OreAdapter: BatchASREngineAdapting {
 
     /// `marks` false leaves out the pass that adds commas and full stops to
     /// spontaneous speech. It is told to the engine before every run, so a
-    /// take never inherits what a look asked for. `isDictation` false is for
+    /// take never inherits what a look asked for. With `certainty` the timed
+    /// words say how sure the engine was of them. `isDictation` false is for
     /// a file, see `listeningAgain`.
     public func transcribe(
         batch: [[Float]],
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
+        certainty: Bool = false,
         isDictation: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
@@ -562,6 +600,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             timestamps: timestamps,
             speakerConditioning: speakerConditioning,
             marks: marks,
+            certainty: certainty,
             isDictation: isDictation,
             cancellation: Cancellation(shouldYield: shouldYield)
         )
@@ -574,19 +613,24 @@ public actor OreAdapter: BatchASREngineAdapting {
         timestamps: Bool,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
+        certainty: Bool = false,
         isDictation: Bool = true,
         cancellation: Cancellation
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard let engine else { throw ASREngineError.modelsNotLoaded }
         let vocabulary = vocabulary
+        let taught = taught
+        let cut = RecognitionCut.current
+        let languages = Self.usesPersonLanguages ? languages : []
         let started = ContinuousClock.now
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 engine.queue.async {
                     let results = Self.recognize(
-                        clips, on: engine, vocabulary: vocabulary, timestamps: timestamps,
-                        speakerConditioning: speakerConditioning, marks: marks, isDictation: isDictation,
-                        cancellation: cancellation, queuedAt: started
+                        clips, on: engine, vocabulary: vocabulary, languages: languages, timestamps: timestamps,
+                        taught: taught, cut: cut,
+                        speakerConditioning: speakerConditioning, marks: marks, certainty: certainty,
+                        isDictation: isDictation, cancellation: cancellation, queuedAt: started
                     )
                     // Held to here: the pointers carry no ownership, and
                     // `unload()` must not free the session under a run.
@@ -602,8 +646,9 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// One whole run-and-read per clip, on the engine's thread. Results are
     /// copied before the next run, which clears them.
     private static func recognize(
-        _ clips: [[Float]], on engine: Engine, vocabulary: [String], timestamps: Bool,
-        speakerConditioning: SpeakerConditioning?, marks: Bool, isDictation: Bool,
+        _ clips: [[Float]], on engine: Engine, vocabulary: [String], languages: [String], timestamps: Bool,
+        taught: [TaughtForm], cut: RecognitionCut,
+        speakerConditioning: SpeakerConditioning?, marks: Bool, certainty: Bool, isDictation: Bool,
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
         // A look that was called off on its way here leaves the session as the
@@ -658,6 +703,30 @@ public actor OreAdapter: BatchASREngineAdapting {
             engine.appliedVocabulary = vocabulary
         }
 
+        if engine.appliedTaught != taught {
+            let copies = taught.map { strdup($0.text) }
+            defer { copies.forEach { free($0) } }
+            let forms = zip(copies, taught).map { copy, form in
+                ore_taught_form(text: UnsafePointer(copy), takes_endings: form.takesEndings ? 1 : 0)
+            }
+            guard !copies.contains(where: { $0 == nil }), let count = Int32(exactly: forms.count),
+                  ore_session_set_taught(session, forms, count) == ORE_OK else {
+                return clips.map { _ in .failure(.inferenceFailed("not enough memory for the taught forms")) }
+            }
+            engine.appliedTaught = taught
+        }
+        ore_session_set_cut(session, cut.before ? 1 : 0, cut.after ? 1 : 0)
+
+        if engine.appliedLanguages != languages {
+            let copies = languages.map { strdup($0) }
+            defer { copies.forEach { free($0) } }
+            let pointers: [UnsafePointer<CChar>?] = copies.map { UnsafePointer($0) }
+            guard ore_session_set_languages(session, pointers, Int32(pointers.count)) == ORE_OK else {
+                return clips.map { _ in .failure(.inferenceFailed("not enough memory for the languages")) }
+            }
+            engine.appliedLanguages = languages
+        }
+
         ore_session_set_abort(session, { context in
             guard let context else { return 0 }
             return Unmanaged<Cancellation>.fromOpaque(context).takeUnretainedValue().shouldAbort ? 1 : 0
@@ -693,7 +762,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             engine.lastSingleClip = clips.count == 1
             return .success(ASRResult(
                 text: String(cString: ore_text(session)).trimmingCharacters(in: .whitespacesAndNewlines),
-                words: timestamps ? words(of: session, duration: duration) : [],
+                words: timestamps ? words(of: session, duration: duration, certainty: certainty) : [],
                 audioDuration: duration,
                 processingDuration: elapsed,
                 engineDispatchDuration: max(0, queuedAt.duration(to: .now).seconds - elapsed),
@@ -705,14 +774,36 @@ public actor OreAdapter: BatchASREngineAdapting {
         }
     }
 
-    private static func words(of session: OpaquePointer, duration: Double) -> [ASRResult.Word] {
-        (0..<ore_word_count(session)).compactMap { index in
+    private static func words(of session: OpaquePointer, duration: Double, certainty: Bool) -> [ASRResult.Word] {
+        let count = ore_word_count(session)
+        let certainties = certainty ? certainties(of: session) : []
+        return (0..<count).compactMap { index in
             var word = ore_word()
             guard ore_word_at(session, index, &word) != 0, let text = word.text else { return nil }
             let start = min(duration, max(0, Double(word.t0_ms) / 1000))
             return ASRResult.Word(text: String(cString: text), start: start,
-                                  end: min(duration, max(start, Double(word.t1_ms) / 1000)))
+                                  end: min(duration, max(start, Double(word.t1_ms) / 1000)),
+                                  confidence: certainties.count == count ? certainties[Int(index)] : nil)
         }
+    }
+
+    /// How sure the engine was of each word: as sure as of its least certain
+    /// piece. As in the engine, the first piece begins a word, and so does
+    /// every piece with a space in front.
+    private static func certainties(of session: OpaquePointer) -> [Double] {
+        var words: [Double] = []
+        for index in 0..<ore_token_count(session) {
+            var token = ore_token()
+            guard ore_token_at(session, index, &token) != 0, let text = token.text else { return [] }
+            // To 6 places, as the rule of `SecondEar` was measured.
+            let certainty = (Double(token.confidence) * 1e6).rounded() / 1e6
+            if words.isEmpty || text.pointee == 0x20 {
+                words.append(certainty)
+            } else {
+                words[words.count - 1] = min(words[words.count - 1], certainty)
+            }
+        }
+        return words
     }
 
     /// The engine's abort callback reads only this synchronized state.

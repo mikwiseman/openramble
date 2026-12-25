@@ -52,7 +52,7 @@ enum FalseStops {
         "you know", "um", "uh", "uhh", "uhm", "umm", "er", "erm", "hm", "hmm", "mm", "mmm", "ah", "oh", "ok", "okay",
         "number", "step", "item", "нет", "ой", "ох", "ах", "то есть", "точнее", "вернее", "стоп", "подожди", "погоди",
         "прости", "простите", "извини", "извините", "сорри", "ладно", "ну", "э", "ээ", "эээ", "эм", "эмм", "мм", "ммм",
-        "отправь", "отправить", "энтер", "буллет", "пункт", "номер", "шаг",
+        "отправь", "отправить", "энтер", "буллет", "булет", "пункт", "номер", "шаг",
     ]
 
     /// Words that open a sentence when a comma follows them: "first, milk".
@@ -96,7 +96,7 @@ enum FalseStops {
                 copied += next.count
                 continue
             }
-            result += afterComma.contains(next) && !noCommaAfter.contains(last) ? ", " : " "
+            result += wantsAComma(between: last, and: next) ? ", " : " "
         }
         return result + String(chars[copied...])
     }
@@ -143,11 +143,10 @@ enum FalseStops {
         openings(words).contains { $0.ends && commands.contains($0.said) }
     }
 
-    /// Whether what begins at `start` is no second half of a sentence: a
-    /// command or one of the openers.
-    private static func opensItsOwnSentence(_ chars: [Character], from start: Int) -> Bool {
-        let words = String(chars[start...].prefix(60)).split(whereSeparator: \.isWhitespace)
-        if let first = words.first, first.last == ",", openersWithAComma.contains(String(first.dropLast())) {
+    /// Whether what `words` begin is no second half of a sentence: a command or
+    /// one of the openers.
+    static func opensItsOwnSentence(_ words: [Substring]) -> Bool {
+        if let first = words.first, first.last == ",", openersWithAComma.contains(first.dropLast().lowercased()) {
             return true
         }
         return openings(words).contains { commands.contains($0.said) || openers.contains($0.said) }
@@ -156,18 +155,34 @@ enum FalseStops {
     /// An ordinary word in small letters, and not a name that is always small.
     private static func continues(_ chars: [Character], from start: Int) -> Bool {
         let word = wordAfter(chars, start)
+        // The Latin spellings are commands only in Russian context.
+        if word.elementsEqual(TrailingCommand.latinEnter),
+           chars[(start + word.count)...].allSatisfy({ ".!?,;: ".contains($0) }),
+           chars[..<start].contains(where: { $0.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter) }) {
+            return false
+        }
+        if word.elementsEqual("bullet"), SpokenLists.opensLatinBullet(String(chars[start...])) { return false }
         return word.first?.isLowercase == true
             && word.allSatisfy { $0.isLowercase || isJoiner($0) }
             && !smallNames.contains(String(word))
-            && !opensItsOwnSentence(chars, from: start)
+            && !opensItsOwnSentence(String(chars[start...].prefix(60)).split(whereSeparator: \.isWhitespace))
     }
 
     /// Whether "new paragraph" or "scratch that" stands right before the stop.
     private static func endsACommand(_ chars: [Character], before stop: Int) -> Bool {
-        let words = String(chars[max(0, stop - 40)..<stop]).split(whereSeparator: \.isWhitespace)
-        return (2...3).contains { count in
+        endsWithACommand(String(chars[max(0, stop - 40)..<stop]).split(whereSeparator: \.isWhitespace))
+    }
+
+    /// Whether the last two or three of `words` are a spoken command.
+    static func endsWithACommand(_ words: [Substring]) -> Bool {
+        (2...3).contains { count in
             words.count >= count && commands.contains(words.suffix(count).joined(separator: " ").lowercased())
         }
+    }
+
+    /// Whether Russian writes a comma between two words of one sentence.
+    static func wantsAComma(between last: String, and next: String) -> Bool {
+        afterComma.contains(next.lowercased()) && !noCommaAfter.contains(last.lowercased())
     }
 
     /// Whether the word before the stop is a whole word, or a number of three

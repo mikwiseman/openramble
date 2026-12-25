@@ -28,6 +28,7 @@ public actor LocalTranscriber {
     /// Recognition calls in flight. Residency's polite unload refuses while
     /// this is non-zero; only the forced unload (wedge recovery) ignores it.
     private var activeOperations = 0
+    private var reportsCertainty = false
     /// A silence inference that materializes Core ML/ANE execution state. It is
     /// single-flight, and a real dictation waits for it instead of competing for
     /// the same compute resources after the key is released.
@@ -147,6 +148,7 @@ public actor LocalTranscriber {
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
+        certainty: Bool = false,
         isDictation: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
@@ -163,12 +165,13 @@ public actor LocalTranscriber {
         guard generation == expectedGeneration, loadedDirectory != nil else { throw CancellationError() }
         defer { lastRunEnded = .now }
         let result: [Result<ASRResult, ASREngineError>]
-        if let ore = engine as? OreAdapter {
-            result = try await ore.transcribe(
+        if let directed = engine as? any DirectedASREngineAdapting {
+            result = try await directed.transcribe(
                 batch: batch,
                 timestamps: timestamps,
                 speakerConditioning: speakerConditioning,
                 marks: marks,
+                certainty: certainty,
                 isDictation: isDictation,
                 shouldYield: shouldYield
             )
@@ -330,7 +333,8 @@ public actor LocalTranscriber {
                 if timed {
                     result = try await self.transcribeTimed(
                         samples: samples,
-                        speakerConditioning: speakerConditioning
+                        speakerConditioning: speakerConditioning,
+                        certainty: false
                     )
                 } else if let speakerConditioning {
                     result = try await self.transcribe(
@@ -518,6 +522,22 @@ public actor LocalTranscriber {
         marks: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> ASRResult {
+        try await transcribeTimed(
+            samples: samples,
+            speakerConditioning: speakerConditioning,
+            marks: marks,
+            certainty: marks && reportsCertainty,
+            shouldYield: shouldYield
+        )
+    }
+
+    private func transcribeTimed(
+        samples: [Float],
+        speakerConditioning: SpeakerConditioning?,
+        marks: Bool = true,
+        certainty: Bool,
+        shouldYield: @escaping @Sendable () -> Bool = { false }
+    ) async throws -> ASRResult {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
         guard !samples.isEmpty else {
             throw ASREngineError.unsupportedAudioFormat("empty recording")
@@ -531,6 +551,7 @@ public actor LocalTranscriber {
             timestamps: true,
             speakerConditioning: speakerConditioning,
             marks: marks,
+            certainty: certainty,
             shouldYield: shouldYield
         )
         guard results.count == 1, let result = results.first else {
@@ -597,6 +618,23 @@ public actor LocalTranscriber {
     /// Hand the person's taught words to the engine; see `ASREngineAdapting`.
     public func setVocabulary(_ terms: [String]) async {
         await engine.setVocabulary(terms)
+    }
+
+    /// Replaces the forms protected during spelling, also on an open model.
+    public func setTaught(_ forms: [TaughtForm]) async {
+        await engine.setTaught(forms)
+    }
+
+    /// Whether the timed words of a finished short take say how sure the
+    /// engine was of them, which `SecondEar` needs. A look at a running one,
+    /// a file and a take over 30 seconds never do.
+    public func setReportsCertainty(_ reports: Bool) {
+        reportsCertainty = reports
+    }
+
+    /// Tell the engine which languages the person writes in; see `PersonLanguages`.
+    public func setLanguages(_ codes: [String]) async {
+        await engine.setLanguages(codes)
     }
 
     /// Lock-safe nonisolated check for whether the currently loaded model

@@ -16,6 +16,8 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation.
 
+On the Mac, **Better text in noise** is on by default where available. For faster text, turn it off in Settings under Dictation.
+
 While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the listening window** in Settings, on the Mac, Windows and Linux. **Small** is the moving reeds alone. **Tiny** is hardly larger than a word. It still grows when something needs you, such as a microphone that was unplugged.
 
 On Windows and Linux you can also choose the microphone, in Settings or in the menu of the tray icon. If it is not plugged in, the system's own microphone hears until it is back.
@@ -169,6 +171,8 @@ Ramble also runs inside a browser tab, at [ramble.is/talk](https://ramble.is/tal
 ## Languages
 
 Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. Speak one language per dictation.
+
+A word or two say little about their language, so the app also looks at which languages your computer or phone is in, and on the Mac and the iPhone at which keyboards you have. With an English and a Russian keyboard, "девять" is written in Russian letters and not as "Devite". Ramble reads only the names of the languages, never what you type.
 
 **Hebrew** has a speech model of its own, on the Mac only. Download it in Settings, under General. When your keyboard is set to Hebrew, Ramble listens in Hebrew. It is [`parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0.
 

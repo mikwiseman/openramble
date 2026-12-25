@@ -83,6 +83,15 @@ typedef struct {
     float *         f32;
 } ore_dec_mat;
 
+// The alphabet a piece is written in, for `ore_session.letters`. A piece without
+// letters has none of these bits.
+enum {
+    ORE_LETTERS_LATIN    = 1,
+    ORE_LETTERS_CYRILLIC = 2,
+    ORE_LETTERS_GREEK    = 4,
+    ORE_LETTERS_FOREIGN  = 128,  // it has a letter that none of the person's languages uses
+};
+
 struct ore_model {
     ore_gguf * g;
     // encoder
@@ -183,9 +192,12 @@ typedef struct {
     float p;
     int   step;      // encoder frame it was emitted at
     int   duration;  // frames the model said it spans
+    float latin;     // nats that Latin letters were short of being written here, 0 = not known
 } ore_raw_token;
 
 struct ore_trie;
+struct ore_taught;
+struct ore_taught_form;
 struct ore_bpe_lm;
 
 typedef struct {
@@ -195,6 +207,13 @@ typedef struct {
     int             span_pre_valid;
     int             span_pre_n;
     int             span_pre_ids[8];
+    // What the last questions to ore_score_span asked the joint about one
+    // stretch of frames, see `span_columns` in ore_decoder.c.
+    ore_buf         span_proj, span_val;
+    int *           span_from;     // [2 * span_cap]: the text a column adds a piece to, and that piece
+    uint8_t *       span_known;    // [span_cap][span_F]
+    int             span_n, span_cap, span_F;
+    int             span_key_n, span_key[8];
     ore_raw_token * raw;
     int             n_raw, cap_raw;
     struct ore_trie * boost;   // NULL when no vocabulary is set
@@ -204,7 +223,11 @@ typedef struct {
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;
     double          last_stretch;  // how much longer than the clip those frames are, 0 = not at all
+    uint8_t         alphabets;             // while a reading is held to them: ORE_LETTERS_*, else 0
+    int             want_score;
+    double          path_score;            // of the last greedy decode, when asked for
     int             other_from, other_to;  // raw[from, to) was heard in another encoding than last_proj
+    float           lean;  // added to the score of every piece in Latin letters, see the end of ore_decoder.c
 } ore_dec;
 
 typedef void (*ore_dump_fn)(void * user, const char * name, const float * data, int rows, int cols);
@@ -245,6 +268,14 @@ struct ore_session {
     double awaited_at;         // when that ended
     ore_mel         shorter_throat;  // filters for one of these listens, made on first use
     const ore_mel * other_mel;       // the filters in use when they are not the model's own
+    const uint8_t * spelling;  // the caller's table, NULL = words stay as heard
+    struct ore_taught * taught;  // what the person's dictionary looks for in the text, NULL = nothing
+    int    cut_before, cut_after;  // 1 = the caller has cut the clip out of a longer recording there
+    int    more_pieces;            // 1 = the clip has another piece after the one that is read now
+    int    went_before, goes_on;   // of the piece that is read now: a taught phrase may lie across that end
+    uint8_t * letters;         // [n_token_cls] ORE_LETTERS_* of each piece, NULL when no languages are known
+    uint8_t   letters_mine;    // the ORE_LETTERS_* alphabets the person's languages are written in
+    uint8_t   letters_slavic;  // 1 = one of them is a Slavic language written in a-z
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
@@ -279,6 +310,11 @@ struct ore_session {
 ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
     return s && ore_atomic_load_i32(&s->gpu_enabled) != 0;
 }
+
+// Says which pieces hold letters of the languages `codes` ("en", "ru"). Returns 0
+// when out of memory. `n` 0, or a language whose letters are not known, says
+// nothing about any piece.
+int ore_letters_set(struct ore_session * s, const char * const * codes, int n);
 
 typedef enum {
     ORE_SCAN_NONE,       // Keep the first decode.
@@ -317,6 +353,15 @@ int     ore_surest(const double * sure, const int * n_words, const double * apar
 // Whether the few words in dec->raw survive a look in which silence weighs
 // `doubt` more. Leaves them as they are. -1 when out of memory or aborted.
 int ore_words_hold(struct ore_session * s, float doubt);
+
+// One more plain look at the cached frames, this time leaning to Latin letters
+// by `lean` nats. Replaces dec->raw. Returns 0 when out of memory or aborted.
+int ore_decode_leaning(struct ore_session * s, float lean);
+
+// Where the settled words of dec->raw have an English word in Russian letters,
+// writes it the way people type it, see the end of ore_decoder.c.
+void ore_usual_spelling(struct ore_session * s);
+int  ore_spelling_valid(const uint8_t * table, size_t size);
 
 // Retry only a speech-filled hole in the cached projection, between
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
@@ -398,6 +443,11 @@ int ore_drop_timeless_tail(const struct ore_model * m, ore_raw_token * raw, int 
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
 int  ore_boost_set_weighted(struct ore_session * s, const void * entries, int n_entries);
 void ore_boost_free(struct ore_trie * b);
+int  ore_taught_set(struct ore_session * s, const struct ore_taught_form * forms, int n);
+void ore_taught_free(struct ore_taught * t);
+
+// Lets go of what the last questions to ore_score_span left behind.
+void ore_span_free(ore_dec * d);
 
 // Forced-aligns `text` over the cached single-segment projection frames covering
 // [t0_ms, t1_ms]. Returns ORE_OK, ORE_ERR_INVALID, or ORE_ERR_MEMORY.

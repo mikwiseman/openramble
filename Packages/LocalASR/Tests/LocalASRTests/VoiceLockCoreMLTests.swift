@@ -113,7 +113,7 @@ final class VoiceLockCoreMLTests: XCTestCase {
 
     func testShortAudioAndMalformedVoiceprintFailOpen() async {
         let diarizer = CoreMLSpeakerDiarizer()
-        let modelDir = Self.installedSpeakerModelDirectory() ?? URL.temporaryDirectory
+        let modelDir = Self.speakerModelDirectory() ?? URL.temporaryDirectory
         let tooShort = [Float](repeating: 0.1, count: 1_000)
 
         let shortEmbedding = await diarizer.voiceEmbedding(samples: tooShort, modelDirectory: modelDir)
@@ -129,8 +129,8 @@ final class VoiceLockCoreMLTests: XCTestCase {
     }
 
     func testInstalledWeSpeakerEmbeddingIsUnitNormAndAmplitudeInvariant() async throws {
-        guard let modelDir = Self.installedSpeakerModelDirectory() else {
-            throw XCTSkip("Optional wespeaker_v2.mlmodelc not installed on this machine")
+        guard let modelDir = Self.speakerModelDirectory() else {
+            throw XCTSkip("no wespeaker_v2.mlmodelc under WAI_MODELS_ROOT")
         }
 
         let diarizer = CoreMLSpeakerDiarizer()
@@ -165,9 +165,12 @@ final class VoiceLockCoreMLTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(quietSims.maxSubWindow, quietSims.whole - 1e-4)
     }
 
-    private static func installedSpeakerModelDirectory() -> URL? {
-        let base = FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Application Support/OpenRamble/Models/speaker-diarization-coreml", directoryHint: .isDirectory)
+    /// Only in the folder of models that the run names, as in the end-to-end
+    /// tests. What the installed Ramble uses is never opened.
+    private static func speakerModelDirectory() -> URL? {
+        guard let root = ProcessInfo.processInfo.environment["WAI_MODELS_ROOT"], !root.isEmpty else { return nil }
+        let base = URL(fileURLWithPath: root, isDirectory: true)
+            .appending(path: "speaker-diarization-coreml", directoryHint: .isDirectory)
         guard let enumerator = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil) else {
             return nil
         }

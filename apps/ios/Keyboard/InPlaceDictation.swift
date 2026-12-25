@@ -315,7 +315,7 @@ final class InPlaceDictation {
         } else if secondsAllowFileRetry && duration > FilePiecePlanner.wholeSeconds {
             // Speech that never paused. Its file is long enough to be cut into
             // pieces the keyboard has room for.
-            words = try? await writer.write(fileURL: take.audio, polish: polish)
+            words = try? await writer.write(fileURL: take.audio, fromKeyboard: true, polish: polish)
         }
         guard let words else {
             // The recording is in its file, and the app writes it when it
@@ -358,13 +358,21 @@ final class InPlaceDictation {
 
     /// Opens the model while the microphone opens, so neither waits for the other.
     private func open(_ models: [URL]) -> Task<Void, any Error> {
-        if let opening { return opening }
+        if let opening {
+            // The model may outlive a visit to the keyboard. Refresh the book even then.
+            return Task { [writer, polish] in
+                try await opening.value
+                await writer.know(polish)
+            }
+        }
         let writer = writer
-        let terms = polish.vocabulary
+        let book = polish
+        let languages = KeyboardBridge.loadLanguages()
         let task = Task { @MainActor [weak self] in
             try await writer.prepareFirstAvailable(models)
             await writer.setActiveCPUThreads(Self.threads)
-            await writer.know(terms)
+            await writer.know(book)
+            await writer.expect(languages)
             await writer.warmUp()
             if let self, !self.isAway, self.phase == .idle { self.scheduleIdleSessionLifecycle() }
         }

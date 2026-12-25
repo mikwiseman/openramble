@@ -1328,6 +1328,71 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
     CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
           "span: unwritable text should return ORE_ERR_INVALID");
+    {
+        // Against every path written out, over frames where most texts are far
+        // off: a stretch of blanks and other words. The predictor is silent
+        // here, so a frame's logits are its projection.
+        enum { FRAMES = 60 };
+        float * far_proj = (float *) calloc((size_t) FRAMES * JH, sizeof(float));
+        for (int t = 0; t < FRAMES; ++t) {
+            memcpy(far_proj + t * JH, proj + (t % 7 < 3 ? t % 7 : 3) * JH, JH * sizeof(float));
+            far_proj[t * JH + 4] = (float) (t % 5) * 3.0f;
+        }
+        s.dec.last_proj = far_proj;
+        s.dec.last_T    = FRAMES;
+        s.dec.n_raw     = 0;
+        static const struct {
+            const char * text;
+            int          ids[6], n;
+        } texts[] = {
+            { "Qwen", { 0, 1, 2 }, 3 },         { "Quen", { 3, 2 }, 2 },
+            { "Qwen Quen", { 0, 1, 2, 3, 2 }, 5 }, { "Qwen", { 0, 1, 2 }, 3 },
+            { "Quen Quen", { 3, 2, 3, 2 }, 4 },    { "Qwen Qwen", { 0, 1, 2, 0, 1, 2 }, 6 },
+        };
+        float together[6];
+        for (int i = 0; i < 6; ++i) {
+            CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &together[i]) == ORE_OK, "span: '%s' has no score",
+                  texts[i].text);
+        }
+        for (int i = 0; i < 6; ++i) {
+            double dp[FRAMES + 1][7];
+            for (int t = 0; t <= FRAMES; ++t) {
+                for (int u = 0; u < 7; ++u) dp[t][u] = 0.0;
+            }
+            dp[0][0] = 1.0;
+            for (int t = 0; t < FRAMES; ++t) {
+                double pieces_sum = 0.0, dur_sum = 0.0, p[JH];
+                for (int j = 0; j < JH; ++j) p[j] = exp((double) far_proj[t * JH + j]);
+                for (int j = 0; j < NT; ++j) pieces_sum += p[j];
+                for (int j = 0; j < m.n_dur; ++j) dur_sum += p[NT + j];
+                for (int u = 0; u <= texts[i].n; ++u) {
+                    for (int j = 0; j < m.n_dur; ++j) {
+                        const double here = dp[t][u] * p[NT + j] / dur_sum;
+                        const int    dur  = m.durations[j], wait = dur ? dur : 1;
+                        dp[ORE_MIN(FRAMES, t + wait)][u] += here * p[m.blank_id] / pieces_sum;
+                        if (u < texts[i].n) {
+                            dp[ORE_MIN(FRAMES, t + dur)][u + 1] += here * p[texts[i].ids[u]] / pieces_sum;
+                        }
+                    }
+                }
+            }
+            const double whole = log(dp[FRAMES][texts[i].n]) / FRAMES;
+            CHECK(fabs(whole - together[i]) < 1e-5, "span: '%s' scores %.7f, all paths %.7f", texts[i].text, together[i],
+                  whole);
+            float alone = 0.0f;
+            s.dec.span_n = 0;
+            CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &alone) == ORE_OK && alone == together[i],
+                  "span: '%s' scores %.7f after others, %.7f alone", texts[i].text, together[i], alone);
+        }
+        // Other frames of the same length are not taken for these.
+        float before = 0.0f, after = 0.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 800, &before) == ORE_OK, "span: no score for the first ten frames");
+        for (int j = 0; j < JH; ++j) far_proj[4 * JH + j] += j == 1 ? 6.0f : 0.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 800, &after) == ORE_OK && after != before, "span: an old answer for new frames");
+        s.dec.last_proj = NULL;
+        s.dec.last_T    = 0;
+        free(far_proj);
+    }
 
     // 1c. With the voice lock on, a second look is checked against the same
     //     look without taught words. "apple" exists only under the onset bias;
@@ -1463,9 +1528,39 @@ static void test_boost_beam_and_span_score(void) {
     ore_session_set_token_reward(&s, NAN);
     CHECK(s.token_reward == 0.0f, "beam: token_reward NaN reset failed");
 
+    // 6. A model that writes е for ё still knows a name taught with ё: it is
+    //    hinted, and scored exactly like the same name with е.
+    const char * cyrillic[] = { "▁П", "е", "тр", "▁Пи", "▁Е", "ль" };
+    for (int i = 0; i < 6; ++i) {
+        pieces[i] = cyrillic[i];
+        plen[i]   = (uint32_t) strlen(cyrillic[i]);
+    }
+    free(s.dec.pm_slot);
+    s.dec.pm_slot = NULL;
+    s.beam_width  = 1;
+    memset(proj, 0, sizeof proj);
+    proj[0 * JH + 3] = 9.0f; proj[0 * JH + 0] = 7.5f; proj[0 * JH + 6] = 1.0f; proj[0 * JH + NT + 1] = 10.0f;
+    proj[1 * JH + 1] = 8.5f; proj[1 * JH + 6] = 1.0f; proj[1 * JH + NT + 1] = 10.0f;
+    proj[2 * JH + 2] = 9.0f; proj[2 * JH + 6] = 1.0f; proj[2 * JH + NT + 1] = 10.0f;
+    proj[3 * JH + 6] = 10.0f; proj[3 * JH + NT + 1] = 10.0f;
+    const char * with_yo[] = { "Пётр" };
+    CHECK(ore_session_set_vocabulary(&s, with_yo, 1) == ORE_OK, "yo: set vocabulary failed");
+    CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FRAGMENT), "yo: decode failed");
+    CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+          "yo: the taught name wasn't hinted, got n=%d first=%d", s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+    const char * const pairs[][2] = { { "Пётр", "Петр" }, { "Ёль", "Ель" } };
+    for (int i = 0; i < 2; ++i) {
+        float yo = -1.0f, ye = -2.0f;
+        CHECK(ore_score_span(&s, pairs[i][0], 0, 240, &yo) == ORE_OK, "yo: %s has no score", pairs[i][0]);
+        CHECK(ore_score_span(&s, pairs[i][1], 0, 240, &ye) == ORE_OK, "yo: %s has no score", pairs[i][1]);
+        CHECK(yo == ye, "yo: %s scores %.3f, %s %.3f", pairs[i][0], yo, pairs[i][1], ye);
+    }
+
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
+    ore_span_free(&s.dec);
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                          &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -1479,6 +1574,150 @@ static void test_boost_beam_and_span_score(void) {
     free(zero_pb);
     free(eye_ow);
     free(zero_ob);
+}
+
+static void test_languages(void) {
+    // One word a frame, every logit chosen by hand: how much likelier the first
+    // reading is than the second one is then the difference of two numbers.
+    enum { H = 4, L = 1, JH = 16, NT = 11, ND = 5 };
+    enum { DVA, DVA_RU, PET, PET_CS, TIY_UK, TIY_NO, TOY, THREE, DVA_EL, C, BLANK };
+    const char * pieces[NT] = { "▁dva", "▁два", "▁pet", "▁pět", "▁тій", "▁тыі", "▁той", "▁3", "▁δύο", "▁C", "<blank>" };
+    uint32_t     plen[NT];
+    uint8_t      ptype[NT];
+    for (int i = 0; i < NT; ++i) {
+        plen[i]  = (uint32_t) strlen(pieces[i]);
+        ptype[i] = i == BLANK ? 3 : 1;
+    }
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden     = H;
+    m.pred_layers     = L;
+    m.joint_hidden    = JH;
+    m.n_token_cls     = NT;
+    m.blank_id        = BLANK;
+    m.n_dur           = ND;
+    m.joint_n         = NT + ND;
+    m.max_symbols     = 10;
+    m.mel.sample_rate = 16000;
+    m.mel.hop_length  = 160;
+    m.vocab.n_tokens  = NT;
+    m.vocab.piece     = pieces;
+    m.vocab.piece_len = plen;
+    m.vocab.type      = ptype;
+    m.vocab.unk_id    = -1;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+    float * zero = (float *) calloc((size_t) NT * JH * JH, sizeof(float));
+    float * eye  = (float *) calloc((size_t) JH * JH, sizeof(float));
+    for (int i = 0; i < JH; ++i) eye[i * JH + i] = 1.0f;
+    m.embed.f32 = m.lstm_wx[0].f32 = m.lstm_wh[0].f32 = m.pred_w.f32 = zero;
+    m.lstm_b = m.pred_b = m.out_b = zero;
+    m.out_w.f32                   = eye;
+
+    struct ore_session s;
+    memset(&s, 0, sizeof s);
+    s.m          = &m;
+    s.k          = &ore_kernels_generic;
+    s.n_threads  = 1;
+    s.beam_width = 1;
+
+    enum { NONE, EN, EN_RU, EN_HE_RU, EN_JA_RU, EN_EL, EN_PL_RU, N_SETS };
+    const char * const languages[N_SETS][3] = {
+        { NULL }, { "en" }, { "en-US", "ru_RU" }, { "en", "he", "ru" }, { "en", "ja", "ru" }, { "en", "el" },
+        { "en", "pl", "ru" },
+    };
+    const int n_languages[N_SETS] = { 0, 1, 2, 3, 3, 2, 3 };
+    const struct {
+        const char * what;
+        int          set, words, first, second;
+        float        lead;  // how much likelier `first` is
+        int          expected;
+    } cases[] = {
+        { "without languages nothing changes", NONE, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a Russian word in a-z goes back to Cyrillic", EN_RU, 1, DVA, DVA_RU, 3.9f, DVA_RU },
+        { "a word in a-z stays with a person who writes Polish", EN_PL_RU, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a clearly English word stays", EN_RU, 1, DVA, DVA_RU, 4.1f, DVA },
+        { "the leads of the words add up", EN_RU, 2, DVA, DVA_RU, 2.1f, DVA },
+        { "without a Cyrillic keyboard a-z stays", EN, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "a keyboard this model has no letters for is no objection", EN_HE_RU, 1, DVA, DVA_RU, 3.0f, DVA_RU },
+        { "a language we know nothing about turns it off", EN_JA_RU, 1, DVA, DVA_RU, 1.0f, DVA },
+        { "Greek has its own alphabet too", EN_EL, 1, DVA, DVA_EL, 3.0f, DVA_EL },
+        { "a digit is not the person's alphabet", EN_RU, 1, DVA, THREE, 1.0f, DVA },
+        { "a word that no language spells so gives way", EN_RU, 1, TIY_NO, TOY, 1.9f, TOY },
+        { "but not to a much weaker one", EN_RU, 1, TIY_NO, TOY, 2.1f, TIY_NO },
+        { "a Ukrainian word stays without a Ukrainian keyboard", EN_RU, 1, TIY_UK, TOY, 0.1f, TIY_UK },
+        { "Russian stays for somebody with an English keyboard only", EN, 1, TOY, DVA, 1.0f, TOY },
+        { "a Czech word stays among the languages in a-z", EN_RU, 1, PET_CS, PET, 0.1f, PET_CS },
+        { "a Czech word gives way to a Russian one", EN_RU, 1, PET_CS, TOY, 3.9f, TOY },
+        { "four words are few", EN_RU, 4, DVA, DVA_RU, 0.9f, DVA_RU },
+        { "five words say their language themselves", EN_RU, 5, DVA, DVA_RU, 0.1f, DVA },
+    };
+    float proj[8 * JH];
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+        memset(proj, 0, sizeof proj);
+        for (int t = 0; t < cases[c].words; ++t) {
+            for (int i = 0; i < NT; ++i) proj[t * JH + i] = -30.0f;
+            proj[t * JH + cases[c].first]  = 9.0f;
+            proj[t * JH + cases[c].second] = 9.0f - cases[c].lead;
+            proj[t * JH + NT + 1]          = 10.0f;
+        }
+        CHECK(ore_session_set_languages(&s, languages[cases[c].set], n_languages[cases[c].set]) == ORE_OK,
+              "languages: %s: not set", cases[c].what);
+        s.dec.ext_enc_proj = proj;
+        CHECK(ore_decode(&s, NULL, cases[c].words, ORE_SCAN_NONE), "languages: %s: failed", cases[c].what);
+        int as_expected = s.dec.n_raw == cases[c].words;
+        for (int i = 0; as_expected && i < s.dec.n_raw; ++i) {
+            as_expected = s.dec.raw[i].id == cases[c].expected && s.dec.raw[i].step == i;
+        }
+        CHECK(as_expected, "languages: %s: got %d words, first %s", cases[c].what, s.dec.n_raw,
+              s.dec.n_raw > 0 ? pieces[s.dec.raw[0].id] : "none");
+    }
+
+    // An English word inside a Russian phrase is what the person said.
+    memset(proj, 0, sizeof proj);
+    for (int t = 0; t < 2; ++t) {
+        for (int i = 0; i < NT; ++i) proj[t * JH + i] = -30.0f;
+        proj[t * JH + (t ? DVA : TOY)] = 9.0f;
+        proj[t * JH + DVA_RU]          = 8.0f;
+        proj[t * JH + NT + 1]          = 10.0f;
+    }
+    CHECK(ore_session_set_languages(&s, languages[EN_RU], 2) == ORE_OK, "languages: not set");
+    CHECK(ore_decode(&s, NULL, 2, ORE_SCAN_NONE) && s.dec.n_raw == 2 && s.dec.raw[0].id == TOY &&
+              s.dec.raw[1].id == DVA, "languages: a mixed phrase stays mixed");
+
+    // A word the person taught stays as they wrote it, though the plain reading
+    // is Russian and nearly as likely.
+    const char * taught[] = { "C" };
+    CHECK(ore_session_set_vocabulary(&s, taught, 1) == ORE_OK, "languages: vocabulary not set");
+    for (int i = 0; i < NT; ++i) proj[i] = -30.0f;
+    proj[DVA_RU] = 9.0f;
+    proj[C]      = 8.0f;
+    CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE) && s.dec.n_raw == 1 && s.dec.raw[0].id == C,
+          "languages: a taught word was taken away");
+    CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "languages: vocabulary not cleared");
+
+    // Nor is one that the person's dictionary looks for as it came out.
+    const ore_taught_form misheard = { "Dva", 1 };
+    memset(proj, 0, sizeof proj);
+    for (int i = 0; i < NT; ++i) proj[i] = -30.0f;
+    proj[DVA]    = 9.0f;
+    proj[DVA_RU] = 8.0f;
+    proj[NT + 1] = 10.0f;
+    CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE) && s.dec.n_raw == 1 && s.dec.raw[0].id == DVA_RU,
+          "languages: a word that nobody taught stayed in a-z");
+    CHECK(ore_session_set_taught(&s, &misheard, 1) == ORE_OK, "languages: a taught form not set");
+    CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE) && s.dec.n_raw == 1 && s.dec.raw[0].id == DVA,
+          "languages: a taught form went to another alphabet");
+    CHECK(ore_session_set_taught(&s, NULL, 0) == ORE_OK, "languages: a taught form not cleared");
+
+    CHECK(ore_session_set_languages(NULL, NULL, 0) == ORE_ERR_INVALID, "languages: a session is needed");
+    CHECK(ore_session_set_languages(&s, NULL, 1) == ORE_ERR_INVALID, "languages: a list is needed");
+    CHECK(ore_session_set_languages(&s, NULL, 0) == ORE_OK && s.letters == NULL, "languages: not cleared");
+
+    // The vocabulary also built a piece map and scratch for span scoring.
+    ore_session_trim(&s);
+    free(s.dec.raw);
+    free(zero);
+    free(eye);
 }
 
 static void test_beam_and_trie_fixes(void) {
@@ -1771,6 +2010,7 @@ static void test_beam_and_trie_fixes(void) {
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
+    ore_span_free(&s.dec);
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                          &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -1871,8 +2111,16 @@ static void marks_free(marks_case * c) {
     ore_buf * bufs[] = { &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates, &d->recur, &d->act, &d->x };
     for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
     ore_boost_free(d->boost);
+    ore_taught_free(c->s.taught);
     free(d->raw);
     free(d->pm_slot);
+}
+
+// Hands over the forms of a person's dictionary, all with their endings or all without.
+static void teach(marks_case * c, const char * const * forms, int n, int endings) {
+    ore_taught_form list[8];
+    for (int i = 0; i < n; ++i) list[i] = (ore_taught_form) { forms[i], endings };
+    CHECK(ore_session_set_taught(&c->s, list, n) == ORE_OK, "taught: not set");
 }
 
 static void test_marks(void) {
@@ -2052,6 +2300,16 @@ static void test_marks_russian(void) {
     const int before = c.s.dec.n_raw;
     ore_restore_marks(&c.s, 0);
     CHECK(c.s.dec.n_raw == before, "marks: a second pass changed the Russian text");
+    // Somebody's dictionary looks for these two words with nothing between them.
+    const char * phrase[] = { "Платёж который" };
+    marks_say(&c, bare, 10);
+    marks_near(&c, 1, COMMA, 7.0f);
+    marks_near(&c, 2, COMMA, 7.0f);
+    marks_near(&c, 6, STOP, 8.5f);
+    teach(&c, phrase, 1, 1);
+    ore_restore_marks(&c.s, 0);
+    MARKS_ARE(" покажи мне, платеж который я не знаю. Да я знаю", "a taught phrase in Russian");
+    CHECK(ore_session_set_taught(&c.s, NULL, 0) == ORE_OK, "marks: not cleared");
 
     // A name keeps its letter, a dash parts like a mark, and "i" is no pronoun.
     const int name[8] = { SHOW, ME, DASH, ANNA, I_, NOT, KNOW, SMALL_I };
@@ -2109,6 +2367,441 @@ static void test_marks_numbers(void) {
     for (int i = 0; i < 8; ++i) marks_near(&c, i, COMMA, 9.0f);
     ore_restore_marks(&c.s, 0);
     MARKS_ARE(" the, is, please, six hundred seventy third, six, please", "an English number");
+    marks_free(&c);
+}
+
+// A table of ore_session_set_spelling() for a few words, each in a bucket of its own.
+enum { SPELL_HEAD = 8 + 4 * 16385, SPELL_MAX = 24 };
+typedef struct {
+    const char * word;
+    int          often;  // sixths of a doubling, 128 more for a word with large letters
+} typed_word;
+
+static uint32_t typed_hash(const char * w) {
+    uint64_t h = 0xCBF29CE484222325u;
+    for (; *w; ++w) h = (h ^ (uint8_t) *w) * 0x100000001B3u;
+    return (uint32_t) (h ^ (h >> 32));
+}
+
+static size_t spelling_table(uint8_t * out, const typed_word * words, int n) {
+    uint32_t at = 0;
+    memcpy(out, "ORS1", 4);
+    for (uint32_t b = 0; b < 16384; ++b) {
+        for (int i = 0; i < 4; ++i) out[8 + 4 * b + (uint32_t) i] = (uint8_t) (at >> (8 * i));
+        for (int i = 0; i < n; ++i) {
+            const uint32_t h = typed_hash(words[i].word);
+            if (((h >> 16) & 16383) != b) continue;
+            uint8_t * e = out + SPELL_HEAD + 3 * at++;
+            e[0]        = (uint8_t) h;
+            e[1]        = (uint8_t) (h >> 8);
+            e[2]        = (uint8_t) words[i].often;
+        }
+    }
+    for (int i = 0; i < 4; ++i) out[8 + 4 * 16384 + i] = out[4 + i] = (uint8_t) (at >> (8 * i));
+    return SPELL_HEAD + 3 * (size_t) at;
+}
+
+// Lets the model write `ids`, with `other` in Latin letters `short_by` nats behind word `i`.
+static void spelling_say(marks_case * c, const int * ids, int n, const int * other, const float * short_by) {
+    marks_say(c, ids, n);
+    for (int i = 0; i < n; ++i) {
+        if (other[i] >= 0) c->frames[i * MK_STEP][other[i]] = 10.0f - short_by[i];
+    }
+    CHECK(ore_decode_leaning(&c->s, 0.0f) == 1, "spelling: the plain look failed");
+}
+
+static void test_usual_spelling(void) {
+    enum {
+        SHOW, DIGITAL_R, DIGITAL, BIG_DIGITAL, DEPLOY_R, DEPLOY, REAL_R, REAL, TIME_R, TIME, TUBE_R, TUBE, HOUSE_R, DOM,
+        BIG_DIGITAL_R, YI, STILL, STOP, G_, GA_, GAB_R, GAB, A_R
+    };
+    static const char * pieces[MK_NT] = {
+        "\xE2\x96\x81" "покажи", "\xE2\x96\x81" "диджитал", "\xE2\x96\x81" "digital", "\xE2\x96\x81" "Digital", "\xE2\x96\x81" "деплой",
+        "\xE2\x96\x81" "deploy", "\xE2\x96\x81" "реал",     "\xE2\x96\x81" "real",    "\xE2\x96\x81" "тайм",    "\xE2\x96\x81" "time",
+        "\xE2\x96\x81" "ютуб",   "\xE2\x96\x81" "YouTube",  "\xE2\x96\x81" "дом",     "\xE2\x96\x81" "dom",     "\xE2\x96\x81" "Диджитал",
+        "\xE2\x96\x81" "їх",     "\xE2\x96\x81" "още",      ".",
+        "\xE2\x96\x81" "г",      "\xE2\x96\x81" "га",       "\xE2\x96\x81" "габ",     "\xE2\x96\x81" "gab",     "а",
+        "<unk>",                 "<blank>",
+    };
+    static const typed_word typed[] = { { "диджитал", 9 }, { "digital", 45 },      { "деплой", 40 }, { "deploy", 36 },
+                                        { "реал", 38 },    { "real", 37 },         { "тайм", 40 },   { "time", 50 },
+                                        { "ютуб", 44 },    { "youtube", 58 + 128 }, { "дом", 70 },    { "dom", 57 },
+                                        { "gab", 20 },    { "реал-диджитал", 127 } };
+    static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
+    const size_t   size = spelling_table(table, typed, (int) (sizeof(typed) / sizeof(typed[0])));
+    uint8_t        scripts[MK_NT];
+    for (int i = 0; i < MK_NT; ++i) {
+        const char first = pieces[i][0] == '.' || pieces[i][0] == '<' ? 0 : pieces[i][strlen(pieces[i]) - 1];
+        scripts[i]       = i == YI ? ORE_SCRIPT_OTHER_NON_LM : !first ? ORE_SCRIPT_NEUTRAL : first > 0 && first < 0x7F ? ORE_SCRIPT_LATIN_ASCII : ORE_SCRIPT_CYR_RU;
+    }
+    static marks_case c;
+    marks_model(&c, pieces, 23);
+    c.m.vocab.tok_script = scripts;
+
+    CHECK(!ore_session_set_spelling(&c.s, table, size - 1), "spelling: took a table cut short");
+    CHECK(!ore_session_set_spelling(&c.s, "ORS2", 4), "spelling: took something else for a table");
+    table[8 + 4 * 700 + 3] = 1;
+    CHECK(!ore_session_set_spelling(&c.s, table, size), "spelling: took a table that points outside");
+    table[8 + 4 * 700 + 3] = 0;
+    CHECK(ore_session_set_spelling(&c.s, table, size), "spelling: refused a good table");
+
+    // "digital" is what people type, and "деплой" is.
+    const int   take[5]  = { DEPLOY_R, SHOW, DIGITAL_R, SHOW, HOUSE_R };
+    const int   latin[5] = { DEPLOY, -1, DIGITAL, -1, DOM };
+    const float gap[5]  = { 3, 0, 3, 0, 3 };
+    spelling_say(&c, take, 5, latin, gap);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "the plain look");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "the usual spelling");
+    CHECK(c.s.dec.raw[2].step == 2 * MK_STEP && c.s.dec.raw[3].step == 3 * MK_STEP, "spelling: a word moved");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "a second time");
+
+    // How far behind the other letters may be.
+    const float wide[5] = { 9, 0, 7, 0, 9 }, too_wide[5] = { 9, 0, 8.5f, 0, 9 };
+    spelling_say(&c, take, 5, latin, wide);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "the firm look");
+    spelling_say(&c, take, 5, latin, too_wide);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "a word that is surely Russian");
+
+    // Half a word in each alphabet is what nobody types, however sure the model
+    // is of the second half.
+    const int   half[4] = { SHOW, DIGITAL, A_R, SHOW }, half_latin[4] = { -1, -1, -1, -1 };
+    const float half_near[4] = { 0, 0, 0, 0 };
+    spelling_say(&c, half, 4, half_latin, half_near);
+    MARKS_ARE(" покажи digitalа покажи", "half and half");
+    c.frames[2 * MK_STEP][STOP] = 9.0f;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи digital. покажи", "half and half, one alphabet");
+
+    // A search with four guesses knows as well where Latin letters are near.
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.beam_width       = 4;
+    c.s.dec.ext_enc_proj = c.s.dec.last_proj;
+    CHECK(ore_decode(&c.s, NULL, c.s.dec.last_T, ORE_SCAN_NONE) == 1, "spelling: four guesses failed");
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "four guesses");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи digital покажи дом", "four guesses in the usual spelling");
+    c.s.beam_width       = 1;
+    c.s.dec.ext_enc_proj = NULL;
+
+    // Two words are judged together: "реал" alone would stay.
+    const int   two[3] = { SHOW, REAL_R, TIME_R }, two_latin[3] = { -1, REAL, TIME };
+    const float two_near[3] = { 0, 2, 2 };
+    spelling_say(&c, two, 3, two_latin, two_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи real time", "two words");
+    const int alone_latin[3] = { -1, REAL, -1 };
+    spelling_say(&c, two, 3, alone_latin, two_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи реал тайм", "one of the two");
+
+    // A phrase that the app's own dictionary repairs has to reach it. Its words
+    // by themselves are words like any other.
+    const int   repaired[4] = { REAL_R, DIGITAL_R, SHOW, DIGITAL_R }, repaired_latin[4] = { -1, DIGITAL, -1, DIGITAL };
+    const float repaired_near[4] = { 0, 2, 0, 2 };
+    spelling_say(&c, repaired, 4, repaired_latin, repaired_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" реал диджитал покажи digital", "a phrase for the dictionary");
+
+    // Another word that is typed more often, but sounds different.
+    const int other[5] = { -1, -1, TIME, -1, -1 };
+    spelling_say(&c, take, 5, other, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "another sound");
+
+    // Large letters: a name keeps its own, other words take them from the Russian one.
+    const int   sizes[4] = { BIG_DIGITAL_R, TUBE_R, DIGITAL_R, STOP }, sizes_latin[4] = { DIGITAL, TUBE, BIG_DIGITAL, -1 };
+    const float sizes_near[4] = { 1, 1, 1, 0 };
+    spelling_say(&c, sizes, 4, sizes_latin, sizes_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Digital YouTube digital.", "large letters");
+
+    // The person's dictionary, other languages, no frames, no table: nothing changes.
+    const int    own[3] = { SHOW, GAB_R, SHOW }, own_latin[3] = { -1, GAB, -1 };
+    const float  own_near[3] = { 0, 3, 0 };
+    const char * taught[]    = { "габ" };
+    spelling_say(&c, own, 3, own_latin, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи gab покажи", "a word nobody types in Russian letters");
+    spelling_say(&c, own, 3, own_latin, own_near);
+    CHECK(ore_session_set_vocabulary(&c.s, taught, 1) == ORE_OK, "spelling: set vocabulary failed");
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи габ покажи", "a taught word");
+    CHECK(ore_session_set_vocabulary(&c.s, NULL, 0) == ORE_OK, "spelling: clear vocabulary failed");
+    const int ukrainian[3] = { SHOW, DIGITAL_R, YI }, bulgarian[3] = { SHOW, DIGITAL_R, STILL }, third[3] = { -1, DIGITAL, -1 };
+    spelling_say(&c, ukrainian, 3, third, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи диджитал їх", "Ukrainian");
+    spelling_say(&c, bulgarian, 3, third, own_near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи диджитал още", "Bulgarian");
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.dec.last_proj = NULL;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "no frames");
+    spelling_say(&c, take, 5, latin, gap);
+    c.s.dec.other_from = 2;
+    c.s.dec.other_to   = 3;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "a word from other frames");
+    c.s.dec.other_from = c.s.dec.other_to = 0;
+    CHECK(!ore_session_set_spelling(&c.s, NULL, 0), "spelling: NULL is no table");
+    spelling_say(&c, take, 5, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" деплой покажи диджитал покажи дом", "switched off");
+    marks_free(&c);
+}
+
+// Somebody taught Ramble that its "клод" is their "Claude". Their dictionary comes after
+// the engine and looks for "клод", so "cloud" would be the end of their word.
+static void test_taught(void) {
+    enum {
+        END, SHOW, KLOD_R, CLOUD, BIG_KLOD, A_R, REAL_R, REAL, TIME_R, TIME, MERCH_R, MERCH, DEPLO_R, YA_R, DEPLOY, STOP,
+        COMMA, DASH, CODE_R, CODE, YI_R, DIGITAL_R, DIGITAL
+    };
+#define SP "\xE2\x96\x81"
+    static const char * pieces[MK_NT] = {
+        "",         SP "покажи", SP "клод",  SP "cloud", SP "Клод",     "а",          SP "реал", SP "real", SP "тайм",
+        SP "time",  SP "мерч",   SP "merch", SP "депло", "я",           SP "deploy",  ".",       ",",       "-",
+        "код",      "code",      "й",        SP "диджитал", SP "digital", "<unk>",    "<blank>",
+    };
+#undef SP
+    static const typed_word typed[] = { { "клод", 9 },  { "cloud", 45 }, { "реал", 30 },  { "real", 37 },     { "тайм", 40 },
+                                        { "time", 50 }, { "мерч", 20 },  { "merch", 30 }, { "деплоя", 5 },    { "деплой", 5 },
+                                        { "deploy", 36 }, { "code", 40 }, { "код", 30 },  { "диджитал", 9 }, { "digital", 45 } };
+    static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
+    const size_t   size = spelling_table(table, typed, (int) (sizeof(typed) / sizeof(typed[0])));
+    uint8_t        scripts[MK_NT];
+    for (int i = 0; i < MK_NT; ++i) {
+        const unsigned char last = i == END ? '.' : (unsigned char) pieces[i][strlen(pieces[i]) - 1];
+        scripts[i] = last >= 0x80u ? ORE_SCRIPT_CYR_RU : last >= 'a' && last <= 'z' ? ORE_SCRIPT_LATIN_ASCII : ORE_SCRIPT_NEUTRAL;
+    }
+    static marks_case c;
+    marks_model(&c, pieces, 23);
+    c.m.vocab.tok_script = scripts;
+    CHECK(ore_session_set_spelling(&c.s, table, size), "taught: refused a good table");
+
+    static const int latin[MK_NT] = { [KLOD_R] = CLOUD, [BIG_KLOD] = CLOUD, [REAL_R] = REAL,       [TIME_R] = TIME,
+                                      [MERCH_R] = MERCH, [DEPLO_R] = DEPLOY, [CODE_R] = CODE,       [DIGITAL_R] = DIGITAL };
+    enum { MOST = 8, ONE = 4 };
+    static const struct {
+        const char * what;
+        const char * forms[ONE];
+        int          no_endings, before, after;
+        int          ids[MOST];
+        const char * text;
+    } takes[] = {
+        // What went wrong, and that the step still does its work beside it.
+        { "nothing taught", { NULL }, 0, 0, 0, { SHOW, KLOD_R, SHOW, DIGITAL_R }, " покажи cloud покажи digital" },
+        { "a taught word", { "клод" }, 0, 0, 0, { SHOW, KLOD_R, SHOW, DIGITAL_R }, " покажи клод покажи digital" },
+        { "one of several", { "сентри", "Claude", "клод" }, 0, 0, 0, { KLOD_R, SHOW, REAL_R }, " клод покажи real" },
+        // Large and small letters, white space around it, "ё" for "е".
+        { "a form in large letters", { " КЛОД\t" }, 0, 0, 0, { SHOW, KLOD_R }, " покажи клод" },
+        { "a word in large letters", { "клод" }, 0, 0, 0, { BIG_KLOD, SHOW }, " Клод покажи" },
+        { "a form with ё", { "мёрч" }, 0, 0, 0, { SHOW, MERCH_R }, " покажи мерч" },
+        { "a capital Ё", { "МЁРЧ" }, 0, 0, 0, { SHOW, MERCH_R }, " покажи мерч" },
+        // Endings, where the entry takes them. "Й" gives way to one.
+        { "without its ending", { "Claude" }, 0, 0, 0, { KLOD_R, A_R, SHOW }, " cloud. покажи" },
+        { "an ending", { "клод" }, 0, 0, 0, { KLOD_R, A_R, SHOW }, " клода покажи" },
+        { "an entry without endings", { "клод" }, 1, 0, 0, { KLOD_R, A_R, SHOW }, " cloud. покажи" },
+        { "another entry with them", { "деплой", "клод" }, 0, 0, 0, { KLOD_R, A_R, SHOW, DEPLO_R, YA_R }, " клода покажи деплоя" },
+        { "й", { "деплой" }, 0, 0, 0, { DEPLO_R, YI_R, SHOW, KLOD_R }, " деплой покажи cloud" },
+        { "й without endings", { "деплой" }, 1, 0, 0, { DEPLO_R, YA_R, SHOW, DEPLO_R, YI_R }, " deploy. покажи деплой" },
+        { "no ending of a noun", { "клод" }, 0, 0, 0, { KLOD_R, YI_R, SHOW }, " cloud. покажи" },
+        // Whole words only.
+        { "the inside of a word", { "лод", "кло", "од" }, 0, 0, 0, { SHOW, KLOD_R }, " покажи cloud" },
+        { "a longer word", { "клодик" }, 0, 0, 0, { SHOW, KLOD_R }, " покажи cloud" },
+        { "half of a word with a hyphen", { "код" }, 0, 0, 0, { KLOD_R, DASH, CODE_R, SHOW }, " клод-код покажи" },
+        { "a word with a hyphen", { "клод-код" }, 0, 0, 0, { KLOD_R, DASH, CODE_R, SHOW, KLOD_R }, " клод-код покажи cloud" },
+        { "a hyphen where none was heard", { "реал-тайм" }, 0, 0, 0, { SHOW, REAL_R, TIME_R }, " покажи real time" },
+        // Several words, and each of them alone.
+        { "only the first of two", { "реал" }, 0, 0, 0, { REAL_R, TIME_R, SHOW }, " реал time покажи" },
+        { "only the second of two", { "тайм" }, 0, 0, 0, { REAL_R, TIME_R, SHOW }, " real тайм покажи" },
+        { "a phrase", { "реал  тайм" }, 0, 0, 0, { REAL_R, TIME_R, SHOW, REAL_R }, " реал тайм покажи real" },
+        { "its first word, and another", { "реал клод" }, 0, 0, 0, { REAL_R, TIME_R, SHOW }, " real time покажи" },
+        { "a pause inside", { "реал тайм" }, 0, 0, 0, { REAL_R, STOP, TIME_R, STOP }, " реал. тайм." },
+        { "a comma inside", { "реал тайм" }, 0, 0, 0, { SHOW, REAL_R, COMMA, TIME_R }, " покажи real, time" },
+        { "a phrase in two alphabets", { "real тайм" }, 0, 0, 0, { SHOW, REAL, TIME_R }, " покажи real тайм" },
+        { "the longer of two", { "реал", "реал тайм" }, 0, 0, 0, { REAL_R, TIME_R, SHOW, TIME_R }, " реал тайм покажи time" },
+        // A recording that was cut between two words of a phrase.
+        { "a whole take ends", { "диджитал реал тайм" }, 0, 0, 0, { SHOW, DIGITAL_R }, " покажи digital" },
+        { "the take goes on", { "диджитал реал тайм" }, 0, 0, 1, { DIGITAL_R, SHOW, DIGITAL_R }, " digital покажи диджитал" },
+        { "in the middle of a phrase", { "диджитал реал тайм" }, 0, 1, 1, { REAL_R }, " реал" },
+        { "the take went before", { "диджитал реал тайм" }, 0, 1, 0, { REAL_R, TIME_R, A_R, SHOW, REAL_R, TIME_R },
+          " реал тайма покажи real time" },
+        { "the take went before, without it", { "диджитал реал тайм" }, 0, 0, 0, { REAL_R, TIME_R, SHOW }, " real time покажи" },
+        { "something else follows the cut", { "диджитал реал тайм" }, 0, 1, 1, { TIME_R, SHOW, REAL_R, SHOW },
+          " тайм покажи real покажи" },
+        // What a caller may hand over by mistake.
+        { "nothing in it", { "", " \t", "...", NULL }, 0, 0, 0, { SHOW, KLOD_R }, " покажи cloud" },
+        { "broken letters", { "\xD0", "\xD0\xBA\xD0", "\xFF\xFE клод", "клод\xF0\x9F" }, 0, 0, 0, { SHOW, KLOD_R }, " покажи cloud" },
+        { "broken letters beside a good form", { "\xD0", "\xF4\x90\x80\x80", "\xC0\x80", "клод" }, 0, 1, 1, { SHOW, KLOD_R, SHOW },
+          " покажи клод покажи" },
+    };
+    for (size_t k = 0; k < sizeof(takes) / sizeof(takes[0]); ++k) {
+        int   n = 0, other[MOST];
+        float near[MOST];
+        for (; n < MOST && takes[k].ids[n] != END; ++n) {
+            other[n] = latin[takes[k].ids[n]] ? latin[takes[k].ids[n]] : -1;
+            near[n]  = 3.0f;
+        }
+        spelling_say(&c, takes[k].ids, n, other, near);
+        // A look in Latin letters has no Russian ending. A full stop is next best there.
+        for (int i = 0; i < n; ++i) {
+            const int id = takes[k].ids[i];
+            if (id == A_R || id == YA_R || id == YI_R) c.frames[i * MK_STEP][STOP] = 9.0f;
+        }
+        teach(&c, takes[k].forms, ONE, !takes[k].no_endings);
+        c.s.went_before = takes[k].before;
+        c.s.goes_on     = takes[k].after;
+        ore_usual_spelling(&c.s);
+        MARKS_ARE(takes[k].text, takes[k].what);
+    }
+    c.s.went_before = c.s.goes_on = 0;
+
+    // One list takes the place of the other, and none leaves nothing.
+    const int   take[2] = { SHOW, KLOD_R }, other[2] = { -1, CLOUD };
+    const float near[2] = { 0, 3 };
+    const char * first[] = { "клод" }, *second[] = { "реал" };
+    teach(&c, first, 1, 1);
+    teach(&c, second, 1, 1);
+    spelling_say(&c, take, 2, other, near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи cloud", "a rule that was changed");
+    teach(&c, first, 1, 1);
+    CHECK(ore_session_set_taught(&c.s, NULL, 1) == ORE_ERR_INVALID && ore_session_set_taught(&c.s, NULL, -1) == ORE_ERR_INVALID &&
+              ore_session_set_taught(NULL, NULL, 0) == ORE_ERR_INVALID,
+          "taught: took what is no list");
+    ore_session_set_cut(NULL, 1, 1);
+    spelling_say(&c, take, 2, other, near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи клод", "a list that was refused changes nothing");
+    CHECK(ore_session_set_taught(&c.s, NULL, 0) == ORE_OK && !c.s.taught, "taught: not cleared");
+    spelling_say(&c, take, 2, other, near);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" покажи cloud", "a rule that was deleted");
+
+    // Thousands of entries, and one with more letters than any take has.
+    enum { MANY = 10000, LONG = 1 << 20 };
+    ore_taught_form * many  = (ore_taught_form *) malloc(sizeof(*many) * MANY);
+    char(*names)[32]        = malloc(sizeof(*names) * MANY);
+    char * endless          = (char *) malloc(LONG + 1);
+    CHECK(many && names && endless, "taught: out of memory");
+    if (many && names && endless) {
+        for (int i = 0; i < MANY; ++i) {
+            snprintf(names[i], sizeof(names[i]), "%s %d", i % 2 ? "клод" : "покажи клод", i);
+            many[i] = (ore_taught_form) { names[i], 1 };
+        }
+        for (int i = 0; i < LONG; ++i) endless[i] = "кл"[i % 4];
+        endless[LONG] = 0;
+        many[7].text  = endless;
+        CHECK(ore_session_set_taught(&c.s, many, MANY) == ORE_OK, "taught: thousands not set");
+        spelling_say(&c, take, 2, other, near);
+        ore_usual_spelling(&c.s);
+        MARKS_ARE(" покажи cloud", "thousands of others");
+        many[MANY / 2].text = "клод";
+        CHECK(ore_session_set_taught(&c.s, many, MANY) == ORE_OK, "taught: thousands not set");
+        spelling_say(&c, take, 2, other, near);
+        ore_usual_spelling(&c.s);
+        MARKS_ARE(" покажи клод", "one of thousands");
+    }
+    free(many);
+    free(names);
+    free(endless);
+    marks_free(&c);
+}
+
+static void test_spelling_digits(void) {
+    enum {
+        RU, LATIN, FIFTEEN, SIXTEEN, REVERSED, EXTRA, ONE, FIVE, SIX, UNK,
+        COMMA, POINT, TIME, SLASH, DASH, PERCENT, MINUS, PLUS, SIGN, HALF, AND_R, ROID_R, HYPHENATED
+    };
+    static const char * pieces[MK_NT] = {
+        "▁андроид", "▁Android", "▁15", "▁16", "▁51", "▁155", "▁1", "▁5", "▁6", "<unk>",
+        "▁1,5", "▁1.5", "▁1:5", "▁1/5", "▁1-5", "▁15%", "▁−15", "▁+15", "▁-", "▁.5",
+        "▁анд", "▁роид", "▁анд-роид", ".", "<blank>",
+    };
+    uint8_t scripts[MK_NT] = { ORE_SCRIPT_CYR_RU, ORE_SCRIPT_LATIN_ASCII };
+    scripts[AND_R] = scripts[ROID_R] = scripts[HYPHENATED] = ORE_SCRIPT_CYR_RU;
+    static const typed_word typed[] = { { "андроид", 62 }, { "android", 72 + 128 } };
+    static uint8_t table[SPELL_HEAD + 3 * SPELL_MAX];
+    static marks_case c;
+    marks_model(&c, pieces, UNK);
+    c.m.vocab.tok_script = scripts;
+    const size_t size = spelling_table(table, typed, 2);
+    CHECK(ore_session_set_spelling(&c.s, table, size), "spelling: version table refused");
+
+    // Let the second look hear a different ending after choosing the Latin name.
+    const int   latin[] = { LATIN, -1, -1 };
+    const float gap[]   = { 3, 0, 0 };
+    const struct {
+        int heard, other, tail;
+        const char * want;
+    } cases[] = {
+        { FIFTEEN, SIXTEEN, MK_BLANK, " андроид 15" },
+        { FIFTEEN, MK_BLANK, MK_BLANK, " андроид 15" },
+        { MK_BLANK, FIFTEEN, MK_BLANK, " андроид" },
+        { FIFTEEN, REVERSED, MK_BLANK, " андроид 15" },
+        { FIFTEEN, EXTRA, MK_BLANK, " андроид 15" },
+        { FIFTEEN, ONE, SIX, " андроид 15" },
+        { FIFTEEN, ONE, FIVE, " Android 1 5" },
+        { FIFTEEN, FIFTEEN, MK_BLANK, " Android 15" },
+        { MK_BLANK, MK_BLANK, MK_BLANK, " Android" },
+        { COMMA, FIFTEEN, MK_BLANK, " андроид 1,5" },
+        { POINT, FIFTEEN, MK_BLANK, " андроид 1.5" },
+        { TIME, FIFTEEN, MK_BLANK, " андроид 1:5" },
+        { SLASH, FIFTEEN, MK_BLANK, " андроид 1/5" },
+        { DASH, FIFTEEN, MK_BLANK, " андроид 1-5" },
+        { FIFTEEN, COMMA, MK_BLANK, " андроид 15" },
+        { COMMA, ONE, HALF, " андроид 1,5" },
+        { POINT, ONE, HALF, " андроид 1.5" },
+        { PERCENT, ONE, FIVE, " андроид 15%" },
+        { MINUS, ONE, FIVE, " андроид −15" },
+        { FIFTEEN, SIGN, FIFTEEN, " андроид 15" },
+        { PLUS, ONE, FIVE, " андроид +15" },
+        { COMMA, COMMA, MK_BLANK, " Android 1,5" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        const int heard[] = { RU, cases[i].heard, MK_BLANK };
+        spelling_say(&c, heard, 3, latin, gap);
+        c.frames[MK_STEP][cases[i].other]    = 11.f;
+        c.frames[2 * MK_STEP][cases[i].tail] = 11.f;
+        ore_usual_spelling(&c.s);
+        CHECK(strcmp(marks_text(&c), cases[i].want) == 0, "spelling: version %zu: got \"%s\", expected \"%s\"",
+              i, marks_text(&c), cases[i].want);
+    }
+
+    // A space or hyphen inside the name is not a mark in the number.
+    const int split[] = { AND_R, ROID_R, FIFTEEN }, hyphen[] = { HYPHENATED, MK_BLANK, FIFTEEN };
+    spelling_say(&c, split, 3, latin, gap);
+    c.frames[MK_STEP][MK_BLANK] = 11.f;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Android 15", "split name beside a number");
+    spelling_say(&c, hyphen, 3, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Android 15", "hyphenated name beside a number");
+
+    // Protect the version in the person's rule. Its neighbour can still
+    // change script, but a second look cannot turn it into the taught version.
+    const char * forms[] = { "андроид 15" };
+    teach(&c, forms, 1, 0);
+    const int taught[] = { RU, FIFTEEN, MK_BLANK };
+    spelling_say(&c, taught, 3, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" андроид 15", "taught name and number");
+
+    const int other[] = { RU, SIXTEEN, MK_BLANK };
+    spelling_say(&c, other, 3, latin, gap);
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" Android 16", "same name with an untaught number");
+
+    spelling_say(&c, other, 3, latin, gap);
+    c.frames[MK_STEP][FIFTEEN] = 11.f;
+    ore_usual_spelling(&c.s);
+    MARKS_ARE(" андроид 16", "a different number cannot become the taught one");
     marks_free(&c);
 }
 
@@ -2310,6 +3003,15 @@ static void test_stray_letters(void) {
     CHECK(c.s.dec.n_raw == 7 && c.s.dec.raw[1].step == MK_STEP && c.s.dec.raw[2].step == 3 * MK_STEP &&
               c.s.dec.raw[2].duration == 2,
           "letters: a word next to a stray letter moved");
+    // Somebody taught it.
+    const char * lone[] = { "F" };
+    letters_say(&c, line, 8);
+    letters_weak(&c, 2);
+    letters_weak(&c, 5);
+    teach(&c, lone, 1, 1);
+    ore_drop_stray_letters(&c.s);
+    MARKS_ARE(" the and f wide think smart", "a letter that a dictionary looks for");
+    CHECK(ore_session_set_taught(&c.s, NULL, 0) == ORE_OK, "letters: not cleared");
     // The broken-off start of the next word, a word of two pieces.
     letters_say(&c, line, 8);
     letters_weak(&c, 5);
@@ -2415,6 +3117,7 @@ static void test_stray_letters(void) {
                          &d->act,       &d->x,        &d->span_act, &d->span_log,    &d->span_pre_hc, &d->span_pre_p0 };
     for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
     ore_qact_free(&d->span_qact);
+    ore_span_free(d);
     ore_boost_free(d->boost);
     free(d->raw);
     free(d->pm_slot);
@@ -2522,6 +3225,12 @@ static void test_crossing_out(void) {
     MARKS_ARE(" f, it's wait.", "a taught word");
     line[0] = LIKE_;
     CHECK(ore_session_set_vocabulary(&c.s, NULL, 0) == ORE_OK, "crossing out: clear vocabulary failed");
+    const char * filler[] = { "like" };
+    teach(&c, filler, 1, 1);
+    FIRST_WAS_NOT_MEANT();
+    ore_cross_out(&c.s, 1);
+    MARKS_ARE(" Like, it's wait.", "a filler that a dictionary looks for");
+    CHECK(ore_session_set_taught(&c.s, NULL, 0) == ORE_OK, "crossing out: not cleared");
     ore_session_set_crossing_out(&c.s, 0);
     FIRST_WAS_NOT_MEANT();
     ore_cross_out(&c.s, 1);
@@ -3809,9 +4518,9 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 //        "world" at 22320..22560 (mid 22440 < 22500 -> KEEP),
                 //        "again" at 22800..23120 (mid 22960 >= 22500 -> DROP).
                 ore_raw_token raw0[3] = {
-                    { 0, 0.99f, 262, 4 },  // ~20960..21280
-                    { 1, 0.99f, 279, 3 },  // ~22320..22560 (mid 22440)
-                    { 2, 0.99f, 285, 4 },  // ~22800..23120 (mid 22960)
+                    { 0, 0.99f, 262, 4, 0.0f },  // ~20960..21280
+                    { 1, 0.99f, 279, 3, 0.0f },  // ~22320..22560 (mid 22440)
+                    { 2, 0.99f, 285, 4, 0.0f },  // ~22800..23120 (mid 22960)
                 };
                 s->dec.raw   = raw0;
                 s->dec.n_raw = 3;
@@ -3822,9 +4531,9 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 // boundary dedup must recognize it matches previous "world" and drop it,
                 // while keeping "again" cleanly -> exact transcript "hello world again"!
                 ore_raw_token raw1[3] = {
-                    { 0, 0.99f, 0, 4 },   // 21500..21820 (mid 21660 < 22500 -> DROP)
-                    { 1, 0.99f, 12, 3 },  // 22460..22700 (mid 22580 -> DEDUP!)
-                    { 2, 0.99f, 17, 4 },  // 22860..23180 (mid 23020 -> KEEP)
+                    { 0, 0.99f, 0, 4, 0.0f },   // 21500..21820 (mid 21660 < 22500 -> DROP)
+                    { 1, 0.99f, 12, 3, 0.0f },  // 22460..22700 (mid 22580 -> DEDUP!)
+                    { 2, 0.99f, 17, 4, 0.0f },  // 22860..23180 (mid 23020 -> KEEP)
                 };
                 s->dec.raw   = raw1;
                 s->dec.n_raw = 3;
@@ -4119,6 +4828,7 @@ static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
         ore_session_set_bpe_lm(&s, NULL, 0.0f, 0.0f);
         free(s.dec.pm_slot);
         ore_qact_free(&s.dec.span_qact);
+        ore_span_free(&s.dec);
         ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                              &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                              &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -4713,6 +5423,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
         free(m.vocab.tok_script);
         free(s.dec.pm_slot);
         ore_qact_free(&s.dec.span_qact);
+        ore_span_free(&s.dec);
         ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
                              &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
                              &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
@@ -4830,6 +5541,7 @@ static void test_fast_beam_and_dynamic_lm_gate(void) {
             ore_boost_free(s3.dec.boost);
             free(s3.dec.pm_slot);
             ore_qact_free(&s3.dec.span_qact);
+            ore_span_free(&s3.dec);
             ore_buf * dbuf[] = { &s3.dec.enc_proj, &s3.dec.pred_proj, &s3.dec.state,       &s3.dec.logits,
                                  &s3.dec.probs,    &s3.dec.boosted,   &s3.dec.gates,       &s3.dec.recur,
                                  &s3.dec.act,      &s3.dec.x,         &s3.dec.span_act,    &s3.dec.span_log,
@@ -4869,10 +5581,14 @@ int main(int argc, char ** argv) {
     test_short_clip_rescan();
     test_decoder_lstm_and_prewarm();
     test_boost_beam_and_span_score();
+    test_languages();
     test_beam_and_trie_fixes();
     test_marks();
     test_marks_russian();
     test_marks_numbers();
+    test_usual_spelling();
+    test_taught();
+    test_spelling_digits();
     test_vad_api();
     test_stray_letters();
     test_crossing_out();

@@ -237,6 +237,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// that with a model still loaded aborts instead of exiting.
     func applicationWillTerminate(_ notification: Notification) {
         state?.devices?.tell(.stop)
+        state?.mediaPlaybackController.setEnabled(false)
+        state?.quieterSoundController.appQuits()
         state?.forgetWhatStaysUntilQuit()
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()

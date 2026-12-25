@@ -232,6 +232,57 @@ final class TextPipelineTests: XCTestCase {
         XCTAssertEqual(standalone.text, "Ship it.")
     }
 
+    /// The recognizer writes a spoken "энтер" in Latin letters more often than
+    /// not. After Russian words it presses Return all the same.
+    func testEnterInLatinLettersIsACommandAfterRussianWords() {
+        let terminal = TextPipeline(allowPressReturnCommand: true)
+        for said in ["Проверь тесты. Энтер.", "Проверь тесты. Enter.", "Проверь тесты. Press enter."] {
+            XCTAssertEqual(terminal.process(said), .init(text: "Проверь тесты.", command: .pressReturn), said)
+        }
+        for words in ["Проверь тесты и нажми Enter.", "The key is this one. Enter.", "Enter."] {
+            XCTAssertEqual(terminal.process(words), .init(text: words, command: nil), words)
+        }
+        XCTAssertEqual(
+            TextPipeline().process("Проверь тесты. Enter."), .init(text: "Проверь тесты. Enter.", command: nil))
+    }
+
+    /// The same for "буллет", which it writes in three ways.
+    func testBulletsAsTheRecognizerWritesThem() {
+        let prose = TextPipeline(mode: .prose)
+        for cue in ["Буллет", "Булет", "Bullet"] {
+            XCTAssertEqual(
+                prose.process("Вот список. \(cue) купить молоко. \(cue), позвонить маме.").text,
+                "Вот список.\n- Купить молоко.\n- Позвонить маме.", cue)
+        }
+        for text in ["Вот книга. Bullet Journal мне нравится.", "Bullet trains are fast."] {
+            XCTAssertEqual(prose.process(text).text, text)
+        }
+    }
+
+    func testLowercaseCommandsKeepTheirStop() {
+        let terminal = TextPipeline(allowPressReturnCommand: true)
+        XCTAssertEqual(terminal.process("Проверь тесты. enter."), .init(text: "Проверь тесты.", command: .pressReturn))
+        XCTAssertNil(terminal.process("The key is this one. enter.").command)
+        XCTAssertEqual(terminal.process("Нажми. enter в окне.").text, "Нажми enter в окне.")
+        let prose = TextPipeline(mode: .prose)
+        for cue in ["bullet", "булет"] {
+            XCTAssertEqual(prose.process("Вот список. \(cue) купить молоко.").text, "Вот список.\n- Купить молоко.")
+        }
+        XCTAssertEqual(prose.process("Take the. bullet train.").text, "Take the bullet train.")
+    }
+
+    func testBulletKeepsTheSpellingOfItsFirstIdentifier() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Вот список. bullet eSIM для поездки.").text, "Вот список.\n- eSIM для поездки.")
+    }
+
+    func testLatinBulletBeforeAQuantityOrProductInRussian() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Вот список. Bullet 5 яиц. Bullet молоко.").text, "Вот список.\n- 5 яиц.\n- Молоко.")
+        XCTAssertEqual(prose.process("Вот задачи. bullet GitHub ревью.").text, "Вот задачи.\n- GitHub ревью.")
+        XCTAssertEqual(prose.process("Bullet 5 is wrong.").text, "Bullet 5 is wrong.")
+    }
+
     func testEmptyRecognitionProducesEmptyOutput() {
         let output = TextPipeline().process("   ")
 

@@ -284,6 +284,10 @@ struct SpeechModelRow: View {
                 SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
                     .disabled(state.personalModel.directory == nil)
             }
+            // Only for the languages this person speaks.
+            ForEach(state.secondEars.shown, id: \.self) { language in
+                SecondEarRow(ears: state.secondEars, language: language)
+            }
         }
         .task { await state.refreshModelState() }
         .confirmationDialog(
@@ -310,6 +314,40 @@ struct SpeechModelRow: View {
             hasMirror: state.modelHasMirror,
             modelName: state.activeModelName.isEmpty ? state.availableUpgradeName : state.activeModelName
         )
+    }
+}
+
+/// The files for one language stay available here even when the switch is off.
+private struct SecondEarRow: View {
+    let ears: SecondEars
+    let language: SecondEar.Language
+    @State private var asksToRemove = false
+
+    var body: some View {
+        ModelRow(
+            title: SecondEarWords.title(for: [language]),
+            status: ModelStatus.secondEar(
+                state: ears.state(of: language), downloadMegabytes: ears.megabytes(of: language),
+                canDownload: ears.canDownload(language)
+            ),
+            idle: SecondEarWords.whatItDoes,
+            deleteTitle: L10n.mac("Remove…"),
+            install: { ears.install(language) },
+            cancel: { ears.cancelInstall(language) },
+            delete: { asksToRemove = true },
+            openKeyboard: {}
+        )
+        .confirmationDialog(
+            L10n.mac("Remove the second model?"), isPresented: $asksToRemove, titleVisibility: .visible
+        ) {
+            Button(L10n.tr("Remove"), role: .destructive) { ears.remove(language) }
+            Button(L10n.tr("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.mac(
+                "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                String(ears.megabytes(of: language))
+            ))
+        }
     }
 }
 

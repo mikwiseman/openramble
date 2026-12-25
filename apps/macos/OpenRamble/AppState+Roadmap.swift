@@ -5,6 +5,15 @@ import LocalASR
 
 extension AppState {
 
+    /// The microphone is open, so the Mac's own sound is in its way. A recording
+    /// of that sound would get quieter with it, so then it is left alone.
+    func turnSoundDown() {
+        guard quieterSound, !isRecordingInProgress else { return }
+        quieterSoundController.dictationStarted(
+            isMusicPaused: mediaPlaybackController.didPauseMediaForCurrentSession
+        )
+    }
+
     // MARK: - #2 Infinite Unkillable Ramble (Pause + Crash Recovery)
 
     /// Intercepts Spacebar during hands-free dictation to pause/resume cleanly without
@@ -79,7 +88,7 @@ extension AppState {
         isRamblePaused = false
         (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
 
-        guard mayWriteHistory, let store = crashRecoveryDraftStore else { return }
+        guard mayWriteHistory, !isRunningTakeDeleted, let store = crashRecoveryDraftStore else { return }
         // Nothing was heard yet: there would be nothing to give back.
         if let snapshot, hasLiveWords {
             let draft = CrashRecoveryDraft(
@@ -113,6 +122,7 @@ extension AppState {
 
     func persistActiveRecoveryCheckpoint(at now: Date = Date()) {
         guard mayWriteHistory,
+              !isRunningTakeDeleted,
               hasLiveWords,
               ramblePauseState.isActive,
               let startedAt = ramblePauseState.startedAt,
@@ -660,6 +670,8 @@ enum RetiredStyles {
 }
 
 enum RoadmapKeys {
+    static let quieterSound = "quieterSound"
+    static let checksWordsTwice = "checksWordsTwice"
     static let autoPauseMedia = "autoPauseMedia"
     static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"

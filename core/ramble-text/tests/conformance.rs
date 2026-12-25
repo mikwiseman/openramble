@@ -21,9 +21,14 @@
 
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
+use ramble_text::second_ear::{self, Language, Listener, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
-use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
+use ramble_text::thinking_pauses::{Pauses, Sound};
+use ramble_text::TimedWordSpan;
+use ramble_text::{ContextAppCategory, DictationContext, ToneProfile, VoiceSnippet};
 use serde::Deserialize;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +37,12 @@ struct Entry {
     written: String,
     inflects: bool,
     allows_phonetic_matching: bool,
+}
+
+#[derive(Deserialize)]
+struct Snippet {
+    trigger: String,
+    expansion: String,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +78,8 @@ struct FixtureContext {
 struct Fixture {
     name: String,
     dictionary: Vec<Entry>,
+    #[serde(default)]
+    snippets: Vec<Snippet>,
     allow_press_return_command: bool,
     phonetic_matching: bool,
     /// Absent means on, as in the shipping dictation path.
@@ -82,11 +95,51 @@ struct Fixture {
     /// What the Mac found in the earlier dictations.
     #[serde(default)]
     own_names: Option<Vec<String>>,
+    pause: Option<Pause>,
     input: String,
     text: String,
     command: Option<String>,
     after_dictionary: String,
     spans: Vec<Span>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Pause {
+    starts: Vec<i64>,
+    again: String,
+    again_starts: Vec<i64>,
+}
+
+impl Pause {
+    fn settled(&self, input: &str) -> (String, Vec<TimedWordSpan>) {
+        fn heard(text: &str, starts: &[i64]) -> Vec<TimedWordSpan> {
+            assert_eq!(text.split_whitespace().count(), starts.len());
+            text.split_whitespace()
+                .zip(starts)
+                .map(|(word, &start_ms)| TimedWordSpan {
+                    text: word.into(),
+                    start_ms,
+                    end_ms: start_ms + 300,
+                })
+                .collect()
+        }
+        let mut samples = vec![0.2; 5 * 16_000];
+        samples[16_000..48_000].fill(0.0);
+        let sound = Sound {
+            samples: &samples,
+            rate: 16_000,
+            peak: 0.02,
+        };
+        let mut pauses = Pauses::default();
+        let take = heard(input, &self.starts);
+        for listen in pauses.in_piece(&take, sound, 0, false) {
+            pauses.keep(&listen, &heard(&self.again, &self.again_starts));
+        }
+        pauses
+            .settled(input, &take)
+            .unwrap_or_else(|| (input.into(), take))
+    }
 }
 
 fn command_name(command: Option<TrailingCommand>) -> Option<String> {
@@ -168,7 +221,15 @@ fn the_rust_pipeline_matches_what_macos_produced() {
 
         let pipeline = TextPipeline {
             replacements,
-            snippets: Vec::new(),
+            snippets: fixture
+                .snippets
+                .iter()
+                .map(|s| VoiceSnippet {
+                    id: String::new(),
+                    trigger: s.trigger.clone(),
+                    expansion: s.expansion.clone(),
+                })
+                .collect(),
             allow_press_return_command: fixture.allow_press_return_command,
             phonetic_matching: fixture.phonetic_matching,
             spoken_corrections: fixture.spoken_corrections.unwrap_or(true),
@@ -185,7 +246,12 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 _ => None,
             },
         };
-        let run = pipeline.run(&fixture.input);
+        let run = if let Some(pause) = &fixture.pause {
+            let (text, words) = pause.settled(&fixture.input);
+            pipeline.run_with_acoustic(&text, &words, None)
+        } else {
+            pipeline.run(&fixture.input)
+        };
 
         if run.output.text != fixture.text {
             failures.push(format!(
@@ -262,6 +328,174 @@ fn shape_recipes_match_the_mac() {
                 expected,
                 "{name}: {}",
                 fixture.input
+            );
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct TaughtEntry {
+    spoken: String,
+    written: String,
+    inflects: bool,
+}
+
+#[derive(Deserialize)]
+struct SecondEarTake {
+    name: String,
+    text: String,
+    words: Vec<(String, f64, f64)>,
+    pieces: Vec<(String, f64)>,
+    other: String,
+    #[serde(default, rename = "inPieces")]
+    in_pieces: bool,
+    taught: Vec<TaughtEntry>,
+    /// Whose second recognizer answered. Absent means Russian.
+    language: Option<String>,
+    /// Given where the first recognizer is the judge.
+    ear: Option<Ear>,
+}
+
+/// What the first recognizer finds in the sound.
+#[derive(Deserialize)]
+struct Ear {
+    /// How long the take is, in milliseconds.
+    length: i64,
+    /// A text and how likely it is, for each frame. Any other text has no score.
+    scores: HashMap<String, f32>,
+}
+
+/// Something the first recognizer was asked to score.
+#[derive(Debug, Deserialize, PartialEq)]
+struct Question {
+    text: String,
+    from: i64,
+    to: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SecondEarFixture {
+    take: SecondEarTake,
+    asks: bool,
+    /// Who may be asked when the system takes the text for English.
+    language: Option<String>,
+    kept: Vec<usize>,
+    text: String,
+    words: Vec<(String, f64, f64)>,
+    changes: Vec<[usize; 4]>,
+    heard_other: bool,
+    /// In this order; left out where it isn't the judge.
+    #[serde(default)]
+    questions: Vec<Question>,
+}
+
+#[test]
+fn the_second_ear_matches_the_mac() {
+    let fixtures: Vec<SecondEarFixture> = serde_json::from_str(include_str!(
+        "../../conformance/fixtures/text/second-ear.json"
+    ))
+    .expect("fixtures parse");
+    assert!(fixtures.len() >= 75, "the corpus shrank");
+
+    for fixture in &fixtures {
+        let (take, name) = (&fixture.take, &fixture.take.name);
+        let taught: Vec<DictionaryReplacement> = take
+            .taught
+            .iter()
+            .map(|entry| DictionaryReplacement {
+                id: String::new(),
+                spoken: entry.spoken.clone(),
+                written: entry.written.clone(),
+                inflects: entry.inflects,
+                no_acoustic_boost: false,
+                allows_phonetic_matching: entry.inflects,
+            })
+            .collect();
+        let pipeline = TextPipeline {
+            replacements: taught.clone(),
+            ..Default::default()
+        };
+        let after = pipeline.run(&take.text).provenance.after_dictionary;
+        let kept = second_ear::keeping(&take.text, &after, &taught);
+        let words: Vec<TimedWord> = take
+            .words
+            .iter()
+            .map(|(text, start, end)| TimedWord {
+                text: text.clone(),
+                start: *start,
+                end: *end,
+            })
+            .collect();
+        let pieces: Vec<Piece> = take
+            .pieces
+            .iter()
+            .map(|(text, certainty)| Piece {
+                text: text.clone(),
+                certainty: *certainty,
+            })
+            .collect();
+        let language = match take.language.as_deref() {
+            None | Some("russian") => Language::Russian,
+            Some("english") => Language::English,
+            Some(other) => panic!("{name}: no second recognizer for {other}"),
+        };
+        let questions = RefCell::new(Vec::new());
+        let score = |text: &str, from, to| {
+            questions.borrow_mut().push(Question {
+                text: text.to_string(),
+                from,
+                to,
+            });
+            take.ear.as_ref()?.scores.get(text).copied()
+        };
+        let listener = take.ear.as_ref().map(|ear| Listener {
+            score: &score,
+            length: ear.length,
+        });
+        let outcome = second_ear::respell(
+            &take.text,
+            &words,
+            &pieces,
+            &take.other,
+            language,
+            &kept,
+            take.in_pieces,
+            listener.as_ref(),
+        );
+
+        assert_eq!(
+            *questions.borrow(),
+            fixture.questions,
+            "{name}: what the first one is asked"
+        );
+        assert_eq!(second_ear::asks(&take.text), fixture.asks, "{name}: asks");
+        let asked = second_ear::language_of(&take.text, |_| true).map(|language| match language {
+            Language::Russian => "russian",
+            Language::English => "english",
+        });
+        assert_eq!(asked, fixture.language.as_deref(), "{name}: who is asked");
+        let nobody = second_ear::language_of(&take.text, |_| false);
+        assert_ne!(nobody, Some(Language::English), "{name}: not English");
+        assert_eq!(
+            kept.into_iter().collect::<Vec<_>>(),
+            fixture.kept,
+            "{name}: kept"
+        );
+        assert_eq!(outcome.text, fixture.text, "{name}: text");
+        assert_eq!(outcome.heard_other, fixture.heard_other, "{name}: heard");
+        let changes: Vec<[usize; 4]> = outcome
+            .changes
+            .iter()
+            .map(|c| [c.was.start, c.was.end, c.now.start, c.now.end])
+            .collect();
+        assert_eq!(changes, fixture.changes, "{name}: changes");
+        assert_eq!(outcome.words.len(), fixture.words.len(), "{name}: words");
+        for (word, (text, start, end)) in outcome.words.iter().zip(&fixture.words) {
+            assert_eq!(&word.text, text, "{name}: a word");
+            assert!(
+                (word.start - start).abs() < 1e-9 && (word.end - end).abs() < 1e-9,
+                "{name}: the time of a word"
             );
         }
     }
