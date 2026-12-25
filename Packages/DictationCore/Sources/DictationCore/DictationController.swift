@@ -2363,7 +2363,7 @@ public final class DictationController {
         await discard(recording.url, session: session)
         guard case let .ended(notice) = outcome else { return }
         // A press that only ended the wait for a paste nobody read is no take.
-        if notice != nil, let last = nextTakes.last, case .taken = last.microphone {
+        if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
             forgetNextTake(at: nextTakes.count - 1)
         }
         await end(session, saying: notice)
