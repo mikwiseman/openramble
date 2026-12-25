@@ -4,14 +4,14 @@ import Foundation
 
 /// A replacement can keep the size and modification date of its predecessor.
 /// The file number catches a swap, the change time an edit in place.
-struct SecondEarFileStamp: Equatable {
+public struct SecondEarFileStamp: Equatable, Sendable {
     let byteCount: Int64
     private let device: dev_t
     private let number: ino_t
     private let changed: Int
     private let nanoseconds: Int
 
-    init?(of url: URL) {
+    public init?(of url: URL) {
         var info = stat()
         guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
         byteCount = info.st_size

@@ -240,6 +240,35 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(opened.count, 1)
     }
 
+    func testDamageAtTheSamePathIsReportedAfterAReadyFile() async throws {
+        for whileOff in [false, true] {
+            let ears = try twoEars(memory: 24 << 30)
+            await ears.both.refresh()
+            XCTAssertNotNil(ears.both.readers[.english])
+            if whileOff { ears.both.isEnabled = false }
+            try Data([1]).write(to: ears.english.file, options: .atomic)
+            ears.english.isWhole = false
+            await ears.both.refresh()
+            if whileOff {
+                XCTAssertEqual(ears.english.preparations, 1)
+                ears.both.isEnabled = true
+            }
+            try await waitUntil { ears.both.state(of: .english).requiresRepair }
+            XCTAssertNil(ears.both.readers[.english])
+            XCTAssertNotNil(ears.both.readers[.russian])
+        }
+    }
+
+    func testDamageFoundAtTheNextPressReachesSettings() async throws {
+        let ears = try twoEars(memory: 24 << 30)
+        await ears.both.refresh()
+        try Data([1]).write(to: ears.english.file, options: .atomic)
+        ears.english.isWhole = false
+        ears.both.prepare()
+        try await waitUntil { ears.both.state(of: .english).requiresRepair }
+        XCTAssertNil(ears.both.readers[.english])
+    }
+
     func testAnEarThatFailsLeavesTheText() async throws {
         try putFile()
         let state = try await started()
