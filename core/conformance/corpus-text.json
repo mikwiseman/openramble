@@ -19308,5 +19308,29 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Мой email."
+  },
+  {
+    "name": "a request about the last message leaves an earlier pause free",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы хотели. Поехать туда. Удали последнее сообщение.",
+    "pause": { "starts": [100, 500, 3100, 3400, 3700, 4000, 4300], "again": "хотели поехать", "againStarts": [500, 1600] }
+  },
+  {
+    "name": "a reminder leaves an earlier pause free",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы хотели. Поехать туда. Не забудь это.",
+    "pause": { "starts": [100, 500, 3100, 3400, 3700, 4000, 4300], "again": "хотели поехать", "againStarts": [500, 1600] }
+  },
+  {
+    "name": "a hesitant take-back still protects the first stop",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы хотели. Поехать туда. Удали, эм, последнее.",
+    "pause": { "starts": [100, 500, 3100, 3400, 3700, 4000, 4300], "again": "хотели поехать", "againStarts": [500, 1600] }
   }
 ]
