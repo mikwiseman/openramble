@@ -755,14 +755,14 @@ public final class DictationController {
                     recognizer.submit(event)
                 }
             }
-            await capture.setLiveSegmentSink(sink)
-            await capture.setLiveLooks(looks)
             let outcome: CaptureStartOutcome
             do {
                 outcome = .started(
                     try await capture.startRecording(
                         session: session,
-                        disposition: disposition
+                        disposition: disposition,
+                        liveSink: sink,
+                        looks: looks
                     )
                 )
             } catch {

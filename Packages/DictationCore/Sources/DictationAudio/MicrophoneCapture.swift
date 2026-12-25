@@ -2981,6 +2981,18 @@ public actor MicrophoneCapture: AudioCapturing {
         try await startActiveRecording(session: session, disposition: disposition)
     }
 
+    public func startRecording(
+        session: DictationSessionID,
+        disposition: RecordingDisposition,
+        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
+        looks: LiveLooks.Parameters?
+    ) async throws -> URL {
+        // Never rebind an old attachment while its abort is in flight.
+        liveSegmentSink = liveSink
+        liveLooks = looks
+        return try await startActiveRecording(session: session, disposition: disposition)
+    }
+
     private func startActiveRecording(
         session: DictationSessionID,
         disposition: RecordingDisposition

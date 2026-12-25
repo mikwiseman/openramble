@@ -336,6 +336,15 @@ public protocol AudioCapturing: Sendable {
         disposition: RecordingDisposition
     ) async throws -> URL
 
+    /// Admit the stream and its callbacks together. An earlier session
+    /// can still be unwinding when this one asks for the microphone.
+    func startRecording(
+        session: DictationSessionID,
+        disposition: RecordingDisposition,
+        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
+        looks: LiveLooks.Parameters?
+    ) async throws -> URL
+
     /// Wait for the first actually recorded frame of sound.
     ///
     /// `startRecording` is returned at engine startup, not at first
@@ -446,6 +455,18 @@ extension AudioCapturing {
         let url = try await startRecording(session: session)
         disposition.register([url])
         return url
+    }
+
+    /// Compatibility for captures with no overlapping streams.
+    public func startRecording(
+        session: DictationSessionID,
+        disposition: RecordingDisposition,
+        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
+        looks: LiveLooks.Parameters?
+    ) async throws -> URL {
+        await setLiveSegmentSink(liveSink)
+        await setLiveLooks(looks)
+        return try await startRecording(session: session, disposition: disposition)
     }
 
     /// False tacklers in tests give up frames immediately - they have nothing to wait for.
