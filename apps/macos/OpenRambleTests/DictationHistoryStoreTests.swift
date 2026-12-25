@@ -275,6 +275,22 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(DictationHistoryStore.gone(from: reworded, to: next), [before[2].id, before[3].id])
     }
 
+    func testDeleteAllChecksSoundInTheUndoFolderAfterRemovalFails() throws {
+        let entry = try XCTUnwrap(store.record(text: "one", audio: makeAudio("source.tmp"), limit: 0).first)
+        try store.delete([entry], canComeBack: true)
+        let sound = directory.appending(path: "Deleted").appending(path: try XCTUnwrap(entry.audioFileName))
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: sound.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: sound.path) }
+        XCTAssertTrue(store.holdsMoreThanItsList)
+        _ = try store.record(text: "two", audio: nil, limit: 0)
+        XCTAssertThrowsError(try store.deleteAll())
+        XCTAssertTrue(store.holdsMoreThanItsList)
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: sound.path)
+        try store.deleteAll()
+        XCTAssertFalse(store.holdsMoreThanItsList)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound.path))
+    }
+
     func testDeletingEverythingLeavesNothingBehind() throws {
         let audio = try makeAudio("source.wav")
         _ = try store.record(text: "one", audio: audio, limit: 5)

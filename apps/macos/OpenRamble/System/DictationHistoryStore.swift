@@ -718,9 +718,16 @@ public struct DictationHistoryStore: Sendable {
     /// Whether something of the person's is here besides the list: a damaged
     /// list set aside, or words and sound no list names.
     var holdsMoreThanItsList: Bool {
-        ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []).contains {
-            $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix) || Self.isSound($0)
-        }
+        do {
+            let names = try fileManager.contentsOfDirectory(atPath: directory.path)
+            if names.contains(deletedURL.lastPathComponent),
+               try !fileManager.contentsOfDirectory(atPath: deletedURL.path).isEmpty { return true }
+            return names.contains {
+                $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix)
+                    || Self.isSound($0) || $0.hasSuffix(SoundPacking.draftSuffix)
+            }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile { return false }
+        catch { return true }
     }
 
     /// Remove every entry and its audio.
@@ -739,6 +746,7 @@ public struct DictationHistoryStore: Sendable {
         where name.hasSuffix(Self.wordsSuffix) || Self.isSound(name) || name.hasSuffix(SoundPacking.draftSuffix) {
             try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
+        if holdsMoreThanItsList { throw CocoaError(.fileWriteUnknown) }
     }
 
     /// Only once the list is written without them: until then the list still
