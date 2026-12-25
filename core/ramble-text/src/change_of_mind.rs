@@ -1150,6 +1150,7 @@ fn ends_a_sum(start: usize, tokens: &[Token]) -> bool {
     let before = |back: usize| {
         start
             .checked_sub(back)
+            .filter(|&index| !tokens[index + 1..start].iter().any(Token::ends_sentence))
             .map(|index| &tokens[index])
             .filter(|token| token.trail.is_empty())
             .map_or("", |token| token.word.as_str())
@@ -1159,6 +1160,17 @@ fn ends_a_sum(start: usize, tokens: &[Token]) -> bool {
         return (2..=3).any(|back| is_number(before(back)));
     }
     if !matches!(before(1), "на" | "by") {
+        return false;
+    }
+    // Moving an appointment or changing a numbered item, and splitting a bill.
+    if before(1) == "на"
+        && (matches!(before(2), "счёт" | "счет" | "команду")
+            || is_number(before(2))
+                && (before(3) == "в"
+                    || (3..=4).any(|back| {
+                        matches!(before(back), "перенеси" | "переставь" | "измени" | "замени")
+                    })))
+    {
         return false;
     }
     (is_number(before(2)) && !matches!(before(3), "с" | "со" | "от" | "from"))
@@ -1665,6 +1677,40 @@ mod tests {
                 "Пригласи двадцать пять, нет, тридцать человек.",
                 "Пригласи тридцать человек.",
             ),
+        ] {
+            assert_eq!(apply(said), meant);
+        }
+    }
+
+    #[test]
+    fn math_in_an_earlier_sentence_cannot_block_a_correction() {
+        let pipeline = crate::TextPipeline::default();
+        assert_eq!(
+            pipeline.process("Divide evenly. Arrive by 5, no, 6.").text,
+            "Divide evenly. Arrive by 6."
+        );
+        assert_eq!(
+            pipeline
+                .process("Раздели поровну. Встреча на 5, нет, 6.")
+                .text,
+            "Раздели поровну. Встреча на 6."
+        );
+    }
+
+    #[test]
+    fn moving_an_appointment_is_not_multiplication() {
+        for (said, meant) in [
+            (
+                "Перенеси встречу в 12 на 5, нет, 6.",
+                "Перенеси встречу в 12 на 6.",
+            ),
+            (
+                "Переставь задачу 12 на 5, нет, 6.",
+                "Переставь задачу 12 на 6.",
+            ),
+            ("Замени 12 на 5, нет, 6.", "Замени 12 на 6."),
+            ("Переставь 12 на 5, нет, 6.", "Переставь 12 на 6."),
+            ("Подели счёт на 3, нет, 4.", "Подели счёт на 4."),
         ] {
             assert_eq!(apply(said), meant);
         }

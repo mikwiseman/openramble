@@ -173,9 +173,11 @@ public struct SecondEarSource: Sendable {
               // A spoken "new line" is no command by now but a break in the text.
               second.output.text.count(where: \.isNewline) == first.output.text.count(where: \.isNewline),
               second.output.text.isEmpty == first.output.text.isEmpty else { return false }
-        let before = SecondEar.plainWords(in: first.provenance.afterDictionary).map(\.letters)
-        let after = SecondEar.plainWords(in: second.provenance.afterDictionary).map(\.letters)
-        guard corrections(in: after) == corrections(in: before) else { return false }
+        let original = SecondEar.plainWords(in: first.provenance.afterDictionary)
+        let revised = SecondEar.plainWords(in: second.provenance.afterDictionary)
+        guard SecondEar.correctionCounts(original) == SecondEar.correctionCounts(revised) else { return false }
+        let before = original.map(\.letters)
+        let after = revised.map(\.letters)
         var rest = after[...]
         // In their order, each behind the one before.
         for step in SecondEar.steps(from: SecondEar.plainWords(in: text).map(\.letters), to: before)
@@ -185,14 +187,6 @@ public struct SecondEarSource: Sendable {
             rest = rest[(start + name.count)...]
         }
         return true
-    }
-
-    /// How often these words are ones that take a sentence away: "scratch that".
-    private static func corrections(in words: [[Unicode.Scalar]]) -> Int {
-        CleanVerbatim.corrections.reduce(0) { count, command in
-            let command = command.map { Array($0.unicodeScalars) }
-            return count + words.indices.count { words[$0...].starts(with: command) }
-        }
     }
 }
 

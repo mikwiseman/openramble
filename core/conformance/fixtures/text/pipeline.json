@@ -28364,5 +28364,1214 @@
 
     ],
     "text" : "Это наш local host и всё."
+  },
+  {
+    "afterDictionary" : "Please add my signoff.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Please add my signoff.",
+    "mode" : "prose",
+    "name" : "snippet-nested",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "working from home today",
+        "trigger" : "my signoff"
+      },
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Please add working from home today."
+  },
+  {
+    "afterDictionary" : "Добавь мою подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Добавь мою подпись.",
+    "mode" : "prose",
+    "name" : "snippet-nested-ru",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "работаю дома сегодня",
+        "trigger" : "мою подпись"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "дома"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Добавь работаю дома сегодня."
+  },
+  {
+    "afterDictionary" : "Use my signoff and HOME.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use my signoff and HOME.",
+    "mode" : "prose",
+    "name" : "snippet-spoken-and-saved",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      },
+      {
+        "expansion" : "from Home",
+        "trigger" : "my signoff"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use from Home and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Say alpha beta and gamma delta.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Say alpha beta and gamma delta.",
+    "mode" : "prose",
+    "name" : "snippet-two-nested",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "one two",
+        "trigger" : "alpha beta"
+      },
+      {
+        "expansion" : "two one",
+        "trigger" : "gamma delta"
+      },
+      {
+        "expansion" : "1",
+        "trigger" : "one"
+      },
+      {
+        "expansion" : "2",
+        "trigger" : "two"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Say one two and two one."
+  },
+  {
+    "afterDictionary" : "Use echo and echo.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use echo and echo.",
+    "mode" : "prose",
+    "name" : "snippet-self",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "echo echo",
+        "trigger" : "echo"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use echo echo and echo echo."
+  },
+  {
+    "afterDictionary" : "Try alpha and beta.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try alpha and beta.",
+    "mode" : "prose",
+    "name" : "snippet-cycle",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "beta",
+        "trigger" : "alpha"
+      },
+      {
+        "expansion" : "alpha",
+        "trigger" : "beta"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try beta and alpha."
+  },
+  {
+    "afterDictionary" : "Use long signoff today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use long signoff today.",
+    "mode" : "prose",
+    "name" : "snippet-cross-boundary",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "from home",
+        "trigger" : "long signoff"
+      },
+      {
+        "expansion" : "BAD",
+        "trigger" : "home today"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use from home today."
+  },
+  {
+    "afterDictionary" : "Use red sky tonight.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use red sky tonight.",
+    "mode" : "prose",
+    "name" : "snippet-longest-later",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "short",
+        "trigger" : "red sky"
+      },
+      {
+        "expansion" : "long",
+        "trigger" : "sky tonight"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use red long."
+  },
+  {
+    "afterDictionary" : "Use red sky tonight.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use red sky tonight.",
+    "mode" : "prose",
+    "name" : "snippet-longest-same-start",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "short",
+        "trigger" : "red sky"
+      },
+      {
+        "expansion" : "long",
+        "trigger" : "red sky tonight"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use long."
+  },
+  {
+    "afterDictionary" : "Say sun red sky.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Say sun red sky.",
+    "mode" : "prose",
+    "name" : "snippet-equal-lexical",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "late",
+        "trigger" : "sun red"
+      },
+      {
+        "expansion" : "early",
+        "trigger" : "red sky"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Say sun early."
+  },
+  {
+    "afterDictionary" : "Try HOME today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try HOME today.",
+    "mode" : "prose",
+    "name" : "snippet-equal-case",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "first",
+        "trigger" : "Home"
+      },
+      {
+        "expansion" : "second",
+        "trigger" : "HOME"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try first today."
+  },
+  {
+    "afterDictionary" : "Try home today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try home today.",
+    "mode" : "prose",
+    "name" : "snippet-equal-identical",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "first",
+        "trigger" : "home"
+      },
+      {
+        "expansion" : "second",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try first today."
+  },
+  {
+    "afterDictionary" : "Say blue go go go.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Say blue go go go.",
+    "mode" : "prose",
+    "name" : "snippet-blocked-first-overlap",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "pair",
+        "trigger" : "go go"
+      },
+      {
+        "expansion" : "start",
+        "trigger" : "blue go"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Say start pair."
+  },
+  {
+    "afterDictionary" : "Use `home` and home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use `home` and home.",
+    "mode" : "prose",
+    "name" : "snippet-protected",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 10,
+        "kind" : "backticks",
+        "start" : 4,
+        "text" : "`home`"
+      }
+    ],
+    "text" : "Use `home` and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Visit https://example.org/home and home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Visit https://example.org/home and home.",
+    "mode" : "prose",
+    "name" : "snippet-protected-path",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 30,
+        "kind" : "path",
+        "start" : 6,
+        "text" : "https://example.org/home"
+      }
+    ],
+    "text" : "Visit https://example.org/home and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Try my signoff. Then home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try my signoff. Then home.",
+    "mode" : "prose",
+    "name" : "snippet-punctuation",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "home!",
+        "trigger" : "my signoff"
+      },
+      {
+        "expansion" : "address.",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try home! Then address."
+  },
+  {
+    "afterDictionary" : "MY SIGNOFF?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "MY SIGNOFF?",
+    "mode" : "prose",
+    "name" : "snippet-standalone",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "home",
+        "trigger" : "my signoff"
+      },
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "home"
+  },
+  {
+    "afterDictionary" : "Use long signoff.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use long signoff.",
+    "mode" : "prose",
+    "name" : "snippet-literal",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "$1 home\\xyz\n",
+        "trigger" : "long signoff"
+      },
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use $1 home\\xyz\n"
+  },
+  {
+    "afterDictionary" : "Try homeowner and home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try homeowner and home.",
+    "mode" : "prose",
+    "name" : "snippet-word-boundary",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try homeowner and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Use sign here today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use sign here today.",
+    "mode" : "prose",
+    "name" : "snippet-equal-expansion",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "sign here",
+        "trigger" : "sign here"
+      },
+      {
+        "expansion" : "BAD",
+        "trigger" : "here"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use sign here today."
+  },
+  {
+    "afterDictionary" : "🙂 До моей подписи и дома.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "🙂 До моей подписи и дома.",
+    "mode" : "prose",
+    "name" : "snippet-unicode",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "дома",
+        "trigger" : "моей подписи"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "дома"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "🙂 До дома и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Встреча в десять. Договор готов. Удали последнее.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встреча в десять. Договор готов. Удали последнее.",
+    "name" : "a second listen cannot extend a take-back",
+    "pause" : {
+      "again" : "десять, договор",
+      "againStarts" : [
+        800,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        800,
+        3100,
+        3500,
+        4000,
+        4500
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча в 10."
+  },
+  {
+    "afterDictionary" : "Удали последнее. Мы хотели поехать туда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Удали последнее. Мы хотели. Поехать туда.",
+    "name" : "a false stop after a take-back still goes",
+    "pause" : {
+      "again" : "хотели поехать",
+      "againStarts" : [
+        700,
+        1600
+      ],
+      "starts" : [
+        0,
+        200,
+        400,
+        700,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели поехать туда."
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Можно идти. Забудь это. Сотри эм последнее.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Можно идти. Забудь это. Сотри эм последнее.",
+    "name" : "successive take-backs with a hesitation",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3300,
+        3500,
+        3700,
+        3900,
+        4100,
+        4300,
+        4500,
+        4700
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План готов."
+  },
+  {
+    "afterDictionary" : "План готов. Первое, позвонить.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Первое, позвонить.",
+    "name" : "a capitalized list opener keeps its stop at a pause",
+    "pause" : {
+      "again" : "готов первое,",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План готов. Первое, позвонить."
+  },
+  {
+    "afterDictionary" : "Проверка проекта. Проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot take its stop",
+    "pause" : {
+      "again" : "Проверка проекта. Проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта. Проект готов."
+  },
+  {
+    "afterDictionary" : "Проверка проекта проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot hide a join",
+    "pause" : {
+      "again" : "Проверка. проекта проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта проект готов."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. enter.",
+    "name" : "lowercase enter after a Russian stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Вот список. bullet купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. bullet купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase Latin list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "Вот список. булет купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. булет купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase single-l list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "We should enter the room.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "We should. enter the room.",
+    "name" : "ordinary English enter still joins",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We should enter the room."
+  },
+  {
+    "afterDictionary" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "name" : "move an appointment at twelve",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси встречу в 12 на 6."
+  },
+  {
+    "afterDictionary" : "Переставь задачу 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Переставь задачу 12 на 5, нет, 6.",
+    "name" : "move a numbered task",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Переставь задачу 12 на 6."
+  },
+  {
+    "afterDictionary" : "Подели счёт на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Подели счёт на 3, нет, 4.",
+    "name" : "split a bill",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Подели счёт на 4."
+  },
+  {
+    "afterDictionary" : "Раздели 12 на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Раздели 12 на 3, нет, 4.",
+    "name" : "a division and its result stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Раздели 12 на 3, нет, 4."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "mode" : "prose",
+    "name" : "bullet with a quantity",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- 5 яиц.\n- Молоко."
+  },
+  {
+    "afterDictionary" : "Вот задачи. bullet GitHub ревью.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот задачи. bullet GitHub ревью.",
+    "mode" : "prose",
+    "name" : "lowercase bullet with product name",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 20,
+        "kind" : "identifier",
+        "start" : 14,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "Вот задачи.\n- GitHub ревью."
+  },
+  {
+    "afterDictionary" : "Bullet 5 is wrong.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet 5 is wrong.",
+    "mode" : "prose",
+    "name" : "a numbered English bullet stays prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bullet 5 is wrong."
+  },
+  {
+    "afterDictionary" : "Мы хотели открыть рейкост.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Мы хотели. Открыть рейкост.",
+    "name" : "a second listen leaves an unverified name alone",
+    "pause" : {
+      "again" : "хотели открыть",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели открыть рейкост."
+  },
+  {
+    "afterDictionary" : "Мы хотели. Поехать туда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы хотели. Поехать туда.",
+    "name" : "an empty second reading leaves the original stop",
+    "pause" : {
+      "again" : "",
+      "againStarts" : [
+
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели. Поехать туда."
+  },
+  {
+    "afterDictionary" : "Мы хотели открыть Raycast.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "рейкост",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Мы хотели. Открыть рейкост.",
+    "name" : "an exact taught name still applies after a second listen",
+    "pause" : {
+      "again" : "хотели открыть",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели открыть Raycast."
+  },
+  {
+    "afterDictionary" : "Выбери RealTime сегодня.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "реал тайм",
+        "written" : "RealTime"
+      }
+    ],
+    "input" : "Выбери реал. Тайм сегодня.",
+    "name" : "a taught phrase spans a thinking pause",
+    "pause" : {
+      "again" : "реал тайм",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 15,
+        "kind" : "identifier",
+        "start" : 7,
+        "text" : "RealTime"
+      }
+    ],
+    "text" : "Выбери RealTime сегодня."
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Удали последнее. Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Удали последнее. Мой GitHub.",
+    "name" : "a surviving sentence keeps the CamelCase brand protected",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ]
+    },
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 22,
+        "kind" : "identifier",
+        "start" : 16,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "План готов. Мой GitHub."
+  },
+  {
+    "afterDictionary" : "Мой GitHub и моя подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой GitHub и моя подпись.",
+    "name" : "a protected brand beside an independent shortcut",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 10,
+        "kind" : "identifier",
+        "start" : 4,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "Мой GitHub и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Договор подписан. Удали последнее. Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Договор подписан. Удали последнее. Мой GitHub.",
+    "name" : "a whole GitHub shortcut left after a take-back expands only once",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "моя подпись"
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Удали последнее. Мой email.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Удали последнее. Мой email.",
+    "name" : "a spelled shortcut after a paused take-back expands only once",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ]
+    },
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "План готов. моя подпись."
+  },
+  {
+    "afterDictionary" : "Мой email и моя подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой email и моя подпись.",
+    "name" : "a spelled shortcut beside its spoken expansion",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "моя подпись и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой GitHub.",
+    "name" : "an explicit mixed script shortcut wins over a spelling",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "АЛЬТЕРНАТИВА",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "ПРОФИЛЬ",
+        "trigger" : "мой GitHub"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "ПРОФИЛЬ"
+  },
+  {
+    "afterDictionary" : "Мой email.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой email.",
+    "name" : "a Latin spelling cannot choose between two Russian shortcuts",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ЛИЧНЫЙ",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "РАБОЧИЙ",
+        "trigger" : "мой емейл"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Мой email."
   }
 ]

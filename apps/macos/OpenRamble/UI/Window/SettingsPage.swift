@@ -136,9 +136,10 @@ struct SettingsPage: View {
     /// Scrolls to one setting and lights it for a moment.
     private func show(_ setting: Setting?, _ proxy: ScrollViewProxy) {
         guard let setting else { return }
+        window.pointedSetting = nil
+        guard setting.isShown(showsSecondEars: state.secondEars.isAnyShown) else { return }
         read = setting.group
         window.settingsGroup = setting.group
-        window.pointedSetting = nil
         go(isMoving: true) { proxy.scrollTo(setting, anchor: UnitPoint(x: 0.5, y: 0.4)) }
         lit = setting
         AccessibilityNotification.Announcement(setting.title).post()

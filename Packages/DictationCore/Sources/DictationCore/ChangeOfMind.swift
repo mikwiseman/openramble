@@ -500,12 +500,21 @@ enum ChangeOfMind {
     /// with its sign.
     private static func endsASum(before start: Int, in tokens: [Token]) -> Bool {
         func before(_ back: Int) -> String {
-            guard start >= back, tokens[start - back].trail.isEmpty else { return "" }
+            guard start >= back, tokens[start - back].trail.isEmpty,
+                  !tokens[(start - back + 1)..<start].contains(where: endsSentence) else { return "" }
             return tokens[start - back].word
         }
         func isNumber(_ word: String) -> Bool { signedDigits(word) != nil || isNumberWord(word) }
         if signs.contains(before(1)) { return (2...3).contains { isNumber(before($0)) } }
         guard ["на", "by"].contains(before(1)) else { return false }
+        // Moving an appointment or changing a numbered item, and splitting a bill.
+        if before(1) == "на" {
+            if ["счёт", "счет", "команду"].contains(before(2)) { return false }
+            let moves = ["перенеси", "переставь", "измени", "замени"]
+            if isNumber(before(2)), before(3) == "в" || moves.contains(before(3)) || moves.contains(before(4)) {
+                return false
+            }
+        }
         if isNumber(before(2)), !["с", "со", "от", "from"].contains(before(3)) { return true }
         return (2...4).contains { back in sumStems.contains { before(back).hasPrefix($0) } }
     }

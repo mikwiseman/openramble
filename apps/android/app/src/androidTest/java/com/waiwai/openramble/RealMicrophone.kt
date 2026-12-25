@@ -170,6 +170,7 @@ class RealMicrophone : Instrumentation() {
             fddt: FloatArray?,
             owner: Any?,
             marks: Boolean,
+            fromMicrophone: Boolean,
         ) = RecognizeResult("ok", "Said.")
     }
 

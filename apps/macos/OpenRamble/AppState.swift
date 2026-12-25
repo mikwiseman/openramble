@@ -542,7 +542,6 @@ public final class AppState {
         didSet {
             guard oldValue != dictationState else { return }
             if dictationState != .listening {
-                microphoneHears = false
                 gpuKeepAwakeTask?.cancel()
                 gpuKeepAwakeTask = nil
             }
@@ -581,13 +580,13 @@ public final class AppState {
         }
     }
 
-    /// The microphone of the running take hears the room. A moment after
-    /// `.listening`, together with the panel's red dot.
+    /// The next microphone can hear the room while the previous take is written.
     private var microphoneHears = false
     /// What the menu bar's picture shows: red asks the person to speak, so it
     /// waits for the microphone as the panel does.
     var menuBarState: DictationState {
-        dictationState == .listening && !microphoneHears ? .preparing : dictationState
+        if microphoneHears { return .listening }
+        return dictationState == .listening ? .preparing : dictationState
     }
 
     private func startGPUKeepAwake() {
@@ -855,6 +854,8 @@ public final class AppState {
     /// Words that could not land while the next take was said, kept until that
     /// one is over.
     private var unseenWaitingWords: WaitingWords?
+    /// Everything was deleted while the words of this take were on their way.
+    @ObservationIgnored private(set) var isRunningTakeDeleted = false
 
     /// Whether a take waits for the one before it to be written.
     private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
@@ -1181,7 +1182,7 @@ public final class AppState {
         didSet {
             guard oldValue != historyLimit else { return }
             defaults.set(historyLimit, forKey: DictationHistoryStore.limitKey)
-            guard let historyStore else { return }
+            guard let historyStore, !historyErasePending else { return }
             history = (try? historyStore.applyLimit(historyLimit)) ?? history
         }
     }
@@ -1194,10 +1195,20 @@ public final class AppState {
         }
     }
 
+    private var historyErasePending = false
+
     /// How long finished dictations remain in History.
     public var historyRetention: HistoryRetention {
         didSet {
             guard oldValue != historyRetention else { return }
+            if historyErasePending {
+                guard historyRetention != .never, let historyStore else { return }
+                eraseOnOptOut(historyStore)
+                if historyErasePending {
+                    historyRetention = oldValue
+                    return
+                }
+            }
             defaults.set(historyRetention.rawValue, forKey: Keys.historyRetention)
             applyHistoryRetention()
         }
@@ -1207,7 +1218,9 @@ public final class AppState {
     public private(set) var dictionaryProblem: ReplacementsStore.Problem?
 
     /// Voice snippets: spoken triggers that expand into exact links, addresses, or templates.
-    public private(set) var snippets: [VoiceSnippet] = []
+    public private(set) var snippets: [VoiceSnippet] = [] {
+        didSet { publishVocabulary() }
+    }
     public private(set) var snippetsProblem: ReplacementsStore.Problem?
 
     // Settings.
@@ -1421,7 +1434,11 @@ public final class AppState {
         didSet {
             guard oldValue != quieterSound else { return }
             defaults.set(quieterSound, forKey: RoadmapKeys.quieterSound)
-            if !quieterSound { quieterSoundController.dictationEnded() }
+            if !quieterSound {
+                quieterSoundController.dictationEnded()
+            } else if microphoneHears {
+                turnSoundDown()
+            }
         }
     }
 
@@ -1430,6 +1447,7 @@ public final class AppState {
             guard oldValue != checksWordsTwice else { return }
             defaults.set(checksWordsTwice, forKey: RoadmapKeys.checksWordsTwice)
             secondEars.isEnabled = checksWordsTwice
+            if checksWordsTwice && secondEars.isAnyReady { controller?.secondEarEnabled() }
             Task { await secondEars.onChange() }
         }
     }
@@ -1660,8 +1678,11 @@ public final class AppState {
     func publishVocabulary() {
         let base = Self.vocabularyTerms(from: replacements)
         let dictationTerms = effectiveRecognitionVocabulary
+        let forms = TaughtForm.forms(for: replacements, snippets: snippets)
         Task { [transcriber, importRecognizer] in
+            await transcriber?.setTaught(forms)
             await transcriber?.setVocabulary(dictationTerms)
+            await importRecognizer?.setTaught(forms)
             await importRecognizer?.setVocabulary(base)
         }
     }
@@ -2562,7 +2583,14 @@ public final class AppState {
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onTakeReachesRecognizer = { quietTake.begin() }
-            controller.onMicrophoneAwake = { [weak self] in self?.microphoneHears = true }
+            controller.onMicrophoneAwake = { [weak self] in
+                self?.microphoneHears = true
+                self?.turnSoundDown()
+            }
+            controller.onMicrophoneStopped = { [weak self] in
+                self?.microphoneHears = false
+                self?.quieterSoundController.dictationEnded()
+            }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.onStateChange = { [weak self] state in
@@ -2578,9 +2606,6 @@ public final class AppState {
                 }
                 if state == .listening {
                     self?.noteVoiceLockMicrophone()
-                    self?.turnSoundDown()
-                } else if state != .preparing {
-                    self?.quieterSoundController.dictationEnded()
                 }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
@@ -2592,6 +2617,7 @@ public final class AppState {
                     // this take was being said when they could not land.
                     self?.unseenWaitingWords = followed ? self?.waitingWords ?? self?.unseenWaitingWords : nil
                     self?.waitingWords = nil
+                    self?.isRunningTakeDeleted = false
                     self?.takeNotKept = false
                     self?.lockCouldNotCompareTake = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
@@ -2600,6 +2626,8 @@ public final class AppState {
                     self?.showUnseenWaitingWords()
                     self?.isEditingSelection = false
                     self?.stopRecoveryCheckpointTimer()
+                    self?.controller?.releaseDeliveredWords()
+                    self?.lastLivePreviewText = nil
                     self?.isRamblePaused = false
                     (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
                     if let self {
@@ -2796,6 +2824,14 @@ public final class AppState {
                     return true
                 }
 
+                // Said before everything was deleted, so it is not kept after,
+                // here or behind Copy Last. Words that did not land still wait
+                // on the block.
+                if !text.isEmpty, self.isRunningTakeDeleted {
+                    self.continuingHistoryEntryID = nil
+                    self.lastDictation = nil
+                    return false
+                }
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
                 if let continueID = self.continuingHistoryEntryID,
                    let existing = self.history.first(where: { $0.id == continueID }),
@@ -3219,6 +3255,8 @@ public final class AppState {
         let leftovers = await Task.detached(priority: .utility) { historyStore.packingLeftovers(in: known) }.value
         while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
         guard let settled = try? historyStore.settle(leftovers) else { return }
+        // Switched off meanwhile: a list that could not be deleted stays closed.
+        guard historyRetention != .never else { return }
         if settled != history { history = settled }
         var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))
             .filter { !soundsLeftAlone.contains($0) }[...]
@@ -3232,27 +3270,35 @@ public final class AppState {
             guard !packed.isEmpty else { continue }
             // It may be about to open one of these files.
             while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
-            guard let updated = try? historyStore.adopt(packed: packed) else { return }
+            guard let updated = try? historyStore.adopt(packed: packed), historyRetention != .never else { return }
             history = updated
         }
     }
 
     // MARK: - Verbatim text of the last dictation
 
-    /// Keep a finished take: its text, and a copy of its audio. Returns
-    /// whether History took it.
-    ///
-    /// Failures here are reported rather than swallowed. A history that
-    /// silently stops recording looks exactly like a history of someone who
-    /// stopped dictating.
+    /// Keep the list closed until the old index is gone.
+    private func eraseOnOptOut(_ store: DictationHistoryStore) {
+        do {
+            try store.deleteAll()
+            historyErasePending = false
+        } catch {
+            historyErasePending = true
+            // Report to the panel without adding a journal entry while off.
+            let notice = DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage)
+            Task { await overlay.presentNotice(notice) }
+        }
+    }
+
     private func applyHistoryRetention() {
         lastHistorySweep = Date()
         reloadPendingRecoveryDrafts()
         guard let historyStore else { return }
         if historyRetention == .never {
-            try? historyStore.deleteAll()
+            eraseOnOptOut(historyStore)
             forgetDeleted()
             history = []
+            forgetRunningTake()
             if spotlightIndexingEnabled {
                 SpotlightIndexer.removeAll()
                 reindexAllInSpotlight()
@@ -3264,6 +3310,12 @@ public final class AppState {
         }
     }
 
+    /// Keep a finished take: its text, and a copy of its audio. Returns
+    /// whether History took it.
+    ///
+    /// Failures here are reported rather than swallowed. A history that
+    /// silently stops recording looks exactly like a history of someone who
+    /// stopped dictating.
     private func archive(
         text: String,
         audio: URL,
@@ -3276,6 +3328,10 @@ public final class AppState {
     ) -> Bool {
         guard untilQuit || historyRetention != .never else { return false }
         guard let historyStore else { return false }
+        if historyErasePending {
+            eraseOnOptOut(historyStore)
+            guard !historyErasePending else { return false }
+        }
         do {
             history = try historyStore.record(
                 text: text,
@@ -3644,13 +3700,14 @@ public final class AppState {
     /// Whether "Delete all" has anything to delete. The list can be empty
     /// while words wait in a copy of a damaged one, or in a take cut short.
     public var canClearHistory: Bool {
-        !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
+        historyErasePending || !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
     }
 
     public func clearHistory() {
         guard let historyStore else { return }
         do {
             try historyStore.deleteAll()
+            historyErasePending = false
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
             return
@@ -3669,6 +3726,13 @@ public final class AppState {
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
+        forgetRunningTake()
+    }
+
+    /// A take that is said and not filed yet was said before the deletion. One
+    /// that is still being said goes on after it.
+    private func forgetRunningTake() {
+        isRunningTakeDeleted = dictationState == .transcribing || dictationState == .inserting
     }
 
     /// Put a stored transcript back on the clipboard: the words the page shows,
@@ -3696,6 +3760,7 @@ public final class AppState {
     private func recordSuccessfulDictation(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        if lastNotice?.recoverableText != nil { lastNotice = nil }
         recoveredText = nil
     }
 
@@ -4193,6 +4258,7 @@ public final class AppState {
     /// Restarting tracking is the only thing that erases the memory of the started gesture.
     private func handleWake() {
         diagnostics.record(.systemWoke)
+        quieterSoundController.macWoke()
         hotkeyMonitor.stop()
         lastTakeShortcutMonitor?.stop()
         recordingShortcutMonitor?.stop()

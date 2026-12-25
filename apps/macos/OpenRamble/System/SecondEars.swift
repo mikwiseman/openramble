@@ -77,6 +77,8 @@ final class SecondEars {
     /// Where a downloaded one lies, inside the folder its store calls ready.
     @ObservationIgnored private var downloaded: [SecondEar.Language: URL] = [:]
     @ObservationIgnored private var ears: [SecondEar.Language: any SecondEarReading] = [:]
+    /// Which version of the file the last preparation was for.
+    @ObservationIgnored private var prepared: [SecondEar.Language: SecondEarFileStamp] = [:]
     /// Files found or due for another check while off, including new downloads.
     @ObservationIgnored private var unopened: [SecondEar.Language: URL] = [:]
     /// A long take can keep a reader across a change of the switch.
@@ -120,7 +122,8 @@ final class SecondEars {
         return state != .notInstalled || canDownload(language) && (known.contains(language) || spoken.contains(language))
     }
 
-    var isAnyShown: Bool { SecondEar.Language.allCases.contains { isShown($0) } }
+    var shown: [SecondEar.Language] { SecondEar.Language.allCases.filter { isShown($0) } }
+    var isAnyShown: Bool { !shown.isEmpty }
 
     /// The ones Home may offer: the person dictates in the language, and there
     /// is nothing of it yet.
@@ -161,11 +164,10 @@ final class SecondEars {
         spoken = await Task.detached { SecondEarOffer.spoken(in: dictations, isEnglish: SecondEars.isEnglish) }.value
     }
 
-    private func use(_ file: URL, for language: SecondEar.Language) {
+    private func use(_ file: URL, for language: SecondEar.Language, warming: Bool = false) {
         let isNew = ears[language]?.file != file
-        // A damaged one may have been replaced meanwhile. The reader looks into
-        // a file again only when it has changed.
-        guard isNew || !state(of: language).isReady else { return }
+        let stamp = SecondEarFileStamp(of: file)
+        guard warming || isNew || !state(of: language).isReady || prepared[language] != stamp else { return }
         let ready = ModelState.ready(directory: file.deletingLastPathComponent())
         guard isEnabled else {
             unopened[language] = file
@@ -177,12 +179,20 @@ final class SecondEars {
             return
         }
         if isNew { ears[language] = makeEar(language, file) }
-        states[language] = ready
-        ears[language]?.prepare { [weak self] isWhole in
+        if !warming { states[language] = ready }
+        prepared[language] = stamp
+        ears[language]?.prepare { [weak self, turn] isWhole in
             guard !isWhole else { return }
             Task { @MainActor in
-                guard let self, self.ears[language]?.file == file else { return }
+                guard let self, self.ears[language]?.file == file, self.prepared[language] == stamp,
+                      !self.busy.contains(language) else { return }
                 self.states[language] = .repairRequired("the file is not the published one")
+                // A file seen while off can replace one still being checked.
+                // Check it on the new turn, or leave it unopened until then.
+                if turn != self.turn {
+                    self.use(file, for: language)
+                    if self.isEnabled { self.restAllButOne() }
+                }
                 await self.onChange()
             }
         }
@@ -254,9 +264,9 @@ final class SecondEars {
         let ready = ears.filter { state(of: $0.key).isReady }
         guard !ready.isEmpty else { return }
         if SecondEarModel.mayStayOpenTogether(memory: memory) {
-            ready.values.forEach { $0.prepare(isWhole: nil) }
-        } else if let next {
-            ready[next]?.prepare(isWhole: nil)
+            for (language, ear) in ready { use(ear.file, for: language, warming: true) }
+        } else if let next, let ear = ready[next] {
+            use(ear.file, for: next, warming: true)
         }
     }
 

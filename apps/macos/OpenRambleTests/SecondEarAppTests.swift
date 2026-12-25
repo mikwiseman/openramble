@@ -96,6 +96,43 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: ear.file.path))
     }
 
+    func testTurningOnDuringTheFinalPauseChecksWordsAlreadyHeard() async throws {
+        try putFile()
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let recognizer = CertaintyRecognizer()
+        harness.recognizer = recognizer
+        let state = try await started()
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        let samples = [Float](repeating: 0.1, count: 32_000) + [Float](repeating: 0, count: 5_600)
+        await harness.capture.setBufferedSamples(samples)
+        await harness.capture.startSpeculative(samples)
+        try await waitUntilAsync { await recognizer.readings == [false] }
+
+        state.checksWordsTwice = true
+        try await waitUntilAsync { await recognizer.reports == true }
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Мы идём в магазин утром"])
+        XCTAssertEqual(ear.readings, 1)
+    }
+
+    func testTurningOnWhileSpeakingCanCheckTheFinalWords() async throws {
+        try putFile()
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = try await started()
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        XCTAssertEqual(ear.preparations, 0)
+        state.checksWordsTwice = true
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Мы идём в магазин утром"])
+        XCTAssertEqual(ear.readings, 1)
+    }
+
     func testSwitchingOffWhileSpeakingKeepsTheWordsAndStopsEvenAnEarlierReader() async throws {
         try putFile()
         harness.defaults.set(true, forKey: "secondEarHearsLongTakes")
@@ -226,6 +263,35 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(opened.count, 1)
     }
 
+    func testDamageAtTheSamePathIsReportedAfterAReadyFile() async throws {
+        for whileOff in [false, true] {
+            let ears = try twoEars(memory: 24 << 30)
+            await ears.both.refresh()
+            XCTAssertNotNil(ears.both.readers[.english])
+            if whileOff { ears.both.isEnabled = false }
+            try Data([1]).write(to: ears.english.file, options: .atomic)
+            ears.english.isWhole = false
+            await ears.both.refresh()
+            if whileOff {
+                XCTAssertEqual(ears.english.preparations, 1)
+                ears.both.isEnabled = true
+            }
+            try await waitUntil { ears.both.state(of: .english).requiresRepair }
+            XCTAssertNil(ears.both.readers[.english])
+            XCTAssertNotNil(ears.both.readers[.russian])
+        }
+    }
+
+    func testDamageFoundAtTheNextPressReachesSettings() async throws {
+        let ears = try twoEars(memory: 24 << 30)
+        await ears.both.refresh()
+        try Data([1]).write(to: ears.english.file, options: .atomic)
+        ears.english.isWhole = false
+        ears.both.prepare()
+        try await waitUntil { ears.both.state(of: .english).requiresRepair }
+        XCTAssertNil(ears.both.readers[.english])
+    }
+
     func testAnEarThatFailsLeavesTheText() async throws {
         try putFile()
         let state = try await started()
@@ -301,6 +367,53 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ears.english.preparations, 2, "the replacement seen while off is checked when switched on")
     }
 
+    func testLateRecheckOnASmallMacLeavesOnlyTheCurrentReaderOpen() async throws {
+        for isReplaced in [false, true] {
+            let ears = try twoEars(memory: 16 << 30)
+            ears.english.holdPreparation = true
+            await ears.both.refresh()
+            let finish = try XCTUnwrap(ears.english.finishPreparation)
+            ears.both.isEnabled = false
+            if isReplaced { try Data([1]).write(to: ears.english.file, options: .atomic) }
+            await ears.both.refresh()
+            ears.english.holdPreparation = false
+            ears.both.isEnabled = true
+            // A new file is looked at, and let go of, as soon as the switch is
+            // on. The same file waits for the late answer.
+            XCTAssertEqual(ears.english.preparations, isReplaced ? 2 : 1)
+            ears.both.prepare()
+            let rests = (ears.russian.rests, ears.english.rests)
+
+            finish(false)
+            try await waitUntil { ears.english.preparations == 2 }
+            for _ in 0..<20 { await Task.yield() }
+            XCTAssertEqual(ears.english.preparations, 2)
+            XCTAssertEqual(ears.russian.rests, rests.0)
+            XCTAssertEqual(ears.english.rests, isReplaced ? rests.1 : rests.1 + 1)
+            XCTAssertNotNil(ears.both.readers[.english])
+        }
+    }
+
+    func testAReplacementFoundWhileOffIsCheckedEvenIfTheOldFailureArrivesLast() async throws {
+        for switchOnFirst in [false, true] {
+            let ears = try twoEars(memory: 24 << 30)
+            ears.english.holdPreparation = true
+            await ears.both.refresh()
+            let finish = try XCTUnwrap(ears.english.finishPreparation)
+            ears.both.isEnabled = false
+            try Data([1]).write(to: ears.english.file, options: .atomic)
+            await ears.both.refresh()
+            XCTAssertEqual(ears.english.preparations, 1)
+            ears.english.holdPreparation = false
+            if switchOnFirst { ears.both.isEnabled = true }
+            finish(false)
+            try await waitUntil { ears.both.state(of: .english).requiresRepair || ears.english.preparations == 2 }
+            if !switchOnFirst { ears.both.isEnabled = true }
+            XCTAssertEqual(ears.english.preparations, 2)
+            XCTAssertNotNil(ears.both.readers[.english])
+        }
+    }
+
     // MARK: Getting one
 
     /// It is offered to whoever dictates in its language, and to nobody else.
@@ -337,6 +450,25 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertFalse(ears.state(of: .russian).isReady)
         XCTAssertTrue(ears.readers.isEmpty)
         XCTAssertTrue(harness.downloader.requestedURLs.allSatisfy { $0.host() == "huggingface.co" })
+    }
+
+    func testCancellingWhileOffLeavesOnlyTheSettingsButton() async throws {
+        let ears = try publishedEars()
+        ears.person = { (Array(repeating: "Мы идём домой.", count: 5), ["ru"]) }
+        await ears.refresh()
+        XCTAssertEqual(ears.offered, [.russian])
+        defer { harness.downloader.release() }
+        ears.install(.russian)
+        try await waitUntil { self.harness.downloader.hasStarted && ears.state(of: .russian).progress != nil }
+        ears.isEnabled = false
+        XCTAssertNotNil(ears.state(of: .russian).progress)
+        ears.cancelInstall(.russian)
+        try await waitUntil { ears.state(of: .russian) == .notInstalled }
+        XCTAssertTrue(ears.isShown(.russian))
+        XCTAssertTrue(ears.offered.isEmpty)
+        ears.isEnabled = true
+        XCTAssertTrue(ears.readers.isEmpty)
+        XCTAssertEqual(ears.offered, [.russian])
     }
 
     /// The store keeps it in a folder inside the one it calls ready.
@@ -601,8 +733,16 @@ private actor CertaintyRecognizer: DictationRecognizing {
     func transcribe(fileURL: URL) async throws -> ASRResult {
         ASRResult(text: "", audioDuration: 1, processingDuration: 0)
     }
+    private(set) var readings: [Bool] = []
     func transcribe(samples: [Float]) async throws -> ASRResult {
-        ASRResult(text: "", audioDuration: 1, processingDuration: 0)
+        let asked = reports == true
+        readings.append(asked)
+        let text = "мы идем в магозин утром"
+        let words = text.split(separator: " ").enumerated().map {
+            ASRResult.Word(text: String($1), start: Double($0) * 0.3, end: Double($0) * 0.3 + 0.3,
+                           confidence: asked ? 0.5 : nil)
+        }
+        return ASRResult(text: text, words: words, audioDuration: Double(samples.count) / 16_000, processingDuration: 0)
     }
     func warmUpInference() async throws {}
     func unload() async {}

@@ -629,6 +629,10 @@ jobs:
       - name: Check that the network is only where it is allowed
         run: ./scripts/check-network-surface.sh
 
+      # Tests run on Macs where somebody is dictating with the installed app.
+      - name: Check that tests leave the installed Ramble alone
+        run: ./scripts/check-tests-stay-away.sh
+
       # And the gate itself catches each way around it that has been found.
       - name: Check the gate
         run: ./scripts/tests/test-network-gate.sh

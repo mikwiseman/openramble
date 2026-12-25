@@ -23,7 +23,9 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::second_ear::{self, Language, Listener, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
-use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
+use ramble_text::thinking_pauses::{Pauses, Sound};
+use ramble_text::TimedWordSpan;
+use ramble_text::{ContextAppCategory, DictationContext, ToneProfile, VoiceSnippet};
 use serde::Deserialize;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -35,6 +37,12 @@ struct Entry {
     written: String,
     inflects: bool,
     allows_phonetic_matching: bool,
+}
+
+#[derive(Deserialize)]
+struct Snippet {
+    trigger: String,
+    expansion: String,
 }
 
 #[derive(Deserialize)]
@@ -70,6 +78,8 @@ struct FixtureContext {
 struct Fixture {
     name: String,
     dictionary: Vec<Entry>,
+    #[serde(default)]
+    snippets: Vec<Snippet>,
     allow_press_return_command: bool,
     phonetic_matching: bool,
     /// Absent means on, as in the shipping dictation path.
@@ -85,11 +95,51 @@ struct Fixture {
     /// What the Mac found in the earlier dictations.
     #[serde(default)]
     own_names: Option<Vec<String>>,
+    pause: Option<Pause>,
     input: String,
     text: String,
     command: Option<String>,
     after_dictionary: String,
     spans: Vec<Span>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Pause {
+    starts: Vec<i64>,
+    again: String,
+    again_starts: Vec<i64>,
+}
+
+impl Pause {
+    fn settled(&self, input: &str) -> (String, Vec<TimedWordSpan>) {
+        fn heard(text: &str, starts: &[i64]) -> Vec<TimedWordSpan> {
+            assert_eq!(text.split_whitespace().count(), starts.len());
+            text.split_whitespace()
+                .zip(starts)
+                .map(|(word, &start_ms)| TimedWordSpan {
+                    text: word.into(),
+                    start_ms,
+                    end_ms: start_ms + 300,
+                })
+                .collect()
+        }
+        let mut samples = vec![0.2; 5 * 16_000];
+        samples[16_000..48_000].fill(0.0);
+        let sound = Sound {
+            samples: &samples,
+            rate: 16_000,
+            peak: 0.02,
+        };
+        let mut pauses = Pauses::default();
+        let take = heard(input, &self.starts);
+        for listen in pauses.in_piece(&take, sound, 0, false) {
+            pauses.keep(&listen, &heard(&self.again, &self.again_starts));
+        }
+        pauses
+            .settled(input, &take)
+            .unwrap_or_else(|| (input.into(), take))
+    }
 }
 
 fn command_name(command: Option<TrailingCommand>) -> Option<String> {
@@ -171,7 +221,15 @@ fn the_rust_pipeline_matches_what_macos_produced() {
 
         let pipeline = TextPipeline {
             replacements,
-            snippets: Vec::new(),
+            snippets: fixture
+                .snippets
+                .iter()
+                .map(|s| VoiceSnippet {
+                    id: String::new(),
+                    trigger: s.trigger.clone(),
+                    expansion: s.expansion.clone(),
+                })
+                .collect(),
             allow_press_return_command: fixture.allow_press_return_command,
             phonetic_matching: fixture.phonetic_matching,
             spoken_corrections: fixture.spoken_corrections.unwrap_or(true),
@@ -188,7 +246,12 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 _ => None,
             },
         };
-        let run = pipeline.run(&fixture.input);
+        let run = if let Some(pause) = &fixture.pause {
+            let (text, words) = pause.settled(&fixture.input);
+            pipeline.run_with_acoustic(&text, &words, None)
+        } else {
+            pipeline.run(&fixture.input)
+        };
 
         if run.output.text != fixture.text {
             failures.push(format!(

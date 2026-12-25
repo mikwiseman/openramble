@@ -684,6 +684,7 @@ void ore_session_close(ore_session * s) {
     free(s->dec.raw);
     free(s->letters);
     ore_boost_free(s->dec.boost);
+    ore_taught_free(s->taught);
     ore_heads_free_session(s);
     result_free((ore_result *) s->res);
     ore_mel_free(&s->shorter_throat);
@@ -698,6 +699,17 @@ ore_status ore_session_set_vocabulary(ore_session * s, const char * const * term
 ore_status ore_session_set_vocabulary_weighted(ore_session * s, const ore_vocab_entry * entries, int n_entries) {
     if (!s) return ORE_ERR_INVALID;
     return ore_boost_set_weighted(s, entries, n_entries) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
+ore_status ore_session_set_taught(ore_session * s, const ore_taught_form * forms, int n) {
+    if (!s || n < 0 || (n > 0 && !forms)) return ORE_ERR_INVALID;
+    return ore_taught_set(s, forms, n) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
+void ore_session_set_cut(ore_session * s, int before, int after) {
+    if (!s) return;
+    s->cut_before = before != 0;
+    s->cut_after  = after != 0;
 }
 
 int ore_session_set_speaker_cond(ore_session * s, const float * emb256, const float * fddt_4xT, int T) {
@@ -1759,6 +1771,8 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     const double             rate = (double) sr;
     s->dec.n_raw                  = 0;
     s->dec.other_from = s->dec.other_to = 0;
+    s->went_before = s->cut_before || r->text_len > 0;
+    s->goes_on     = s->cut_after || s->more_pieces;
     // Fewer than three mel frames cannot be normalized, and hold no word.
     if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
     if (ore_is_pure_tone(samples, n_samples, m->mel.hop_length)) return ORE_OK;
@@ -2341,10 +2355,12 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
         const int    has_hi  = (i + 1 < n_seg && seg[i].core_end < seg[i].start + seg[i].n_samples);
         const double keep_lo = has_lo ? (1000.0 * (double) seg[i].core_start / rate) : -1.0;
         const double keep_hi = has_hi ? (1000.0 * (double) seg[i].core_end / rate) : -1.0;
+        s->more_pieces       = i + 1 < n_seg;
         st                   = run_piece_window(s, samples + seg[i].start, (int) seg[i].n_samples, off_ms, end_ms,
                                                 keep_lo, keep_hi, has_lo, 0);
     }
     free(seg);
+    s->more_pieces = 0;
     // Multi-segment runs overwrite per-piece encoder projections, so span
     // scoring cannot address clip-global timestamps after segmented decode.
     s->dec.last_proj = NULL;

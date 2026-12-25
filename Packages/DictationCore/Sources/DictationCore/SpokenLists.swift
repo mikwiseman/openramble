@@ -16,7 +16,13 @@ public enum SpokenLists {
         "буллет",
         "булет",
     ]
-    private static let latinBullet = "bullet(?=[,:;.]?\\s+[а-яё])"
+    // A quantity or a product like GitHub can precede the Russian word.
+    // Require a capital after the first letter so "Bullet Journal" stays prose.
+    private static let latinBullet = "bullet(?=[,:;.]?\\s+(?:(?:[0-9]+|(?-i:[A-Za-z]+[A-Z][A-Za-z]*))\\s+)?[а-яё])"
+
+    static func opensLatinBullet(_ text: String) -> Bool {
+        text.range(of: latinBullet, options: [.regularExpression, .anchored, .caseInsensitive]) != nil
+    }
 
     public static func format(
         _ text: String,
@@ -52,7 +58,8 @@ public enum SpokenLists {
             // Capitalize the first character of the bullet item if it is lowercase.
             let afterCue = range.upperBound
             var replacement = prefix
-            if afterCue < result.endIndex {
+            if afterCue < result.endIndex,
+               !protectedNSRanges.contains(where: { NSLocationInRange(NSMaxRange(match.range), $0) }) {
                 let firstChar = result[afterCue]
                 let upper = String(firstChar).uppercased()
                 if upper != String(firstChar) {

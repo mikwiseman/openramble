@@ -1,5 +1,26 @@
+import Darwin
 import DictationCore
 import Foundation
+
+/// A replacement can keep the size and modification date of its predecessor.
+/// The file number catches a swap, the change time an edit in place.
+public struct SecondEarFileStamp: Equatable, Sendable {
+    let byteCount: Int64
+    private let device: dev_t
+    private let number: ino_t
+    private let changed: Int
+    private let nanoseconds: Int
+
+    public init?(of url: URL) {
+        var info = stat()
+        guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        byteCount = info.st_size
+        device = info.st_dev
+        number = info.st_ino
+        changed = info.st_ctimespec.tv_sec
+        nanoseconds = info.st_ctimespec.tv_nsec
+    }
+}
 
 /// A second recognizer that Ramble can have for one language, beside the one
 /// that writes: its files, where they come from and which Mac has room for it.

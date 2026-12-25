@@ -14,7 +14,8 @@ import XCTest
 final class DictationLatencyTests: EndToEndScenario {
     /// Opt-in distribution for the complete controller stop-to-insertion path.
     /// Audio capture and the destination app are fixtures, the model is real.
-    /// Can run beside the packaged CLI to exercise the cross-process signal.
+    /// Can run beside the packaged CLI to exercise the cross-process signal:
+    /// give both the same OPENRAMBLE_SUPPORT_ROOT.
     func testStopToInsertionDistribution() async throws {
         #if arch(x86_64)
         throw XCTSkip("Apple Silicon latency budget; Intel CPU performance is experimental")
@@ -22,7 +23,10 @@ final class DictationLatencyTests: EndToEndScenario {
         guard ProcessInfo.processInfo.environment["OPENRAMBLE_LATENCY_DISTRIBUTION"] == "1" else {
             throw XCTSkip("opt-in paired latency benchmark")
         }
-        let priority = try DictationPriority()
+        let root = ProcessInfo.processInfo.environment["OPENRAMBLE_SUPPORT_ROOT"]
+            .map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let priority = try DictationPriority(url: DictationPriority.location(under: root))
         var samples: [Double] = []
         for round in 0..<21 {
             try await speak(Phrase.short)

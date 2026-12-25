@@ -49,7 +49,7 @@ final class ListModel {
 
     func lookBesideTheList(_ state: AppState, _ window: WindowModel) {
         finds = ListFind.matching(
-            window.search.query, words: state.replacements, snippets: state.snippets, showsSecondEars: state.secondEars.isAnyShown
+            window.search.query, words: state.replacements, snippets: state.snippets, shownEars: state.secondEars.shown
         )
         if let hoveredFind, !finds.contains(hoveredFind) { self.hoveredFind = nil }
     }
@@ -359,7 +359,7 @@ private struct KeepsTheList: ViewModifier {
             }
             .onChange(of: state.replacements) { list.lookBesideTheList(state, window) }
             .onChange(of: state.snippets) { list.lookBesideTheList(state, window) }
-            .onChange(of: state.secondEars.isAnyShown) { list.lookBesideTheList(state, window) }
+            .onChange(of: state.secondEars.shown) { list.lookBesideTheList(state, window) }
             // At midnight Today becomes Yesterday.
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                 list.sort(state, window)

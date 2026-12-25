@@ -34,6 +34,8 @@ public final class PauseListener: @unchecked Sendable {
     private var last: Piece?
     private var processing: TimeInterval = 0
     private var hasBegun = false
+    private var deadline: ContinuousClock.Instant?
+    private var pending: AsyncStream<ASRResult>.Continuation?
 
     /// Whether the engine heard anything for this take but the take itself.
     /// Then its last run is no longer the take, and it cannot be asked how a
@@ -42,6 +44,23 @@ public final class PauseListener: @unchecked Sendable {
 
     public init(transcribe: @escaping @Sendable ([Float]) async throws -> ASRResult) {
         self.transcribe = transcribe
+    }
+
+    /// The listen in progress and any left for settlement share one wait.
+    /// Waking the waiter must not depend on native work noticing cancellation.
+    func keyUp() {
+        let end = ContinuousClock.now + Self.patience
+        let current = lock.withLock { () -> AsyncStream<ASRResult>.Continuation? in
+            guard deadline == nil else { return nil }
+            deadline = end
+            return pending
+        }
+        if let current {
+            Task {
+                try? await Task.sleep(until: end, clock: .continuous)
+                current.finish()
+            }
+        }
     }
 
     /// Listens to the pauses in a piece of the running take and to the one
@@ -64,8 +83,31 @@ public final class PauseListener: @unchecked Sendable {
             return known.after < Self.enoughAfter && after >= Self.enoughAfter
         }
         for listen in ThinkingPauses.listens(for: doubts, words: piece.words, samples: piece.samples, peak: peak) {
-            guard goesOn(), !Task.isCancelled, await hear(listen, in: piece) else { return }
+            guard goesOn(), !Task.isCancelled, let result = await hearWhileSpeaking(listen.samples) else { return }
+            keep(result, for: listen, in: piece)
         }
+    }
+
+    private func hearWhileSpeaking(_ samples: [Float]) async -> ASRResult? {
+        let (answers, reply) = AsyncStream<ASRResult>.makeStream()
+        guard lock.withLock({
+            guard deadline == nil else { return false }
+            pending = reply
+            hasBegun = true
+            return true
+        }) else { return nil }
+        let work = Task { [transcribe] in
+            defer { reply.finish() }
+            guard !Task.isCancelled, let result = try? await transcribe(samples) else { return }
+            reply.yield(result)
+        }
+        defer {
+            work.cancel()
+            lock.withLock { pending = nil }
+        }
+        let answer = await answers.first { _ in true }
+        if let end = lock.withLock({ deadline }), ContinuousClock.now >= end { return nil }
+        return answer
     }
 
     /// The finished take without the stops that no second listen wrote.
@@ -108,25 +150,30 @@ public final class PauseListener: @unchecked Sendable {
 
     /// Hears the pauses of `piece` that nobody has heard yet, for a short time.
     private func listenToTheRest(of piece: Piece) async {
+        // A take heard only after release spent no time waiting for pauses.
+        let end = lock.withLock { hasBegun ? deadline : nil } ?? .now + Self.patience
+        guard ContinuousClock.now < end else { return }
         let doubts = ThinkingPauses.doubts(in: piece.words, samples: piece.samples, peak: piece.peak)
             .filter { known($0.quiet.moved(by: piece.base)) == nil }
         guard !doubts.isEmpty else { return }
         let listens = ThinkingPauses.listens(
             for: doubts, words: piece.words, samples: piece.samples, peak: piece.peak
         )
-        try? await withTranscriptionDeadline(Self.patience) { [self] in
+        let remaining = ContinuousClock.now.duration(to: end)
+        guard remaining > .zero else { return }
+        try? await withTranscriptionDeadline(remaining) { [self] in
             for listen in listens {
-                guard !Task.isCancelled, await hear(listen, in: piece) else { return }
+                guard !Task.isCancelled, ContinuousClock.now < end else { return }
+                // Even a listen that ran out of time displaced the sound.
+                lock.withLock { hasBegun = true }
+                guard let result = try? await transcribe(listen.samples),
+                      !Task.isCancelled, ContinuousClock.now < end else { return }
+                keep(result, for: listen, in: piece)
             }
         }
     }
 
-    /// Hears one stretch and keeps what stands at its pauses. False when the
-    /// recognizer failed or was stopped: the take itself has its words already.
-    private func hear(_ listen: ThinkingPauses.Listen, in piece: Piece) async -> Bool {
-        // Before the engine has it: a listen that ran out of time counts too.
-        lock.withLock { hasBegun = true }
-        guard let result = try? await transcribe(listen.samples) else { return false }
+    private func keep(_ result: ASRResult, for listen: ThinkingPauses.Listen, in piece: Piece) {
         lock.withLock {
             processing += result.processingDuration
             for middle in listen.middles {
@@ -139,7 +186,6 @@ public final class PauseListener: @unchecked Sendable {
                 ))
             }
         }
-        return true
     }
 
     private func known(_ quiet: Range<Int>) -> Heard? {

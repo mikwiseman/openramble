@@ -155,6 +155,23 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertNotNil(text)
     }
 
+    func testAReplacementCannotInheritVerificationFromAnIdenticalDateAndSize() async throws {
+        var damaged = model
+        damaged[3] ^= 1
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let log = Log(), ear = ear(log)
+        for bytes in [model, damaged] {
+            try bytes.write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+            let whole = await prepare(ear)
+            XCTAssertEqual(whole, bytes == model)
+            ear.rest()
+        }
+        let answer = await ear.read(clip)
+        XCTAssertNil(answer)
+        XCTAssertEqual(log.events, ["open", "warm", "closed"])
+    }
+
     /// The sum is right and it is no model. This one goes to the recognizers.
     func testAFileOfAnotherKindGivesNothing() async throws {
         let engines: [@Sendable (URL) -> (any CohereReader)?] = [{ CohereEarReader($0) }, { OreScribeReader($0) }]

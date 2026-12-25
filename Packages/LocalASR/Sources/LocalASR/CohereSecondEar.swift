@@ -59,7 +59,7 @@ public final class CohereSecondEar: @unchecked Sendable {
     static func file(inModels models: URL, published: [ModelManifest.File]) -> URL? {
         let folder = folder(inModels: models)
         return published.lazy.map { (file: $0, url: folder.appending(path: $0.path, directoryHint: .notDirectory)) }
-            .first { Stamp(of: $0.url)?.byteCount == $0.file.byteCount }?.url
+            .first { SecondEarFileStamp(of: $0.url)?.byteCount == $0.file.byteCount }?.url
     }
 
     public let file: URL
@@ -71,9 +71,9 @@ public final class CohereSecondEar: @unchecked Sendable {
     /// When the graphics processor last had to do with it.
     private var usedAt: ContinuousClock.Instant?
     /// The file as it was when all of it was read and found right.
-    private var checked: Stamp?
+    private var checked: SecondEarFileStamp?
     /// The file as it was when it was found wrong. It isn't read again until it changes.
-    private var refused: Stamp?
+    private var refused: SecondEarFileStamp?
     private var pressure: DispatchSourceMemoryPressure?
     private var isShortOfMemory = false
 
@@ -105,7 +105,7 @@ public final class CohereSecondEar: @unchecked Sendable {
         queue.async { [self] in
             let reader = opened()
             // That the right file can't be opened, for lack of memory, is not its fault.
-            isWhole?(Stamp(of: file).map { $0 != refused } ?? false)
+            isWhole?(SecondEarFileStamp(of: file).map { $0 != refused } ?? false)
             // The library keeps the weights where the graphics processor finds
             // them for three minutes after its last work.
             guard let reader, usedAt.map({ $0.duration(to: .now) > .seconds(150) }) ?? true else { return }
@@ -154,7 +154,7 @@ public final class CohereSecondEar: @unchecked Sendable {
     }
 
     private func opened() -> (any CohereReader)? {
-        guard !isShortOfMemory, let stamp = Stamp(of: file), stamp != refused else {
+        guard !isShortOfMemory, let stamp = SecondEarFileStamp(of: file), stamp != refused else {
             close()
             return nil
         }
@@ -178,23 +178,6 @@ public final class CohereSecondEar: @unchecked Sendable {
     }
 
     // MARK: -
-
-    /// Which file it is, as far as that can be told without reading it.
-    private struct Stamp: Equatable {
-        let byteCount: Int64
-        let modifiedAt: Date?
-
-        init?(of url: URL) {
-            // A URL remembers what it was asked before.
-            var url = url
-            url.removeAllCachedResourceValues()
-            guard let values = try? url.resourceValues(forKeys: [
-                .isRegularFileKey, .fileSizeKey, .contentModificationDateKey,
-            ]), values.isRegularFile == true, let size = values.fileSize else { return nil }
-            byteCount = Int64(size)
-            modifiedAt = values.contentModificationDate
-        }
-    }
 
     /// The recognizer asks only this while it reads.
     final class Stop: @unchecked Sendable {

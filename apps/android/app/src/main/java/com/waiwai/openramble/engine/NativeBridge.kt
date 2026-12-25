@@ -102,11 +102,13 @@ object NativeBridge {
     external fun nativeAbort(handle: Long)
     external fun nativeClearAbort(handle: Long)
     external fun nativeSetVocabulary(handle: Long, terms: Array<String>)
+    external fun nativeSetTaught(handle: Long, wordsJson: String)
+    external fun nativeSetCut(handle: Long, before: Boolean, after: Boolean)
     external fun nativeSetLanguages(handle: Long, codes: Array<String>)
     external fun nativeSetActiveThreads(handle: Long, threads: Int)
     external fun nativeTrim(handle: Long)
     external fun nativeHasSpeakerCond(handle: Long): Boolean
-    external fun nativeRecognize(handle: Long, samples: FloatArray, marks: Boolean): String
+    external fun nativeRecognize(handle: Long, samples: FloatArray, marks: Boolean, fromMicrophone: Boolean): String
     external fun nativeRecognizeWithSpeakerCond(
         handle: Long,
         samples: FloatArray,
@@ -166,9 +168,11 @@ object NativeBridge {
 
     fun processText(rawText: String, config: PipelineConfigInput): PipelineResult {
         ensureLoaded()
-        val out = nativeProcessText(rawText, json.encodeToString(config))
+        val out = nativeProcessText(rawText, asJson(config))
         return json.decodeFromString(out)
     }
+
+    fun asJson(config: PipelineConfigInput): String = json.encodeToString(config)
 
     /** The names in earlier dictations, newest first, spelled as Ramble already wrote them. */
     fun ownNames(takes: List<String>): List<String> {
@@ -333,8 +337,11 @@ class NativeLoudness : AutoCloseable {
     }
 }
 
-/** Something the engine is asked for that can be called off, also while it waits for its turn. */
-open class EngineWork {
+/**
+ * Something the engine is asked for that can be called off, also while it waits for its turn.
+ * A taught phrase can continue across either cut in a longer recording.
+ */
+open class EngineWork(internal val cutBefore: Boolean = false, internal val cutAfter: Boolean = false) {
     @Volatile
     internal var isOver = false
 }
@@ -436,6 +443,22 @@ open class SpeechEngine {
     }
 
     /**
+     * What the person's own words and snippets look for in the text. The engine leaves such places as it hears them:
+     * whoever taught "клод" for "Claude" would get "cloud" otherwise, and their entry would not find it.
+     */
+    suspend fun setTaught(
+        replacements: List<PipelineReplacementInput>,
+        snippets: List<PipelineSnippetInput>,
+    ) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val h = handle
+            if (h != 0L) {
+                NativeBridge.nativeSetTaught(h, NativeBridge.asJson(PipelineConfigInput(replacements, snippets)))
+            }
+        }
+    }
+
+    /**
      * The languages the person writes in, such as "en-US" and "ru". One to four words that came out in
      * somebody else's letters are read again in theirs. More words are what they were.
      */
@@ -505,6 +528,7 @@ open class SpeechEngine {
     /**
      * Without [marks], English that comes out bare gets no commas, full stops and capitals. That is for words
      * that are still being said: another look at every one of them would move the commas about.
+     * Only speech [fromMicrophone] uses the person's keyboard languages. A file can hold anybody's voice.
      */
     open suspend fun recognize(
         samples: FloatArray,
@@ -512,6 +536,7 @@ open class SpeechEngine {
         fddt: FloatArray? = null,
         owner: Any? = null,
         marks: Boolean = true,
+        fromMicrophone: Boolean = true,
     ): RecognizeResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
@@ -522,7 +547,9 @@ open class SpeechEngine {
                 return@withLock RecognizeResult(status = "aborted")
             }
             val raw = try {
-                if (hasSpeakerCond && ownerEmbedding != null &&
+                val work = owner as? EngineWork
+                NativeBridge.nativeSetCut(h, work?.cutBefore == true, work?.cutAfter == true)
+                if (fromMicrophone && hasSpeakerCond && ownerEmbedding != null &&
                     ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION
                 ) {
                     NativeBridge.nativeRecognizeWithSpeakerCond(
@@ -532,7 +559,7 @@ open class SpeechEngine {
                         fddt ?: FloatArray(0),
                     )
                 } else {
-                    NativeBridge.nativeRecognize(h, samples, marks)
+                    NativeBridge.nativeRecognize(h, samples, marks, fromMicrophone)
                 }
             } finally {
                 running.end()

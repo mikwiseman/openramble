@@ -429,6 +429,27 @@ final class SecondEarTakeTests: XCTestCase {
         ))
     }
 
+    func testASecondReadingWithAHesitationCannotEraseASentence() async {
+        let original = "Take the bus. Scratch, uh, hat. Take the train."
+        let command = "Take the bus. Scratch, uh, that. Take the train."
+        let pipeline = TextPipeline()
+        XCTAssertEqual(pipeline.process(command).text, "Take the train.")
+        XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(original), of: original, by: pipeline.run(command)))
+        let inserted = await dictate(makeController(original, second: command, languages: [.english]))
+        XCTAssertEqual(inserted, pipeline.process(original).text)
+        XCTAssertEqual(asked.samples, [5 * 16_000])
+    }
+
+    func testASecondReadingCannotMoveATakeBackToAnotherSentence() async {
+        let first = "Запиши адрес. Забудь это. Запиши время. Забудь, эм, лето. Жди осень."
+        let other = "Запиши адрес. Забудь лето. Запиши время. Забудь, эм, это. Жди осень."
+        let pipeline = TextPipeline()
+        XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run(other)))
+        let inserted = await dictate(makeController(first, second: other))
+        XCTAssertEqual(inserted, pipeline.process(first).text)
+        XCTAssertEqual(reports.map(\.changes), [0])
+    }
+
     func testATextMayNotVanish() {
         let first = "ама", pipeline = TextPipeline()
         XCTAssertFalse(SecondEarSource.mayReplace(pipeline.run(first), of: first, by: pipeline.run("")))

@@ -28,6 +28,29 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
         return text.to_string();
     }
 
+    crate::snippet_spelling::add_aliases(&mut active, text);
+    // A brand like GitHub looks like code. Only allow the entire Russian
+    // shortcut, with that exact product name as a separate word.
+    if let [name] = spans {
+        if name.kind == span::SpanKind::Identifier
+            && matches!(
+                name.text.as_str(),
+                "LinkedIn" | "GitHub" | "GitLab" | "WhatsApp" | "YouTube"
+            )
+            && text.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c))
+        {
+            let input = strip_trailing_sentence_dot(text.trim());
+            if input.split_whitespace().any(|word| word == name.text) {
+                let input = normalized_words(input);
+                if let Some(found) = active
+                    .iter()
+                    .find(|s| normalized_words(&s.trigger) == input)
+                {
+                    return found.expansion.clone();
+                }
+            }
+        }
+    }
     active.sort_by(|lhs, rhs| {
         rhs.trigger
             .chars()
@@ -48,85 +71,61 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
         }
     }
 
-    let mut result = text.to_string();
-    let mut current_spans = spans.to_vec();
-    for snippet in &active {
-        let replaced = replace_outside_spans(
-            &snippet.trigger,
-            &snippet.expansion,
-            &result,
-            &current_spans,
-        );
-        if replaced != result {
-            result = replaced;
-            current_spans = span::detect(&result);
-        }
-    }
-    result
-}
-
-fn replace_outside_spans(
-    trigger: &str,
-    expansion: &str,
-    text: &str,
-    spans: &[ProtectedSpan],
-) -> String {
-    let trigger_words: Vec<Vec<char>> = trigger
-        .split_whitespace()
-        .map(|w| w.to_lowercase().chars().collect())
-        .collect();
-    if trigger_words.is_empty() {
-        return text.to_string();
-    }
-
+    // Reserve character ranges in the original utterance, longest trigger
+    // first. Neither a saved phrase nor its edges can create new matches.
     let chars: Vec<char> = text.chars().collect();
     let lower_chars: Vec<Vec<char>> = chars.iter().map(|c| c.to_lowercase().collect()).collect();
     let n = chars.len();
-
-    let mut matches: Vec<(usize, usize)> = Vec::new();
-    let mut idx = 0;
-    while idx < n {
-        // Word boundary before trigger: previous char must not be alphanumeric.
-        if idx > 0 && is_word_char(chars[idx - 1]) {
-            idx += 1;
-            continue;
+    let mut occupied = vec![false; n];
+    for span in spans {
+        if span.start < span.end && span.start < n {
+            occupied[span.start..span.end.min(n)].fill(true);
         }
-        if let Some(end) = match_phrase_at(&chars, &lower_chars, idx, &trigger_words) {
-            // Word boundary after trigger: next char must not be alphanumeric.
-            if end == n || !is_word_char(chars[end]) {
-                let overlaps_span = spans.iter().any(|span| span.start < end && idx < span.end);
-                if !overlaps_span {
-                    matches.push((idx, end));
-                    idx = end;
-                    continue;
-                }
-            }
-        }
-        idx += 1;
     }
 
-    if matches.is_empty() {
+    let mut edits = Vec::new();
+    for snippet in &active {
+        let words: Vec<Vec<char>> = snippet
+            .trigger
+            .split_whitespace()
+            .map(|w| w.to_lowercase().chars().collect())
+            .collect();
+        let clean = expansion_ends_cleanly(&snippet.expansion);
+        for start in 0..n {
+            if occupied[start] || (start > 0 && is_word_char(chars[start - 1])) {
+                continue;
+            }
+            let Some(mut end) = match_phrase_at(&chars, &lower_chars, start, &words) else {
+                continue;
+            };
+            if (end < n && is_word_char(chars[end])) || occupied[start..end].contains(&true) {
+                continue;
+            }
+            if clean
+                && end < n
+                && !occupied[end]
+                && chars[end] == '.'
+                && (end + 1 == n || chars[end + 1].is_whitespace())
+            {
+                end += 1;
+            }
+            occupied[start..end].fill(true);
+            edits.push((start, end, snippet.expansion.as_str()));
+        }
+    }
+
+    if edits.is_empty() {
         return text.to_string();
     }
-
+    edits.sort_unstable_by_key(|edit| edit.0);
     let mut out = String::with_capacity(text.len());
     let mut cursor = 0;
-    for (start, mut end) in matches {
-        for &c in &chars[cursor..start] {
-            out.push(c);
-        }
-        if expansion_ends_cleanly(expansion) && end < n && chars[end] == '.' {
-            let after_dot = end + 1;
-            if after_dot == n || chars[after_dot].is_whitespace() {
-                end = after_dot;
-            }
-        }
+    for (start, end, expansion) in edits {
+        out.extend(&chars[cursor..start]);
         out.push_str(expansion);
         cursor = end;
     }
-    for &c in &chars[cursor..] {
-        out.push(c);
-    }
+    out.extend(&chars[cursor..]);
     out
 }
 
@@ -202,6 +201,22 @@ mod tests {
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
         }
+    }
+
+    #[test]
+    fn only_spoken_triggers_expand() {
+        let pipeline = TextPipeline {
+            snippets: vec![
+                snippet("my signoff", "working from home today"),
+                snippet("home", "ADDRESS"),
+            ],
+            mode: PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            pipeline.process("Please add my signoff.").text,
+            "Please add working from home today."
+        );
     }
 
     #[test]

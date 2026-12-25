@@ -199,6 +199,8 @@ typedef struct {
 } ore_raw_token;
 
 struct ore_trie;
+struct ore_taught;
+struct ore_taught_form;
 struct ore_bpe_lm;
 
 typedef struct {
@@ -270,6 +272,10 @@ struct ore_session {
     ore_mel         shorter_throat;  // filters for one of these listens, made on first use
     const ore_mel * other_mel;       // the filters in use when they are not the model's own
     const uint8_t * spelling;  // the caller's table, NULL = words stay as heard
+    struct ore_taught * taught;  // what the person's dictionary looks for in the text, NULL = nothing
+    int    cut_before, cut_after;  // 1 = the caller has cut the clip out of a longer recording there
+    int    more_pieces;            // 1 = the clip has another piece after the one that is read now
+    int    went_before, goes_on;   // of the piece that is read now: a taught phrase may lie across that end
     uint8_t * letters;         // [n_token_cls] ORE_LETTERS_* of each piece, NULL when no languages are known
     uint8_t   letters_mine;    // the ORE_LETTERS_* alphabets the person's languages are written in
     uint8_t   letters_slavic;  // 1 = one of them is a Slavic language written in a-z
@@ -440,6 +446,8 @@ int ore_drop_timeless_tail(const struct ore_model * m, ore_raw_token * raw, int 
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
 int  ore_boost_set_weighted(struct ore_session * s, const void * entries, int n_entries);
 void ore_boost_free(struct ore_trie * b);
+int  ore_taught_set(struct ore_session * s, const struct ore_taught_form * forms, int n);
+void ore_taught_free(struct ore_taught * t);
 
 // Lets go of what the last questions to ore_score_span left behind.
 void ore_span_free(ore_dec * d);

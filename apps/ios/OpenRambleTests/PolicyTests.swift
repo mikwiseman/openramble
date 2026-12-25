@@ -37,6 +37,56 @@ final class ModelDownloadTests: XCTestCase {
         XCTAssertTrue(BackgroundModelDownloader.isLocalWriteFailure(NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))))
         XCTAssertFalse(BackgroundModelDownloader.isLocalWriteFailure(URLError(.networkConnectionLost)))
     }
+
+    /// A transfer that broke off goes on as another task. Cancel stops that
+    /// one, not only the one the download began with.
+    func testCancelStopsADownloadThatBrokeOffAndWentOn() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SilentServer.self]
+        let downloader = BackgroundModelDownloader()
+        let session = URLSession(configuration: configuration, delegate: downloader, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        // Another address, or the download would take this one up as its own.
+        let next = session.downloadTask(with: URL(string: "https://huggingface.co/model")!)
+        downloader.session = session
+        downloader.goOn = { _, _ in next }
+
+        let address = github
+        let download = Task { try await downloader.download(from: address, expectedBytes: 10) { _ in } }
+        var first: URLSessionTask?
+        for _ in 0..<1_000 where first == nil {
+            first = await session.allTasks.first { $0.state == .running }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let begun = try XCTUnwrap(first)
+        let dropped = NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost, userInfo: [
+            NSURLSessionDownloadTaskResumeData: Data([1]),
+        ])
+        downloader.urlSession(session, task: begun, didCompleteWithError: dropped)
+        XCTAssertEqual(next.state, .running)
+
+        download.cancel()
+        for _ in 0..<1_000 where next.state == .running {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertNotEqual(next.state, .running, "the file still arrives after Cancel")
+        // Ends the wait where Cancel did not.
+        next.cancel()
+        do {
+            _ = try await download.value
+            XCTFail("a cancelled download has no file")
+        } catch {
+            XCTAssertEqual(error as? ModelDownloadError, .cancelled)
+        }
+    }
+}
+
+/// Takes every request and never answers.
+private final class SilentServer: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {}
+    override func stopLoading() {}
 }
 
 final class ModelSetupTests: XCTestCase {

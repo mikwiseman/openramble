@@ -236,6 +236,8 @@ run_network_gate() {
   echo "→ Diagnostics Surface"
   ./scripts/check-diagnostics-surface.sh > /dev/null || fail "Diagnostics gate failed."
   green "diagnostics stay opt-in"
+  ./scripts/check-tests-stay-away.sh > /dev/null || fail "A test reaches for the installed Ramble."
+  green "tests leave the installed Ramble alone"
 }
 
 case "$MODE" in

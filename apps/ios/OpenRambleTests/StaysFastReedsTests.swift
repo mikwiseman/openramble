@@ -20,17 +20,40 @@ final class StaysFastReedsTests: XCTestCase {
         func draw(in context: CGContext, paint: ReedField.Paint) { easel.painted() }
     }
 
+    /// How many pictures this machine shows at all.
+    @MainActor
+    private final class Screen: NSObject {
+        private(set) var pictures = 0
+        private var clock: CADisplayLink?
+
+        func open() {
+            clock = CADisplayLink(target: self, selector: #selector(shown))
+            clock?.add(to: .main, forMode: .common)
+        }
+
+        func close() { clock?.invalidate() }
+
+        @objc private func shown() { pictures += 1 }
+    }
+
     func testAFieldThatMovesIsPaintedBesideTheMainThread() {
-        let easel = Easel()
+        let easel = Easel(), screen = Screen()
         let page = Stage()
-        defer { page.close() }
+        screen.open()
+        defer {
+            screen.close()
+            page.close()
+        }
         page.show(
             FieldSurface(ink: Bauspiel.Palette.ink) { 60 } picture: { _, _, _ in Told(easel: easel) }
                 .frame(width: 370, height: 400)
         )
-        // A Mac that draws a screen for nobody may show two pictures a second.
+        // A Mac that draws a screen for nobody may show two pictures a second,
+        // or three in a minute. At least every second one of them is painted.
         Stage.run(until: { easel.beside.withLock { $0 } >= 20 }, 60)
-        XCTAssertGreaterThanOrEqual(easel.beside.withLock { $0 }, 20)
+        let beside = easel.beside.withLock { $0 }
+        XCTAssertGreaterThan(beside, 0)
+        XCTAssertGreaterThanOrEqual(beside, min(20, screen.pictures / 2), "\(screen.pictures) pictures were shown")
         // The first one of a size, so that no page comes without its field.
         XCTAssertLessThanOrEqual(easel.onMain.withLock { $0 }, 2)
     }
