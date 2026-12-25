@@ -1422,7 +1422,11 @@ public final class AppState {
         didSet {
             guard oldValue != quieterSound else { return }
             defaults.set(quieterSound, forKey: RoadmapKeys.quieterSound)
-            if !quieterSound { quieterSoundController.dictationEnded() }
+            if !quieterSound {
+                quieterSoundController.dictationEnded()
+            } else if microphoneHears {
+                turnSoundDown()
+            }
         }
     }
 
