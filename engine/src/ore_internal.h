@@ -7,6 +7,7 @@
 #include "ore_mel.h"
 #include "ore_metal.h"
 #include "ore_threads.h"
+#include "ore_vulkan.h"
 
 #include <stdlib.h>
 
@@ -144,6 +145,10 @@ struct ore_model {
     ore_metal_model * metal;
     int               metal_failed;
 #endif
+#if ORE_HAS_VULKAN
+    ore_vk_model * vk;
+    int            vk_failed;
+#endif
 };
 
 // A growable, 64-byte aligned buffer of floats.
@@ -274,10 +279,34 @@ struct ore_session {
 #if ORE_HAS_METAL
     ore_metal_session * metal;
 #endif
+#if ORE_HAS_VULKAN
+    ore_vk_session * vk;
+    int              vk_only;  // opened by the name "vulkan": Metal stays out of it
+#endif
 };
 
 ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
     return s && ore_atomic_load_i32(&s->gpu_enabled) != 0;
+}
+
+// The session was opened for Vulkan by name, on a machine that also has Metal.
+ORE_INLINE int ore_vulkan_only(const struct ore_session * s) {
+#if ORE_HAS_VULKAN
+    return s->vk_only;
+#else
+    (void) s;
+    return 0;
+#endif
+}
+
+// Nothing else has taken this session's encoder yet.
+ORE_INLINE int ore_gpu_is_free(const struct ore_session * s) {
+#if ORE_HAS_METAL
+    return s->metal == NULL;
+#else
+    (void) s;
+    return 1;
+#endif
 }
 
 typedef enum {

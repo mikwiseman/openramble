@@ -1,0 +1,35 @@
+// softmax.comp - one row of scores a workgroup, in place.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer S { vec4 s[]; };
+layout(push_constant) uniform P { uint n; } p;  // vectors in a row
+shared float part[64];
+shared float all;
+void main() {
+    const uint id = gl_LocalInvocationIndex, at = (gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x) * p.n;
+    float m = -1e30;
+    for (uint i = id; i < p.n; i += 64u) {
+        const vec4 v = s[at + i];
+        m = max(m, max(max(v.x, v.y), max(v.z, v.w)));
+    }
+    part[id] = m;
+    barrier();
+    if (id == 0u) {
+        for (uint i = 1; i < 64u; ++i) m = max(m, part[i]);
+        all = m;
+    }
+    barrier();
+    const float top = all;
+    float sum = 0.0;
+    for (uint i = id; i < p.n; i += 64u) sum += dot(exp(s[at + i] - top), vec4(1));
+    barrier();
+    part[id] = sum;
+    barrier();
+    if (id == 0u) {
+        for (uint i = 1; i < 64u; ++i) sum += part[i];
+        all = sum;
+    }
+    barrier();
+    const float scale = 1.0 / all;
+    for (uint i = id; i < p.n; i += 64u) s[at + i] = exp(s[at + i] - top) * scale;
+}

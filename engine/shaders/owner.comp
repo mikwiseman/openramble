@@ -1,0 +1,24 @@
+// owner.comp - Voice Lock's conditioning of a block's input, in place:
+// x = x * (1 + film_scale + tanh(F[c] . f[t] + a[c])) + film_shift + F[d + c] . f[t] + a[d + c].
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer X { float x[]; };
+layout(std430, binding = 1) readonly buffer Film { float film[]; };  // [2 * d]
+layout(std430, binding = 2) readonly buffer Fr { vec4 f[]; };        // [T]
+layout(std430, binding = 3) readonly buffer W { vec4 w[]; };         // [2 * d]
+layout(std430, binding = 4) readonly buffer B { float b[]; };        // [2 * d]
+layout(push_constant) uniform P { uint T, d, has_film, has_frames; } p;
+void main() {
+    const uint c = gl_GlobalInvocationID.x, t = gl_GlobalInvocationID.y;
+    if (c >= p.d) return;
+    float g = 1.0, s = 0.0;
+    if (p.has_film != 0u) {
+        g += film[c];
+        s += film[p.d + c];
+    }
+    if (p.has_frames != 0u) {
+        g += tanh(dot(w[c], f[t]) + b[c]);
+        s += dot(w[p.d + c], f[t]) + b[p.d + c];
+    }
+    x[t * p.d + c] = x[t * p.d + c] * g + s;
+}

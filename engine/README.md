@@ -88,6 +88,16 @@ One binary runs on every processor of its architecture. When a session opens, `o
 | `sse` | x86-64 with SSSE3 and SSE4.1 (2008+) |
 | `generic` | Any other 64-bit processor, in plain C |
 
+## Graphics cards on Windows and Linux (Vulkan, off by default)
+
+`-DORE_VULKAN=ON` builds `ore_vulkan.c`: the whole encoder on any card with Vulkan 1.0, with no extension and no optional feature. No app uses it yet, because its speed on real NVIDIA, AMD and Intel cards has not been measured.
+
+- The engine opens no library. The program opens `vulkan-1.dll` or `libvulkan.so.1` and passes its `vkGetInstanceProcAddr` to `ore_graphics_attach()` once; sessions opened after that use the card (`tools/graphics.h` shows how).
+- The weights are the model's own (8 bits or 4 bits). Activations stay in single precision, while the processor's kernels round them to 8 bits for speed, so a number can differ in the third digit. Judge the two by wrong words, not byte for byte.
+- A card that is missing, too small, lost or stuck leaves the clip to the processor.
+- `try-card MODEL.gguf CLIP.wav` prints how fast this computer's card is beside its processor and whether the words agree. It prints no words.
+- The shaders are in `shaders/`; after a change run `python3 tools/build_shaders.py` (needs `glslangValidator` and `spirv-opt`), which writes `src/ore_vulkan_shaders.h`.
+
 ## Quantizing 1×1 pointwise convolutions (`tools/quantize_pw.py`)
 
 Standard `transcribe-quantize` skips the 48 `enc.blocks.*.conv.pointwise{1,2}.weight` tensors (`dims[0] == 1`), leaving 151 MB in F16. Both `ore` CPU and Metal execute `Q8_0` pointwise convolutions natively:
@@ -108,6 +118,6 @@ Quantizing `pw1`/`pw2` to `Q8_0` shrinks every model file by **70.8 MB**, cuts R
 ## Long audio and limits
 
 - **Long audio:** Models carrying the Parakeet Ultra VAD head (OpenRamble Voice v3/v4) automatically segment clips of any length at pauses (a 1-hour continuous file finishes in 19.5 seconds on M4 Pro Metal, 99.4% words preserved, bounded memory). Base Parakeet v3 without a VAD head accepts clips up to 30 s.
-- **What `ore` does not do:** No Windows/Linux GPU backend (CPU SIMD only; Apple silicon uses Metal), and no token-by-token partial streaming (live streaming uses pause segmentation in `core/ramble-core`).
+- **What `ore` does not do:** No token-by-token partial streaming (live streaming uses pause segmentation in `core/ramble-core`).
 
 MIT License. See [`NOTICE.md`](NOTICE.md) for upstream attributions.
