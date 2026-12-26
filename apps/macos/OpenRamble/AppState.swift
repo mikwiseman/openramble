@@ -828,7 +828,7 @@ public final class AppState {
     public private(set) var recoveredText: String? {
         didSet {
             recoveredFile = nil
-            recoveredEntryID = recoveredText.flatMap(historyEntryID(holding:))
+            recoveredEntryID = nil
             // Words that are gone cannot wait: deleting the take's History
             // entry takes the block with it.
             if recoveredText == nil {
@@ -858,7 +858,7 @@ public final class AppState {
 
     /// Words that could not land while the next take was said, kept until that
     /// one is over.
-    private var unseenWaitingWords: (waiting: WaitingWords, file: RecordingDisposition?)?
+    private var unseenWaitingWords: (waiting: WaitingWords, file: RecordingDisposition?, entryID: HistoryEntry.ID?)?
     @ObservationIgnored private var recoveredFile: RecordingDisposition?
 
     /// Whether a take waits for the one before it to be written.
@@ -909,6 +909,7 @@ public final class AppState {
         /// The History entry that keeps these words, once History has them.
         /// They live only as long as it does: see `history`.
         public fileprivate(set) var historyEntryID: HistoryEntry.ID?
+        fileprivate var session: DictationSessionID?
     }
     public private(set) var lastDictation: LastDictation?
 
@@ -1161,8 +1162,10 @@ public final class AppState {
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
                 lastDictation = nil
             }
-            if let kept = recoveredEntryID, !history.contains(where: { $0.id == kept }) {
+            if let kept = unseenWaitingWords?.entryID, !history.contains(where: { $0.id == kept }) {
                 unseenWaitingWords = nil
+            }
+            if let kept = recoveredEntryID, !history.contains(where: { $0.id == kept }) {
                 recoveredText = nil
             }
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
@@ -1871,6 +1874,8 @@ public final class AppState {
     /// one notice, by `takeEndingNotice`.
     @ObservationIgnored private var takeNotKept = false
     @ObservationIgnored private var audioNotKept = false
+    /// The foreground save hands this ID to its notice. A late save leaves it alone.
+    @ObservationIgnored private var filedEntryID: HistoryEntry.ID?
     /// Model preparation is single-flight at the AppState boundary as well as
     /// inside the worker. This keeps UI state and recovery decisions causal
     /// when startup, wake and memory-pressure events arrive together.
@@ -2574,9 +2579,10 @@ public final class AppState {
                     if !followed {
                         self?.unseenWaitingWords = nil
                     } else if let waiting = self?.waitingWords {
-                        self?.unseenWaitingWords = (waiting, self?.recoveredFile)
+                        self?.unseenWaitingWords = (waiting, self?.recoveredFile, self?.recoveredEntryID)
                     }
                     self?.waitingWords = nil
+                    self?.filedEntryID = nil
                     self?.takeNotKept = false
                     self?.audioNotKept = false
                     self?.lockCouldNotCompareTake = false
@@ -2647,6 +2653,7 @@ public final class AppState {
                 // loses nothing.
                 if let text = notice.recoverableText {
                     self?.recoveredText = text
+                    self?.recoveredEntryID = self?.filedEntryID
                     self?.recoveredFile = self?.controller?.pendingRecoveryFile
                     if notice.wordsDidNotLand {
                         self?.wordsWait(
@@ -2813,6 +2820,7 @@ public final class AppState {
                         voiceLockDeviceKey: leftOutByLock ? microphone : nil
                     )
                     if joined {
+                        self.filed(finished.session, in: continueID)
                         self.countDictation(text: text, audioSeconds: duration)
                         return true
                     }
@@ -2832,6 +2840,7 @@ public final class AppState {
                 else { return false }
 
                 if let newest = self.history.first {
+                    if !isLate { self.filed(finished.session, in: newest.id) }
                     let duration = max(
                         newest.durationSeconds ?? 0,
                         wholeAudio.flatMap(DictationHistoryStore.wavDurationSeconds(at:)) ?? 0,
@@ -2863,7 +2872,8 @@ public final class AppState {
                 self.rememberAsEarlierTake(self.lastDictation)
                 self.lastDictation = LastDictation(
                     insertedText: provenance.finalText,
-                    provenance: provenance
+                    provenance: provenance,
+                    session: self.controller?.currentSessionID
                 )
             }
             controller.filterVoiceLockWords = { [weak self] words, samplesProvider in
@@ -3320,17 +3330,6 @@ public final class AppState {
                 if isSweeping { lastHistorySweep = Date() }
                 history = (try? historyStore.prune(olderThan: maxAge, sweeping: isSweeping)) ?? history
             }
-            // This take's insertion set Copy Last a moment ago, so the entry
-            // just recorded keeps its words. One an earlier failed write left
-            // untied ties here too, which only lets a delete take it sooner.
-            if !text.isEmpty, lastDictation?.historyEntryID == nil {
-                lastDictation?.historyEntryID = history.first?.id
-            }
-            // A failed insertion may have filled Insert Last before its entry
-            // existed; tie the two now.
-            if recoveredEntryID == nil, let recoveredText {
-                recoveredEntryID = historyEntryID(holding: recoveredText)
-            }
             if let newest = history.first {
                 indexDictationInSpotlight(newest)
                 if let distributed = keyboardNotifications as? DistributedNotificationCenter {
@@ -3600,11 +3599,11 @@ public final class AppState {
         indexRecordingInSpotlight(recordingID)
     }
 
-    /// The newest History entry whose words are `text`, trimmed as History
-    /// trims them.
-    private func historyEntryID(holding text: String) -> HistoryEntry.ID? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return history.first(where: { $0.text == trimmed })?.id
+    /// A continuation stores more words than the retry contains. Use the ID
+    /// returned by the save even when another row has the same words.
+    private func filed(_ session: DictationSessionID, in entryID: HistoryEntry.ID) {
+        filedEntryID = entryID
+        if lastDictation?.session == session { lastDictation?.historyEntryID = entryID }
     }
 
     public func deleteHistoryEntry(_ entry: HistoryEntry) {
@@ -3892,7 +3891,10 @@ public final class AppState {
         let cause = WaitingWords.Cause(
             failure, protectedBy: typingProtection().holder, inRamble: inRamble, takes: rambleStats.totalTakes
         )
-        if recoveredText != words { recoveredText = words }
+        if recoveredText != words || (keptNowhereElse == nil && pastingEntryID != recoveredEntryID) {
+            recoveredText = words
+            recoveredEntryID = pastingEntryID
+        }
         var isCopied = false
         if failure != .clipboardWriteFailed {
             do {
@@ -3921,6 +3923,7 @@ public final class AppState {
         guard let unseen = unseenWaitingWords, waitingWords == nil, !isTakeWaiting else { return }
         unseenWaitingWords = nil
         recoveredText = unseen.waiting.words
+        recoveredEntryID = unseen.entryID
         recoveredFile = unseen.file
         waitingWords = unseen.waiting
         if unseen.waiting.isCopied { scheduleCopiedDismissal(after: copiedDismissDelay) }
@@ -6212,6 +6215,7 @@ public final class AppState {
     public func receiveHandoffTake(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        if recoveredEntryID != nil { waitingWords = nil }
         recoveredText = trimmed
         do {
             try HostOnlyPasteboard().copyHostOnly(trimmed)

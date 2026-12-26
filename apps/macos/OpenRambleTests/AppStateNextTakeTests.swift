@@ -148,3 +148,29 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(Set(state.history.map(\.text)), ["Ping test", "Second take"])
     }
 }
+
+extension AppStateNextTakeTests {
+    func testDeletingAContinuedRowCancelsTheRetryOfItsLastSegment() async throws {
+        let state = try await firstTakeIsBeingWritten()
+        try await until("the first row") { state.dictationState == .idle && !state.history.isEmpty }
+        let first = try XCTUnwrap(state.history.first)
+        harness.transcription.text = "Blue lantern"
+        await harness.inserter.setError(.clipboardWriteFailed)
+        state.beginContinueLastTake(entry: first)
+        try await until("the continuation") { state.dictationState == .listening }
+        state.controller?.stopHandsFree()
+        try await until("the failed paste") { state.dictationState == .idle && state.waitingWords != nil }
+        let joined = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(joined.id, first.id)
+        XCTAssertTrue(joined.text.hasSuffix("Blue lantern"))
+        XCTAssertEqual(state.recoveredText, "Blue lantern")
+
+        await harness.inserter.setError(nil)
+        state.retryRecoveredText()
+        state.deleteHistoryEntry(joined)
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertFalse(state.isRecoveryOperationActive)
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+}
