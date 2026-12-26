@@ -3375,32 +3375,32 @@ public actor MicrophoneCapture: AudioCapturing {
             return url
 
         case let .failed(error):
-            if pendingStart?.context.id == context.id {
-                _ = disposition.requestDelete()
-                _ = detachPendingStart(
-                    matching: context.id,
-                    decision: .supersedeDestructively,
-                    cancelNativeStart: false
-                )
-            }
+            endUnansweredStart(context, cancelNativeStart: false)
             shutdownLease.schedule()
             throw error
 
         case .cancelled:
             // Normal contain/abort already detached this context. Direct task
             // cancellation has no separate owner, so perform the same bounded
-            // destructive logical teardown here. Native shutdown stays with
+            // logical teardown here. Native shutdown stays with
             // `onAbandon` and cannot race the executing start call.
-            if pendingStart?.context.id == context.id {
-                _ = disposition.requestDelete()
-                _ = detachPendingStart(
-                    matching: context.id,
-                    decision: .supersedeDestructively,
-                    cancelNativeStart: true
-                )
-            }
+            endUnansweredStart(context, cancelNativeStart: true)
             throw CancellationError()
         }
+    }
+
+    /// A start that brought no microphone leaves nothing to keep, unless its take was
+    /// already kept: the wait for it ran out, or something broke in, and the capture has
+    /// not heard of it yet. Only the person throws such a take away.
+    private func endUnansweredStart(_ context: RecordingContext, cancelNativeStart: Bool) {
+        guard pendingStart?.context.id == context.id else { return }
+        let isKept = context.disposition.state == .keepInBackground
+        if !isKept { _ = context.disposition.requestDelete() }
+        _ = detachPendingStart(
+            matching: context.id,
+            decision: isKept ? .supersedeTechnically : .supersedeDestructively,
+            cancelNativeStart: cancelNativeStart
+        )
     }
 
     /// Logical teardown is synchronous with N+1 admission. AVFAudio shutdown,
