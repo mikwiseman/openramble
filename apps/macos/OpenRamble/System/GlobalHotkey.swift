@@ -463,7 +463,11 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
     private var registration: UInt64 = 0
 
     public var isKeyDown: Bool {
-        isRunning && machine.isHeld && CGEventSource.keyState(.hidSystemState, key: hotkey.keyCode)
+        guard isRunning, machine.isHeld else { return false }
+        // One wrong "no" would lose what is being said. The second look also sees a
+        // modifier that another app holds down by software.
+        return CGEventSource.keyState(.hidSystemState, key: hotkey.keyCode)
+            || hotkey.isPressed(in: UInt(CGEventSource.flagsState(.combinedSessionState).rawValue))
     }
 
     public init(
