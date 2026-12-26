@@ -267,6 +267,23 @@ final class AppStateEmptyTakeTests: XCTestCase {
         return harness.makeState()
     }
 
+    func testUndoDoesNotApplyAnEarlierRecognitionRetry() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(ASRResult(text: "changed", audioDuration: 1, processingDuration: 0))
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake(text: "Original")
+        try await waitUntil { state.isEngineReady }
+        let entry = try XCTUnwrap(state.history.first)
+        state.retranscribeHistoryEntry(entry)
+        state.deleteHistoryEntry(entry)
+        XCTAssertEqual(state.putBackDeleted(), [entry.id])
+        try await waitUntil { !state.isRetranscribing }
+        XCTAssertEqual(state.history, [entry])
+        state.retranscribeHistoryEntry(entry)
+        try await waitUntil { !state.isRetranscribing }
+        XCTAssertEqual(state.history.first?.text, "Changed")
+    }
+
     func testRecognizingAWordlessTakeAgainToNothingSaysSoAndKeepsIt() async throws {
         harness.recognizer = ReadinessControlledRecognizer()
         let state = try seedWordlessTake()

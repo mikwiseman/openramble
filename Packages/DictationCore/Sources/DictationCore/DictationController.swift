@@ -212,6 +212,8 @@ private struct NextTake {
     let disposition: RecordingDisposition
     /// The key-down, and what was in front then.
     let beganAt: ContinuousClock.Instant
+    /// The same press on the clock used for stopped.at, independent of deadlines.
+    let pressedAt: ContinuousClock.Instant
     let target: TargetApplication?
     let turn = TakeTurn()
     var isHandsFree: Bool
@@ -230,7 +232,7 @@ private struct NextTake {
     /// How long it was said, once it is.
     var length: TimeInterval {
         guard case let .open(_, since) = microphone, let stopped else { return 0 }
-        return stopped.date.timeIntervalSince(since)
+        return max(0, stopped.date.timeIntervalSince(since))
     }
 }
 
@@ -238,6 +240,22 @@ private struct NextTake {
 /// inference stall: a separately owned model load may still be healthy and
 /// must not be killed just as it is about to become ready.
 private struct DictationPreparationTimeout: Error, Sendable {}
+
+/// A delayed file belongs to the take that produced it, including its
+/// timestamps and lock decision. The foreground may already have moved on.
+public struct FinishedTake: Sendable {
+    public let session: DictationSessionID
+    public let text: String
+    public let audio: URL
+    public let target: TargetApplication?
+    public let leftOutByLock: Bool
+    public let lockCouldNotCheck: Bool
+    public let microphone: String?
+    public let words: [WordTimestamp]
+    public let isLate: Bool
+    /// A failed disk writer can still leave its name or a partial file.
+    public internal(set) var hasWholeAudio = true
+}
 
 /// Dictation core.
 ///
@@ -263,6 +281,27 @@ public final class DictationController {
     }
 
     public private(set) var pendingRecovery: RecoveredDictation?
+    public private(set) var pendingRecoveryFile: RecordingDisposition?
+
+    /// A paste receipt belongs to one take, even if two have identical text.
+    public func retryLanded(_ file: RecordingDisposition) {
+        guard let session = unfiled.first(where: { $0.value === file })?.key else { return }
+        unfiled[session] = nil
+        if pendingRecoveryFile === file {
+            pendingRecoveryFile = nil
+            pendingRecovery = nil
+        }
+        retire(file)
+    }
+
+    private func retire(_ file: RecordingDisposition) {
+        guard let receipt = file.retire() else { return }
+        finishInBackground {
+            _ = await receipt.value()
+            // Until the marker is durable the recovery scan still needs its owner.
+            withExtendedLifetime(file) {}
+        }
+    }
 
     public var onStateChange: (@MainActor (DictationState) -> Void)?
     /// The microphone of the running take really hears now, a moment after
@@ -318,6 +357,9 @@ public final class DictationController {
     /// keep. With no words, the notice tells the person where the take went,
     /// and only the owner knows.
     public var onTakeFinished: (@MainActor (String, URL, TargetApplication?, Bool, String?) -> Bool)?
+    /// Session-aware History callback, preferred when supplied.
+    public var onFinishedTake: (@MainActor (FinishedTake) -> Bool)?
+    public var currentSessionID: DictationSessionID? { currentSession }
     /// Which microphone the current take was recorded on. Asked before the take
     /// lets go of the foreground: a slow file can reach `onTakeFinished` when
     /// the next take is already being recorded on another microphone.
@@ -437,6 +479,8 @@ public final class DictationController {
     private let overlayDispatcher: DictationOverlayDispatcher
     private let soundDispatcher: DictationSoundDispatcher
     private let recordingRecovery: any RecordingRecoveryStoring
+    /// Deletes the files of a take, and knows which of them Quit still has to wait for.
+    private let disposer: CountedFileDisposer
     /// Built per take, for the app the words are going to: a terminal gets
     /// verbatim text and may honour "Send it.", a mail window gets paragraphs.
     private let pipeline: (TargetApplication?) -> any TextProcessing
@@ -470,8 +514,7 @@ public final class DictationController {
     /// Capture stop owns only the audio-engine handoff and PCM freeze. Disk
     /// drain and fsync are separate milestones and do not consume this budget.
     private let captureFreezeDeadline: Duration
-    /// How long a press shorter than `minimumHoldForSilentInput`, released
-    /// before the microphone opened, may wait for it.
+    /// How long a tap or a queued take may wait for a pending start after release.
     private let preparingStopDeadline: Duration
     /// How long the microphone may take to open after the key-down before the
     /// take ends with a notice, whether or not the key is still held.
@@ -529,6 +572,7 @@ public final class DictationController {
     /// What the running take recorded, where its key came up before its turn.
     private var recordingAhead: Task<CapturedRecording, any Error>?
     private var recordingEndedAt: Date?
+    private var queuedPress: ContinuousClock.Instant?
     /// How long the running take was said, for the panel.
     private var recordedLength: TimeInterval = 0
 
@@ -544,6 +588,20 @@ public final class DictationController {
     private var beganAt: ContinuousClock.Instant?
     private var activeRecoveryTickets: [DictationSessionID: RecordingRecoveryTicket] = [:]
     private var currentDisposition: RecordingDisposition?
+    // Stopped takes that History does not own yet. Never includes the
+    // separate recordings the recovery store has published for review.
+    private var unfiled: [DictationSessionID: RecordingDisposition] = [:]
+
+    /// The recovery scan can move a take while the original paste is still
+    /// waiting for its answer. Only one of them may add it to History.
+    public func isProcessingRecording(_ url: URL) -> Bool {
+        currentDisposition?.owns(url) == true || nextTakes.contains { $0.disposition.owns(url) }
+    }
+
+    public var hasStoppedTakes: Bool {
+        !unfiled.isEmpty || state == .transcribing || state == .inserting || deferredStopRequested
+            || nextTakes.contains { !$0.isOpen }
+    }
     private var recordingStartedAt: Date?
     /// The path returned at capture start remains the cancellation handle even
     /// while a stop operation is suspended before it can return its artifact.
@@ -580,6 +638,7 @@ public final class DictationController {
         overlay: any OverlayPresenting,
         sounds: any Sounding,
         recordingRecovery: any RecordingRecoveryStoring = DiscardingRecordingRecovery(),
+        disposer: RecordingFileDisposer = .shared,
         pipeline: @escaping (TargetApplication?) -> any TextProcessing = { _ in TextPipeline() },
         now: @escaping @Sendable () -> Date = { Date() },
         monotonicNow: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
@@ -615,6 +674,7 @@ public final class DictationController {
         overlayDispatcher = DictationOverlayDispatcher(overlay: overlay)
         soundDispatcher = DictationSoundDispatcher(sounds: sounds)
         self.recordingRecovery = recordingRecovery
+        self.disposer = CountedFileDisposer(disposer)
         self.pipeline = pipeline
         self.now = now
         self.monotonicNow = monotonicNow
@@ -632,6 +692,36 @@ public final class DictationController {
         self.returnDeadline = returnDeadline
     }
 
+    /// Block begin even between queued takes. Drop only presses with no microphone yet.
+    public var isQuitting = false {
+        didSet {
+            guard isQuitting, !oldValue else { return }
+            for index in nextTakes.indices.reversed() {
+                if case .taken = nextTakes[index].microphone { forgetNextTake(at: index) }
+            }
+            stopHandsFree()
+            stop()
+        }
+    }
+
+    public var hasUnfinishedTakes: Bool {
+        currentSession != nil || isTakeWaiting || outstandingWrites > 0 || disposer.isWriting
+    }
+
+    /// The take that was begun last. A second Quit gives up only what the first one
+    /// waited for, never something said since.
+    public private(set) var lastTake: DictationSessionID?
+
+    /// Only Quit waits for writes beyond the recovery deadline.
+    private var outstandingWrites = 0
+    private func finishInBackground(_ write: @escaping @MainActor () async -> Void) {
+        outstandingWrites += 1
+        Task { [weak self] in
+            await write()
+            self?.outstandingWrites -= 1
+        }
+    }
+
     // MARK: - Beginning
 
     /// Hotkey pressed.
@@ -641,6 +731,7 @@ public final class DictationController {
         handsFree: Bool, isEnabled: Bool, isModelReady: Bool,
         destination: (() -> TargetApplication?)? = nil
     ) {
+        guard !isQuitting else { return }
         let snapshot = destination ?? targetApplicationSnapshot
         if state == .inserting {
             // The paste may be waiting for its read: nothing has appeared, so
@@ -663,7 +754,8 @@ public final class DictationController {
         ) else { return }
 
         let session = DictationSessionID()
-        let disposition = RecordingDisposition()
+        let disposition = RecordingDisposition(dispose: { [disposer] in disposer.submit($0) })
+        lastTake = session
         currentSession = session
         currentDisposition = disposition
         microphoneOwner = session
@@ -708,6 +800,7 @@ public final class DictationController {
         turn: TakeTurn? = nil
     ) -> (StreamedSegmentRecognizer?, LiveWords?) {
         let capture = capture
+        recordingRecovery.follow(disposition)
         // One stream per take. Built here rather than lazily so the sink is in
         // place before the first frame: a segment cut before anybody was
         // listening would be audio nobody ever recognizes.
@@ -753,14 +846,14 @@ public final class DictationController {
                     recognizer.submit(event)
                 }
             }
-            await capture.setLiveSegmentSink(sink)
-            await capture.setLiveLooks(looks)
             let outcome: CaptureStartOutcome
             do {
                 outcome = .started(
                     try await capture.startRecording(
                         session: session,
-                        disposition: disposition
+                        disposition: disposition,
+                        liveSink: sink,
+                        looks: looks
                     )
                 )
             } catch {
@@ -950,6 +1043,7 @@ public final class DictationController {
     /// Delayed release is reset: it belonged to the previous gesture, and in
     /// in the new mode the key is supposed to be released.
     public func promoteToHandsFree() {
+        guard !isQuitting else { return }
         if let index = nextTakes.indices.last {
             guard nextTakes[index].isOpen else { return }
             nextTakes[index].isHandsFree = true
@@ -1006,27 +1100,22 @@ public final class DictationController {
     /// A release (or the second press of a hands-free take) arrived before the
     /// microphone opened.
     ///
-    /// The take can no longer record anything: it ends at the moment the
-    /// microphone finally opens, so its recording would be empty whatever
-    /// happens next. Which empty take it is, the hold decides, by the same
-    /// rule as any other empty take (`outcomeForShortRecording`). After a
-    /// real hold the person spoke into a microphone that was not there yet,
-    /// and waiting for it only to drop an empty take without a word is how a
-    /// sentence vanished. They hear it now. A shorter press is a change of
-    /// mind; it stays quiet and waits at most `preparingStopDeadline` for the
-    /// microphone.
+    /// A queued start can answer after handover with audio it already heard.
+    /// Give it the same bounded chance to finish as a tap. The frozen audio
+    /// decides first, then the original hold. A first take still reports a
+    /// long wait at release.
     ///
     /// The bar is not `DictationDurationPolicy.minimum`: the hotkey holds back
     /// every tap's release until its 0.35 s double-tap window has passed, so
     /// by that measure every tap would have been a hold.
     private func stopArrivedBeforeTheMicrophoneOpened(session: DictationSessionID) {
-        guard state == .preparing else { return }
-        let held = (beganAt?.duration(to: .now) ?? .zero).components
-        if DictationDurationPolicy.outcomeForShortRecording(
-            held: Double(held.seconds) + Double(held.attoseconds) / 1e18
-        ) == .reportSilentInput {
+        guard state == .preparing, let stopSLORequestedAt else { return }
+        if !followedAnotherTake, let beganAt,
+           DictationDurationPolicy.outcomeForShortRecording(
+               held: beganAt.duration(to: stopSLORequestedAt) / .seconds(1)
+           ) == .reportSilentInput {
             microphoneStartTookTooLong(session: session)
-        } else if let stopSLORequestedAt {
+        } else {
             armMicrophoneStartWatchdog(
                 session: session,
                 until: stopSLORequestedAt.advanced(by: preparingStopDeadline)
@@ -1067,7 +1156,7 @@ public final class DictationController {
         cancelMicrophoneStartWatchdog()
         cancellationRequested = true
         streamedSegments?.cancel()
-        currentDisposition?.keepInBackground()
+        leaveFailedCaptureForRecovery(session)
         let capture = capture
         let task = Task { [weak self] in
             Task.detached(priority: .userInitiated) {
@@ -1136,6 +1225,13 @@ public final class DictationController {
                 if let recordingAhead { return try await recordingAhead.value }
                 return try await capture.freezeRecording(session: session, expectedURL: expectedURL)
             }
+            // A legacy capture can return a different owner at freeze.
+            if isCurrent(session), currentDisposition !== recording.disposition {
+                recordingRecovery.follow(recording.disposition)
+                if currentDisposition?.state == .deleteRequested { recording.disposition.requestDelete() }
+                currentDisposition = recording.disposition
+            }
+            finishInBackground { [writer = recording.durableTask] in _ = await writer.result }
             giveBackMicrophone(session)
             return recording
         } catch is TranscriptionTimeout {
@@ -1159,9 +1255,14 @@ public final class DictationController {
         do {
             return (try await readableURL(for: recording), false)
         } catch let readableFailure {
-            let rebuilt = try await withTranscriptionDeadline(recordingPreserveDeadline) {
-                try await recording.materializedRecoveryURL()
+            try Task.checkCancellation()
+            let copy = Task {
+                let url = try await recording.materializedRecoveryURL()
+                if let url { recording.disposition.register([url]) }
+                return url
             }
+            finishInBackground { _ = await copy.result }
+            let rebuilt = try await withTranscriptionDeadline(recordingPreserveDeadline) { try await copy.value }
             guard let rebuilt else { throw readableFailure }
             return (rebuilt, true)
         }
@@ -1172,6 +1273,13 @@ public final class DictationController {
     /// waits outside for a few days.
     private var isUnfinishedListed: Bool { historyEndsWithApp?() == false }
 
+    /// An interrupted writer can create a file after the controller goes idle.
+    /// Keep its owner available to Delete All under the usual History policy.
+    private func leaveFailedCaptureForRecovery(_ session: DictationSessionID) {
+        guard isCurrent(session), let file = currentDisposition, file.keepInBackground() else { return }
+        if isUnfinishedListed { unfiled[session] = file }
+    }
+
     /// Where the person finds a dictation whose sound could not be filed yet.
     private var audioIsSaved: String {
         isUnfinishedListed
@@ -1179,8 +1287,16 @@ public final class DictationController {
             : L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
     }
 
-    private var failedButSaved: String {
-        isUnfinishedListed
+    private func confirmedAudio(_ disposition: RecordingDisposition?) async -> Bool {
+        guard let disposition else { return false }
+        return (try? await withTranscriptionDeadline(recoveryForegroundGrace) {
+            disposition.hasRecoverableAudio()
+        }) == true
+    }
+
+    private func recordingFailure(_ disposition: RecordingDisposition?) async -> String {
+        guard await confirmedAudio(disposition) else { return L10n.tr("Couldn't transcribe speech.") }
+        return isUnfinishedListed
             ? L10n.tr("That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list.")
             : L10n.tr("That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
     }
@@ -1194,10 +1310,16 @@ public final class DictationController {
     ) async -> (saved: URL?, suffix: String) {
         defer {
             if !isCurrent(session) { activeRecoveryTickets[session] = nil }
+            // Published items have their own Delete command. A failed or
+            // overdue save can still be writing into the take's original paths.
+            if recording.disposition.state == .published || recording.disposition.state == .deleteRequested {
+                unfiled[session] = nil
+            }
         }
         do {
             let source = try await recoverySourceURL(for: recording)
             let ticket = recordingRecovery.beginPreserve(source.url)
+            finishInBackground { _ = await ticket.value() }
             if recording.disposition.state == .deleteRequested {
                 ticket.requestDelete()
             }
@@ -1229,7 +1351,7 @@ public final class DictationController {
                 // file belongs to a failed/possibly wedged writer and may be
                 // truncated; unlinking its path is safe even while its old FD
                 // is still being released.
-                RecordingFileDisposer.shared.submit(recording.url)
+                disposer.submit(recording.url)
             }
             return (
                 saved,
@@ -1240,21 +1362,16 @@ public final class DictationController {
                         : L10n.tr(" The recording is kept on this Mac for a few days")
                             + L10n.tr(" (Settings → General → Show support folder).")
             )
-        } catch is RecordingFinalizationTimeout {
-            return (
-                nil,
-                audioIsSaved
-            )
         } catch is TranscriptionTimeout {
-            return (
-                nil,
-                audioIsSaved
-            )
+            // Only a started move proves that the source became readable.
+            let saved = activeRecoveryTickets[session] != nil
+            if saved || recording.disposition.state == .published { return (nil, audioIsSaved) }
+            return (nil, await confirmedAudio(recording.disposition) ? audioIsSaved : "")
         } catch {
-            return (
-                nil,
-                audioIsSaved
-            )
+            // A failed writer can still have left a usable prefix. Never
+            // send someone looking for a recording that did not reach disk.
+            let hasSound = await confirmedAudio(recording.disposition)
+            return (nil, hasSound ? audioIsSaved : L10n.tr(" The recording couldn’t be kept."))
         }
     }
 
@@ -1262,22 +1379,50 @@ public final class DictationController {
         _ recording: CapturedRecording,
         session: DictationSessionID
     ) async -> (saved: URL?, suffix: String) {
+        if isUnfinishedListed { unfiled[session] = recording.disposition }
         let background = Task { [weak self] in
             guard let self else {
                 return (saved: URL?.none, suffix: L10n.tr(" The recording couldn’t be kept."))
             }
             return await self.preserveForRetry(recording, session: session)
         }
+        finishInBackground { _ = await background.value }
         do {
             return try await withTranscriptionDeadline(recoveryForegroundGrace) {
                 await background.value
             }
         } catch {
-            return (
-                nil,
-                audioIsSaved
-            )
+            let ready = activeRecoveryTickets[session] != nil || recording.disposition.state == .published
+            return (nil, ready ? audioIsSaved : "")
         }
+    }
+
+    /// A late start can leave just the last word, below the recognition
+    /// minimum. Keep it under the usual History and Voice Lock rules.
+    private func keepShortSound(
+        _ recording: CapturedRecording, session: DictationSessionID, interruption: String? = nil
+    ) async -> Bool {
+        guard recording.duration > 0 else { return false }
+        var samples = recording.samples
+        if samples?.isEmpty != false, let readSamples, let file = try? await readableURL(for: recording) {
+            samples = try? await withTranscriptionDeadline(recordingReadableDeadline) {
+                try await readSamples(file)
+            }
+        }
+        guard shouldContinue(session) else {
+            await discard(recording.url, session: session)
+            await finishWithoutInsertion(session: session)
+            return true
+        }
+        // Legacy file-only captures may report a momentary start with
+        // neither frames nor a reader. Preserve the existing tap behaviour.
+        if samples?.isEmpty != false, readSamples == nil, recording.duration < 0.25 { return false }
+        guard !SilentTakePolicy.heardOnlySilence(samples) else { return false }
+        await endWordlessTake(
+            recording, samples: samples, target: targetApplication, session: session,
+            hadWords: true, interruption: interruption
+        )
+        return true
     }
 
     /// End a take that came out without a word: silence is thrown away with a
@@ -1294,7 +1439,8 @@ public final class DictationController {
         session: DictationSessionID,
         leftOutByLock: Bool = false,
         hadWords: Bool = false,
-        lockCouldNotCheck: Bool = false
+        lockCouldNotCheck: Bool = false,
+        interruption: String? = nil
     ) async {
         let microphone = takeMicrophone?()
         // An empty result is not an error: the person could remain silent, speak
@@ -1335,6 +1481,9 @@ public final class DictationController {
             // History on its own. The notice says where the take went
             // only once that is known.
             let started = ContinuousClock.now
+            // Even with History off, Ramble keeps wordless sound
+            // until quit. A late handover must respect Delete All too.
+            if onFinishedTake != nil || onTakeFinished != nil { unfiled[session] = recording.disposition }
             let file = Task { [weak self] in
                 guard let self else { throw CancellationError() }
                 return try await self.recoverySourceURL(for: recording)
@@ -1352,16 +1501,17 @@ public final class DictationController {
             let kept: Bool?
             if let arrived {
                 kept = keepWordlessTake(
-                    arrived, of: recording, leftOutByLock: leftOutByLock, microphone: microphone,
+                    arrived, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
+                    microphone: microphone,
                     target: target, session: session, since: started
                 )
             } else {
                 kept = nil
-                Task { [weak self] in
+                finishInBackground { [weak self] in
                     let late = await file.result
                     _ = self?.keepWordlessTake(
-                        late, of: recording, leftOutByLock: leftOutByLock, microphone: microphone,
-                        target: target, session: session, since: started
+                        late, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
+                        microphone: microphone, target: target, session: session, since: started
                     )
                 }
             }
@@ -1387,7 +1537,13 @@ public final class DictationController {
                     ? L10n.tr("Nothing was recognized. The recording stays only until you quit Ramble.")
                     : L10n.tr("Nothing was recognized. The recording is in Ramble.")
             case false?:
-                message = why + audioIsSaved
+                if case .success? = arrived {
+                    message = why + audioIsSaved
+                } else if await confirmedAudio(recording.disposition) {
+                    message = why + audioIsSaved
+                } else {
+                    message = why + L10n.tr(" The recording couldn’t be kept.")
+                }
             case true?, nil:
                 message = why
             }
@@ -1395,8 +1551,27 @@ public final class DictationController {
                 kind: lockCouldNotCheck ? .warning : .info, message: message, wordsDidNotLand: true
             )
         }
-        await report(notice, session: session)
+        let outcome = interruption.map {
+            DictationNotice(kind: .failure, message: $0, reason: .recordingInterrupted)
+        } ?? notice
+        await report(outcome, session: session)
         await cleanup(session: session)
+    }
+
+    private func handOverFinishedTake(_ finished: FinishedTake) -> Bool? {
+        if !finished.isLate {
+            lastTakeWords = finished.words
+        }
+        if let onFinishedTake {
+            return onFinishedTake(finished)
+        }
+        return onTakeFinished?(
+            finished.text,
+            finished.audio,
+            finished.target,
+            finished.leftOutByLock,
+            finished.microphone
+        )
     }
 
     /// Hand a take with no words to History, and say whether History kept it.
@@ -1414,6 +1589,7 @@ public final class DictationController {
         _ file: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
         of recording: CapturedRecording,
         leftOutByLock: Bool,
+        lockCouldNotCheck: Bool,
         microphone: String?,
         target: TargetApplication?,
         session: DictationSessionID,
@@ -1421,6 +1597,7 @@ public final class DictationController {
     ) -> Bool {
         let thrownAway = recording.disposition.state == .deleteRequested
             || (isCurrent(session) && !shouldContinue(session))
+        if thrownAway { unfiled[session] = nil }
         let source: (url: URL, rebuiltFromPCM: Bool)
         switch file {
         case let .success(found):
@@ -1432,19 +1609,30 @@ public final class DictationController {
             return false
         }
         guard !thrownAway else {
-            if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(source.url) }
+            if source.rebuiltFromPCM { disposer.submit(source.url) }
             return false
         }
-        lastTakeWords = []
-        guard onTakeFinished?("", source.url, target, leftOutByLock, microphone) == true else {
+        let finished = FinishedTake(
+            session: session,
+            text: "",
+            audio: source.url,
+            target: target,
+            leftOutByLock: leftOutByLock,
+            lockCouldNotCheck: lockCouldNotCheck,
+            microphone: microphone,
+            words: [],
+            isLate: !isCurrent(session)
+        )
+        guard handOverFinishedTake(finished) == true else {
             // Left where automatic recovery looks. A copy rebuilt from the
             // samples is the whole take, and the writer's partial file beside
             // it would come back as a second, shorter one.
-            if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(recording.url) }
+            if source.rebuiltFromPCM { disposer.submit(recording.url) }
             return false
         }
+        unfiled[session] = nil
         // History made its own copy; the take and any rebuilt one are needed by nobody after.
-        RecordingFileDisposer.shared.submit(source.rebuiltFromPCM ? [source.url, recording.url] : [recording.url])
+        disposer.submit(source.rebuiltFromPCM ? [source.url, recording.url] : [recording.url])
         return true
     }
 
@@ -1528,7 +1716,8 @@ public final class DictationController {
         speculativeTail: StreamedSegmentRecognizer.SpeculativeResult? = nil,
         skipSilentTail: Bool = false,
         hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?,
-        transcribe: @Sendable ([Float]) async throws -> ASRResult
+        transcribe: @Sendable ([Float]) async throws -> ASRResult,
+        verifyPiece: @Sendable ([ASRResult.Word], [Float]) async -> VoiceLockWordFilterResult
     ) async throws -> ASRResult {
         guard consumedSamples >= 0, consumedSamples <= samples.count,
               texts.count == segmentSampleCounts.count,
@@ -1563,21 +1752,37 @@ public final class DictationController {
             tail = nil
         }
         if let tail {
-            // A short ending can make the combined decode blank. Keep the
-            // committed words unless a speaker filter may have excluded them.
+            // A short ending can make the combined decode blank. For a
+            // locked take only the original piece can prove whose words
+            // these were. A blank retry is never permission to bypass it.
             let index = pieces.count
+            var text = tail.text
+            var words = tail.words
             if index < texts.count, index < segmentConditioned.count,
-               !segmentConditioned[index], !tail.usedSpeakerConditioning,
-               tail.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                !texts[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                pieces.append(texts[index])
-                timings.append(index < segmentWords.count ? segmentWords[index] : [])
-                conditioned.append(false)
-            } else {
-                pieces.append(tail.text)
-                timings.append(tail.words)
-                conditioned.append(tail.usedSpeakerConditioning)
+                let previous = index < segmentWords.count ? segmentWords[index] : []
+                if !segmentConditioned[index], !tail.usedSpeakerConditioning {
+                    text = texts[index]
+                    words = previous
+                } else if segmentConditioned[index], tail.usedSpeakerConditioning, !previous.isEmpty {
+                    let decision = await verifyPiece(previous, Array(samples[tailStart..<consumedSamples]))
+                    try Task.checkCancellation()
+                    switch decision {
+                    case .passThrough(.speakerMatched):
+                        text = texts[index]
+                        words = previous
+                    case let .keepSubset(indices):
+                        let allowed = Set(indices)
+                        words = previous.indices.filter(allowed.contains).map { previous[$0] }
+                        text = words.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " ")
+                    default: break
+                    }
+                }
             }
+            pieces.append(text)
+            timings.append(words)
+            conditioned.append(tail.usedSpeakerConditioning)
             counts.append(samples.count - tailStart)
         }
 
@@ -1670,10 +1875,10 @@ public final class DictationController {
                     await capture.containRecording(session: session, expectedURL: expectedURL)
                 }
             }
-            currentDisposition?.keepInBackground()
+            leaveFailedCaptureForRecovery(session)
             let notice = DictationNotice(
                 kind: .failure,
-                message: failedButSaved,
+                message: await recordingFailure(currentDisposition),
                 wordsDidNotLand: true,
                 reason: .stopTimedOut
             )
@@ -1686,6 +1891,7 @@ public final class DictationController {
                 return
             }
             onStageFailure?(.captureFreeze, freezeStarted.duration(to: .now), false)
+            if currentDisposition?.state == .keepInBackground { leaveFailedCaptureForRecovery(session) }
             await fail(session: session, with: .capture(String(describing: error)))
             return
         }
@@ -1712,7 +1918,25 @@ public final class DictationController {
         // explanation. Therefore, the hold is asked here, and this is the only
         // place where the session needs it.
         guard DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) else {
-            let outcome = DictationDurationPolicy.outcomeForShortRecording(held: elapsedSeconds())
+            // A queued take may open after release or wait for another take
+            // to finish. Neither instant measures how long its key was down.
+            let held: TimeInterval
+            var keyDown: TimeInterval
+            if let queuedPress, let stopRequestedAt {
+                held = queuedPress.duration(to: stopRequestedAt) / .seconds(1)
+                keyDown = held
+            } else {
+                held = elapsedSeconds()
+                keyDown = held
+                if let beganAt, let stopSLORequestedAt {
+                    keyDown = max(held, beganAt.duration(to: stopSLORequestedAt) / .seconds(1))
+                }
+            }
+            // A touched key has nothing to keep, whatever the room sounds like. After a
+            // real hold, a microphone that opened late can still have caught the last word.
+            if DictationDurationPolicy.outcomeForShortRecording(held: keyDown) == .reportSilentInput,
+               await keepShortSound(recording, session: session) { return }
+            let outcome = DictationDurationPolicy.outcomeForShortRecording(held: held)
             await discard(recording.url, session: session)
             switch outcome {
             case .dropSilently:
@@ -1819,6 +2043,12 @@ public final class DictationController {
             let streamed = streamedSegments
             let consumedSamples = recording.consumedSampleCount
             let hasSpeechAfter = self.hasSpeechAfter
+            // Runs under the same deadline as the combined recognition.
+            let verifyPiece: @Sendable ([ASRResult.Word], [Float]) async -> VoiceLockWordFilterResult = {
+                [filterVoiceLockWords] words, samples in
+                guard let filterVoiceLockWords else { return .unavailable }
+                return await filterVoiceLockWords(words) { samples }
+            }
             let framedRecognition: @Sendable () async throws -> ASRResult = {
                 [transcribe, transcribeSamples, readSamples, streamed, consumedSamples, hasSpeechAfter] in
                 pickedUpBox.set(dispatchedAt.duration(to: clockNow()))
@@ -1867,7 +2097,8 @@ public final class DictationController {
                                     samples: bufferedSamples,
                                     speculativeTail: speculative,
                                     hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples
+                                    transcribe: transcribeSamples,
+                                    verifyPiece: verifyPiece
                                 )
                             }
                             if !texts.isEmpty {
@@ -1885,7 +2116,8 @@ public final class DictationController {
                                     samples: bufferedSamples,
                                     skipSilentTail: silentTail,
                                     hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples
+                                    transcribe: transcribeSamples,
+                                    verifyPiece: verifyPiece
                                 )
                             }
                         }
@@ -1946,7 +2178,8 @@ public final class DictationController {
                             speculativeTail: speculative,
                             skipSilentTail: silentTail,
                             hasSpeechAfter: hasSpeechAfter,
-                            transcribe: transcribeSamples
+                            transcribe: transcribeSamples,
+                            verifyPiece: verifyPiece
                         )
                     }
                     if case let .failed(error) = outcome {
@@ -1964,9 +2197,10 @@ public final class DictationController {
                 return
             }
             recordStageFailure(true)
+            leaveFailedCaptureForRecovery(session)
             let notice = DictationNotice(
                 kind: .failure,
-                message: failedButSaved,
+                message: await recordingFailure(recording.disposition),
                 wordsDidNotLand: true,
                 reason: .recordingFinishTimedOut
             )
@@ -1994,7 +2228,9 @@ public final class DictationController {
             }
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("The speech model is still getting ready. This dictation was kept.") + suffix,
+                message: (saved != nil
+                    ? L10n.tr("The speech model is still getting ready. This dictation was kept.")
+                    : L10n.tr("The speech model isn't ready yet.")) + suffix,
                 recoveryAudio: saved,
                 reason: .modelNotReady
             )
@@ -2164,7 +2400,7 @@ public final class DictationController {
             let capturedSamples = bufferedSamples
             let readSamples = self.readSamples
             let readableDeadline = recordingReadableDeadline
-            let filterResult = await filterVoiceLockWords(recognized.words) {
+            let provide: @Sendable () async -> [Float]? = {
                 if let capturedSamples, !capturedSamples.isEmpty {
                     return capturedSamples
                 }
@@ -2178,6 +2414,9 @@ public final class DictationController {
                     try await readSamples(file)
                 }
             }
+            let filterResult = (try? await withTranscriptionDeadline(transcriptionDeadline(recording.duration)) {
+                await filterVoiceLockWords(recognized.words, provide)
+            }) ?? .unavailable
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
                 await finishWithoutInsertion(session: session)
@@ -2228,7 +2467,7 @@ public final class DictationController {
         // whether the app the words are going to wants one.
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
-        let run: TextPipeline.Run
+        var run: TextPipeline.Run
         if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
             let timedWords = effectiveWords.map {
                 TimedWordSpan(
@@ -2260,9 +2499,10 @@ public final class DictationController {
             // correction or only hesitation. That is not a failure, so no alarm
             // — and the take stays in History with what was heard, so a
             // take-back the person did not mean can be undone.
-            lastTakeWords = effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
-            _ = onTakeFinished?(effectiveText, recording.url, insertionTarget, wordsLeftOut, takeMicrophone?())
-            await discard(recording.url, session: session)
+            await archiveTake(
+                effectiveText, recording: recording, session: session, target: insertionTarget,
+                words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck
+            )
             let notice = DictationNotice(
                 kind: .info,
                 message: L10n.tr("Nothing left to insert after cleanup."),
@@ -2318,9 +2558,27 @@ public final class DictationController {
                     await finishWithoutInsertion(session: session)
                     return
                 }
+                let edges = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+                let revision = rewritten.trimmingCharacters(in: edges)
+                guard !revision.isEmpty,
+                      revision.caseInsensitiveCompare(processed.text.trimmingCharacters(in: edges)) != .orderedSame
+                else { throw OnDeviceIntelligenceError.emptyOutput }
                 finalOutput = TextPipeline.Output(text: rewritten, command: nil)
+                // Copy Last must use what replaced the selection, never the instruction.
+                run = TextPipeline.Run(output: finalOutput, provenance: PipelineProvenance(
+                    afterDictionary: rewritten, finalText: rewritten, spans: ProtectedSpanDetector.detect(in: rewritten)
+                ))
             } catch {
-                await discard(recording.url, session: session)
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return
+                }
+                await archiveTake(
+                    processed.text, recording: recording, session: session, target: insertionTarget,
+                    words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
+                    failedEdit: true
+                )
                 let notice = DictationNotice(
                     kind: .failure,
                     message: L10n.tr("Couldn't edit the selection: %@", error.localizedDescription),
@@ -2350,18 +2608,61 @@ public final class DictationController {
             target: insertionTarget,
             session: session
         )
-        // The last moment the take still exists. Whoever keeps a history has to
-        // take its copy now; the next line deletes the original, and that
-        // deletion is the promise that a recording does not outlive its use.
-        lastTakeWords = effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
-        _ = onTakeFinished?(finalOutput.text, recording.url, insertionTarget, wordsLeftOut, takeMicrophone?())
-        await discard(recording.url, session: session)
-        guard case let .ended(notice) = outcome else { return }
+        guard case let .ended(notice) = outcome else {
+            await discard(recording.url, session: session)
+            return
+        }
+        await archiveTake(
+            finalOutput.text, recording: recording, session: session, target: insertionTarget,
+            words: effectiveWords, leftOutByLock: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck
+        )
+        if notice?.recoverableText != nil, shouldContinue(session) {
+            pendingRecoveryFile = unfiled[session]
+        }
         // A press that only ended the wait for a paste nobody read is no take.
-        if notice != nil, let last = nextTakes.last, case .taken = last.microphone {
+        if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
             forgetNextTake(at: nextTakes.count - 1)
         }
         await end(session, saying: notice)
+    }
+
+    /// Paste can use the in-memory samples immediately. History needs
+    /// a closed, readable file and must confirm the copy before disposal.
+    private func archiveTake(
+        _ text: String, recording: CapturedRecording, session: DictationSessionID,
+        target: TargetApplication?, words: [ASRResult.Word], leftOutByLock: Bool, lockCouldNotCheck: Bool,
+        failedEdit: Bool = false
+    ) async {
+        let wantsAudio = (onFinishedTake != nil || onTakeFinished != nil)
+            && (failedEdit || historyEndsWithApp?() != true)
+        let microphone = takeMicrophone?()
+        let source = wantsAudio ? try? await recoverySourceURL(for: recording) : nil
+        guard shouldContinue(session), recording.disposition.state != .deleteRequested else {
+            recording.disposition.requestDelete()
+            return
+        }
+        // A failed edit left no words in the field. With History off the
+        // host keeps just the sound until quit, as for an unrecognized take.
+        let temporary = failedEdit && historyEndsWithApp?() == true
+        let kept = handOverFinishedTake(FinishedTake(
+            session: session, text: temporary ? "" : text, audio: source?.url ?? recording.url, target: target,
+            leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck, microphone: microphone,
+            words: temporary ? [] : words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
+            isLate: false, hasWholeAudio: source != nil
+        ))
+        if wantsAudio && historyEndsWithApp?() != true && kept != true {
+            // Keep the best available file for the existing recovery scan.
+            unfiled[session] = recording.disposition
+            recording.disposition.keepInBackground()
+            if source?.rebuiltFromPCM == true { disposer.submit(recording.url) }
+        } else if wantsAudio, source == nil, kept == true {
+            // History has the text. A late rebuild can still register a new path.
+            retire(recording.disposition)
+        } else if let source, source.rebuiltFromPCM {
+            disposer.submit([source.url, recording.url])
+        } else {
+            await discard(recording.url, session: session)
+        }
     }
 
     /// The end of a take that produced text, once its owner has kept it: one
@@ -2496,6 +2797,7 @@ public final class DictationController {
     /// irreversible boundary before the watchdog fired. Keep a copy and tell
     /// the person exactly that, while freeing the next dictation immediately.
     private func insertionTimeoutNotice(text: String) -> DictationNotice {
+        pendingRecoveryFile = nil
         pendingRecovery = RecoveredDictation(text: text)
         return DictationNotice(
             kind: .warning,
@@ -2519,6 +2821,7 @@ public final class DictationController {
 
     /// The text was recognized, but it was not possible to insert it - we save it so that it does not disappear.
     private func insertionFailureNotice(_ error: Error, text: String) -> DictationNotice {
+        pendingRecoveryFile = nil
         pendingRecovery = RecoveredDictation(text: text)
 
         let message: String
@@ -2576,6 +2879,25 @@ public final class DictationController {
             return
         }
         guard DictationStopPolicy.canCancel(state: state) else { return }
+        cancelCurrentTake()
+    }
+
+    /// Delete All reaches a key-up even if the writer, recognizer or paste
+    /// has not answered. It leaves an open microphone and published items alone.
+    public func deleteStoppedTakes() {
+        pendingRecovery = nil
+        pendingRecoveryFile = nil
+        for file in unfiled.values { retire(file) }
+        unfiled.removeAll()
+        for index in nextTakes.indices.reversed() where !nextTakes[index].isOpen {
+            cancelNextTake(at: index)
+        }
+        if state == .transcribing || state == .inserting || deferredStopRequested {
+            cancelCurrentTake()
+        }
+    }
+
+    private func cancelCurrentTake() {
         streamedSegments?.cancel()
         endLiveWords()
         onLivePreviewChange?(nil)
@@ -2619,7 +2941,7 @@ public final class DictationController {
         guard finalizationTask == nil else { return }
 
         cancellationRequested = true
-        currentDisposition?.keepInBackground()
+        leaveFailedCaptureForRecovery(session)
         markStopRequested()
         let notice = DictationNotice(kind: .failure, message: message, reason: .captureInterrupted)
         let recordingURL = activeRecordingURL
@@ -2659,7 +2981,7 @@ public final class DictationController {
         if state == .preparing {
             guard finalizationTask == nil, let session = currentSession else { return }
             cancellationRequested = true
-            currentDisposition?.keepInBackground()
+            leaveFailedCaptureForRecovery(session)
             markStopRequested()
             let notice = DictationNotice(kind: .failure, message: message, reason: .recordingInterrupted)
             let recordingURL = activeRecordingURL
@@ -2704,6 +3026,7 @@ public final class DictationController {
                 )
             } catch {
                 recording = nil
+                self.leaveFailedCaptureForRecovery(session)
                 let capture = self.capture
                 let expectedURL = self.activeRecordingURL
                 Task.detached(priority: .userInitiated) {
@@ -2729,12 +3052,7 @@ public final class DictationController {
             let notice: DictationNotice
             if let recording,
                !DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) {
-                // The device vanished a moment after the start: the take holds
-                // not a single word, there is nothing to rescue. The main path
-                // deletes such fragments silently — here we name the reason of
-                // the interruption and nothing else, otherwise a one-second
-                // device hiccup leaves a "recording for retry" whose retry can
-                // only ever produce an empty result.
+                if await self.keepShortSound(recording, session: session, interruption: message) { return }
                 await self.discard(recording.url, session: session)
                 notice = DictationNotice(kind: .failure, message: message, reason: .recordingInterrupted)
             } else {
@@ -2843,6 +3161,7 @@ public final class DictationController {
         stopSLORequestedAt = nil
         recordingAhead = nil
         recordingEndedAt = nil
+        queuedPress = nil
         followedAnotherTake = false
         // The next session starts able to sound again.
         hasSoundedThisSession = false
@@ -2853,7 +3172,7 @@ public final class DictationController {
 
     private func elapsedSeconds() -> TimeInterval {
         guard let recordingStartedAt else { return 0 }
-        return (recordingEndedAt ?? now()).timeIntervalSince(recordingStartedAt)
+        return max(0, (recordingEndedAt ?? now()).timeIntervalSince(recordingStartedAt))
     }
 
     // MARK: - The next take
@@ -2863,11 +3182,13 @@ public final class DictationController {
     private func beginNextTake(handsFree: Bool, target: TargetApplication?) {
         let take = NextTake(
             session: DictationSessionID(),
-            disposition: RecordingDisposition(),
+            disposition: RecordingDisposition(dispose: { [disposer] in disposer.submit($0) }),
             beganAt: .now,
+            pressedAt: monotonicNow(),
             target: target,
             isHandsFree: handsFree
         )
+        lastTake = take.session
         nextTakes.append(take)
         if handsFree { isHandsFreeActive = true }
         guard state == .inserting else {
@@ -2989,10 +3310,10 @@ public final class DictationController {
         take.disposition.requestDelete()
         forgetNextTake(at: index)
         let url: URL? = if case let .open(url, _) = take.microphone { url } else { nil }
-        Task.detached(priority: .userInitiated) { [capture] in
+        Task.detached(priority: .userInitiated) { [capture, disposer] in
             await capture.abortRecording(session: take.session, expectedURL: url)
             if let recording = try? await take.recording?.value {
-                RecordingFileDisposer.shared.submit(recording.url)
+                disposer.submit(recording.url)
             }
         }
         // The one before it may still be written, and then the panel says so.
@@ -3009,7 +3330,7 @@ public final class DictationController {
         take.turn.neverComes()
         take.stream?.cancel()
         take.live?.stop()
-        isHandsFreeActive = false
+        isHandsFreeActive = nextTakes.last.map { $0.isOpen && $0.isHandsFree } ?? false
         giveBackMicrophone(take.session)
         letTheWordsLand()
     }
@@ -3050,6 +3371,7 @@ public final class DictationController {
         streamedSegments = take.stream
         liveWords = take.live
         beganAt = take.beganAt
+        queuedPress = take.pressedAt
         targetApplication = take.target
         recordingAhead = take.recording
         if let stopped = take.stopped {
@@ -3174,7 +3496,7 @@ public final class DictationController {
     /// one of the completion branches: the user's voice should not remain in
     /// files after the text is recognized.
     private func discard(_ url: URL, session _: DictationSessionID? = nil) async {
-        RecordingFileDisposer.shared.submit(url)
+        disposer.submit(url)
     }
 
     private static func positiveDifference(

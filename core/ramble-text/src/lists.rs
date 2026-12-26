@@ -74,7 +74,8 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
 
     let mut out = String::with_capacity(text.len() + matches.len() * 4);
     let mut cursor = 0;
-    for (start, end) in matches {
+    let mut matches = matches.into_iter().peekable();
+    while let Some((start, end)) = matches.next() {
         for &c in &chars[cursor..start] {
             out.push(c);
         }
@@ -83,8 +84,9 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
         } else {
             out.push_str("\n- ");
         }
-        // Capitalize the first character of the bullet item if lowercase.
-        if end < n {
+        // A pause can put the next cue exactly where this item's first
+        // letter would be. Leave the cursor there for the next match.
+        if end < n && !matches.peek().is_some_and(|next| next.0 == end) {
             let first = chars[end];
             let upper: String = first.to_uppercase().collect();
             out.push_str(&upper);

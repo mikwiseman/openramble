@@ -147,6 +147,55 @@ public enum VoiceSnippets {
         text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
+    /// A literal shortcut the dictionary has just rewritten is still a shortcut.
+    /// Only replay deterministic spelling steps for a name actually spoken. A
+    /// Russian "пул реквест" must not register "pull request" in English prose.
+    static func applyAfterSpelling(
+        _ snippets: [VoiceSnippet], source: String, to text: String, replacements: [DictionaryReplacement]
+    ) -> String {
+        guard !snippets.isEmpty, !text.isEmpty else { return text }
+        var spans = ProtectedSpanDetector.detect(in: text)
+        let spoken = normalizedWords(source).replacing("’", with: "'").replacing("ё", with: "е")
+        let written = normalizedWords(text)
+        let names = Set(snippets.filter { !$0.expansion.isEmpty }.map { normalizedWords($0.trigger) })
+        var rules = snippets
+        for snippet in snippets {
+            let name = normalizedWords(snippet.trigger)
+            let key = name.replacing("’", with: "'").replacing("ё", with: "е")
+            guard !key.isEmpty, !snippet.expansion.isEmpty, spoken.contains(key) else { continue }
+            let places = wordPositions(of: key, in: spoken)
+            guard !places.isEmpty else { continue }
+            let exact = DictionaryReplacements.applyExact(replacements, to: name)
+            let form = WrittenForms.write(exact)
+            let folded = TypographyFold.fold(form, protecting: ProtectedSpanDetector.detect(in: form))
+            let alias = normalizedWords(YoRestoration.restore(folded))
+            guard !alias.isEmpty, !names.contains(alias), written.contains(alias) else { continue }
+            // A take-back could remove the trigger and leave the same number
+            // of English phrases elsewhere. Require the same whole-word positions.
+            guard places.count == written.ranges(of: alias).count,
+                  places == wordPositions(of: alias, in: written),
+                  alias == key || !spoken.contains(alias) else { continue }
+            // The dictionary can introduce a protected product name. Release
+            // only that one occurrence, never a path, backticks or literal code.
+            spans.removeAll { span in
+                let product = span.text.lowercased()
+                return span.kind == .identifier
+                    && ["LinkedIn", "GitHub", "GitLab", "WhatsApp", "YouTube"].contains(span.text)
+                    && exact.split(whereSeparator: \.isWhitespace).contains(Substring(span.text))
+                    && !spoken.contains(product) && written.ranges(of: product).count == 1
+            }
+            rules.append(VoiceSnippet(id: snippet.id, trigger: alias, expansion: snippet.expansion))
+        }
+        return apply(rules, to: text, protecting: spans)
+    }
+
+    private static func wordPositions(of phrase: String, in text: String) -> [Int] {
+        let edges = CharacterSet(charactersIn: ".,!?;:…()«»“”\"")
+        let words = text.split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: edges) }
+        let name = phrase.split(whereSeparator: \.isWhitespace).map(String.init)
+        return words.indices.filter { words[$0...].starts(with: name) }
+    }
+
     private static func expansionEndsCleanly(_ expansion: String) -> Bool {
         guard let last = expansion.last else { return false }
         return last == "." || last == "!" || last == "?" || last == "\n"

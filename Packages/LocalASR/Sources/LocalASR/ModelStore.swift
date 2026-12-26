@@ -338,9 +338,13 @@ public actor ModelStore {
             let item = ModelReadyMarker.InstalledFile(
                 path: path,
                 byteCount: byteCount,
-                modifiedAt: values.contentModificationDate
+                modifiedAt: values.contentModificationDate,
+                fileNumber: ModelReadyMarker.InstalledFile.number(at: url)
             )
-            if previous[path] != item {
+            // A record from before file numbers counts as it did then and gets its number
+            // now. Reading the whole model again would hold up the first dictation after
+            // an update.
+            if previous[path]?.numbered(item.fileNumber) != item {
                 do {
                     try verifier.verify(file: expected, at: url)
                 } catch {
@@ -681,13 +685,7 @@ public actor ModelStore {
                         return
                     } catch {
                         try? fileManager.removeItem(at: temporary)
-                        // Placing it is a local operation, so a failure here is
-                        // this Mac's, not the source's — but unlike a full disk
-                        // it is worth one more try, because what we saw was a
-                        // file going missing rather than a volume filling up.
-                        throw ModelDownloadError.network(
-                            "couldn't store \(file.path): \(error.localizedDescription)"
-                        )
+                        throw ModelDownloadError.placing(file.path, failure: error)
                     }
                 } catch ModelDownloadError.cancelled {
                     throw CancellationError()
@@ -855,7 +853,8 @@ public actor ModelStore {
             return .init(
                 path: file.path,
                 byteCount: Int64(values.fileSize ?? -1),
-                modifiedAt: values.contentModificationDate
+                modifiedAt: values.contentModificationDate,
+                fileNumber: ModelReadyMarker.InstalledFile.number(at: url)
             )
         }.sorted { $0.path < $1.path }
     }

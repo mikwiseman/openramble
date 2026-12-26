@@ -105,3 +105,19 @@ final class TranscriptionDeadlineTests: XCTestCase {
         XCTAssertFalse(ran.value)
     }
 }
+
+extension TranscriptionDeadlineTests {
+    @MainActor
+    func testWatchdogWinsBeforeTheWorkerHandleIsPublished() async {
+        let tasks = DeadlineTasks()
+        let gate = Gate()
+        let worker = Task { await gate.pass() }
+        let watchdog = Task { await gate.pass() }
+        tasks.cancelWork()
+        tasks.install(work: worker, watchdog: watchdog)
+        XCTAssertTrue(worker.isCancelled)
+        await gate.open()
+        await worker.value
+        await watchdog.value
+    }
+}

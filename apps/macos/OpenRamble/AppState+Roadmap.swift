@@ -42,8 +42,7 @@ extension AppState {
         persistActiveRecoveryCheckpoint(at: now)
     }
 
-    func beginRambleSessionTracking(at now: Date = Date()) {
-        let sessionID = UUID()
+    func beginRambleSessionTracking(sessionID: UUID = UUID(), at now: Date = Date()) {
         ramblePauseState.start(sessionID: sessionID, at: now)
         isRamblePaused = false
         lastLivePreviewText = nil
@@ -52,7 +51,12 @@ extension AppState {
         startRecoveryCheckpointTimer()
     }
 
-    func finishRambleSessionTracking(at now: Date = Date()) {
+    func finishRambleSessionTracking(sessionID: UUID? = nil, at now: Date = Date()) {
+        if let sessionID, !ramblePauseState.isActive || sessionID != ramblePauseState.sessionID {
+            try? crashRecoveryDraftStore?.markCleanFinish(id: sessionID)
+            reloadPendingRecoveryDrafts()
+            return
+        }
         stopRecoveryCheckpointTimer()
         let activeID = ramblePauseState.sessionID
         if ramblePauseState.isActive {
@@ -155,6 +159,7 @@ extension AppState {
     /// Restores an interrupted or accidentally canceled ramble draft into History
     /// (and copies it to this Mac's clipboard if text exists).
     public func restoreRecoveryDraft(_ draft: CrashRecoveryDraft) {
+        guard let draft = pendingRecoveryDrafts.first(where: { $0.id == draft.id }) else { return }
         let trimmed = draft.partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
         var isInHistory = false
         var isCopied = false

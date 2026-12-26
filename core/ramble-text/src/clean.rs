@@ -29,7 +29,7 @@
 //!    another letter ("пишется э, а не е"). "mmm" goes only when punctuation sets it apart
 //!    on both sides, and never in a date format. Acronyms and
 //!    "uh huh", "uh oh", "mm hmm" and "um hmm" are words, and "uh uh" is "no"
-//!    where it stands for itself, while inside a phrase, or "uh" three times,
+//!    where it stands for itself or names a sound, while inside a phrase, or "uh" three times,
 //!    is a hesitation in an English take. "mm" is
 //!    millimetres; in an English take it goes only where a clause opens and no
 //!    unit can stand ("Mm, I agree", "Mm so for example", "But, mm, we could").
@@ -94,7 +94,7 @@
 use std::collections::HashSet;
 
 use crate::letters::{is_capital, is_letter, lowercase};
-use crate::{cyrillic, span};
+use crate::{cyrillic, pronoun, span};
 
 /// Where the text is going. Prose apps get paragraph breaks; verbatim apps
 /// (terminals, editors, anything unknown) never receive a newline they did not
@@ -1492,6 +1492,31 @@ const LETTER_TALK: &[&str] = &[
     "lyrics",
 ];
 
+/// Words that a numeral follows, so "i i" can be two: "part i i".
+const NUMBERED: &[&str] = &[
+    "war", "part", "chapter", "section", "phase", "stage", "type", "class", "volume", "act",
+    "scene", "level", "step", "title", "article", "book", "option", "group", "category", "grade",
+];
+
+/// Words that name what is heard, right before a hesitation: "the word uh uh".
+const SOUND_TALK: &[&str] = &[
+    "word",
+    "sound",
+    "sounds",
+    "letter",
+    "letters",
+    "syllable",
+    "syllables",
+    "spelled",
+    "spelt",
+    "pronounced",
+    "sing",
+    "sings",
+    "sang",
+    "grunt",
+    "grunts",
+];
+
 /// Beginnings that are no word, no letter's name and no common
 /// abbreviation: one is enough. The rest ("pr", "st", "tr") can each be one.
 const BROKEN_BEGINNINGS: &[&str] = &["th", "wh", "qu"];
@@ -1754,12 +1779,20 @@ pub fn protected_words<'a>(written: impl IntoIterator<Item = &'a str>) -> HashSe
                 .filter(|&offset| {
                     let doubled = (offset > 0 && lower[offset - 1] == lower[offset])
                         || (offset + 1 < words.len() && lower[offset + 1] == lower[offset]);
-                    !STUTTER_WORDS.contains(&lower[offset].as_str()) || doubled
+                    let joins = offset > 0
+                        && offset + 1 < words.len()
+                        && JOINING_WORDS.contains(&lower[offset].as_str());
+                    !(STUTTER_WORDS.contains(&lower[offset].as_str()) || joins) || doubled
                 })
                 .map(|offset| lower[offset].clone())
                 .collect::<Vec<_>>()
         })
         .collect()
+}
+
+/// Whether an "i" after `word` is a numeral or a letter, not the speaker.
+fn names_a_letter(word: &str) -> bool {
+    NUMBERED.contains(&word) || pronoun::NAMING_WORDS.contains(&word)
 }
 
 /// Whether every word of `text` is a hesitation, counting the ones that are
@@ -2922,6 +2955,7 @@ impl<'a> Tokens<'a> {
                 break;
             }
         }
+        let end = end.filter(|&end| said >= 2 && !self.names_a_sound(index, end));
         // "Uh uh, don't merge that."
         let stands_apart = meets_uh_huh
             || self.opens_sentence(index)
@@ -2931,10 +2965,32 @@ impl<'a> Tokens<'a> {
         end.filter(|_| said >= 3 || said == 2 && !stands_apart)
     }
 
+    /// The hesitations from `start` to `end` are spoken of, not made: "the
+    /// word uh uh", "it sounds like uh uh uh", "uh uh means no".
+    fn names_a_sound(&self, start: usize, end: usize) -> bool {
+        let bare = |at: usize| self.items[at].punctuation().is_empty();
+        if bare(end)
+            && self
+                .word_at(Some(end + 1))
+                .is_some_and(|next| ["means", "meant"].contains(&next.as_str()))
+        {
+            return true;
+        }
+        if start == 0 || !bare(start - 1) {
+            return false;
+        }
+        let before = self.items[start - 1].word();
+        SOUND_TALK.contains(&before.as_str())
+            || start > 1
+                && bare(start - 2)
+                && ["is", "was", "like", "of", "as"].contains(&before.as_str())
+                && SOUND_TALK.contains(&self.items[start - 2].word().as_str())
+    }
+
     fn remove_fillers(&mut self) -> bool {
         let um_is_a_word = self.um_is_a_word();
         let reads_as_english = self.reads_as_english();
-        let pauses_are_meant = !reads_as_english || um_is_a_word || self.speaks_of_letters();
+        let pauses_are_meant = !reads_as_english || um_is_a_word;
         let mut changed = false;
         let mut index = 0;
         while index < self.items.len() {
@@ -3400,7 +3456,11 @@ impl<'a> Tokens<'a> {
         let opens = self.clause_opens(index);
 
         // "But it it's", "I I'm".
-        if whole == word && whole != next && SUBJECT_PRONOUNS.contains(&word) && opens {
+        if whole == word
+            && whole != next
+            && SUBJECT_PRONOUNS.contains(&word)
+            && (opens || word == "i" && self.restarts_anywhere(index))
+        {
             return Some(copies);
         }
         if letters_are_meant {
@@ -3448,6 +3508,16 @@ impl<'a> Tokens<'a> {
             self.follows_a_subject(index)
         };
         (broke_off && stands).then_some(copies)
+    }
+
+    /// "teacher and i i'll": not the numeral of "World War I I'm told about".
+    fn restarts_anywhere(&self, index: usize) -> bool {
+        index == 0 || {
+            let before = &self.items[index - 1];
+            !self.follows_a_name(index)
+                && !before.is_single_letter()
+                && !names_a_letter(&before.word())
+        }
     }
 
     /// The word at `index` broke off, and the one before it is said again after
@@ -3662,6 +3732,16 @@ impl<'a> Tokens<'a> {
         changed
     }
 
+    fn is_the_speaker(&self, index: usize) -> bool {
+        self.items[index].punctuation().is_empty()
+            && self
+                .word_at(Some(index + 1))
+                .is_some_and(|next| pronoun::follows_a_doubled_one(&next.replace('\u{2019}', "'")))
+            && (index < 2 || !names_a_letter(&self.items[index - 2].word()))
+            && self.reads_as_english()
+            && !self.um_is_a_word()
+    }
+
     fn is_stutter(&self, index: usize) -> bool {
         let previous = &self.items[index - 1];
         let current = &self.items[index];
@@ -3697,11 +3777,11 @@ impl<'a> Tokens<'a> {
         {
             return false;
         }
-        // "i" is the capital pronoun only: Polish "i i" is "and i", and after a
-        // name it is a numeral: "World War I I moved".
+        // Lowercase "i" can also be a conjunction in Polish or a numeral.
         if word == "i"
-            && (!(previous.text.starts_with('I') && current.text.starts_with('I'))
-                || self.follows_a_name(index - 1))
+            && (self.follows_a_name(index - 1)
+                || !(previous.text.starts_with('I') && current.text.starts_with('I'))
+                    && !self.is_the_speaker(index))
         {
             return false;
         }
@@ -3776,6 +3856,80 @@ mod tests {
 
     fn plain(text: &str) -> String {
         clean(text, true, &HashSet::new(), PromptMode::Verbatim)
+    }
+
+    /// "i" is a word in Polish and a numeral after "part".
+    #[test]
+    fn a_small_pronoun_said_twice_collapses() {
+        for (said, written) in [
+            (
+                "yeah so we need it i i think this is it",
+                "yeah so we need it i think this is it",
+            ),
+            (
+                "the design is great i i love them all",
+                "the design is great i love them all",
+            ),
+            (
+                "we could take the blue one and i i'll order it",
+                "we could take the blue one and i'll order it",
+            ),
+            (
+                "Now I I'm sure that this works.",
+                "Now I'm sure that this works.",
+            ),
+        ] {
+            assert_eq!(plain(said), written);
+        }
+        for text in [
+            "Chcę to zrobić i i tak zrobię.",
+            "Read part i i know about that.",
+            "Read part i i of the book when you can.",
+            "The letters a i i think are there.",
+            "A war like World War I I'm told about.",
+            "Before you run it it's slow.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
+    /// Broken-off letters elsewhere in a take say nothing about its hesitations.
+    #[test]
+    fn a_doubled_hesitation_goes_in_a_take_with_letters_too() {
+        for (said, written) in [
+            (
+                "double check the build and uh uh send it when you can",
+                "double check the build and send it when you can",
+            ),
+            (
+                "s so we need b better lights and uh uh uh a table there",
+                "s so we need b better lights and a table there",
+            ),
+            (
+                "Press the green key uh uh and wait for the sound.",
+                "Press the green key and wait for the sound.",
+            ),
+        ] {
+            assert_eq!(plain(said), written);
+        }
+        for text in [
+            "You make the sound uh uh uh when you think.",
+            "The word is uh uh in their language.",
+            "For her uh uh means no, you know.",
+            "Is this the right key? Uh uh.",
+            "Uh uh, that's not the word.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
+    /// "for" inside a taught name is no name of its own.
+    #[test]
+    fn a_joining_word_inside_a_taught_name_is_still_a_stutter() {
+        let words = protected_words(["Tools For Schools"]);
+        assert!(words.contains("tools") && words.contains("schools"));
+        assert!(!words.contains("for"));
+        assert!(protected_words(["For For"]).contains("for"));
     }
 
     /// The same cases as `CleanVerbatimTests.swift`. The conformance fixtures

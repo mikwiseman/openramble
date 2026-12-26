@@ -134,4 +134,10 @@ final class DictationStatePolicyTests: XCTestCase {
         XCTAssertFalse(SilentTakePolicy.heardOnlySilence(nil))
         XCTAssertFalse(SilentTakePolicy.heardOnlySilence([]))
     }
+
+    func testAnInputStuckAtItsLimitIsSilenceAndLoudSoundIsNot() {
+        XCTAssertTrue(SilentTakePolicy.heardOnlySilence(Array(repeating: -1, count: 1_600)))
+        XCTAssertFalse(SilentTakePolicy.heardOnlySilence((0..<1_600).map { $0 % 2 == 0 ? 1 : -1 }))
+        XCTAssertFalse(SilentTakePolicy.heardOnlySilence(Array(repeating: 1, count: 1_600) + [0.4]))
+    }
 }

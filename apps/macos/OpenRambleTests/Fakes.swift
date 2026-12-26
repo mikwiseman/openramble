@@ -1125,6 +1125,7 @@ final class BlockingModelDownloader: ModelDownloading, @unchecked Sendable {
 
 @MainActor
 final class FakeHotkeyMonitor: HotkeyMonitoring {
+    var isKeyDown = true
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
     var onDoubleTap: (() -> Void)?

@@ -396,7 +396,8 @@ enum ContextTermResolver {
             }
         }
 
-        for replacement in replacements where replacement.allowsPhoneticMatching {
+        // A guarded phrase rejected by the exact pass must not return as a name.
+        for replacement in replacements where replacement.allowsPhoneticMatching && !replacement.needsWordContext {
             addNamedTerm(replacement.written, fromUser: true)
         }
         for term in context.fieldTerms {

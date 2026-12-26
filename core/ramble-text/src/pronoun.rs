@@ -54,8 +54,40 @@ const SPEAKER_VERBS: &[&str] = &[
     "like", "love", "see", "saw", "get", "got", "say", "also",
 ];
 
+/// What follows a small "i" that was said twice besides those, in an English take.
+const DOUBLED_FOLLOWERS: &[&str] = &[
+    "believe",
+    "understand",
+    "remember",
+    "suppose",
+    "wonder",
+    "wish",
+    "prefer",
+    "use",
+    "used",
+    "go",
+    "make",
+    "made",
+    "found",
+    "asked",
+    "never",
+    "still",
+    "only",
+    "actually",
+    "already",
+    "might",
+    "must",
+    "may",
+];
+
+pub(crate) fn follows_a_doubled_one(word: &str) -> bool {
+    [FOLLOWERS, SPEAKER_VERBS, DOUBLED_FOLLOWERS]
+        .iter()
+        .any(|list| list.contains(&word))
+}
+
 /// Words before a letter that is a name, not the speaker: "the index i".
-const NAMING_WORDS: &[&str] = &[
+pub(crate) const NAMING_WORDS: &[&str] = &[
     "variable",
     "index",
     "letter",

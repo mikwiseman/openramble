@@ -520,6 +520,29 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         _ = try? await recording.durableURL()
     }
 
+    /// The wait for the microphone ran out, so the take is kept. An answer that arrives
+    /// before the capture has heard of that may not turn it into a deletion.
+    func testALateAnswerDoesNotDeleteATakeThatWasKept() async throws {
+        for isKept in [true, false] {
+            for cancels in [false, true] {
+                let answer = DispatchSemaphore(value: 0)
+                let opener = Opener(format: interleavedStereo)
+                opener.wedgeNextOpen(on: answer)
+                opener.failNextOpens(1)
+                let capture = MicrophoneCapture(directory: directory, openInput: opener.open)
+                let disposition = RecordingDisposition()
+                let start = Task { try await capture.startRecording(session: DictationSessionID(), disposition: disposition) }
+                for _ in 0..<600 where opener.openCalls == 0 { try await Task.sleep(for: .milliseconds(5)) }
+                XCTAssertEqual(opener.openCalls, 1)
+                if isKept { XCTAssertTrue(disposition.keepInBackground()) }
+                if cancels { start.cancel() } else { answer.signal() }
+                if case .success = await start.result { XCTFail("no microphone was to open") }
+                XCTAssertEqual(disposition.state, isKept ? .keepInBackground : .deleteRequested, "cancelled \(cancels)")
+                if cancels { answer.signal() }
+            }
+        }
+    }
+
     /// Without an engine there is no configuration-change notification for a
     /// microphone unplugged mid-take. The microphone itself says so, once,
     /// and only while its take is live.

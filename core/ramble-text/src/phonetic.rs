@@ -253,7 +253,10 @@ fn make_index(replacements: &[DictionaryReplacement]) -> Index {
     let mut ambiguous_inflected: HashSet<String> = HashSet::new();
 
     for replacement in replacements {
-        if !replacement.allows_phonetic_matching {
+        if !replacement.allows_phonetic_matching
+            || !crate::little_words::guarded_positions(&replacement.spoken, &replacement.written)
+                .is_empty()
+        {
             continue;
         }
         let spoken = replacement

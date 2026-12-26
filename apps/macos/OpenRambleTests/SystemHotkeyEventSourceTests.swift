@@ -45,7 +45,7 @@ final class SystemHotkeyEventSourceTests: XCTestCase {
         var changes = 0
         let flags = try XCTUnwrap(source.addFlagsMonitor { _ in changes += 1 })
         defer { source.removeMonitor(flags) }
-        func shift(postedBy process: Int64?) throws -> NSEvent {
+        func shift(postedBy process: Int64?, at time: CGEventTimestamp = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) throws -> NSEvent {
             let key = try XCTUnwrap(CGEvent(
                 keyboardEventSource: CGEventSource(stateID: .combinedSessionState),
                 virtualKey: CGKeyCode(kVK_Shift),
@@ -53,6 +53,8 @@ final class SystemHotkeyEventSourceTests: XCTestCase {
             ))
             key.type = .flagsChanged
             key.flags = .maskShift
+            // Posting an event stamps it with the time; this one is only made.
+            key.timestamp = time
             if let process { key.setIntegerValueField(.eventSourceUnixProcessID, value: process) }
             return try XCTUnwrap(NSEvent(cgEvent: key))
         }
@@ -61,6 +63,10 @@ final class SystemHotkeyEventSourceTests: XCTestCase {
         XCTAssertEqual(changes, 0)
 
         NSApp.sendEvent(try shift(postedBy: 0))
+        XCTAssertEqual(changes, 1)
+
+        // From before this monitor, such as a key let go before the Mac slept.
+        NSApp.sendEvent(try shift(postedBy: 0, at: 1))
         XCTAssertEqual(changes, 1)
     }
 

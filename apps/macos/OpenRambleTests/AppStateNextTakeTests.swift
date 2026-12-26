@@ -148,3 +148,53 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(Set(state.history.map(\.text)), ["Ping test", "Second take"])
     }
 }
+
+extension AppStateNextTakeTests {
+    func testDeletingAContinuedRowCancelsTheRetryOfItsLastSegment() async throws {
+        let state = try await firstTakeIsBeingWritten()
+        try await until("the first row") { state.dictationState == .idle && !state.history.isEmpty }
+        let first = try XCTUnwrap(state.history.first)
+        harness.transcription.text = "Blue lantern"
+        await harness.inserter.setError(.clipboardWriteFailed)
+        state.beginContinueLastTake(entry: first)
+        try await until("the continuation") { state.dictationState == .listening }
+        state.controller?.stopHandsFree()
+        try await until("the failed paste") { state.dictationState == .idle && state.waitingWords != nil }
+        let joined = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(joined.id, first.id)
+        XCTAssertTrue(joined.text.hasSuffix("Blue lantern"))
+        XCTAssertEqual(state.recoveredText, "Blue lantern")
+
+        await harness.inserter.setError(nil)
+        state.retryRecoveredText()
+        state.deleteHistoryEntry(joined)
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertFalse(state.isRecoveryOperationActive)
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+}
+
+extension AppStateNextTakeTests {
+    func testRestoredCardAndPasteLastUseTheirOwnWords() async throws {
+        await harness.inserter.setError(.clipboardWriteFailed)
+        let state = try await firstTakeIsBeingWritten()
+        try await pressAgain()
+        harness.monitor.onRelease?()
+        try await until("the failed paste") { state.recoveredText != nil }
+        await harness.inserter.setError(nil)
+        harness.transcription.text = "Later take"
+        try await until("the later take") { state.dictationState == .idle && state.lastDictation != nil }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertEqual(state.lastTakeText, "Later take")
+        state.pasteLastTake()
+        try await until("the shortcut") { state.dictationState == .idle }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        state.performWaitingAction()
+        try await until("the card") { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Later take", "Later take", "Ping test"])
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(state.lastTakeText, "Later take")
+    }
+}

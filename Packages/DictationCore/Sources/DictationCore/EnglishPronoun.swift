@@ -25,6 +25,12 @@ enum EnglishPronoun {
         "see", "saw", "get", "got", "say", "also",
     ])
 
+    /// What follows a small "i" that was said twice, in an English take.
+    static let doubledFollowers: Set<String> = speakerVerbs.union([
+        "believe", "understand", "remember", "suppose", "wonder", "wish", "prefer", "use", "used", "go", "make", "made",
+        "found", "asked", "never", "still", "only", "actually", "already", "might", "must", "may",
+    ])
+
     /// Words before a letter that is a name, not the speaker: "the index i".
     static let namingWords: Set<String> = [
         "variable", "index", "letter", "counter", "column", "row", "the", "a", "an", "small", "lowercase",

@@ -337,8 +337,11 @@ public struct DictationHistoryStore: Sendable {
                 if resolvedDuration == nil {
                     resolvedDuration = Self.wavDurationSeconds(at: destination)
                 }
-            } catch where !trimmedText.isEmpty {
-                // A missing or unreadable take must not cost the person the text.
+            } catch {
+                // A failed copy can leave a partial file with no History owner.
+                try? fileManager.removeItem(at: destination)
+                if trimmedText.isEmpty { throw error }
+                // Keep the text. The caller can see that audioFileName is nil.
             }
         }
 
@@ -715,17 +718,25 @@ public struct DictationHistoryStore: Sendable {
     /// Whether something of the person's is here besides the list: a damaged
     /// list set aside, or words and sound no list names.
     var holdsMoreThanItsList: Bool {
-        ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []).contains {
-            $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix) || Self.isSound($0)
-        }
+        do {
+            let names = try fileManager.contentsOfDirectory(atPath: directory.path)
+            if names.contains(deletedURL.lastPathComponent),
+               try !fileManager.contentsOfDirectory(atPath: deletedURL.path).isEmpty { return true }
+            return names.contains {
+                $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix)
+                    || Self.isSound($0) || $0.hasSuffix(SoundPacking.draftSuffix)
+            }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile { return false }
+        catch { return true }
     }
 
     /// Remove every entry and its audio.
     public func deleteAll() throws {
+        guard fileManager.fileExists(atPath: directory.path) else { return }
         let entries = load()
         // The list first and never quietly: one that stayed behind would bring
         // every word back at the next launch.
-        for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
+        for name in try fileManager.contentsOfDirectory(atPath: directory.path)
         where name == indexURL.lastPathComponent || name.hasPrefix(Self.asidePrefix) {
             try fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
@@ -736,6 +747,7 @@ public struct DictationHistoryStore: Sendable {
         where name.hasSuffix(Self.wordsSuffix) || Self.isSound(name) || name.hasSuffix(SoundPacking.draftSuffix) {
             try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
+        if holdsMoreThanItsList { throw CocoaError(.fileWriteUnknown) }
     }
 
     /// Only once the list is written without them: until then the list still

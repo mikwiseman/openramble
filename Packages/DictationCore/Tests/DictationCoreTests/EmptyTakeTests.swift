@@ -333,7 +333,9 @@ final class EmptyTakeTests: XCTestCase {
         XCTAssertEqual(failures.map(\.stage), [.readableFile], "the lost take leaves a trace")
         XCTAssertEqual(failures.map(\.timedOut), [false])
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), [Self.leftForRecovery], "the person hears it too")
+        XCTAssertEqual(notices.map(\.message), [
+            "Nothing was recognized, so nothing was inserted. The recording couldn’t be kept."
+        ], "neither the original nor a rebuild is available")
         XCTAssertEqual(notices.first?.kind, .info)
     }
 

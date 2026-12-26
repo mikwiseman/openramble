@@ -456,6 +456,10 @@ final class RecordingFreezeRecoveryContainment: @unchecked Sendable {
     private let lock = NSLock()
     private let maximumOutstanding: Int
     private var reservations: Set<RecordingFreezeRecoveryReservation> = []
+    fileprivate let writers = DispatchGroup()
+    var hasUnfinishedCaptures: Bool {
+        lock.withLock { !reservations.isEmpty } || writers.wait(timeout: .now()) == .timedOut
+    }
 
     init(maximumOutstanding: Int = 2) {
         precondition(maximumOutstanding >= 1)
@@ -481,7 +485,7 @@ final class RecordingFreezeRecoveryContainment: @unchecked Sendable {
 /// Exact-once ownership for one live/cancelled-freeze PCM generation.
 final class RecordingFreezeRecoveryLease: @unchecked Sendable {
     private let lock = NSLock()
-    private let containment: RecordingFreezeRecoveryContainment
+    fileprivate let containment: RecordingFreezeRecoveryContainment
     private var reservation: RecordingFreezeRecoveryReservation?
 
     init(
@@ -1984,6 +1988,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
     typealias Disposer = @Sendable (URL) -> Void
 
     private let lock = NSLock()
+    private let originalURL: URL
     private let finalURL: URL
     private let partialURL: URL
     private let samples: [Float]
@@ -2007,6 +2012,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
             path: "memory-recovery-\(UUID().uuidString).wav",
             directoryHint: .notDirectory
         )
+        self.originalURL = originalURL
         self.finalURL = finalURL
         partialURL = finalURL.appendingPathExtension("partial")
         // Register both possible names before `materialize()` can suspend or
@@ -2022,6 +2028,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
     func materialize() async throws -> URL {
         let work: Task<URL, Error> = lock.withLock {
             if let task { return task }
+            let originalURL = originalURL
             let finalURL = finalURL
             let partialURL = partialURL
             let samples = samples
@@ -2066,11 +2073,18 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     }
                     // Same-directory rename is the publication boundary. A
                     // crash or fault before this line leaves only `.partial`,
-                    // which launch recovery deliberately ignores.
+                    // which launch recovery can repair.
                     try FileManager.default.moveItem(at: partialURL, to: finalURL)
                 } catch {
                     RecordingDiskWriteGate.shared.release()
-                    disposer(partialURL)
+                    // The header or rename may have failed after the last
+                    // sample. Keep just the longer recoverable recording.
+                    if disposition?.state == .deleteRequested || !TakeFile.holdsSpeech(at: partialURL)
+                        || TakeFile.seconds(at: partialURL) <= TakeFile.seconds(at: originalURL) {
+                        disposer(partialURL)
+                    } else if TakeFile.holdsSpeech(at: originalURL) {
+                        disposer(originalURL)
+                    }
                     managedWriter.scheduleAbandon()
                     throw error
                 }
@@ -2100,6 +2114,10 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     // WAVWriter releases its descriptor even when fsync/close
                     // reports an error; retain the final as recovery evidence
                     // and surface durability only as a diagnostic failure.
+                    if disposition?.state != .deleteRequested, TakeFile.holdsSpeech(at: originalURL),
+                       TakeFile.seconds(at: finalURL) >= TakeFile.seconds(at: originalURL) {
+                        disposer(originalURL)
+                    }
                     throw error
                 }
             }
@@ -2695,9 +2713,16 @@ func scheduleTechnicalRecordingPreservation(
     storageDeadline: Duration = .milliseconds(500)
 ) {
     containment.submit({
+        // A timeout frees the capture slot. Quit still follows the actual write.
+        let writers = lease.containment.writers
+        writers.enter()
+        let writer = Task {
+            defer { writers.leave() }
+            await preserveTechnicalRecording(recording)
+        }
         do {
             try await withTranscriptionDeadline(storageDeadline) {
-                await preserveTechnicalRecording(recording)
+                await writer.value
             }
         } catch {
             // The underlying descriptor/write lanes are independently bounded.
@@ -2756,6 +2781,10 @@ private func scheduleCancelledFreezePreservation(
 /// The built-in microphone then spends ~180 ms more on near silence before the room is
 /// audible, whatever opened it; that part only a microphone left open could hide.
 public actor MicrophoneCapture: AudioCapturing {
+    public static var hasUnfinishedCaptures: Bool {
+        RecordingFreezeRecoveryContainment.shared.hasUnfinishedCaptures
+    }
+
     public typealias ConverterFactory = @Sendable (AVAudioFormat, AVAudioFormat) -> AVAudioConverter?
     private let logger = Logger(subsystem: "is.waiwai.dictation", category: "capture")
 
@@ -2979,6 +3008,18 @@ public actor MicrophoneCapture: AudioCapturing {
         disposition: RecordingDisposition
     ) async throws -> URL {
         try await startActiveRecording(session: session, disposition: disposition)
+    }
+
+    public func startRecording(
+        session: DictationSessionID,
+        disposition: RecordingDisposition,
+        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
+        looks: LiveLooks.Parameters?
+    ) async throws -> URL {
+        // Never rebind an old attachment while its abort is in flight.
+        liveSegmentSink = liveSink
+        liveLooks = looks
+        return try await startActiveRecording(session: session, disposition: disposition)
     }
 
     private func startActiveRecording(
@@ -3334,32 +3375,32 @@ public actor MicrophoneCapture: AudioCapturing {
             return url
 
         case let .failed(error):
-            if pendingStart?.context.id == context.id {
-                _ = disposition.requestDelete()
-                _ = detachPendingStart(
-                    matching: context.id,
-                    decision: .supersedeDestructively,
-                    cancelNativeStart: false
-                )
-            }
+            endUnansweredStart(context, cancelNativeStart: false)
             shutdownLease.schedule()
             throw error
 
         case .cancelled:
             // Normal contain/abort already detached this context. Direct task
             // cancellation has no separate owner, so perform the same bounded
-            // destructive logical teardown here. Native shutdown stays with
+            // logical teardown here. Native shutdown stays with
             // `onAbandon` and cannot race the executing start call.
-            if pendingStart?.context.id == context.id {
-                _ = disposition.requestDelete()
-                _ = detachPendingStart(
-                    matching: context.id,
-                    decision: .supersedeDestructively,
-                    cancelNativeStart: true
-                )
-            }
+            endUnansweredStart(context, cancelNativeStart: true)
             throw CancellationError()
         }
+    }
+
+    /// A start that brought no microphone leaves nothing to keep, unless its take was
+    /// already kept: the wait for it ran out, or something broke in, and the capture has
+    /// not heard of it yet. Only the person throws such a take away.
+    private func endUnansweredStart(_ context: RecordingContext, cancelNativeStart: Bool) {
+        guard pendingStart?.context.id == context.id else { return }
+        let isKept = context.disposition.state == .keepInBackground
+        if !isKept { _ = context.disposition.requestDelete() }
+        _ = detachPendingStart(
+            matching: context.id,
+            decision: isKept ? .supersedeTechnically : .supersedeDestructively,
+            cancelNativeStart: cancelNativeStart
+        )
     }
 
     /// Logical teardown is synchronous with N+1 admission. AVFAudio shutdown,

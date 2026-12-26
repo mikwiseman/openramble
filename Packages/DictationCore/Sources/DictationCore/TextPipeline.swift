@@ -126,6 +126,7 @@ extension TextProcessing {
 /// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 /// | 7 | typography-fold | 12 characters, no spans |
 /// | 8 | polisher | spaces, punctuation, first letter - outside of spans |
+/// | 8.1 | names | capitalize app names in prose with the built-in pack |
 /// | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
 /// | 9 | materialize `.newLine` | strictly last: polisher trims `\n` |
 ///
@@ -297,7 +298,11 @@ public struct TextPipeline: Sendable, TextProcessing {
         )
         // Stage 8: polisher (recalculates spans itself). The English "I" gets
         // its capital here, with the first letter of the take.
-        let polished = TranscriptPolisher.polish(EnglishPronoun.capitalize(folded))
+        let spelled = TranscriptPolisher.polish(EnglishPronoun.capitalize(folded))
+        // Stage 8.1. Commands and literal dictation keep their spelling.
+        let polished = context.useBuiltInPack && context.appCategory != .terminal && toneProfile != .literal
+            ? EverydayNames.capitalize(spelled, taught: replacements.map(\.written))
+            : spelled
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
@@ -320,10 +325,8 @@ public struct TextPipeline: Sendable, TextProcessing {
         }
         // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
         // e-mail addresses, templates, and exact casing survive untouched.
-        let expanded = VoiceSnippets.apply(
-            snippets,
-            to: toned,
-            protecting: ProtectedSpanDetector.detect(in: toned)
+        let expanded = VoiceSnippets.applyAfterSpelling(
+            snippets, source: text, to: toned, replacements: replacements
         )
         return (afterDictionary, expanded)
     }

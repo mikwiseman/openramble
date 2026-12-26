@@ -143,6 +143,8 @@ public struct ModelInstallLayout: Sendable {
                       values.isSymbolicLink != true,
                       Int64(values.fileSize ?? -1) == file.byteCount
                 else { return false }
+                if let prior = marker.installedFiles?.first(where: { $0.path == file.path })?.fileNumber,
+                   ModelReadyMarker.InstalledFile.number(at: url) != prior { return false }
                 if file.path.lowercased().hasSuffix(".gguf") {
                     return Self.hasValidGgufMagic(at: url)
                 }
@@ -182,7 +184,22 @@ public struct ModelReadyMarker: Codable, Sendable, Equatable {
         public let byteCount: Int64
         public let modifiedAt: Date?
 
-        public init(path: String, byteCount: Int64, modifiedAt: Date?) {
+        // An atomic replacement can keep both size and modification date.
+        // Existing markers decode with nil and get their number on refresh.
+        let fileNumber: UInt64?
+
+        func numbered(_ number: UInt64?) -> Self {
+            fileNumber == nil
+                ? Self(path: path, byteCount: byteCount, modifiedAt: modifiedAt, fileNumber: number) : self
+        }
+
+        static func number(at url: URL) -> UInt64? {
+            let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+            return (attributes?[.systemFileNumber] as? NSNumber)?.uint64Value
+        }
+
+        public init(path: String, byteCount: Int64, modifiedAt: Date?, fileNumber: UInt64? = nil) {
+            self.fileNumber = fileNumber
             self.path = path
             self.byteCount = byteCount
             self.modifiedAt = modifiedAt

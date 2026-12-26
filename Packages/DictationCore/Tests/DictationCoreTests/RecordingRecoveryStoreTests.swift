@@ -946,3 +946,65 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         )
     }
 }
+
+extension RecordingRecoveryStoreTests {
+    func testRawTakeEndingInHalfASampleKeepsTheCompleteSeconds() async throws {
+        _ = try abandonedWAV("take-short-write.wav", sampleBytes: 64_001)
+        let result = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        let recording = try XCTUnwrap(result.recordings.first)
+        XCTAssertEqual(try Data(contentsOf: recording).count, 64_044)
+        XCTAssertEqual(result.discardedCorruptCount, 0)
+    }
+}
+
+extension RecordingRecoveryStoreTests {
+    func testFailedDeleteMarkerDoesNotBringBackEitherTakeAfterRestart() async throws {
+        let first = try abandonedWAV("take-first.wav", sampleBytes: 32_000)
+        let second = try abandonedWAV("take-second.wav", sampleBytes: 32_000)
+        let other = try abandonedWAV("take-unrelated.wav", sampleBytes: 48_000)
+        // The marker cannot be written, but unlinking can still free space.
+        let blocked = RecordingDeletionIntent.markerURL(for: first)
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: blocked) }
+        let disposer = RecordingFileDisposer()
+        disposer.submit(first)
+        disposer.submit(second)
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline, [first, second].contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        let fresh = RecordingRecoveryStore(directory: recovered)
+        let result = try await fresh.importAbandoned(from: takes)
+        XCTAssertEqual(result.recordings.count, 1)
+        let recording = try XCTUnwrap(result.recordings.first)
+        XCTAssertEqual(try Data(contentsOf: recording).count, 48_044)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: other.path))
+    }
+}
+
+extension RecordingRecoveryStoreTests {
+    /// The pauses between tries grow to two seconds. A take deleted during one
+    /// came back when Ramble ended before the next try.
+    func testATakeDeletedWhileAnEarlierMarkerWaitsForSpaceIsGoneAtOnce() async throws {
+        let first = try abandonedWAV("take-first.wav", sampleBytes: 32_000)
+        let second = try abandonedWAV("take-second.wav", sampleBytes: 32_000)
+        let blocked = [first, second].map(RecordingDeletionIntent.markerURL)
+        for marker in blocked {
+            try FileManager.default.createDirectory(at: marker, withIntermediateDirectories: false)
+        }
+        defer { for marker in blocked { try? FileManager.default.removeItem(at: marker) } }
+        let disposer = RecordingFileDisposer()
+        disposer.submit(first)
+        // Tries come after 100, 300 and 700 milliseconds, then not before 1500.
+        try await Task.sleep(for: .milliseconds(900))
+
+        disposer.submit(second)
+
+        let deadline = Date().addingTimeInterval(0.3)
+        while Date() < deadline, FileManager.default.fileExists(atPath: second.path) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: second.path))
+    }
+}

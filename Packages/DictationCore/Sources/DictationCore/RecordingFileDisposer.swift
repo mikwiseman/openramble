@@ -244,8 +244,8 @@ public final class RecordingDeletionIntentReceipt: @unchecked Sendable {
 /// actor inside a filesystem call.
 ///
 /// Deletion has two independent, bounded lanes. The first persists an exact
-/// intent sidecar; only then may the second call `removeItem`. Consequently a
-/// permanently wedged unlink cannot hide the user's cancellation from launch
+/// intent sidecar before the second calls `removeItem` whenever storage
+/// permits. A wedged unlink cannot hide a persisted cancellation from launch
 /// recovery. Pending unlink batches may be displaced to bound memory because
 /// their durable sidecars remain the source of truth.
 ///
@@ -268,6 +268,8 @@ public final class RecordingFileDisposer: @unchecked Sendable {
     private let maximumPendingBatches: Int
     private var intentInFlight = false
     private var pendingIntentBatches: [IntentBatch] = []
+    private var retryPause: Task<Void, Never>?
+    private var hasNewIntents = false
     private var deletionInFlight = false
     private var pendingDeletionBatches: [[URL]] = []
     private var storageFaultDirectories: Set<URL> = []
@@ -338,6 +340,9 @@ public final class RecordingFileDisposer: @unchecked Sendable {
                     recordStorageFault(for: displaced.urls)
                 }
                 pendingIntentBatches.append(submitted)
+                // Ramble may end before the pause does.
+                hasNewIntents = true
+                retryPause?.cancel()
             } else {
                 intentInFlight = true
                 shouldLaunch = true
@@ -354,18 +359,40 @@ public final class RecordingFileDisposer: @unchecked Sendable {
     private func drainIntents(startingWith first: IntentBatch) async {
         var batch = first
         var retryDelay: Duration = .milliseconds(100)
+        var remainingInPass = 0
         while true {
             if let protected = persistIntents(for: batch.urls) {
                 batch.receipt?.complete(true)
                 enqueueDeletion(protected)
                 retryDelay = .milliseconds(100)
+                remainingInPass = 0
             } else {
-                // Keep one bounded worker retrying a returned storage error;
-                // never delete audio whose intent could not be made durable,
-                // and never require another user gesture to resume cleanup.
+                // Unlink can free space even when no marker fits. Keep trying
+                // the exact intent too, for late creates and durable receipts.
+                // Let every other batch through before retrying this one.
+                enqueueDeletion(batch.urls.filter(RecordingDeletionIntent.owns))
                 persistStorageFaults()
-                try? await Task.sleep(for: retryDelay)
-                retryDelay = min(retryDelay * 2, .seconds(2))
+                if remainingInPass == 0 {
+                    let pause = Task { [retryDelay] in _ = try? await Task.sleep(for: retryDelay) }
+                    lock.withLock {
+                        retryPause = pause
+                        if hasNewIntents { pause.cancel() }
+                    }
+                    await pause.value
+                    retryDelay = min(retryDelay * 2, .seconds(2))
+                    remainingInPass = lock.withLock {
+                        retryPause = nil
+                        hasNewIntents = false
+                        return pendingIntentBatches.count
+                    }
+                }
+                lock.withLock {
+                    guard !pendingIntentBatches.isEmpty else { return }
+                    let next = pendingIntentBatches.removeFirst()
+                    pendingIntentBatches.append(batch)
+                    batch = next
+                    remainingInPass = max(0, remainingInPass - 1)
+                }
                 continue
             }
 
@@ -541,6 +568,28 @@ public final class RecordingFileDisposer: @unchecked Sendable {
         lock.withLock {
             pendingIntentBatches.reduce(0) { $0 + $1.urls.count }
                 + pendingDeletionBatches.reduce(0) { $0 + $1.count }
+        }
+    }
+}
+
+/// Has files removed, and knows for how long it is not yet written down that they must
+/// not come back at the next start. It doesn't wait for the files to be gone.
+struct CountedFileDisposer: Sendable {
+    private let disposer: RecordingFileDisposer
+    private let writing = DispatchGroup()
+
+    init(_ disposer: RecordingFileDisposer) { self.disposer = disposer }
+
+    var isWriting: Bool { writing.wait(timeout: .now()) == .timedOut }
+
+    func submit(_ url: URL) { submit([url]) }
+
+    func submit(_ urls: [URL]) {
+        writing.enter()
+        let receipt = disposer.submitAcknowledged(urls)
+        Task.detached(priority: .userInitiated) { [writing] in
+            _ = await receipt.value()
+            writing.leave()
         }
     }
 }

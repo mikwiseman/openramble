@@ -18236,5 +18236,549 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "It is six dot. Two dots, not three."
+  },
+  {
+    "name": "little-word-pronoun-and-term",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I think I'll build an I model."
+  },
+  {
+    "name": "little-word-in-phrase",
+    "dictionary": [
+      {
+        "spoken": "the I",
+        "written": "the AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Look at the I in ITEM and the I model."
+  },
+  {
+    "name": "little-word-russian",
+    "dictionary": [
+      {
+        "spoken": "по",
+        "written": "ПО",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Идём по плану нового по."
+  },
+  {
+    "name": "little-word-mixed",
+    "dictionary": [
+      {
+        "spoken": "это I",
+        "written": "это AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это I think"
+  },
+  {
+    "name": "little-word-letter",
+    "dictionary": [
+      {
+        "spoken": "the I",
+        "written": "the AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Tap the I key on the I model."
+  },
+  {
+    "name": "little-word-number",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Раздел I описывает это I решение."
+  },
+  {
+    "name": "little-word-preposition",
+    "dictionary": [
+      {
+        "spoken": "по",
+        "written": "ПО",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Установка нового по плану и новое по работает."
+  },
+  {
+    "name": "little-word-opponents",
+    "dictionary": [
+      {
+        "spoken": "us",
+        "written": "US",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Skip the us versus them debate in the us market."
+  },
+  {
+    "name": "a doubled hesitation goes beside a word for a letter",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Double check the build and uh uh send it when you can."
+  },
+  {
+    "name": "a doubled hesitation goes in a take with broken letters",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "s so we need b better lights and uh uh uh a table there"
+  },
+  {
+    "name": "a doubled hesitation is meant: a sound",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "You make the sound uh uh uh when you think."
+  },
+  {
+    "name": "a doubled hesitation is meant: no",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "For her uh uh means no, you know."
+  },
+  {
+    "name": "a small pronoun said twice",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "yeah so we need it i i think this is it"
+  },
+  {
+    "name": "a small pronoun said twice, then its short form",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "we could take the blue one and i i'll order it"
+  },
+  {
+    "name": "a small i twice is and i in Polish",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Chcę to zrobić i i tak zrobię."
+  },
+  {
+    "name": "a small i twice is a numeral",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Read part i i know about that."
+  },
+  {
+    "name": "a joining word inside a taught name",
+    "dictionary": [
+      {
+        "spoken": "tools for schools",
+        "written": "Tools For Schools",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Write this for uh for example the teachers."
+  },
+  {
+    "name": "letters: a i. is AI",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We build a i. based tools with them."
+  },
+  {
+    "name": "letters: a i. ends a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "This is about chips and a i. Then we eat."
+  },
+  {
+    "name": "little words: an I assistant",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The text was written by i assistants again."
+  },
+  {
+    "name": "little words: a spelled I after my",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open it in my i. s. version."
+  },
+  {
+    "name": "little words: am I assistant",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Am I assistant coach now?"
+  },
+  {
+    "name": "names: apps in a chat",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Save it in telegram and on instagram, then check codex on your mac.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: an account",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "They sign in with their google account there.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: ordinary words stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "He sent a telegram from Paris, you know, just google it and make mac and cheese.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: Russian words around",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это работает на mac и в telegram.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: a taught small one",
+    "dictionary": [
+      {
+        "spoken": "codexes",
+        "written": "codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Take it from codex when you can.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: a terminal",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open codex and check what it says.",
+    "context": {
+      "useBuiltInPack": true,
+      "appCategory": "terminal"
+    }
+  },
+  {
+    "name": "names: word for word",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open codex and check what it says.",
+    "context": {
+      "useBuiltInPack": true
+    },
+    "toneProfile": "literal"
+  },
+  {
+    "name": "names: no built-in names",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open codex and check what it says."
+  },
+  {
+    "name": "little words: a letter taken out of its word",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "the I model",
+        "written": "the AI model",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Remove the I from IT before you print it."
+  },
+  {
+    "name": "little words: a letter of its word",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The I of API stands for interface."
+  },
+  {
+    "name": "little words: the names keep what the grammar forbids, it",
+    "dictionary": [
+      {
+        "spoken": "the it",
+        "written": "the IT",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Please skip the it depends answer.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "little words: the names keep what the grammar forbids, us",
+    "dictionary": [
+      {
+        "spoken": "the us",
+        "written": "the US",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We should drop the us versus them talk.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "little words: the names keep what the grammar forbids, or",
+    "dictionary": [
+      {
+        "spoken": "the or",
+        "written": "the OR",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Check the or condition in the API server.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "little words: the grammar allows it",
+    "dictionary": [
+      {
+        "spoken": "the it",
+        "written": "the IT",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "the us",
+        "written": "the US",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ask the it team about the us market.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "little words: an entry deletes a hesitation",
+    "dictionary": [
+      {
+        "spoken": "ну",
+        "written": "",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Выбери ну сегодня."
+  },
+  {
+    "name": "little words: an entry deletes a hesitation said twice",
+    "dictionary": [
+      {
+        "spoken": "ээ",
+        "written": "",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это ээ ээ важно."
+  },
+  {
+    "name": "little words: an entry deletes one letter",
+    "dictionary": [
+      {
+        "spoken": "э",
+        "written": "",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это э важно, э, для всех."
+  },
+  {
+    "name": "little words: a hesitation before a comma",
+    "dictionary": [
+      {
+        "spoken": "ну",
+        "written": "",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ну, выбери сегодня."
+  },
+  {
+    "name": "little words: no hesitation, a saying",
+    "dictionary": [
+      {
+        "spoken": "ну",
+        "written": "",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Да ну его. Ну и ну!"
+  },
+  {
+    "name": "little words: an ordinary word is not deleted",
+    "dictionary": [
+      {
+        "spoken": "не",
+        "written": "",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Он не пришёл."
+  },
+  {
+    "name": "little words: ё in one character beside it",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Добавь ещё I модель."
+  },
+  {
+    "name": "little words: ё as е with its dots beside it",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Добавь ещ\u0435\u0308 I модель."
   }
 ]

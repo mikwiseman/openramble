@@ -37,6 +37,13 @@ public enum ModelDownloadError: Error, Sendable, Equatable {
     /// as a reason to try the mirror, which is exactly what the mirror is for.
     case corruptContent(String)
     case cancelled
+
+    static func placing(_ path: String, failure: any Error) -> ModelDownloadError {
+        if URLSessionModelDownloader.isLocalWriteFailure(failure) {
+            return .localWriteFailed(failure.localizedDescription)
+        }
+        return .network("couldn't store \(path): \(failure.localizedDescription)")
+    }
 }
 
 /// What a person reads on the card: the reason, not Swift's name for it.

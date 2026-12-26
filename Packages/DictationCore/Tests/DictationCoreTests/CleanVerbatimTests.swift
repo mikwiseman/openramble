@@ -1452,3 +1452,56 @@ final class TakenBackDictationTests: XCTestCase {
         XCTAssertEqual(plays, 0, "nothing was lost, so no alarm")
     }
 }
+
+extension CleanVerbatimTests {
+    /// The recognizer often leaves "I" small. In an English take a small one
+    /// before what a speaker does is the pronoun; elsewhere it is a word or a numeral.
+    func testCollapsesASmallPronounSaidTwice() {
+        for (said, written) in [
+            ("yeah so we need it i i think this is it", "yeah so we need it i think this is it"),
+            ("the design is great i i love them all", "the design is great i love them all"),
+            ("we could take the blue one and i i'll order it", "we could take the blue one and i'll order it"),
+            ("Now I I'm sure that this works.", "Now I'm sure that this works."),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(said), written)
+        }
+        for text in [
+            "Chcę to zrobić i i tak zrobię.",
+            "Read part i i know about that.",
+            "Read part i i of the book when you can.",
+            "The letters a i i think are there.",
+            "A war like World War I I'm told about.",
+            "Before you run it it's slow.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text)
+        }
+    }
+
+    /// Broken-off letters elsewhere in a take say nothing about its hesitations.
+    func testADoubledHesitationGoesInATakeWithLettersToo() {
+        for (said, written) in [
+            ("double check the build and uh uh send it when you can", "double check the build and send it when you can"),
+            ("s so we need b better lights and uh uh uh a table there", "s so we need b better lights and a table there"),
+            ("Press the green key uh uh and wait for the sound.", "Press the green key and wait for the sound."),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(said), written)
+        }
+        for text in [
+            "You make the sound uh uh uh when you think.",
+            "The word is uh uh in their language.",
+            "For her uh uh means no, you know.",
+            "Is this the right key? Uh uh.",
+            "Uh uh, that's not the word.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text)
+        }
+    }
+
+    /// "for" inside a taught name is no name of its own.
+    func testAJoiningWordInsideATaughtNameIsStillAStutter() {
+        let taught = [DictionaryReplacement(spoken: "tools for schools", written: "Tools For Schools")]
+        let process = { (text: String) in TextPipeline(replacements: taught).process(text).text }
+        XCTAssertEqual(process("Write this for uh for example the teachers."), "Write this for example the teachers.")
+        XCTAssertEqual(process("We gave it to tools for schools."), "We gave it to Tools For Schools.")
+    }
+}

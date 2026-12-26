@@ -83,17 +83,60 @@ public final class RecordingDisposition: @unchecked Sendable {
         if !lateDelete.isEmpty { dispose(lateDelete) }
     }
 
+    /// Capture and a recovery scan can spell the parent folder differently
+    /// (for example /var and /private/var). Only the parent needs to exist.
+    public func owns(_ url: URL) -> Bool { !matchingPaths(url).isEmpty }
+
+    private func matchingPaths(_ url: URL) -> [URL] {
+        let candidates = lock.withLock { paths.filter { $0.lastPathComponent == url.lastPathComponent } }
+        return candidates.filter { path in
+            path == url || path.deletingLastPathComponent().resolvingSymlinksInPath().path
+                == url.deletingLastPathComponent().resolvingSymlinksInPath().path
+        }
+    }
+
+    func moved(from source: URL, to destination: URL) {
+        let old = Set(matchingPaths(source))
+        let deleted = lock.withLock {
+            guard !pathSet.isDisjoint(with: old) else { return false }
+            // A later take may use the old name. Transfer ownership, leaving
+            // no interval in which a concurrent deletion can miss both names.
+            pathSet.subtract(old)
+            paths.removeAll(where: old.contains)
+            if pathSet.insert(destination).inserted { paths.append(destination) }
+            return current == .deleteRequested
+        }
+        if deleted { dispose([destination]) }
+    }
+
+    /// Read file sizes off the main actor, including a rebuild that only
+    /// missed its rename. Never ask the filesystem while holding the lock.
+    func hasRecoverableAudio() -> Bool {
+        let files = lock.withLock { paths }
+        return files.contains(where: TakeFile.holdsSpeech)
+    }
+
+    private func pathsToDelete() -> [URL]? {
+        lock.withLock {
+            guard current != .published else { return nil }
+            current = .deleteRequested
+            return paths
+        }
+    }
+
+    /// Quit must wait for a retired recording's durable deletion intent.
+    func retire() -> RecordingDeletionIntentReceipt? {
+        guard let paths = pathsToDelete() else { return nil }
+        return RecordingFileDisposer.shared.submitAcknowledged(paths)
+    }
+
     /// User cancellation wins over active/background recovery, but never over
     /// an already published Retry item (that item has its own explicit Delete).
     @discardableResult
     public func requestDelete() -> Bool {
-        let result: (Bool, [URL]) = lock.withLock {
-            guard current != .published else { return (false, []) }
-            current = .deleteRequested
-            return (true, paths)
-        }
-        if !result.1.isEmpty { dispose(result.1) }
-        return result.0
+        guard let paths = pathsToDelete() else { return false }
+        if !paths.isEmpty { dispose(paths) }
+        return true
     }
 
     /// A technical failure transfers ownership from the foreground UI to the
@@ -193,7 +236,8 @@ public struct CapturedRecording: Sendable {
     public let disposition: RecordingDisposition
 
     private let readableTask: Task<URL, Error>
-    private let durableTask: Task<URL, Error>
+    // Quit follows this writer without retaining a take’s samples.
+    let durableTask: Task<URL, Error>
     private let materializeRecovery: (@Sendable () async throws -> URL)?
 
     /// A capture whose file is already closed and durable. This is the
@@ -336,6 +380,15 @@ public protocol AudioCapturing: Sendable {
         disposition: RecordingDisposition
     ) async throws -> URL
 
+    /// Admit the stream and its callbacks together. An earlier session
+    /// can still be unwinding when this one asks for the microphone.
+    func startRecording(
+        session: DictationSessionID,
+        disposition: RecordingDisposition,
+        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
+        looks: LiveLooks.Parameters?
+    ) async throws -> URL
+
     /// Wait for the first actually recorded frame of sound.
     ///
     /// `startRecording` is returned at engine startup, not at first
@@ -446,6 +499,18 @@ extension AudioCapturing {
         let url = try await startRecording(session: session)
         disposition.register([url])
         return url
+    }
+
+    /// Compatibility for captures with no overlapping streams.
+    public func startRecording(
+        session: DictationSessionID,
+        disposition: RecordingDisposition,
+        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
+        looks: LiveLooks.Parameters?
+    ) async throws -> URL {
+        await setLiveSegmentSink(liveSink)
+        await setLiveLooks(looks)
+        return try await startRecording(session: session, disposition: disposition)
     }
 
     /// False tacklers in tests give up frames immediately - they have nothing to wait for.

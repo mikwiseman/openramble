@@ -172,7 +172,47 @@ private final class RecordingRecoveryTransactionGate: @unchecked Sendable {
     func release() { lock.withLock { occupied = false } }
 }
 
+/// A take is followed from before capture starts. Keep its owner alive
+/// across a rename even if a paste lands while the filesystem is busy.
+private final class TakeFiles: @unchecked Sendable {
+    private struct Entry { weak var file: RecordingDisposition? }
+    private let lock = NSLock()
+    private var entries: [Entry] = []
+
+    func follow(_ file: RecordingDisposition) {
+        lock.withLock {
+            entries.removeAll { $0.file == nil || $0.file === file }
+            entries.append(Entry(file: file))
+        }
+    }
+
+    private func owners(of url: URL) -> [RecordingDisposition] {
+        let files = lock.withLock { entries.compactMap(\.file) }
+        return files.filter { $0.owns(url) }
+    }
+
+    func retired(_ url: URL) -> Bool {
+        owners(of: url).contains { $0.state == .deleteRequested }
+    }
+
+    func move(_ source: URL, to destination: URL, using manager: FileManager, _ action: () throws -> Void) throws {
+        let files = owners(of: source)
+        do {
+            try action()
+        } catch {
+            // A wrapper can throw after the atomic rename succeeded.
+            if !manager.fileExists(atPath: source.path), manager.fileExists(atPath: destination.path) {
+                for file in files { file.moved(from: source, to: destination) }
+            }
+            throw error
+        }
+        // A concurrent Delete All or successful paste wins here too.
+        for file in files { file.moved(from: source, to: destination) }
+    }
+}
+
 private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable {
+    private let takeFiles: TakeFiles
     private let directory: URL
     private let fileManager: FileManager
     private let gate: RecordingRecoveryTransactionGate
@@ -191,8 +231,10 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
         maximumAge: TimeInterval,
         maximumBytes: Int64,
         mayForget: @escaping @Sendable () -> Bool,
+        takeFiles: TakeFiles,
         gate: RecordingRecoveryTransactionGate = .shared
     ) {
+        self.takeFiles = takeFiles
         self.directory = directory
         self.fileManager = fileManager
         self.maximumCount = maximumCount
@@ -268,7 +310,9 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
                 return false
             }
             if ticket.sourceURL.standardizedFileURL != ticket.destinationURL.standardizedFileURL {
-                try fileManager.moveItem(at: ticket.sourceURL, to: ticket.destinationURL)
+                try takeFiles.move(ticket.sourceURL, to: ticket.destinationURL, using: fileManager) {
+                    try fileManager.moveItem(at: ticket.sourceURL, to: ticket.destinationURL)
+                }
             }
             if ticket.deleteRequested {
                 ticket.complete(.deleted)
@@ -373,11 +417,14 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
 
 /// WAV remaining after a technical error and available for re-ASR.
 public protocol RecordingRecoveryStoring: Sendable {
+    func follow(_ file: RecordingDisposition)
     func preserve(_ source: URL) async throws -> URL?
     func beginPreserve(_ source: URL) -> RecordingRecoveryTicket
 }
 
 extension RecordingRecoveryStoring {
+    public func follow(_ file: RecordingDisposition) {}
+
     public func beginPreserve(_ source: URL) -> RecordingRecoveryTicket {
         let ticket = RecordingRecoveryTicket(
             id: UUID(),
@@ -451,6 +498,11 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         UUID: AsyncStream<AbandonedRecordingImportResult>.Continuation
     ] = [:]
     private nonisolated let transactionCoordinator: RecordingRecoveryTransactionCoordinator
+    private nonisolated let takeFiles = TakeFiles()
+
+    public nonisolated func follow(_ file: RecordingDisposition) {
+        takeFiles.follow(file)
+    }
 
     /// Age, number and size count only while `mayForget` says so. Who keeps
     /// their dictations keeps the unfinished ones too, for as long as they
@@ -488,7 +540,8 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             maximumCount: maximumCount,
             maximumAge: maximumAge,
             maximumBytes: maximumBytes,
-            mayForget: mayForget
+            mayForget: mayForget,
+            takeFiles: takeFiles
         )
     }
 
@@ -525,7 +578,8 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             maximumCount: maximumCount,
             maximumAge: maximumAge,
             maximumBytes: maximumBytes,
-            mayForget: { true }
+            mayForget: { true },
+            takeFiles: takeFiles
         )
     }
 
@@ -600,7 +654,9 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             destination = directory.appending(
                 path: "recording-\(ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-"))-\(UUID().uuidString.prefix(8)).wav"
             )
-            try fileManager.moveItem(at: source, to: destination)
+            try takeFiles.move(source, to: destination, using: fileManager) {
+                try fileManager.moveItem(at: source, to: destination)
+            }
         }
         // The move is the commit point. Retention maintenance is retried at
         // launch and may not retroactively convert a valid destination into a
@@ -682,7 +738,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         for entry in entries where entry.pathExtension.lowercased() == "wav" {
             // Recheck at the point of use. Another running instance may have
             // persisted Escape/success after the initial directory scan.
-            if tombstoned.contains(entry.standardizedFileURL)
+            if takeFiles.retired(entry) || tombstoned.contains(entry.standardizedFileURL)
                 || hasDeletionIntent(for: entry, allowedParents: allowedParents) {
                 try? fileManager.removeItem(at: entry)
                 continue
@@ -961,7 +1017,8 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             else { continue }
             let final = partial.deletingPathExtension()
 
-            if initiallyTombstoned.contains(partial.standardizedFileURL)
+            if takeFiles.retired(partial) || takeFiles.retired(final)
+                || initiallyTombstoned.contains(partial.standardizedFileURL)
                 || initiallyTombstoned.contains(final.standardizedFileURL)
                 || hasDeletionIntent(for: partial)
                 || hasDeletionIntent(for: final) {
@@ -1057,7 +1114,9 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         promoted: inout Set<URL>
     ) throws {
         do {
-            try partialMover(partial, final)
+            try takeFiles.move(partial, to: final, using: fileManager) {
+                try partialMover(partial, final)
+            }
             promoted.insert(final.standardizedFileURL)
         } catch {
             // Some filesystem wrappers report an error after an atomic rename
@@ -1114,9 +1173,15 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
     /// anything worth transcribing.
     @discardableResult
     private func repairAbandonedWAV(at url: URL) throws -> Int64 {
-        let payloadBytes = try writerWAVPayloadBytes(at: url)
+        let written = try writerWAVPayloadBytes(at: url)
+        // A short write may end between the two bytes of the last sample.
+        // Validate the writer's format first, then lose only that byte.
+        let payloadBytes = written - written % 2
         let handle = try FileHandle(forUpdating: url)
         do {
+            if written != payloadBytes {
+                try handle.truncate(atOffset: UInt64(44 + payloadBytes))
+            }
             try handle.seek(toOffset: 4)
             try handle.write(contentsOf: littleEndian(UInt32(36 + payloadBytes)))
             try handle.seek(toOffset: 40)
@@ -1142,7 +1207,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         let totalBytes = fileSize.int64Value
         guard totalBytes >= 44 else { throw CocoaError(.fileReadCorruptFile) }
         let payloadBytes = totalBytes - 44
-        guard payloadBytes.isMultiple(of: 2), payloadBytes <= Int64(UInt32.max) - 36 else {
+        guard payloadBytes <= Int64(UInt32.max) - 36 else {
             throw CocoaError(.fileReadCorruptFile)
         }
 
@@ -1237,7 +1302,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]
         )
         return try urls.filter {
-            $0.pathExtension.lowercased() == "wav" && !hasDeletionIntent(for: $0)
+            $0.pathExtension.lowercased() == "wav" && !takeFiles.retired($0) && !hasDeletionIntent(for: $0)
         }.map { url in
             let values = try url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
             guard let date = values.contentModificationDate, let size = values.fileSize else {

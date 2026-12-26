@@ -522,7 +522,11 @@ fn build_overlay(
     };
 
     for replacement in replacements {
-        if replacement.allows_phonetic_matching {
+        // A guarded phrase rejected by the exact pass must not return as a name.
+        if replacement.allows_phonetic_matching
+            && crate::little_words::guarded_positions(&replacement.spoken, &replacement.written)
+                .is_empty()
+        {
             add_named_term(&replacement.written, true);
         }
     }

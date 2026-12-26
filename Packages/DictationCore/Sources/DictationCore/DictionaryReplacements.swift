@@ -42,6 +42,11 @@ public struct DictionaryReplacement: Codable, Sendable, Equatable, Identifiable 
     /// default.
     public var allowsPhoneticMatching: Bool
 
+    /// This rule needs the neighbours of each occurrence before it can be used.
+    var needsWordContext: Bool {
+        !LittleWords.guardedPositions(spoken: spoken, written: written).isEmpty
+    }
+
     public init(
         id: UUID = UUID(),
         spoken: String,
@@ -218,7 +223,27 @@ public enum DictionaryReplacements {
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
         let template = declining.map { NSRegularExpression.escapedTemplate(for: $0) + "$1" }
             ?? NSRegularExpression.escapedTemplate(for: replacement)
-        return regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
+        let guarded = LittleWords.guardedPositions(spoken: needle, written: replacement)
+        guard !guarded.isEmpty else {
+            return regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
+        }
+        var output = "", cursor = text.startIndex, changed = false
+        for match in regex.matches(in: text, range: range) {
+            guard let hit = Range(match.range, in: text) else { continue }
+            let words = text[hit].split(whereSeparator: \.isWhitespace)
+            guard guarded.allSatisfy({ index in
+                guard words.indices.contains(index) else { return false }
+                let word = words[index]
+                return LittleWords.allowsMatch(
+                    spoken: String(word), written: replacement, in: text, range: word.startIndex..<word.endIndex
+                )
+            }) else { continue }
+            output.append(contentsOf: text[cursor..<hit.lowerBound])
+            output.append(regex.replacementString(for: match, in: text, offset: 0, template: template))
+            cursor = hit.upperBound
+            changed = true
+        }
+        return changed ? output + text[cursor...] : text
     }
 
     /// Consonants a Russian noun can end in before its case ending.
