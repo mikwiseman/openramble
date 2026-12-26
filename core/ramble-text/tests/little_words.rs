@@ -99,3 +99,54 @@ fn spelled_letters_and_assistants() {
         assert_eq!(pipeline.run(heard).output.text, written);
     }
 }
+
+#[test]
+fn the_term_pass_respects_the_dictionary_guard() {
+    let mut pipeline = TextPipeline::with_replacements(vec![
+        DictionaryReplacement::new("", "the it", "the IT"),
+        DictionaryReplacement::new("", "the us", "the US"),
+    ]);
+    pipeline.context.use_built_in_pack = true;
+    let text = "Skip the it depends answer and the us versus them talk.";
+    assert_eq!(pipeline.run(text).output.text, text);
+    assert_eq!(
+        pipeline
+            .run("Ask the it team about the us market.")
+            .output
+            .text,
+        "Ask the IT team about the US market."
+    );
+}
+
+#[test]
+fn letters_belong_to_their_words() {
+    let entry = DictionaryReplacement::new("", "the I", "the AI");
+    for (heard, written) in [
+        ("Remove the I from IT.", "Remove the I from IT."),
+        ("The I of API.", "The I of API."),
+        ("Try the I from IWA.", "Try the AI from IWA."),
+        (
+            "Remove the I from our list.",
+            "Remove the AI from our list.",
+        ),
+    ] {
+        assert_eq!(apply_exact(std::slice::from_ref(&entry), heard), written);
+    }
+}
+
+#[test]
+fn deletion_entries_preserve_idioms_and_grammar() {
+    for (word, heard, written) in [
+        ("ну", "Выбери ну сегодня.", "Выбери  сегодня."),
+        ("ээ", "Это ээ ээ важно.", "Это   важно."),
+        ("uh", "Try uh uh again.", "Try   again."),
+        ("uh", "Try, uh, again.", "Try, uh, again."),
+        ("ну", "Ну и ну!", "Ну и ну!"),
+        ("ну", "Да ну его.", "Да ну его."),
+        ("ну", "Ну, выбери сегодня.", "Ну, выбери сегодня."),
+        ("не", "Он не пришёл.", "Он не пришёл."),
+    ] {
+        let entry = DictionaryReplacement::new("", word, "");
+        assert_eq!(apply_exact(&[entry], heard), written);
+    }
+}

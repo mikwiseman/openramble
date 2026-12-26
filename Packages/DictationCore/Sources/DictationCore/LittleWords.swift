@@ -47,7 +47,13 @@ enum LittleWords {
         let nextRange = neighborRange(before: false, of: range, in: text)
         let prev = prevRange.map { fold(String(text[$0])) }
         let next = nextRange.map { fold(String(text[$0])) }
-        let next2 = nextRange.flatMap { neighborRange(before: false, of: $0, in: text) }.map { fold(String(text[$0])) }
+        let next2Range = nextRange.flatMap { neighborRange(before: false, of: $0, in: text) }
+        let next2 = next2Range.map { fold(String(text[$0])) }
+        // Do not strand punctuation. The cleanup pass handles pauses between commas.
+        if written.isEmpty, hesitations.contains(key) {
+            guard next != nil, prev != nil || range.lowerBound == text.startIndex else { return false }
+            return key != "ну" || (prev != "да" && prev != "и" && (next != "и" || next2 != "ну"))
+        }
         if prev == key { return false }
 
         let listed = isListed(key)
@@ -63,6 +69,13 @@ enum LittleWords {
                 if next == "in" || englishFirstPersonVerbs.contains(next) || englishSymbolNouns.contains(next) { return false }
                 if prev == "the", englishLocativePrepositions.contains(next) { return false }
                 if prev == "the", next == "and", let next2, isEnglishLetterOrRoman(next2) { return false }
+                // "Remove the I from IT" and "the I of API" name the letter.
+                if next == "of" || next == "from", let whole = next2Range,
+                   text[whole].count >= 2, text[whole].contains("I"), text[whole].allSatisfy(\.isUppercase) {
+                    if next == "of" { return false }
+                    if let prevRange, let verb = neighborRange(before: true, of: prevRange, in: text),
+                       englishRemovals.contains(fold(String(text[verb]))) { return false }
+                }
             }
             if key == "it", let next, englishStartsItClause(next) { return false }
             if key == "us", let next, englishStartsUsPhrase(next, next2: next2) { return false }
@@ -180,6 +193,11 @@ enum LittleWords {
     private static func isASCII(_ s: String) -> Bool { !s.isEmpty && s.unicodeScalars.allSatisfy { (0x61...0x7A).contains($0.value) } }
     private static func isCyrillic(_ s: String) -> Bool { !s.isEmpty && s.unicodeScalars.allSatisfy { (0x0430...0x044F).contains($0.value) } }
     private static func hasVowel(_ s: String) -> Bool { s.contains { "aeiouyаеиоуыэюя".contains($0) } }
+    private static let hesitations: Set<String> = ["hm", "uh", "ну", "хм", "э", "эм", "ээ"]
+    private static let englishRemovals: Set<String> = [
+        "cut", "delete", "deleted", "deleting", "drop", "dropped", "dropping", "erase", "erased", "omit", "omitted", "remove",
+        "removed", "removes", "removing", "strip", "stripped", "take", "took",
+    ]
     private static let englishDeterminers: Set<String> = ["a", "an", "every", "its", "my", "our", "the", "their", "your"]
     private static let englishTargets: Set<String> = ["he", "him", "i", "it", "me", "or", "she", "them", "they", "us", "we", "you"]
     private static let englishCrossScript: Set<String> = ["i", "it", "us"]

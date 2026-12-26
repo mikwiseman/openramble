@@ -10,7 +10,10 @@ static LISTED: LazyLock<HashSet<&str>> = LazyLock::new(|| {
 });
 
 fn fold(word: &str) -> String {
-    word.to_lowercase().replace('ё', "е").replace('’', "'")
+    word.to_lowercase()
+        .replace('ё', "е")
+        .replace("е\u{0308}", "е")
+        .replace('’', "'")
 }
 
 pub(crate) fn little(word: &str) -> bool {
@@ -110,7 +113,9 @@ fn neighbor(text: &[char], edge: usize, before: bool) -> Option<(usize, usize)> 
     }
     let edge = cursor;
     while let Some(i) = step(cursor) {
-        if !text[i].is_alphanumeric() {
+        // The two dots in a decomposed ё belong to the preceding letter.
+        let dots = text[i] == '\u{0308}' && i > 0 && matches!(text[i - 1], 'е' | 'Е');
+        if !text[i].is_alphanumeric() && !dots {
             break;
         }
         cursor = if before { i } else { i + 1 };
@@ -146,12 +151,19 @@ pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &st
     }
     let key = fold(&text[start..end].iter().collect::<String>());
     let word = |(s, e): (usize, usize)| fold(&text[s..e].iter().collect::<String>());
-    let prev = neighbor(text, start, true).map(word).unwrap_or_default();
+    let prev_span = neighbor(text, start, true);
+    let prev = prev_span.map(word).unwrap_or_default();
     let next_span = neighbor(text, end, false);
     let next = next_span.map(word).unwrap_or_default();
-    let next2 = next_span
-        .and_then(|(_, e)| neighbor(text, e, false))
-        .map(word);
+    let next2_span = next_span.and_then(|(_, e)| neighbor(text, e, false));
+    let next2 = next2_span.map(word);
+    // Do not strand punctuation. Cleanup handles pauses between commas.
+    if written.is_empty() && HESITATIONS.contains(&key.as_str()) {
+        let saying = key == "ну"
+            && (matches!(prev.as_str(), "да" | "и")
+                || (next == "и" && next2.as_deref() == Some("ну")));
+        return next_span.is_some() && (prev_span.is_some() || start == 0) && !saying;
+    }
     if prev == key {
         return false;
     }
@@ -191,6 +203,21 @@ pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &st
                     || (next == "and" && next2.as_deref().is_some_and(is_english_letter_or_roman)))
             {
                 return false;
+            }
+            // "Remove the I from IT" and "the I of API" name the letter.
+            if matches!(next, "of" | "from") {
+                let whole = next2_span.map_or(&[][..], |(s, e)| &text[s..e]);
+                if whole.len() >= 2
+                    && whole.contains(&'I')
+                    && whole.iter().all(|c| c.is_uppercase())
+                {
+                    let taken_out = prev_span
+                        .and_then(|(s, _)| neighbor(text, s, true))
+                        .is_some_and(|span| ENGLISH_REMOVALS.contains(&word(span).as_str()));
+                    if next == "of" || taken_out {
+                        return false;
+                    }
+                }
             }
         }
         if key == "it" && english_starts_it_clause(next) {
@@ -356,6 +383,12 @@ const ENGLISH_FIRST_PERSON_VERBS: &[&str] = &[
     "went", "will", "wish", "won", "would", "wouldn",
 ];
 
+const HESITATIONS: &[&str] = &["hm", "uh", "ну", "хм", "э", "эм", "ээ"];
+const ENGLISH_REMOVALS: &[&str] = &[
+    "cut", "delete", "deleted", "deleting", "drop", "dropped", "dropping", "erase", "erased",
+    "omit", "omitted", "remove", "removed", "removes", "removing", "strip", "stripped", "take",
+    "took",
+];
 const ENGLISH_LOCATIVE_PREPOSITIONS: &[&str] = &[
     "above",
     "after",

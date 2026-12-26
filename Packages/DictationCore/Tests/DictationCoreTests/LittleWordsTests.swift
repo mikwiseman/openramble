@@ -272,3 +272,91 @@ extension LittleWordsTests {
         XCTAssertEqual(process("Am I assistant coach now?"), "Am I assistant coach now?")
     }
 }
+
+extension LittleWordsTests {
+    /// An entry that deletes a hesitation deletes it, and only that.
+    func testAnEntryThatDeletesAHesitationIsCarriedOut() {
+        let rules = ["ну", "э", "ээ", "не"].map { DictionaryReplacement(spoken: $0, written: "") }
+        for (heard, written) in [
+            ("Выбери ну сегодня.", "Выбери сегодня."),
+            ("Ну выбери сегодня.", "Выбери сегодня."),
+            ("Это э важно.", "Это важно."),
+            ("Это ээ ээ важно.", "Это важно."),
+            ("Это ну ну ну важно.", "Это важно."),
+            ("Ну, выбери сегодня.", "Выбери сегодня."),
+            ("Это э важно, э, для всех.", "Это важно для всех."),
+            ("Да ну его.", "Да ну его."),
+            ("Ну и ну!", "Ну и ну!"),
+            ("Он не пришёл.", "Он не пришёл."),
+        ] {
+            XCTAssertEqual(TextPipeline(replacements: rules).process(heard).text, written)
+        }
+    }
+
+    /// "ё" as one character and as "е" with its dots are the same word.
+    func testBothSpellingsOfYoAreTheSameNeighbour() {
+        let rules = [DictionaryReplacement(spoken: "I", written: "AI")]
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Добавь ещё I модель."), "Добавь ещё AI модель.")
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Добавь еще\u{0308} I модель."), "Добавь еще\u{0308} AI модель.")
+    }
+
+    /// A letter taken out of the word that holds it, or named as its letter.
+    func testALetterNamedBesideItsWordStaysALetter() {
+        let rules = [
+            DictionaryReplacement(spoken: "I", written: "AI"),
+            DictionaryReplacement(spoken: "the I model", written: "the AI model"),
+        ]
+        for untouched in [
+            "Remove the I from IT before you print it.",
+            "Please drop the I from ITEM and read it again.",
+            "The I of API stands for interface.",
+        ] {
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: untouched), untouched)
+        }
+        for (heard, written) in [
+            ("We tried the I from IWA last week.", "We tried the AI from IWA last week."),
+            ("Remove the I from our website.", "Remove the AI from our website."),
+            ("Compare the I from Imla with ours.", "Compare the AI from Imla with ours."),
+            ("The I of tomorrow is small.", "The AI of tomorrow is small."),
+            ("Show me the I model.", "Show me the AI model."),
+        ] {
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: heard), written)
+        }
+    }
+
+    /// What the words around it forbid, the names of the technical talk may not
+    /// write either.
+    func testTheTermPassKeepsWhatTheWordsAroundItForbid() {
+        let rules = [
+            DictionaryReplacement(spoken: "the it", written: "the IT"),
+            DictionaryReplacement(spoken: "the us", written: "the US"),
+            DictionaryReplacement(spoken: "the or", written: "the OR"),
+        ]
+        let pipeline = TextPipeline(replacements: rules, context: DictationContext(useBuiltInPack: true))
+        for untouched in [
+            "Please skip the it depends answer.",
+            "We should drop the us versus them talk.",
+            "Check the or condition in the API server.",
+        ] {
+            XCTAssertEqual(pipeline.process(untouched).text, untouched)
+        }
+        XCTAssertEqual(pipeline.process("Ask the it team about the us market.").text, "Ask the IT team about the US market.")
+    }
+}
+
+extension LittleWordsTests {
+    func testADeletionDoesNotStrandPunctuation() {
+        for (word, input, expected) in [
+            ("uh", "Try uh uh again.", "Try   again."),
+            ("uh", "Try, uh, again.", "Try, uh, again."),
+            ("э", "Это э важно.", "Это  важно."),
+            ("ну", "Ну, выбери сегодня.", "Ну, выбери сегодня."),
+            ("ну", "Да ну его.", "Да ну его."),
+            ("ну", "Ну и ну!", "Ну и ну!"),
+            ("не", "Он не пришёл.", "Он не пришёл."),
+        ] {
+            let entry = DictionaryReplacement(spoken: word, written: "")
+            XCTAssertEqual(DictionaryReplacements.apply([entry], to: input), expected)
+        }
+    }
+}
