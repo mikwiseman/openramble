@@ -39,7 +39,7 @@ const TITLES: &[&str] = &["CEO", "CFO", "COO", "CTO", "VP"];
 
 /// Words that only English has.
 #[rustfmt::skip]
-const ENGLISH: &[&str] = &[
+pub(crate) const ENGLISH: &[&str] = &[
     "the", "and", "this", "that", "with", "have", "are", "you", "our", "your", "what", "which", "from", "it's", "their",
     "was", "were", "they", "has",
 ];
@@ -143,7 +143,13 @@ fn abbreviation(items: &[Piece], index: usize) -> Option<(usize, usize, String)>
     let mut start = 0;
     let mut end = run.len();
     let is_known = |run: &[Letters]| KNOWN.contains(&spelled(run).to_uppercase().as_str());
-    if !is_known(&run) {
+    // The recognizer sometimes supplies only the last stop in "a i.".
+    let is_ai = run.len() == 2
+        && run[0].stops == 0
+        && run[0].text == "a"
+        && run[1].text == "i"
+        && run[1].stops == 1;
+    if !is_ai && !is_known(&run) {
         let is_bare =
             |part: &Letters| part.stops == 0 && matches!(part.text.as_str(), "a" | "A" | "i" | "I");
         if end > 0 && is_bare(&run[0]) {
@@ -176,9 +182,10 @@ fn abbreviation(items: &[Piece], index: usize) -> Option<(usize, usize, String)>
     let joins = match said.len() {
         0 | 1 => false,
         2 => {
-            KNOWN_PAIRS.contains(&written.as_str())
-                && stops == 2
-                && (is_small || (run.len() == 2 && !before_a_name))
+            is_ai
+                || KNOWN_PAIRS.contains(&written.as_str())
+                    && stops == 2
+                    && (is_small || (run.len() == 2 && !before_a_name))
         }
         _ => KNOWN.contains(&written.as_str()) || (stops > 0 && is_small && !is_alphabet(&written)),
     };

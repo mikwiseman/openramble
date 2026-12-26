@@ -57,6 +57,7 @@ enum LittleWords {
                text.trimmingCharacters(in: .whitespacesAndNewlines).count == text[range].count { return true }
             if isASCII(key), let prev, isCyrillic(prev), next.map(isCyrillic) ?? true { return true }
         }
+        if key == "i", let next, next == "assistant" || next == "assistants", prev != "am", prev != "was" { return true }
         if let prev, englishDeterminers.contains(prev), (!listed && key.count == 2) || englishTargets.contains(key) {
             if key == "i", let next {
                 if next == "in" || englishFirstPersonVerbs.contains(next) || englishSymbolNouns.contains(next) { return false }
@@ -87,8 +88,12 @@ enum LittleWords {
         let after = text[range.upperBound]
         if "'’-/".contains(after) { return true }
         if after == "." {
-            let next = text.index(after: range.upperBound)
-            return next < text.endIndex && (text[next].isLetter || text[next].isNumber)
+            var next = text.index(after: range.upperBound)
+            if next < text.endIndex, text[next].isLetter || text[next].isNumber { return true }
+            // A single letter followed by a stop and more lowercase text is being spelled.
+            guard text.index(after: range.lowerBound) == range.upperBound else { return false }
+            while next < text.endIndex, text[next] == " " || text[next] == "\t" { next = text.index(after: next) }
+            return next < text.endIndex && text[next].isLowercase
         }
         return false
     }

@@ -38,7 +38,7 @@ import Foundation
 ///    "буква", or set against another letter ("пишется э, а не е"). "mmm" goes only when
 ///    punctuation sets it apart on both sides, and never in a date format.
 ///    An all-caps token is an acronym; "uh huh", "uh oh", "mm hmm" and
-///    "um hmm" are words, and "uh uh" is "no" where it stands for itself,
+///    "um hmm" are words, and "uh uh" is "no" where it stands for itself or names a sound,
 ///    while inside a phrase, or "uh" three times, is a hesitation in an
 ///    English take. "mm" is millimetres; in an English take
 ///    it goes only where a clause opens and no unit can stand ("Mm, I
@@ -156,7 +156,8 @@ enum CleanVerbatim {
                 let lower = word.lowercased()
                 let doubled = (offset > 0 && words[offset - 1] == lower)
                     || (offset + 1 < words.count && words[offset + 1] == lower)
-                return stutterWords.contains(lower) && !doubled ? nil : lower
+                let joins = offset > 0 && offset + 1 < words.count && joiningWords.contains(lower)
+                return (stutterWords.contains(lower) || joins) && !doubled ? nil : lower
             }
         })
     }
@@ -662,6 +663,18 @@ enum CleanVerbatim {
         "word", "words", "keyword", "keywords", "stand", "stands", "double", "triple", "uppercase", "lowercase",
         "press", "key", "keys", "tag", "tags", "td", "tr", "html", "flag", "flags", "plate", "size", "sizes", "unit",
         "units", "kwh", "watt", "watts", "joules", "axis", "formula", "song", "songs", "sing", "sings", "sang", "lyrics",
+    ]
+
+    /// Words that a numeral follows, so "i i" can be two: "part i i".
+    static let numbered: Set<String> = [
+        "war", "part", "chapter", "section", "phase", "stage", "type", "class", "volume", "act", "scene", "level",
+        "step", "title", "article", "book", "option", "group", "category", "grade",
+    ]
+
+    /// Words that name what is heard, right before a hesitation: "the word uh uh".
+    static let soundTalk: Set<String> = [
+        "word", "sound", "sounds", "letter", "letters", "syllable", "syllables", "spelled", "spelt", "pronounced",
+        "sing", "sings", "sang", "grunt", "grunts",
     ]
 
     /// Beginnings that are no word, no letter's name and no common
@@ -1189,11 +1202,23 @@ extension CleanVerbatim {
                 if items[end].word == "uh" { said += 1 }
                 if !items[end].punctuation.isEmpty { break }
             }
+            guard said >= 2, !namesASound(at: index, through: end) else { return nil }
             if said >= 3 { return end }
             // "Uh uh, don't merge that."
             let standsApart = meetsUhHuh || opensSentence(at: index) || items[index - 1].endsWithComma
                 || CleanVerbatim.hesitationSounds.contains(items[index - 1].word) || endsSentence(at: end)
             return said == 2 && !standsApart ? end : nil
+        }
+
+        /// The hesitations from `start` to `end` are spoken of, not made: "the
+        /// word uh uh", "it sounds like uh uh uh", "uh uh means no".
+        private func namesASound(at start: Int, through end: Int) -> Bool {
+            if items[end].punctuation.isEmpty, let next = word(at: end + 1), ["means", "meant"].contains(next) { return true }
+            guard start > 0, items[start - 1].punctuation.isEmpty else { return false }
+            let before = items[start - 1].word
+            if CleanVerbatim.soundTalk.contains(before) { return true }
+            return start > 1 && items[start - 2].punctuation.isEmpty && ["is", "was", "like", "of", "as"].contains(before)
+                && CleanVerbatim.soundTalk.contains(items[start - 2].word)
         }
 
         /// A capitalized word just before, in the middle of a sentence: a German
@@ -1622,7 +1647,7 @@ extension CleanVerbatim {
         mutating func removeFillers() -> Bool {
             let umIsAWord = umIsAWord
             let readsAsEnglish = readsAsEnglish
-            let pausesAreMeant = !readsAsEnglish || umIsAWord || speaksOfLetters
+            let pausesAreMeant = !readsAsEnglish || umIsAWord
             var changed = false
             var index = 0
             while index < items.count {
@@ -1968,7 +1993,8 @@ extension CleanVerbatim {
             let opens = clauseOpens(at: index)
 
             // "But it it's", "I I'm".
-            if whole == word, whole != next, CleanVerbatim.subjectPronouns.contains(word), opens { return copies }
+            if whole == word, whole != next, CleanVerbatim.subjectPronouns.contains(word),
+               opens || (word == "i" && restartsAnywhere(at: index)) { return copies }
             guard !lettersAreMeant else { return nil }
             // "in in in all", "if if if we".
             if copies >= 3, CleanVerbatim.thriceWords.contains(word) {
@@ -1995,6 +2021,14 @@ extension CleanVerbatim {
                     ? CleanVerbatim.clauseStarters.contains(whole) : followsASubject(index)
             else { return nil }
             return copies
+        }
+
+        /// "teacher and i i'll": not the numeral of "World War I I'm told about".
+        private func restartsAnywhere(at index: Int) -> Bool {
+            guard index > 0 else { return true }
+            let before = items[index - 1]
+            return !followsAName(index) && !before.isSingleLetter && !CleanVerbatim.numbered.contains(before.word)
+                && !EnglishPronoun.namingWords.contains(before.word)
         }
 
         /// The word at `index` broke off, and the one before it is said again
@@ -2152,6 +2186,15 @@ extension CleanVerbatim {
             return changed
         }
 
+        private func isTheSpeaker(at index: Int) -> Bool {
+            guard items[index].punctuation.isEmpty, let next = word(at: index + 1),
+                  EnglishPronoun.doubledFollowers.contains(next.replacingOccurrences(of: "\u{2019}", with: "'")),
+                  readsAsEnglish, !umIsAWord
+            else { return false }
+            return index < 2 || !CleanVerbatim.numbered.contains(items[index - 2].word)
+                && !EnglishPronoun.namingWords.contains(items[index - 2].word)
+        }
+
         private func isStutter(_ previous: Token, _ current: Token, at index: Int) -> Bool {
             guard !isKept(previous), !isKept(current), previous.word == current.word,
                   !current.separator.contains(where: \.isNewline)
@@ -2167,10 +2210,10 @@ extension CleanVerbatim {
             }
             // A different case in mid-sentence is a different word: "220 В в сети".
             if previous.startsUppercase != current.startsUppercase, !opensSentence(at: index - 1) { return false }
-            // "i" is the capital pronoun only: Polish "i i" is "and i", and
-            // after a name it is a numeral: "World War I I moved".
-            if word == "i", !(previous.text.hasPrefix("I") && current.text.hasPrefix("I")) || followsAName(index - 1) {
-                return false
+            // Lowercase "i" can also be a conjunction in Polish or a numeral.
+            if word == "i" {
+                if followsAName(index - 1) { return false }
+                if !(previous.text.hasPrefix("I") && current.text.hasPrefix("I")), !isTheSpeaker(at: index) { return false }
             }
             // A spelled letter: "spelled A A R O N".
             let spelled = { (token: Token) in token.isSingleLetter && token.startsUppercase }

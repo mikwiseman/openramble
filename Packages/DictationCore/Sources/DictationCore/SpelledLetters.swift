@@ -129,7 +129,9 @@ enum SpelledLetters {
         guard !run.isEmpty else { return nil }
         var start = 0
         var end = run.count
-        if !known.contains(spelled(run[...]).uppercased()) {
+        // The recognizer sometimes supplies only the last stop in "a i.".
+        let isAI = run.count == 2 && isBare(run[0]) && run[0].text == "a" && run[1].text == "i" && run[1].stops == 1
+        if !isAI, !known.contains(spelled(run[...]).uppercased()) {
             if isBare(run[0]) { start = 1 }
             if end > start, isBare(run[end - 1]), run[end - 1].marks.isEmpty { end -= 1 }
             let opening = spelled(run[start..<end]).lowercased()
@@ -151,7 +153,7 @@ enum SpelledLetters {
         switch said.count {
         case 0, 1: joins = false
         case 2:
-            joins = knownPairs.contains(written) && stops == 2
+            joins = isAI || knownPairs.contains(written) && stops == 2
                 && (isSmall || (letters.count == 2 && !beforeAName))
         default: joins = known.contains(written) || (stops > 0 && isSmall && !isAlphabet(written))
         }

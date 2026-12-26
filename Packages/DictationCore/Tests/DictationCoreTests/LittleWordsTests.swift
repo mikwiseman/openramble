@@ -253,3 +253,22 @@ extension LittleWordsTests {
         }
     }
 }
+
+extension LittleWordsTests {
+    /// "a i." is AI, "my i. o. s." is no AI, and nobody but AI is an "I assistant".
+    func testAnISpelledAsALetterIsNoAI() {
+        let rules = [DictionaryReplacement(spoken: "I", written: "AI")]
+        let process = { (text: String) in TextPipeline(replacements: rules).process(text).text }
+        for (heard, written) in [
+            ("We build a i. based tools with them.", "We build AI based tools with them."),
+            ("This is about the chips and a i. Then we eat.", "This is about the chips and AI. Then we eat."),
+            ("The text was written by i assistants again.", "The text was written by AI assistants again."),
+            ("Ask the I assistant for the list.", "Ask the AI assistant for the list."),
+        ] {
+            XCTAssertEqual(process(heard), written)
+        }
+        XCTAssertEqual(process("Then open it in my i. s. version."), "Then open it in my i. s. version.")
+        XCTAssertFalse(process("Look at your i. and the colors there.").contains("AI"))
+        XCTAssertEqual(process("Am I assistant coach now?"), "Am I assistant coach now?")
+    }
+}

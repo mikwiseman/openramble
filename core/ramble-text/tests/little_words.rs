@@ -82,3 +82,20 @@ fn edits_never_teach_a_bare_pronoun() {
         "I built an AI model."
     );
 }
+
+#[test]
+fn spelled_letters_and_assistants() {
+    let pipeline = TextPipeline::with_replacements(vec![DictionaryReplacement::new("", "I", "AI")]);
+    for (heard, written) in [
+        (
+            "We build a i. based tools with them.",
+            "We build AI based tools with them.",
+        ),
+        ("Ask the I assistant.", "Ask the AI assistant."),
+        ("Put it by i assistants.", "Put it by AI assistants."),
+        ("Look in my i. s. version.", "Look in my i. s. version."),
+        ("Am I assistant coach now?", "Am I assistant coach now?"),
+    ] {
+        assert_eq!(pipeline.run(heard).output.text, written);
+    }
+}

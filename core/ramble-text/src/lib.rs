@@ -13,6 +13,7 @@ pub mod cyrillic;
 pub mod dev_pack;
 pub mod dictionary;
 pub mod en_numbers;
+mod everyday_names;
 pub mod false_stops;
 pub mod heard_names;
 mod letters;

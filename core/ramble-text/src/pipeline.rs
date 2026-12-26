@@ -20,6 +20,7 @@
 //! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 //! | 7 | typography fold | twelve characters, outside spans |
 //! | 8 | polisher | spaces, punctuation, first letter — outside spans |
+//! | 8.1 | names | capitalize app names in prose with the built-in pack |
 //! | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
 //! | 9 | materialize the newline | strictly last: the polisher trims `\n` |
 //!
@@ -40,6 +41,7 @@ use crate::context_gate::{
     TimedWordSpan,
 };
 use crate::dictionary::{self, DictionaryReplacement};
+use crate::everyday_names;
 use crate::false_stops;
 use crate::heard_names;
 use crate::lists;
@@ -398,7 +400,21 @@ impl TextPipeline {
         let folded = typography::fold(&listed, &span::detect(&listed));
         // Stage 8: the polisher, which recomputes spans itself. The English "I"
         // gets its capital here, with the first letter of the take.
-        let polished = polish::polish(&pronoun::capitalize(&folded));
+        let spelled = polish::polish(&pronoun::capitalize(&folded));
+        // Stage 8.1. Commands and literal dictation keep their spelling.
+        let polished = if self.context.use_built_in_pack
+            && self.context.app_category != context_gate::ContextAppCategory::Terminal
+            && self.tone_profile != Some(ToneProfile::Literal)
+        {
+            let taught: Vec<_> = self
+                .replacements
+                .iter()
+                .map(|entry| entry.written.as_str())
+                .collect();
+            everyday_names::capitalize(&spelled, &taught)
+        } else {
+            spelled
+        };
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.

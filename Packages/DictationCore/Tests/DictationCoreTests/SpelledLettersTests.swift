@@ -65,3 +65,10 @@ final class SpelledLettersTests: XCTestCase {
         }
     }
 }
+
+extension SpelledLettersTests {
+    func testAIWithJustTheLastStop() {
+        XCTAssertEqual(SpelledLetters.join("We build a i. based tools with them."), "We build AI based tools with them.")
+        XCTAssertEqual(SpelledLetters.join("This is about chips and a i. Then we eat."), "This is about chips and AI. Then we eat.")
+    }
+}

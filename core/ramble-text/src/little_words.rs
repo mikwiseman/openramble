@@ -134,6 +134,16 @@ pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &st
     {
         return false;
     }
+    // A single letter followed by a stop and more lowercase text is being spelled.
+    if end - start == 1
+        && text.get(end) == Some(&'.')
+        && text[end + 1..]
+            .iter()
+            .find(|&&c| c != ' ' && c != '\t')
+            .is_some_and(|c| c.is_lowercase())
+    {
+        return false;
+    }
     let key = fold(&text[start..end].iter().collect::<String>());
     let word = |(s, e): (usize, usize)| fold(&text[s..e].iter().collect::<String>());
     let prev = neighbor(text, start, true).map(word).unwrap_or_default();
@@ -156,6 +166,12 @@ pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &st
             || (key.chars().all(|c| c.is_ascii_lowercase())
                 && cyrillic(&prev)
                 && (next.is_empty() || cyrillic(&next))))
+    {
+        return true;
+    }
+    if key == "i"
+        && matches!(next.as_str(), "assistant" | "assistants")
+        && !matches!(prev.as_str(), "am" | "was")
     {
         return true;
     }

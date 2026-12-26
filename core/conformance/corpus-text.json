@@ -18348,5 +18348,217 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Skip the us versus them debate in the us market."
+  },
+  {
+    "name": "a doubled hesitation goes beside a word for a letter",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Double check the build and uh uh send it when you can."
+  },
+  {
+    "name": "a doubled hesitation goes in a take with broken letters",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "s so we need b better lights and uh uh uh a table there"
+  },
+  {
+    "name": "a doubled hesitation is meant: a sound",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "You make the sound uh uh uh when you think."
+  },
+  {
+    "name": "a doubled hesitation is meant: no",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "For her uh uh means no, you know."
+  },
+  {
+    "name": "a small pronoun said twice",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "yeah so we need it i i think this is it"
+  },
+  {
+    "name": "a small pronoun said twice, then its short form",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "we could take the blue one and i i'll order it"
+  },
+  {
+    "name": "a small i twice is and i in Polish",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Chcę to zrobić i i tak zrobię."
+  },
+  {
+    "name": "a small i twice is a numeral",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Read part i i know about that."
+  },
+  {
+    "name": "a joining word inside a taught name",
+    "dictionary": [
+      {
+        "spoken": "tools for schools",
+        "written": "Tools For Schools",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Write this for uh for example the teachers."
+  },
+  {
+    "name": "letters: a i. is AI",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We build a i. based tools with them."
+  },
+  {
+    "name": "letters: a i. ends a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "This is about chips and a i. Then we eat."
+  },
+  {
+    "name": "little words: an I assistant",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The text was written by i assistants again."
+  },
+  {
+    "name": "little words: a spelled I after my",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open it in my i. s. version."
+  },
+  {
+    "name": "little words: am I assistant",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Am I assistant coach now?"
+  },
+  {
+    "name": "names: apps in a chat",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Save it in telegram and on instagram, then check codex on your mac.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: an account",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "They sign in with their google account there.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: ordinary words stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "He sent a telegram from Paris, you know, just google it and make mac and cheese.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: Russian words around",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это работает на mac и в telegram.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: a taught small one",
+    "dictionary": [
+      {
+        "spoken": "codexes",
+        "written": "codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Take it from codex when you can.",
+    "context": {
+      "useBuiltInPack": true
+    }
+  },
+  {
+    "name": "names: a terminal",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open codex and check what it says.",
+    "context": {
+      "useBuiltInPack": true,
+      "appCategory": "terminal"
+    }
+  },
+  {
+    "name": "names: word for word",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open codex and check what it says.",
+    "context": {
+      "useBuiltInPack": true
+    },
+    "toneProfile": "literal"
+  },
+  {
+    "name": "names: no built-in names",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Then open codex and check what it says."
   }
 ]
