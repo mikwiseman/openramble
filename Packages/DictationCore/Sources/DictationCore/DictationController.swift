@@ -1147,7 +1147,7 @@ public final class DictationController {
         cancelMicrophoneStartWatchdog()
         cancellationRequested = true
         streamedSegments?.cancel()
-        currentDisposition?.keepInBackground()
+        leaveFailedCaptureForRecovery(session)
         let capture = capture
         let task = Task { [weak self] in
             Task.detached(priority: .userInitiated) {
@@ -1263,6 +1263,13 @@ public final class DictationController {
     /// dictations. With History off there is no list for it, and its sound
     /// waits outside for a few days.
     private var isUnfinishedListed: Bool { historyEndsWithApp?() == false }
+
+    /// An interrupted writer can create a file after the controller goes idle.
+    /// Keep its owner available to Delete All under the usual History policy.
+    private func leaveFailedCaptureForRecovery(_ session: DictationSessionID) {
+        guard isCurrent(session), let file = currentDisposition, file.keepInBackground() else { return }
+        if isUnfinishedListed { unfiled[session] = file }
+    }
 
     /// Where the person finds a dictation whose sound could not be filed yet.
     private var audioIsSaved: String {
@@ -1859,8 +1866,7 @@ public final class DictationController {
                     await capture.containRecording(session: session, expectedURL: expectedURL)
                 }
             }
-            currentDisposition?.keepInBackground()
-            if isUnfinishedListed { unfiled[session] = currentDisposition }
+            leaveFailedCaptureForRecovery(session)
             let notice = DictationNotice(
                 kind: .failure,
                 message: await recordingFailure(currentDisposition),
@@ -1876,6 +1882,7 @@ public final class DictationController {
                 return
             }
             onStageFailure?(.captureFreeze, freezeStarted.duration(to: .now), false)
+            if currentDisposition?.state == .keepInBackground { leaveFailedCaptureForRecovery(session) }
             await fail(session: session, with: .capture(String(describing: error)))
             return
         }
@@ -2163,8 +2170,7 @@ public final class DictationController {
                 return
             }
             recordStageFailure(true)
-            recording.disposition.keepInBackground()
-            if isUnfinishedListed { unfiled[session] = recording.disposition }
+            leaveFailedCaptureForRecovery(session)
             let notice = DictationNotice(
                 kind: .failure,
                 message: await recordingFailure(recording.disposition),
@@ -2906,7 +2912,7 @@ public final class DictationController {
         guard finalizationTask == nil else { return }
 
         cancellationRequested = true
-        currentDisposition?.keepInBackground()
+        leaveFailedCaptureForRecovery(session)
         markStopRequested()
         let notice = DictationNotice(kind: .failure, message: message, reason: .captureInterrupted)
         let recordingURL = activeRecordingURL
@@ -2946,7 +2952,7 @@ public final class DictationController {
         if state == .preparing {
             guard finalizationTask == nil, let session = currentSession else { return }
             cancellationRequested = true
-            currentDisposition?.keepInBackground()
+            leaveFailedCaptureForRecovery(session)
             markStopRequested()
             let notice = DictationNotice(kind: .failure, message: message, reason: .recordingInterrupted)
             let recordingURL = activeRecordingURL
@@ -2991,6 +2997,7 @@ public final class DictationController {
                 )
             } catch {
                 recording = nil
+                self.leaveFailedCaptureForRecovery(session)
                 let capture = self.capture
                 let expectedURL = self.activeRecordingURL
                 Task.detached(priority: .userInitiated) {

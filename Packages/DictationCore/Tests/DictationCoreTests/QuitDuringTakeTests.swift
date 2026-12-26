@@ -208,3 +208,75 @@ extension QuitDuringTakeTests {
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 }
+
+extension QuitDuringTakeTests {
+    func testDeleteAllReachesTheWriterThroughAStalledStopOrInterruption() async throws {
+        for stage in StalledCapture.Stage.allCases {
+            let capture = StalledCapture(stage: stage)
+            let controller = DictationController(
+                capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+                inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+                microphoneStartDeadline: stage == .start ? .milliseconds(150) : .seconds(5)
+            )
+            controller.historyEndsWithApp = { false }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await until { capture.file.get() != nil }
+            let file = try XCTUnwrap(capture.file.get())
+            if stage != .start { try await until { controller.state == .listening } }
+            if stage == .interrupted { controller.interrupt(reason: "Disconnected") }
+            if stage == .failed { controller.stop() }
+            if stage == .preserve { controller.preserveActiveRecording(reason: "Disconnected") }
+            if stage != .freeze && stage != .readable {
+                try await until { controller.state == .idle }
+                XCTAssertEqual(file.state, .keepInBackground)
+            } else {
+                controller.stop()
+                try await until { capture.stalled.get() == true }
+            }
+            controller.deleteStoppedTakes()
+            await capture.gate.open()
+            try await until { !controller.hasUnfinishedTakes }
+            XCTAssertEqual(file.state, .deleteRequested, "\(stage)")
+            XCTAssertFalse(controller.hasStoppedTakes, "\(stage)")
+        }
+    }
+}
+
+private struct StalledCapture: AudioCapturing {
+    enum Stage: CaseIterable { case freeze, readable, interrupted, start, failed, preserve }
+    let stage: Stage
+    let gate = Gate()
+    let file = MeasurementBox<RecordingDisposition>()
+    let stalled = MeasurementBox<Bool>()
+    let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
+
+    func startRecording() async throws -> URL { url }
+    func startRecording(session: DictationSessionID, disposition: RecordingDisposition) async throws -> URL {
+        disposition.register([url])
+        file.set(disposition)
+        if stage == .start { await gate.pass() }
+        return url
+    }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 2) }
+    func abortRecording() async {}
+    func containRecording(session: DictationSessionID, expectedURL: URL?) async { await gate.pass() }
+    func freezeRecording() async throws -> CapturedRecording {
+        if stage == .failed || stage == .preserve {
+            file.get()?.keepInBackground()
+            throw AudioCaptureError.deviceDisconnected
+        }
+        if stage == .freeze {
+            stalled.set(true)
+            await gate.pass()
+        }
+        let writer = Task<URL, Error> {
+            stalled.set(true)
+            await gate.pass()
+            return url
+        }
+        return CapturedRecording(
+            url: url, duration: 2, samples: nil, disposition: try XCTUnwrap(file.get()),
+            readableTask: writer, durableTask: writer
+        )
+    }
+}
