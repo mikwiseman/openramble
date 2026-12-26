@@ -479,6 +479,8 @@ public final class DictationController {
     private let overlayDispatcher: DictationOverlayDispatcher
     private let soundDispatcher: DictationSoundDispatcher
     private let recordingRecovery: any RecordingRecoveryStoring
+    /// Deletes the files of a take, and knows which of them Quit still has to wait for.
+    private let disposer: CountedFileDisposer
     /// Built per take, for the app the words are going to: a terminal gets
     /// verbatim text and may honour "Send it.", a mail window gets paragraphs.
     private let pipeline: (TargetApplication?) -> any TextProcessing
@@ -636,6 +638,7 @@ public final class DictationController {
         overlay: any OverlayPresenting,
         sounds: any Sounding,
         recordingRecovery: any RecordingRecoveryStoring = DiscardingRecordingRecovery(),
+        disposer: RecordingFileDisposer = .shared,
         pipeline: @escaping (TargetApplication?) -> any TextProcessing = { _ in TextPipeline() },
         now: @escaping @Sendable () -> Date = { Date() },
         monotonicNow: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
@@ -671,6 +674,7 @@ public final class DictationController {
         overlayDispatcher = DictationOverlayDispatcher(overlay: overlay)
         soundDispatcher = DictationSoundDispatcher(sounds: sounds)
         self.recordingRecovery = recordingRecovery
+        self.disposer = CountedFileDisposer(disposer)
         self.pipeline = pipeline
         self.now = now
         self.monotonicNow = monotonicNow
@@ -701,8 +705,12 @@ public final class DictationController {
     }
 
     public var hasUnfinishedTakes: Bool {
-        currentSession != nil || isTakeWaiting || outstandingWrites > 0
+        currentSession != nil || isTakeWaiting || outstandingWrites > 0 || disposer.isWriting
     }
+
+    /// The take that was begun last. A second Quit gives up only what the first one
+    /// waited for, never something said since.
+    public private(set) var lastTake: DictationSessionID?
 
     /// Only Quit waits for writes beyond the recovery deadline.
     private var outstandingWrites = 0
@@ -746,7 +754,8 @@ public final class DictationController {
         ) else { return }
 
         let session = DictationSessionID()
-        let disposition = RecordingDisposition()
+        let disposition = RecordingDisposition(dispose: { [disposer] in disposer.submit($0) })
+        lastTake = session
         currentSession = session
         currentDisposition = disposition
         microphoneOwner = session
@@ -1342,7 +1351,7 @@ public final class DictationController {
                 // file belongs to a failed/possibly wedged writer and may be
                 // truncated; unlinking its path is safe even while its old FD
                 // is still being released.
-                RecordingFileDisposer.shared.submit(recording.url)
+                disposer.submit(recording.url)
             }
             return (
                 saved,
@@ -1472,7 +1481,7 @@ public final class DictationController {
             // History on its own. The notice says where the take went
             // only once that is known.
             let started = ContinuousClock.now
-            // Even with History off, the public app keeps wordless sound
+            // Even with History off, Ramble keeps wordless sound
             // until quit. A late handover must respect Delete All too.
             if onFinishedTake != nil || onTakeFinished != nil { unfiled[session] = recording.disposition }
             let file = Task { [weak self] in
@@ -1600,7 +1609,7 @@ public final class DictationController {
             return false
         }
         guard !thrownAway else {
-            if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(source.url) }
+            if source.rebuiltFromPCM { disposer.submit(source.url) }
             return false
         }
         let finished = FinishedTake(
@@ -1618,12 +1627,12 @@ public final class DictationController {
             // Left where automatic recovery looks. A copy rebuilt from the
             // samples is the whole take, and the writer's partial file beside
             // it would come back as a second, shorter one.
-            if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(recording.url) }
+            if source.rebuiltFromPCM { disposer.submit(recording.url) }
             return false
         }
         unfiled[session] = nil
         // History made its own copy; the take and any rebuilt one are needed by nobody after.
-        RecordingFileDisposer.shared.submit(source.rebuiltFromPCM ? [source.url, recording.url] : [recording.url])
+        disposer.submit(source.rebuiltFromPCM ? [source.url, recording.url] : [recording.url])
         return true
     }
 
@@ -2627,12 +2636,12 @@ public final class DictationController {
             // Keep the best available file for the existing recovery scan.
             unfiled[session] = recording.disposition
             recording.disposition.keepInBackground()
-            if source?.rebuiltFromPCM == true { RecordingFileDisposer.shared.submit(recording.url) }
+            if source?.rebuiltFromPCM == true { disposer.submit(recording.url) }
         } else if wantsAudio, source == nil, kept == true {
             // History has the text. A late rebuild can still register a new path.
             retire(recording.disposition)
         } else if let source, source.rebuiltFromPCM {
-            RecordingFileDisposer.shared.submit([source.url, recording.url])
+            disposer.submit([source.url, recording.url])
         } else {
             await discard(recording.url, session: session)
         }
@@ -3156,12 +3165,13 @@ public final class DictationController {
     private func beginNextTake(handsFree: Bool, target: TargetApplication?) {
         let take = NextTake(
             session: DictationSessionID(),
-            disposition: RecordingDisposition(),
+            disposition: RecordingDisposition(dispose: { [disposer] in disposer.submit($0) }),
             beganAt: .now,
             pressedAt: monotonicNow(),
             target: target,
             isHandsFree: handsFree
         )
+        lastTake = take.session
         nextTakes.append(take)
         if handsFree { isHandsFreeActive = true }
         guard state == .inserting else {
@@ -3283,10 +3293,10 @@ public final class DictationController {
         take.disposition.requestDelete()
         forgetNextTake(at: index)
         let url: URL? = if case let .open(url, _) = take.microphone { url } else { nil }
-        Task.detached(priority: .userInitiated) { [capture] in
+        Task.detached(priority: .userInitiated) { [capture, disposer] in
             await capture.abortRecording(session: take.session, expectedURL: url)
             if let recording = try? await take.recording?.value {
-                RecordingFileDisposer.shared.submit(recording.url)
+                disposer.submit(recording.url)
             }
         }
         // The one before it may still be written, and then the panel says so.
@@ -3469,7 +3479,7 @@ public final class DictationController {
     /// one of the completion branches: the user's voice should not remain in
     /// files after the text is recognized.
     private func discard(_ url: URL, session _: DictationSessionID? = nil) async {
-        RecordingFileDisposer.shared.submit(url)
+        disposer.submit(url)
     }
 
     private static func positiveDifference(

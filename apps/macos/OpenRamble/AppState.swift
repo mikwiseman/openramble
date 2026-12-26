@@ -950,7 +950,9 @@ public final class AppState {
             guard oldValue != meetingState else { return }
             switch meetingState {
             case .idle: diagnostics.record(.recordingIdle)
-            case .starting: diagnostics.record(.recordingStarting)
+            case .starting:
+                declinedQuit = nil
+                diagnostics.record(.recordingStarting)
             case .recording: diagnostics.record(.recordingActive)
             case .paused: diagnostics.record(.recordingPaused)
             case .stopping: diagnostics.record(.recordingStopping)
@@ -5653,7 +5655,9 @@ public final class AppState {
         meetingState == .recording || meetingState == .paused
     }
 
-    /// Give AppKit one answer for both recorders. A slow save vetoes Quit.
+    /// Give AppKit one answer for both recorders. A slow save vetoes Quit, once: a file
+    /// that never ends must not keep Ramble open for good, so who asks again within a
+    /// minute, with nothing new said since, may go.
     func prepareForTermination(
         timeout: Duration = .seconds(3), confirmStop: () -> Bool,
         reply: @escaping @MainActor (Bool) -> Void
@@ -5670,11 +5674,15 @@ public final class AppState {
         if isRecordingInProgress { stopRecording() }
         guard hasUnfinishedRecordings else { return .terminateNow }
         let deadline = ContinuousClock.now + timeout
+        let insists = declinedQuit.map {
+            $0.lastTake == controller?.lastTake && $0.at.duration(to: .now) < .seconds(60)
+        } ?? false
         Task {
             while hasUnfinishedRecordings && ContinuousClock.now < deadline {
                 try? await Task.sleep(for: .milliseconds(20))
             }
-            let ready = !hasUnfinishedRecordings
+            let ready = !hasUnfinishedRecordings || insists
+            declinedQuit = ready ? nil : (controller?.lastTake, .now)
             if !ready {
                 controller?.isQuitting = false
                 terminationPending = false
@@ -5683,6 +5691,8 @@ public final class AppState {
         }
         return .terminateLater
     }
+
+    @ObservationIgnored private var declinedQuit: (lastTake: DictationSessionID?, at: ContinuousClock.Instant)?
 
     private var hasUnfinishedRecordings: Bool {
         meetingState != .idle || controller?.hasUnfinishedTakes == true || MicrophoneCapture.hasUnfinishedCaptures

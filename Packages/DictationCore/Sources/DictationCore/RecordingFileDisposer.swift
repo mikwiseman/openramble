@@ -571,3 +571,25 @@ public final class RecordingFileDisposer: @unchecked Sendable {
         }
     }
 }
+
+/// Has files removed, and knows for how long it is not yet written down that they must
+/// not come back at the next start. It doesn't wait for the files to be gone.
+struct CountedFileDisposer: Sendable {
+    private let disposer: RecordingFileDisposer
+    private let writing = DispatchGroup()
+
+    init(_ disposer: RecordingFileDisposer) { self.disposer = disposer }
+
+    var isWriting: Bool { writing.wait(timeout: .now()) == .timedOut }
+
+    func submit(_ url: URL) { submit([url]) }
+
+    func submit(_ urls: [URL]) {
+        writing.enter()
+        let receipt = disposer.submitAcknowledged(urls)
+        Task.detached(priority: .userInitiated) { [writing] in
+            _ = await receipt.value()
+            writing.leave()
+        }
+    }
+}

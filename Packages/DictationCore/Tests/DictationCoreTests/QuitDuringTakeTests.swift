@@ -280,3 +280,62 @@ private struct StalledCapture: AudioCapturing {
         )
     }
 }
+
+extension QuitDuringTakeTests {
+    /// The sound of a deleted take may not come back at the next start. Until that is
+    /// written down, Quit has something to wait for.
+    func testQuitWaitsUntilADeletionIsWrittenDown() async throws {
+        let written = DispatchSemaphore(value: 0)
+        defer { written.signal() }
+        let removed = MeasurementBox<[URL]>()
+        let capture = ClosingCapture()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            disposer: RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { files in
+                removed.set((removed.get() ?? []) + files)
+                _ = written.wait(timeout: .now() + 8)
+                return files
+            }),
+            recordingReadableDeadline: .milliseconds(100)
+        )
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { capture.isFrozen.get() == true }
+        controller.deleteStoppedTakes()
+        controller.isQuitting = true
+        try await until { controller.state == .idle }
+        await capture.closing.open()
+        try await until { removed.get()?.contains(capture.url) == true }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        for _ in 0..<4 { written.signal() }
+        try await until { !controller.hasUnfinishedTakes }
+    }
+}
+
+/// Its file is still being closed when the take is over.
+private struct ClosingCapture: AudioCapturing {
+    let url = URL.temporaryDirectory.appending(path: "take-" + UUID().uuidString + ".wav")
+    let closing = Gate()
+    let isFrozen = MeasurementBox<Bool>()
+    private let file = MeasurementBox<RecordingDisposition>()
+
+    func startRecording() async throws -> URL { url }
+    func startRecording(session: DictationSessionID, disposition: RecordingDisposition) async throws -> URL {
+        disposition.register([url])
+        file.set(disposition)
+        return url
+    }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 2) }
+    func abortRecording() async {}
+    func freezeRecording() async throws -> CapturedRecording {
+        let closed = Task<URL, Error> { await closing.pass(); return url }
+        isFrozen.set(true)
+        return CapturedRecording(
+            url: url, duration: 2, samples: nil, disposition: file.get() ?? RecordingDisposition(),
+            readableTask: closed, durableTask: closed
+        )
+    }
+}
