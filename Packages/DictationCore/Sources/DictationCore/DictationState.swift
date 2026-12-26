@@ -165,7 +165,11 @@ public enum SilentTakePolicy {
 
     /// `nil` or empty samples cannot prove silence, so the take is kept.
     public static func heardOnlySilence(_ samples: [Float]?) -> Bool {
-        guard let samples, !samples.isEmpty else { return false }
+        guard let samples, let first = samples.first else { return false }
+        // An input stuck at its limit is broken, not loud.
+        if abs(first) >= 1, samples.count >= MicrophoneWake.blockSamples, samples.allSatisfy({ $0 == first }) {
+            return true
+        }
         return !samples.contains { abs($0) >= floor }
     }
 }
