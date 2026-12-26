@@ -456,7 +456,10 @@ final class RecordingFreezeRecoveryContainment: @unchecked Sendable {
     private let lock = NSLock()
     private let maximumOutstanding: Int
     private var reservations: Set<RecordingFreezeRecoveryReservation> = []
-    var hasUnfinishedCaptures: Bool { lock.withLock { !reservations.isEmpty } }
+    fileprivate let writers = DispatchGroup()
+    var hasUnfinishedCaptures: Bool {
+        lock.withLock { !reservations.isEmpty } || writers.wait(timeout: .now()) == .timedOut
+    }
 
     init(maximumOutstanding: Int = 2) {
         precondition(maximumOutstanding >= 1)
@@ -482,7 +485,7 @@ final class RecordingFreezeRecoveryContainment: @unchecked Sendable {
 /// Exact-once ownership for one live/cancelled-freeze PCM generation.
 final class RecordingFreezeRecoveryLease: @unchecked Sendable {
     private let lock = NSLock()
-    private let containment: RecordingFreezeRecoveryContainment
+    fileprivate let containment: RecordingFreezeRecoveryContainment
     private var reservation: RecordingFreezeRecoveryReservation?
 
     init(
@@ -2710,9 +2713,16 @@ func scheduleTechnicalRecordingPreservation(
     storageDeadline: Duration = .milliseconds(500)
 ) {
     containment.submit({
+        // A timeout frees the capture slot. Quit still follows the actual write.
+        let writers = lease.containment.writers
+        writers.enter()
+        let writer = Task {
+            defer { writers.leave() }
+            await preserveTechnicalRecording(recording)
+        }
         do {
             try await withTranscriptionDeadline(storageDeadline) {
-                await preserveTechnicalRecording(recording)
+                await writer.value
             }
         } catch {
             // The underlying descriptor/write lanes are independently bounded.

@@ -3083,3 +3083,28 @@ final class UnsafeMutableTransferBox<Value>: @unchecked Sendable {
     var value: Value
     init(_ value: Value) { self.value = value }
 }
+
+extension MicrophoneCaptureFormatTests {
+    func testQuitTracksTheWriterAfterItsRecoverySlotIsFree() async throws {
+        let capacity = RecordingFreezeRecoveryContainment(maximumOutstanding: 1)
+        let lane = RecordingTechnicalPreservationContainment()
+        let lease = RecordingFreezeRecoveryLease(
+            reservation: try XCTUnwrap(capacity.reserve()), containment: capacity
+        )
+        let gate = OneShotAsyncGate()
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
+        let failed = Task<URL, Error> { throw AudioCaptureError.notRecording }
+        let take = CapturedRecording(
+            url: url, duration: 2, samples: [0.1], readableTask: failed, durableTask: failed,
+            materializeRecovery: { await gate.wait(); return url }
+        )
+        scheduleTechnicalRecordingPreservation(take, lease: lease, containment: lane, storageDeadline: .milliseconds(50))
+        try await withTranscriptionDeadline(.seconds(3)) { await lane.waitUntilIdle() }
+        let next = try XCTUnwrap(capacity.reserve())
+        capacity.release(next)
+        XCTAssertTrue(capacity.hasUnfinishedCaptures)
+        await gate.open()
+        for _ in 0..<600 where capacity.hasUnfinishedCaptures { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(capacity.hasUnfinishedCaptures)
+    }
+}
