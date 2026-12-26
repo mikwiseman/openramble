@@ -18292,5 +18292,61 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "это I think"
+  },
+  {
+    "name": "little-word-letter",
+    "dictionary": [
+      {
+        "spoken": "the I",
+        "written": "the AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Tap the I key on the I model."
+  },
+  {
+    "name": "little-word-number",
+    "dictionary": [
+      {
+        "spoken": "I",
+        "written": "AI",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Раздел I описывает это I решение."
+  },
+  {
+    "name": "little-word-preposition",
+    "dictionary": [
+      {
+        "spoken": "по",
+        "written": "ПО",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Установка нового по плану и новое по работает."
+  },
+  {
+    "name": "little-word-opponents",
+    "dictionary": [
+      {
+        "spoken": "us",
+        "written": "US",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Skip the us versus them debate in the us market."
   }
 ]

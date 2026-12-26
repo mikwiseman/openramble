@@ -712,4 +712,122 @@ mod tests {
             "\u{043C}\u{043D}\u{0435} \u{0432}\u{0441}\u{0451} \u{0440}\u{0430}\u{0432}\u{043D}\u{043E}"
         );
     }
+
+    #[test]
+    fn common_phrases_and_symbol_names_stay_intact_around_acronyms() {
+        let rules = vec![
+            entry("I", "AI"),
+            entry("it", "IT"),
+            entry("us", "US"),
+            entry("or", "OR"),
+            entry("по", "ПО"),
+            rigid("the I", "the AI"),
+            rigid("новое по", "новое ПО"),
+        ];
+
+        // 1. Russian "по" after oblique/neuter modifier.
+        for untouched in [
+            "Мы перенесли встречу из-за нового по плану аудита.",
+            "Для нашего по сути дела небольшого проекта это лишнее.",
+            "После нового по форме отчёта попросили справку.",
+            "Для нашего по характеру спокойного коллектива это редкость.",
+            "Из-за нового по смыслу требования перечитали договор.",
+            "Это наше по праву и новое по закону решение.",
+        ] {
+            assert_eq!(apply_exact(&rules, untouched), untouched, "{untouched}");
+        }
+        for (input, expected) in [
+            (
+                "установка нового по на сервер",
+                "установка нового ПО на сервер",
+            ),
+            ("обновление нашего по.", "обновление нашего ПО."),
+            ("новое по работает", "новое ПО работает"),
+            ("новое по не тормозит", "новое ПО не тормозит"),
+            ("новое по уже установили", "новое ПО уже установили"),
+            (
+                "Обновление нашего по прошло спокойно.",
+                "Обновление нашего ПО прошло спокойно.",
+            ),
+        ] {
+            assert_eq!(apply_exact(&rules, input), expected, "{input}");
+        }
+
+        // 2. English "the us" / "the or" / "the it" + clause or keyword.
+        for untouched in [
+            "We need to drop the us versus them attitude.",
+            "We debated the us or them framing in the draft.",
+            "Nobody liked the us first slogan.",
+            "Honestly, the or condition timed out the dashboard.",
+            "Is that block the or gate on the diagram?",
+            "Please don't give me the it depends answer again.",
+            "Why does the it feels right argument keep returning?",
+            "Tell the it happens crowd that data loss matters.",
+            "Ignore the it just works slogan and check logs.",
+            "Fix the it crashed again bug before release.",
+            "He keeps repeating the I told you so line.",
+        ] {
+            assert_eq!(apply_exact(&rules, untouched), untouched, "{untouched}");
+        }
+        for (input, expected) in [
+            (
+                "Check the us market forecast today.",
+                "Check the US market forecast today.",
+            ),
+            (
+                "Ask the it team to reset access.",
+                "Ask the IT team to reset access.",
+            ),
+            (
+                "Check the it systems and the it guys.",
+                "Check the IT systems and the IT guys.",
+            ),
+            (
+                "The or nurse checked the or schedule.",
+                "The OR nurse checked the OR schedule.",
+            ),
+        ] {
+            assert_eq!(apply_exact(&rules, input), expected, "{input}");
+        }
+
+        // 3. Latin "I" after Russian numbered / formula nouns stays "I".
+        for untouched in [
+            "Вариант I нам явно не подходит, посмотри часть I договора.",
+            "Этап I займёт неделю, а в разделе I всё описано.",
+            "Класс I по надёжности и глава I учебника.",
+            "В томе I мемуаров и для прибора типа I.",
+            "В формуле закона Ома сила тока I равна U делить на R.",
+        ] {
+            assert_eq!(apply_exact(&rules, untouched), untouched, "{untouched}");
+        }
+        assert_eq!(
+            apply_exact(&rules, "Мы обсудили про I модели и это I модель."),
+            "Мы обсудили про AI модели и это AI модель."
+        );
+
+        // 4. English "the I" + locative preposition or symbol noun stays "I".
+        for untouched in [
+            "Look at the I on the top row of the keyboard.",
+            "Press the I key and the I button.",
+            "Measure the I value, the I curve, and the I channel.",
+            "The I beam and the I column need review.",
+            "Notice the I under the microscope and the I after the dash.",
+            "Compare the I and II columns in the balance sheet.",
+        ] {
+            assert_eq!(apply_exact(&rules, untouched), untouched, "{untouched}");
+        }
+        for (input, expected) in [
+            (
+                "We shipped an I for local voice.",
+                "We shipped an AI for local voice.",
+            ),
+            (
+                "She joined the I startup and built the I model.",
+                "She joined the AI startup and built the AI model.",
+            ),
+            ("Ask the I to draft notes.", "Ask the AI to draft notes."),
+        ] {
+            assert_eq!(apply_exact(&rules, input), expected, "{input}");
+        }
+    }
 }

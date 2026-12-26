@@ -43,8 +43,11 @@ enum LittleWords {
     static func allowsMatch(spoken: String, written: String, in text: String, range: Range<String.Index>) -> Bool {
         guard !touchesJoining(in: text, range: range) else { return false }
         let key = fold(spoken.trimmingCharacters(in: .whitespacesAndNewlines))
-        let prev = neighbor(before: true, of: range, in: text).map(fold)
-        let next = neighbor(before: false, of: range, in: text).map(fold)
+        let prevRange = neighborRange(before: true, of: range, in: text)
+        let nextRange = neighborRange(before: false, of: range, in: text)
+        let prev = prevRange.map { fold(String(text[$0])) }
+        let next = nextRange.map { fold(String(text[$0])) }
+        let next2 = nextRange.flatMap { neighborRange(before: false, of: $0, in: text) }.map { fold(String(text[$0])) }
         if prev == key { return false }
 
         let listed = isListed(key)
@@ -55,12 +58,23 @@ enum LittleWords {
             if isASCII(key), let prev, isCyrillic(prev), next.map(isCyrillic) ?? true { return true }
         }
         if let prev, englishDeterminers.contains(prev), (!listed && key.count == 2) || englishTargets.contains(key) {
-            // "the I in ITEM" names a letter.
-            if key == "i", let next, next == "in" || englishFirstPersonVerbs.contains(next) { return false }
-            if key == "it", let next, englishThirdPersonVerbs.contains(next) { return false }
+            if key == "i", let next {
+                if next == "in" || englishFirstPersonVerbs.contains(next) || englishSymbolNouns.contains(next) { return false }
+                if prev == "the", englishLocativePrepositions.contains(next) { return false }
+                if prev == "the", next == "and", let next2, isEnglishLetterOrRoman(next2) { return false }
+            }
+            if key == "it", let next, englishStartsItClause(next) { return false }
+            if key == "us", let next, englishStartsUsPhrase(next, next2: next2) { return false }
+            if key == "or", let next, englishNamesOrKeyword(next) { return false }
             return true
         }
-        if englishCrossScript.contains(key), let prev, let next, isCyrillic(prev), isCyrillic(next) { return true }
+        if englishCrossScript.contains(key), let prev, let next, isCyrillic(prev), isCyrillic(next) {
+            if key == "i", isRussianNumberedNoun(prev) { return false }
+            return true
+        }
+        if key == "по", let prev, russianOblique.contains(prev) || russianNeuter.contains(prev) {
+            return next.map { !russianPoGoverns($0) } ?? true
+        }
         if russianPrepositions.contains(key), let prev {
             return russianOblique.contains(prev) || (next == nil && russianNeuter.contains(prev))
         }
@@ -79,7 +93,7 @@ enum LittleWords {
         return false
     }
 
-    private static func neighbor(before: Bool, of range: Range<String.Index>, in text: String) -> String? {
+    private static func neighborRange(before: Bool, of range: Range<String.Index>, in text: String) -> Range<String.Index>? {
         var cursor = before ? range.lowerBound : range.upperBound, sawSpace = false
         while before ? cursor > text.startIndex : cursor < text.endIndex {
             let step = before ? text.index(before: cursor) : cursor
@@ -95,7 +109,66 @@ enum LittleWords {
             cursor = before ? step : text.index(after: cursor)
         }
         let slice = before ? cursor..<edge : edge..<cursor
-        return slice.isEmpty ? nil : String(text[slice])
+        return slice.isEmpty ? nil : slice
+    }
+
+    private static func isEnglishLetterOrRoman(_ word: String) -> Bool {
+        (word.count == 1 && isASCII(word)) || ["ii", "iii", "iv", "vi", "vii", "viii", "ix"].contains(word)
+    }
+
+    private static func englishStartsItClause(_ word: String) -> Bool {
+        if englishAuxiliaries.contains(word) || englishClauseAdverbs.contains(word) || englishIrregularPastVerbs.contains(word) {
+            return true
+        }
+        if word.count >= 5, word.hasSuffix("ly"), !englishNonClauseLy.contains(word) { return true }
+        if word.count >= 4, word.hasSuffix("ed"), !word.hasSuffix("eed"), word != "shed", word != "sled" { return true }
+        if word.count >= 3, word.hasSuffix("s"), !isEnglishPluralNounAfterIT(word) { return true }
+        return false
+    }
+
+    private static func isEnglishPluralNounAfterIT(_ word: String) -> Bool {
+        if englishItPluralNouns.contains(word) { return true }
+        return englishPluralNounSuffixes.contains { word.hasSuffix($0) }
+    }
+
+    private static func englishStartsUsPhrase(_ next: String, next2: String?) -> Bool {
+        if englishUsFocusAdverbs.contains(next) { return true }
+        if ["versus", "vs", "against", "or", "and"].contains(next), let next2, englishUsOpponents.contains(next2) {
+            return true
+        }
+        return (next == "versus" || next == "vs") && next2 == nil
+    }
+
+    private static func englishNamesOrKeyword(_ next: String) -> Bool {
+        isListed(next) || englishOrKeywordNouns.contains(next)
+    }
+
+    private static func russianPoGoverns(_ word: String) -> Bool {
+        guard isCyrillic(word), word.count >= 2, !russianPoUngoverned.contains(word) else { return false }
+        if word.hasSuffix("ое") { return false }
+        if word.hasSuffix("ее") { return ["аллее", "батарее", "галерее", "идее", "колее", "шее"].contains(word) }
+        if word.hasSuffix("ли") { return russianPoLiNouns.contains(word) }
+        return russianPoCaseSuffixes.contains { word.hasSuffix($0) }
+    }
+
+    private static func isRussianNumberedNoun(_ word: String) -> Bool {
+        func has(_ stems: [String], _ endings: [String]) -> Bool {
+            stems.contains { stem in
+                word.hasPrefix(stem) && endings.contains(String(word.dropFirst(stem.count)))
+            }
+        }
+        if has(russianNumberedMasc, ["", "а", "у", "е", "ом"]) { return true }
+        if has(["том"], ["", "а", "е", "ом"]) { return true }
+        if has(russianNumberedFemA, ["а", "ы", "и", "е", "у", "ой", "ей"]) { return true }
+        if has(russianNumberedFemIya, ["я", "и", "ю", "ей"]) { return true }
+        if has(russianNumberedFemSoft, ["ь", "и", "ью"]) { return true }
+        if has(["приложени"], ["е", "я", "ю", "и", "ем"]) { return true }
+        if has(["правил"], ["о", "а", "у", "е", "ом"]) { return true }
+        if has(["стать"], ["я", "и", "е", "ю", "ей"]) { return true }
+        if has(["уров"], ["ень", "ня", "ню", "не", "нем"]) { return true }
+        if has(["рисун"], ["ок", "ка", "ку", "ке", "ком"]) { return true }
+        if has(["столб"], ["ец", "ца", "цу", "це", "цом"]) { return true }
+        return has(["римск"], ["ая", "ой", "ую", "ий", "ого", "ое"])
     }
 
     private static func fold(_ word: String) -> String { word.lowercased().replacing("ё", with: "е").replacing("’", with: "'") }
@@ -106,11 +179,64 @@ enum LittleWords {
     private static let englishTargets: Set<String> = ["he", "him", "i", "it", "me", "or", "she", "them", "they", "us", "we", "you"]
     private static let englishCrossScript: Set<String> = ["i", "it", "us"]
     private static let englishFirstPersonVerbs: Set<String> = [
-        "am", "believe", "can", "could", "did", "do", "feel", "got", "had", "have", "hope", "know", "like", "love",
-        "made", "may", "mean", "might", "must", "need", "said", "see", "shall", "should", "think", "want", "was", "went", "will", "wish", "would",
+        "ain", "am", "believe", "can", "could", "couldn", "did", "didn", "do", "don", "feel", "got", "had", "hadn",
+        "have", "haven", "hope", "know", "like", "love", "made", "may", "mean", "might", "must", "need", "said",
+        "see", "shall", "should", "shouldn", "think", "told", "want", "was", "went", "will", "wish", "won", "would", "wouldn",
     ]
-    private static let englishThirdPersonVerbs: Set<String> = [
-        "can", "could", "did", "does", "got", "had", "has", "is", "looks", "makes", "may", "might", "must", "needs", "runs", "seems", "should", "was", "will", "works", "would",
+    private static let englishLocativePrepositions: Set<String> = [
+        "above", "after", "at", "before", "behind", "below", "beneath", "beside", "between",
+        "in", "inside", "near", "next", "on", "outside", "over", "under", "underneath",
+    ]
+    private static let englishSymbolNouns: Set<String> = [
+        "axes", "axis", "beam", "beams", "button", "buttons", "channel", "channels", "character", "characters",
+        "column", "columns", "coordinate", "coordinates", "current", "currents", "curve", "curves",
+        "glyph", "glyphs", "key", "keys", "letter", "letters", "matrices", "matrix", "numeral", "numerals",
+        "pin", "pins", "row", "rows", "serif", "stroke", "subscript", "superscript", "symbol", "symbols",
+        "tensor", "value", "values", "variable", "variables", "vector", "vectors", "vowel", "vowels",
+    ]
+    private static let englishAuxiliaries: Set<String> = [
+        "ain", "can", "could", "couldn", "did", "didn", "does", "doesn", "had", "hadn", "has", "hasn",
+        "is", "isn", "may", "might", "must", "should", "shouldn", "was", "wasn", "will", "won", "would", "wouldn",
+    ]
+    private static let englishClauseAdverbs: Set<String> = [
+        "almost", "already", "also", "always", "barely", "even", "ever", "hardly", "just", "maybe", "nearly",
+        "never", "not", "often", "only", "rarely", "really", "seldom", "soon", "still", "too", "usually",
+    ]
+    private static let englishNonClauseLy: Set<String> = [
+        "anomaly", "assembly", "daily", "early", "family", "friendly", "hourly", "monthly",
+        "quarterly", "rally", "reply", "supply", "timely", "weekly", "yearly",
+    ]
+    private static let englishIrregularPastVerbs: Set<String> = [
+        "became", "began", "blew", "bought", "broke", "brought", "built", "came", "caught", "chose", "drew", "drove",
+        "fell", "felt", "flew", "forgot", "found", "froze", "gave", "got", "grew", "heard", "held", "hid", "kept",
+        "knew", "left", "lost", "made", "meant", "met", "paid", "ran", "rode", "rose", "said", "sang", "sank", "sat",
+        "saw", "sent", "shook", "shot", "slept", "sold", "spent", "spoke", "stood", "stole", "struck", "stuck",
+        "swore", "taught", "thought", "threw", "told", "took", "understood", "went", "woke", "won", "wore", "wrote",
+    ]
+    private static let englishPluralNounSuffixes: [String] = [
+        "ss", "us", "is", "ions", "ments", "ics", "ices", "ities", "cies", "ries", "gies", "nies", "isms", "ships", "nesses", "ists", "tors", "eers",
+    ]
+    private static let englishItPluralNouns: Set<String> = [
+        "accounts", "admins", "advisors", "alerts", "apps", "assets", "audits", "backups", "bills", "browsers",
+        "budgets", "bugs", "changes", "clients", "clusters", "computers", "containers", "controls", "costs",
+        "customers", "days", "desks", "developers", "devs", "docs", "drivers", "fees", "folders", "folks",
+        "goals", "groups", "guidelines", "guys", "headers", "hours", "incidents", "issues", "items", "jobs",
+        "laptops", "leaders", "leads", "logs", "managers", "members", "months", "networks", "officers", "ops",
+        "owners", "partners", "plans", "printers", "problems", "procedures", "projects", "providers", "rates",
+        "reports", "reps", "requests", "resources", "risks", "roles", "rooms", "routers", "rules", "servers",
+        "specs", "stages", "standards", "stats", "steps", "systems", "tasks", "teams", "tests", "tickets",
+        "tiers", "tools", "updates", "users", "vendors", "weeks", "workers", "years",
+    ]
+    private static let englishUsFocusAdverbs: Set<String> = ["alone", "first", "not", "only", "together", "too"]
+    private static let englishUsOpponents: Set<String> = [
+        "all", "everybody", "everyone", "her", "him", "me", "nobody", "others", "them", "they", "world", "you",
+    ]
+    private static let englishOrKeywordNouns: Set<String> = [
+        "block", "blocks", "branch", "branches", "button", "buttons", "case", "cases", "check", "checks",
+        "clause", "clauses", "condition", "conditions", "conjunction", "conjunctions", "expression", "expressions",
+        "filter", "filters", "gate", "gates", "key", "keys", "keyword", "keywords", "logic", "operator", "operators",
+        "option", "options", "part", "parts", "path", "paths", "query", "queries", "rule", "rules", "side", "sides",
+        "sign", "signs", "statement", "statements", "symbol", "symbols", "syntax", "test", "tests", "token", "tokens", "word", "words",
     ]
     private static let russianPrepositions: Set<String> = ["без", "в", "для", "за", "из", "к", "на", "над", "от", "по", "под", "при", "про", "с", "у", "через"]
     private static let russianOblique: Set<String> = [
@@ -118,6 +244,27 @@ enum LittleWords {
         "нового", "новом", "новому", "новым", "облачного", "отечественного", "планового", "российского", "свободного", "своего", "своем", "своему",
     ]
     private static let russianNeuter: Set<String> = ["ваше", "локальное", "мое", "наше", "новое", "облачное", "отечественное", "плановое", "российское", "свое"]
+    private static let russianPoCaseSuffixes: [String] = ["у", "ю", "е", "и", "ам", "ям", "ым", "им", "ем", "ум", "ой", "ей"]
+    private static let russianPoUngoverned: Set<String> = [
+        "более", "больше", "будем", "буду", "были", "вместе", "вообще", "все", "выше", "где", "даже", "далее",
+        "если", "еще", "же", "и", "или", "иначе", "кроме", "ли", "лучше", "между", "меньше", "мой", "не", "ни",
+        "ниже", "ну", "позже", "после", "потому", "почему", "почти", "при", "проще", "раньше", "свой", "среди",
+        "также", "там", "твой", "тоже", "у", "уже", "хуже", "чаще", "чем",
+    ]
+    private static let russianPoLiNouns: Set<String> = [
+        "боли", "вертикали", "горизонтали", "детали", "диагонали", "магистрали", "мебели", "медали",
+        "модели", "морали", "мысли", "отрасли", "панели", "параллели", "печали", "постели", "прибыли",
+        "пыли", "роли", "соли", "спирали", "цели",
+    ]
+    private static let russianNumberedMasc: [String] = [
+        "акт", "блок", "вариант", "зал", "знак", "индекс", "канал", "класс", "номер", "параграф", "план",
+        "подпункт", "пункт", "раздел", "ряд", "символ", "тип", "ток", "тур", "цикл", "шаг", "эпизод", "этап",
+    ]
+    private static let russianNumberedFemA: [String] = [
+        "балк", "букв", "глав", "групп", "зон", "клавиш", "кнопк", "колонк", "матриц", "строк", "схем", "таблиц", "фаз", "форм", "цифр",
+    ]
+    private static let russianNumberedFemIya: [String] = ["верси", "категори", "лини", "секци", "сери", "стади"]
+    private static let russianNumberedFemSoft: [String] = ["степен", "ступен", "част"]
 
     private static let listed: Set<String> = {
         guard let url = Bundle.module.url(forResource: "little-words", withExtension: "txt"),

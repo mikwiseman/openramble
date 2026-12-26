@@ -27957,5 +27957,81 @@
 
     ],
     "text" : "Это I think"
+  },
+  {
+    "afterDictionary" : "Tap the I key on the AI model.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "the I",
+        "written" : "the AI"
+      }
+    ],
+    "input" : "Tap the I key on the I model.",
+    "name" : "little-word-letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tap the I key on the AI model."
+  },
+  {
+    "afterDictionary" : "Раздел I описывает это AI решение.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "I",
+        "written" : "AI"
+      }
+    ],
+    "input" : "Раздел I описывает это I решение.",
+    "name" : "little-word-number",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Раздел I описывает это AI решение."
+  },
+  {
+    "afterDictionary" : "Установка нового по плану и новое ПО работает.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "по",
+        "written" : "ПО"
+      }
+    ],
+    "input" : "Установка нового по плану и новое по работает.",
+    "name" : "little-word-preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Установка нового по плану и новое ПО работает."
+  },
+  {
+    "afterDictionary" : "Skip the us versus them debate in the US market.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "us",
+        "written" : "US"
+      }
+    ],
+    "input" : "Skip the us versus them debate in the us market.",
+    "name" : "little-word-opponents",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Skip the us versus them debate in the US market."
   }
 ]
