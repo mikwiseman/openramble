@@ -341,7 +341,10 @@ public actor ModelStore {
                 modifiedAt: values.contentModificationDate,
                 fileNumber: ModelReadyMarker.InstalledFile.number(at: url)
             )
-            if previous[path] != item {
+            // A record from before file numbers counts as it did then and gets its number
+            // now. Reading the whole model again would hold up the first dictation after
+            // an update.
+            if previous[path]?.numbered(item.fileNumber) != item {
                 do {
                     try verifier.verify(file: expected, at: url)
                 } catch {

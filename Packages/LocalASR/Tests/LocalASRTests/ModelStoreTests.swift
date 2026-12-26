@@ -364,6 +364,45 @@ final class ModelStoreTests: XCTestCase {
         )
     }
 
+    /// After an update nobody waits until the whole model is read again. The record
+    /// written before file numbers counts, and from then on a replaced file is noticed.
+    func testARecordWithoutFileNumbersCountsAndGetsThem() async throws {
+        let manifest = makeManifest()
+        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
+        let layout = try ModelInstallLayout(manifest: manifest, root: root)
+        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
+        await store.install()
+        let target = layout.engineDirectory.appending(path: "vocab.json")
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
+        let installed = await store.refreshState()
+        XCTAssertTrue(installed.isReady)
+        var record = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: layout.readyMarker)) as? [String: Any]
+        )
+        let files = try XCTUnwrap(record["installedFiles"] as? [[String: Any]])
+        XCTAssertTrue(files.allSatisfy { $0["fileNumber"] != nil })
+        record["installedFiles"] = files.map { $0.filter { $0.key != "fileNumber" } }
+        try JSONSerialization.data(withJSONObject: record).write(to: layout.readyMarker)
+        // Written in place with the same size and date: only reading it would show it.
+        let handle = try FileHandle(forWritingTo: target)
+        try handle.write(contentsOf: Data(repeating: 0x78, count: fileB.count))
+        try handle.close()
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
+
+        let updated = await store.refreshState()
+        XCTAssertTrue(updated.isReady, "the model was read again")
+        let renewed = try JSONDecoder().decode(
+            ModelReadyMarker.self, from: Data(contentsOf: layout.readyMarker)
+        )
+        XCTAssertEqual(renewed.installedFiles?.contains { $0.fileNumber == nil }, false)
+
+        try Data(repeating: 0x79, count: fileB.count).write(to: target, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
+        let replaced = await store.refreshState()
+        XCTAssertTrue(replaced.requiresRepair)
+    }
+
     func testAtomicReplacementOfTheSameSizeAndDateIsRecheckedBeforeUse() async throws {
         let manifest = makeManifest()
         let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])

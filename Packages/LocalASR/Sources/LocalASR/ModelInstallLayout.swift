@@ -185,8 +185,13 @@ public struct ModelReadyMarker: Codable, Sendable, Equatable {
         public let modifiedAt: Date?
 
         // An atomic replacement can keep both size and modification date.
-        // Existing markers decode with nil and are rechecked on refresh.
+        // Existing markers decode with nil and get their number on refresh.
         let fileNumber: UInt64?
+
+        func numbered(_ number: UInt64?) -> Self {
+            fileNumber == nil
+                ? Self(path: path, byteCount: byteCount, modifiedAt: modifiedAt, fileNumber: number) : self
+        }
 
         static func number(at url: URL) -> UInt64? {
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
