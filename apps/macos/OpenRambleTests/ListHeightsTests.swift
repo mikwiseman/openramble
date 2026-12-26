@@ -12,6 +12,9 @@ final class ListHeightsTests: XCTestCase {
     /// macOS draws nothing in a window that nobody sees.
     private final class Seen: NSWindow {
         override var occlusionState: NSWindow.OcclusionState { .visible }
+        /// A table takes no click in a window that is not in front.
+        var isFront = false
+        override var isKeyWindow: Bool { isFront || super.isKeyWindow }
         override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect { frame }
     }
 
@@ -145,7 +148,6 @@ final class ListHeightsTests: XCTestCase {
     /// points from the part above. The table would make no row lower than 32, or
     /// 40 for a person who has large icons in sidebars.
     func testAHeadingIsNoHigherThanItsWords() async throws {
-        guard #available(macOS 26, *) else { throw XCTSkip("The table keeps its least height there, 28 to 32 points.") }
         let state = harness.makeState()
         state.history = said(2, daysAgo: 0) + said(1, daysAgo: 1)
         for icons in [SidebarRowSize.small, .medium, .large] {
@@ -212,6 +214,62 @@ final class ListHeightsTests: XCTestCase {
         }
     }
 
+    /// The table lets go of its choice when somebody clicks under the rows, or
+    /// with ⌘ on the only chosen one. What is open stays open, so the next arrow
+    /// has to begin there and not at the top.
+    func testAClickOnNothingKeepsTheChoice() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        state.history = said(4, daysAgo: 0)
+        model.open(state.history[1].id)
+        let window = shown(state, model, isFront: true)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let table = try XCTUnwrap(self.table(in: window.contentView))
+
+        func click(_ y: CGFloat, _ keys: NSEvent.ModifierFlags = []) async throws {
+            func mouse(_ type: NSEvent.EventType) throws -> NSEvent {
+                try XCTUnwrap(NSEvent.mouseEvent(
+                    with: type, location: table.convert(NSPoint(x: 140, y: y), to: nil), modifierFlags: keys,
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                    eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
+                ))
+            }
+            // The table waits for the button to come up.
+            NSApp.postEvent(try mouse(.leftMouseUp), atStart: false)
+            table.mouseDown(with: try mouse(.leftMouseDown))
+            try await Task.sleep(for: .milliseconds(200))
+        }
+
+        // The clicks of this test arrive.
+        try await click(table.rect(ofRow: 4).midY)
+        XCTAssertEqual(model.page.chosen, [state.history[3].id])
+
+        let under = table.rect(ofRow: table.numberOfRows - 1).maxY + 40, row = table.rect(ofRow: 2).midY
+        for (what, place, keys) in [("under the rows", under, NSEvent.ModifierFlags()), ("with command", row, .command)] {
+            model.open(state.history[1].id)
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(table.selectedRowIndexes, IndexSet(integer: 2))
+            try await click(place, keys)
+            XCTAssertEqual(table.selectedRowIndexes, IndexSet(integer: 2), what)
+            XCTAssertEqual(model.page.open, state.history[1].id, what)
+
+            let arrow = String(UnicodeScalar(UInt32(NSDownArrowFunctionKey))!)
+            table.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                characters: arrow, charactersIgnoringModifiers: arrow, isARepeat: false, keyCode: 125
+            )))
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(table.selectedRowIndexes, IndexSet(integer: 3), what)
+            XCTAssertEqual(model.page.chosen, [state.history[2].id], what)
+        }
+
+        // Home has nothing chosen, and the table follows.
+        model.go(to: .home)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(table.selectedRowIndexes, IndexSet())
+    }
+
     private func said(_ count: Int, daysAgo: Int) -> [HistoryEntry] {
         (0..<count).map {
             HistoryEntry(date: noon.addingTimeInterval(-86_400 * Double(daysAgo) - 60 * Double($0)), text: "Words \($0).", audioFileName: nil)
@@ -243,10 +301,13 @@ final class ListHeightsTests: XCTestCase {
     }
 
     /// One point of it is on the screen, at the edge: elsewhere macOS lays out nothing.
-    private func shown(_ state: AppState, _ model: WindowModel = WindowModel(), icons: SidebarRowSize? = nil) -> NSWindow {
+    private func shown(
+        _ state: AppState, _ model: WindowModel = WindowModel(), icons: SidebarRowSize? = nil, isFront: Bool = false
+    ) -> NSWindow {
         let view = RambleWindow(state: state, window: model)
             .transformEnvironment(\.sidebarRowSize) { if let icons { $0 = icons } }
         let window = Seen(contentViewController: NSHostingController(rootView: view))
+        window.isFront = isFront
         window.isReleasedWhenClosed = false
         window.setContentSize(NSSize(width: 1_000, height: 700))
         window.ignoresMouseEvents = true
