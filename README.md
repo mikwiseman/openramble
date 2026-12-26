@@ -38,7 +38,7 @@ The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 
 > **You say** Um, let's meet Thursday. Scratch that. Let's meet Friday at noon.<br>**Ramble types** Let's meet Friday at noon.
 
 - **Writes in 25 European languages** and hears by itself which one you speak. Hebrew is an extra download on the Mac.
-- **Cleans up, never rewords.** Fillers, repeats and "scratch that" go. This works in English and Russian.
+- **Cleans up, never rewords.** Fillers, repeats and "scratch that" go: "I I think" becomes "I think". This works in English and Russian.
 - **Spells your names.** Add names and terms to the dictionary.
 - **Keeps a history** with the sound, so you can search it and play a word again. It keeps every one until you delete it, unless you set a shorter time. New in 0.67: every dictation has a small drawing of your voice, and your year becomes a picture.
 - **Records meetings** on Mac, Windows and Linux, with both sides of a call in writing. Nobody joins the call.
