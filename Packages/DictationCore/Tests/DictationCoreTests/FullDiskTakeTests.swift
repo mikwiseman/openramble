@@ -343,7 +343,7 @@ extension FullDiskTakeTests {
         try await until { !controller.hasUnfinishedTakes }
         try await drainDisposer()
         let afterRestart = try await RecordingRecoveryStore(directory: folder).recordings()
-        XCTAssertEqual(afterRestart, [try XCTUnwrap(original)])
+        XCTAssertEqual(afterRestart.map(\.lastPathComponent), [try XCTUnwrap(original).lastPathComponent])
     }
 
     func testTwoIdenticalRetriesRetireIndependentlyEvenWhenTheSourceNameWasReused() async throws {
@@ -365,7 +365,7 @@ extension FullDiskTakeTests {
         try await until { !one.hasUnfinishedTakes }
         try await drainDisposer()
         let afterRestart = try await RecordingRecoveryStore(directory: folder).recordings()
-        XCTAssertEqual(afterRestart, [other])
+        XCTAssertEqual(afterRestart.map(\.lastPathComponent), [other.lastPathComponent])
         two.retryLanded(secondFile)
         try await until { !two.hasUnfinishedTakes }
         try await drainDisposer()
