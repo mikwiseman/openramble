@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Sous macOS 15, traduisez dans la fenêtre de Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Apprendre ma voix";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "La nuit, pendant que votre Mac se recharge, Ramble apprend de vos dictées et fait moins d’erreurs. Tout reste sur ce Mac.";
+"Needs one download of %@ MB." = "Un téléchargement de %@ Mo est nécessaire.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble utilise le modèle standard. Ce qu’il a appris reste sur ce Mac jusqu’à ce que vous le supprimiez.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Il n’y a rien à apprendre tant que « %@ » est réglé sur « %@ ».";
+"Downloading, %@" = "Téléchargement, %@";
+"%@ of %@ minutes of your dictations so far." = "%@ minutes de vos dictées sur %@ pour l’instant.";
+"%@ of %@ new minutes of your dictations so far." = "%@ nouvelles minutes de vos dictées sur %@ pour l’instant.";
+"Learns tonight, while your Mac is charging." = "Apprend cette nuit, pendant que votre Mac se recharge.";
+"Learn now" = "Apprendre maintenant";
+"Learning, %@" = "Apprentissage, %@";
+"Learning, %@. It goes on when Ramble is free." = "Apprentissage, %@. Il reprend dès que Ramble est libre.";
+"Ramble has learned from your dictations." = "Ramble a appris de vos dictées.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Appris à partir de %@ minutes : %@ d’erreurs en moins dans des dictées jamais entendues.";
+"The last lesson made nothing better, so nothing changed." = "La dernière leçon n’a rien amélioré, donc rien n’a changé.";
+"The last lesson broke off. Ramble tries again another night." = "La dernière leçon s’est interrompue. Ramble réessaiera une autre nuit.";
+"A lesson needs %@ GB of free space on this Mac." = "Une leçon demande %@ Go d’espace libre sur ce Mac.";
+"Ramble does not learn in Low Power Mode." = "Ramble n’apprend pas en mode économie d’énergie.";
+"Deleting what Ramble learned" = "Suppression de ce que Ramble a appris";
+"Delete what it learned…" = "Supprimer ce qu’il a appris…";
+"Delete what Ramble learned?" = "Supprimer ce que Ramble a appris ?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble écrira de nouveau avec le modèle standard. Ce qu’il a appris et le téléchargement associé sont supprimés, ce qui libère jusqu’à %@. Vos dictées restent.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Le professeur facultatif pour « Apprendre ma voix » est TheWhisper large-v3-turbo © TheStage AI, sous licence CC BY 4.0, créé à partir de Whisper © OpenAI (MIT). Conversion MLX par EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Votre voix";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Cette version du modèle vocal a appris de vos propres dictées. Quand elle est désactivée, Ramble utilise le modèle standard.";

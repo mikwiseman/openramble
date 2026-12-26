@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "U macOS-u 15 prevodite u prozoru Ramblea.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Uči moj glas";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Noću, dok se vaš Mac puni, Ramble uči iz vaših diktata i radi manje pogrešaka. Sve ostaje na ovom Macu.";
+"Needs one download of %@ MB." = "Potrebno je jedno preuzimanje od %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble koristi standardni model. Naučeno ostaje na ovom Macu dok ga ne obrišete.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Nema iz čega učiti dok je „%@” postavljeno na „%@”.";
+"Downloading, %@" = "Preuzimanje, %@";
+"%@ of %@ minutes of your dictations so far." = "Dosad %@ od %@ min vaših diktata.";
+"%@ of %@ new minutes of your dictations so far." = "Dosad %@ od %@ novih min vaših diktata.";
+"Learns tonight, while your Mac is charging." = "Učit će noćas, dok se vaš Mac puni.";
+"Learn now" = "Uči sada";
+"Learning, %@" = "Učenje, %@";
+"Learning, %@. It goes on when Ramble is free." = "Učenje, %@. Nastavlja se kad Ramble bude slobodan.";
+"Ramble has learned from your dictations." = "Ramble je učio iz vaših diktata.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Naučeno iz %@ min: %@ manje pogrešaka u diktatima koje nikad nije čuo.";
+"The last lesson made nothing better, so nothing changed." = "Posljednja lekcija ništa nije poboljšala, pa se ništa nije promijenilo.";
+"The last lesson broke off. Ramble tries again another night." = "Posljednja lekcija je prekinuta. Ramble će pokušati ponovno neke druge noći.";
+"A lesson needs %@ GB of free space on this Mac." = "Za lekciju treba %@ GB slobodnog prostora na ovom Macu.";
+"Ramble does not learn in Low Power Mode." = "Ramble ne uči u načinu niske potrošnje.";
+"Deleting what Ramble learned" = "Brisanje onoga što je Ramble naučio";
+"Delete what it learned…" = "Obriši naučeno…";
+"Delete what Ramble learned?" = "Obrisati ono što je Ramble naučio?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble će opet pisati sa standardnim modelom. Naučeno i ono što je za to preuzeto brišu se, čime se oslobađa do %@. Vaši diktati ostaju.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Neobavezni učitelj za „Uči moj glas” je TheWhisper large-v3-turbo © TheStage AI, licenca CC BY 4.0, nastao iz modela Whisper © OpenAI (MIT). Pretvorba u MLX: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Vaš glas";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ova verzija govornog modela učila je iz vaših diktata. Kad je isključena, Ramble koristi standardni model.";

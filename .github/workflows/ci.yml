@@ -37,6 +37,7 @@ jobs:
       desktop: ${{ steps.detect.outputs.desktop }}
       cli: ${{ steps.detect.outputs.cli }}
       web: ${{ steps.detect.outputs.web }}
+      lessons: ${{ steps.detect.outputs.lessons }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         if: github.event_name == 'pull_request'
@@ -50,14 +51,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true
+            apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true; lessons=true
           else
             changed=$(git diff --name-only "$BASE_SHA...HEAD")
             printf 'Changed files:\n%s\n' "$changed"
             has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 
             if has '^(\.github/workflows/ci\.yml|scripts/check\.sh|scripts/release\.sh)$'; then
-              apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true
+              apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true; lessons=true
             else
               apple=$(has '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)' && echo true || echo false)
               android=$(has '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))' && echo true || echo false)
@@ -68,6 +69,7 @@ jobs:
               desktop=$(has '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)' && echo true || echo false)
               # Of the desktop app's page the browser version has the look, the reeds and the words, and nothing of ui/window.
               web=$(has '^(web/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui/[^/]+$|ui/fonts/|src-tauri/l10n/[^/]+$)|scripts/(build|test)-web\.sh)' && echo true || echo false)
+              lessons=$(has '^(Packages/(LessonHelper|VoiceLessons)/|engine/)' && echo true || echo false)
               cli=$(has '^(apps/cli/|core/|engine/|Cargo\.|rust-toolchain\.toml|scripts/tests/test-server-install\.sh)' && echo true || echo false)
             fi
           fi
@@ -82,6 +84,7 @@ jobs:
             echo "desktop=$desktop"
             echo "cli=$cli"
             echo "web=$web"
+            echo "lessons=$lessons"
           } >> "$GITHUB_OUTPUT"
 
   test:
@@ -120,6 +123,11 @@ jobs:
           swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors
           swift test --skip-build --package-path Packages/LocalASR
 
+      - name: VoiceLessons
+        run: |
+          swift build --package-path Packages/VoiceLessons --build-tests -Xswiftc -warnings-as-errors
+          swift test --skip-build --package-path Packages/VoiceLessons
+
       - name: Persistent benchmark protocol
         run: |
           python3 -m py_compile scripts/benchmark-local-asr.py scripts/tests/test_benchmark_local_asr.py
@@ -146,7 +154,8 @@ jobs:
     # macos-26 VM (one FFI build, one macos-26 slot) so the whole CI run needs
     # at most two macos-26 runners at once and avoids runner queue cancellations.
     runs-on: macos-26
-    timeout-minutes: 45
+    # Enough for the day when MLX has to be compiled from nothing.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -189,6 +198,20 @@ jobs:
           ./scripts/tests/test-bootstrap-release-secrets.sh
           ./scripts/tests/test-release-keychain.sh
 
+      # The helper that learns a voice goes into the image below. What takes the
+      # minutes is MLX, so that is what is kept, for one Xcode and one version;
+      # our own files are new after every checkout and are compiled again.
+      - name: Which Xcode
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "build=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        with:
+          path: artifacts/lesson-helper-build
+          key: lesson-helper-mac-${{ steps.xcode.outputs.build }}-${{ hashFiles('Packages/LessonHelper/Package.swift', 'scripts/build-lesson-helper.sh') }}
+
       # Exercise the same Release configuration, production product name,
       # permanent bundle identifier, archive topology and DMG name as publishing.
       # CI has no Developer ID key, so build-dmg.sh re-signs this one artifact
@@ -201,6 +224,8 @@ jobs:
 
       - name: Mount and check the exact packaged DMG
         if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        env:
+          REQUIRE_LESSON_HELPER: "1"
         run: ./scripts/smoke-installed-artifact.sh artifacts/dmg/OpenRamble-*.dmg
 
       # Values on which the fate of already installed copies depends. Each
@@ -251,7 +276,7 @@ jobs:
           for file in \
             LICENSE NOTICE THIRD_PARTY_LICENSES.md \
             model-manifest.json Sparkle-LICENSE.txt \
-            ore-NOTICE.txt \
+            ore-NOTICE.txt lessons-LICENSES.txt \
             Parakeet-CC-BY-4.0.txt \
             Onest.ttf Onest-OFL.txt
           do
@@ -385,6 +410,48 @@ jobs:
         run: |
           cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
             --all-features
+
+  # The arithmetic of a lesson, on the processor: MLX has no Mac in it here. The
+  # Mac's own build of the helper is part of the image in "Mac app and release".
+  lesson-helper:
+    name: Lesson helper
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.lessons == 'true'
+    runs-on: ubuntu-24.04
+    # MLX Swift needs Swift 6.3. This is 6.4.4.
+    container: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      SPM_CUDA: "0"
+    steps:
+      # zstd is for the cache below, the rest is what MLX links.
+      - name: System libraries
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            libopenblas-dev liblapack-dev liblapacke-dev gfortran zstd
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # MLX takes four minutes to compile and changes only with its version.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: Packages/LessonHelper/.build
+          key: lesson-helper-linux-swift-6.4.4-${{ hashFiles('Packages/LessonHelper/Package.swift') }}
+
+      - name: Swift version
+        run: swift --version
+
+      - name: VoiceLessons
+        run: |
+          swift build --package-path Packages/VoiceLessons --build-tests -Xswiftc -warnings-as-errors
+          swift test --skip-build --package-path Packages/VoiceLessons
+
+      - name: LessonHelper
+        run: swift test --package-path Packages/LessonHelper
 
   linux-server:
     name: Linux server
@@ -632,6 +699,11 @@ jobs:
       # And the gate itself catches each way around it that has been found.
       - name: Check the gate
         run: ./scripts/tests/test-network-gate.sh
+
+      # So does the script that builds the helper which learns a voice: here
+      # with stand-ins for Apple's tools, for real in "Mac app and release".
+      - name: Check that a broken lesson helper is refused
+        run: ./scripts/tests/test-lesson-helper.sh
 
   # The Intel half of the universal app, built and run where it will run.
   #

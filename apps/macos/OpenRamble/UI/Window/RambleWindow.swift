@@ -273,8 +273,10 @@ private struct FollowsTheApp: ViewModifier {
                 // SwiftUI keeps the state of a closed window, and with it the
                 // open recording, its film and the still picture of it.
                 player.unload()
+                state.isPlayingBack = false
                 state.forgetHistorySearch()
             }
+            .onReceive(player.$isPlaying) { state.isPlayingBack = $0 }
             .onChange(of: state.historyRequest) { carryOut() }
             .onChange(of: state.pendingSpotlightItemID) { showFound() }
             .onChange(of: state.liveRecording?.id) { _, id in

@@ -93,6 +93,24 @@ extension ModelManifest {
         return try decode(from: LocalFile.read(url))
     }
 
+    /// The optional teacher of "Learn my voice". It writes nothing the person
+    /// reads: it only says what was said in the dictations a lesson uses.
+    public static func bundledLessonTeacher() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "lesson-teacher-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
+    /// Public clips of other people, which keep a lesson from spoiling every
+    /// other voice. `nil` as long as a release has no such pack.
+    public static func bundledLessonCompany() throws -> ModelManifest? {
+        guard let url = Bundle.module.url(forResource: "lesson-company-manifest", withExtension: "json") else {
+            return nil
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
     /// The optional 14 MB on-device speaker diarization CoreML bundle
     /// (`pyannote_segmentation` + `wespeaker_v2`).
     public static func bundledDiarization() throws -> ModelManifest {

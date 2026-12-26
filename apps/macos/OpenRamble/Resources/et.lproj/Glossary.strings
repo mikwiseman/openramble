@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15-s tõlkige Ramble'i aknas.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Õpi minu häält";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Öösel, kui teie Mac laeb, õpib Ramble teie dikteerimistest ja teeb vähem vigu. Kõik jääb sellesse Maci.";
+"Needs one download of %@ MB." = "Vaja on ühte %@ MB allalaadimist.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble kasutab standardmudelit. Õpitu jääb sellesse Maci, kuni te selle kustutate.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Kui „%@“ on „%@“, pole millestki õppida.";
+"Downloading, %@" = "Allalaadimine, %@";
+"%@ of %@ minutes of your dictations so far." = "Teie dikteerimisi on seni %@ / %@ minutit.";
+"%@ of %@ new minutes of your dictations so far." = "Teie uusi dikteerimisi on seni %@ / %@ minutit.";
+"Learns tonight, while your Mac is charging." = "Õpib täna öösel, kui teie Mac laeb.";
+"Learn now" = "Õpi kohe";
+"Learning, %@" = "Õpib, %@";
+"Learning, %@. It goes on when Ramble is free." = "Õpib, %@. Jätkab, kui Ramble on vaba.";
+"Ramble has learned from your dictations." = "Ramble on teie dikteerimistest õppinud.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Õpitud %@ minutist: %@ vähem vigu dikteerimistes, mida ta polnud kunagi kuulnud.";
+"The last lesson made nothing better, so nothing changed." = "Viimane õppetund ei teinud midagi paremaks, nii et midagi ei muutunud.";
+"The last lesson broke off. Ramble tries again another night." = "Viimane õppetund katkes. Ramble proovib mõnel teisel ööl uuesti.";
+"A lesson needs %@ GB of free space on this Mac." = "Õppetund vajab selles Macis %@ GB vaba ruumi.";
+"Ramble does not learn in Low Power Mode." = "Ramble ei õpi vähese energiatarbega režiimis.";
+"Deleting what Ramble learned" = "Ramble'i õpitu kustutamine";
+"Delete what it learned…" = "Kustuta õpitu…";
+"Delete what Ramble learned?" = "Kas kustutada see, mida Ramble on õppinud?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble kirjutab taas standardmudeliga. Õpitu ja selleks alla laaditu kustutatakse, mis vabastab kuni %@. Teie dikteerimised jäävad alles.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Funktsiooni „Õpi minu häält“ valikuline õpetaja on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). MLX-teisendus: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Teie hääl";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "See kõnemudeli versioon on õppinud teie enda dikteerimistest. Kui see on välja lülitatud, kasutab Ramble standardmudelit.";

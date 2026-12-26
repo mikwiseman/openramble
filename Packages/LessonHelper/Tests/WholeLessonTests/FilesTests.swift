@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+import VoiceLessons
+
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
+
+@testable import ramble_lessons
+
+private func folder() throws -> URL {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}
+
+private func bytes(_ x: some FixedWidthInteger) -> Data { withUnsafeBytes(of: x.littleEndian) { Data($0) } }
+
+/// A WAV file with one more part before the sound, as macOS writes them.
+private func wav(_ samples: [Int16], rate: UInt32 = 16000, channels: UInt16 = 1, promised: Int? = nil) -> Data {
+    let data = samples.reduce(into: Data()) { $0 += bytes($1) }
+    var out = Data("RIFF".utf8) + bytes(UInt32(0)) + Data("WAVEfmt ".utf8) + bytes(UInt32(16)) + bytes(UInt16(1)) + bytes(channels)
+    out += bytes(rate) + bytes(rate * 2) + bytes(UInt16(2)) + bytes(UInt16(16))
+    out += Data("junk".utf8) + bytes(UInt32(3)) + Data([1, 2, 3, 0])
+    return out + Data("data".utf8) + bytes(UInt32(promised ?? data.count)) + data
+}
+
+struct FilesTests {
+    @Test func onlyTheSoundOfADictationIsRead() throws {
+        let file = try folder().appendingPathComponent("a.wav")
+        func read(_ data: Data) throws -> [Float]? {
+            try data.write(to: file)
+            return sound(at: file.path)
+        }
+        #expect(try read(wav([0, 16384, -32768])) == [0, 0.5, -1])
+        // Cut off while it was recorded, so the head promises too much.
+        #expect(try read(wav([16384], promised: 1 << 30)) == [0.5])
+        #expect(try read(wav([1, 2], rate: 48000)) == nil)
+        #expect(try read(wav([1, 2], channels: 2)) == nil)
+        #expect(try read(Data("RIFF".utf8)) == nil)
+        #expect(try read(Data(repeating: 7, count: 100)) == nil)
+        #expect(sound(at: file.path + "-gone") == nil)
+    }
+
+    #if canImport(AVFoundation)
+    @Test func aPackedDictationSoundsTheSame() throws {
+        let samples = (0..<40_000).map { Int16(12_000 * sin(Double($0) * 0.05)) }, file = try folder().appendingPathComponent("a.flac")
+        let shape = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: shape, frameCapacity: 40_000))
+        buffer.frameLength = 40_000
+        samples.withUnsafeBufferPointer { buffer.int16ChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
+        do {
+            let settings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatFLAC, AVSampleRateKey: 16000, AVNumberOfChannelsKey: 1, AVEncoderBitDepthHintKey: 16,
+            ]
+            try AVAudioFile(forWriting: file, settings: settings, commonFormat: .pcmFormatInt16, interleaved: true).write(from: buffer)
+        }
+        #expect(sound(at: file.path) == samples.map { Float($0) / 32768 })
+    }
+    #endif
+
+    @Test func thePersonalFolderHoldsOneWholeVersion() throws {
+        let root = try folder().appendingPathComponent("Personal"), personal = PersonalFolder(root: root)
+        try personal.open()
+        #expect(try FileManager.default.attributesOfItem(atPath: personal.candidate.deletingLastPathComponent().path)[.posixPermissions] as? Int == 0o700)
+        // The smallest model file there can be.
+        let model = Data("GGUF".utf8) + bytes(UInt32(3)) + bytes(UInt64(0)) + bytes(UInt64(0)) + Data(repeating: 0, count: 104)
+        try model.write(to: personal.candidate)
+        try personal.keep(base: "abc")
+        let note = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("voice.json"))) as? [String: Any])
+        let sum = try #require(note["sha256"] as? String)
+        #expect(sum.count == 64 && note["base"] as? String == "abc" && note["byteCount"] as? Int == model.count)
+        #expect(FileManager.default.contents(atPath: root.appendingPathComponent(sum.prefix(12) + "/voice.gguf").path) == model)
+        // One that is not finished leaves the version in use alone.
+        try personal.open()
+        try Data([1]).write(to: personal.candidate)
+        personal.discard()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == [String(sum.prefix(12)), "voice.json"].sorted())
+        // The same once more is no fault.
+        try personal.open()
+        try model.write(to: personal.candidate)
+        try personal.keep(base: "abc")
+        #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent(sum.prefix(12) + "/voice.gguf").path))
+    }
+}

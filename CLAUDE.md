@@ -26,7 +26,8 @@ receive text in the active application.
 
 The shipping app has exactly three network areas:
 
-1. Explicit model downloads through `LocalASR/ModelDownloading.swift`.
+1. Explicit model downloads through `LocalASR/ModelDownloading.swift`, the
+   optional teacher of "Learn my voice" among them.
 2. Sparkle update checks and downloads through `SparkleUpdater.swift`.
    Scheduled checks are enabled by default and can be disabled in Settings;
    downloading and installing an update always requires a click.
@@ -35,6 +36,12 @@ The shipping app has exactly three network areas:
    nothing before the person adds a device, and calls and answers only local
    addresses. What may be said there is decided by `core/ramble-sync`, which
    has no network access; see `docs/sync.md`.
+
+Its helper `ramble-lessons` (`Packages/LessonHelper`) has none, although it is
+built on MLX, which brings code for sockets. `LessonQuiet` shuts the network for
+the process with `sandbox_init` before any other line of `main.swift` runs, and
+MLX's JACCL trait stays off. The gate pins both, and
+`scripts/smoke-installed-artifact.sh` has the finished program try to connect.
 
 The desktop app (Windows, Linux) has two:
 
@@ -87,7 +94,21 @@ the public privacy description in `README.md` if this boundary ever changes.
   protocols for system boundaries.
 - `Packages/LocalASR` depends on `DictationCore` and owns model installation and
   recognition. Only `TranscribeCppAdapter.swift` and `OreAdapter.swift` may
-  import a recognition engine.
+  import a recognition engine in the apps. The one program beside them that
+  does is the lesson helper.
+- `Packages/VoiceLessons` decides everything about "Learn my voice" and does
+  none of it: which dictations teach and which only test, when a lesson may
+  run, what counts as a mistake, whether a taught version stays, and the words
+  between the app and the helper (`LessonJob`, `LessonMessage`). Pure, no
+  dependencies, tested on Linux too.
+- `Packages/LessonHelper` is `ramble-lessons`, which gives the lesson: MLX
+  Swift, Swift 6.3, Apple silicon only, and a process of its own, so that a
+  fault or its 4 GB of memory never touch a dictation. It takes its job on
+  standard input and answers on standard output. The app does not depend on it
+  and offers lessons only if it finds it in `Contents/MacOS`.
+  `./scripts/build-lesson-helper.sh` builds it, `scripts/build-dmg.sh` puts it
+  into the image, and on Linux
+  `SPM_CUDA=0 swift test --package-path Packages/LessonHelper` tests it.
 - `apps/macos` contains the thin SwiftUI/AppKit application layer.
 - `apps/ios` is the iPhone app: SwiftUI for iOS 26 on the same two packages
   (DictationCore's pure logic, not DictationAudio, whose capture is Core Audio
@@ -138,7 +159,8 @@ and an optional camera bubble is composited into a local H.264 MP4. This path
 does not add a media server, cloud storage, YouTube integration, or another
 network exception.
 
-LocalASR depends on DictationCore. Recognition runs in the application process.
+LocalASR depends on DictationCore. Recognition runs in the application process,
+a lesson in the helper's.
 No package depends on the application layer.
 
 ### The shared core (cross-platform)
@@ -197,8 +219,11 @@ No package depends on the application layer.
 - Never log dictated text, individual words, keystrokes, or user file names.
   Two stores persist audio and transcripts, and both are documented in
   `README.md`: dictation history, bounded by an explicit retention setting, and
-  recordings, bounded by nothing except the person deleting them. Anything that
-  persists a third thing writes its own README paragraph before it lands.
+  recordings, bounded by nothing except the person deleting them. The version of
+  the model that learned a voice (`Models/Personal`) is a third thing with its
+  own paragraph, and `LessonRecord` keeps only numbers about the last lesson; a
+  lesson writes no words, no sound and no teacher's text to the disk. Anything
+  that persists a fourth writes its README paragraph before it lands.
 - Write to the clipboard only with
   `prepareForNewContents(with: .currentHostOnly)` and the required transient and
   concealed markers. A plain `clearContents()` can leak dictation through

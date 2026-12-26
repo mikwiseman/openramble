@@ -74,7 +74,8 @@ enum Setting: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What it was called before the one window, or what macOS calls it.
+    /// What it was called before the one window, what macOS calls it, or what
+    /// else stands in its row.
     private var formerNames: [String] {
         switch self {
         case .whoIsHeard, .voice: [L10n.tr("Voice Lock")]
@@ -82,6 +83,7 @@ enum Setting: String, CaseIterable, Identifiable {
         case .permissions: [L10n.tr("Accessibility")]
         case .recordKeys: [L10n.tr("Record")]
         case .aiApps, .commandLine: [L10n.tr("Integrations")]
+        case .speechModel: [L10n.mac("Learn my voice")]
         default: []
         }
     }

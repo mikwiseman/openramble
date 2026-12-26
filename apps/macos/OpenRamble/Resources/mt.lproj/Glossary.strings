@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Fuq macOS 15, ittraduċi fit-tieqa ta’ Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Tgħallem leħni";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Billejl, waqt li l-Mac tiegħek ikun qed jiċċarġja, Ramble jitgħallem mid-dettaturi tiegħek u jagħmel inqas żbalji. Kollox jibqa’ fuq dan il-Mac.";
+"Needs one download of %@ MB." = "Hemm bżonn tniżżila waħda ta’ %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble juża l-mudell standard. Dak li tgħallem jibqa’ fuq dan il-Mac sakemm tħassru.";
+"There is nothing to learn from while “%@” is set to “%@”." = "M’hemm xejn minn xiex jitgħallem sakemm “%@” ikun fuq “%@”.";
+"Downloading, %@" = "Qed jitniżżel, %@";
+"%@ of %@ minutes of your dictations so far." = "S’issa %@ minn %@ min tad-dettaturi tiegħek.";
+"%@ of %@ new minutes of your dictations so far." = "S’issa %@ minn %@ min ġodda tad-dettaturi tiegħek.";
+"Learns tonight, while your Mac is charging." = "Jitgħallem illejla, waqt li l-Mac tiegħek ikun qed jiċċarġja.";
+"Learn now" = "Tgħallem issa";
+"Learning, %@" = "Qed jitgħallem, %@";
+"Learning, %@. It goes on when Ramble is free." = "Qed jitgħallem, %@. Ikompli meta Ramble ikun liberu.";
+"Ramble has learned from your dictations." = "Ramble tgħallem mid-dettaturi tiegħek.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Tgħallem minn %@ min: %@ inqas żbalji f’dettaturi li qatt ma kien sema’.";
+"The last lesson made nothing better, so nothing changed." = "L-aħħar lezzjoni ma tejbet xejn, għalhekk ma nbidel xejn.";
+"The last lesson broke off. Ramble tries again another night." = "L-aħħar lezzjoni nqatgħet. Ramble jerġa’ jipprova lejl ieħor.";
+"A lesson needs %@ GB of free space on this Mac." = "Lezzjoni teħtieġ %@ GB ta’ spazju ħieles fuq dan il-Mac.";
+"Ramble does not learn in Low Power Mode." = "Ramble ma jitgħallimx fil-modalità ta’ enerġija baxxa.";
+"Deleting what Ramble learned" = "Qed jitħassar dak li tgħallem Ramble";
+"Delete what it learned…" = "Ħassar dak li tgħallem…";
+"Delete what Ramble learned?" = "Tħassar dak li tgħallem Ramble?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble jerġa’ jikteb bil-mudell standard. Dak li tgħallem u dak li tniżżel għalih jitħassru, u jinħelsu sa %@. Id-dettaturi tiegħek jibqgħu.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "L-għalliem opzjonali għal “Tgħallem leħni” huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Konverżjoni MLX minn EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Leħnek";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Din il-verżjoni tal-mudell tad-diskors tgħallmet mid-dettaturi tiegħek. Meta tkun mitfija, Ramble juża l-mudell standard.";

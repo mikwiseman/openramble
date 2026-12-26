@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Vertaal op macOS 15 in het venster van Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Leer mijn stem";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "’s Nachts, terwijl je Mac oplaadt, leert Ramble van je dictaten en maakt het minder fouten. Alles blijft op deze Mac.";
+"Needs one download of %@ MB." = "Hiervoor is één download van %@ MB nodig.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble gebruikt het standaardmodel. Wat het heeft geleerd, blijft op deze Mac tot je het verwijdert.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Er is niets om van te leren zolang “%@” op “%@” staat.";
+"Downloading, %@" = "Downloaden, %@";
+"%@ of %@ minutes of your dictations so far." = "Tot nu toe %@ van %@ minuten van je dictaten.";
+"%@ of %@ new minutes of your dictations so far." = "Tot nu toe %@ van %@ nieuwe minuten van je dictaten.";
+"Learns tonight, while your Mac is charging." = "Leert vannacht, terwijl je Mac oplaadt.";
+"Learn now" = "Leer nu";
+"Learning, %@" = "Leert, %@";
+"Learning, %@. It goes on when Ramble is free." = "Leert, %@. Het gaat verder als Ramble vrij is.";
+"Ramble has learned from your dictations." = "Ramble heeft van je dictaten geleerd.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Geleerd van %@ minuten: %@ minder fouten in dictaten die het nooit had gehoord.";
+"The last lesson made nothing better, so nothing changed." = "De laatste les maakte niets beter, dus er is niets veranderd.";
+"The last lesson broke off. Ramble tries again another night." = "De laatste les is afgebroken. Ramble probeert het een andere nacht opnieuw.";
+"A lesson needs %@ GB of free space on this Mac." = "Een les heeft %@ GB vrije ruimte nodig op deze Mac.";
+"Ramble does not learn in Low Power Mode." = "Ramble leert niet in de energiebesparingsmodus.";
+"Deleting what Ramble learned" = "Verwijderen wat Ramble heeft geleerd";
+"Delete what it learned…" = "Verwijder wat het heeft geleerd…";
+"Delete what Ramble learned?" = "Verwijderen wat Ramble heeft geleerd?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble schrijft weer met het standaardmodel. Wat het heeft geleerd en de download daarvoor verdwijnen, wat tot %@ vrijmaakt. Je dictaten blijven.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "De optionele leraar voor “Leer mijn stem” is TheWhisper large-v3-turbo © TheStage AI, gelicentieerd onder CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). MLX-conversie door EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Je stem";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Deze versie van het spraakmodel heeft geleerd van je eigen dictaten. Als deze versie uit staat, gebruikt Ramble het standaardmodel.";

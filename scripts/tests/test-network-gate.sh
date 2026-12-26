@@ -44,6 +44,11 @@ copy() {
   mkdir -p "$tree/apps/ios"
   cp -R "$REPOSITORY_ROOT/apps/ios/OpenRamble" "$REPOSITORY_ROOT/apps/ios/Kit" \
     "$REPOSITORY_ROOT/apps/ios/Widgets" "$tree/apps/ios/"
+  mkdir -p "$tree/Packages/LessonHelper" "$tree/Packages/VoiceLessons"
+  cp "$REPOSITORY_ROOT/Packages/LessonHelper/Package.swift" "$tree/Packages/LessonHelper/"
+  cp -R "$REPOSITORY_ROOT/Packages/LessonHelper/Sources" "$tree/Packages/LessonHelper/Sources"
+  cp "$REPOSITORY_ROOT/Packages/VoiceLessons/Package.swift" "$tree/Packages/VoiceLessons/"
+  cp -R "$REPOSITORY_ROOT/Packages/VoiceLessons/Sources" "$tree/Packages/VoiceLessons/Sources"
   mkdir -p "$tree/web/ramble"
   cp "$REPOSITORY_ROOT"/web/ramble/*.* "$tree/web/ramble/"
   cp -R "$REPOSITORY_ROOT/apps/desktop/ui" "$tree/apps/desktop/ui"
@@ -153,6 +158,80 @@ expect_fail "$tree" "setItems without .localOnly passed"
 tree=$(copy)
 sed -i.bak 's/options: \[\.localOnly: true\]/options: [:]/' "$tree/apps/ios/OpenRamble/System/Clipboard.swift"
 expect_fail "$tree" "Clipboard.swift without .localOnly passed"
+
+# The helper that learns a voice: no way out of its own, and the network shut
+# before anything else, although the library it is built on has sockets.
+LESSON_MAIN=Packages/LessonHelper/Sources/ramble-lessons/main.swift
+LESSON_QUIET=Packages/LessonHelper/Sources/LessonQuiet/LessonQuiet.c
+LESSON_PACKAGE=Packages/LessonHelper/Package.swift
+
+# Each change is made to a fresh copy and has to change it: a pattern that no
+# longer matches would otherwise pass off the clean tree as the broken one.
+expect_lesson_fail() {
+  local file="$1" change="$2" reason="$3"
+  tree=$(copy)
+  sed -i.bak -E "$change" "$tree/$file"
+  if cmp -s "$tree/$file" "$tree/$file.bak"; then fail_test "nothing was broken for: $reason"; fi
+  rm "$tree/$file.bak"
+  expect_fail "$tree" "$reason"
+  grep -qF "VIOLATION: the helper that learns a voice" "$TEMP_DIRECTORY/gate.out" \
+    || { cat "$TEMP_DIRECTORY/gate.out" >&2; fail_test "the gate failed for another reason than: $reason"; }
+}
+
+expect_lesson_fail "$LESSON_MAIN" 's/^guard lesson_shut_network.*$//' \
+  "a helper that never shuts its network passed"
+expect_lesson_fail "$LESSON_MAIN" $'s/^guard lesson_shut_network/print("first")\\\n&/' \
+  "a helper that does something before it shuts its network passed"
+expect_lesson_fail "$LESSON_MAIN" 's/^(guard lesson_shut_network)/_ = 1; \1/' \
+  "a statement before the shut on its own line passed"
+expect_lesson_fail "$LESSON_MAIN" $'s/^guard lesson_shut_network/#if os(Linux)\\\n&/' \
+  "a shut that is only compiled elsewhere passed"
+expect_lesson_fail "$LESSON_MAIN" 's/lesson_shut_network\(\) == 0/true/' \
+  "a guard that asks nothing passed"
+expect_lesson_fail "$LESSON_QUIET" 's/deny network/deny file-write/' \
+  "a sandbox that leaves the network open passed"
+expect_lesson_fail "$LESSON_QUIET" 's/int shut = sandbox_init\(.*$/int shut = 0;/' \
+  "LessonQuiet without sandbox_init passed"
+expect_lesson_fail "$LESSON_QUIET" 's/return shut;/return 0;/' \
+  "a shut that hides its failure passed"
+expect_lesson_fail "$LESSON_QUIET" 's/^( *)(int shut = sandbox_init)/\1\/\/ \2/' \
+  "a sandbox_init in a comment passed"
+expect_lesson_fail "$LESSON_PACKAGE" 's/, traits: \[\]//' \
+  "MLX with its default way to other computers passed"
+expect_lesson_fail "$LESSON_PACKAGE" 's/traits: \[\]/traits: ["JACCL"]/' \
+  "MLX with JACCL switched on passed"
+expect_lesson_fail "$LESSON_PACKAGE" 's/exact: ("[0-9.]+", traits)/from: \1/' \
+  "an mlx-swift that moves by itself passed"
+expect_lesson_fail "$LESSON_PACKAGE" $'s/^    dependencies: \\[$/&\\\n        .package(url: "https:\\/\\/github.com\\/swift-server\\/async-http-client", exact: "1.30.0"),/' \
+  "an HTTP client among the helper's packages passed"
+
+inject_lesson_fail() {
+  tree=$(copy)
+  printf '\n%s\n' "$2" >> "$tree/$1"
+  expect_fail "$tree" "$3"
+}
+inject_lesson_fail Packages/LessonHelper/Sources/LessonTeacher/Teacher.swift \
+  'let probe = URLSession.shared' "the teacher reaching the network passed"
+inject_lesson_fail Packages/LessonHelper/Sources/LessonNet/Probe.swift \
+  'let there = connect(1, nil, 0)' "a new file of the helper opening a connection passed"
+inject_lesson_fail "$LESSON_MAIN" \
+  'let away = Process()' "the helper starting another program passed"
+inject_lesson_fail "$LESSON_MAIN" \
+  'if socket(1, 1, 0) >= 0 { system("curl") }' "a program started beside the network check passed"
+inject_lesson_fail Packages/LessonHelper/Sources/LessonNet/Probe.swift \
+  'let group = try MLXDistributed.initialize()' "MLX's own way to other computers passed"
+inject_lesson_fail Packages/LessonHelper/Sources/LessonNet/Probe.swift \
+  'func lesson_shut_network() -> Int32 { 0 }' "a shut that shuts nothing passed"
+inject_lesson_fail Packages/VoiceLessons/Sources/VoiceLessons/LessonJob.swift \
+  'import Network' "the rules that the app and the helper share reaching the network passed"
+
+tree=$(copy)
+printf '\nlet there = socket(AF_INET, SOCK_STREAM, 0)\nlet refused = connect(there, nil, 0)\n' >> "$tree/$LESSON_MAIN"
+expect_pass "$tree" "the network check of the helper itself failed the gate"
+
+tree=$(copy)
+rm -r "$tree/Packages/LessonHelper/Sources"
+expect_fail "$tree" "a helper whose code is somewhere else passed unread"
 
 # The page of the Windows and Linux app names no address, in any of its files.
 tree=$(copy)

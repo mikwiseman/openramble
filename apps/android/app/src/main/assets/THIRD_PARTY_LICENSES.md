@@ -253,6 +253,37 @@ user clicks Download in the app.
 All 10 model files are verified against their pinned SHA-256 checksums before
 installation.
 
+## What "Learn my voice" downloads (optional, Macs with Apple silicon)
+
+Both are downloaded only after the user switches Learn my voice on, from pinned
+revisions, and are checked against pinned SHA-256 sums. The program that uses
+them has no network access.
+
+### TheWhisper large-v3-turbo, 8 bits, MLX conversion
+
+The teacher: it writes down what was said in the dictations a lesson uses.
+
+- Converted distribution:
+  https://huggingface.co/enconvo/thewhisper-large-v3-turbo-8bit-mlx
+- Pinned revision: `7f32519e6f6ffb9314426ee3c8efc2557dad94b9`
+- Based on TheWhisper by TheStage AI (CC BY 4.0), which is based on Whisper
+  large-v3-turbo by OpenAI (MIT)
+
+### Recordings of other people
+
+76 MB of short clips on which a lesson is held to what the model did before, so
+that Voice Lock and every other voice stay as they are. We cut the recordings,
+mixed some of them with each other and with noise, and added numbers that
+describe the voices. The readers did not endorse this.
+
+- [LibriSpeech](https://www.openslr.org/12/) dev-clean, V. Panayotov et al.
+  (CC BY 4.0)
+- [Multilingual LibriSpeech](https://www.openslr.org/94/), V. Pratap et al.:
+  German, Spanish, French and Polish (CC BY 4.0)
+- [Russian LibriSpeech](https://www.openslr.org/96/) (public domain in the USA)
+- [DEMAND](https://zenodo.org/records/1227121), J. Thiemann et al.: noise of an
+  office, a cafeteria, a restaurant, a street and a car (CC BY 4.0)
+
 ## Libraries bundled with the application
 
 | Component | Version | License | Purpose |

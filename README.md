@@ -52,11 +52,15 @@ The [guide](docs/guide.md) has the voice commands, shortcuts and limits.
 
 Your voice and your words stay on your device. Ramble has no account, no analytics and no cloud, and it never logs what you say. It uses a network for these things only:
 
-1. **The speech model,** and a small second one that tells voices apart, when you press Download. They come from Hugging Face or GitHub.
+1. **The speech model,** and a small second one that tells voices apart, when you press Download. They come from Hugging Face or GitHub. On the Mac, switching on Learn my voice also downloads its teacher and some free recordings of other people (0.94 GB together, from Hugging Face).
 2. **Updates on the Mac.** Once a day it asks GitHub for the newest version number. You can turn this off. Nothing is downloaded or installed until you click.
 3. **Your own devices,** if you add one. From version 0.66 they share your dictionary and your word counts over your local network, encrypted, never over the internet.
 
-Dictations and recordings are kept on your device until you delete them, or for as long as you set. An [automatic check](scripts/check-network-surface.sh) fails the build if any other code reaches for the network. [Everything Ramble stores and sends](docs/privacy.md)
+Dictations and recordings are kept on your device until you delete them, or for as long as you set.
+
+**Learn my voice,** new in 0.69 on Macs with Apple silicon, is off until you switch it on. At night, while the Mac is charging, or when you ask for it, Ramble learns from the dictations in your history, on the Mac itself. It keeps the version of the speech model that learned, about 0.9 GB and readable only by you, and a few numbers about the last lesson, until you delete them. Your words, copies of your dictations and what the teacher wrote are never written to the disk for it.
+
+An [automatic check](scripts/check-network-surface.sh) fails the build if any other code reaches for the network. [Everything Ramble stores and sends](docs/privacy.md)
 
 ## The engine
 

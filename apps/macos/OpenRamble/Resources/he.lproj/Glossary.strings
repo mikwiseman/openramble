@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "ב-macOS 15 מתרגמים בחלון של Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "לימוד הקול שלי";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "בלילה, בזמן שה-Mac נטען, Ramble לומד מההכתבות שלך וטועה פחות. הכול נשאר ב-Mac הזה.";
+"Needs one download of %@ MB." = "נדרשת הורדה אחת של %@ מ״ב.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble משתמש במודל הרגיל. מה שנלמד נשאר ב-Mac הזה עד למחיקה.";
+"There is nothing to learn from while “%@” is set to “%@”." = "אין ממה ללמוד כל עוד ״%@״ מוגדר כ״%@״.";
+"Downloading, %@" = "בהורדה, %@";
+"%@ of %@ minutes of your dictations so far." = "%@ מתוך %@ דקות של ההכתבות שלך עד כה.";
+"%@ of %@ new minutes of your dictations so far." = "%@ מתוך %@ דקות חדשות של ההכתבות שלך עד כה.";
+"Learns tonight, while your Mac is charging." = "ילמד הלילה, בזמן שה-Mac נטען.";
+"Learn now" = "ללמוד עכשיו";
+"Learning, %@" = "לומד, %@";
+"Learning, %@. It goes on when Ramble is free." = "לומד, %@. ימשיך כאשר Ramble יתפנה.";
+"Ramble has learned from your dictations." = "Ramble למד מההכתבות שלך.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "נלמד מ-%@ דקות: %@ פחות טעויות בהכתבות שלא נשמעו קודם.";
+"The last lesson made nothing better, so nothing changed." = "השיעור האחרון לא שיפר דבר, ולכן דבר לא השתנה.";
+"The last lesson broke off. Ramble tries again another night." = "השיעור האחרון נקטע. Ramble ינסה שוב בלילה אחר.";
+"A lesson needs %@ GB of free space on this Mac." = "שיעור דורש %@ ג״ב של מקום פנוי ב-Mac הזה.";
+"Ramble does not learn in Low Power Mode." = "Ramble לא לומד במצב צריכת חשמל נמוכה.";
+"Deleting what Ramble learned" = "מוחק את מה ש-Ramble למד";
+"Delete what it learned…" = "מחיקת מה שנלמד…";
+"Delete what Ramble learned?" = "למחוק את מה ש-Ramble למד?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble יחזור לכתוב עם המודל הרגיל. מה שנלמד וההורדה שנדרשה לכך יימחקו, וכך יתפנו עד %@. ההכתבות שלך יישארו.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "המורה האופציונלי עבור ״לימוד הקול שלי״ הוא TheWhisper large-v3-turbo © TheStage AI, ברישיון CC BY 4.0, שנוצר מתוך Whisper © OpenAI (MIT). המרה ל-MLX: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "הקול שלך";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "הגרסה הזאת של מודל הדיבור למדה מההכתבות שלך. כשהיא כבויה, Ramble משתמש במודל הרגיל.";

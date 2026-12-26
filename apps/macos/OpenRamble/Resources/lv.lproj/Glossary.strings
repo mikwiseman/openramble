@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15 versijā tulkojiet Ramble logā.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Apgūt manu balsi";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Naktī, kamēr jūsu Mac tiek uzlādēts, Ramble mācās no jūsu diktātiem un pieļauj mazāk kļūdu. Viss paliek šajā Mac.";
+"Needs one download of %@ MB." = "Vienreiz jālejupielādē %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble izmanto standarta modeli. Apgūtais paliek šajā Mac, līdz jūs to izdzēsīsiet.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Nav no kā mācīties, kamēr „%@” ir „%@”.";
+"Downloading, %@" = "Notiek lejupielāde, %@";
+"%@ of %@ minutes of your dictations so far." = "Jūsu diktātu minūtes līdz šim: %@ no %@.";
+"%@ of %@ new minutes of your dictations so far." = "Jūsu jauno diktātu minūtes līdz šim: %@ no %@.";
+"Learns tonight, while your Mac is charging." = "Mācīsies šonakt, kamēr jūsu Mac tiek uzlādēts.";
+"Learn now" = "Mācīties tūlīt";
+"Learning, %@" = "Mācās, %@";
+"Learning, %@. It goes on when Ramble is free." = "Mācās, %@. Turpinās, kad Ramble būs brīvs.";
+"Ramble has learned from your dictations." = "Ramble ir mācījies no jūsu diktātiem.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Apgūts no %@ min: par %@ mazāk kļūdu diktātos, ko tas nekad nebija dzirdējis.";
+"The last lesson made nothing better, so nothing changed." = "Pēdējā nodarbība neko neuzlaboja, tāpēc nekas nav mainījies.";
+"The last lesson broke off. Ramble tries again another night." = "Pēdējā nodarbība pārtrūka. Ramble mēģinās vēlreiz citā naktī.";
+"A lesson needs %@ GB of free space on this Mac." = "Nodarbībai šajā Mac vajag %@ GB brīvas vietas.";
+"Ramble does not learn in Low Power Mode." = "Ramble nemācās mazjaudas režīmā.";
+"Deleting what Ramble learned" = "Tiek dzēsts Ramble apgūtais";
+"Delete what it learned…" = "Dzēst apgūto…";
+"Delete what Ramble learned?" = "Vai dzēst to, ko Ramble ir apguvis?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble atkal rakstīs ar standarta modeli. Apgūtais un tam lejupielādētais tiks dzēsts, atbrīvojot līdz %@. Jūsu diktāti paliek.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Papildu skolotājs iestatījumam „Apgūt manu balsi” ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). MLX konvertēšana: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Jūsu balss";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Šī runas modeļa versija ir mācījusies no jūsu diktātiem. Kad tā ir izslēgta, Ramble izmanto standarta modeli.";

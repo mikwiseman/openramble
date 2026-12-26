@@ -337,6 +337,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Pe macOS 15, traduceți în fereastra Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Învățați vocea mea";
+"At night, while your Mac is charging, Ramble learns from your dictations and makes fewer mistakes. Everything stays on this Mac." = "Noaptea, cât timp Mac-ul dvs. se încarcă, Ramble învață din dictările dvs. și face mai puține greșeli. Totul rămâne pe acest Mac.";
+"Needs one download of %@ MB." = "Este necesară o descărcare de %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble folosește modelul standard. Ce a învățat rămâne pe acest Mac până la ștergere.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Nu există din ce învăța cât timp „%@” este setat la „%@”.";
+"Downloading, %@" = "Se descarcă, %@";
+"%@ of %@ minutes of your dictations so far." = "Până acum %@ din %@ min din dictările dvs.";
+"%@ of %@ new minutes of your dictations so far." = "Până acum %@ din %@ min noi din dictările dvs.";
+"Learns tonight, while your Mac is charging." = "Învață la noapte, cât timp Mac-ul dvs. se încarcă.";
+"Learn now" = "Învățați acum";
+"Learning, %@" = "Se învață, %@";
+"Learning, %@. It goes on when Ramble is free." = "Se învață, %@. Continuă când Ramble este liber.";
+"Ramble has learned from your dictations." = "Ramble a învățat din dictările dvs.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "A învățat din %@ min: cu %@ mai puține greșeli în dictări pe care nu le auzise niciodată.";
+"The last lesson made nothing better, so nothing changed." = "Ultima lecție nu a îmbunătățit nimic, așa că nu s-a schimbat nimic.";
+"The last lesson broke off. Ramble tries again another night." = "Ultima lecție s-a întrerupt. Ramble încearcă din nou în altă noapte.";
+"A lesson needs %@ GB of free space on this Mac." = "O lecție are nevoie de %@ GB de spațiu liber pe acest Mac.";
+"Ramble does not learn in Low Power Mode." = "Ramble nu învață în modul Consum redus.";
+"Deleting what Ramble learned" = "Se șterge ce a învățat Ramble";
+"Delete what it learned…" = "Ștergeți ce a învățat…";
+"Delete what Ramble learned?" = "Ștergeți ce a învățat Ramble?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble scrie din nou cu modelul standard. Ce a învățat și descărcarea aferentă se șterg, ceea ce eliberează până la %@. Dictările dvs. rămân.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Profesorul opțional pentru „Învățați vocea mea” este TheWhisper large-v3-turbo © TheStage AI, sub licența CC BY 4.0, creat din Whisper © OpenAI (MIT). Conversie MLX de EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Vocea dvs.";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Această versiune a modelului de vorbire a învățat din dictările dvs. Când este dezactivată, Ramble folosește modelul standard.";

@@ -103,6 +103,11 @@ WAI_MODELS_ROOT="${WAI_MODELS_ROOT:-$MODELS_ROOT_DEFAULT}"
 The release dictates for real and cannot do it without one:
   asr-bench import <dir with parakeet-tdt-0.6b-v3-Q8_0.gguf>"
 
+# The helper behind "Learn my voice" needs Xcode 26.4 and its Metal compiler.
+if [[ "${LESSON_HELPER:-1}" == "1" ]]; then
+  ./scripts/build-lesson-helper.sh --check || fail "This Mac cannot build the lesson helper."
+fi
+
 if $DRY_RUN; then
   say "Dry run: everything above is what a real ship would have checked"
   echo "  version      $VERSION"
