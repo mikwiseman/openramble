@@ -103,7 +103,11 @@ public enum DictationFinalizationPolicy {
 
 /// Limit the duration of one dictation.
 public enum DictationDurationPolicy {
-    /// Minimum for live recognition. Shorter audio may still belong in History.
+    /// In short, there is nothing to recognize.
+    ///
+    /// The engine refuses to work with records less than 300 ms, but this is not only the case
+    /// in it: a person who pressed and immediately released a key simply changed his mind.
+    /// Showing him a recognition error means frightening him out of the blue.
     public static let minimum: TimeInterval = 0.35
 
     /// Is there anything to recognize.
@@ -129,7 +133,11 @@ public enum DictationDurationPolicy {
     /// muted, dead or taken by another application.
     public static let minimumHoldForSilentInput: TimeInterval = 1.5
 
-    /// Fallback for a microphone that has not opened or a missing key timestamp.
+    /// The recording did not reach the `minimum`. Was that the person or the device?
+    ///
+    /// Only the hold decides. Duration is not asked about here: a recording that
+    /// did not reach the minimum after a long hold is a faulty input, whether
+    /// there are zero frames in it or a third of a second.
     public static func outcomeForShortRecording(held: TimeInterval) -> ShortRecordingOutcome {
         held >= minimumHoldForSilentInput ? .reportSilentInput : .dropSilently
     }
@@ -141,20 +149,23 @@ public enum DictationDurationPolicy {
     // is no engineering reason left to interrupt anyone mid-sentence.
 }
 
-/// A segmentation threshold is too loud for deciding what to delete.
-/// Even a whisper that gave the model no words belongs in History.
+/// Whether a take that the model found no words in heard anything at all.
+///
+/// Asked only after recognition came back empty, so quiet speech never gets
+/// here: the installed model wrote a spoken sentence out at peaks of 0.015,
+/// 0.01 and 0.005, with and without a room-noise floor - word for word in five
+/// of the six, one word changed in the quietest - while zeros, noise and a
+/// lone click came back empty. A take that came back empty and
+/// never reached the floor heard silence - a muted, dead or wrong microphone,
+/// or a person who said nothing - and keeping it would fill History with rows
+/// of nothing.
 public enum SilentTakePolicy {
+    /// The same floor the segmenter uses; reaching it counts as sound.
     public static let floor = SpeechSegmenter.Parameters.defaultSpeechPeak
 
-    /// Missing samples cannot prove silence. A full 10 ms block can show
-    /// sound down to one step of the saved 16-bit WAV. Keep uncertain audio,
-    /// including room noise. A stuck rail or a tiny fixed offset is silent.
+    /// `nil` or empty samples cannot prove silence, so the take is kept.
     public static func heardOnlySilence(_ samples: [Float]?) -> Bool {
-        guard let samples, let first = samples.first else { return false }
-        guard samples.count >= MicrophoneWake.blockSamples else {
-            return !samples.contains { abs($0) >= floor }
-        }
-        guard abs(first) <= 0.001 || abs(first) >= 1 else { return false }
-        return !samples.contains { abs($0 - first) >= 1.0 / 32_768 }
+        guard let samples, !samples.isEmpty else { return false }
+        return !samples.contains { abs($0) >= floor }
     }
 }

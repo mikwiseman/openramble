@@ -853,7 +853,7 @@ private struct StormGenerator {
     }
 }
 
-private final class SteppedDate: @unchecked Sendable {
+final class SteppedDate: @unchecked Sendable {
     private let lock = NSLock()
     private var date = Date(timeIntervalSince1970: 1_000_000)
     private var tick = ContinuousClock.now

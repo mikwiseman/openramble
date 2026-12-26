@@ -1907,17 +1907,35 @@ public final class DictationController {
             return
         }
 
-        // The recognizer needs a minimum duration. History does not.
+        // Pressed and immediately released - nothing to recognize. The engine on such
+        // records refuse to work, but show an error because of this
+        // incorrect: the person simply changed his mind.
+        //
+        // The recorded audio alone does not tell these two stories apart. The key,
+        // held for a dozen seconds against a muted, dead or occupied microphone,
+        // gives exactly the same empty recording - and being silent about it means
+        // eating up an entire dictated paragraph without a single word of
+        // explanation. Therefore, the hold is asked here, and this is the only
+        // place where the session needs it.
         guard DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) else {
-            if await keepShortSound(recording, session: session) { return }
             // A queued take may open after release or wait for another take
             // to finish. Neither instant measures how long its key was down.
             let held: TimeInterval
+            var keyDown: TimeInterval
             if let queuedPress, let stopRequestedAt {
                 held = queuedPress.duration(to: stopRequestedAt) / .seconds(1)
+                keyDown = held
             } else {
                 held = elapsedSeconds()
+                keyDown = held
+                if let beganAt, let stopSLORequestedAt {
+                    keyDown = max(held, beganAt.duration(to: stopSLORequestedAt) / .seconds(1))
+                }
             }
+            // A touched key has nothing to keep, whatever the room sounds like. After a
+            // real hold, a microphone that opened late can still have caught the last word.
+            if DictationDurationPolicy.outcomeForShortRecording(held: keyDown) == .reportSilentInput,
+               await keepShortSound(recording, session: session) { return }
             let outcome = DictationDurationPolicy.outcomeForShortRecording(held: held)
             await discard(recording.url, session: session)
             switch outcome {
