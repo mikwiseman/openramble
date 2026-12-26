@@ -2623,11 +2623,14 @@ public final class DictationController {
             words: temporary ? [] : words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
             isLate: false, hasWholeAudio: source != nil
         ))
-        if wantsAudio && historyEndsWithApp?() != true && (kept != true || source == nil) {
+        if wantsAudio && historyEndsWithApp?() != true && kept != true {
             // Keep the best available file for the existing recovery scan.
             unfiled[session] = recording.disposition
             recording.disposition.keepInBackground()
             if source?.rebuiltFromPCM == true { RecordingFileDisposer.shared.submit(recording.url) }
+        } else if wantsAudio, source == nil, kept == true {
+            // History has the text. A late rebuild can still register a new path.
+            retire(recording.disposition)
         } else if let source, source.rebuiltFromPCM {
             RecordingFileDisposer.shared.submit([source.url, recording.url])
         } else {

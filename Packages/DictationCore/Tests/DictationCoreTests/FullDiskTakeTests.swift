@@ -403,3 +403,64 @@ private final class DelayedMove: FileManager, @unchecked Sendable {
         _ = resume.wait(timeout: .now() + 10)
     }
 }
+
+extension FullDiskTakeTests {
+    func testLateRebuildStaysOnlyWhenTheWordsAreLost() async throws {
+        enum Outcome { case saved, deleted, failed }
+        for outcome in [Outcome.saved, .deleted, .failed] {
+            let capture = LateRebuild(directory: directory)
+            let inserter = FakeInserter()
+            if outcome == .failed { await inserter.setError(.pasteNotRead) }
+            let controller = DictationController(
+                capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+                transcribeSamples: { _ in ASRResult(text: "Bring the lantern.", audioDuration: 2, processingDuration: 0) },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                recordingPreserveDeadline: .milliseconds(100)
+            )
+            var copies = 0
+            controller.historyEndsWithApp = { false }
+            controller.onFinishedTake = { take in
+                XCTAssertFalse(take.hasWholeAudio)
+                copies += 1
+                return outcome == .saved
+            }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await until { controller.state == .listening }
+            controller.stop()
+            try await until { capture.writing.get() == true }
+            if outcome == .deleted { controller.deleteStoppedTakes() }
+            try await until { controller.state == .idle }
+            XCTAssertEqual(copies, outcome == .deleted ? 0 : 1)
+            await capture.gate.open()
+            try await until { !controller.hasUnfinishedTakes }
+            try await drainDisposer()
+            XCTAssertEqual(FileManager.default.fileExists(atPath: capture.rebuilt.path), outcome == .failed, "\(outcome)")
+            XCTAssertEqual(controller.hasStoppedTakes, outcome == .failed, "\(outcome)")
+        }
+    }
+}
+
+private struct LateRebuild: AudioCapturing {
+    let directory: URL
+    let gate = Gate()
+    let writing = MeasurementBox<Bool>()
+    private let name = UUID().uuidString
+    var url: URL { directory.appending(path: "take-\(name).wav") }
+    var rebuilt: URL { directory.appending(path: "memory-recovery-\(name).wav") }
+    func startRecording() async throws -> URL { url }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) { throw AudioCaptureError.notRecording }
+    func abortRecording() async {}
+    func freezeRecording() async throws -> CapturedRecording {
+        let failed = Task<URL, Error> { throw CocoaError(.fileWriteOutOfSpace) }
+        return CapturedRecording(
+            url: url, duration: 2, samples: Array(repeating: 0.1, count: 32_000),
+            readableTask: failed, durableTask: failed,
+            materializeRecovery: {
+                writing.set(true)
+                await gate.pass()
+                try Data(count: 64_044).write(to: rebuilt)
+                return rebuilt
+            }
+        )
+    }
+}

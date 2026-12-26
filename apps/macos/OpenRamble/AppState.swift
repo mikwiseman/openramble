@@ -2842,11 +2842,11 @@ public final class AppState {
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
                 if text.isEmpty { self.countUnrecognized() }
-                // record() can save the words alone on a full disk. The
-                // original sound must survive for automatic recovery.
+                // Keep a complete file if History could not copy it. When only
+                // text arrived, the saved row already accounts for this take.
                 guard self.history.first?.audioFileName != nil else {
                     if !isLate { self.audioNotKept = true }
-                    return false
+                    return wholeAudio == nil && !text.isEmpty
                 }
                 return true
             }
