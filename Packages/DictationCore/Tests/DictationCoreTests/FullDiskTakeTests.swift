@@ -381,7 +381,7 @@ extension FullDiskTakeTests {
         let controller = try await waiting(capture, store: store)
         let copying = Task.detached { try await store.preserve(capture.url) }
         defer { manager.resume.signal() }
-        let entered = await Task.detached { manager.moved.wait(timeout: .now() + 5) }.value
+        let entered = await Task.detached { manager.waitForMove() }.value
         XCTAssertEqual(entered, .success)
         controller.retryLanded(try XCTUnwrap(controller.pendingRecoveryFile))
         XCTAssertNil(controller.pendingRecoveryFile)
@@ -397,6 +397,7 @@ extension FullDiskTakeTests {
 private final class DelayedMove: FileManager, @unchecked Sendable {
     let moved = DispatchSemaphore(value: 0)
     let resume = DispatchSemaphore(value: 0)
+    func waitForMove() -> DispatchTimeoutResult { moved.wait(timeout: .now() + 5) }
     override func moveItem(at src: URL, to dst: URL) throws {
         try super.moveItem(at: src, to: dst)
         moved.signal()
