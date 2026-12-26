@@ -174,3 +174,27 @@ extension AppStateNextTakeTests {
         XCTAssertEqual(state.dictationState, .idle)
     }
 }
+
+extension AppStateNextTakeTests {
+    func testRestoredCardAndPasteLastUseTheirOwnWords() async throws {
+        await harness.inserter.setError(.clipboardWriteFailed)
+        let state = try await firstTakeIsBeingWritten()
+        try await pressAgain()
+        harness.monitor.onRelease?()
+        try await until("the failed paste") { state.recoveredText != nil }
+        await harness.inserter.setError(nil)
+        harness.transcription.text = "Later take"
+        try await until("the later take") { state.dictationState == .idle && state.lastDictation != nil }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertEqual(state.lastTakeText, "Later take")
+        state.pasteLastTake()
+        try await until("the shortcut") { state.dictationState == .idle }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        state.performWaitingAction()
+        try await until("the card") { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Later take", "Later take", "Ping test"])
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(state.lastTakeText, "Later take")
+    }
+}

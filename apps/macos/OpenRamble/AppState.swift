@@ -829,6 +829,7 @@ public final class AppState {
         didSet {
             recoveredFile = nil
             recoveredEntryID = nil
+            recoveredSession = nil
             // Words that are gone cannot wait: deleting the take's History
             // entry takes the block with it.
             if recoveredText == nil {
@@ -858,7 +859,10 @@ public final class AppState {
 
     /// Words that could not land while the next take was said, kept until that
     /// one is over.
-    private var unseenWaitingWords: (waiting: WaitingWords, file: RecordingDisposition?, entryID: HistoryEntry.ID?)?
+    private var unseenWaitingWords: (
+        waiting: WaitingWords, file: RecordingDisposition?, entryID: HistoryEntry.ID?, session: DictationSessionID?
+    )?
+    private var recoveredSession: DictationSessionID?
     @ObservationIgnored private var recoveredFile: RecordingDisposition?
 
     /// Whether a take waits for the one before it to be written.
@@ -2579,7 +2583,9 @@ public final class AppState {
                     if !followed {
                         self?.unseenWaitingWords = nil
                     } else if let waiting = self?.waitingWords {
-                        self?.unseenWaitingWords = (waiting, self?.recoveredFile, self?.recoveredEntryID)
+                        self?.unseenWaitingWords = (
+                            waiting, self?.recoveredFile, self?.recoveredEntryID, self?.recoveredSession
+                        )
                     }
                     self?.waitingWords = nil
                     self?.filedEntryID = nil
@@ -2653,6 +2659,7 @@ public final class AppState {
                 // loses nothing.
                 if let text = notice.recoverableText {
                     self?.recoveredText = text
+                    self?.recoveredSession = self?.controller?.currentSessionID
                     self?.recoveredEntryID = self?.filedEntryID
                     self?.recoveredFile = self?.controller?.pendingRecoveryFile
                     if notice.wordsDidNotLand {
@@ -3766,11 +3773,14 @@ public final class AppState {
 
     // MARK: - The last take
 
-    /// The newest take's words, landed or not: the one thing "the last take"
-    /// means. Words that did not land are always newer than the last ones
-    /// that did, because a take that lands clears them.
+    /// A card can reappear after a later take has already landed.
+    private var newerTakeLanded: Bool {
+        guard let recoveredSession, let inserted = lastDictation?.session else { return false }
+        return recoveredSession < inserted
+    }
+
     public var lastTakeText: String? {
-        guard let text = recoveredText ?? lastDictation?.insertedText,
+        guard let text = (newerTakeLanded ? nil : recoveredText) ?? lastDictation?.insertedText,
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return nil }
         return text
@@ -3822,7 +3832,7 @@ public final class AppState {
         }
         let takes = menuTakes
         guard takes.indices.contains(index), dictationState == .idle, !isRecoveryOperationActive else { return }
-        paste(takes[index], isLastTake: false)
+        paste(takes[index], usingRecovery: false)
     }
 
     /// Put one of the menu's takes on the clipboard: Option-click.
@@ -3849,8 +3859,7 @@ public final class AppState {
         earlierTakes = Array(earlierTakes.prefix(MenuSections.retainedTakeLimit - 1))
     }
 
-    /// Paste the last take into the app in front: the paste-last chord, the
-    /// menu's first row, and a tap of the key while words wait.
+    /// Paste the last take from the shortcut or the menu's first row.
     ///
     /// Protected typing does not change this. A paste lands while it is on,
     /// so it is always tried; only one that nobody read turns into a copy,
@@ -3861,7 +3870,7 @@ public final class AppState {
             notify(DictationNotice(kind: .info, message: L10n.tr("Nothing dictated yet.")))
             return
         }
-        paste(words)
+        paste(words, usingRecovery: !newerTakeLanded)
     }
 
     /// The block's copy: put the words on this Mac's clipboard and fade the
@@ -3924,6 +3933,7 @@ public final class AppState {
         unseenWaitingWords = nil
         recoveredText = unseen.waiting.words
         recoveredEntryID = unseen.entryID
+        recoveredSession = unseen.session
         recoveredFile = unseen.file
         waitingWords = unseen.waiting
         if unseen.waiting.isCopied { scheduleCopiedDismissal(after: copiedDismissDelay) }
@@ -3963,7 +3973,9 @@ public final class AppState {
         guard let waiting = waitingWords, !waiting.isCopied else { return }
         switch waiting.action {
         case .copy: copyWaitingWords()
-        case .paste: pasteLastTake()
+        case .paste:
+            guard dictationState == .idle, !isRecoveryOperationActive else { return }
+            paste(waiting.words, usingRecovery: true)
         }
     }
 
@@ -4041,16 +4053,13 @@ public final class AppState {
 
     // MARK: - Recovering a failed insertion
 
-    /// Insert Last Dictation, as it was called: the same paste.
     public func retryRecoveredText() {
-        guard recoveredText != nil else { return }
-        pasteLastTake()
+        guard let recoveredText, dictationState == .idle, !isRecoveryOperationActive else { return }
+        paste(recoveredText, usingRecovery: true)
     }
 
-    /// - Parameter isLastTake: `false` for an earlier take from the menu.
-    ///   Its landing says nothing about words that wait: those are the last
-    ///   take's, and they keep waiting.
-    private func paste(_ words: String, isLastTake: Bool = true) {
+    /// Replaying an insertion leaves another take's waiting words and file alone.
+    private func paste(_ words: String, usingRecovery: Bool) {
         // The destination is maintained ahead of the click. Querying
         // NSWorkspace synchronously here can wedge MainActor and permanently
         // lock both the paste and the dictation hotkey.
@@ -4059,8 +4068,8 @@ public final class AppState {
         // in front now may be a terminal, which never gets a paragraph break.
         // History keeps them as they were, for a paste into a prose app.
         let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
-        let wereWaiting = isLastTake && waitingWords != nil
-        let neverLanded = isLastTake && recoveredText != nil
+        let wereWaiting = usingRecovery && waitingWords != nil
+        let neverLanded = usingRecovery && recoveredText != nil
         let waitingFile = neverLanded ? recoveredFile : nil
         pastingEntryID = neverLanded ? recoveredEntryID
             : ([lastDictation].compactMap { $0 } + earlierTakes).first { $0.insertedText == words }?.historyEntryID
@@ -4086,18 +4095,16 @@ public final class AppState {
                     if self.recoveredFile === waitingFile { self.recoveredFile = nil }
                 }
                 if neverLanded {
-                    // The words already joined History at failure time;
-                    // appending again here would duplicate them. The
-                    // provenance slot is cleared too: it still holds the
-                    // PREVIOUS dictation, and correction learning may not act
-                    // on it once these words have landed over it.
-                    // It is no longer the last take, and it is still a take
-                    // the menu offers.
-                    self.rememberAsEarlierTake(self.lastDictation)
-                    self.lastDictation = nil
+                    if self.newerTakeLanded {
+                        self.recoveredText = nil
+                    } else {
+                        // The retry stays available. Its predecessor no longer
+                        // belongs to the correction window.
+                        self.rememberAsEarlierTake(self.lastDictation)
+                        self.lastDictation = nil
+                    }
                 }
-                // The words stay the last take: the chord pastes them again.
-                if isLastTake { self.waitingWords = nil }
+                if usingRecovery { self.waitingWords = nil }
                 if wereWaiting {
                     self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
                 }
