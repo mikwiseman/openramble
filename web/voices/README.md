@@ -1,0 +1,255 @@
+# Voices for Ramble
+
+A game that is played with the voice, called "Reed aloud" on the page. A person
+reads a silly story aloud, and after every second page somebody noisier joins in:
+a radio, a café, the neighbours, a brass band, a goose. In the end they see how
+many of twelve pages came through, and can keep a picture of it. What they read
+teaches a speech model to understand people where it is noisy, if they give it.
+Those who like it calmer just talk about something.
+
+It is an app of its own and no part of Ramble. Everybody can play; nobody has to
+give anything. Whoever was invited to give their voice opens the link with
+`#invited` at its end: then "My voice" sends everything they said, after two short
+papers were signed. Anybody else is asked once, after a story, whether they want
+to share what they just read: see "Somebody whom nobody invited".
+
+## Trying it
+
+```bash
+./scripts/voices-sounds.sh                      # the music, once: needs ffmpeg
+node web/voices/lay.mjs web/voices/dist         # a try
+python3 -m http.server -d web/voices/dist 8787 --bind 127.0.0.1
+```
+
+Then open `http://localhost:8787/`. `./scripts/test-voices.sh` tests the rules,
+the tool on the Mac, and a walk through the app in Chromium.
+
+For real people `lay.mjs` takes a second argument, a file that says in both
+languages which company is responsible (full name and address, and its short name),
+where to write, and in which country the recordings lie. Without all of that it
+refuses: nobody signs a paper with a hole in it. Without the file it lays out a try, whose
+papers show their blanks, and the Mac doesn't take in what a try made unless it
+is asked to.
+
+What `lay.mjs` made are plain files. Any web server with https can give them out,
+and it learns nothing: the page asks nobody for anything after that.
+
+## The game
+
+- **Nobody turns anything on or off.** The page plays every noise itself, and knows
+  at every moment what it plays (`game/crowd.js`). The small face beside the words
+  does what the person should do: a finger on its lips, or an open mouth that moves
+  with their voice.
+- **It hears whether the noise is there.** Before somebody joins in, the app listens
+  for two seconds and makes them just loud enough for this person, this room and
+  this computer. Sound that is off, or that goes into headphones, is noticed at once,
+  also in the middle of a page, and it goes on by itself when it is back.
+- **A page turns itself.** Words become black as the voice comes through. When enough
+  of them have, and it is quiet for a second, the next page comes. Half a page is
+  asked for once more, and then the story goes on: nobody gets stuck.
+- **What "came through" means.** The app compares how loud the microphone is with what
+  the noise alone would be there (`game/rules.js`). It counts how long a voice stands
+  over it. It doesn't know which words were said; that takes a speech model, which
+  the game would have inside Ramble.
+- **The stories** are in `game/stories-*.json`, twelve pages each, written the way
+  people dictate. `This and that` puts single sentences of `texts/sentences-*.json`
+  together, those that were read the fewest times.
+- **The guests** are drawn in `game/folk.js` and stand in the field of `game/stage.js`.
+  They move only with the sound that they make, and the reeds only with the voice.
+- **Nothing is won by sharing**, and nothing is counted against anybody. The best
+  result is the only number that is kept, on this device.
+
+## On a Mac
+
+```bash
+./apps/voices-mac/build.sh ~/Desktop         # "Voices for Ramble.app", a try
+swift test --package-path apps/voices-mac
+```
+
+The app shows these same pages in a window and gives them two things that a
+browser doesn't have: the three microphones of a MacBook, and the Mac's own share
+menu, with "Save the file" on top. For real people `build.sh` takes the same file
+as `lay.mjs`. An app that was built on another Mac opens only when Apple has
+notarized it, which needs a Developer ID: `IDENTITY="Developer ID Application: …"`.
+
+macOS gives the three microphones only while its voice processing is on, so the
+app switches that on, takes the three raw channels past it, and tells macOS not
+to turn the music down. With other microphones, or when the three don't come, it
+records the one channel that every app gets.
+
+## From the person to the Mac
+
+At the end the app makes one file, `ramble-voice-3f2a-1.zip`, and the person sends
+it any way they like. On an iPhone and in Safari that is the system's own sheet.
+Chromium hands on only kinds of files from a list of its own, and ZIP isn't among
+them, so there the app saves the file and the person attaches it.
+
+On the Mac the file is saved like any other, and then:
+
+```bash
+python3 web/voices/mac/voices.py receive      # takes in what lies in Downloads
+python3 web/voices/mac/voices.py list         # numbers, names, minutes, what is missing
+python3 web/voices/mac/voices.py forget 017   # after a letter, in place of the note
+```
+
+It checks every recording against the sum it had when it left the device, gives
+the person a number, sorts everything into `~/Ramble Voices`, and removes the file
+from Downloads. A file that a Mac has already unpacked is as good. Each file also
+names all recordings that were sent before it, so a file that got lost is noticed
+with the next one, and the tool says what to ask for.
+
+There is no second copy unless somebody makes one. A disk that is plugged in now
+and then is enough, and this also carries out there what was deleted here:
+
+```bash
+rsync -a --delete ~/"Ramble Voices"/ /Volumes/DISK/"Ramble Voices"/
+```
+
+## What is recorded
+
+Each sentence and each talk is a WAV of its own: one channel, 16 bits, at the
+microphone's own rate, as raw as the browser gives it. The Mac app writes 24 bits
+and up to three channels, one for each microphone, side by side and untouched.
+Each of the three is about 28 dB quieter than a Mac's usual sound, so 28 dB are
+added to what is measured and nothing to what is kept. The browser's removal of
+noise and echo and its loudness control are off, because what they take away
+can't be put back. Beside it lies a JSON file:
+
+| Field | What it says |
+|---|---|
+| `person` | a number, never a name: the Mac adds it |
+| `kind`, `language`, `name`, `text` | read or talk, what stood on the page |
+| `noise` | `kind`: none, song, cafe, talk, band or goose, whoever came last. `from`: this device. `volume` and `level` of all together. `all` names everybody who played: `file`, `at`, the place in it, and `share`, their part of the loudness |
+| `game` | which story and page, and who was there |
+| `loudness` | in dB: `voice`, `room`; in seconds: `spoken`; `clipped` |
+| `part`, `cut` | a talk in several pieces; one that broke off |
+| `app`, `device`, `model` | web or mac, and which Mac |
+| `rate`, `channels`, `bits`, `seconds` | how the sound is written |
+| `time`, `consent` | when, and which version of the papers was signed |
+| `guest` | true when nobody invited this person: the Mac adds it |
+
+Singing is also a voice, so every recording says what was on. For a talk `text` is
+the topic and not what was said.
+
+## How loud the noise is
+
+With nobody but the radio, the noise stands 14 dB under the person's own quiet
+voice, and with the goose 2 dB. People raise their voice against noise by 8 to 10
+dB without knowing it, so what is left in the recording is about 10 dB in the end.
+
+A phone that records can hardly play. With a raw microphone an iPhone sends what it
+plays to the earpiece. Then the app says that it can't hear the radio, and the story
+goes on in quiet.
+
+## Nothing is lost
+
+- A take goes to the device's own store (IndexedDB) every second while it is
+  spoken. If the page dies, a talk is there up to its last second. A sentence is
+  read again, because half of one has the wrong text.
+- A call, another app or a locked screen closes an iPhone's microphone. The app
+  notices, keeps what there is and waits.
+- A device keeps a recording for 30 days after it was sent, or until it needs the
+  room. "Send it again" makes a new file, and the Mac takes from it what it hasn't
+  got.
+- Safari deletes what a page keeps after seven days without a visit. So the app
+  says that a recording is only on this device until it is sent.
+- Some windows may keep nothing: a preview, or a page inside another in a private
+  window. There the takes live as long as the page, the first page says so, and
+  nothing can be shared or sent, because nobody could take it back from there.
+
+## Privacy
+
+The device keeps the signed papers, the takes that are not sent yet, and for 30
+days those that are. The Mac keeps, under a number, the takes and what is in the
+table above, and in another folder the papers with the name and the signature. The
+file on its way holds both, and whoever carries it, such as a messenger, holds it
+too. The person chooses that way, and the papers say so. The page asks no server
+for anything, the tool on the Mac has no network, and
+`scripts/check-network-surface.sh` holds both to that.
+
+"Delete all my recordings" empties the device at once. For what was sent it makes
+a note, a file like the others. When the Mac takes that in, the recordings of this
+person are gone there, and a file of theirs that arrives later is deleted unread.
+The tool says what it can't do: delete the files in the chat, on the backup disk,
+and in copies that were made for teaching.
+
+## The papers, and why they read as they do
+
+This is what was read in the laws in December 2026, not a lawyer's advice.
+
+- **Consent can be taken back, always.** Article 7(3) of the GDPR and article 9(2)
+  of the Russian law 152-FZ both say so, and a paper that says otherwise is void
+  in that point. What holds is: recordings are deleted and nothing more is taught
+  with them, and a model that has already learned stays as it is.
+- **Two papers.** Since 1 September 2025 Russia wants the consent to personal data
+  apart from everything else a person signs (152-FZ, article 9(1)). The second
+  paper is the permission to teach with the recordings.
+- **People who work for whoever asks.** European authorities doubt that an
+  employee is free to say no. So the paper says that a no changes nothing, and
+  that has to be true.
+- **Which country.** Since 1 July 2025 recordings of Russian citizens may not first
+  be stored outside Russia (152-FZ, article 18(5)). That holds for foreigners who
+  collect them with consent as well (article 1(1.1)). A copy may go abroad later,
+  after a notice to the authority. For people in Europe any place in
+  the EU is fine. A database is any ordered collection on any medium, so a Mac that
+  stands in Russia can be the first place, and one that travels can't always. No
+  official word about laptops was found, and whether a foreign messenger on the
+  way breaks the rule is disputed.
+- **Not from Russia, not from Illinois.** Both kinds of givers say that they live in
+  neither, as long as no first copy lies in Russia, and because of Illinois' law on
+  voiceprints, see below.
+- **Rented computers stand in the EU.** Data that shows somebody's voiceprint may
+  leave it only with more papers, in some countries after telling the authority
+  (GDPR, articles 9 and 44 to 49).
+- **Nothing else.** Another use of a voiceprint needs another consent, so the papers
+  name every use.
+- **The voice does not identify.** It teaches how to tell voices apart, and is not
+  used to find out who somebody is. If that ever changes, it needs another consent.
+
+The paper gives 30 days for deleting everything, the backup disk included.
+
+## Somebody whom nobody invited
+
+After a story the game offers to share what was just read. That is `offer.js`: one page, one tick, one button, and "Keep it to myself"
+beside it. Its words are in `texts/offer.json`. The game calls it with its takes
+and says what happens afterwards:
+
+```js
+offer({ takes, texts, language, place, person, number, before, soundOf, show, shared, kept });
+```
+
+`person` is a number made only for sharing and used for nothing else. The file has
+`agreed`, the whole page as it was read, in place of `signed`. The Mac takes it in
+as "a guest", marks every recording with `guest`, and asks to listen before it
+teaches, because anybody can send a file.
+
+- **What may be shared** (`shareable()`): sentences of the app, read in quiet or
+  against sounds that this app plays itself. Not a talk, where people tell private
+  things, and nothing with a room full of others or with somebody's own music:
+  those people didn't agree, and the music isn't ours.
+- **No name.** The recording doesn't need one, so nobody asks. Taking it back works
+  with the app's note or with a letter that names the file.
+- **It has to be free.** A yes that is paid for with points, or a game that stops
+  without it, is no consent (GDPR, article 7(4)). So sharing gives nothing in the
+  game, and the no is as large as the yes.
+- **Adults only.** In Europe the age for a consent of one's own lies between 13 and
+  16, by country (GDPR, article 8). One rule for all is simpler.
+- **Voiceprint.** Teaching Voice Lock measures what is special about a voice.
+  Illinois wants a written notice and a signed release for that (740 ILCS 14), an
+  electronic signature is enough, and people there sue by themselves. So the page
+  uses the word, says for how long, and leaves out Illinois.
+- **Three years**, where the papers for invited people say ten: a guest can't be
+  asked again.
+- **From outside the EU** a representative in the EU is needed to offer this to
+  people there, except for rare processing with little risk (GDPR, article 27). A
+  company from elsewhere whose recordings are looked after by somebody who works in
+  the EU for good counts as being there (EDPB, guidelines 3/2018), and needs none.
+
+Mail carries it: 20 MB is what every large service takes, and a file grows by a
+third on its way, so `LETTER` is 14 MB, more than two minutes of reading. "Take it
+back" is on "My voice", as large as everything else there.
+
+## Later
+
+Hebrew and Greek need two files each in `texts/` and a column in `words.json` and
+`consent.json`. Hebrew is read from the right, so the page needs `dir` as well.
