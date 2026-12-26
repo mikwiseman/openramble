@@ -2448,7 +2448,7 @@ public final class DictationController {
         // A long pause after a sentence marks a paragraph; the pipeline decides
         // whether the app the words are going to wants one.
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
-        let activePipeline = pipeline(insertionTarget?.requiresExplicitPaste?() == true ? nil : insertionTarget)
+        let activePipeline = pipeline(insertionTarget)
         var run: TextPipeline.Run
         if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
             let timedWords = effectiveWords.map {
@@ -2715,7 +2715,6 @@ public final class DictationController {
 
         let marks: InsertionMarks
         do {
-            if target?.requiresExplicitPaste?() == true { throw TextInsertionError.targetChanged }
             let inserter = inserter
             let deadline = insertionDeadline + inserter.extraTime(for: output.text, into: target)
             marks = try await withTranscriptionDeadline(deadline) {

@@ -922,7 +922,6 @@ public struct TextInserter: TextInserting {
         try Task.checkCancellation()
         guard !text.isEmpty else { return InsertionMarks() }
         guard let target else { throw TextInsertionError.targetUnavailable }
-        if target.requiresExplicitPaste?() == true { throw TextInsertionError.targetChanged }
         guard operationLane.tryAcquire() else {
             throw TextInsertionError.insertionInProgress
         }
@@ -1075,7 +1074,6 @@ public struct TextInserter: TextInserting {
 
     public func pressReturn(into target: TargetApplication?) async throws {
         try Task.checkCancellation()
-        if target?.requiresExplicitPaste?() == true { throw TextInsertionError.targetChanged }
         guard operationLane.tryAcquire() else {
             throw TextInsertionError.insertionInProgress
         }
@@ -1143,7 +1141,7 @@ public struct TextInserter: TextInserting {
     }
 
     private func isInFront(_ target: TargetApplication) -> Bool {
-        target.requiresExplicitPaste?() != true && system.frontmostApplication()?.isSameApplication(as: target) == true
+        system.frontmostApplication()?.isSameApplication(as: target) ?? false
     }
 
     private func validateAccessibility() throws {
