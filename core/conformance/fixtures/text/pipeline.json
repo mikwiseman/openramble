@@ -21641,6 +21641,132 @@
     "text" : "GPT 5 точнее 4."
   },
   {
+    "afterDictionary" : "0,08 умножу на 20. Нет, 1,6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "0,08 умножу на 20. Нет, 1,6.",
+    "name" : "change of mind kept: 0,08 умножу на 20. Нет, 1,6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "0,08 умножу на 20. Нет, 1,6."
+  },
+  {
+    "afterDictionary" : "48 плюс 12, нет, 60.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "48 плюс 12, нет, 60.",
+    "name" : "change of mind kept: 48 плюс 12, нет, 60.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "48 плюс 12, нет, 60."
+  },
+  {
+    "afterDictionary" : "6 на 8, ой, 48.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "6 на 8, ой, 48.",
+    "name" : "change of mind kept: 6 на 8, ой, 48.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "6 на 8, ой, 48."
+  },
+  {
+    "afterDictionary" : "It is 5 times 3, sorry, 15.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is 5 times 3, sorry, 15.",
+    "name" : "change of mind kept: It is 5 times 3, sorry, 15.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is 5 times 3, sorry, 15."
+  },
+  {
+    "afterDictionary" : "100 divided by 4, sorry, 25.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "100 divided by 4, sorry, 25.",
+    "name" : "change of mind kept: 100 divided by 4, sorry, 25.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "100 divided by 4, sorry, 25."
+  },
+  {
+    "afterDictionary" : "Перенеси звонок с 3 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси звонок с 3 на 5, нет, 6.",
+    "name" : "change of mind settled: Перенеси звонок с 3 на 5, нет, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси звонок с 3 на 6."
+  },
+  {
+    "afterDictionary" : "Перенеси дела на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси дела на 5, нет, 6.",
+    "name" : "change of mind settled: Перенеси дела на 5, нет, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси дела на 6."
+  },
+  {
+    "afterDictionary" : "Умножь на 6, нет, на 7.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Умножь на 6, нет, на 7.",
+    "name" : "change of mind settled: Умножь на 6, нет, на 7.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Умножь на 7."
+  },
+  {
+    "afterDictionary" : "Скидка минус 5, ой, 10 процентов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Скидка минус 5, ой, 10 процентов.",
+    "name" : "change of mind settled: Скидка минус 5, ой, 10 процентов.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Скидка -10%."
+  },
+  {
     "afterDictionary" : "We had one hundred and twenty, no, one hundred and thirty.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
