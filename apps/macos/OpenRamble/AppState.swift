@@ -1218,7 +1218,9 @@ public final class AppState {
         didSet {
             guard oldValue != historyRetention else { return }
             // Never reopen a list whose old contents could not be removed.
-            if historyErasePending, let historyStore {
+            if historyErasePending {
+                // Setting it back below comes through here once more.
+                guard historyRetention != .never, let historyStore else { return }
                 eraseOnOptOut(historyStore)
                 if historyErasePending {
                     historyRetention = oldValue
