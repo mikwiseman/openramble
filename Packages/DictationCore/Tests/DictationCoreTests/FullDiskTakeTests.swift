@@ -375,17 +375,17 @@ extension FullDiskTakeTests {
 
     func testPasteDuringMoveEvenAfterTheCallerForgetsTheFile() async throws {
         let folder = directory.appending(path: "RecoveredAudio")
-        let manager = DelayedMove()
-        let store = RecordingRecoveryStore(directory: folder, fileManager: manager)
+        let move = MoveGate()
+        let store = RecordingRecoveryStore(directory: folder, fileManager: DelayedMove(move))
         let capture = try DiskCapture(directory, samples)
         let controller = try await waiting(capture, store: store)
         let copying = Task.detached { try await store.preserve(capture.url) }
-        defer { manager.resume.signal() }
-        let entered = await Task.detached { manager.waitForMove() }.value
+        defer { move.resume.signal() }
+        let entered = await Task.detached { move.waitForMove() }.value
         XCTAssertEqual(entered, .success)
         controller.retryLanded(try XCTUnwrap(controller.pendingRecoveryFile))
         XCTAssertNil(controller.pendingRecoveryFile)
-        manager.resume.signal()
+        move.resume.signal()
         _ = try await copying.value
         try await until { !controller.hasUnfinishedTakes }
         try await drainDisposer()
@@ -394,14 +394,24 @@ extension FullDiskTakeTests {
     }
 }
 
-private final class DelayedMove: FileManager, @unchecked Sendable {
+private final class MoveGate: Sendable {
     let moved = DispatchSemaphore(value: 0)
     let resume = DispatchSemaphore(value: 0)
     func waitForMove() -> DispatchTimeoutResult { moved.wait(timeout: .now() + 5) }
+}
+
+private final class DelayedMove: FileManager, @unchecked Sendable {
+    private let gate: MoveGate
+
+    init(_ gate: MoveGate) {
+        self.gate = gate
+        super.init()
+    }
+
     override func moveItem(at src: URL, to dst: URL) throws {
         try super.moveItem(at: src, to: dst)
-        moved.signal()
-        _ = resume.wait(timeout: .now() + 10)
+        gate.moved.signal()
+        _ = gate.resume.wait(timeout: .now() + 10)
     }
 }
 
