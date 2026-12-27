@@ -113,6 +113,7 @@ final class WindowRequestsTests: XCTestCase {
         guard case .available(let title)? = state.voiceUpgradeMenuCue else { return XCTFail("no update is offered") }
 
         var asked: [WindowRequest] = []
+        _ = NSApplication.shared
         let menu = NSHostingMenu(rootView: MenuContent(state: state) { asked.append($0) })
         menu.update()
         let row = try XCTUnwrap(menu.items.firstIndex { $0.title == title })

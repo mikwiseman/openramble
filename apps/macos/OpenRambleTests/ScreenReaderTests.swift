@@ -82,6 +82,28 @@ final class ScreenReaderTests: XCTestCase {
         }
     }
 
+    /// The group hint must work before typing in other apps has been allowed.
+    func testGroupCanReachSpeakerSettingsBeforeTyping() async throws {
+        let world = try await WindowWorld(.ordinary)
+        defer { world.close() }
+        world.harness.permissions.accessibilityGranted = false
+        let state = world.state, model = WindowModel()
+        state.refreshPermissions()
+        XCTAssertFalse(state.accessibilityGranted)
+        XCTAssertTrue(state.isVoiceLockActive)
+        _ = show(state, model)
+        let settings = L10n.tr("Settings…")
+        func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == settings } }
+        XCTAssertTrue(state.revisitHomeExample(.recording))
+        try await wait("speaker settings for a group") { button() != nil }
+        let action = try XCTUnwrap(button())
+        XCTAssertEqual(AXUIElementPerformAction(action.element, kAXPressAction as CFString), .success)
+        try await wait("the dictation page") { model.page == .settings }
+        XCTAssertEqual(model.settingsGroup, .dictation)
+        XCTAssertTrue(state.isVoiceLockActive)
+        XCTAssertEqual(state.meetingState, .idle)
+    }
+
     /// The reeds of the first page grow with the download, up behind Start.
     /// Grown, they took the click from it. Start is found by its name, because
     /// every row above it moves it.
