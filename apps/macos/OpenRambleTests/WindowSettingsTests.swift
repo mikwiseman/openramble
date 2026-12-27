@@ -1,10 +1,21 @@
 import AppKit
 import DictationCore
 import LocalASR
+import SwiftUI
 import XCTest
 
 final class WindowSettingsTests: XCTestCase {
     // MARK: The page
+
+    @MainActor
+    func testDamagedPermissionDoesNotTurnSendItBackOn() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        harness.defaults.set(Data("broken".utf8), forKey: RoadmapKeys.sendItPolicy)
+        let state = harness.makeState()
+        XCTAssertFalse(state.sendItPolicy.allowAllTerminals)
+        XCTAssertTrue(state.sendItPolicy.enabledBundleIdentifiers.isEmpty)
+    }
 
     func testEverySettingIsOnThePageOnceAndInOrder() {
         XCTAssertEqual(SettingsGroup.allCases.flatMap(SettingsPlan.rows), Setting.allCases)
@@ -34,6 +45,41 @@ final class WindowSettingsTests: XCTestCase {
 
     // MARK: "Send it"
 
+    @MainActor
+    func testSendItTerminalSwitchPersistsWithoutChangingAppChoices() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 301, localizedName: "Terminal")
+        let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
+                                     processIdentifier: 302, localizedName: "Claude")
+        let switchValue = state.binding(\.sendItPolicy.allowAllTerminals)
+        XCTAssertTrue(switchValue.wrappedValue)
+        state.setSendItEnabled(true, forBundleIdentifier: chat.bundleIdentifier!)
+        let original = state.sendItPolicy
+        switchValue.wrappedValue = false
+        XCTAssertEqual(state.sendItPolicy.enabledBundleIdentifiers, original.enabledBundleIdentifiers)
+        XCTAssertEqual(state.sendItPolicy.customSubmitKeys, original.customSubmitKeys)
+        let data = try XCTUnwrap(harness.defaults.data(forKey: RoadmapKeys.sendItPolicy))
+        XCTAssertEqual(try JSONDecoder().decode(SendItTargetPolicy.self, from: data), state.sendItPolicy)
+        for words in ["Check the draft. Send it.", "Проверь текст. Отправь."] {
+            XCTAssertNil(state.makePipeline(for: terminal).run(words).output.command)
+            XCTAssertEqual(state.makePipeline(for: chat).run(words).output.command, .pressReturn)
+        }
+        switchValue.wrappedValue = true
+        XCTAssertEqual(state.sendItPolicy, original)
+        XCTAssertEqual(state.makePipeline(for: terminal).run("Draft ready. Send it.").output.command, .pressReturn)
+    }
+
+    func testOldPerAppChoicesCanStillBeTurnedOff() throws {
+        var policy = SendItTargetPolicy(enabledBundleIdentifiers: ["old.client"])
+        let old = try XCTUnwrap(SendItWords.offered(on: policy.enabledBundleIdentifiers).first { $0.id == "old.client" })
+        XCTAssertTrue(old.isOn)
+        policy.setEnabled(false, forBundleIdentifier: old.id)
+        XCTAssertFalse(SendItWords.offered(on: policy.enabledBundleIdentifiers).contains { $0.id == old.id })
+    }
+
     func testTheWordNamesTheAppsWhileThereIsRoom() {
         XCTAssertEqual(SendItWords.value(on: []), "In terminals")
         XCTAssertEqual(SendItWords.value(on: ["com.tinyspeck.slackmacgap"]), "In terminals and Slack")
@@ -46,6 +92,32 @@ final class WindowSettingsTests: XCTestCase {
             "In terminals and other apps"
         )
         XCTAssertEqual(SendItWords.value(on: ["app.of.an.earlier.version"]), "In terminals and other apps")
+    }
+
+    func testSendItOffOrOnlyInSelectedAppsInEveryLanguage() {
+        for language in AppLanguage.allCases {
+            let off = L10n.tr("Off", language: language)
+            let terminals = SendItWords.terminalsTitle(language: language)
+            XCTAssertEqual(SendItWords.value(on: [], terminals: false, language: language), off)
+            XCTAssertEqual(SendItWords.value(on: [], terminals: true, language: language), terminals)
+
+            let slack: Set<String> = ["com.tinyspeck.slackmacgap"]
+            // Foundation can isolate a Latin name in its Hebrew list format.
+            let name = SendItWords.value(on: slack, terminals: false, language: language)
+            XCTAssertTrue(name == "Slack" || (language.isRightToLeft && name == "\u{2068}Slack\u{2069}"), name)
+            let two = slack.union(["com.openai.chat"])
+            let pair = SendItWords.value(on: two, terminals: false, language: language)
+            XCTAssertTrue(pair.contains("ChatGPT") && pair.contains("Slack"), pair)
+            XCTAssertFalse(pair.contains(terminals))
+            let many = SendItWords.value(on: two.union(["com.anthropic.claudefordesktop"]),
+                                         terminals: false, language: language)
+            XCTAssertTrue(many.contains("Claude") && many.contains("+2"), many)
+            let prior = SendItWords.value(on: ["old.bundle"], terminals: false, language: language)
+            XCTAssertNotEqual(prior, off)
+            XCTAssertFalse(prior.contains(terminals))
+            let previous = SendItWords.offered(on: ["old.bundle"]).first { $0.id == "old.bundle" }
+            XCTAssertEqual(previous?.isOn, true)
+        }
     }
 
     // MARK: How long dictations stay

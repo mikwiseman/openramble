@@ -122,7 +122,7 @@ public struct SendItTargetPolicy: Codable, Sendable, Equatable {
     ///   body MUST close with terminal sentence punctuation `.`, `!`, `?`, or `…`).
     /// - Never submits when the command is spoken alone.
     public func evaluate(text: String, target: TargetApplication?) -> SendItDecision {
-        guard isEnabled(for: target) else {
+        guard isEnabled(for: target), !TextPipeline.requestsLiteralDraft(text) else {
             return SendItDecision(strippedText: text, shouldSubmit: false, submitKey: nil, matchedPhrase: nil)
         }
 

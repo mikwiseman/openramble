@@ -32,8 +32,7 @@ enum SettingsPlan {
     }
 }
 
-/// "Send it" always works in terminals. The word names the other apps while
-/// there is room for them.
+/// Terminals and individual apps are independent. Name the active apps when they fit.
 enum SendItWords {
     struct Offer: Identifiable {
         let app: SendItAppRule
@@ -41,21 +40,38 @@ enum SendItWords {
         var id: String { app.id }
     }
 
-    /// The apps that are offered, and whether each one is on.
-    static func offered(on enabled: Set<String>) -> [Offer] {
-        SendItTargetPolicy.defaultOptInAppCatalog.map { app in
-            Offer(app: app, isOn: enabled.contains(app.bundleIdentifier.lowercased()))
-        }
+    static func terminalsTitle(language: AppLanguage? = nil) -> String {
+        L10n.mac("In terminals", language: language)
     }
 
-    static func value(on enabled: Set<String>) -> String {
+    /// The apps that are offered, and whether each one is on.
+    static func offered(on enabled: Set<String>) -> [Offer] {
+        let apps = SendItTargetPolicy.defaultOptInAppCatalog
+        // An older per-app permission still works. Keep it visible and revocable.
+        let previous = enabled.subtracting(apps.map(\.bundleIdentifier)).sorted()
+        let catalog = apps + previous.map { SendItAppRule(bundleIdentifier: $0, displayName: $0, isEnabled: true) }
+        return catalog.map { Offer(app: $0, isOn: enabled.contains($0.bundleIdentifier)) }
+    }
+
+    static func value(on enabled: Set<String>, terminals: Bool = true, language: AppLanguage? = nil) -> String {
         let names = offered(on: enabled).filter { $0.isOn }.map { $0.app.displayName }
-        // An app set by an earlier version can be missing from the list.
-        guard names.count == enabled.count, names.count < 3 else { return L10n.mac("In terminals and other apps") }
+        if !terminals {
+            guard let first = names.first else { return L10n.tr("Off", language: language) }
+            if names.count <= 2, names.joined().count <= 30 {
+                let selected = language ?? L10n.shared.language
+                let list = ListFormatter()
+                list.locale = selected.locale
+                return selected.inItsDirection(list.string(from: names) ?? names.joined(separator: ", "))
+            }
+            let short = first.count > 24 ? String(first.prefix(23)) + "…" : first
+            return names.count == 1 ? short : "\(short) +\(names.count - 1)"
+        }
+        guard names.count < 3, enabled.isSubset(of: SendItTargetPolicy.defaultOptInAppCatalog.map(\.bundleIdentifier))
+        else { return L10n.mac("In terminals and other apps", language: language) }
         switch names.count {
-        case 0: return L10n.mac("In terminals")
-        case 1: return L10n.mac("In terminals and %@", names[0])
-        default: return L10n.mac("In terminals, %@ and %@", names[0], names[1])
+        case 0: return terminalsTitle(language: language)
+        case 1: return L10n.mac("In terminals and %@", names[0], language: language)
+        default: return L10n.mac("In terminals, %@ and %@", names[0], names[1], language: language)
         }
     }
 }

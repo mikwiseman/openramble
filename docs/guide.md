@@ -81,7 +81,7 @@ Every dictation starts with a capital letter, in every app. Fillers and repeats 
 | "new line", "новая строка" or "с новой строки" at the end | Ends the text with a line break | Any app |
 | "New paragraph." or "Новый абзац." | Starts a new paragraph | Writing apps |
 | "bullet point", "new bullet", "новый пункт" or "буллет" | Makes a list | Writing apps |
-| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On the Mac: terminals, and the apps you turn on in Settings, beside "Send it" presses Return |
+| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On Mac, choose destinations in Settings → Dictation → “Send it” presses Return. Terminals start on. You can turn them off and keep individual apps on. |
 
 **Want to write the words “Send it”?** On Mac, if you say “Quote this. Send it.”, Ramble types both sentences and leaves the draft open. If you mean to send, use “It’s ready. Send it.” in an app where sending is on. If you never want Ramble to press Return in a chat app, leave that app off in Settings.
 
