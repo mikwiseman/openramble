@@ -6,6 +6,8 @@
 
 ## Voice Lock setup and discoverability
 
+[Mac 0.69.2](https://github.com/mikwiseman/openramble/releases/tag/v0.69.2) shipped the lesson and search changes below. The first item in the [Sparkle feed](https://mikwiseman.github.io/openramble/appcast.xml) served build 139 on 27 December. We downloaded the disk image and verified its signature with the public key from 0.69.1. The microphone array, camera and personal model experiments remain separate.
+
 - **Keep quiet words during setup.** The old progress check could miss speech between polls. Replaying rescaled speech at −47 dBFS let 2 of 9 people finish the ordinary lesson. Counting the strongest fresh block at the lesson’s own threshold raised that to 8 of 9. At original volume both versions finished 8 of 9. This is a setup result. Speaker matching still has to be measured separately.
 - **Teach and select are separate actions.** Someone who has taught a voice can still want a whole group. Make the active audience explicit. Before [Mac patch 355](https://github.com/mikwiseman/openramble/pull/355), 52 searches for the two visible choices in 26 languages missed the setting. After the change all 52 found it.
 - **What would change the decision?** Compare how often new and returning users reach the right mode, without coaching, using the same microphone in a quiet room and with a second voice. Count failed setups and false starts.
