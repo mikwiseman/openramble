@@ -2028,7 +2028,12 @@ extension CleanVerbatim {
             guard index > 0 else { return true }
             let before = items[index - 1]
             return !followsAName(index) && !before.isSingleLetter && !CleanVerbatim.numbered.contains(before.word)
-                && !EnglishPronoun.namingWords.contains(before.word)
+                && !EnglishPronoun.namingWords.contains(before.word) && !followsARussianNumberedNoun(index)
+        }
+
+        /// "Открой раздел I I'll explain": the "I" at `index` is the number of the section.
+        private func followsARussianNumberedNoun(_ index: Int) -> Bool {
+            index > 0 && items[index - 1].punctuation.isEmpty && LittleWords.isRussianNumberedNoun(items[index - 1].word)
         }
 
         /// The word at `index` broke off, and the one before it is said again
@@ -2229,7 +2234,7 @@ extension CleanVerbatim {
             if previous.startsUppercase != current.startsUppercase, !opensSentence(at: index - 1) { return false }
             // Lowercase "i" can also be a conjunction in Polish or a numeral.
             if word == "i" {
-                if followsAName(index - 1) { return false }
+                if followsAName(index - 1) || followsARussianNumberedNoun(index - 1) { return false }
                 if !(previous.text.hasPrefix("I") && current.text.hasPrefix("I")), !isTheSpeaker(at: index) { return false }
             }
             // A spelled letter: "spelled A A R O N".

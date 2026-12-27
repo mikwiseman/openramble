@@ -1462,6 +1462,8 @@ extension CleanVerbatimTests {
             ("the design is great i i love them all", "the design is great i love them all"),
             ("we could take the blue one and i i'll order it", "we could take the blue one and i'll order it"),
             ("Now I I'm sure that this works.", "Now I'm sure that this works."),
+            ("Это был раздел, I I think that is all.", "Это был раздел, I think that is all."),
+            ("Это всё, I I'll explain the rest.", "Это всё, I'll explain the rest."),
         ] {
             XCTAssertEqual(CleanVerbatim.clean(said), written)
         }
@@ -1469,6 +1471,12 @@ extension CleanVerbatimTests {
             "Chcę to zrobić i i tak zrobię.",
             "Read part i i know about that.",
             "Read part i i of the book when you can.",
+            "Открой раздел I I'll explain the rest.",
+            "Открой раздел I I know the rest.",
+            "Открой раздел i i know the rest.",
+            "Раздел I I think is the best.",
+            "Открой главу I I'm on the next page.",
+            "Смотри приложение I I'll send the file.",
             "The letters a i i think are there.",
             "A war like World War I I'm told about.",
             "Before you run it it's slow.",

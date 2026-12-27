@@ -64,7 +64,7 @@ enum EverydayNames {
             if let name = always[word.text] {
                 written = name
             } else if word.text == "product" {
-                guard let after, after.text == "hunt", standsAlone(chars, after.range),
+                guard let after, after.text == "hunt", !small.contains(after.text), standsAlone(chars, after.range),
                       String(chars[after.range]) == "hunt"
                 else { continue }
                 (written, end) = ("Product Hunt", after.range.upperBound)

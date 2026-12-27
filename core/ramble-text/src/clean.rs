@@ -3517,7 +3517,16 @@ impl<'a> Tokens<'a> {
             !self.follows_a_name(index)
                 && !before.is_single_letter()
                 && !names_a_letter(&before.word())
+                && !self.follows_a_russian_numbered_noun(index)
         }
+    }
+
+    /// "Открой раздел I I'll explain": the "I" at `index` is the number of the
+    /// section.
+    fn follows_a_russian_numbered_noun(&self, index: usize) -> bool {
+        index > 0
+            && self.items[index - 1].punctuation().is_empty()
+            && crate::little_words::is_russian_numbered_noun(&self.items[index - 1].word())
     }
 
     /// The word at `index` broke off, and the one before it is said again after
@@ -3806,6 +3815,7 @@ impl<'a> Tokens<'a> {
         // Lowercase "i" can also be a conjunction in Polish or a numeral.
         if word == "i"
             && (self.follows_a_name(index - 1)
+                || self.follows_a_russian_numbered_noun(index - 1)
                 || !(previous.text.starts_with('I') && current.text.starts_with('I'))
                     && !self.is_the_speaker(index))
         {
@@ -3911,6 +3921,12 @@ mod tests {
             "Chcę to zrobić i i tak zrobię.",
             "Read part i i know about that.",
             "Read part i i of the book when you can.",
+            "Открой раздел I I'll explain the rest.",
+            "Открой раздел I I know the rest.",
+            "Открой раздел i i know the rest.",
+            "Раздел I I think is the best.",
+            "Открой главу I I'm on the next page.",
+            "Смотри приложение I I'll send the file.",
             "The letters a i i think are there.",
             "A war like World War I I'm told about.",
             "Before you run it it's slow.",

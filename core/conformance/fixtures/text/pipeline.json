@@ -29687,5 +29687,125 @@
 
     ],
     "text" : "Quote this price for Tuesday."
+  },
+  {
+    "afterDictionary" : "Мы решили,  что встреча завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      }
+    ],
+    "input" : "Мы решили, короче, что встреча завтра.",
+    "name" : "deletion-orphan-comma-ru",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы решили, что встреча завтра."
+  },
+  {
+    "afterDictionary" : "Это важно.  Напиши завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно. Короче, напиши завтра.",
+    "name" : "deletion-capital-transfer-ru",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно. Напиши завтра."
+  },
+  {
+    "afterDictionary" : "Ну вот ...я жду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      }
+    ],
+    "input" : "Ну вот ...короче ...я жду.",
+    "name" : "deletion-ellipsis-pause-ru",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот...я жду."
+  },
+  {
+    "afterDictionary" : "We could ...keep it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "We could ...actually ...keep it.",
+    "name" : "deletion-ellipsis-pause-en",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We could...keep it."
+  },
+  {
+    "afterDictionary" : "See file..actually now and cd ../actually.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "See file..actually now and cd ../actually.",
+    "name" : "deletion-identifier-protected-en",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 41,
+        "kind" : "path",
+        "start" : 30,
+        "text" : "../actually"
+      }
+    ],
+    "text" : "See file..actually now and cd ../actually."
+  },
+  {
+    "afterDictionary" : "Открой раздел I I'll explain the rest.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой раздел I I'll explain the rest.",
+    "name" : "russian-section-numeral-before-ill",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой раздел I I'll explain the rest."
   }
 ]

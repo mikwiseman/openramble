@@ -19316,5 +19316,58 @@
     "phoneticMatching": true,
     "mode": "prose",
     "input": "Quote this price for Friday, sorry, Tuesday. Send it."
+  },
+  {
+    "name": "deletion-orphan-comma-ru",
+    "dictionary": [
+      { "spoken": "короче", "written": "", "inflects": false, "allowsPhoneticMatching": true },
+      { "spoken": "как бы", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы решили, короче, что встреча завтра."
+  },
+  {
+    "name": "deletion-capital-transfer-ru",
+    "dictionary": [
+      { "spoken": "короче", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это важно. Короче, напиши завтра."
+  },
+  {
+    "name": "deletion-ellipsis-pause-ru",
+    "dictionary": [
+      { "spoken": "короче", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ну вот ...короче ...я жду."
+  },
+  {
+    "name": "deletion-ellipsis-pause-en",
+    "dictionary": [
+      { "spoken": "actually", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We could ...actually ...keep it."
+  },
+  {
+    "name": "deletion-identifier-protected-en",
+    "dictionary": [
+      { "spoken": "actually", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "See file..actually now and cd ../actually."
+  },
+  {
+    "name": "russian-section-numeral-before-ill",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Открой раздел I I'll explain the rest."
   }
 ]

@@ -132,21 +132,51 @@ fn cyrillic(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| ('а'..='я').contains(&c))
 }
 
-pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &str) -> bool {
-    if (start > 0 && "'’-/.".contains(text[start - 1]))
-        || (end < text.len() && "'’-/".contains(text[end]))
-        || (text.get(end) == Some(&'.') && text.get(end + 1).is_some_and(|c| c.is_alphanumeric()))
-    {
+pub(crate) fn touches_joining(text: &[char], start: usize, end: usize, deleting: bool) -> bool {
+    if start > 0 {
+        let mut left = start - 1;
+        if matches!(text[left], '\'' | '\u{2019}' | '-' | '/') {
+            return true;
+        }
+        if text[left] == '.' {
+            // Only a deleting entry may cross a pause at a word boundary.
+            if !deleting {
+                return true;
+            }
+            while left > 0 && text[left - 1] == '.' {
+                left -= 1;
+            }
+            if left == start - 1 || (left > 0 && !text[left - 1].is_whitespace()) {
+                return true;
+            }
+        }
+    }
+    if end >= text.len() {
         return false;
     }
-    // A single letter followed by a stop and more lowercase text is being spelled.
-    if end - start == 1
-        && text.get(end) == Some(&'.')
-        && text[end + 1..]
-            .iter()
-            .find(|&&c| c != ' ' && c != '\t')
-            .is_some_and(|c| c.is_lowercase())
-    {
+    let after = text[end];
+    if matches!(after, '\'' | '\u{2019}' | '-' | '/') {
+        return true;
+    }
+    if after == '.' {
+        if text.get(end + 1).is_some_and(|c| c.is_alphanumeric()) {
+            return true;
+        }
+        // A single letter followed by a stop and more lowercase text is being spelled.
+        if end - start == 1
+            && text[end + 1..]
+                .iter()
+                .find(|&&c| c != ' ' && c != '\t')
+                .is_some_and(|c| c.is_lowercase())
+        {
+            return true;
+        }
+    }
+    false
+}
+
+pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &str) -> bool {
+    if touches_joining(text, start, end, false) {
         return false;
     }
     let key = fold(&text[start..end].iter().collect::<String>());
@@ -162,7 +192,10 @@ pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &st
         let saying = key == "ну"
             && (matches!(prev.as_str(), "да" | "и")
                 || (next == "и" && next2.as_deref() == Some("ну")));
-        return next_span.is_some() && (prev_span.is_some() || start == 0) && !saying;
+        return (prev_span.is_some() || next_span.is_some())
+            && (prev_span.is_some() || start == 0)
+            && (next_span.is_some() || end == text.len())
+            && !saying;
     }
     if prev == key {
         return false;
@@ -320,7 +353,8 @@ fn russian_po_governs(word: &str) -> bool {
         .any(|suffix| word.ends_with(suffix))
 }
 
-fn is_russian_numbered_noun(word: &str) -> bool {
+/// "раздел I", "главу I": a noun whose number follows.
+pub(crate) fn is_russian_numbered_noun(word: &str) -> bool {
     let has = |stems: &[&str], endings: &[&str]| {
         stems.iter().any(|stem| {
             word.strip_prefix(stem)

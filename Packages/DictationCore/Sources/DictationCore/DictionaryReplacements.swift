@@ -224,12 +224,15 @@ public enum DictionaryReplacements {
         let template = declining.map { NSRegularExpression.escapedTemplate(for: $0) + "$1" }
             ?? NSRegularExpression.escapedTemplate(for: replacement)
         let guarded = LittleWords.guardedPositions(spoken: needle, written: replacement)
-        guard !guarded.isEmpty else {
+        let deletes = replacement.isEmpty
+        guard !guarded.isEmpty || deletes else {
             return regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
         }
-        var output = "", cursor = text.startIndex, changed = false
+        var output = "", cursor = text.startIndex, changed = false, owesACapital = false
         for match in regex.matches(in: text, range: range) {
-            guard let hit = Range(match.range, in: text) else { continue }
+            guard let hit = Range(match.range, in: text), hit.lowerBound >= cursor,
+                  !deletes || !LittleWords.touchesJoining(in: text, range: hit, deleting: true)
+            else { continue }
             let words = text[hit].split(whereSeparator: \.isWhitespace)
             guard guarded.allSatisfy({ index in
                 guard words.indices.contains(index) else { return false }
@@ -238,12 +241,21 @@ public enum DictionaryReplacements {
                     spoken: String(word), written: replacement, in: text, range: word.startIndex..<word.endIndex
                 )
             }) else { continue }
-            output.append(contentsOf: text[cursor..<hit.lowerBound])
-            output.append(regex.replacementString(for: match, in: text, offset: 0, template: template))
-            cursor = hit.upperBound
+            let between = text[cursor..<hit.lowerBound]
+            output += owesACapital ? DictionaryDeletion.capitalized(between) : String(between)
+            if deletes {
+                // The word that opened the sentence leaves its capital to the next one.
+                owesACapital = DictionaryDeletion.opensSentence(after: output)
+                    && (text[hit.lowerBound].isUppercase || owesACapital)
+                cursor = DictionaryDeletion.take(hit, from: text, after: &output)
+            } else {
+                output.append(regex.replacementString(for: match, in: text, offset: 0, template: template))
+                cursor = hit.upperBound
+            }
             changed = true
         }
-        return changed ? output + text[cursor...] : text
+        guard changed else { return text }
+        return output + (owesACapital ? DictionaryDeletion.capitalized(text[cursor...]) : String(text[cursor...]))
     }
 
     /// Consonants a Russian noun can end in before its case ending.
