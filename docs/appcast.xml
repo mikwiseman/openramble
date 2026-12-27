@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.70.0</title>
-      <pubDate>Sun, 27 Dec 2026 16:06:10 +0300</pubDate>
-      <sparkle:version>140</sparkle:version>
-      <sparkle:shortVersionString>0.70.0</sparkle:shortVersionString>
+      <title>0.70.1</title>
+      <pubDate>Sun, 27 Dec 2026 17:30:13 +0300</pubDate>
+      <sparkle:version>141</sparkle:version>
+      <sparkle:shortVersionString>0.70.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;Ramble 0.70.0&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Double-press the dictation key to speak hands-free. Press once more to finish. You’ll find this tip beside the key in Settings.&lt;/li&gt;&lt;li&gt;Take longer to think. Under Settings → Dictation → Finish when I stop talking, choose 2, 5, 10 or 30 seconds. Off still means you decide when to finish. The timer measures quiet by microphone volume and resets when you pause and resume with the space bar.&lt;/li&gt;&lt;li&gt;On Home, try a short example of Voice Lock or see how to record a voice note. The examples leave your settings alone. Find them again under Help → Try an example.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Was your pause long enough? Choose Help → Give feedback on GitHub… to tell us. Reports are public. Please leave out recordings and private text.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.70.0/OpenRamble-0.70.0.dmg" length="32178181" type="application/octet-stream" sparkle:edSignature="B5pwA8/+1RP9kUYWi8paoD7HDaaJvYPf7V3vj5IIEx9sE4q05LWqG0LR3cO2dZ1dN9nFP05k5iCH7UQndyTXCQ==" />
+      <description>&lt;h2&gt;Ramble 0.70.1&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;If you switch between Only me and Everyone here during a voice note, Ramble now uses the setting you had when you spoke, even if the words appear later. Voice Lock filters the transcript. The recording can still contain other voices.&lt;/li&gt;&lt;li&gt;Start another note right away. The previous one can finish writing its last words in the background.&lt;/li&gt;&lt;li&gt;If Ramble misses a section, it marks the transcript as incomplete and keeps the original sound for another try.&lt;/li&gt;&lt;li&gt;If Voice Lock asks you to read again, it now suggests using your normal voice.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Did the end of your note come through? Tell us under Help → Give feedback on GitHub… Reports are public, so please leave out recordings and private text.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.70.1/OpenRamble-0.70.1.dmg" length="32164324" type="application/octet-stream" sparkle:edSignature="QRuPQ//oMRKkTv6XS4bouHwe3qgEXPznsgL2v70kVe2ooUWlItxqetaxqIidpbhDDLH2Nkpx7nP9kUxL+5p7CA==" />
     </item>
   </channel>
 </rss>
