@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.70.1</title>
-      <pubDate>Sun, 27 Dec 2026 17:30:13 +0300</pubDate>
-      <sparkle:version>141</sparkle:version>
-      <sparkle:shortVersionString>0.70.1</sparkle:shortVersionString>
+      <title>0.70.2</title>
+      <pubDate>Sun, 27 Dec 2026 18:18:43 +0300</pubDate>
+      <sparkle:version>142</sparkle:version>
+      <sparkle:shortVersionString>0.70.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;Ramble 0.70.1&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;If you switch between Only me and Everyone here during a voice note, Ramble now uses the setting you had when you spoke, even if the words appear later. Voice Lock filters the transcript. The recording can still contain other voices.&lt;/li&gt;&lt;li&gt;Start another note right away. The previous one can finish writing its last words in the background.&lt;/li&gt;&lt;li&gt;If Ramble misses a section, it marks the transcript as incomplete and keeps the original sound for another try.&lt;/li&gt;&lt;li&gt;If Voice Lock asks you to read again, it now suggests using your normal voice.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Did the end of your note come through? Tell us under Help → Give feedback on GitHub… Reports are public, so please leave out recordings and private text.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.70.1/OpenRamble-0.70.1.dmg" length="32164324" type="application/octet-stream" sparkle:edSignature="QRuPQ//oMRKkTv6XS4bouHwe3qgEXPznsgL2v70kVe2ooUWlItxqetaxqIidpbhDDLH2Nkpx7nP9kUxL+5p7CA==" />
+      <description>&lt;h2&gt;Ramble 0.70.2&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Say “Quote this. Send it.” and Ramble types both sentences without pressing Return. That also works when your quote starts with a quotation mark and the closing mark is missing.&lt;/li&gt;&lt;li&gt;If a saved phrase ends in “Send it” or “Отправь”, Ramble keeps the text in the draft even when it tidies up a hesitation first.&lt;/li&gt;&lt;li&gt;If you turn off sending for an app while Ramble is pasting, it checks your choice again before pressing Return.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Did a phrase send when you wanted it to stay? Use Help → Give feedback on GitHub… Reports are public, so please use a made-up example and leave out recordings.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.70.2/OpenRamble-0.70.2.dmg" length="32375112" type="application/octet-stream" sparkle:edSignature="8paJC8rtnVaLtDUl/Y7z6vu0Z88y6rIjS1hn3GAAc5LqZZMGEI87g3SqiMS189JGH04gD6MBEWChxWvsewFsBw==" />
     </item>
   </channel>
 </rss>
