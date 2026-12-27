@@ -1122,6 +1122,7 @@ public final class AppState {
         var pendingFrames = 0
         var paused = false
         var words: [MeetingUtterance] = []
+        let input: (any MeetingCapturing)?
         @ObservationIgnored var audience: NoteAudience?
         @ObservationIgnored var assembler = MeetingUtteranceAssembler()
         @ObservationIgnored var closed: [MeetingUtterance] = []
@@ -1130,10 +1131,11 @@ public final class AppState {
         /// Silence cut from the file when nobody answered “Still recording?”
         @ObservationIgnored var cut: Int?
 
-        init(id: UUID, queue: MeetingTranscriptionQueue, solo: Bool) {
+        init(id: UUID, queue: MeetingTranscriptionQueue, input: (any MeetingCapturing)?) {
             self.id = id
             self.queue = queue
-            audience = solo ? NoteAudience() : nil
+            self.input = input
+            audience = input == nil ? nil : NoteAudience()
         }
 
         func isPastCut(_ segment: MeetingSegmentRef) -> Bool {
@@ -6477,18 +6479,27 @@ public final class AppState {
         guard let meetingCapture, let job = transcriptions.last, job.audience != nil else { return }
         let boundary = meetingCapture.recordedThrough
         let choice: NoteAudience.Requirement = isVoiceLockActive
-            ? .owner(microphone: VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID), lesson: voiceLessonRevision)
+            ? .owner(lesson: voiceLessonRevision)
             : .everyone
         job.audience?.change(at: boundary, to: choice)
     }
 
     func noteReference(for id: UUID, frames: Range<Int>) -> VoiceLockProfile? {
-        guard let audience = transcription(for: id)?.audience,
-              case let .owner(microphone, lesson) = audience.requirement(for: frames),
+        guard let job = transcription(for: id), let input = job.input,
+              case let .owner(lesson)? = job.audience?.requirement(for: frames),
               lesson == voiceLessonRevision else { return nil }
-        return VoiceLockReference.choose(
-            from: voiceLockProfiles, key: microphone, requiredSeconds: voiceLockGate.requiredEnrolledSeconds
-        )
+        let ready = voiceLockProfiles.filter { $0.value.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) }
+        // One lesson travels with the speaker. Older installs sometimes
+        // have several. Never guess which person a missing input meant.
+        if ready.count <= 1 { return ready.values.first }
+        let devices = input.microphoneUIDs(in: frames)
+        var selected: VoiceLockProfile?
+        for device in devices {
+            guard let device, let profile = ready[VoiceLockProfileStore.deviceKey(for: device)],
+                  selected == nil || selected == profile else { return nil }
+            selected = profile
+        }
+        return selected
     }
 
     /// Only speech recorded for everyone can skip the check. Never enroll
@@ -6500,7 +6511,7 @@ public final class AppState {
         switch noteAudience.requirement(for: segment.startFrame..<segment.endFrame) {
         case .everyone: return nil
         case .unavailable: return .unavailable
-        case let .owner(_, lesson):
+        case let .owner(lesson):
             guard lesson == voiceLessonRevision, !samples.isEmpty,
                   diarizationModelState.isReady, let modelDir = diarizationModelDirectory else { return .unavailable }
             let stats = await Task.detached(priority: .userInitiated) {
@@ -6574,7 +6585,7 @@ public final class AppState {
                 return error is CancellationError
             }
         )
-        transcriptions.append(RecordingTranscription(id: id, queue: queue, solo: solo))
+        transcriptions.append(RecordingTranscription(id: id, queue: queue, input: solo ? meetingCapture : nil))
         noteAudienceChanged()
         // The engine is wanted now and stays until this is done.
         shouldStayUnloadedUntilUse = false

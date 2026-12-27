@@ -200,7 +200,11 @@ public actor MeetingCapture {
     /// The duration and the on-disk frame count still describe the file.
     nonisolated public var recordedThrough: Int { pipeline.recordedThrough }
 
-    nonisolated public func microphoneUIDs(in frames: Range<Int>) -> Set<String?> { [nil] }
+    /// The actual inputs that contributed to a voice note, even after stop.
+    /// An unknown device is represented by nil. No device IDs go to disk.
+    nonisolated public func microphoneUIDs(in frames: Range<Int>) -> Set<String?> {
+        pipeline.microphoneUIDs(in: frames)
+    }
 
     public var duration: TimeInterval { Double(pipeline.frameCount) / Double(MeetingWriter.sampleRate) }
     public var levels: Levels { pipeline.levels }
@@ -597,6 +601,9 @@ final class MeetingPipeline: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "is.waiwai.dictation.meeting-pipeline", qos: .userInitiated)
+    // Coalesce adjacent blocks from one device. Record overlapping routes
+    // separately in case a clock resynchronization moves a block backwards.
+    private var inputs: [(uid: String?, frames: Range<Int>)] = []
     private let queueKey = DispatchSpecificKey<Void>()
     private let writer: MeetingWriter
     private let activeChannels: Set<MeetingChannel>
@@ -656,6 +663,27 @@ final class MeetingPipeline: @unchecked Sendable {
 
     var audioURL: URL { writer.audioURL }
     var frameCount: Int { writer.frameCount }
+
+    func microphoneUIDs(in frames: Range<Int>) -> Set<String?> {
+        func read() -> Set<String?> {
+            var result = Set<String?>()
+            for input in inputs where input.frames.overlaps(frames) { result.insert(input.uid) }
+            return result
+        }
+        if DispatchQueue.getSpecific(key: queueKey) != nil { return read() }
+        return queue.sync { read() }
+    }
+
+    private func rememberInput(_ uid: String?, start: Int, count: Int) {
+        let lower = max(start, aligner.emittedFrames)
+        let upper = start + count
+        guard lower < upper else { return }
+        if let last = inputs.last, last.uid == uid, lower == last.frames.upperBound {
+            inputs[inputs.count - 1].frames = last.frames.lowerBound..<upper
+        } else {
+            inputs.append((uid, lower..<upper))
+        }
+    }
 
     /// Sample in input order only when the audience changes. A callback
     /// already on this queue can read the cursor directly.
@@ -734,6 +762,9 @@ final class MeetingPipeline: @unchecked Sendable {
             let placement = clocks[channel, default: ChannelClock()]
                 .place(hostFrame: hostFrame, sampleCount: block.samples.count)
             closeGapIfDown(channel)
+            if channel == .microphone, activeChannels == [.microphone] {
+                rememberInput(block.inputUID, start: placement.startFrame, count: block.samples.count)
+            }
             aligner.ingest(channel: channel, startFrame: placement.startFrame, samples: block.samples)
             if let emission = aligner.drain() { write(emission) }
             accumulateLevels(channel, peak: peak, frames: block.samples.count)

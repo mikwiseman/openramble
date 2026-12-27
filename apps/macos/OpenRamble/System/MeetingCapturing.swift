@@ -16,6 +16,7 @@ public protocol MeetingCapturing: Sendable {
     var frameCount: Int { get async }
     /// The input boundary, sampled on a change of audience.
     var recordedThrough: Int { get }
+    func microphoneUIDs(in frames: Range<Int>) -> Set<String?>
     var state: MeetingCapture.State { get async }
     func health(of channel: MeetingChannel) async -> MeetingCapture.ChannelHealth
     func recoverMicrophone() async
@@ -30,7 +31,7 @@ extension MeetingCapture: MeetingCapturing {}
 struct NoteAudience {
     enum Requirement: Equatable {
         case everyone
-        case owner(microphone: String, lesson: Int)
+        case owner(lesson: Int)
         case unavailable
     }
 
