@@ -277,10 +277,14 @@ final class WindowPicturesTests: XCTestCase {
             XCTAssertNil(example.speakerSettings(onlyMe: false))
             let action = try XCTUnwrap(example.speakerSettings(onlyMe: state.isVoiceLockActive))
             XCTAssertEqual(action, .setting(.whoIsHeard))
-            try await see("example-\(language.rawValue)-speakers", on: stage) { $0.carryOut(action) }
+            try await see("example-\(language.rawValue)-speakers", on: stage) { window in
+                window.carryOut(action)
+                // Settings consumes the request when it highlights the row.
+                XCTAssertEqual(window.pointedSetting, .whoIsHeard)
+            }
             XCTAssertEqual(stage.model.page, .settings)
             XCTAssertEqual(stage.model.settingsGroup, .dictation)
-            XCTAssertEqual(stage.model.pointedSetting, .whoIsHeard)
+            XCTAssertNil(stage.model.pointedSetting)
             XCTAssertTrue(state.isVoiceLockActive)
             XCTAssertEqual(state.meetingState, .idle)
         }
