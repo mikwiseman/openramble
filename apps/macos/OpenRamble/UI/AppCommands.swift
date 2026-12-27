@@ -37,6 +37,7 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .help) {
             ExampleCommand(state: state, show: show)
             Button(L10n.tr("How Ramble works")) { NSWorkspace.shared.open(RambleLinks.guide) }
+            Button(L10n.mac("Give feedback on GitHub…")) { NSWorkspace.shared.open(RambleLinks.feedback) }
         }
     }
 

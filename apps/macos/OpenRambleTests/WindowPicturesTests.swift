@@ -260,6 +260,32 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    func testRecordingExampleCanReachWhoIsHeardWithoutTyping() async throws {
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            world.harness.permissions.accessibilityGranted = false
+            let state = world.state
+            state.refreshPermissions()
+            XCTAssertFalse(state.accessibilityGranted)
+            XCTAssertTrue(state.isVoiceLockActive)
+            let stage = try await show(world, Look(size: Look.narrow, isDark: false))
+            XCTAssertTrue(state.revisitHomeExample(.recording))
+            try await see("example-\(language.rawValue)-group", on: stage)
+            let example = try XCTUnwrap(state.homeExample)
+            XCTAssertEqual(example, .recording)
+            XCTAssertNil(example.speakerSettings(onlyMe: false))
+            let action = try XCTUnwrap(example.speakerSettings(onlyMe: state.isVoiceLockActive))
+            XCTAssertEqual(action, .setting(.whoIsHeard))
+            try await see("example-\(language.rawValue)-speakers", on: stage) { $0.carryOut(action) }
+            XCTAssertEqual(stage.model.page, .settings)
+            XCTAssertEqual(stage.model.settingsGroup, .dictation)
+            XCTAssertEqual(stage.model.pointedSetting, .whoIsHeard)
+            XCTAssertTrue(state.isVoiceLockActive)
+            XCTAssertEqual(state.meetingState, .idle)
+        }
+    }
+
     func testTheFirstDay() async throws {
         let world = try await makeWorld(.firstDay)
         for look in looks {

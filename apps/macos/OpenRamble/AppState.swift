@@ -1314,7 +1314,7 @@ public final class AppState {
     var handsFreeEnd: SilencePolicy.Wait {
         didSet {
             guard oldValue != handsFreeEnd else { return }
-            silence.reset()
+            resetSilenceTimer()
             if handsFreeEnd != .manual {
                 defaults.set(handsFreeEnd.rawValue, forKey: Keys.handsFreeSilenceSeconds)
             }
@@ -1461,7 +1461,7 @@ public final class AppState {
     public var ramblePauseState = RamblePauseState()
     public var isRamblePaused = false {
         // A paused microphone may send no level callbacks before resuming.
-        didSet { if oldValue != isRamblePaused { silence.reset() } }
+        didSet { if oldValue != isRamblePaused { resetSilenceTimer() } }
     }
     public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
@@ -2275,23 +2275,12 @@ public final class AppState {
                     // The peak is sufficient for the waveform; RMS would hide short
                     // consonant transients that make the live signal feel responsive.
                     let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
-                    // At most one hop to the main actor in flight at a time.
-                    //
-                    // This fired per audio frame — about twenty times a second
-                    // for the whole dictation — and each one is a hop the main
-                    // actor has to service. The recognition path is main-actor
-                    // bound too, so the meter was competing with the dictation
-                    // it was drawn for. Under load that queue is where seconds
-                    // went.
-                    //
-                    // Dropping intermediate frames costs nothing visible: the
-                    // waveform draws 24 samples and a display refresh cannot
-                    // show more than it is given. The newest peak always wins,
-                    // so the meter still tracks the voice rather than lagging.
-                    guard self?.levelGate.take() == true else { return }
+                    // Keep one pending meter update. The loudest frame must reach
+                    // the silence timer even if speech resumed while the UI was busy.
+                    guard self?.levelGate.offer(peak) == true else { return }
                     Task { @MainActor in
-                        self?.registerInputLevel(peak)
-                        self?.levelGate.release()
+                        guard let self, let peak = self.levelGate.drain() else { return }
+                        self.registerInputLevel(peak)
                     }
                 },
                 { [weak self] session in
@@ -2700,7 +2689,7 @@ public final class AppState {
                 // The monitor needs to know the mode: in it, a single press means
                 // “stop”, not “start a new dictation”.
                 self?.hotkeyMonitor.isHandsFreeActive = active
-                self?.silence.reset()
+                self?.resetSilenceTimer()
                 self?.isHandsFreeActive = active
                 self?.spacebarPauseInterceptor.setActive(active)
                 // The panel shows a lock: the key is up and the microphone is
@@ -8735,6 +8724,12 @@ public final class AppState {
     // MARK: - Duration limit
 
     // MARK: - Recording feedback
+
+    /// A queued peak belongs to the interval in which it was recorded.
+    private func resetSilenceTimer() {
+        levelGate.clear()
+        silence.reset()
+    }
 
     /// Peak level from the microphone — feeds the waveform in the panel.
     ///

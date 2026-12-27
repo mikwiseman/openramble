@@ -163,9 +163,15 @@ private struct HomeExampleView: View {
             Button(L10n.mac("Preview “%@”", other)) { onlyMe.toggle() }
                 .buttonStyle(.pill(.soft))
                 .accessibilityValue(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
-            Button(L10n.tr("Settings…")) { window.openSettings(.dictation, at: .whoIsHeard) }
-                .buttonStyle(.pill(.quiet))
+            if let request = example.speakerSettings(onlyMe: state.isVoiceLockActive) {
+                speakerSettings(request)
+            }
         }
+    }
+
+    private func speakerSettings(_ request: WindowRequest) -> some View {
+        Button(L10n.tr("Settings…")) { window.carryOut(request) }
+            .buttonStyle(.pill(.quiet))
     }
 
     @ViewBuilder
@@ -173,10 +179,13 @@ private struct HomeExampleView: View {
         Text(L10n.mac("Click “%@” below to start a voice note.", L10n.tr("Record")))
             .written(WindowType.wordsLong)
             .fixedSize(horizontal: false, vertical: true)
-        if state.isVoiceLockActive {
-            Text(L10n.mac("For a group, first choose “%@”.", L10n.mac("Everyone here")))
-                .written(WindowType.text, Bauspiel.Palette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        if let request = example.speakerSettings(onlyMe: state.isVoiceLockActive) {
+            FlowRow(spacing: 8, lineSpacing: 4) {
+                Text(L10n.mac("For a group, first choose “%@”.", L10n.mac("Everyone here")))
+                    .written(WindowType.text, Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                speakerSettings(request)
+            }
         }
         if PermissionsPlan.needsPerson(state.systemAudioPermission) {
             Button(Setting.permissions.title) { window.openSettings(.privacy, at: .permissions) }

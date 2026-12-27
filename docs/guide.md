@@ -16,7 +16,9 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation.
 
-**Need time to think?** Press the Mac dictation key twice. Ramble listens until you press it again. To finish automatically after a pause, open **Settings → Dictation → Finish when I stop talking**. Pick 2, 5, 10 or 30 seconds. Leave it **Off** to finish by hand. If you previously had this on, it stays at 2 seconds. The timer only starts after speech and never ends a dictation while you hold the key.
+**Need time to think?** Press the Mac dictation key twice to go hands-free. Press it once more to finish. To finish automatically after a pause, open **Settings → Dictation → Finish when I stop talking**. Pick 2, 5, 10 or 30 seconds. If you previously had this on, it stays at 2 seconds.
+
+Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
 
 While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the listening window** in Settings, on the Mac, Windows and Linux. **Small** is the moving reeds alone. **Tiny** is hardly larger than a word. It still grows when something needs you, such as a microphone that was unplugged.
 

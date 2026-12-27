@@ -921,6 +921,65 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         await settle()
     }
 
+    /// A busy main actor may get a quiet frame just before the speaker
+    /// resumes. Deliver all three callbacks before it handles the first.
+    func testResumingSpeechInAQueuedLevelUpdateKeepsHandsFreeOpen() async throws {
+        try harness.installModelMarker()
+        harness.defaults.set(true, forKey: "stopsOnSilence")
+        var callback: (@Sendable ([Float]) -> Void)?
+        harness.makeCaptureOverride = { [capture = harness.capture] _, _, level, _, _ in
+            callback = level
+            return capture
+        }
+        let state = harness.makeState()
+        let level = try XCTUnwrap(callback)
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        let t = ContinuousClock.now
+        state.registerInputLevel(0.4, at: t - .seconds(3))
+        state.registerInputLevel(0, at: t - .milliseconds(2_050))
+        level([0])
+        level([-0.3, 0])
+        level([0])
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening, "The speaker just started talking again")
+        let quiet = ContinuousClock.now
+        state.registerInputLevel(0, at: quiet)
+        state.registerInputLevel(0, at: quiet + .seconds(2))
+        await settle()
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+
+    func testQueuedSpeechBeforePauseCannotStartTheResumedTimer() async throws {
+        try harness.installModelMarker()
+        harness.defaults.set(true, forKey: "stopsOnSilence")
+        var callback: (@Sendable ([Float]) -> Void)?
+        harness.makeCaptureOverride = { [capture = harness.capture] _, _, level, _, _ in
+            callback = level
+            return capture
+        }
+        let state = harness.makeState()
+        let level = try XCTUnwrap(callback)
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        level([0.3])
+        let start = Date()
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: start))
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: start.addingTimeInterval(20)))
+        await settle()
+        let t = ContinuousClock.now
+        state.registerInputLevel(0, at: t)
+        state.registerInputLevel(0, at: t + .seconds(3))
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening, "No speech since resuming")
+        state.cancelCurrentDictation()
+        await settle()
+    }
+
     /// Use a fake microphone and move the sample clock instead of sleeping.
     func testHandsFreeRespectsTheChosenThinkingPause() async throws {
         try harness.installModelMarker()

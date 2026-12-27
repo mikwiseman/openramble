@@ -254,32 +254,36 @@ extension Double {
     }
 }
 
-/// Lets one level update reach the main actor at a time.
-///
-/// The audio callback offers a peak per frame; the main actor consumes them.
-/// Without this the callback queued about twenty hops a second for the whole
-/// dictation, and the recognition path — which is main-actor bound — waited
-/// behind them.
-///
-/// Dropping the ones that arrive while another is in flight costs nothing
-/// visible: the waveform holds 24 samples and a screen cannot show more than
-/// it is given.
+/// Coalesce meter updates without hiding speech from the hands-free timer.
+/// The audio callback may run several times before the main actor is free.
 final class LevelUpdateGate: @unchecked Sendable {
     private let lock = NSLock()
     private var busy = false
+    private var peak: Float?
 
-    /// `true` if this caller may proceed.
-    func take() -> Bool {
+    /// Only the first frame schedules a hop. Later frames can raise its peak.
+    func offer(_ sample: Float) -> Bool {
         lock.lock()
         defer { lock.unlock() }
+        peak = max(peak ?? 0, sample)
         guard !busy else { return false }
         busy = true
         return true
     }
 
-    func release() {
+    func drain() -> Float? {
         lock.lock()
+        defer { lock.unlock() }
+        let value = peak
+        peak = nil
         busy = false
+        return value
+    }
+
+    /// Leave the pending hop in charge of any frames from the new interval.
+    func clear() {
+        lock.lock()
+        peak = nil
         lock.unlock()
     }
 }

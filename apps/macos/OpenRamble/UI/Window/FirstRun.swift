@@ -43,6 +43,10 @@ enum HomeExample: Hashable {
         }
     }
 
+    func speakerSettings(onlyMe: Bool) -> WindowRequest? {
+        self == .voice || onlyMe ? .setting(.whoIsHeard) : nil
+    }
+
     /// Nothing is captured or changed by reading an example.
     static func suggestion(canTeach: Bool, knowsVoice: Bool, hasRecording: Bool, canType: Bool) -> Self? {
         if !canType && !hasRecording { return .recording }
