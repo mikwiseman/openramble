@@ -74,7 +74,7 @@ enum VoiceStage: Equatable {
     var lead: String {
         if let advice { return advice.text }
         return self == .taught
-            ? L10n.mac("Ramble knows your voice. In a loud room it now hears only you.")
+            ? L10n.mac("Ramble knows your voice.")
             : L10n.mac("Read this aloud, the way you usually talk. It takes about 15 seconds, once.")
     }
 

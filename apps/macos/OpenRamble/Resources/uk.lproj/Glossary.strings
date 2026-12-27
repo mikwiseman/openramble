@@ -81,7 +81,7 @@
 "Type for you" = "Щоб друкувати за вас";
 "Know the words" = "Щоб знати слова";
 "Know your voice" = "Щоб знати ваш голос";
-"Optional. In a loud room Ramble then hears only you." = "Необов’язково. Тоді в шумній кімнаті Ramble чутиме лише вас.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Необов’язково. У шумній кімнаті Ramble допомагає відфільтровувати інших мовців.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Коли закінчите, натисніть %@. Escape скасує диктування.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Їх не видно, поки Ramble чує лише вас.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble знає ваш голос. Тепер у шумній кімнаті він чує лише вас.";
+"Ramble knows your voice." = "Ramble знає ваш голос.";
 "Learned from your latest dictations on this Mac." = "Голос узято з ваших останніх диктувань на цьому Mac.";
 "Read it aloud instead" = "Краще прочитати вголос";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Прочитайте це вголос, так, як зазвичай говорите. Це займе близько 15 секунд, лише один раз.";

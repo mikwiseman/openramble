@@ -81,7 +81,7 @@
 "Type for you" = "Skriva åt dig";
 "Know the words" = "Kunna orden";
 "Know your voice" = "Känna igen din röst";
-"Optional. In a loud room Ramble then hears only you." = "Valfritt. I ett bullrigt rum hör Ramble då bara dig.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Valfritt. I ett bullrigt rum hjälper Ramble till att filtrera bort andra talare.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Tryck på %@ när du är klar. Escape avbryter dikteringen.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Orden är dolda så länge Ramble bara hör dig.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble känner igen din röst. I ett bullrigt rum hör den nu bara dig.";
+"Ramble knows your voice." = "Ramble känner igen din röst.";
 "Learned from your latest dictations on this Mac." = "Inlärd från dina senaste dikteringar på den här Macen.";
 "Read it aloud instead" = "Läs högt i stället";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Läs det här högt, så som du brukar prata. Det tar ungefär 15 sekunder, en enda gång.";

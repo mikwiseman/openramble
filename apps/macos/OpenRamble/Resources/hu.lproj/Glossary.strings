@@ -81,7 +81,7 @@
 "Type for you" = "Hogy írjon Ön helyett";
 "Know the words" = "Hogy értse a szavakat";
 "Know your voice" = "Hogy ismerje a hangját";
-"Optional. In a loud room Ramble then hears only you." = "Nem kötelező. Zajos szobában a Ramble így csak Önre figyel.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Nem kötelező. Zajos szobában a Ramble segít kiszűrni más beszélőket.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Ha végzett, nyomja meg ezt: %@. Az Escape megszakítja a diktálást.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Rejtve maradnak, amíg a Ramble csak Önre figyel.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "A Ramble ismeri a hangját. Mostantól zajos szobában is csak Önre figyel.";
+"Ramble knows your voice." = "A Ramble ismeri a hangját.";
 "Learned from your latest dictations on this Mac." = "A legutóbbi diktálásaiból tanulta meg ezen a Macen.";
 "Read it aloud instead" = "Inkább felolvasás";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Olvassa fel ezt hangosan, ahogy beszélni szokott. Körülbelül 15 másodperc, és elég egyszer.";

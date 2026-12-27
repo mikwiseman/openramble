@@ -143,14 +143,13 @@ SYMBOLS="$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip"
 [[ -s "$SYMBOLS" ]] || fail "The matching release symbols archive is missing."
 gh release create "v$VERSION" "$DMG" "$SYMBOLS" \
   --repo "$REPO_SLUG" \
+  --target "$SHA" \
   --title "$VERSION" \
   --notes-file "$NOTES"
 
 say "Publishing the feed"
 git add docs/appcast.xml "$NOTES"
-git commit --quiet -m "release: $VERSION
-
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit --quiet -m "release: $VERSION"
 git push --quiet origin main
 
 # --- The part that was missing --------------------------------------------

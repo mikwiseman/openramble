@@ -81,7 +81,7 @@
 "Type for you" = "Et teie eest kirjutada";
 "Know the words" = "Et sõnadest aru saada";
 "Know your voice" = "Et teie häält tunda";
-"Optional. In a loud room Ramble then hears only you." = "Pole kohustuslik. Lärmakas ruumis kuuleb Ramble siis ainult teid.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Pole kohustuslik. Lärmakas ruumis aitab Ramble teisi kõnelejaid välja filtreerida.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Lõpetamiseks vajutage klahvi %@. Escape tühistab dikteerimise.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Sõnad on peidus, kui Ramble kuuleb ainult teid.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble tunneb teie häält. Ka lärmakas ruumis kuuleb ta nüüd ainult teid.";
+"Ramble knows your voice." = "Ramble tunneb teie häält.";
 "Learned from your latest dictations on this Mac." = "Õpitud teie viimastest dikteerimistest selles Macis.";
 "Read it aloud instead" = "Loe hoopis ette";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lugege see valjusti ette, nii nagu tavaliselt räägite. Piisab ühest korrast ja selleks kulub umbes 15 sekundit.";

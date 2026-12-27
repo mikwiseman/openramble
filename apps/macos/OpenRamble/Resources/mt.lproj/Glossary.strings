@@ -81,7 +81,7 @@
 "Type for you" = "Jikteb għalik";
 "Know the words" = "Jagħraf il-kliem";
 "Know your voice" = "Jaf leħnek";
-"Optional. In a loud room Ramble then hears only you." = "Mhux obbligatorju. F’kamra storbjuża Ramble imbagħad jisma’ lilek biss.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Mhux obbligatorju. F’kamra storbjuża, Ramble jgħin biex jiffiltra kelliema oħra.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Agħfas %@ meta tispiċċa. Escape jikkanċella d-dettatura.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Jibqa’ moħbi waqt li Ramble jisma’ lilek biss.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble jaf leħnek. F’kamra storbjuża issa jisma’ lilek biss.";
+"Ramble knows your voice." = "Ramble jaf leħnek.";
 "Learned from your latest dictations on this Mac." = "Mitgħallem mill-aħħar dettaturi tiegħek fuq dan il-Mac.";
 "Read it aloud instead" = "Aqrah b’leħen għoli minflok";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Aqra dan b’leħen għoli, kif titkellem is-soltu. Jieħu madwar 15-il sekonda, darba biss.";

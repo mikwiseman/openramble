@@ -15,6 +15,10 @@ class ReleaseSymbolsTests(unittest.TestCase):
         self.assertIn('archive-release-symbols.py', (ROOT / 'scripts/release.sh').read_text())
         self.assertIn('"$SYMBOLS"', (ROOT / 'scripts/ship.sh').read_text())
 
+    def test_shipping_targets_the_verified_commit(self):
+        command = (ROOT / 'scripts/ship.sh').read_text().split('gh release create ', 1)[1].split('\n\n', 1)[0]
+        self.assertIn('--target "$SHA"', command)
+
     def test_manual_publish_instructions_include_symbols(self):
         instructions = (ROOT / 'scripts/release.sh').read_text().split('cat <<TEXT')[-1]
         self.assertIn('"$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip"', instructions)

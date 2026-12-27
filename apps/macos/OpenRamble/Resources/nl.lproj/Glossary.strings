@@ -81,7 +81,7 @@
 "Type for you" = "Voor je typen";
 "Know the words" = "De woorden kennen";
 "Know your voice" = "Je stem kennen";
-"Optional. In a loud room Ramble then hears only you." = "Optioneel. In een rumoerige ruimte hoort Ramble dan alleen jou.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Optioneel. In een rumoerige ruimte helpt Ramble andere sprekers weg te filteren.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Druk op %@ als je klaar bent. Escape annuleert het dictaat.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "De woorden blijven verborgen zolang Ramble alleen jou hoort.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble kent je stem. In een rumoerige ruimte hoort het nu alleen jou.";
+"Ramble knows your voice." = "Ramble kent je stem.";
 "Learned from your latest dictations on this Mac." = "Geleerd van je laatste dictaten op deze Mac.";
 "Read it aloud instead" = "Liever hardop voorlezen";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lees dit hardop voor, zoals je altijd praat. Het duurt ongeveer 15 seconden en hoeft maar één keer.";
