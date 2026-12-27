@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "Lejupielādēt vēlreiz · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Mācās atpazīt jūsu balsi: %@ no %@ sekundēm.";
 "Think out loud in a loud room." = "Domājiet skaļi trokšņainā telpā.";
+"Try an example" = "Izmēģināt piemēru";
+"Let’s meet at five." = "Tiekamies piecos.";
+"Two coffees, please." = "Divas kafijas, lūdzu.";
+"Preview “%@”" = "“%@” priekšskatījums";
+"Choose “Only me” to help keep nearby voices out of your text." = "Izvēlieties “Tikai es”, lai tekstā retāk nonāktu apkārtējo teiktais.";
+"Click “%@” below to start a voice note." = "Lai sāktu balss piezīmi, apakšā noklikšķiniet uz “%@”.";
+"For a call, click the arrow and choose “%@”." = "Zvanam noklikšķiniet uz bultiņas un izvēlieties „%@”.";
+"For a group, first choose “%@”." = "Ja runā vairāki cilvēki, vispirms izvēlieties „%@”.";
 "Only me" = "Tikai es";
 "Everyone here" = "Visi klātesošie";
 "Appearance" = "Izskats";
@@ -92,6 +100,8 @@
 "Clear search" = "Notīrīt meklēšanu";
 
 /* SettingsPage */
+"Hands-free" = "Neturot taustiņu";
+"Press twice to start hands-free. Press once more to finish." = "Nospiediet divreiz, lai diktētu, neturot taustiņu. Lai beigtu, nospiediet vēlreiz.";
 "Only with your hands free" = "Tikai ar brīvām rokām";
 "Sound in a browser keeps playing" = "Skaņa pārlūkprogrammā turpinās";
 "Even if you look at another window" = "Arī tad, ja paskatāties citā logā";

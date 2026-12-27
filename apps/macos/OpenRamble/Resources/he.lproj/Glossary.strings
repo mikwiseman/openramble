@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "הורדה מחדש · %@ מ״ב";
 "Learning your voice: %@ of %@ seconds." = "לומד את הקול שלך: %@ מתוך %@ שניות.";
 "Think out loud in a loud room." = "לחשוב בקול בחדר רועש.";
+"Try an example" = "ניסוי עם דוגמה";
+"Let’s meet at five." = "ניפגש בחמש.";
+"Two coffees, please." = "שני קפה, בבקשה.";
+"Preview “%@”" = "תצוגה מקדימה של ״%@״";
+"Choose “Only me” to help keep nearby voices out of your text." = "בחרו ״רק אני״ כדי לסנן קולות אחרים מהטקסט שלכם.";
+"Click “%@” below to start a voice note." = "כדי להתחיל תזכורת קולית, לחצו על ״%@״ למטה.";
+"For a call, click the arrow and choose “%@”." = "בשיחה לחצו על החץ ובחרו ״%@״.";
+"For a group, first choose “%@”." = "לקבוצה בחרו תחילה ״%@״.";
 "Only me" = "רק אני";
 "Everyone here" = "כל מי שכאן";
 "Appearance" = "מראה";
@@ -92,6 +100,8 @@
 "Clear search" = "ניקוי החיפוש";
 
 /* SettingsPage */
+"Hands-free" = "ללא החזקה";
+"Press twice to start hands-free. Press once more to finish." = "לחצו פעמיים כדי להכתיב בלי להחזיק את המקש. לסיום, לחצו שוב.";
 "Only with your hands free" = "רק בהכתבה ללא ידיים";
 "Sound in a browser keeps playing" = "שמע בדפדפן ממשיך להתנגן";
 "Even if you look at another window" = "גם אם מסתכלים בחלון אחר";

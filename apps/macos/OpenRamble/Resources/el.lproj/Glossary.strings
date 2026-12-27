@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "Λήψη ξανά · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Εκμάθηση της φωνής σας: %@ από %@ δευτερόλεπτα.";
 "Think out loud in a loud room." = "Σκεφτείτε δυνατά σε ένα θορυβώδες δωμάτιο.";
+"Try an example" = "Δοκιμάστε ένα παράδειγμα";
+"Let’s meet at five." = "Τα λέμε στις πέντε.";
+"Two coffees, please." = "Δύο καφέδες, παρακαλώ.";
+"Preview “%@”" = "Προεπισκόπηση «%@»";
+"Choose “Only me” to help keep nearby voices out of your text." = "Επιλέξτε «Μόνο εγώ» για να φιλτράρετε τις φωνές γύρω σας.";
+"Click “%@” below to start a voice note." = "Κάντε κλικ στο «%@» παρακάτω για να ξεκινήσετε μια φωνητική σημείωση.";
+"For a call, click the arrow and choose “%@”." = "Για κλήση, πατήστε το βέλος και επιλέξτε «%@».";
+"For a group, first choose “%@”." = "Για ομάδα, επιλέξτε πρώτα «%@».";
 "Only me" = "Μόνο εγώ";
 "Everyone here" = "Όλοι εδώ";
 "Appearance" = "Εμφάνιση";
@@ -92,6 +100,8 @@
 "Clear search" = "Καθαρισμός αναζήτησης";
 
 /* SettingsPage */
+"Hands-free" = "Χωρίς παρατεταμένο πάτημα";
+"Press twice to start hands-free. Press once more to finish." = "Πατήστε δύο φορές για υπαγόρευση χωρίς να κρατάτε πατημένο το πλήκτρο. Πατήστε άλλη μία φορά για να τελειώσετε.";
 "Only with your hands free" = "Μόνο στην υπαγόρευση χωρίς κράτημα";
 "Sound in a browser keeps playing" = "Ο ήχος στο πρόγραμμα περιήγησης συνεχίζει να παίζει";
 "Even if you look at another window" = "Ακόμη κι αν κοιτάξετε άλλο παράθυρο";

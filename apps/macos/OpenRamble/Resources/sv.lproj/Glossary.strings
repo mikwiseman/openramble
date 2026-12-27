@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "Hämta igen · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Lär sig din röst: %@ av %@ sekunder.";
 "Think out loud in a loud room." = "Tänk högt i ett bullrigt rum.";
+"Try an example" = "Prova ett exempel";
+"Let’s meet at five." = "Vi ses klockan fem.";
+"Two coffees, please." = "Två kaffe, tack.";
+"Preview “%@”" = "Förhandsvisa ”%@”";
+"Choose “Only me” to help keep nearby voices out of your text." = "Välj ”Bara jag” för att filtrera bort rösterna omkring dig.";
+"Click “%@” below to start a voice note." = "Klicka på ”%@” längst ned för att börja en röstanteckning.";
+"For a call, click the arrow and choose “%@”." = "För samtal klickar du på pilen och väljer ”%@”.";
+"For a group, first choose “%@”." = "Om ni är flera väljer du först ”%@”.";
 "Only me" = "Bara jag";
 "Everyone here" = "Alla här";
 "Appearance" = "Utseende";
@@ -92,6 +100,8 @@
 "Clear search" = "Rensa sökning";
 
 /* SettingsPage */
+"Hands-free" = "Handsfree";
+"Press twice to start hands-free. Press once more to finish." = "Tryck två gånger för att diktera utan att hålla tangenten nedtryckt. Tryck en gång till för att avsluta.";
 "Only with your hands free" = "Bara när du dikterar handsfree";
 "Sound in a browser keeps playing" = "Ljud i en webbläsare fortsätter";
 "Even if you look at another window" = "Även om du tittar i ett annat fönster";

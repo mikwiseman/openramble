@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "Retélécharger · %@ Mo";
 "Learning your voice: %@ of %@ seconds." = "Apprentissage de votre voix : %@ sur %@ secondes.";
 "Think out loud in a loud room." = "Pensez à voix haute dans un endroit bruyant.";
+"Try an example" = "Essayer un exemple";
+"Let’s meet at five." = "On se retrouve à cinq heures.";
+"Two coffees, please." = "Deux cafés, s’il vous plaît.";
+"Preview “%@”" = "Aperçu « %@ »";
+"Choose “Only me” to help keep nearby voices out of your text." = "Choisissez « Moi seulement » pour limiter les paroles des autres dans votre texte.";
+"Click “%@” below to start a voice note." = "Cliquez sur « %@ » en bas pour commencer une note vocale.";
+"For a call, click the arrow and choose “%@”." = "Pour un appel, cliquez sur la flèche et choisissez « %@ ».";
+"For a group, first choose “%@”." = "Pour un groupe, choisissez d’abord « %@ ».";
 "Only me" = "Moi seulement";
 "Everyone here" = "Tout le monde ici";
 "Appearance" = "Apparence";
@@ -92,6 +100,8 @@
 "Clear search" = "Effacer la recherche";
 
 /* SettingsPage */
+"Hands-free" = "Mains libres";
+"Press twice to start hands-free. Press once more to finish." = "Appuyez deux fois pour dicter les mains libres. Appuyez encore une fois pour terminer.";
 "Only with your hands free" = "Seulement en mode mains libres";
 "Sound in a browser keeps playing" = "Le son d’un navigateur continue";
 "Even if you look at another window" = "Même si vous regardez une autre fenêtre";

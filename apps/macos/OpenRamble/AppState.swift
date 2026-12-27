@@ -536,6 +536,7 @@ public final class AppState {
     public private(set) var dictationState: DictationState = .idle {
         didSet {
             guard oldValue != dictationState else { return }
+            if dictationState != .idle { quietHomeExample() }
             if dictationState != .listening {
                 microphoneHears = false
                 gpuKeepAwakeTask?.cancel()
@@ -942,6 +943,7 @@ public final class AppState {
     public private(set) var meetingState: MeetingState = .idle {
         didSet {
             guard oldValue != meetingState else { return }
+            if meetingState != .idle { quietHomeExample() }
             switch meetingState {
             case .idle: diagnostics.record(.recordingIdle)
             case .starting:
@@ -1207,6 +1209,7 @@ public final class AppState {
     public var coverHistoryText: Bool {
         didSet {
             guard oldValue != coverHistoryText else { return }
+            if coverHistoryText { quietHomeExample() }
             defaults.set(coverHistoryText, forKey: Keys.coverHistoryText)
         }
     }
@@ -1308,10 +1311,24 @@ public final class AppState {
     /// person is holding it — they are saying with their hand that they have
     /// not finished, and a pause for thought is not an ending. Cutting a
     /// sentence off under a held key is what makes voice input feel hostile.
-    public var stopsOnSilence: Bool {
+    var handsFreeEnd: SilencePolicy.Wait {
         didSet {
-            guard oldValue != stopsOnSilence else { return }
+            guard oldValue != handsFreeEnd else { return }
+            silence.reset()
+            if handsFreeEnd != .manual {
+                defaults.set(handsFreeEnd.rawValue, forKey: Keys.handsFreeSilenceSeconds)
+            }
+            // Keep the existing on/off value readable by older versions.
             defaults.set(stopsOnSilence, forKey: Keys.stopsOnSilence)
+        }
+    }
+
+    public var stopsOnSilence: Bool {
+        get { handsFreeEnd != .manual }
+        set {
+            handsFreeEnd = .init(
+                enabled: newValue, seconds: defaults.integer(forKey: Keys.handsFreeSilenceSeconds)
+            )
         }
     }
 
@@ -1442,7 +1459,10 @@ public final class AppState {
     // MARK: - Roadmap Features State (#2, #4, #5, #6, #8, #9, #10, #11, #12, #14, #17, #19, #20, #21, #22, #23, #40)
 
     public var ramblePauseState = RamblePauseState()
-    public var isRamblePaused = false
+    public var isRamblePaused = false {
+        // A paused microphone may send no level callbacks before resuming.
+        didSet { if oldValue != isRamblePaused { silence.reset() } }
+    }
     public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
     public var autoPauseMedia: Bool {
@@ -1703,6 +1723,7 @@ public final class AppState {
         static let presence = "presence"
         static let detailedLogging = "detailedLogging"
         static let stopsOnSilence = "stopsOnSilence"
+        static let handsFreeSilenceSeconds = "handsFreeSilenceSeconds"
         static let overlayPlacement = "overlayPlacement"
         static let overlaySize = "overlaySize"
         static let showsLivePreview = "showsLivePreview"
@@ -2141,8 +2162,11 @@ public final class AppState {
         ) ?? SettingsDefaults.presence
         detailedLogging = environment.defaults.object(forKey: Keys.detailedLogging) as? Bool
             ?? SettingsDefaults.detailedLogging
-        stopsOnSilence = environment.defaults.object(forKey: Keys.stopsOnSilence) as? Bool
-            ?? SettingsDefaults.stopsOnSilence
+        handsFreeEnd = .init(
+            enabled: environment.defaults.object(forKey: Keys.stopsOnSilence) as? Bool
+                ?? SettingsDefaults.stopsOnSilence,
+            seconds: environment.defaults.integer(forKey: Keys.handsFreeSilenceSeconds)
+        )
         overlayPlacement = DictationOverlayPlacement(
             rawValue: environment.defaults.string(forKey: Keys.overlayPlacement) ?? ""
         ) ?? SettingsDefaults.overlayPlacement
@@ -2676,6 +2700,7 @@ public final class AppState {
                 // The monitor needs to know the mode: in it, a single press means
                 // “stop”, not “start a new dictation”.
                 self?.hotkeyMonitor.isHandsFreeActive = active
+                self?.silence.reset()
                 self?.isHandsFreeActive = active
                 self?.spacebarPauseInterceptor.setActive(active)
                 // The panel shows a lock: the key is up and the microphone is
@@ -4522,6 +4547,8 @@ public final class AppState {
 
     /// Test-only idle-unload countdown override (see AppEnvironment).
     private let idleUnloadDelayOverride: Duration?
+
+    var homeVisit = HomeExample.Visit.unchecked
 
     /// Whether the person has finished setting the app up. The Welcome page
     /// says so.
@@ -8726,7 +8753,7 @@ public final class AppState {
             silence.reset()
             return
         }
-        if silence.observe(peak: peak, at: now) {
+        if silence.observe(peak: peak, at: now, wait: handsFreeEnd) {
             silence.reset()
             stopCurrentRecording()
         }

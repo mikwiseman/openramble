@@ -18,12 +18,16 @@ struct SilencePolicy: Equatable {
     /// peak separates the two where an average blurs them.
     static let threshold: Float = 0.02
 
-    /// How long the quiet must last.
-    ///
-    /// Long enough to survive the pause between sentences, which is where a
-    /// shorter window cuts people off mid-paragraph, and short enough that a
-    /// person who has finished does not sit waiting for the app to notice.
-    static let requiredSilence: Duration = .seconds(2)
+    /// The original switch meant either manual finish or two quiet seconds.
+    /// A missing or invalid saved delay preserves that choice on upgrade.
+    enum Wait: Int, CaseIterable {
+        case manual = 0, two = 2, five = 5, ten = 10, thirty = 30
+
+        init(enabled: Bool, seconds: Int) {
+            guard enabled else { self = .manual; return }
+            self = seconds > 0 ? (Self(rawValue: seconds) ?? .two) : .two
+        }
+    }
 
     /// Speech must have been heard before silence can end anything.
     ///
@@ -34,7 +38,11 @@ struct SilencePolicy: Equatable {
     private(set) var quietSince: ContinuousClock.Instant?
 
     /// Feed one frame's peak. Returns `true` when the take should finish.
-    mutating func observe(peak: Float, at now: ContinuousClock.Instant) -> Bool {
+    mutating func observe(peak: Float, at now: ContinuousClock.Instant, wait: Wait = .two) -> Bool {
+        guard wait != .manual else {
+            reset()
+            return false
+        }
         guard peak < Self.threshold else {
             hasHeardSpeech = true
             quietSince = nil
@@ -45,7 +53,7 @@ struct SilencePolicy: Equatable {
             self.quietSince = now
             return false
         }
-        return quietSince.duration(to: now) >= Self.requiredSilence
+        return quietSince.duration(to: now) >= .seconds(wait.rawValue)
     }
 
     /// A new take starts hearing nothing, from nobody.

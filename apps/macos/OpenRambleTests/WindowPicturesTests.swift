@@ -211,6 +211,55 @@ final class WindowPicturesTests: XCTestCase {
         for look in looks { try await see("home-needs", on: show(world, look)) }
     }
 
+    func testHandsFreeInSettings() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
+            worlds.append(world)
+            world.state.hotkey = .rightOption
+            let look = Look(size: Look.narrow, isDark: language == .russian)
+            let stage = try await show(world, look)
+            let name = "hands-\(language.rawValue)"
+            try await see("\(name)-key", on: stage) { $0.openSettings(.dictation) }
+            if language == .english {
+                world.state.hotkey = .fn
+                try await see("\(name)-warning", on: stage)
+                world.state.hotkey = .rightOption
+            }
+            world.state.handsFreeEnd = .thirty
+            try await see("\(name)-pause", on: stage) { $0.openSettings(.dictation, at: .handsFreeEnd) }
+        }
+    }
+
+    func testReturningHomeExamples() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
+            worlds.append(world)
+            let state = world.state
+            state.isHistoryInFront = { true }
+            world.harness.permissions.accessibilityGranted = false
+            state.refreshPermissions()
+            XCTAssertTrue(state.isPastTheFirstRun())
+            let look = Look(size: Look.narrow, isDark: language == .hebrew)
+            let stage = try await show(world, look)
+            let name = "example-\(language.rawValue)"
+            try await wait("the Record example") { state.homeExample == .recording }
+            try await see("\(name)-record", on: stage)
+            XCTAssertFalse(state.accessibilityGranted)
+            XCTAssertTrue(state.revisitHomeExample(.voice))
+            try await see("\(name)-voice", on: stage)
+            world.harness.permissions.accessibilityGranted = true
+            state.refreshPermissions()
+            try await see("\(name)-ready", on: stage)
+            XCTAssertEqual(state.homeExample, .voice)
+            XCTAssertEqual(state.meetingState, .idle)
+            XCTAssertFalse(state.voiceLockEnabled)
+            state.quietHomeExample()
+            try await see("\(name)-dismissed", on: stage)
+        }
+    }
+
     func testTheFirstDay() async throws {
         let world = try await makeWorld(.firstDay)
         for look in looks {

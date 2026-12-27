@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "Изтегли отново · %@ МБ";
 "Learning your voice: %@ of %@ seconds." = "Изучаване на гласа ви: %@ от %@ секунди.";
 "Think out loud in a loud room." = "Мислете на глас в шумна стая.";
+"Try an example" = "Изпробвайте пример";
+"Let’s meet at five." = "Да се видим в пет.";
+"Two coffees, please." = "Две кафета, моля.";
+"Preview “%@”" = "Преглед на „%@“";
+"Choose “Only me” to help keep nearby voices out of your text." = "Изберете „Само аз“, за да ограничите чуждите думи в текста.";
+"Click “%@” below to start a voice note." = "Натиснете „%@“ долу, за да започнете гласова бележка.";
+"For a call, click the arrow and choose “%@”." = "За разговор отворете менюто със стрелката и изберете „%@“.";
+"For a group, first choose “%@”." = "За група първо изберете „%@“.";
 "Only me" = "Само аз";
 "Everyone here" = "Всички тук";
 "Appearance" = "Изглед";
@@ -92,6 +100,8 @@
 "Clear search" = "Изчисти търсенето";
 
 /* SettingsPage */
+"Hands-free" = "Без задържане";
+"Press twice to start hands-free. Press once more to finish." = "Натиснете два пъти, за да започнете без задържане. Натиснете още веднъж, за да приключите.";
 "Only with your hands free" = "Само в режим без задържане";
 "Sound in a browser keeps playing" = "Звукът в браузъра не спира";
 "Even if you look at another window" = "Дори да гледате друг прозорец";

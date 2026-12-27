@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "Preuzmi ponovno · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Učenje vašeg glasa: %@ od %@ sekundi.";
 "Think out loud in a loud room." = "Razmišljajte naglas u bučnoj prostoriji.";
+"Try an example" = "Isprobajte primjer";
+"Let’s meet at five." = "Nađimo se u pet.";
+"Two coffees, please." = "Dvije kave, molim.";
+"Preview “%@”" = "Pregled „%@”";
+"Choose “Only me” to help keep nearby voices out of your text." = "Odaberite „Samo ja” kako bi Ramble filtrirao glasove u blizini.";
+"Click “%@” below to start a voice note." = "Za početak glasovne bilješke kliknite „%@” pri dnu.";
+"For a call, click the arrow and choose “%@”." = "Za poziv kliknite strelicu i odaberite „%@”.";
+"For a group, first choose “%@”." = "Za grupu najprije odaberite „%@”.";
 "Only me" = "Samo ja";
 "Everyone here" = "Svi ovdje";
 "Appearance" = "Izgled";
@@ -92,6 +100,8 @@
 "Clear search" = "Očisti pretragu";
 
 /* SettingsPage */
+"Hands-free" = "Bez držanja";
+"Press twice to start hands-free. Press once more to finish." = "Pritisnite dvaput za diktiranje bez držanja tipke. Za završetak pritisnite još jednom.";
 "Only with your hands free" = "Samo u načinu bez držanja";
 "Sound in a browser keeps playing" = "Zvuk u pregledniku i dalje svira";
 "Even if you look at another window" = "Čak i ako gledate drugi prozor";

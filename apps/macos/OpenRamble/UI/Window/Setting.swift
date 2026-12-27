@@ -77,6 +77,7 @@ enum Setting: String, CaseIterable, Identifiable {
     /// Names from earlier versions, macOS and the choices inside a setting.
     private var otherNames: [String] {
         switch self {
+        case .key, .handsFreeEnd: [L10n.mac("Hands-free"), L10n.mac("Hands-free").replacingOccurrences(of: "-", with: " ")]
         case .whoIsHeard: [L10n.tr("Voice Lock"), L10n.mac("Only me"), L10n.mac("Everyone here")]
         case .voice: [L10n.tr("Voice Lock")]
         case .keep, .everything: [L10n.tr("History")]

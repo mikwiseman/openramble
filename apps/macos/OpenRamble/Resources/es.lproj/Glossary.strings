@@ -22,6 +22,14 @@
 "Download again · %@ MB" = "Volver a descargar · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Aprendiendo a reconocer tu voz: %@ de %@ segundos.";
 "Think out loud in a loud room." = "Piensa en voz alta en un lugar ruidoso.";
+"Try an example" = "Probar un ejemplo";
+"Let’s meet at five." = "Nos vemos a las cinco.";
+"Two coffees, please." = "Dos cafés, por favor.";
+"Preview “%@”" = "Vista previa de «%@»";
+"Choose “Only me” to help keep nearby voices out of your text." = "Elige «Solo yo» para que Ramble filtre las voces cercanas.";
+"Click “%@” below to start a voice note." = "Haz clic en «%@» abajo para empezar una nota de voz.";
+"For a call, click the arrow and choose “%@”." = "Para una llamada, pulsa la flecha y elige «%@».";
+"For a group, first choose “%@”." = "Para un grupo, elige primero «%@».";
 "Only me" = "Solo yo";
 "Everyone here" = "Todos aquí";
 "Appearance" = "Aspecto";
@@ -92,6 +100,8 @@
 "Clear search" = "Borrar búsqueda";
 
 /* SettingsPage */
+"Hands-free" = "Manos libres";
+"Press twice to start hands-free. Press once more to finish." = "Pulsa dos veces para dictar con las manos libres. Pulsa una vez más para terminar.";
 "Only with your hands free" = "Solo en modo manos libres";
 "Sound in a browser keeps playing" = "El sonido de un navegador no se detiene";
 "Even if you look at another window" = "Aunque mires otra ventana";
