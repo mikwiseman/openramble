@@ -74,10 +74,11 @@ enum Setting: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What it was called before the one window, or what macOS calls it.
-    private var formerNames: [String] {
+    /// Names from earlier versions, macOS and the choices inside a setting.
+    private var otherNames: [String] {
         switch self {
-        case .whoIsHeard, .voice: [L10n.tr("Voice Lock")]
+        case .whoIsHeard: [L10n.tr("Voice Lock"), L10n.mac("Only me"), L10n.mac("Everyone here")]
+        case .voice: [L10n.tr("Voice Lock")]
         case .keep, .everything: [L10n.tr("History")]
         case .permissions: [L10n.tr("Accessibility")]
         case .recordKeys: [L10n.tr("Record")]
@@ -91,7 +92,7 @@ enum Setting: String, CaseIterable, Identifiable {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         return allCases.filter { setting in
-            ([setting.title] + setting.formerNames).contains {
+            ([setting.title] + setting.otherNames).contains {
                 $0.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
         }

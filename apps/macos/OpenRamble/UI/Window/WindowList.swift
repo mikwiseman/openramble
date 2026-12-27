@@ -13,6 +13,10 @@ final class ListModel {
     /// The rows of it, kept because the rows are asked for more often than the
     /// list is sorted.
     private(set) var lines: [ListLine] = []
+    private(set) var showsResults = false
+
+    func rowID(_ id: UUID) -> ListLine.ID { showsResults ? .result(id) : .item(id) }
+
     /// Where a search found its words, by item.
     private(set) var passages: [UUID: RecallPassage] = [:]
     private(set) var finds: [ListFind] = []
@@ -40,6 +44,7 @@ final class ListModel {
         contents = window.listContents(of: state.history, state.recordings)
         lines = contents.lines
         let results = window.search.results
+        showsResults = results != nil
         let matches = (results?.exact ?? []) + (results?.related ?? [])
         passages = Dictionary(matches.map { ($0.id, $0.passage) }, uniquingKeysWith: { first, _ in first })
         // A row that a search took away is not told that the pointer left it,
@@ -180,10 +185,15 @@ struct WindowList: View {
     let focus: FocusState<ListFocus?>.Binding
     @Environment(\.windowShape) private var shape
 
+    private enum Contents { case library, matches }
+    @State private var expanded: Contents?
+
     var body: some View {
+        let contents: Contents? = list.lines.isEmpty ? nil : list.showsResults ? .matches : .library
+        let showsAllRows = contents != nil && expanded == contents
         ScrollViewReader { reader in
             List(selection: Binding(get: { window.page.chosen }, set: { choose($0) })) {
-                ListRows(state: state, window: window, player: player, list: list)
+                ListRows(state: state, window: window, player: player, list: list, showsAllRows: showsAllRows)
             }
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
@@ -192,7 +202,9 @@ struct WindowList: View {
             // of sidebars are large in System Settings. A heading is 26. Before
             // macOS 26 the table is left alone, see `isExact`.
             .transformEnvironment(\.sidebarRowSize) { if ListHeading.isExact { $0 = .small } }
-            .background(TendsTheTable(state: state, list: list))
+            .background(TendsTheTable(
+                state: state, window: window, list: list, fullLibrary: showsAllRows && contents == .library
+            ))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
@@ -210,13 +222,18 @@ struct WindowList: View {
             }
             .onKeyPress(.return) { list.naming == nil && nameWhatIsOpen(reader) ? .handled : .ignored }
             .onDeleteCommand(perform: deleteWhatIsChosen)
-            .onAppear { show(window.page.open, reader) }
+            .task(id: contents) { @MainActor in
+                guard let contents else {
+                    expanded = nil
+                    return
+                }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                expanded = contents
+                if contents == .library { show(window.page.open, reader) }
+            }
             .onChange(of: window.page.open) { _, id in
                 if id != list.openedHere { show(id, reader) }
-            }
-            // All that the search left out comes back above and below it.
-            .onChange(of: window.search.results == nil) { _, isOver in
-                if isOver { show(window.page.open, reader) }
             }
         }
         .modifier(KeepsTheList(state: state, window: window, list: list))
@@ -265,7 +282,7 @@ struct WindowList: View {
         guard let id = window.page.open, let recording = state.recordings.first(where: { $0.id == id }),
               list.contents.order.contains(id)
         else { return false }
-        reader.scrollTo(ListLine.ID.item(id))
+        reader.scrollTo(list.rowID(id))
         list.beginNaming(recording, in: state)
         return true
     }
@@ -285,9 +302,9 @@ struct WindowList: View {
         // guessed how high they are, so the first jump ends too far up. By the
         // second one it has measured those around the row.
         Task { @MainActor in
-            reader.scrollTo(ListLine.ID.item(id))
+            reader.scrollTo(list.rowID(id))
             await Task.yield()
-            reader.scrollTo(ListLine.ID.item(id))
+            reader.scrollTo(list.rowID(id))
         }
     }
 }
@@ -377,6 +394,7 @@ private struct ListRows: View {
     let window: WindowModel
     let player: RecordingPlayer
     let list: ListModel
+    let showsAllRows: Bool
 
     var body: some View {
         found
@@ -398,7 +416,11 @@ private struct ListRows: View {
     private var said: some View {
         let passages = list.passages, saysSeconds = list.contents.saysSeconds
         let first = list.finds.isEmpty && state.liveRecording == nil ? list.lines.first?.id : nil
-        return ForEach(list.lines) { line in
+        let identity: KeyPath<ListLine, ListLine.ID> = list.showsResults ? \.resultID : \.id
+        // A long first layout reenters AppKit's table delegate, even for
+        // plain text. Start with a screenful and append to those same rows.
+        let lines = list.lines.prefix(showsAllRows ? list.lines.count : 44)
+        return ForEach(lines, id: identity) { line in
             row(
                 line,
                 passage: line.item.flatMap { passages[$0.id] },
@@ -566,14 +588,35 @@ private struct ListEnd: View {
 /// list, so a part that comes or goes does not draw the list again.
 private struct TendsTheTable: View {
     var state: AppState
+    let window: WindowModel
     let list: ListModel
+    let fullLibrary: Bool
 
     var body: some View {
         TableProbe(
             parts: list.contents.parts.map(\.id),
             hasFinds: !list.finds.isEmpty,
-            isRecording: state.liveRecording != nil
+            isRecording: state.liveRecording != nil,
+            fullLibrary: fullLibrary,
+            restoreChoice: restoreChoice
         )
+    }
+
+    /// On opening and after a search, the table selects only the rows it has
+    /// drawn. Several selected items can be pages apart.
+    private func restoreChoice(in table: NSTableView) {
+        let choice = window.page.chosen
+        guard choice.count > 1, window.search.isBlank, !list.showsResults, list.finds.isEmpty else { return }
+        let live = state.liveRecording?.id, first = live == nil ? 0 : 1
+        guard table.numberOfRows == list.lines.count + first else { return }
+        var rows = IndexSet()
+        if let live, choice.contains(live) { rows.insert(0) }
+        for (index, line) in list.lines.enumerated() {
+            if let id = line.item?.id, choice.contains(id) { rows.insert(first + index) }
+        }
+        // A partial choice could replace the page's full choice in the binding.
+        guard rows.count == choice.count, rows != table.selectedRowIndexes else { return }
+        table.selectRowIndexes(rows, byExtendingSelection: false)
     }
 }
 
@@ -591,17 +634,22 @@ private struct TableProbe: NSViewRepresentable {
     let parts: [ListPart.Kind]
     let hasFinds: Bool
     let isRecording: Bool
+    let fullLibrary: Bool
+    let restoreChoice: @MainActor (NSTableView) -> Void
 
     func makeNSView(context: Context) -> Probe { Probe() }
 
     func updateNSView(_ probe: Probe, context: Context) {
-        guard probe.shown.map(isTheSame) != true else { return }
+        let changed = probe.shown.map(isTheSame) != true
+        let filled = fullLibrary && probe.shown?.fullLibrary != true
         probe.shown = self
+        guard changed || filled else { return }
         // The table has the new rows one turn later.
-        let standing = probe.tables.filter(\.isAtItsTop)
+        let standing = changed ? probe.tables.filter(\.isAtItsTop) : []
         DispatchQueue.main.async { [weak probe] in
             standing.forEach { $0.goBackToItsTop() }
-            probe?.measureRowsInSight()
+            if changed { probe?.measureRowsInSight() }
+            if filled, let tables = probe?.tables, tables.count == 1 { restoreChoice(tables[0]) }
         }
     }
 

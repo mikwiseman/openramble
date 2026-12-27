@@ -81,7 +81,7 @@
 "Type for you" = "Da tipka umjesto vas";
 "Know the words" = "Da zna riječi";
 "Know your voice" = "Da poznaje vaš glas";
-"Optional. In a loud room Ramble then hears only you." = "Nije obavezno. U bučnoj prostoriji Ramble tada čuje samo vas.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Nije obavezno. U bučnoj prostoriji Ramble pomaže filtrirati druge govornike.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad završite, pritisnite %@. Escape otkazuje diktat.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Ostaju skrivene dok Ramble čuje samo vas.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble poznaje vaš glas. U bučnoj prostoriji sada čuje samo vas.";
+"Ramble knows your voice." = "Ramble poznaje vaš glas.";
 "Learned from your latest dictations on this Mac." = "Naučeno iz vaših posljednjih diktata na ovom Macu.";
 "Read it aloud instead" = "Radije pročitaj naglas";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Pročitajte ovo naglas, onako kako inače govorite. Traje oko 15 sekundi, samo jednom.";

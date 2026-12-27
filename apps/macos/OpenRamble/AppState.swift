@@ -9137,6 +9137,7 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
     private let lock = NSLock()
     private var pending: [Float] = []
     private var currentLevel: Float = 0
+    private var strongestNewRMS: Float = 0
 
     func append(_ samples: [Float]) {
         guard !samples.isEmpty else { return }
@@ -9147,21 +9148,27 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
         lock.withLock {
             pending.append(contentsOf: samples)
             currentLevel = scaled
+            if rms.isFinite { strongestNewRMS = max(strongestNewRMS, rms) }
         }
     }
 
+    /// The pace bar shows the last block. A lesson may be quieter than the bar.
+    /// Only clear on a pause if no fresh block reached this lesson's own input
+    /// floor. The enrollment gate still judges the whole piece and its identity.
     func poll(at now: Date, lastActivity: inout Date, minimumDBFS: Double)
         -> (level: Float, active: Bool, silent: Bool) {
-        let value = level()
-        let active = value > 0.08
-        if active { lastActivity = now }
-        let silent = now.timeIntervalSince(lastActivity) >= 6
-        if silent { clear() }
-        return (value, active, silent)
-    }
-
-    func level() -> Float {
-        lock.withLock { currentLevel }
+        let floor = Float(pow(10.0, minimumDBFS / 20))
+        return lock.withLock {
+            let active = strongestNewRMS >= floor
+            strongestNewRMS = 0
+            if active { lastActivity = now }
+            let silent = now.timeIntervalSince(lastActivity) >= 6
+            if silent {
+                pending.removeAll(keepingCapacity: true)
+                currentLevel = 0
+            }
+            return (currentLevel, active, silent)
+        }
     }
 
     func takeIfAtLeast(_ count: Int) -> [Float]? {
@@ -9176,9 +9183,5 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
     /// Sound that was taken and is still needed, before what came meanwhile.
     func putBack(_ samples: [Float]) {
         lock.withLock { pending.insert(contentsOf: samples, at: 0) }
-    }
-
-    func clear() {
-        lock.withLock { pending.removeAll(keepingCapacity: true) }
     }
 }

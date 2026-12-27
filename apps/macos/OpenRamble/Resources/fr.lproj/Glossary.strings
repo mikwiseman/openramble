@@ -81,7 +81,7 @@
 "Type for you" = "Écrire pour vous";
 "Know the words" = "Connaître les mots";
 "Know your voice" = "Connaître votre voix";
-"Optional. In a loud room Ramble then hears only you." = "Facultatif. Dans un endroit bruyant, Ramble n’entend alors plus que vous.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Facultatif. Dans un endroit bruyant, Ramble aide à filtrer les autres voix.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Appuyez sur %@ quand vous avez fini. Échap annule la dictée.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Ils restent masqués tant que Ramble n’entend que vous.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble connaît votre voix. Dans un endroit bruyant, il n’entend plus que vous.";
+"Ramble knows your voice." = "Ramble connaît votre voix.";
 "Learned from your latest dictations on this Mac." = "Apprise à partir de vos dernières dictées sur ce Mac.";
 "Read it aloud instead" = "Lire plutôt à voix haute";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lisez ceci à voix haute, comme vous parlez d’habitude. Environ 15 secondes, une seule fois.";

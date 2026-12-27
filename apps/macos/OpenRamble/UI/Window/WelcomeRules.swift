@@ -136,11 +136,11 @@ struct WelcomeVoice: Equatable {
         isDone = isKnown && voiceModel.isReady
         canTeach = !isComing
         hint = if isDone {
-            L10n.mac("Ramble knows your voice. In a loud room it now hears only you.")
+            L10n.mac("Ramble knows your voice.")
         } else if isComing {
             L10n.mac("Getting what tells voices apart")
         } else {
-            L10n.mac("Optional. In a loud room Ramble then hears only you.")
+            L10n.mac("Optional. In a loud room, Ramble helps filter out other speakers.")
         }
     }
 }

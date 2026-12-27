@@ -81,7 +81,7 @@
 "Type for you" = "Să scrie în aplicații";
 "Know the words" = "Să știe cuvintele";
 "Know your voice" = "Să vă cunoască vocea";
-"Optional. In a loud room Ramble then hears only you." = "Opțional. Astfel, într-un loc zgomotos, Ramble vă aude doar pe dvs.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Opțional. Într-un loc zgomotos, Ramble ajută la filtrarea celorlalți vorbitori.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Apăsați %@ când ați terminat. Escape anulează dictarea.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Rămân ascunse cât timp Ramble vă aude doar pe dvs.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble vă cunoaște vocea. Într-un loc zgomotos, vă aude acum doar pe dvs.";
+"Ramble knows your voice." = "Ramble vă cunoaște vocea.";
 "Learned from your latest dictations on this Mac." = "Învățată din ultimele dvs. dictări de pe acest Mac.";
 "Read it aloud instead" = "Citiți mai bine cu voce tare";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Citiți cu voce tare, așa cum vorbiți de obicei. Durează circa 15 secunde, o singură dată.";
