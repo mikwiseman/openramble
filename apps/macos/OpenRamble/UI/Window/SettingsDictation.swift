@@ -8,7 +8,12 @@ struct KeyRow: View {
     var state: AppState
 
     var body: some View {
-        SettingRow(title: Setting.key.title, hint: state.hotkeyWarning) {
+        SettingRow(
+            title: Setting.key.title,
+            hint: state.hotkeyWarning ?? L10n.mac(
+                "Your words land at the cursor, in any app. Press twice to talk with your hands free."
+            )
+        ) {
             ChoiceWord(
                 name: Setting.key.title,
                 options: DictationHotkey.allCases,
