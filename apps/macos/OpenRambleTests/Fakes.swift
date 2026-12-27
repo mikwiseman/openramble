@@ -656,6 +656,7 @@ final class AppHarness {
     /// What the application gave the capture to report a broken take with.
     var captureFailure: (@Sendable (DictationSessionID, AudioCaptureError) -> Void)?
     let meetingCapture = FakeMeetingCapture()
+    let nextMeetingCapture = OSAllocatedUnfairLock<FakeMeetingCapture?>(initialState: nil)
     let screenCapture = FakeScreenRecordingCapture()
     let announcer = FakeAnnouncer()
     /// The pages the browser was asked to show.
@@ -892,7 +893,11 @@ final class AppHarness {
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
-                makeMeetingCapture: { [meetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
+                makeMeetingCapture: { [meetingCapture, nextMeetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
+                    let meetingCapture = nextMeetingCapture.withLock { next in
+                        defer { next = nil }
+                        return next ?? meetingCapture
+                    }
                     meetingCapture.onLevels = onLevels
                     meetingCapture.prepare(directory: directory, includeSystemAudio: includeSystemAudio, onSegment: onSegment)
                     return meetingCapture

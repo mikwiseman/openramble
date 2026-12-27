@@ -229,6 +229,8 @@ final class AppStateTranscriptTests: XCTestCase {
         defer { harness.tearDown() }
         try harness.installDiarizationModelMarker()
         harness.activeInputDeviceUIDOverride = { _ in "a" }
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
         let state = harness.makeState()
         let a = VoiceLockProfile(
             embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
@@ -259,6 +261,25 @@ final class AppStateTranscriptTests: XCTestCase {
         XCTAssertEqual(state.noteReference(for: id, frames: 8_000..<12_000), a)
         XCTAssertNil(state.noteReference(for: id, frames: 3_999..<4_001))
         XCTAssertNil(state.noteReference(for: id, frames: 12_000..<13_000))
+
+        // A different capture can be running by the time the first one decodes.
+        let writer = try writeSpeech(into: harness, frames: 12_000)
+        capture.frames = 12_000
+        await recognizer.holdNextSample()
+        capture.emitSegment(.init(channel: .microphone, startFrame: 0, frameCount: 4_000))
+        try writer.finish()
+        try await waitUntil { await recognizer.isSampleWaiting }
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+        let second = FakeMeetingCapture()
+        second.microphoneUIDs = { _ in ["b"] }
+        harness.nextMeetingCapture.withLock { $0 = second }
+        state.startRecording(includingSystemAudio: false, solo: true)
+        try await waitUntil { state.meetingState == .recording }
+        let newID = try XCTUnwrap(state.liveRecording?.id)
+        XCTAssertEqual(state.noteReference(for: id, frames: 0..<4_000), a)
+        XCTAssertEqual(state.noteReference(for: newID, frames: 0..<4_000), b)
+        await recognizer.finishSample()
         state.stopRecording()
         try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
     }
