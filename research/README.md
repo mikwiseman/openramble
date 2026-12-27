@@ -10,6 +10,12 @@ Start with the decision you need to make. A result applies to the people, device
 | How do I compare builds? | [Scorecard](scorecard/README.md) · [Reproducing the product benchmark](product-benchmark-2026-10/REPRODUCE.md) · [Benchmark index](../docs/benchmarks.md) |
 | Can this go to users? | [Release checks](../docs/release.md) · [Mac release notes](../docs/release-notes/) · [Open feedback](https://github.com/mikwiseman/openramble/issues) |
 
+## From the next release to the next test
+
+[Share a result](https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml) · [Read reports](https://github.com/mikwiseman/openramble/issues?q=is%3Aissue%20%22%5BDictation%5D%22%20in%3Atitle)
+
+Link the report and version to the closest decision. Capture what the speaker wanted and what they got. Reproduce misses with an invented example, add a failing test, and link the repair and the first version that includes it. Check a positive report against the same conditions before generalizing. Reports tell us where to look. We need a measured sample to estimate how often a problem occurs.
+
 ## Leave the next person a decision
 
 1. **Search first.** Try a model name, a symptom or a measurement. For example, `git grep -in -e 'whisper' -e 'quiet speech' -- research/learnings`. Follow the evidence back to its original test.

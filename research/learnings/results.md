@@ -7,8 +7,13 @@
 ## Voice Lock setup and discoverability
 
 - **Keep quiet words during setup.** The old progress check could miss speech between polls. Replaying rescaled speech at −47 dBFS let 2 of 9 people finish the ordinary lesson. Counting the strongest fresh block at the lesson’s own threshold raised that to 8 of 9. At original volume both versions finished 8 of 9. This is a setup result. Speaker matching still has to be measured separately.
-- **Teach and select are separate actions.** Someone who has taught a voice can still want a whole group. Make the active audience explicit. Before [Mac patch 355](https://github.com/mikwiseman/openramble/pull/355), 52 searches for the two visible choices in 26 languages missed the setting. After the change all 52 found it. The same patch preserved all three selected entries across a 300-item library instead of one.
+- **Teach and select are separate actions.** Someone who has taught a voice can still want a whole group. Make the active audience explicit. Before [Mac patch 355](https://github.com/mikwiseman/openramble/pull/355), 52 searches for the two visible choices in 26 languages missed the setting. After the change all 52 found it.
 - **What would change the decision?** Compare how often new and returning users reach the right mode, without coaching, using the same microphone in a quiet room and with a second voice. Count failed setups and false starts.
+
+## Keeping a long thought intact
+
+- **Hands-free dictation.** [Finding the shortcut](https://github.com/mikwiseman/openramble/issues/352) and [waiting through a pause](https://github.com/mikwiseman/openramble/issues/353) came from the same reporter. [A contributed hint](https://github.com/mikwiseman/openramble/pull/354) puts the gesture beside the key. Cover how to finish, the warning for Fn and the case where no microphone level arrives during a pause. In a local regression test, the first quiet sample after resuming ended the take. A clock should restart with speech.
+- **Large libraries.** Keep this fix separate. Reopening a 300-item library with rows 3, 151 and 300 selected worked locally on macOS 27. [The same revision on macOS 26](https://github.com/mikwiseman/openramble/actions/runs/52090157454/job/161074068254) retained one row. Require all three in the native table and the page model, including after a search. Preserve this check when comparing opening times.
 
 ## Quiet voices and crowded rooms
 

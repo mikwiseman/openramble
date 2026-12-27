@@ -82,6 +82,7 @@ The [guide](docs/guide.md#build-from-source) says what each one needs and where 
 
 ## Help and bugs
 
+- **Tried dictation?** [Tell us what worked or got in the way](https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml). A short public report is enough. Please leave out recordings and private text.
 - **Something is wrong?** [Open an issue](https://github.com/mikwiseman/openramble/issues/new/choose). Say what you did, what you expected and what happened. Please never attach recordings or dictated text, and look through screenshots before you send them. [What helps us most](CONTRIBUTING.md#report-a-bug)
 - **Planning a change?** Check [what we tried, what worked and what still needs testing](research/README.md).
 - **Want to help?** Translations, testing on your computer and small fixes are welcome. [How to start](CONTRIBUTING.md)
