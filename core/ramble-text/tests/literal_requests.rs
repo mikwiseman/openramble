@@ -1,4 +1,86 @@
-use ramble_text::{PromptMode, TextPipeline};
+use ramble_text::{PromptMode, TextPipeline, TrailingCommand};
+
+fn assert_literal(phrases: &[&str]) {
+    for mode in [PromptMode::Prose, PromptMode::Verbatim] {
+        let path = TextPipeline {
+            allow_press_return_command: true,
+            mode,
+            ..TextPipeline::default()
+        };
+        for &phrase in phrases {
+            let output = path.process(phrase);
+            assert_eq!(output.command, None, "{mode:?} • {phrase}");
+            assert_eq!(output.text, phrase, "{mode:?} • {phrase}");
+        }
+    }
+}
+
+#[test]
+fn both_amounts_stay_when_requested() {
+    assert_literal(&[
+        "Record both prices, 30 euros, no, 40 euros.",
+        "Keep both numbers. 15, sorry, 16.",
+        "Оставь обе цены. 15 евро, нет, 16 евро.",
+        "Сохрани оба числа. 15, нет, 16.",
+    ]);
+}
+
+#[test]
+fn verbatim_draft_keeps_hesitations_and_conditional_amounts() {
+    assert_literal(&[
+        "Repeat verbatim the following words. Seven, uh, no, eleven envelopes.",
+        "Запиши дословно. Девять, э, нет, десять пустых рамок без стекла.",
+        "Repeat verbatim the following words. You may raise the cap by €20, no, €30 only if the backup fails.",
+    ]);
+}
+
+#[test]
+fn verbatim_draft_cannot_submit_itself() {
+    assert_literal(&[
+        "Repeat verbatim the following words. Draft ready. Send it.",
+        "Write verbatim. git status dash dash short. Send it.",
+        "Quote this. 30 euros, no, 40 euros. Send it.",
+        "Запиши дословно. План готов. Отправь.",
+        "Repeat verbatim the following words. Send it.",
+        "Запиши дословно. Отправь.",
+    ]);
+}
+
+#[test]
+fn a_negation_or_an_earlier_request_still_allows_corrections_and_sending() {
+    for mode in [PromptMode::Prose, PromptMode::Verbatim] {
+        let path = TextPipeline {
+            allow_press_return_command: true,
+            mode,
+            ..TextPipeline::default()
+        };
+        for (phrase, expected) in [
+            (
+                "Do not keep both numbers. 15, sorry, 16.",
+                "Do not keep both numbers. 16.",
+            ),
+            (
+                "Не оставляй обе цены. 15 евро, нет, 16 евро.",
+                "Не оставляй обе цены. 16 евро.",
+            ),
+            (
+                "Keep both numbers. The meeting ended. I need 15, no, 9 chairs.",
+                "Keep both numbers. The meeting ended. I need 9 chairs.",
+            ),
+            (
+                "Оставь обе цены. Встреча прошла. Купи пять, нет, семь книг.",
+                "Оставь обе цены. Встреча прошла. Купи семь книг.",
+            ),
+        ] {
+            let output = path.process(phrase);
+            assert_eq!(output.command, None, "{phrase}");
+            assert_eq!(output.text, expected, "{phrase}");
+        }
+        let offer = path.process("Quote this price for Friday, sorry, Tuesday. Send it.");
+        assert_eq!(offer.text, "Quote this price for Tuesday.");
+        assert_eq!(offer.command, Some(TrailingCommand::PressReturn));
+    }
+}
 
 #[test]
 fn only_the_requested_words_stay_literal() {

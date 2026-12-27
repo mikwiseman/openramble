@@ -19260,5 +19260,61 @@
     "phoneticMatching": true,
     "mode": "prose",
     "input": "Draft. New line?"
+  },
+  {
+    "name": "both-prices-requested-en",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Record both prices, 30 euros, no, 40 euros."
+  },
+  {
+    "name": "both-prices-requested-ru",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Оставь обе цены. 15 евро, нет, 16 евро."
+  },
+  {
+    "name": "both-numbers-negated-still-corrects",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Do not keep both numbers. 15, sorry, 16."
+  },
+  {
+    "name": "verbatim-draft-no-send-en",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Repeat verbatim the following words. Draft ready. Send it."
+  },
+  {
+    "name": "verbatim-draft-no-send-ru",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Запиши дословно. План готов. Отправь."
+  },
+  {
+    "name": "quote-this-draft-no-send",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this. 30 euros, no, 40 euros. Send it."
+  },
+  {
+    "name": "quote-this-price-ordinary-send",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this price for Friday, sorry, Tuesday. Send it."
   }
 ]

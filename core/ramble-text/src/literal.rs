@@ -43,6 +43,32 @@ fn introduction(lead: &[&str]) -> Option<usize> {
     })
 }
 
+// A stand-alone instruction at the start applies to the whole take.
+// "Quote this price" and a quote inside a sentence are ordinary dictation.
+pub(crate) fn whole_draft(text: &str) -> bool {
+    let Some((first, rest)) = text.split_once(['.', '!', '?', '…', '\u{2029}']) else {
+        return false;
+    };
+    if rest.trim().is_empty() {
+        return false;
+    }
+    let words: Vec<_> = first
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .take(10)
+        .map(str::to_lowercase)
+        .collect();
+    let words: Vec<_> = words.iter().map(String::as_str).collect();
+    let lead = request(&words);
+    lead == ["quote", "this"]
+        || direct(lead).is_some_and(|len| {
+            matches!(
+                &lead[len..],
+                [] | ["the", "following", "words"] | ["следующие", "слова"]
+            )
+        })
+}
+
 // A stop inside an unfinished quotation does not authorize Return.
 // Check before cleanup, which can fold smart quotes into straight ones.
 pub(crate) fn includes_ending(prefix: &str) -> bool {
@@ -328,16 +354,28 @@ pub(crate) fn quoted<'a, T, W: AsRef<str>>(
     .contains(&stem)
 }
 
-// Only an explicit request for both days may extend to the next sentence.
-// "Both dates corrected", a price, or an unrelated earlier request cannot.
-pub(crate) fn both_dates<'a>(words: impl Iterator<Item = &'a str>, previous: bool) -> bool {
+// Protect only the pair requested. An earlier price cannot block a date correction.
+pub(crate) fn keep_both<'a>(
+    words: impl Iterator<Item = &'a str>,
+    previous: bool,
+    number: bool,
+) -> bool {
     let head: Vec<_> = words.take(11).collect();
     let rest = match request(&head) {
+        ["record" | "запиши", tail @ ..] if number => tail,
         ["keep" | "retain" | "оставь" | "сохрани", tail @ ..]
         | ["i", "need", tail @ ..]
         | ["мне", "нужны", tail @ ..] => tail,
         _ => return false,
     };
+    if number {
+        return matches!(
+            rest,
+            ["both", "prices" | "amounts" | "numbers" | "values"]
+                | ["обе", "цены" | "суммы"]
+                | ["оба", "числа" | "значения"]
+        );
+    }
     let rest = match rest {
         ["both", "dates" | "days", tail @ ..]
         | ["обе", "даты", tail @ ..]

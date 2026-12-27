@@ -23,6 +23,21 @@ enum LiteralRequest {
         "приведи цитату", "привести цитату", "впиши цитату", "буквальный текст", "вот точная формулировка"
     ].map { $0.split(separator: " ").map(String.init) }
 
+    /// A stand-alone instruction at the start applies to the whole take.
+    /// "Quote this price" and a quote inside a sentence are ordinary dictation.
+    static func wholeDraft(_ text: String) -> Bool {
+        guard let stop = text.firstIndex(where: { CleanVerbatim.sentenceEnding.contains($0) || $0 == ParagraphBreaks.marker }),
+              text[text.index(after: stop)...].contains(where: { !$0.isWhitespace }) else { return false }
+        let words = text[..<stop].split(maxSplits: 9) { $0.isWhitespace || $0 == "," }.map { $0.lowercased() }
+        let lead = Array(request(words))
+        if lead == ["quote", "this"] { return true }
+        return direct.contains { opening in
+            guard lead.starts(with: opening) else { return false }
+            let rest = Array(lead.dropFirst(opening.count))
+            return rest.isEmpty || rest == ["the", "following", "words"] || rest == ["следующие", "слова"]
+        }
+    }
+
     // A stop inside an unfinished quotation does not authorize Return.
     // Check before cleanup, which can fold smart quotes into straight ones.
     static func includesEnding(_ prefix: String) -> Bool {
@@ -153,17 +168,26 @@ enum LiteralRequest {
         ].contains(String(stem))
     }
 
-    /// Only an explicit request for both days may extend to the next sentence.
-    /// "Both dates corrected", a price, or an unrelated earlier request cannot.
-    static func bothDates(_ words: [String], previous: Bool) -> Bool {
+    /// Protect only the pair requested. An earlier price cannot block a date correction.
+    static func keepBoth(_ words: [String], previous: Bool, number: Bool) -> Bool {
         let lead = request(words)
         let noun: ArraySlice<String>
         if lead.starts(with: ["i", "need"]) || lead.starts(with: ["мне", "нужны"]) {
             noun = lead.dropFirst(2)
-        } else if ["keep", "retain", "оставь", "сохрани"].contains(lead.first ?? "") {
+        } else if ["keep", "retain", "оставь", "сохрани"].contains(lead.first ?? "")
+            || (number && ["record", "запиши"].contains(lead.first ?? "")) {
             noun = lead.dropFirst()
         } else {
             return false
+        }
+        if number {
+            guard noun.count == 2, let label = noun.last else { return false }
+            switch noun.first {
+            case "both": return ["prices", "amounts", "numbers", "values"].contains(label)
+            case "обе": return ["цены", "суммы"].contains(label)
+            case "оба": return ["числа", "значения"].contains(label)
+            default: return false
+            }
         }
         guard noun.starts(with: ["both", "dates"]) || noun.starts(with: ["both", "days"])
             || noun.starts(with: ["обе", "даты"]) || noun.starts(with: ["оба", "дня"]) else { return false }

@@ -628,6 +628,40 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         }
     }
 
+    func testLiteralPricesAndQuotedSendStayInTheDraftInBothCores() {
+        let state = harness.makeState()
+        state.appendsTrailingSpace = false
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 303, localizedName: "Terminal")
+        // The Mac stack uses the shared core. Compare it with the Swift reference.
+        let paths: [any TextProcessing] = [
+            TextPipeline(allowPressReturnCommand: true),
+            state.makePipeline(for: terminal)
+        ]
+        for path in paths {
+            XCTAssertEqual(path.run("Quote this price for Monday. Send it.").output.command, .pressReturn)
+            for phrase in [
+                "Record both prices, 30 euros, no, 40 euros.",
+                "Оставь обе цены. 15 евро, нет, 16 евро.",
+                "Repeat verbatim the following words. You may add €30 only if the backup fails. Send it.",
+                "Write verbatim. git status dash dash short. Send it.",
+                "Quote this. 30 euros, no, 40 euros. Send it.",
+                "Запиши дословно. План готов. Отправь.",
+            ] {
+                let words = phrase.split(separator: " ").enumerated().map { index, word in
+                    let start = Int64(index) * 200
+                    return TimedWordSpan(text: String(word), startMs: start, endMs: start + 180)
+                }
+                let timed = path.run(phrase, timedWords: words, scoreSpan: { _, _, _ in nil })
+                for run in [path.run(phrase), timed] {
+                    XCTAssertNil(run.output.command, phrase)
+                    XCTAssertEqual(run.output.text, phrase, phrase)
+                    XCTAssertEqual(run.provenance.finalText, phrase, phrase)
+                }
+            }
+        }
+    }
+
     func testEditingCannotCreateASendCommandInAnEnabledChat() {
         let state = harness.makeState()
         let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",

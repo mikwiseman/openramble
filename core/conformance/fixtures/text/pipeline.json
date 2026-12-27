@@ -29581,5 +29581,111 @@
 
     ],
     "text" : "Draft.\n"
+  },
+  {
+    "afterDictionary" : "Record both prices, 30 euros, no, 40 euros.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Record both prices, 30 euros, no, 40 euros.",
+    "mode" : "prose",
+    "name" : "both-prices-requested-en",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Record both prices, 30 euros, no, 40 euros."
+  },
+  {
+    "afterDictionary" : "Оставь обе цены. 15 евро, нет, 16 евро.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Оставь обе цены. 15 евро, нет, 16 евро.",
+    "mode" : "prose",
+    "name" : "both-prices-requested-ru",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Оставь обе цены. 15 евро, нет, 16 евро."
+  },
+  {
+    "afterDictionary" : "Do not keep both numbers. 15, sorry, 16.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Do not keep both numbers. 15, sorry, 16.",
+    "mode" : "prose",
+    "name" : "both-numbers-negated-still-corrects",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Do not keep both numbers. 16."
+  },
+  {
+    "afterDictionary" : "Repeat verbatim the following words. Draft ready. Send it.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Repeat verbatim the following words. Draft ready. Send it.",
+    "mode" : "prose",
+    "name" : "verbatim-draft-no-send-en",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Repeat verbatim the following words. Draft ready. Send it."
+  },
+  {
+    "afterDictionary" : "Запиши дословно. План готов. Отправь.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Запиши дословно. План готов. Отправь.",
+    "mode" : "prose",
+    "name" : "verbatim-draft-no-send-ru",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Запиши дословно. План готов. Отправь."
+  },
+  {
+    "afterDictionary" : "Quote this. 30 euros, no, 40 euros. Send it.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "Quote this. 30 euros, no, 40 euros. Send it.",
+    "mode" : "prose",
+    "name" : "quote-this-draft-no-send",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Quote this. 30 euros, no, 40 euros. Send it."
+  },
+  {
+    "afterDictionary" : "Quote this price for Friday, sorry, Tuesday.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Quote this price for Friday, sorry, Tuesday. Send it.",
+    "mode" : "prose",
+    "name" : "quote-this-price-ordinary-send",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Quote this price for Tuesday."
   }
 ]
