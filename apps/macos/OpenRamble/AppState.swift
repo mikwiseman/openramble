@@ -8020,13 +8020,12 @@ public final class AppState {
                 try? await Task.sleep(for: .milliseconds(60))
                 guard !Task.isCancelled else { break }
 
-                let level = ring.level()
-                if level > 0.08 {
-                    lastVoicedAt = Date()
-                    if feedback == .silence { feedback = nil }
-                } else if Date().timeIntervalSince(lastVoicedAt) >= 6.0 {
+                let observation = ring.poll(at: Date(), lastActivity: &lastVoicedAt,
+                                            minimumDBFS: self.voiceLockGate.minEnrollmentRMSDBFS)
+                let level = observation.level
+                if observation.active, feedback == .silence { feedback = nil }
+                if observation.silent {
                     feedback = .silence
-                    ring.clear()
                     piece.beginAnew()
                 }
 
@@ -9134,7 +9133,7 @@ public final class AppState {
 }
 
 /// Thread-safe PCM accumulator for active Voice Lock teaching capture.
-private final class VoiceLockTeachingRing: @unchecked Sendable {
+final class VoiceLockTeachingRing: @unchecked Sendable {
     private let lock = NSLock()
     private var pending: [Float] = []
     private var currentLevel: Float = 0
@@ -9149,6 +9148,16 @@ private final class VoiceLockTeachingRing: @unchecked Sendable {
             pending.append(contentsOf: samples)
             currentLevel = scaled
         }
+    }
+
+    func poll(at now: Date, lastActivity: inout Date, minimumDBFS: Double)
+        -> (level: Float, active: Bool, silent: Bool) {
+        let value = level()
+        let active = value > 0.08
+        if active { lastActivity = now }
+        let silent = now.timeIntervalSince(lastActivity) >= 6
+        if silent { clear() }
+        return (value, active, silent)
     }
 
     func level() -> Float {

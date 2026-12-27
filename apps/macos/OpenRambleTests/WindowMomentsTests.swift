@@ -336,6 +336,25 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertTrue(model(here).isDone)
     }
 
+    /// A saved voice can coexist with “Everyone here”. Both the hint and
+    /// the spoken confirmation should describe only what Ramble learned.
+    func testLearningAVoiceDoesNotPromiseOnlyMe() throws {
+        let ready = ModelState.ready(directory: URL(fileURLWithPath: "/"))
+        func voice(known: Bool) throws -> WelcomeVoice {
+            try XCTUnwrap(WelcomeVoice(isAvailable: true, isKnown: known, voiceModel: ready, speechModel: ready))
+        }
+        let offer = try voice(known: false)
+        XCTAssertEqual(offer.hint, "Optional. In a loud room, Ramble helps filter out other speakers.")
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            let known = try voice(known: true)
+            XCTAssertTrue(known.isDone)
+            let confirmation = L10n.mac("Ramble knows your voice.")
+            XCTAssertEqual(known.hint, confirmation, language.rawValue)
+            XCTAssertEqual(VoiceStage.taught.announcement, confirmation, language.rawValue)
+        }
+    }
+
     /// The minute of the download is long enough to teach a voice, and nobody
     /// is asked for it before they asked for anything.
     func testTheVoiceIsOfferedWhileTheSpeechModelComes() throws {
