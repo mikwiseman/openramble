@@ -879,6 +879,150 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 17. Polish Regression Suite (Spacebar, Idle Cleanup, Literal, Offline Translate, Clicker, A2DP Notice, Continuity UTI)
 
+    func testHandsFreeDelaySurvivesRelaunchWithoutOptingAnyoneIn() {
+        let state = harness.makeState()
+        XCTAssertEqual(state.handsFreeEnd, .manual)
+        XCTAssertFalse(state.stopsOnSilence)
+        state.handsFreeEnd = .thirty
+        XCTAssertTrue(harness.defaults.bool(forKey: "stopsOnSilence"))
+        XCTAssertEqual(harness.makeState().handsFreeEnd, .thirty)
+        state.handsFreeEnd = .manual
+        XCTAssertFalse(harness.makeState().stopsOnSilence)
+        state.stopsOnSilence = true
+        XCTAssertEqual(state.handsFreeEnd, .thirty)
+        state.handsFreeEnd = .five
+        XCTAssertEqual(harness.makeState().handsFreeEnd, .five)
+    }
+
+    func testTheHandsFreeTipLeavesTheFnWarningInPlace() {
+        let state = harness.makeState()
+        state.hotkey = .rightOption
+        XCTAssertEqual(KeyRow(state: state).hint, L10n.mac("Press twice to start hands-free. Press once more to finish."))
+        state.hotkey = .fn
+        XCTAssertNotNil(state.hotkeyWarning)
+        XCTAssertEqual(KeyRow(state: state).hint, state.hotkeyWarning)
+    }
+
+    func testQuietNeverEndsDictationWhileHoldingTheKey() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.handsFreeEnd = .five
+        harness.monitor.onPress?()
+        await settle()
+        XCTAssertFalse(state.isHandsFreeActive)
+        let t = ContinuousClock.now
+        state.registerInputLevel(0.3, at: t)
+        state.registerInputLevel(0, at: t + .seconds(1))
+        state.registerInputLevel(0, at: t + .seconds(65))
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        state.cancelCurrentDictation()
+        await settle()
+    }
+
+    /// A busy main actor may get a quiet frame just before the speaker
+    /// resumes. Deliver all three callbacks before it handles the first.
+    func testResumingSpeechInAQueuedLevelUpdateKeepsHandsFreeOpen() async throws {
+        try harness.installModelMarker()
+        harness.defaults.set(true, forKey: "stopsOnSilence")
+        var callback: (@Sendable ([Float]) -> Void)?
+        harness.makeCaptureOverride = { [capture = harness.capture] _, _, level, _, _ in
+            callback = level
+            return capture
+        }
+        let state = harness.makeState()
+        let level = try XCTUnwrap(callback)
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        let t = ContinuousClock.now
+        state.registerInputLevel(0.4, at: t - .seconds(3))
+        state.registerInputLevel(0, at: t - .milliseconds(2_050))
+        level([0])
+        level([-0.3, 0])
+        level([0])
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening, "The speaker just started talking again")
+        let quiet = ContinuousClock.now
+        state.registerInputLevel(0, at: quiet)
+        state.registerInputLevel(0, at: quiet + .seconds(2))
+        await settle()
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+
+    func testQueuedSpeechBeforePauseCannotStartTheResumedTimer() async throws {
+        try harness.installModelMarker()
+        harness.defaults.set(true, forKey: "stopsOnSilence")
+        var callback: (@Sendable ([Float]) -> Void)?
+        harness.makeCaptureOverride = { [capture = harness.capture] _, _, level, _, _ in
+            callback = level
+            return capture
+        }
+        let state = harness.makeState()
+        let level = try XCTUnwrap(callback)
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        level([0.3])
+        let start = Date()
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: start))
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: start.addingTimeInterval(20)))
+        await settle()
+        let t = ContinuousClock.now
+        state.registerInputLevel(0, at: t)
+        state.registerInputLevel(0, at: t + .seconds(3))
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening, "No speech since resuming")
+        state.cancelCurrentDictation()
+        await settle()
+    }
+
+    /// Use a fake microphone and move the sample clock instead of sleeping.
+    func testHandsFreeRespectsTheChosenThinkingPause() async throws {
+        try harness.installModelMarker()
+        harness.defaults.set(true, forKey: "stopsOnSilence")
+        harness.defaults.set(10, forKey: "handsFreeSilenceSeconds")
+        let state = harness.makeState()
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        let t = ContinuousClock.now
+        state.registerInputLevel(0.3, at: t)
+        state.registerInputLevel(0, at: t + .milliseconds(100))
+        state.registerInputLevel(0, at: t + .seconds(10))
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening, "9.9 seconds of quiet")
+        state.registerInputLevel(0, at: t + .milliseconds(10_100))
+        await settle()
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+
+    /// Pausing can stop level callbacks altogether. No silent frame is
+    /// guaranteed between pause and resume.
+    func testAHandsFreePauseWithoutSamplesClearsThePreviousQuiet() async throws {
+        try harness.installModelMarker()
+        harness.defaults.set(true, forKey: "stopsOnSilence")
+        let state = harness.makeState()
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        let t = ContinuousClock.now
+        state.registerInputLevel(0.3, at: t)
+        state.registerInputLevel(0, at: t + .seconds(1))
+        let start = Date()
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: start))
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: start.addingTimeInterval(30)))
+        state.registerInputLevel(0, at: t + .seconds(32))
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        state.cancelCurrentDictation()
+        await settle()
+    }
+
     func testSpacebarPauseIgnoresModifierChordsAndResistsSilenceStopWhilePaused() async throws {
         // 1. GlobalHotkeyMonitor must NOT trigger onSpacebar when modifiers (Cmd/Ctrl/Opt/Shift) are held.
         let source = FakeHotkeyEventSource()

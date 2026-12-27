@@ -1,4 +1,5 @@
 import DictationCore
+import LocalASR
 import SwiftUI
 
 /// What Ramble does in one sentence, whose words are its settings, and the days
@@ -14,16 +15,33 @@ struct HomePage: View {
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
+    private var canIntroduce: Bool {
+        state.homeVisit == .waiting && state.microphoneGranted && state.modelState.isReady
+            && state.canShowExample && !window.isTypingSearch && !window.isChoosingFiles
+            && !(shape.isNarrow && shape.showsList)
+    }
+
     var body: some View {
         let isTaking = state.dictationState != .idle
+        let example = state.homeExample
         GeometryReader { place in
             let sheet = place.size.height
-            let field = HomeLayout.days(in: sheet, hasCard: need != nil, words: words?.height)
+            let field = HomeLayout.days(in: sheet, hasCard: need != nil || example != nil, words: words?.height)
             PageWithFoot(foot: HomeLayout.foot(days: field)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        HomeSentence(state: state, window: window, microphones: microphones)
-                        UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                        if isTaking || state.isDictationReady || (example == nil && state.accessibilityGranted) {
+                            HomeSentence(state: state, window: window, microphones: microphones)
+                            UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                        } else if example == nil {
+                            Text(L10n.tr("Dictation"))
+                                .written(shape.isNarrow ? WindowType.sentenceNarrow : WindowType.sentence)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        if let example {
+                            if state.isDictationReady { Hairline().padding(.vertical, 16) }
+                            HomeExampleView(state: state, window: window, example: example)
+                        }
                         if let need, !isTaking {
                             NeedCard(state: state, need: need)
                                 .padding(.top, 24)
@@ -66,8 +84,117 @@ struct HomePage: View {
         .animation(still ? nil : Bauspiel.Motion.move, value: need)
         .background { NeedWatch(state: state, need: $need) }
         .onAppear { microphones.start(for: state) }
-        .onDisappear { microphones.stop() }
+        .task(id: canIntroduce) {
+            guard canIntroduce else { return }
+            // NeedWatch gives permissions half a second to settle. No delayed
+            // offer after a dictation, a recording or covering the window.
+            try? await Task.sleep(for: .milliseconds(750))
+            guard !Task.isCancelled, canIntroduce else { return }
+            state.introduceOnHome(need: need)
+        }
+        .onDisappear {
+            microphones.stop()
+            if case .showing = state.homeVisit { state.quietHomeExample() }
+        }
         .onChange(of: state.inputDeviceUID) { microphones.ask() }
+    }
+}
+
+/// The two spoken lines are examples. The preview changes this view only.
+private struct HomeExampleView: View {
+    var state: AppState
+    let window: WindowModel
+    let example: HomeExample
+    @State private var onlyMe = true
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                if state.isDiarizationModelAvailable {
+                    TextTabs<HomeExample>(
+                        name: L10n.mac("Try an example"), options: [.voice, .recording],
+                        choice: example, title: { $0.title }, choose: { _ = state.revisitHomeExample($0) }
+                    )
+                } else {
+                    Text(HomeExample.recording.title).written(WindowType.textStrong)
+                }
+                Spacer(minLength: 4)
+                Button(L10n.tr("Done")) {
+                    state.rememberHomeExample()
+                    state.quietHomeExample()
+                }
+                .buttonStyle(.pill(.quiet, height: 28))
+            }
+            if example == .voice {
+                voice
+            } else {
+                recording
+            }
+        }
+        .frame(maxWidth: 580, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.mac("Try an example"))
+        .onChange(of: example) { onlyMe = true }
+        .task {
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled, state.isHistoryInFront(), state.homeExample != nil {
+                state.rememberHomeExample()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var voice: some View {
+        FlowRow(spacing: 10, lineSpacing: 0) {
+            Text(L10n.mac("Let’s meet at five.")).written(WindowType.wordsLong)
+            Text(L10n.mac("Two coffees, please."))
+                .strikethrough(onlyMe, color: Bauspiel.Palette.red)
+                .written(WindowType.wordsLong, onlyMe ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
+                .accessibilityHidden(onlyMe)
+        }
+        .animation(still ? nil : Bauspiel.Motion.slide, value: onlyMe)
+        .accessibilityElement(children: .combine)
+        Text(L10n.mac("Choose “Only me” to help keep nearby voices out of your text."))
+            .written(WindowType.text, Bauspiel.Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        FlowRow(spacing: 8, lineSpacing: 4) {
+            let other = onlyMe ? L10n.mac("Everyone here") : L10n.mac("Only me")
+            Button(L10n.mac("Preview “%@”", other)) { onlyMe.toggle() }
+                .buttonStyle(.pill(.soft))
+                .accessibilityValue(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
+            if let request = example.speakerSettings(onlyMe: state.isVoiceLockActive) {
+                speakerSettings(request)
+            }
+        }
+    }
+
+    private func speakerSettings(_ request: WindowRequest) -> some View {
+        Button(L10n.tr("Settings…")) { window.carryOut(request) }
+            .buttonStyle(.pill(.quiet))
+    }
+
+    @ViewBuilder
+    private var recording: some View {
+        Text(L10n.mac("Click “%@” below to start a voice note.", L10n.tr("Record")))
+            .written(WindowType.wordsLong)
+            .fixedSize(horizontal: false, vertical: true)
+        if let request = example.speakerSettings(onlyMe: state.isVoiceLockActive) {
+            FlowRow(spacing: 8, lineSpacing: 4) {
+                Text(L10n.mac("For a group, first choose “%@”.", L10n.mac("Everyone here")))
+                    .written(WindowType.text, Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                speakerSettings(request)
+            }
+        }
+        if PermissionsPlan.needsPerson(state.systemAudioPermission) {
+            Button(Setting.permissions.title) { window.openSettings(.privacy, at: .permissions) }
+                .buttonStyle(.pill(.soft))
+        } else if state.systemAudioMode == .enabled {
+            Text(L10n.mac("For a call, click the arrow and choose “%@”.", L10n.mac("With this Mac’s sound")))
+                .written(WindowType.text, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

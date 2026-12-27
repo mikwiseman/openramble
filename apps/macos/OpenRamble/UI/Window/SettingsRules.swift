@@ -11,6 +11,9 @@ enum RambleLinks {
     /// The keys, the commands and the limits, for whoever wants to know more
     /// than the window says.
     static let guide = source.appending(path: "blob/main/docs/guide.md")
+    /// Open a blank public form in the browser. No text, logs or device details travel with the link.
+    static let feedback = source.appending(path: "issues/new")
+        .appending(queryItems: [URLQueryItem(name: "template", value: "dictation.yml")])
 }
 
 /// Which rows each group has, made once from the list of all settings.

@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Download opnieuw · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Je stem leren: %@ van %@ seconden.";
 "Think out loud in a loud room." = "Denk hardop in een rumoerige ruimte.";
+"Try an example" = "Een voorbeeld proberen";
+"Give feedback on GitHub…" = "Feedback geven op GitHub…";
+"Let’s meet at five." = "We zien elkaar om vijf uur.";
+"Two coffees, please." = "Twee koffie, graag.";
+"Preview “%@”" = "Voorbeeld van ‘%@’";
+"Choose “Only me” to help keep nearby voices out of your text." = "Kies ‘Alleen ik’ om andere stemmen uit je tekst te helpen houden.";
+"Click “%@” below to start a voice note." = "Klik onderaan op ‘%@’ om een spraaknotitie te beginnen.";
+"For a call, click the arrow and choose “%@”." = "Klik voor een gesprek op de pijl en kies ‘%@’.";
+"For a group, first choose “%@”." = "Kies voor een groep eerst ‘%@’.";
 "Only me" = "Alleen ik";
 "Everyone here" = "Iedereen hier";
 "Appearance" = "Weergave";
@@ -92,6 +101,8 @@
 "Clear search" = "Wis zoekopdracht";
 
 /* SettingsPage */
+"Hands-free" = "Handenvrij";
+"Press twice to start hands-free. Press once more to finish." = "Druk twee keer om te dicteren zonder de toets vast te houden. Druk nog een keer om te stoppen.";
 "Only with your hands free" = "Alleen als je handsfree dicteert";
 "Sound in a browser keeps playing" = "Geluid in een browser speelt door";
 "Even if you look at another window" = "Ook als je naar een ander venster kijkt";

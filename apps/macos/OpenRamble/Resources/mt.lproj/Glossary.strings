@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Erġa' niżżel · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Qed jitgħallem leħnek: %@ minn %@ s.";
 "Think out loud in a loud room." = "Aħseb b’leħen għoli f’kamra storbjuża.";
+"Try an example" = "Ipprova eżempju";
+"Give feedback on GitHub…" = "Agħti l-opinjoni tiegħek fuq GitHub…";
+"Let’s meet at five." = "Niltaqgħu fil-ħamsa.";
+"Two coffees, please." = "Żewġ kafè, jekk jogħġbok.";
+"Preview “%@”" = "Ara eżempju ta’ “%@”";
+"Choose “Only me” to help keep nearby voices out of your text." = "Agħżel “Jien biss” biex tgħin tħalli l-ilħna ta’ madwarek barra mit-test.";
+"Click “%@” below to start a voice note." = "Agħfas “%@” isfel biex tibda nota bil-vuċi.";
+"For a call, click the arrow and choose “%@”." = "Għal telefonata, agħfas il-vleġġa u agħżel “%@”.";
+"For a group, first choose “%@”." = "Għal grupp, l-ewwel agħżel “%@”.";
 "Only me" = "Jien biss";
 "Everyone here" = "Kulħadd hawn";
 "Appearance" = "Dehra";
@@ -92,6 +101,8 @@
 "Clear search" = "Neħħi t-tfittxija";
 
 /* SettingsPage */
+"Hands-free" = "Mingħajr ma żżomm it-tast";
+"Press twice to start hands-free. Press once more to finish." = "Agħfas darbtejn biex tiddetta mingħajr ma żżomm it-tast magħfus. Agħfas darba oħra biex tispiċċa.";
 "Only with your hands free" = "Fid-dettatura mingħajr idejn biss";
 "Sound in a browser keeps playing" = "Il-ħoss fil-browser ikompli għaddej";
 "Even if you look at another window" = "Anke jekk tħares lejn tieqa oħra";

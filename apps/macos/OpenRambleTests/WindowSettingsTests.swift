@@ -25,6 +25,13 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "the link would lead nowhere")
     }
 
+    func testFeedbackOpensOnlyTheBlankPublicDictationForm() {
+        XCTAssertEqual(
+            RambleLinks.feedback.absoluteString,
+            "https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml"
+        )
+    }
+
     // MARK: "Send it"
 
     func testTheWordNamesTheAppsWhileThereIsRoom() {

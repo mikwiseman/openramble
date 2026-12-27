@@ -7,13 +7,30 @@ import SwiftUI
 struct KeyRow: View {
     var state: AppState
 
+    var hint: String {
+        state.hotkeyWarning ?? L10n.mac("Press twice to start hands-free. Press once more to finish.")
+    }
+
     var body: some View {
-        SettingRow(title: Setting.key.title, hint: state.hotkeyWarning) {
+        SettingRow(title: Setting.key.title, hint: hint) {
             ChoiceWord(
                 name: Setting.key.title,
                 options: DictationHotkey.allCases,
                 choice: state.binding(\.hotkey)
             ) { $0.shortTitle }
+        }
+    }
+}
+
+struct HandsFreeEndRow: View {
+    var state: AppState
+
+    var body: some View {
+        let title = Setting.handsFreeEnd.title
+        SettingRow(title: title, hint: L10n.mac("Only with your hands free")) {
+            ChoiceWord(name: title, options: SilencePolicy.Wait.allCases, choice: state.binding(\.handsFreeEnd)) {
+                $0 == .manual ? L10n.tr("Off") : RecordingTime.spokenSeconds(Double($0.rawValue))
+            }
         }
     }
 }

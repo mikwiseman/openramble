@@ -211,6 +211,85 @@ final class WindowPicturesTests: XCTestCase {
         for look in looks { try await see("home-needs", on: show(world, look)) }
     }
 
+    func testHandsFreeInSettings() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
+            worlds.append(world)
+            world.state.hotkey = .rightOption
+            let look = Look(size: Look.narrow, isDark: language == .russian)
+            let stage = try await show(world, look)
+            let name = "hands-\(language.rawValue)"
+            try await see("\(name)-key", on: stage) { $0.openSettings(.dictation) }
+            if language == .english {
+                world.state.hotkey = .fn
+                try await see("\(name)-warning", on: stage)
+                world.state.hotkey = .rightOption
+            }
+            world.state.handsFreeEnd = .thirty
+            try await see("\(name)-pause", on: stage) { $0.openSettings(.dictation, at: .handsFreeEnd) }
+        }
+    }
+
+    func testReturningHomeExamples() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
+            worlds.append(world)
+            let state = world.state
+            state.isHistoryInFront = { true }
+            world.harness.permissions.accessibilityGranted = false
+            state.refreshPermissions()
+            XCTAssertTrue(state.isPastTheFirstRun())
+            let look = Look(size: Look.narrow, isDark: language == .hebrew)
+            let stage = try await show(world, look)
+            let name = "example-\(language.rawValue)"
+            try await wait("the Record example") { state.homeExample == .recording }
+            try await see("\(name)-record", on: stage)
+            XCTAssertFalse(state.accessibilityGranted)
+            XCTAssertTrue(state.revisitHomeExample(.voice))
+            try await see("\(name)-voice", on: stage)
+            world.harness.permissions.accessibilityGranted = true
+            state.refreshPermissions()
+            try await see("\(name)-ready", on: stage)
+            XCTAssertEqual(state.homeExample, .voice)
+            XCTAssertEqual(state.meetingState, .idle)
+            XCTAssertFalse(state.voiceLockEnabled)
+            state.quietHomeExample()
+            try await see("\(name)-dismissed", on: stage)
+        }
+    }
+
+    func testRecordingExampleCanReachWhoIsHeardWithoutTyping() async throws {
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            world.harness.permissions.accessibilityGranted = false
+            let state = world.state
+            state.refreshPermissions()
+            XCTAssertFalse(state.accessibilityGranted)
+            XCTAssertTrue(state.isVoiceLockActive)
+            let stage = try await show(world, Look(size: Look.narrow, isDark: false))
+            XCTAssertTrue(state.revisitHomeExample(.recording))
+            try await see("example-\(language.rawValue)-group", on: stage)
+            let example = try XCTUnwrap(state.homeExample)
+            XCTAssertEqual(example, .recording)
+            XCTAssertNil(example.speakerSettings(onlyMe: false))
+            let action = try XCTUnwrap(example.speakerSettings(onlyMe: state.isVoiceLockActive))
+            XCTAssertEqual(action, .setting(.whoIsHeard))
+            try await see("example-\(language.rawValue)-speakers", on: stage) { window in
+                window.carryOut(action)
+                // Settings consumes the request when it highlights the row.
+                XCTAssertEqual(window.pointedSetting, .whoIsHeard)
+            }
+            XCTAssertEqual(stage.model.page, .settings)
+            XCTAssertEqual(stage.model.settingsGroup, .dictation)
+            XCTAssertNil(stage.model.pointedSetting)
+            XCTAssertTrue(state.isVoiceLockActive)
+            XCTAssertEqual(state.meetingState, .idle)
+        }
+    }
+
     func testTheFirstDay() async throws {
         let world = try await makeWorld(.firstDay)
         for look in looks {

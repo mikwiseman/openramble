@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Hent igen · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Lærer din stemme at kende: %@ af %@ sekunder.";
 "Think out loud in a loud room." = "Tænk højt i et støjende rum.";
+"Try an example" = "Prøv et eksempel";
+"Give feedback on GitHub…" = "Giv feedback på GitHub…";
+"Let’s meet at five." = "Vi ses klokken fem.";
+"Two coffees, please." = "To kaffe, tak.";
+"Preview “%@”" = "Vis eksempel på »%@«";
+"Choose “Only me” to help keep nearby voices out of your text." = "Vælg “Kun mig” for at filtrere stemmer i nærheden fra.";
+"Click “%@” below to start a voice note." = "Klik på »%@« nederst for at starte en talenote.";
+"For a call, click the arrow and choose “%@”." = "Ved opkald skal du klikke på pilen og vælge »%@«.";
+"For a group, first choose “%@”." = "Vælg først »%@«, hvis I er flere.";
 "Only me" = "Kun mig";
 "Everyone here" = "Alle her";
 "Appearance" = "Udseende";
@@ -92,6 +101,8 @@
 "Clear search" = "Ryd søgning";
 
 /* SettingsPage */
+"Hands-free" = "Håndfri";
+"Press twice to start hands-free. Press once more to finish." = "Tryk to gange for at starte håndfrit. Tryk én gang til for at afslutte.";
 "Only with your hands free" = "Kun når du dikterer håndfrit";
 "Sound in a browser keeps playing" = "Lyd i en browser spiller videre";
 "Even if you look at another window" = "Også når du kigger i et andet vindue";

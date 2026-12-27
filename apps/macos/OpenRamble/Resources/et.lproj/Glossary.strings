@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Laadi uuesti alla · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Hääle õppimine: %@ / %@ sekundit.";
 "Think out loud in a loud room." = "Mõelge valjusti lärmakas ruumis.";
+"Try an example" = "Proovi näidet";
+"Give feedback on GitHub…" = "Anna tagasisidet GitHubis…";
+"Let’s meet at five." = "Saame kell viis kokku.";
+"Two coffees, please." = "Palun kaks kohvi.";
+"Preview “%@”" = "Valiku „%@“ eelvaade";
+"Choose “Only me” to help keep nearby voices out of your text." = "Valige „Ainult mina“, et teiste jutt satuks harvem teie teksti.";
+"Click “%@” below to start a voice note." = "Häälmärkme alustamiseks klõpsa all nuppu „%@“.";
+"For a call, click the arrow and choose “%@”." = "Kõne jaoks klõpsa noolel ja vali „%@“.";
+"For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";
 "Only me" = "Ainult mina";
 "Everyone here" = "Kõik siin";
 "Appearance" = "Välimus";
@@ -92,6 +101,8 @@
 "Clear search" = "Tühjenda otsing";
 
 /* SettingsPage */
+"Hands-free" = "Käed vabad";
+"Press twice to start hands-free. Press once more to finish." = "Käed-vabad dikteerimise alustamiseks vajuta kaks korda. Lõpetamiseks vajuta veel kord.";
 "Only with your hands free" = "Ainult vabakäerežiimis";
 "Sound in a browser keeps playing" = "Brauseri heli mängib edasi";
 "Even if you look at another window" = "Isegi kui vaatate vahepeal teist akent";

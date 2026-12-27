@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Újbóli letöltés · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Tanulja a hangját: %@ / %@ másodperc.";
 "Think out loud in a loud room." = "Gondolkodjon hangosan egy zajos szobában.";
+"Try an example" = "Példa kipróbálása";
+"Give feedback on GitHub…" = "Visszajelzés a GitHubon…";
+"Let’s meet at five." = "Találkozzunk ötkor.";
+"Two coffees, please." = "Két kávét kérek.";
+"Preview “%@”" = "„%@” előnézete";
+"Choose “Only me” to help keep nearby voices out of your text." = "A „Csak én” beállítással kiszűrheti a környezetében beszélők hangját.";
+"Click “%@” below to start a voice note." = "Hangjegyzet indításához kattintson alul a(z) „%@” gombra.";
+"For a call, click the arrow and choose “%@”." = "Híváshoz kattintson a nyílra, és válassza a „%@” lehetőséget.";
+"For a group, first choose “%@”." = "Csoport esetén először válassza a „%@” lehetőséget.";
 "Only me" = "Csak én";
 "Everyone here" = "Mindenki itt";
 "Appearance" = "Megjelenés";
@@ -92,6 +101,8 @@
 "Clear search" = "Keresés törlése";
 
 /* SettingsPage */
+"Hands-free" = "Kéz nélkül";
+"Press twice to start hands-free. Press once more to finish." = "Nyomja meg kétszer a diktáláshoz. A billentyűt nem kell nyomva tartania. A befejezéshez nyomja meg újra.";
 "Only with your hands free" = "Csak szabadkezes módban";
 "Sound in a browser keeps playing" = "A böngésző hangja tovább szól";
 "Even if you look at another window" = "Akkor is, ha közben másik ablakot néz";

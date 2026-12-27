@@ -9,6 +9,31 @@ final class SilencePolicyTests: XCTestCase {
         start.advanced(by: .milliseconds(Int(seconds * 1000)))
     }
 
+    func testEachDelayWaitsUntilItsOwnBoundaryAfterSpeech() {
+        XCTAssertEqual(SilencePolicy.Wait.allCases.map(\.rawValue), [0, 2, 5, 10, 30])
+        for wait in SilencePolicy.Wait.allCases {
+            var policy = SilencePolicy()
+            let t = ContinuousClock.now
+            XCTAssertFalse(policy.observe(peak: quiet, at: t, wait: wait))
+            XCTAssertFalse(policy.observe(peak: quiet, at: t + .seconds(80), wait: wait))
+            XCTAssertFalse(policy.observe(peak: loud, at: t + .seconds(81), wait: wait))
+            let start = t + .seconds(82)
+            XCTAssertFalse(policy.observe(peak: quiet, at: start, wait: wait))
+            let end = start + .seconds(wait == .manual ? 120 : wait.rawValue)
+            XCTAssertFalse(policy.observe(peak: quiet, at: end - .milliseconds(1), wait: wait))
+            XCTAssertEqual(policy.observe(peak: quiet, at: end, wait: wait), wait != .manual)
+        }
+    }
+
+    func testExistingSwitchKeepsItsMeaning() {
+        for seconds in [0, -1, 1, 2, 3, 40, 999] {
+            XCTAssertEqual(SilencePolicy.Wait(enabled: true, seconds: seconds), .two)
+        }
+        for seconds in [0, 2, 5, 10, 30] {
+            XCTAssertEqual(SilencePolicy.Wait(enabled: false, seconds: seconds), .manual)
+        }
+    }
+
     /// Speech, then a long enough pause, ends the take.
     func testScenario001() {
         var policy = SilencePolicy()

@@ -18,6 +18,10 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation.
 
+**Need time to think?** Press the Mac dictation key twice to go hands-free. Press it once more to finish. To finish automatically after a pause, open **Settings → Dictation → Finish when I stop talking**. Pick 2, 5, 10 or 30 seconds. If you previously had this on, it stays at 2 seconds.
+
+Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
+
 While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the listening window** in Settings, on the Mac, Windows and Linux. **Small** is the moving reeds alone. **Tiny** is hardly larger than a word. It still grows when something needs you, such as a microphone that was unplugged.
 
 **No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
@@ -85,9 +89,11 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Voice Lock
 
-Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down. On the Mac, Windows and Linux it is **Only my voice** in the menu and **Ramble hears** in Settings.
+Voice Lock helps keep other speakers out of your text. On the Mac, try **Help → Try an example** to see what a second speaker might add. The example uses made-up words and leaves your microphone and settings alone.
 
-Teach it once by reading a few lines aloud in a quiet place. Four lines are enough, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
+For solo dictation, search for **Only me** in the Ramble window, then choose it under **Ramble hears**. Teach Ramble your voice if it asks. For a group, choose **Everyone here**. On Windows and Linux, look for **Only my voice** in the menu or **Ramble hears** in Settings.
+
+Teach it once by reading a few lines aloud in a quiet place. Four lines are enough, which takes about 15 seconds. Check the result again if you change microphones. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
 
 On the Mac, Windows and Linux Ramble then shows you what that is good for: the lines you just read, mixed with a café and a stranger, as it writes them with your voice and without it. That sound is never saved.
 
@@ -97,6 +103,7 @@ When Ramble hears only another voice, it usually types nothing, and the sound st
 
 ## Recordings and files
 
+- **Voice notes on the Mac.** Click **Record** at the bottom of the window to start a note with your microphone. Click Stop to finish. To include sound from a call, open the arrow next to Record and choose **With this Mac’s sound** if available.
 - **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Tell the voices apart** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
 - **Meetings on Windows and Linux.** **Record with this computer's sound**, in the menu of the tray icon or behind the arrow beside **Record**, records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and mark a moment.
 - **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Recordings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.

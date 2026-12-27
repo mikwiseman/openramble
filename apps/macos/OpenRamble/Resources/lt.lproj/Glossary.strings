@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Atsisiųsti iš naujo · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Mokosi atpažinti jūsų balsą: %@ iš %@ sekundžių.";
 "Think out loud in a loud room." = "Mąstykite garsiai triukšmingoje patalpoje.";
+"Try an example" = "Išbandyti pavyzdį";
+"Give feedback on GitHub…" = "Palikti atsiliepimą „GitHub“…";
+"Let’s meet at five." = "Susitikime penktą.";
+"Two coffees, please." = "Du kavos puodelius, prašau.";
+"Preview “%@”" = "„%@“ peržiūra";
+"Choose “Only me” to help keep nearby voices out of your text." = "Pasirinkite „Tik aš“, kad pašalinių žmonių žodžiai rečiau patektų į tekstą.";
+"Click “%@” below to start a voice note." = "Norėdami pradėti balso pastabą, apačioje spustelėkite „%@“.";
+"For a call, click the arrow and choose “%@”." = "Skambučiui spustelėkite rodyklę ir pasirinkite „%@“.";
+"For a group, first choose “%@”." = "Jei kalba keli žmonės, pirmiausia pasirinkite „%@“.";
 "Only me" = "Tik aš";
 "Everyone here" = "Visi esantieji";
 "Appearance" = "Išvaizda";
@@ -92,6 +101,8 @@
 "Clear search" = "Išvalyti paiešką";
 
 /* SettingsPage */
+"Hands-free" = "Nelaikant klavišo";
+"Press twice to start hands-free. Press once more to finish." = "Dukart paspauskite, kad diktuotumėte nelaikydami klavišo. Norėdami baigti, paspauskite dar kartą.";
 "Only with your hands free" = "Tik kai diktuojate laisvomis rankomis";
 "Sound in a browser keeps playing" = "Garsas naršyklėje skamba toliau";
 "Even if you look at another window" = "Net jei pažvelgsite į kitą langą";

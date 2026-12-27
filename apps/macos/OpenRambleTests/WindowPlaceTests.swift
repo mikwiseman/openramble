@@ -122,6 +122,20 @@ final class WindowPlaceTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testHandsFreeSearchFindsBothTheKeyAndThePause() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            XCTAssertEqual(Setting.matching(L10n.mac("Hands-free")), [.key, .handsFreeEnd], language.rawValue)
+        }
+        for (language, query) in [(AppLanguage.english, "hands-free"), (.english, "hands free"), (.russian, "без удержания")] {
+            L10n.shared.language = language
+            XCTAssertEqual(Setting.matching(query), [.key, .handsFreeEnd], query)
+        }
+    }
+
     func testASettingIsFoundByTheNameItHadBefore() {
         XCTAssertEqual(Setting.matching(L10n.tr("Voice Lock")), [.whoIsHeard, .voice])
         XCTAssertEqual(Setting.matching(L10n.tr("Integrations")), [.aiApps, .commandLine])

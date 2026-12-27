@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Stiahnuť znova · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Spoznávam váš hlas: %@ z %@ sekúnd.";
 "Think out loud in a loud room." = "Premýšľajte nahlas aj v hlučnej miestnosti.";
+"Try an example" = "Vyskúšať príklad";
+"Give feedback on GitHub…" = "Odoslať spätnú väzbu na GitHube…";
+"Let’s meet at five." = "Stretneme sa o piatej.";
+"Two coffees, please." = "Dve kávy, prosím.";
+"Preview “%@”" = "Ukážka „%@“";
+"Choose “Only me” to help keep nearby voices out of your text." = "Vyberte „Len ja“, aby sa do textu dostávalo menej slov iných ľudí.";
+"Click “%@” below to start a voice note." = "Hlasovú poznámku začnete kliknutím na „%@“ dole.";
+"For a call, click the arrow and choose “%@”." = "Pri hovore kliknite na šípku a vyberte „%@“.";
+"For a group, first choose “%@”." = "Pre skupinu najprv vyberte „%@“.";
 "Only me" = "Len ja";
 "Everyone here" = "Všetci tu";
 "Appearance" = "Vzhľad";
@@ -92,6 +101,8 @@
 "Clear search" = "Zrušiť hľadanie";
 
 /* SettingsPage */
+"Hands-free" = "Bez držania";
+"Press twice to start hands-free. Press once more to finish." = "Dvojitým stlačením začnete diktovať bez držania klávesu. Ďalším stlačením skončíte.";
 "Only with your hands free" = "Len v režime bez držania";
 "Sound in a browser keeps playing" = "Zvuk v prehliadači hrá ďalej";
 "Even if you look at another window" = "Aj keď sa pozeráte do iného okna";

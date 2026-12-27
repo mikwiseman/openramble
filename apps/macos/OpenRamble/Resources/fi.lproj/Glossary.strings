@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Lataa uudelleen · %@ Mt";
 "Learning your voice: %@ of %@ seconds." = "Opitaan ääntäsi: %@ / %@ sekuntia.";
 "Think out loud in a loud room." = "Ajattele ääneen meluisassa huoneessa.";
+"Try an example" = "Kokeile esimerkkiä";
+"Give feedback on GitHub…" = "Anna palautetta GitHubissa…";
+"Let’s meet at five." = "Nähdään viideltä.";
+"Two coffees, please." = "Kaksi kahvia, kiitos.";
+"Preview “%@”" = "Esikatsele valintaa ”%@”";
+"Choose “Only me” to help keep nearby voices out of your text." = "Valitse ”Vain minä”, niin Ramble auttaa suodattamaan muiden puheen.";
+"Click “%@” below to start a voice note." = "Aloita äänimuistio klikkaamalla alareunasta ”%@”.";
+"For a call, click the arrow and choose “%@”." = "Avaa puhelua varten nuolivalikko ja valitse ”%@”.";
+"For a group, first choose “%@”." = "Jos puhujia on useita, valitse ensin ”%@”.";
 "Only me" = "Vain minä";
 "Everyone here" = "Kaikki täällä";
 "Appearance" = "Ulkoasu";
@@ -92,6 +101,8 @@
 "Clear search" = "Tyhjennä haku";
 
 /* SettingsPage */
+"Hands-free" = "Ilman pohjassa pitämistä";
+"Press twice to start hands-free. Press once more to finish." = "Aloita sanelu painamalla kahdesti. Näppäintä ei tarvitse pitää pohjassa. Lopeta painamalla vielä kerran.";
 "Only with your hands free" = "Vain kun sanelet kädet vapaana";
 "Sound in a browser keeps playing" = "Selaimen ääni jatkuu";
 "Even if you look at another window" = "Vaikka katsoisit toista ikkunaa";

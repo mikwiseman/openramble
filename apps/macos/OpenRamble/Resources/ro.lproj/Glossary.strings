@@ -22,6 +22,15 @@
 "Download again · %@ MB" = "Descărcați din nou · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Se învață vocea dvs.: %@ din %@ secunde.";
 "Think out loud in a loud room." = "Gândiți cu voce tare într-o încăpere zgomotoasă.";
+"Try an example" = "Încearcă un exemplu";
+"Give feedback on GitHub…" = "Trimite feedback pe GitHub…";
+"Let’s meet at five." = "Ne vedem la cinci.";
+"Two coffees, please." = "Două cafele, vă rog.";
+"Preview “%@”" = "Previzualizare „%@”";
+"Choose “Only me” to help keep nearby voices out of your text." = "Alegeți „Doar eu” pentru a filtra vocile din jur.";
+"Click “%@” below to start a voice note." = "Apasă pe „%@” în partea de jos ca să începi o notiță vocală.";
+"For a call, click the arrow and choose “%@”." = "Pentru un apel, apăsați săgeata și alegeți „%@”.";
+"For a group, first choose “%@”." = "Pentru un grup, alegeți mai întâi „%@”.";
 "Only me" = "Doar eu";
 "Everyone here" = "Toți cei de aici";
 "Appearance" = "Aspect";
@@ -92,6 +101,8 @@
 "Clear search" = "Ștergeți căutarea";
 
 /* SettingsPage */
+"Hands-free" = "Fără a ține tasta apăsată";
+"Press twice to start hands-free. Press once more to finish." = "Apasă de două ori ca să dictezi fără a ține tasta apăsată. Mai apasă o dată pentru a încheia.";
 "Only with your hands free" = "Doar cu mâinile libere";
 "Sound in a browser keeps playing" = "Sunetul dintr-un browser nu se oprește";
 "Even if you look at another window" = "Chiar dacă vă uitați la altă fereastră";
