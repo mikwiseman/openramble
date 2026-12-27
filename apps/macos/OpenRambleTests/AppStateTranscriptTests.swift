@@ -376,6 +376,10 @@ final class AppStateTranscriptTests: XCTestCase {
         try await waitUntil { state.meetingState == .recording }
         XCTAssertFalse(state.writeOnlyMe(true), "An enrolled voice needs no lesson")
         XCTAssertTrue(state.isVoiceLockActive)
+        let note = try XCTUnwrap(state.liveRecording?.id)
+        XCTAssertEqual(state.noteReference(for: note, frames: 0..<4_000)?.enrolledDeviceUID, "mic")
+        harness.meetingCapture.microphoneUIDs = { _ in ["headset", "mic"] }
+        XCTAssertEqual(state.noteReference(for: note, frames: 0..<4_000)?.enrolledDeviceUID, "mic")
         harness.meetingCapture.frames = 4_000
         let writer = try writeSpeech(into: harness, frames: 4_000)
         try writer.finish()

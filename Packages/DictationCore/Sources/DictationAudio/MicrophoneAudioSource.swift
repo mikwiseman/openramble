@@ -250,7 +250,9 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         }
 
         let reported = UncheckedBox(false)
-        let inputUID = (preferred ?? Self.defaultInputDevice()).flatMap {
+        // The default input can switch while the fallback engine opens.
+        // Only a device we explicitly selected has a reliable identity.
+        let inputUID = preferred.flatMap {
             Self.deviceString($0, kAudioDevicePropertyDeviceUID)
         }
         input.installTap(onBus: 0, bufferSize: 2_048, format: inputFormat) { buffer, when in
