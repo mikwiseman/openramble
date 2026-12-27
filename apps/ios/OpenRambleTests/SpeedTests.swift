@@ -336,7 +336,10 @@ final class Stage {
         Self.run(until: {
             let scroll = find(UIScrollView.self)
             let seen = scroll?.layer.presentation()?.bounds ?? .zero
-            let now = [seen.minY, scroll?.contentOffset.y ?? 0, scroll?.contentSize.height ?? 0]
+            let now = [
+                seen.minY, seen.height, scroll?.bounds.height ?? 0,
+                scroll?.contentOffset.y ?? 0, scroll?.contentSize.height ?? 0,
+            ]
             if now != last || Date.now.timeIntervalSince(looked) > 0.1 { (last, stood) = (now, .now) }
             looked = .now
             return Date.now.timeIntervalSince(began) > 1 && Date.now.timeIntervalSince(stood) > 0.5

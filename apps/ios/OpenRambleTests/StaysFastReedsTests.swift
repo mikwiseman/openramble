@@ -24,13 +24,32 @@ final class StaysFastReedsTests: XCTestCase {
         let easel = Easel()
         let page = Stage()
         defer { page.close() }
+        var ticks = 0, sketches = 0
         page.show(
-            FieldSurface(ink: Bauspiel.Palette.ink) { 60 } picture: { _, _, _ in Told(easel: easel) }
-                .frame(width: 370, height: 400)
+            FieldSurface(ink: Bauspiel.Palette.ink) {
+                ticks += 1
+                return 60
+            } picture: { _, _, _ in
+                sketches += 1
+                return Told(easel: easel)
+            }
+            .frame(width: 370, height: 400)
         )
-        // A Mac that draws a screen for nobody may show two pictures a second.
-        Stage.run(until: { easel.beside.withLock { $0 } >= 20 }, 60)
-        XCTAssertGreaterThanOrEqual(easel.beside.withLock { $0 }, 20)
+        let initial = ticks
+        var lastFlush = Date.now
+        Stage.run(until: {
+            // Commit pending presentations while the test owns the run loop.
+            // Only the field's own display link can request the next picture.
+            if Date.now.timeIntervalSince(lastFlush) >= 1.0 / 30 {
+                page.draw()
+                lastFlush = .now
+            }
+            return easel.beside.withLock { $0 } >= 20
+        }, 60)
+        XCTAssertGreaterThanOrEqual(
+            easel.beside.withLock { $0 }, 20,
+            "initial requests \(initial), total requests \(ticks), sketches \(sketches)"
+        )
         // The first one of a size, so that no page comes without its field.
         XCTAssertLessThanOrEqual(easel.onMain.withLock { $0 }, 2)
     }

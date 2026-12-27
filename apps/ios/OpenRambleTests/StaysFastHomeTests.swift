@@ -70,6 +70,7 @@ final class StaysFastHomeTests: XCTestCase {
 
     func testAChangedDictationIsDrawnAndItsNeighboursAreNot() throws {
         try open(60)
+        stage.settle()
         var last = try XCTUnwrap(rig.store.takes.last)
         last.duration += 61
         after { rig.store.update(last) }
@@ -329,6 +330,9 @@ final class StaysFastHomeTests: XCTestCase {
         let field = try XCTUnwrap(stage.find(UITextField.self), "no search field on the page")
         after(shows: "found") { field.insertText("river") }
         XCTAssertGreaterThan(drawn("found"), 0)
+        // A first answer can arrive before the keyboard and the lazy list
+        // have finished changing the visible rows. Settle only the setup.
+        stage.settle()
         var other = try XCTUnwrap(rig.store.takes.first { !$0.text.contains("river") })
         other.duration += 61
         after { rig.store.update(other) }
