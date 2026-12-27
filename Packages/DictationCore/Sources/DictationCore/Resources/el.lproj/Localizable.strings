@@ -640,7 +640,7 @@
 "Start" = "Έναρξη";
 "%@ of 12 s" = "%@ από 12 δ.";
 "A little louder, or closer to the microphone." = "Λίγο πιο δυνατά ή πιο κοντά στο μικρόφωνο.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Έχει θόρυβο εδώ. Δοκιμάστε ξανά ή πηγαίνετε κάπου πιο ήσυχα.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Διαβάστε με τη φυσική σας φωνή. Αν έχει θόρυβο, δοκιμάστε σε πιο ήσυχο μέρος.";
 "Ramble heard someone else too. Read the line on your own." = "Το Ramble άκουσε και κάποιον άλλον. Διαβάστε τη γραμμή χωρίς άλλες φωνές γύρω σας.";
 "Ramble cannot hear you. Check the microphone." = "Το Ramble δεν σας ακούει. Ελέγξτε το μικρόφωνο.";
 "The microphone is off for Ramble." = "Το μικρόφωνο είναι απενεργοποιημένο για το Ramble.";

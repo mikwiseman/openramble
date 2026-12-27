@@ -124,6 +124,27 @@ final class MeetingCaptureTests: XCTestCase {
         }
     }
 
+    func testSpeakerSwitchIncludesInputStillInTheJitterWindow() async throws {
+        let mic = ScriptedAudioSource()
+        let capture = MeetingCapture(directory: directory, microphone: mic, systemAudio: nil)
+        try await capture.start()
+        // A quarter second is shorter than the aligner's hold. Switching
+        // to Everyone now must not give away the first word at frame zero.
+        mic.deliver(constant(0.5, 4_000))
+        XCTAssertEqual(capture.recordedThrough, 4_000)
+        let written = await capture.frameCount
+        XCTAssertEqual(written, 0)
+        mic.deliver(constant(0.5, 8_000))
+        XCTAssertEqual(capture.recordedThrough, 12_000)
+        try await capture.pause()
+        XCTAssertEqual(capture.recordedThrough, 12_000)
+        try await capture.resume()
+        mic.deliver(constant(0.5, 800))
+        XCTAssertEqual(capture.recordedThrough, 12_800)
+        let summary = try await capture.stop()
+        XCTAssertEqual(summary.frameCount, 12_800)
+    }
+
     func testAVoiceNoteRecordsTheMicrophoneLeftAndSilenceRight() async throws {
         let microphone = ScriptedAudioSource()
         let capture = MeetingCapture(directory: directory, microphone: microphone, systemAudio: nil)

@@ -29,9 +29,9 @@ struct RecordingWork: View {
         pageOutcome
     }
 
-    private var coming: WordsOnTheWay? {
+    var coming: WordsOnTheWay? {
         let isDictating = state.dictationState != .idle
-        return WordsOnTheWay.of(
+        let line = WordsOnTheWay.of(
             recording.id,
             transcribing: state.transcribingRecordingID,
             delay: LiveDelay(
@@ -41,6 +41,12 @@ struct RecordingWork: View {
             activity: state.importActivity,
             isDictating: isDictating
         )
+        // An earlier note can still be finishing. Only the current note
+        // owns the live delay and the button to resume transcription.
+        if line == nil, state.areWordsComing(for: recording.id) {
+            return WordsOnTheWay(title: RecordingsPlaceholder.stillTranscribing.title)
+        }
+        return line
     }
 
     @ViewBuilder
@@ -129,8 +135,7 @@ struct RecordingWarnings: View {
     let hasWords: Bool
 
     var body: some View {
-        let isWorkedOn = state.transcribingRecordingID == recording.id
-            || RecordingsPlaceholder.importing(recording.id, activity: state.importActivity) != nil
+        let isWorkedOn = state.areWordsComing(for: recording.id)
         let unfinished = hasWords && !isWorkedOn
             ? RecordingsPlaceholder.unfinishedNote(for: recording.transcriptionState) : nil
         if let lost = RecordingsPlaceholder.endNote(for: recording.endReason) ?? RecordingsPlaceholder.degradedNote(for: recording) {
@@ -156,8 +161,7 @@ struct NoWordsYet: View {
 
     var body: some View {
         let why = placeholder
-        let isComing = state.transcribingRecordingID == recording.id
-            || RecordingsPlaceholder.importing(recording.id, activity: state.importActivity) != nil
+        let isComing = state.areWordsComing(for: recording.id)
         VStack(alignment: .leading, spacing: 6) {
             // While they are being written, the line over this one says so.
             if !isComing { Text(why.title).written(WindowType.textStrong) }
@@ -174,7 +178,7 @@ struct NoWordsYet: View {
     private var placeholder: RecordingsPlaceholder {
         if isGone { return .audioMissing }
         if let waiting = RecordingsPlaceholder.importing(recording.id, activity: state.importActivity) { return waiting }
-        if state.transcribingRecordingID == recording.id { return .stillTranscribing }
+        if state.areWordsComing(for: recording.id) { return .stillTranscribing }
         return .transcript(for: recording.transcriptionState)
     }
 }

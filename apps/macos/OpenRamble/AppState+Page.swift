@@ -18,7 +18,7 @@ extension AppState {
     /// Only a recording whose words are all there: a page of half a recording
     /// would look like the whole of it.
     func canMakePage(of id: UUID) -> Bool {
-        id != transcribingRecordingID && id != importActivity.transcribing && !transcript(for: id).isEmpty
+        !areWordsComing(for: id) && !transcript(for: id).isEmpty
     }
 
     func makePage(of id: UUID) {

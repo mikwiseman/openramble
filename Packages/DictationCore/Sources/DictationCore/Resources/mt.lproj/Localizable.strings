@@ -640,7 +640,7 @@
 "Start" = "Ibda";
 "%@ of 12 s" = "%@ minn 12 s";
 "A little louder, or closer to the microphone." = "Ftit aktar għoli, jew eqreb lejn il-mikrofonu.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Hawn ħafna storbju. Erġa’ pprova jew mur f’post aktar kwiet.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Aqra bil-vuċi tas-soltu. Jekk hemm l-istorbju, ipprova f’post iktar kwiet.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble sema’ lil xi ħadd ieħor ukoll. Aqra l-linja waħdek.";
 "Ramble cannot hear you. Check the microphone." = "Ramble ma jistax jisimgħek. Iċċekkja l-mikrofonu.";
 "The microphone is off for Ramble." = "Il-mikrofonu huwa mitfi għal Ramble.";

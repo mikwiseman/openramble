@@ -177,7 +177,104 @@ final class AppStateTranscriptTests: XCTestCase {
         try writer.finish()
         state.stopRecording()
         try await waitUntil { state.transcribingRecordingID == nil }
-        XCTAssertEqual(state.recordings.first?.transcriptionState, .complete)
+        let filed = try XCTUnwrap(state.recordings.first)
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let saved = try XCTUnwrap(store.transcript(for: filed.id))
+        XCTAssertEqual(saved.utterances.map(\.isFailed), [true, true, true, false])
+        XCTAssertEqual(saved.utterances.last?.text, "Back again.")
+        XCTAssertEqual(filed.transcriptionState, .partial, "Retry resumed the queue but did not recover the first three paragraphs")
+        XCTAssertNotNil(store.rawAudioURL(for: filed.id))
+    }
+
+    /// The queue never paused. Its last successful answer cannot fill the
+    /// hole left by an earlier failure or make it safe to discard the WAV.
+    func testAnEarlierDecodeFailureKeepsAnOtherwiseFinishedNoteRetryable() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
+        await recognizer.setSamplesError(CocoaError(.fileReadCorruptFile))
+        let state = harness.makeState()
+        try await waitUntil { state.isEngineReady }
+        state.startNewRecording()
+        try await waitUntil { state.meetingState == .recording }
+        harness.meetingCapture.frames = 64_000
+        let writer = try writeSpeech(into: harness, frames: 64_000)
+        harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try await waitUntil { state.liveTranscript.count == 1 }
+        XCTAssertTrue(state.liveTranscript.first?.isFailed == true)
+        XCTAssertFalse(state.isTranscriptionPaused)
+
+        await recognizer.setSamplesError(nil)
+        await recognizer.setSamplesText("Still here.")
+        harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: 32_000, frameCount: 32_000))
+        try await waitUntil { state.liveTranscript.count == 2 }
+        XCTAssertFalse(state.isTranscriptionPaused)
+        try writer.finish()
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
+
+        let filed = try XCTUnwrap(state.recordings.first)
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let saved = try XCTUnwrap(store.transcript(for: filed.id))
+        XCTAssertEqual(saved.utterances.map(\.isFailed), [true, false])
+        XCTAssertEqual(saved.utterances.map(\.text), ["", "Still here."])
+        XCTAssertEqual(filed.transcriptionState, .partial)
+        XCTAssertNotNil(store.rawAudioURL(for: filed.id))
+        XCTAssertTrue(state.canTranscribeAgain(filed))
+    }
+
+    /// The first and last segments are outside the locked part. A switch
+    /// inside the middle segment protects that whole segment. All three
+    /// callbacks arrive after returning to Everyone.
+    func testOnlyMeProtectsAnIntervalInsideASegmentButNotItsNeighbours() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        let state = try await lockedNote(harness, recognizer)
+        XCTAssertFalse(state.writeOnlyMe(false))
+        harness.meetingCapture.frames = 96_000
+        let writer = try writeSpeech(into: harness, frames: 96_000)
+        try writer.finish()
+        harness.meetingCapture.recordedThrough = 40_000
+        state.voiceLockEnabled = true
+        XCTAssertTrue(state.isVoiceLockActive)
+        harness.meetingCapture.recordedThrough = 56_000
+        XCTAssertFalse(state.writeOnlyMe(false))
+        harness.meetingCapture.recordedThrough = 96_000
+        for (index, text) in ["Before.", "Private.", "After."].enumerated() {
+            await recognizer.setSamplesText(text)
+            harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: index * 32_000, frameCount: 32_000))
+            try await waitUntil {
+                let count = await recognizer.sampleDecodes
+                return count == index + 1 && state.transcriptBacklogSeconds == 0
+            }
+        }
+        XCTAssertEqual(state.liveTranscript.map(\.text), ["Before.", "", "After."])
+        XCTAssertEqual(state.liveTranscript.map(\.isFailed), [false, true, false])
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
+        XCTAssertEqual(state.recordings.first?.transcriptionState, .partial)
+    }
+
+    func testVoiceNoteProtectsAClosedSegmentWhoseCallbackArrivesLate() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("This was said in private.")
+        let state = try await lockedNote(harness, recognizer)
+        let writer = try writeSpeech(into: harness)
+        try writer.finish()
+        harness.meetingCapture.recordedThrough = 32_000
+        XCTAssertFalse(state.writeOnlyMe(false))
+        // Delivery may happen later than the switch in Settings.
+        harness.meetingCapture.emitSegment(MeetingSegmentRef(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try await waitUntil { !state.liveTranscript.isEmpty }
+        XCTAssertEqual(state.liveTranscript.map(\.isFailed), [true])
+        XCTAssertTrue(state.liveTranscript.allSatisfy { $0.text.isEmpty })
+        state.stopRecording()
+        try await waitUntil { state.transcribingRecordingID == nil }
+        XCTAssertEqual(state.recordings.first?.transcriptionState, .partial)
     }
 
     /// A voice note with Voice Lock on, of a person whose voice is known.
@@ -218,6 +315,78 @@ final class AppStateTranscriptTests: XCTestCase {
         XCTAssertTrue(state.canTranscribeAgain(filed), "its whole sound is still there")
     }
 
+    /// Like the Record button. The person chooses Only me after starting.
+    /// The fake produces words even for a 250 ms input. Voice Lock must
+    /// withhold that input at its duration precheck, before speaker inference.
+    func testOnlyMeAlsoProtectsANoteStartedOnEveryone() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        try harness.installDiarizationModelMarker()
+        harness.activeInputDeviceUIDOverride = { _ in "mic" }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("Synthetic bystander.")
+        harness.recognizer = recognizer
+        let state = harness.makeState()
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        try await waitUntil { state.isEngineReady && state.diarizationModelState.isReady }
+        XCTAssertFalse(state.isVoiceLockActive)
+        state.startRecording(includingSystemAudio: false, solo: true)
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertFalse(state.writeOnlyMe(true), "An enrolled voice needs no lesson")
+        XCTAssertTrue(state.isVoiceLockActive)
+        harness.meetingCapture.frames = 4_000
+        let writer = try writeSpeech(into: harness, frames: 4_000)
+        try writer.finish()
+        harness.meetingCapture.emitSegment(MeetingSegmentRef(channel: .microphone, startFrame: 0, frameCount: 4_000))
+        try await waitUntil {
+            let started = await recognizer.sampleDecodes > 0
+            return started && state.transcriptBacklogSeconds == 0
+        }
+        XCTAssertTrue(state.liveTranscript.allSatisfy { $0.text.isEmpty })
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
+        let id = try XCTUnwrap(state.recordings.first?.id)
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let transcript = try XCTUnwrap(store.transcript(for: id))
+        XCTAssertTrue(transcript.utterances.allSatisfy { $0.text.isEmpty })
+    }
+
+    /// A temporary engine error keeps an earlier, locked segment in flight.
+    /// Selecting Everyone for future speech cannot reveal the earlier words.
+    func testEveryoneCannotReleaseEarlierOnlyMeAudioAwaitingRetry() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("Synthetic earlier words.")
+        await recognizer.setSamplesError(ASREngineError.modelsNotLoaded)
+        let state = try await lockedNote(harness, recognizer)
+        XCTAssertTrue(state.isVoiceLockActive)
+        XCTAssertFalse(state.diarizationModelState.isReady)
+        let writer = try writeSpeech(into: harness)
+        try writer.finish()
+        harness.meetingCapture.emitSegment(MeetingSegmentRef(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try await waitUntil { await recognizer.sampleDecodes > 0 }
+        XCTAssertGreaterThan(state.transcriptBacklogSeconds, 0)
+        XCTAssertFalse(state.writeOnlyMe(false))
+        XCTAssertFalse(state.isVoiceLockActive)
+        await recognizer.setSamplesError(nil)
+        try await waitUntil { state.transcriptBacklogSeconds == 0 }
+        let attempts = await recognizer.sampleDecodes
+        XCTAssertGreaterThanOrEqual(attempts, 2)
+        XCTAssertEqual(state.liveTranscript.map(\.text), [""])
+        XCTAssertEqual(state.liveTranscript.map(\.isFailed), [true])
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
+        let filed = try XCTUnwrap(state.recordings.first)
+        XCTAssertEqual(filed.transcriptionState, .partial)
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let transcript = try XCTUnwrap(store.transcript(for: filed.id))
+        XCTAssertEqual(transcript.utterances.map(\.text), [""])
+    }
+
     /// "Everyone here" in the middle of a note: from there on everyone is
     /// written, the person too.
     func testANoteGoesOnWhenTheLockIsSwitchedOff() async throws {
@@ -235,6 +404,99 @@ final class AppStateTranscriptTests: XCTestCase {
         state.stopRecording()
         try await waitUntil { state.transcribingRecordingID == nil }
         XCTAssertEqual(state.recordings.first?.transcriptionState, .complete)
+    }
+
+    /// The speaker check can fail even though recognition works. Nobody
+    /// should need to press Retry to write the next, unrestricted segment.
+    func testThreeUnavailableVoiceChecksDoNotPauseEveryone() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("Keep this out.")
+        let state = try await lockedNote(harness, recognizer)
+        XCTAssertFalse(state.diarizationModelState.isReady)
+        harness.meetingCapture.frames = 128_000
+        let writer = try writeSpeech(into: harness, frames: 128_000)
+        for index in 0..<3 {
+            harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: index * 32_000, frameCount: 32_000))
+            try await waitUntil { state.liveTranscript.count == index + 1 }
+        }
+        XCTAssertEqual(state.liveTranscript.map(\.isFailed), [true, true, true])
+        XCTAssertFalse(state.writeOnlyMe(false))
+        await recognizer.setSamplesText("Now both of us.")
+        harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: 96_000, frameCount: 32_000))
+        try await waitUntil {
+            state.liveTranscript.count == 4 || (state.isTranscriptionPaused && state.transcriptBacklogSeconds > 0)
+        }
+        XCTAssertFalse(state.isTranscriptionPaused)
+        XCTAssertEqual(state.liveTranscript.map(\.text), ["", "", "", "Now both of us."])
+        try writer.finish()
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
+        let note = try XCTUnwrap(state.recordings.first)
+        XCTAssertEqual(note.transcriptionState, .partial)
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        XCTAssertEqual(store.transcript(for: note.id)?.utterances.map(\.text), ["", "", "", "Now both of us."])
+        XCTAssertNotNil(store.rawAudioURL(for: note.id))
+    }
+
+    /// Press ⌘N while the previous note's final answer is still pending.
+    /// Both decodes succeed, so neither note should need a retry.
+    func testStartingANewNoteWhileThePreviousOneDrainsDoesNotStrandIt() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
+        await recognizer.setSamplesText("First thought.")
+        let state = harness.makeState()
+        try await waitUntil { state.isEngineReady }
+        state.startNewRecording()
+        try await waitUntil { state.meetingState == .recording }
+        let firstNote = try XCTUnwrap(state.liveRecording)
+        let firstID = firstNote.id
+        harness.meetingCapture.frames = 64_000
+        let firstWriter = try writeSpeech(into: harness, frames: 64_000)
+        harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try await waitUntil { state.liveTranscript.count == 1 }
+        await recognizer.setSamplesText("Last thought.")
+        await recognizer.holdNextSample()
+        harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: 32_000, frameCount: 32_000))
+        try firstWriter.finish()
+        try await waitUntil { await recognizer.isSampleWaiting }
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+        XCTAssertEqual(state.transcribingRecordingID, firstID)
+
+        state.startNewRecording()
+        XCTAssertTrue(state.areWordsComing(for: firstID))
+        XCTAssertEqual(state.transcript(for: firstID).map(\.text), ["First thought."])
+        XCTAssertTrue(state.liveTranscript.isEmpty, "the new note starts with its own empty page")
+        XCTAssertFalse(state.canMakePage(of: firstID), "an older note is still finishing")
+        let progress = RecordingWork(state: state, recording: firstNote)
+        XCTAssertEqual(progress.coming, WordsOnTheWay(title: RecordingsPlaceholder.stillTranscribing.title))
+        await recognizer.finishSample()
+        try await waitUntil { state.meetingState == .recording }
+        let secondID = try XCTUnwrap(state.liveRecording?.id)
+        XCTAssertNotEqual(secondID, firstID)
+        await recognizer.setSamplesText("Second note.")
+        harness.meetingCapture.frames = 32_000
+        let secondWriter = try writeSpeech(into: harness)
+        harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try await waitUntil { state.liveTranscript.contains { $0.text == "Second note." } }
+        try secondWriter.finish()
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
+
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        XCTAssertEqual(store.metadata(for: secondID)?.transcriptionState, .complete)
+        XCTAssertEqual(store.transcript(for: secondID)?.utterances.map(\.text), ["Second note."])
+        let first = try XCTUnwrap(store.metadata(for: firstID))
+        let text = try XCTUnwrap(store.transcript(for: firstID)).utterances.map(\.text).joined(separator: " ")
+        XCTAssertEqual(first.transcriptionState, .complete)
+        XCTAssertEqual(text, "First thought. Last thought.")
+        XCTAssertEqual(state.transcript(for: firstID).map(\.text).joined(separator: " "), text)
+        XCTAssertTrue(state.canMakePage(of: firstID))
+        XCTAssertNil(progress.coming)
     }
 
     /// In the Trash its words have nowhere to go, and nobody is told that a

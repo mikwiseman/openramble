@@ -195,6 +195,11 @@ public actor MeetingCapture {
 
     /// Frames on disk: the recording's own clock, pauses excluded.
     public var frameCount: Int { pipeline.frameCount }
+
+    /// The end of captured audio, including the aligner's jitter window.
+    /// The duration and the on-disk frame count still describe the file.
+    nonisolated public var recordedThrough: Int { pipeline.recordedThrough }
+
     public var duration: TimeInterval { Double(pipeline.frameCount) / Double(MeetingWriter.sampleRate) }
     public var levels: Levels { pipeline.levels }
     public func health(of channel: MeetingChannel) -> ChannelHealth { pipeline.health(of: channel) }
@@ -590,6 +595,7 @@ final class MeetingPipeline: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "is.waiwai.dictation.meeting-pipeline", qos: .userInitiated)
+    private let queueKey = DispatchSpecificKey<Void>()
     private let writer: MeetingWriter
     private let activeChannels: Set<MeetingChannel>
     private let onLevels: @Sendable (MeetingCapture.Levels) -> Void
@@ -637,6 +643,7 @@ final class MeetingPipeline: @unchecked Sendable {
         freeBytesQuery = freeBytes
         self.audioSink = audioSink
         aligner = DualChannelAligner(activeChannels: activeChannels)
+        queue.setSpecific(key: queueKey, value: ())
         for channel in activeChannels {
             policies[channel] = MeetingSegmentPolicy(
                 channel: channel,
@@ -647,6 +654,13 @@ final class MeetingPipeline: @unchecked Sendable {
 
     var audioURL: URL { writer.audioURL }
     var frameCount: Int { writer.frameCount }
+
+    /// Sample in input order only when the audience changes. A callback
+    /// already on this queue can read the cursor directly.
+    var recordedThrough: Int {
+        if DispatchQueue.getSpecific(key: queueKey) != nil { return aligner.newestFrameSeen }
+        return queue.sync { aligner.newestFrameSeen }
+    }
 
     var levels: MeetingCapture.Levels {
         lock.lock()

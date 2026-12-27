@@ -640,7 +640,7 @@
 "Start" = "Indítás";
 "%@ of 12 s" = "%@ / 12 mp";
 "A little louder, or closer to the microphone." = "Kicsit hangosabban, vagy közelebb a mikrofonhoz.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Túl nagy itt a zaj. Próbálja újra, vagy menjen csendesebb helyre.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Olvasson a megszokott hangján. Ha zaj van, próbálja meg csendesebb helyen.";
 "Ramble heard someone else too. Read the line on your own." = "A Ramble mást is hallott. Olvassa fel egyedül a sort.";
 "Ramble cannot hear you. Check the microphone." = "A Ramble nem hallja Önt. Ellenőrizze a mikrofont.";
 "The microphone is off for Ramble." = "A mikrofon ki van kapcsolva a Ramble számára.";

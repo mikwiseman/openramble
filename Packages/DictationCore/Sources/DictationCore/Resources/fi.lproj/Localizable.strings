@@ -640,7 +640,7 @@
 "Start" = "Aloita";
 "%@ of 12 s" = "%@ / 12 s";
 "A little louder, or closer to the microphone." = "Hieman kovempaa tai lähempänä mikrofonia.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Täällä on meluisaa. Yritä uudelleen tai siirry hiljaisempaan paikkaan.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Lue tavallisella äänelläsi. Jos on meluisaa, kokeile hiljaisemmassa paikassa.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble kuuli myös jonkun muun. Lue rivi yksin.";
 "Ramble cannot hear you. Check the microphone." = "Ramble ei kuule sinua. Tarkista mikrofoni.";
 "The microphone is off for Ramble." = "Mikrofoni on estetty Ramblelta.";

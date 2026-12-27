@@ -640,7 +640,7 @@
 "Start" = "Pradėti";
 "%@ of 12 s" = "%@ iš 12 s";
 "A little louder, or closer to the microphone." = "Šiek tiek garsiau arba arčiau mikrofono.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Čia triukšminga. Pabandykite dar kartą arba nueikite į tylesnę vietą.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Skaitykite įprastu balsu. Jei triukšminga, pabandykite tylesnėje vietoje.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble išgirdo ir kažką kitą. Perskaitykite eilutę, kai niekas kitas nekalba.";
 "Ramble cannot hear you. Check the microphone." = "Ramble jūsų negirdi. Patikrinkite mikrofoną.";
 "The microphone is off for Ramble." = "Mikrofonas išjungtas Ramble programai.";

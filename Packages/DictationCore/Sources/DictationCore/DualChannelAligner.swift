@@ -45,7 +45,8 @@ public struct DualChannelAligner: Sendable {
     private var pending: [MeetingChannel: [Block]] = [:]
     /// The write cursor: the next frame to emit.
     public private(set) var emittedFrames = 0
-    private var newestFrameSeen = 0
+    /// End of the received audio, including input still waiting for its peer.
+    public private(set) var newestFrameSeen = 0
     /// Frames filled with silence because an active channel had nothing.
     public private(set) var gapFrames: [MeetingChannel: Int] = [:]
     /// Frames thrown away because they arrived behind the cursor.

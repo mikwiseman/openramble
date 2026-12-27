@@ -640,7 +640,7 @@
 "Start" = "Start";
 "%@ of 12 s" = "%@ van 12 s";
 "A little louder, or closer to the microphone." = "Iets harder, of dichter bij de microfoon.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Het is hier rumoerig. Probeer het nog eens of op een rustigere plek.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Lees voor met je gewone stem. Probeer bij lawaai een rustigere plek.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble hoorde ook iemand anders. Lees de regel in je eentje.";
 "Ramble cannot hear you. Check the microphone." = "Ramble kan je niet horen. Controleer de microfoon.";
 "The microphone is off for Ramble." = "De microfoon staat uit voor Ramble.";

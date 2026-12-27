@@ -1358,11 +1358,27 @@ actor ReadinessControlledRecognizer: DictationRecognizing {
     private var nextSamples: [ASRResult] = []
     func setNextSamples(_ results: [ASRResult]) { nextSamples = results }
 
+    /// Let a note finish recording while its last answer is still in flight.
+    private var holdsNextSample = false
+    private var sampleHold: CheckedContinuation<Void, Never>?
+    var isSampleWaiting: Bool { sampleHold != nil }
+    func holdNextSample() { holdsNextSample = true }
+    func finishSample() {
+        sampleHold?.resume()
+        sampleHold = nil
+    }
+
     func transcribe(samples: [Float]) async throws -> ASRResult {
         sampleDecodes += 1
         if let samplesError { throw samplesError }
-        if !nextSamples.isEmpty { return nextSamples.removeFirst() }
-        return ASRResult(text: samplesText, audioDuration: 1, processingDuration: 0)
+        let answer = nextSamples.isEmpty
+            ? ASRResult(text: samplesText, audioDuration: 1, processingDuration: 0)
+            : nextSamples.removeFirst()
+        if holdsNextSample {
+            holdsNextSample = false
+            await withCheckedContinuation { sampleHold = $0 }
+        }
+        return answer
     }
 
     func warmUpInference() async throws {
@@ -1464,6 +1480,7 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
             self.directory = directory
             self.includeSystemAudio = includeSystemAudio
             self.onSegment = onSegment
+            committedFrames = 0
         }
     }
 
@@ -1482,9 +1499,19 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
         lock.withLock { recoverSystemAudioCount += 1 }
     }
 
+    /// The final summary can cover more audio than we have written so far.
+    private var committedFrames = 0
+    var recordedThrough: Int {
+        get { lock.withLock { committedFrames } }
+        set { lock.withLock { committedFrames = newValue } }
+    }
+
     /// Hand the app a stretch of the file, as the real recorder would.
     func emitSegment(_ segment: MeetingSegmentRef) {
-        let handler = lock.withLock { onSegment }
+        let handler = lock.withLock {
+            committedFrames = max(committedFrames, segment.endFrame)
+            return onSegment
+        }
         handler?(segment)
     }
 

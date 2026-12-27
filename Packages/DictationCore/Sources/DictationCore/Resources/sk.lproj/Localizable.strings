@@ -640,7 +640,7 @@
 "Start" = "Začať";
 "%@ of 12 s" = "%@ z 12 s";
 "A little louder, or closer to the microphone." = "Trochu hlasnejšie alebo bližšie k mikrofónu.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Je tu hlučno. Skúste to ešte raz alebo na tichšom mieste.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Čítajte bežným hlasom. Ak je tu hluk, skúste tichšie miesto.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble počul aj niekoho iného. Prečítajte vetu, keď nikto iný nehovorí.";
 "Ramble cannot hear you. Check the microphone." = "Ramble vás nepočuje. Skontrolujte mikrofón.";
 "The microphone is off for Ramble." = "Mikrofón je pre Ramble vypnutý.";

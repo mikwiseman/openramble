@@ -18,9 +18,11 @@
 - **[An extra period in chat](https://github.com/mikwiseman/openramble/issues/235).** The report concerns Mac 0.57.2. [Chat style](https://github.com/mikwiseman/openramble/pull/253) now keeps capitals and drops the last full stop. [More clients](https://github.com/mikwiseman/openramble/pull/262) gained this behavior. Check [which app received the text](../../Packages/DictationCore/Sources/DictationCore/PromptMode.swift), the [tone rules](../../core/ramble-text/src/tone.rs) and the [tests](../../Packages/DictationCore/Tests/DictationCoreTests/ToneProfileTests.swift). A web chat can inherit the browser’s style. Ask which client and mode failed before changing every sentence.
 - **[Words from the wrong person](https://github.com/mikwiseman/openramble/issues/149).** A contributor tested the bare Voice v3 command line on 85 synthetic clips. The engine wrote words for all 10 English bystander-only clips and none of six Russian ones. This was a different pipeline from the Mac app with an enrolled voice. Include a silent owner and count unwanted words per minute by language in every isolation test. A lower overall error rate can hide this failure.
 
+In [the 0.70.0 examples](../../docs/release-notes/0.70.0.md), returning users can try the difference between “Only me” and “Everyone here” and see where to start a recording. A preview leaves the microphone and settings alone. The [feedback form](https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml) asks for the outcome. A closed issue means a fix landed. Count a user success only when someone tries it and reports what happened.
+
 ## Keeping a long thought intact
 
-- **Hands-free dictation.** [Finding the shortcut](https://github.com/mikwiseman/openramble/issues/352) and [waiting through a pause](https://github.com/mikwiseman/openramble/issues/353) came from the same reporter. [A contributed hint](https://github.com/mikwiseman/openramble/pull/354) puts the gesture beside the key. [Mac pull request #357](https://github.com/mikwiseman/openramble/pull/357) explains how to finish, keeps the Fn warning visible and offers 2, 5, 10 or 30 seconds of quiet. A pause with no mic samples could carry an old timer into the next sentence. Reset the timer at both edges of a pause. Ask whether the speaker could finish a thought without holding a key.
+- **Hands-free dictation.** [Finding the shortcut](https://github.com/mikwiseman/openramble/issues/352) and [waiting through a pause](https://github.com/mikwiseman/openramble/issues/353) came from the same reporter. [A contributed hint](https://github.com/mikwiseman/openramble/pull/354) puts the gesture beside the key. [Mac 0.70.0](https://github.com/mikwiseman/openramble/releases/tag/v0.70.0) shipped [#357](https://github.com/mikwiseman/openramble/pull/357). It explains how to finish, keeps the Fn warning visible and offers 2, 5, 10 or 30 seconds of quiet. A pause with no mic samples could carry an old timer into the next sentence. Reset the timer at both edges of a pause. Ask whether the speaker could finish a thought without holding a key.
 - **Large libraries.** Keep this fix separate. Reopening a 300-item library with rows 3, 151 and 300 selected worked locally on macOS 27. [The same revision on macOS 26](https://github.com/mikwiseman/openramble/actions/runs/52090157454/job/161074068254) retained one row. Require all three in the native table and the page model, including after a search. Preserve this check when comparing opening times. A later change preserved the choice through a long search and let a simulated click select a single row. All 44 local checks passed on macOS 27. Repeat on macOS 26 and try keyboard and VoiceOver during initial loading.
 
 ## Quiet voices and crowded rooms
@@ -35,6 +37,21 @@
 | Simulated whisper, matched video | 77.85 | 81.52 | +3.67 |
 
 With three mics, adding the matched video saved about 11% of the **remaining** speech errors in this simulation. The microphone change also increased output while the intended speaker was silent, from 113 words on five takes to 132 on six. Eleven simulated whispers went blank. A lower average error rate alone would have picked an unsafe default.
+
+**The order of the speaker check can erase a potential gain.** On 27 December we replayed 20 pairs of [LibriSpeech test-clean](https://www.openslr.org/12/) readers. Each reader took a turn as the target and as the competing speaker. Two separate enrollment lines let 37 of 40 readers finish the lesson. We simulated a moving room with the competing voice 5 dB louder, then removed either speaker in turn. This trial used one raw channel as the control. We still need to compare against the normal Mac input.
+
+| Speaker check before mixing | Raw channel | Three channels after raw approval |
+| --- | ---: | ---: |
+| Noisy, all enrolled readers, 518 intended words | 328 errors | 362 errors |
+| Noisy, 16 readers with both outputs, 227 words | 63 errors | 71 errors |
+| Target alone, 518 words | 11 errors | 10 errors |
+| Target absent, 37 attempts | 16 unwanted words | 16 unwanted words on the same attempt |
+
+A refusal costs every missed word. The raw pass blocked 19 readers in noise and 259 words with them. Even a perfect second pass could never reach the goal of at most 246 errors, a 25% reduction from 328. It also skipped 36 of 37 absent-speaker controls. In noise the difference was +6.56 errors per 100 words (95% interval −3.08 to +18.45, 10,000 resamples of whole pairs). The interval allows gains or losses. Seven newly missing endings and one bystander transcript rule out releasing this version.
+
+**New readers, independent checks.** We then let the raw sound steer the array before requiring a transcript. We selected 40 different LibriSpeech dev-clean readers and tested the silent speaker first. At attempt 14 (13 enrolled), one mic produced 15 words when only the other person was speaking. The combined signal returned no words. Both passed the speaker check. A blank result cannot tell us why the words disappeared.
+
+We stopped on that first false admission, before trying any target speech. This gives no estimate of accuracy for the new method. Before requiring two microphones or models to agree, measure the owner's correct words lost, newly silent attempts and missed endings alongside unwanted speech. Count errors across all eligible attempts, including an empty result.
 
 **Separating both voices can make this worse.** A different two-recognizer trial on the same speech reduced errors from 25.00 to 12.37 per 100 by always separating speakers. Unwanted output on silent controls grew from 141 words on seven takes to 219 on eleven. Do not combine the gains from the two experiments.
 

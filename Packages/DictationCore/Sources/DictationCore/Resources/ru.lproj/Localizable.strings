@@ -640,7 +640,7 @@
 "Start" = "Начать";
 "%@ of 12 s" = "%@ из 12 с";
 "A little louder, or closer to the microphone." = "Чуть громче или ближе к микрофону.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Здесь шумно. Попробуйте ещё раз или перейдите в место потише.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Читайте обычным голосом. Если вокруг шумно, попробуйте в месте потише.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble услышал кого-то ещё. Прочитайте строку в одиночку.";
 "Ramble cannot hear you. Check the microphone." = "Ramble вас не слышит. Проверьте микрофон.";
 "The microphone is off for Ramble." = "Доступ к микрофону для Ramble выключен.";
