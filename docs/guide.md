@@ -4,6 +4,8 @@ How to talk to Ramble, record, turn files into text, use it from the command lin
 
 [The key](#the-key) · [Voice commands](#voice-commands-and-terminal-behavior) · [Voice Lock](#voice-lock) · [Recordings and files](#recordings-and-files) · [Command line](#command-line-tool-openramble) · [Apple Watch](#apple-watch) · [Browser](#in-the-browser) · [Languages](#languages) · [Speech models](#speech-models) · [Windows](#windows) · [Linux](#linux) · [Build from source](#build-from-source)
 
+[How did dictation go?](https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml) Tell us what worked or where Ramble lost you. Reports are public. Leave out recordings and private text.
+
 ## The key
 
 Hold the key, talk, let go. The text appears where your cursor is, and your clipboard is put back.
