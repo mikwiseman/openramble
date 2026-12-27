@@ -4,6 +4,8 @@ How to talk to Ramble, record, turn files into text, use it from the command lin
 
 [The key](#the-key) · [Voice commands](#voice-commands-and-terminal-behavior) · [Voice Lock](#voice-lock) · [Recordings and files](#recordings-and-files) · [Command line](#command-line-tool-openramble) · [Apple Watch](#apple-watch) · [Browser](#in-the-browser) · [Languages](#languages) · [Speech models](#speech-models) · [Windows](#windows) · [Linux](#linux) · [Build from source](#build-from-source)
 
+[How did dictation go?](https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml) Tell us what worked or where Ramble lost you. Reports are public. Leave out recordings and private text.
+
 ## The key
 
 Hold the key, talk, let go. The text appears where your cursor is, and your clipboard is put back.
@@ -17,6 +19,8 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 You can choose another key in Settings. On the Mac, Escape cancels the dictation.
 
 While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the listening window** in Settings, on the Mac, Windows and Linux. **Small** is the moving reeds alone. **Tiny** is hardly larger than a word. It still grows when something needs you, such as a microphone that was unplugged.
+
+**No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
 
 On Windows and Linux you can also choose the microphone, in Settings or in the menu of the tray icon. If it is not plugged in, the system's own microphone hears until it is back.
 

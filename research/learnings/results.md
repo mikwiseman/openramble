@@ -1,0 +1,68 @@
+# Mac findings and decisions
+
+[Research index](../README.md) · [Earlier studies](archive.md) · [Proposed tests](ideas.md) · [Model sources](models.md)
+
+27 December 2026. These are engineering decisions. Only a published release and a working download establish delivery. Local pilot numbers below are summaries of development runs. Their trial builds and evaluation material are outside this repository. Use them to design repeat tests. Use the [published benchmarks](../../docs/benchmarks.md) for reproducible comparisons.
+
+## Voice Lock setup and discoverability
+
+[Mac 0.69.2](https://github.com/mikwiseman/openramble/releases/tag/v0.69.2) shipped the lesson and search changes below. The first item in the [Sparkle feed](https://mikwiseman.github.io/openramble/appcast.xml) served build 139 on 27 December. We downloaded the disk image and verified its signature with the public key from 0.69.1. The microphone array, camera and personal model experiments remain separate.
+
+- **Keep quiet words during setup.** The old progress check could miss speech between polls. Replaying rescaled speech at −47 dBFS let 2 of 9 people finish the ordinary lesson. Counting the strongest fresh block at the lesson’s own threshold raised that to 8 of 9. At original volume both versions finished 8 of 9. This is a setup result. Speaker matching still has to be measured separately.
+- **Teach and select are separate actions.** Someone who has taught a voice can still want a whole group. Make the active audience explicit. Before [Mac patch 355](https://github.com/mikwiseman/openramble/pull/355), 52 searches for the two visible choices in 26 languages missed the setting. After the change all 52 found it.
+- **What would change the decision?** Compare how often new and returning users reach the right mode, without coaching, using the same microphone in a quiet room and with a second voice. Count failed setups and false starts.
+
+## What people reported
+
+- **[A keyboard without right Ctrl](https://github.com/mikwiseman/openramble/issues/193).** A person can click the key in the sentence on Home. In the [desktop preview](../../apps/desktop/tests/window-home.test.mjs), switching to left Ctrl changed the sentence and its accessible label in both Windows and Linux layouts. This verifies that the menu works once found. Check the real shortcut on each target OS separately. The [guide](../../docs/guide.md#the-key) now names the alternatives.
+- **[An extra period in chat](https://github.com/mikwiseman/openramble/issues/235).** The report concerns Mac 0.57.2. [Chat style](https://github.com/mikwiseman/openramble/pull/253) now keeps capitals and drops the last full stop. [More clients](https://github.com/mikwiseman/openramble/pull/262) gained this behavior. Check [which app received the text](../../Packages/DictationCore/Sources/DictationCore/PromptMode.swift), the [tone rules](../../core/ramble-text/src/tone.rs) and the [tests](../../Packages/DictationCore/Tests/DictationCoreTests/ToneProfileTests.swift). A web chat can inherit the browser’s style. Ask which client and mode failed before changing every sentence.
+- **[Words from the wrong person](https://github.com/mikwiseman/openramble/issues/149).** A contributor tested the bare Voice v3 command line on 85 synthetic clips. The engine wrote words for all 10 English bystander-only clips and none of six Russian ones. This was a different pipeline from the Mac app with an enrolled voice. Include a silent owner and count unwanted words per minute by language in every isolation test. A lower overall error rate can hide this failure.
+
+## Keeping a long thought intact
+
+- **Hands-free dictation.** [Finding the shortcut](https://github.com/mikwiseman/openramble/issues/352) and [waiting through a pause](https://github.com/mikwiseman/openramble/issues/353) came from the same reporter. [A contributed hint](https://github.com/mikwiseman/openramble/pull/354) puts the gesture beside the key. [Mac pull request #357](https://github.com/mikwiseman/openramble/pull/357) explains how to finish, keeps the Fn warning visible and offers 2, 5, 10 or 30 seconds of quiet. A pause with no mic samples could carry an old timer into the next sentence. Reset the timer at both edges of a pause. Ask whether the speaker could finish a thought without holding a key.
+- **Large libraries.** Keep this fix separate. Reopening a 300-item library with rows 3, 151 and 300 selected worked locally on macOS 27. [The same revision on macOS 26](https://github.com/mikwiseman/openramble/actions/runs/52090157454/job/161074068254) retained one row. Require all three in the native table and the page model, including after a search. Preserve this check when comparing opening times. A later change preserved the choice through a long search and let a simulated click select a single row. All 44 local checks passed on macOS 27. Repeat on macOS 26 and try keyboard and VoiceOver during initial loading.
+
+## Quiet voices and crowded rooms
+
+**Test three microphones and lip movement together. Keep automatic selection off.** In a simulated moving room, 40 English speakers formed 20 pairs. The same 80 takes were scored under each condition. Each column below reports word errors per 100 intended words. The first microphone is the control. A simulated whisper is a processed recording of ordinary speech.
+
+| Condition | One mic | Three mics | Change with three mics |
+| --- | ---: | ---: | ---: |
+| Ordinary speech, audio only | 20.98 | 16.34 | −4.64 |
+| Ordinary speech, matched video | 20.57 | 14.61 | −5.96 |
+| Simulated whisper, audio only | 78.67 | 81.77 | +3.10 |
+| Simulated whisper, matched video | 77.85 | 81.52 | +3.67 |
+
+With three mics, adding the matched video saved about 11% of the **remaining** speech errors in this simulation. The microphone change also increased output while the intended speaker was silent, from 113 words on five takes to 132 on six. Eleven simulated whispers went blank. A lower average error rate alone would have picked an unsafe default.
+
+**Separating both voices can make this worse.** A different two-recognizer trial on the same speech reduced errors from 25.00 to 12.37 per 100 by always separating speakers. Unwanted output on silent controls grew from 141 words on seven takes to 219 on eleven. Do not combine the gains from the two experiments.
+
+**Voice filters need silence tests.** With TinyASR on both sides, GTCRN-Lock reduced matches to a nearby speaker’s unique words from 755 to 437 of 1,509. Target matches fell by 28, blank turns rose from 31 to 40, and a wrong voice profile still yielded text on 65 of 80 solo clips. A filter can reduce noise without reliably deciding who is speaking.
+
+**The next comparison** needs synchronized real speech and genuine whispers, including owner silence, the wrong face, a covered camera, turning away and a group that wants everyone heard. Test each signal alone, then combinations, on identical takes. Report lost endings and unwanted words separately.
+
+**Suppressing noise can erase a whisper.** In a small replay with the Core ML DeepFilterNet3 port and simulated three-channel inputs, all five noisy solo whisper cases became blank. Errors rose from 18 to 38. These were reused development clips. Compare alternative settings against the same unprocessed input before considering a live test.
+
+## Small speech models
+
+On an M4 Pro, TinyASR ran offline at 58.6× real time across 120 public practice items, 293 seconds of audio, four threads, beam four, full context, language detection restricted to English and Russian. The comparison uses archived whole-app results, so it cannot isolate the model from preprocessing.
+
+| Input | TinyASR | Archived Ramble output |
+| --- | ---: | ---: |
+| 40 English readings, 276 words | 20 edits | 10 edits |
+| 40 Russian readings, 235 words | 7 edits | 1 edit |
+
+Joining these readings into 40 bilingual cases gave 163 errors over 511 words on a single pass. Splitting near a pause reduced that to 141. Both recovered only 12 of 40 word pairs across the switch. Count the boundary directly. A convincing test needs spontaneous, same-speaker switches without an edit or a scripted pause.
+
+A second reader sometimes blocks good corrections too. On an independent name test, agreement blocked five bad substitutions but preserved just one of eight useful changes. Include a dictionary-only control, incorrect hints and ordinary words that sound like names.
+
+## Cleanup and commands
+
+- **Punctuation.** On 128 English and 128 Russian sentences the existing pipeline matched the reference 156 times. Adding one missing final period reached 188, EmpirioLabs 192 and mmBERT 190. Scoring ignored case and repeated whitespace. On 96 authored, completely unpunctuated passages a period matched 18 versus 75 with EmpirioLabs. Choose the baseline that resembles the input. Keep the original question intent.
+- **Optional rewriting.** The small Voice2Text specialist handled a currency correction but reversed a decision to print posters. It preserved 47 of 48 controls with the existing checks. One reversed instruction is enough to keep automatic rewriting off. Test corrections, retractions, negatives, numbers and unchanged text independently.
+- **Speech versus action.** An action word can be a quote, a question or the remainder of a longer sentence after speaker filtering. Exercise the final keystroke as well as the text. Count unwanted send and delete operations separately. Use a fake destination. Keep destructive actions behind confirmation and ordinary dictation editable.
+
+## Personal learning
+
+Better transcription and better speaker selection are different outcomes. In an exploratory one-speaker comparison, a personalized voice reduced errors against a machine reference while admitting more bystander speech. A later fit also lost some of the gain. Keep model changes local and optional. Compare against both the shared model and the last good personal version on later sessions. See [earlier proposals](../know-you-2026-12/README.md) and [the next test](ideas.md#personal-learning).

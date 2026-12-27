@@ -1,0 +1,47 @@
+name: How did dictation go?
+description: Tell us what worked or where Ramble lost you, even if it only happened once.
+title: "[Dictation] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is **public**. Give it a short title about the result.
+        Leave out recordings, screenshots, names, file paths and anything you dictated.
+        If you need an example, invent one.
+  - type: dropdown
+    id: result
+    attributes:
+      label: What happened?
+      options:
+        - It worked as I hoped
+        - I could not finish voice setup
+        - I could not find a setting
+        - Ramble stopped too early
+        - It missed my words
+        - It included someone else’s words
+        - It changed the meaning
+        - It acted on words I meant to dictate
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: setting
+    attributes:
+      label: Who did you want Ramble to hear?
+      options:
+        - Just me, in a quiet room
+        - Just me, with noise or other voices nearby
+        - Just me, speaking softly or whispering
+        - Everyone in the conversation
+        - I was still setting up
+  - type: input
+    id: version
+    attributes:
+      label: Device, Ramble version and microphone
+      placeholder: "Mac, 0.69.2, built-in mic"
+  - type: textarea
+    id: detail
+    attributes:
+      label: What helped or got in the way?
+      description: If you compared two attempts, tell us what changed. Leave private details out.
+      placeholder: "I chose Only me. The conversation beside me stayed out, but I lost my last word."
