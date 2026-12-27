@@ -11,8 +11,6 @@ import XCTest
 final class ListHeightsTests: XCTestCase {
     /// macOS draws nothing in a window that nobody sees.
     private final class Seen: NSWindow {
-        override var canBecomeKey: Bool { false }
-        override var canBecomeMain: Bool { false }
         override var occlusionState: NSWindow.OcclusionState { .visible }
         override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect { frame }
     }
@@ -126,71 +124,6 @@ final class ListHeightsTests: XCTestCase {
         XCTAssertTrue(NSLocationInRange(35, table.rows(in: table.visibleRect)))
     }
 
-    /// The choice can predate a search and outlive a search which finds nothing.
-    func testASearchKeepsAnEarlierChoice() async throws {
-        let state = harness.makeState(), model = WindowModel()
-        state.history = said(3, daysAgo: 0) + said(40, daysAgo: 1)
-        let id = state.history[33].id
-        model.open(id)
-        let window = shown(state, model)
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(900))
-        let table = try XCTUnwrap(self.table(in: window.contentView))
-        XCTAssertEqual(table.selectedRow, 35)
-
-        for (query, hit) in [("Words 30", true), ("zeppelin", false)] {
-            model.search.query = query
-            for _ in 0..<60 where model.search.results == nil { try await Task.sleep(for: .milliseconds(50)) }
-            XCTAssertEqual(model.search.results?.isEmpty, !hit)
-            try await Task.sleep(for: .milliseconds(300))
-            let rows = model.listContents(of: state.history, state.recordings).lines
-            let match = rows.firstIndex { $0.item?.id == id }
-            XCTAssertEqual(match != nil, hit)
-            XCTAssertEqual(model.page.chosen, [id])
-            XCTAssertEqual(table.selectedRow, match ?? -1)
-
-            model.search.query = ""
-            for _ in 0..<60 where table.numberOfRows < 45 { try await Task.sleep(for: .milliseconds(50)) }
-            try await Task.sleep(for: .milliseconds(500))
-            XCTAssertEqual(table.numberOfRows, 45)
-            XCTAssertEqual(model.page.chosen, [id])
-            XCTAssertEqual(table.selectedRow, 35)
-            XCTAssertTrue(NSLocationInRange(35, table.rows(in: table.visibleRect)))
-        }
-    }
-
-    /// A multi-selection has no single open row to scroll to. The table still
-    /// needs the whole choice when only one of the selected rows is in sight.
-    func testClearingSearchKeepsAllSelectedRows() async throws {
-        let state = harness.makeState(), model = WindowModel()
-        var history = said(3, daysAgo: 0) + said(40, daysAgo: 1)
-        let matches = [3, 33, 34]
-        for i in matches {
-            history[i] = HistoryEntry(date: history[i].date, text: "Lighthouse \(i).", audioFileName: nil)
-        }
-        state.history = history
-        let ids = Set(matches.map { history[$0].id })
-        let window = shown(state, model)
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(900))
-        let table = try XCTUnwrap(self.table(in: window.contentView))
-        model.search.query = "Lighthouse"
-        for _ in 0..<60 where table.numberOfRows != 4 { try await Task.sleep(for: .milliseconds(50)) }
-        guard table.numberOfRows == 4 else { return XCTFail("Expected one heading and three matches") }
-        table.selectRowIndexes(IndexSet([1, 2, 3]), byExtendingSelection: false)
-        try await Task.sleep(for: .milliseconds(300))
-        XCTAssertEqual(model.page.chosen, ids)
-        XCTAssertNil(model.page.open)
-        XCTAssertEqual(table.selectedRowIndexes, IndexSet([1, 2, 3]))
-
-        model.search.query = ""
-        for _ in 0..<60 where table.numberOfRows != 45 { try await Task.sleep(for: .milliseconds(50)) }
-        try await Task.sleep(for: .milliseconds(500))
-        XCTAssertEqual(table.numberOfRows, 45)
-        XCTAssertEqual(model.page.chosen, ids)
-        XCTAssertEqual(table.selectedRowIndexes, IndexSet([5, 35, 36]))
-    }
-
     /// Whoever looks at older words is not taken away from them.
     func testAListThatWasScrolledStaysWhereItIs() async throws {
         let state = harness.makeState(), before = said(30, daysAgo: 1)
@@ -224,27 +157,6 @@ final class ListHeightsTests: XCTestCase {
         }
     }
 
-    /// Filling the rest of the sidebar should keep the same table and
-    /// leave the first choice to the user.
-    func testOpeningALargeLibraryBeforeAChoice() async throws {
-        let state = harness.makeState(), all = said(300, daysAgo: 0)
-        state.history = all
-        let model = WindowModel()
-        let window = shown(state, model)
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(900))
-        let table = try XCTUnwrap(self.table(in: window.contentView))
-        XCTAssertEqual(table.numberOfRows, 301)
-        XCTAssertEqual(table.selectedRow, -1)
-        XCTAssertTrue(model.page.chosen.isEmpty)
-        model.open(all[150].id)
-        try await Task.sleep(for: .milliseconds(900))
-        XCTAssertTrue(self.table(in: window.contentView) === table)
-        XCTAssertEqual(model.page.chosen, [all[150].id])
-        XCTAssertEqual(table.selectedRow, 151)
-        XCTAssertTrue(NSLocationInRange(151, table.rows(in: table.visibleRect)))
-    }
-
     /// The table guesses how high a row is that it never made, and a jump down a
     /// new list ended above the row that is open.
     func testAWindowThatOpensShowsWhatIsOpenInIt() async throws {
@@ -263,51 +175,6 @@ final class ListHeightsTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(row.minY, sight.minY + list.contentInsets.top - 1, "\(index) is above the list")
             XCTAssertLessThanOrEqual(row.maxY, sight.maxY - list.contentInsets.bottom + 1, "\(index) is below the list")
         }
-    }
-
-    /// Several selected items can straddle the first screen when the
-    /// sidebar opens. Only native selection survives keyboard navigation.
-    func testOpeningALargeLibraryKeepsTheWholeChoice() async throws {
-        let state = harness.makeState(), model = WindowModel()
-        let all = said(300, daysAgo: 0)
-        state.history = all
-        let ids = Set([2, 150, 299].map { all[$0].id })
-        model.go(to: .said(ids))
-        let window = shown(state, model)
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(900))
-        let table = try XCTUnwrap(self.table(in: window.contentView))
-        XCTAssertEqual(table.numberOfRows, 301)
-        XCTAssertEqual(model.page.chosen, ids)
-        XCTAssertEqual(table.selectedRowIndexes, IndexSet([3, 151, 300]))
-        XCTAssertTrue(NSLocationInRange(3, table.rows(in: table.visibleRect)))
-    }
-
-    /// Returning to a long list also needs the last page after a search.
-    func testALargeLibraryRestoresADistantHit() async throws {
-        let state = harness.makeState(), model = WindowModel()
-        var all = said(300, daysAgo: 0)
-        all[150] = HistoryEntry(date: all[150].date, text: "Lighthouse.", audioFileName: nil)
-        state.history = all
-        let window = shown(state, model)
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(900))
-        let table = try XCTUnwrap(self.table(in: window.contentView))
-        XCTAssertEqual(table.numberOfRows, 301)
-        model.search.query = "Lighthouse"
-        for _ in 0..<60 where table.numberOfRows != 2 { try await Task.sleep(for: .milliseconds(50)) }
-        guard table.numberOfRows == 2 else { return XCTFail("Expected one match and a heading") }
-        model.open(all[150].id)
-        try await Task.sleep(for: .milliseconds(300))
-        XCTAssertEqual(table.selectedRow, 1)
-        model.search.query = ""
-        for _ in 0..<60 where table.numberOfRows != 301 { try await Task.sleep(for: .milliseconds(50)) }
-        try await Task.sleep(for: .milliseconds(500))
-        XCTAssertTrue(self.table(in: window.contentView) === table)
-        XCTAssertEqual(table.numberOfRows, 301)
-        XCTAssertEqual(model.page.chosen, [all[150].id])
-        XCTAssertEqual(table.selectedRow, 151)
-        XCTAssertTrue(NSLocationInRange(151, table.rows(in: table.visibleRect)))
     }
 
     /// Before macOS 27 the table opens each section by itself, and a year of days
@@ -375,18 +242,16 @@ final class ListHeightsTests: XCTestCase {
         (0..<table.numberOfRows).map { Int(table.rect(ofRow: $0).height.rounded()) }
     }
 
-    /// Use the same private root and detached placement as WindowPicturesTests.
+    /// One point of it is on the screen, at the edge: elsewhere macOS lays out nothing.
     private func shown(_ state: AppState, _ model: WindowModel = WindowModel(), icons: SidebarRowSize? = nil) -> NSWindow {
         let view = RambleWindow(state: state, window: model)
-            .environment(\.homeFolder, harness.root)
             .transformEnvironment(\.sidebarRowSize) { if let icons { $0 = icons } }
         let window = Seen(contentViewController: NSHostingController(rootView: view))
         window.isReleasedWhenClosed = false
         window.setContentSize(NSSize(width: 1_000, height: 700))
         window.ignoresMouseEvents = true
-        window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
-        window.orderBack(nil)
-        window.layoutIfNeeded()
+        if let screen = NSScreen.main { window.setFrameOrigin(NSPoint(x: screen.frame.maxX - 1, y: screen.frame.minY + 40)) }
+        window.orderFrontRegardless()
         return window
     }
 

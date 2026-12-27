@@ -48,17 +48,6 @@ enum ListLine: Identifiable, Equatable {
     enum ID: Hashable {
         case heading(ListPart.Kind)
         case item(UUID)
-        case resultHeading(ListPart.Kind)
-        case result(UUID)
-    }
-
-    /// A search result can return far down the list when the search ends.
-    /// Moving the same row there makes the table reenter its delegate.
-    var resultID: ID {
-        switch self {
-        case let .heading(kind): .resultHeading(kind)
-        case let .item(item): .result(item.id)
-        }
     }
 
     var id: ID {
