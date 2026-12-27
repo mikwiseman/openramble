@@ -1,0 +1,55 @@
+# Mac findings and decisions
+
+[Research index](../README.md) · [Earlier studies](archive.md) · [Proposed tests](ideas.md) · [Model sources](models.md)
+
+27 December 2026. These are engineering decisions. Only a published release and a working download establish delivery. Local pilot numbers below are summaries of development runs. Their trial builds and evaluation material are outside this repository. Use them to design repeat tests. Use the [published benchmarks](../../docs/benchmarks.md) for reproducible comparisons.
+
+## Voice Lock setup and discoverability
+
+- **Keep quiet words during setup.** The old progress check could miss speech between polls. Replaying rescaled speech at −47 dBFS let 2 of 9 people finish the ordinary lesson. Counting the strongest fresh block at the lesson’s own threshold raised that to 8 of 9. At original volume both versions finished 8 of 9. This is a setup result. Speaker matching still has to be measured separately.
+- **Teach and select are separate actions.** Someone who has taught a voice can still want a whole group. Make the active audience explicit. Before [Mac patch 355](https://github.com/mikwiseman/openramble/pull/355), 52 searches for the two visible choices in 26 languages missed the setting. After the change all 52 found it. The same patch preserved all three selected entries across a 300-item library instead of one.
+- **What would change the decision?** Compare how often new and returning users reach the right mode, without coaching, using the same microphone in a quiet room and with a second voice. Count failed setups and false starts.
+
+## Quiet voices and crowded rooms
+
+**Test three microphones and lip movement together. Keep automatic selection off.** In a simulated moving room, 40 English speakers formed 20 pairs. The same 80 takes were scored under each condition. Each column below reports word errors per 100 intended words. The first microphone is the control. A simulated whisper is a processed recording of ordinary speech.
+
+| Condition | One mic | Three mics | Change with three mics |
+| --- | ---: | ---: | ---: |
+| Ordinary speech, audio only | 20.98 | 16.34 | −4.64 |
+| Ordinary speech, matched video | 20.57 | 14.61 | −5.96 |
+| Simulated whisper, audio only | 78.67 | 81.77 | +3.10 |
+| Simulated whisper, matched video | 77.85 | 81.52 | +3.67 |
+
+With three mics, adding the matched video saved about 11% of the **remaining** speech errors in this simulation. The microphone change also increased output while the intended speaker was silent, from 113 words on five takes to 132 on six. Eleven simulated whispers went blank. A lower average error rate alone would have picked an unsafe default.
+
+**Separating both voices can make this worse.** A different two-recognizer trial on the same speech reduced errors from 25.00 to 12.37 per 100 by always separating speakers. Unwanted output on silent controls grew from 141 words on seven takes to 219 on eleven. Do not combine the gains from the two experiments.
+
+**Voice filters need silence tests.** With TinyASR on both sides, GTCRN-Lock reduced matches to a nearby speaker’s unique words from 755 to 437 of 1,509. Target matches fell by 28, blank turns rose from 31 to 40, and a wrong voice profile still yielded text on 65 of 80 solo clips. A filter can reduce noise without reliably deciding who is speaking.
+
+**The next comparison** needs synchronized real speech and genuine whispers, including owner silence, the wrong face, a covered camera, turning away and a group that wants everyone heard. Test each signal alone, then combinations, on identical takes. Report lost endings and unwanted words separately.
+
+**Suppressing noise can erase a whisper.** In a small replay with the Core ML DeepFilterNet3 port and simulated three-channel inputs, all five noisy solo whisper cases became blank. Errors rose from 18 to 38. These were reused development clips. Compare alternative settings against the same unprocessed input before considering a live test.
+
+## Small speech models
+
+On an M4 Pro, TinyASR ran offline at 58.6× real time across 120 public practice items, 293 seconds of audio, four threads, beam four, full context, language detection restricted to English and Russian. The comparison uses archived whole-app results, so it cannot isolate the model from preprocessing.
+
+| Input | TinyASR | Archived Ramble output |
+| --- | ---: | ---: |
+| 40 English readings, 276 words | 20 edits | 10 edits |
+| 40 Russian readings, 235 words | 7 edits | 1 edit |
+
+Joining these readings into 40 bilingual cases gave 163 errors over 511 words on a single pass. Splitting near a pause reduced that to 141. Both recovered only 12 of 40 word pairs across the switch. Count the boundary directly. A convincing test needs spontaneous, same-speaker switches without an edit or a scripted pause.
+
+A second reader sometimes blocks good corrections too. On an independent name test, agreement blocked five bad substitutions but preserved just one of eight useful changes. Include a dictionary-only control, incorrect hints and ordinary words that sound like names.
+
+## Cleanup and commands
+
+- **Punctuation.** On 128 English and 128 Russian sentences the existing pipeline matched the reference 156 times. Adding one missing final period reached 188, EmpirioLabs 192 and mmBERT 190. Scoring ignored case and repeated whitespace. On 96 authored, completely unpunctuated passages a period matched 18 versus 75 with EmpirioLabs. Choose the baseline that resembles the input. Keep the original question intent.
+- **Optional rewriting.** The small Voice2Text specialist handled a currency correction but reversed a decision to print posters. It preserved 47 of 48 controls with the existing checks. One reversed instruction is enough to keep automatic rewriting off. Test corrections, retractions, negatives, numbers and unchanged text independently.
+- **Speech versus action.** An action word can be a quote, a question or the remainder of a longer sentence after speaker filtering. Exercise the final keystroke as well as the text. Count unwanted send and delete operations separately. Use a fake destination. Keep destructive actions behind confirmation and ordinary dictation editable.
+
+## Personal learning
+
+Better transcription and better speaker selection are different outcomes. In an exploratory one-speaker comparison, a personalized voice reduced errors against a machine reference while admitting more bystander speech. A later fit also lost some of the gain. Keep model changes local and optional. Compare against both the shared model and the last good personal version on later sessions. See [earlier proposals](../know-you-2026-12/README.md) and [the next test](ideas.md#personal-learning).

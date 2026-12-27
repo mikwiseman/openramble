@@ -1,5 +1,7 @@
 # OpenRamble repository rules
 
+Read [the research index](research/README.md) before repeating an experiment. Add new model leads, product comparisons and results there, including failures.
+
 ## Active ASR research handoff
 
 The complete August 2026 ASR performance/reliability state is archived in

@@ -4,6 +4,8 @@ Code conventions are documented in [CLAUDE.md](CLAUDE.md), and the build and
 release process is documented in [docs/release.md](docs/release.md). This file
 only describes release state that must not be stored in the repository.
 
+For experiments, ideas and competitor notes, start with [the shared research index](research/README.md). Record measured outcomes and reasons to revisit a decision there.
+
 ## How this project is worked on
 
 Small changes, landed often, released often. That is the whole method, and it
