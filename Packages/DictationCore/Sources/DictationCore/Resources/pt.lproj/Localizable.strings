@@ -640,7 +640,7 @@
 "Start" = "Começar";
 "%@ of 12 s" = "%@ de 12 s";
 "A little louder, or closer to the microphone." = "Um pouco mais alto, ou mais perto do microfone.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Está barulhento aqui. Tente novamente ou vá para um lugar mais silencioso.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Leia com sua voz habitual. Se houver barulho, tente em um lugar mais tranquilo.";
 "Ramble heard someone else too. Read the line on your own." = "O Ramble também ouviu outra pessoa. Leia a frase sem mais ninguém falando.";
 "Ramble cannot hear you. Check the microphone." = "O Ramble não consegue ouvir você. Verifique o microfone.";
 "The microphone is off for Ramble." = "O microfone está desativado para o Ramble.";

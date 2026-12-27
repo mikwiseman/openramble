@@ -640,7 +640,7 @@
 "Start" = "התחלה";
 "%@ of 12 s" = "%@ מתוך 12 שנ׳";
 "A little louder, or closer to the microphone." = "קצת יותר חזק, או קרוב יותר למיקרופון.";
-"It is loud here. Try once more, or do this somewhere quieter." = "רועש כאן. אפשר לנסות שוב, או לעבור למקום שקט יותר.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "קוראים בקול רגיל. אם יש רעש, כדאי לנסות במקום שקט יותר.";
 "Ramble heard someone else too. Read the line on your own." = "נשמע גם קול של מישהו אחר. יש לקרוא את השורה לבד.";
 "Ramble cannot hear you. Check the microphone." = "לא שומעים אותך. כדאי לבדוק את המיקרופון.";
 "The microphone is off for Ramble." = "המיקרופון כבוי עבור Ramble.";

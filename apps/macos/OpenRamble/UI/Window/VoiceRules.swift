@@ -20,7 +20,7 @@ enum VoiceStage: Equatable {
         var text: String {
             switch self {
             case .tooQuiet: L10n.tr("A little louder, or closer to the microphone.")
-            case .tooNoisy: L10n.tr("It is loud here. Try once more, or do this somewhere quieter.")
+            case .tooNoisy: L10n.tr("Read in your normal voice. If it’s noisy, try a quieter spot.")
             case .anotherVoice: L10n.tr("Ramble heard someone else too. Read the line on your own.")
             case .silence: L10n.tr("Ramble cannot hear you. Check the microphone.")
             case .noMicrophone: L10n.tr("Ramble cannot find a microphone.")

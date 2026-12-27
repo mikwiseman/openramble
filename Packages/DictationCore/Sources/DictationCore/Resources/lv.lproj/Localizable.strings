@@ -640,7 +640,7 @@
 "Start" = "Sākt";
 "%@ of 12 s" = "%@ no 12 s";
 "A little louder, or closer to the microphone." = "Nedaudz skaļāk vai tuvāk mikrofonam.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Šeit ir skaļi. Mēģiniet vēlreiz vai dariet to klusākā vietā.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Lasiet ierastajā balsī. Ja ir trokšņains, mēģiniet klusākā vietā.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble dzirdēja arī kādu citu. Nolasiet rindu, kad neviens cits nerunā.";
 "Ramble cannot hear you. Check the microphone." = "Ramble jūs nedzird. Pārbaudiet mikrofonu.";
 "The microphone is off for Ramble." = "Mikrofons Ramble lietotnei ir izslēgts.";

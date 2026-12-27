@@ -640,7 +640,7 @@
 "Start" = "Alusta";
 "%@ of 12 s" = "%@ / 12 s";
 "A little louder, or closer to the microphone." = "Natuke valjemini või mikrofonile lähemal.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Siin on lärmakas. Proovige uuesti või tehke seda vaiksemas kohas.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Lugege tavalise häälega. Kui on lärmakas, proovige vaiksemas kohas.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble kuulis veel kedagi. Lugege rida üksi.";
 "Ramble cannot hear you. Check the microphone." = "Ramble ei kuule teid. Kontrollige mikrofoni.";
 "The microphone is off for Ramble." = "Mikrofon on Ramble'i jaoks välja lülitatud.";

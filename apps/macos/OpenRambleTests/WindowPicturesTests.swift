@@ -211,6 +211,21 @@ final class WindowPicturesTests: XCTestCase {
         for look in looks { try await see("home-needs", on: show(world, look)) }
     }
 
+    func testTeachingAnotherRead() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
+            worlds.append(world)
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .russian))
+            try await see("read-again-\(language.rawValue)", on: stage) {
+                $0.go(to: .teachVoice)
+                world.state.voiceLockTeachingState = .listening(
+                    enrolledSeconds: 3, requiredSeconds: 12, level: 0.4, promptIndex: 1, feedback: .tooNoisy
+                )
+            }
+        }
+    }
+
     func testHandsFreeInSettings() async throws {
         for language in [AppLanguage.english, .russian, .hebrew] {
             L10n.shared.language = language

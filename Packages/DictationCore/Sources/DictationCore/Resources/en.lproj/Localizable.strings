@@ -640,7 +640,7 @@
 "Start" = "Start";
 "%@ of 12 s" = "%@ of 12 s";
 "A little louder, or closer to the microphone." = "A little louder, or closer to the microphone.";
-"It is loud here. Try once more, or do this somewhere quieter." = "It is loud here. Try once more, or do this somewhere quieter.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Read in your normal voice. If it’s noisy, try a quieter spot.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble heard someone else too. Read the line on your own.";
 "Ramble cannot hear you. Check the microphone." = "Ramble cannot hear you. Check the microphone.";
 "The microphone is off for Ramble." = "The microphone is off for Ramble.";

@@ -198,6 +198,23 @@ final class WindowMomentsTests: XCTestCase {
         .listening(enrolledSeconds: 3.5, requiredSeconds: 12, level: level, promptIndex: line, feedback: feedback)
     }
 
+    func testTeachingAdviceWorksForWhispersAsWellAsNoise() {
+        // Both sounds ask for another read. We don't know that the room is loud.
+        let gate = VoiceLockGate()
+        for (voicing, flatness) in [(0.60, 0.23), (2.0, 0.35)] {
+            let stats = VoiceLockAudioStats(
+                rmsDBFS: -40, voicingRatio: voicing, spectralFlatness: flatness, voicedSeconds: 3
+            )
+            XCTAssertEqual(gate.diagnoseEnrollmentCandidate(stats: stats), .tooNoisy)
+        }
+        let retry = VoiceStage(listening(.tooNoisy), isModelReady: true)
+        XCTAssertEqual(retry.lead, "Read in your normal voice. If it’s noisy, try a quieter spot.")
+        XCTAssertEqual(retry.advice?.asksAgain, true)
+        XCTAssertNotEqual(retry.lead, VoiceStage(listening(.tooQuiet), isModelReady: true).lead)
+        XCTAssertNotEqual(retry.lead, VoiceStage(listening(.anotherVoice), isModelReady: true).lead)
+        XCTAssertNil(VoiceStage(listening(), isModelReady: true).advice)
+    }
+
     func testTheMicrophoneIsOpenOnlyWhileItListens() {
         XCTAssertTrue(VoiceStage(listening(), isModelReady: true).isListening)
         XCTAssertTrue(VoiceStage(listening(.tooQuiet), isModelReady: true).isListening)

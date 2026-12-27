@@ -661,12 +661,12 @@ public final class AppState {
             if isEngineReady { hasEngineBeenReady = true }
             let arbiter = engineArbiter
             let ready = isEngineReady
-            let queue = transcriptionQueue
+            let job = transcriptions.last
             Task {
                 await arbiter.setEngineReady(ready)
-                if ready, let queue, await queue.isPaused {
-                    await queue.resume()
-                    await MainActor.run { [weak self] in self?.isTranscriptionPaused = false }
+                if ready, let job, await job.queue.isPaused {
+                    await job.queue.resume()
+                    job.paused = false
                 }
             }
         }
@@ -726,7 +726,13 @@ public final class AppState {
     public private(set) var voiceprints: [Voiceprint] = []
     /// Locally auto-learned Voice Lock profiles keyed by microphone UID (~1 KB each,
     /// excluded from cloud backups, removable in one click).
-    public internal(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
+    public internal(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:] {
+        didSet {
+            guard oldValue != voiceLockProfiles else { return }
+            voiceLessonRevision += 1
+            noteAudienceChanged()
+        }
+    }
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
     /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
@@ -1042,7 +1048,6 @@ public final class AppState {
     @ObservationIgnored private var screenRecordingDirectory: URL?
     @ObservationIgnored private var screenRecordingHUD: ScreenRecordingHUD?
     @ObservationIgnored private var liveDurationTimer: Timer?
-    @ObservationIgnored private var hasPiecesNobodyCompared = false
     /// Voice Lock could not say whose the running take is.
     @ObservationIgnored private var lockCouldNotCompareTake = false
     @ObservationIgnored private var audioCompactionInFlight = Set<UUID>()
@@ -1059,9 +1064,6 @@ public final class AppState {
     @ObservationIgnored private var longRecordingLooks = 0
     /// How the watched recording was started, so Continue records the same way.
     @ObservationIgnored private var watchedRecordingOptions: (systemAudio: Bool, solo: Bool)?
-    /// A recording cut short after nobody answered: segments past the cut
-    /// are silence that is no longer on disk.
-    @ObservationIgnored private var recordingCut: (id: UUID, frames: Int)?
     /// What the "Still recording?" capsule shows, `nil` when it is hidden.
     enum StillRecordingPrompt: Equatable {
         case question(callEnded: Bool)
@@ -1083,34 +1085,64 @@ public final class AppState {
 
     /// The transcript of the recording being made — or of the one that just
     /// ended and is still being decoded — with the paragraph in progress last.
-    public private(set) var liveTranscript: [MeetingUtterance] = []
+    public var liveTranscript: [MeetingUtterance] { transcriptions.last?.words ?? [] }
     /// How far an m4a export has got, or nothing when none is running.
     /// One at a time: the encoder is the slow part and two would race.
     public private(set) var audioExportProgress: Double?
     private let audioExportCancelled = UncheckedBox<Bool>(false)
     /// Seconds of speech waiting for the engine. Measured from what was
     /// submitted and what came back, never modelled.
-    public private(set) var transcriptBacklogSeconds: TimeInterval = 0
+    public var transcriptBacklogSeconds: TimeInterval {
+        Double(transcriptions.last?.pendingFrames ?? 0) / Double(MeetingWriter.sampleRate)
+    }
     /// The queue stopped itself after repeated failures. The audio is safe.
-    public private(set) var isTranscriptionPaused = false
+    public var isTranscriptionPaused: Bool { transcriptions.last?.paused == true }
     /// Transcripts read from disk for the detail pane, by recording.
     public private(set) var loadedTranscripts: [UUID: [MeetingUtterance]] = [:]
-    /// Which recording `liveTranscript` belongs to.
-    public private(set) var transcribingRecordingID: UUID? {
-        didSet {
-            // Only now, and not with every sentence: whoever shows another
-            // recording would look at all of them again each time.
-            if let oldValue, transcribingRecordingID == nil { loadedTranscripts[oldValue] = liveTranscript }
-            if transcribingRecordingID == nil { applyPendingModelSwitch() }
-        }
-    }
+    public var transcribingRecordingID: UUID? { transcriptions.last?.id }
     /// Dictation always wins the engine; meeting decodes wait their turn.
     private let engineArbiter = EngineArbiter()
     private let dictationPriority: Result<DictationPriority, any Error>
-    @ObservationIgnored private var transcriptionQueue: MeetingTranscriptionQueue?
-    @ObservationIgnored private var utteranceAssembler = MeetingUtteranceAssembler()
-    @ObservationIgnored private var closedUtterances: [MeetingUtterance] = []
-    @ObservationIgnored private var transcriptWriteFailureReported = false
+    @ObservationIgnored private var voiceLessonRevision = 0
+
+    /// A new recording can start while the last one is still being written.
+    /// The newest job drives the live controls. Each callback belongs to the
+    /// recording that submitted it, through its last paragraph.
+    private var transcriptions: [RecordingTranscription] = []
+
+    private func transcription(for id: UUID) -> RecordingTranscription? {
+        transcriptions.first { $0.id == id }
+    }
+
+    @MainActor
+    @Observable
+    fileprivate final class RecordingTranscription {
+        let id: UUID
+        let queue: MeetingTranscriptionQueue
+        var pendingFrames = 0
+        var paused = false
+        var words: [MeetingUtterance] = []
+        let input: (any MeetingCapturing)?
+        @ObservationIgnored var audience: NoteAudience?
+        @ObservationIgnored var assembler = MeetingUtteranceAssembler()
+        @ObservationIgnored var closed: [MeetingUtterance] = []
+        @ObservationIgnored var writeFailureReported = false
+        @ObservationIgnored var submission: Task<Void, Never>?
+        /// Silence cut from the file when nobody answered “Still recording?”
+        @ObservationIgnored var cut: Int?
+
+        init(id: UUID, queue: MeetingTranscriptionQueue, input: (any MeetingCapturing)?) {
+            self.id = id
+            self.queue = queue
+            self.input = input
+            audience = input == nil ? nil : NoteAudience()
+        }
+
+        func isPastCut(_ segment: MeetingSegmentRef) -> Bool {
+            guard let cut else { return false }
+            return segment.startFrame >= cut
+        }
+    }
 
     // MARK: - The other side
 
@@ -1338,6 +1370,7 @@ public final class AppState {
     public var voiceLockEnabled: Bool {
         didSet {
             guard oldValue != voiceLockEnabled else { return }
+            noteAudienceChanged()
             defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
@@ -4483,7 +4516,7 @@ public final class AppState {
               // still decoding one that just ended: unloading here would
               // reload 0.3 s later for the next segment, forever.
               meetingState == .idle,
-              transcriptionQueue == nil,
+              transcriptions.isEmpty,
               isEngineReady,
               // Setup is not idleness: the person is granting permissions, not
               // resting from dictation, and the try-out is a minute away. The
@@ -4509,7 +4542,7 @@ public final class AppState {
         idleUnloadTask = nil
         guard dictationState == .idle,
               meetingState == .idle,
-              transcriptionQueue == nil,
+              transcriptions.isEmpty,
               !isRecoveryOperationActive,
               !isRecyclingEngine,
               !isPreparingEngine,
@@ -4524,7 +4557,7 @@ public final class AppState {
         // engine. Recheck the work now so that request cannot be stranded.
         let workBeganWhileUnloading = dictationState != .idle
             || meetingState != .idle
-            || transcriptionQueue != nil
+            || !transcriptions.isEmpty
         shouldStayUnloadedUntilUse = !workBeganWhileUnloading
         enginePreparation = .make(phase: .idle, elapsed: 0)
         if workBeganWhileUnloading {
@@ -5101,7 +5134,7 @@ public final class AppState {
                     options.systemAudioEnabled,
                     screen.audioSink,
                     { [weak self] levels in Task { @MainActor in self?.liveLevels = levels } },
-                    { [weak self] segment in Task { @MainActor in self?.segmentReady(segment) } },
+                    { [weak self] segment in Task { @MainActor in self?.segmentReady(segment, for: metadata.id) } },
                     { [weak self] failure in Task { @MainActor in self?.recordingFailed(failure) } }
                 )
                 self.meetingCapture = capture
@@ -5135,7 +5168,7 @@ public final class AppState {
                     self.meetingState = .idle
                     self.liveCaptureHealth = .notRequested
                     self.liveMicrophoneHealth = .idle
-                    self.abandonTranscription()
+                    self.removeTranscription(for: metadata.id)
                     try? FileManager.default.removeItem(at: directory)
                     if let permissionMessage = self.screenPermissionMessage(for: error) {
                         let issue = ScreenRecordingSetupIssue.from(error)
@@ -5391,7 +5424,7 @@ public final class AppState {
                 }
             },
             { [weak self] segment in
-                Task { @MainActor in self?.segmentReady(segment) }
+                Task { @MainActor in self?.segmentReady(segment, for: metadata.id) }
             },
             { [weak self] failure in
                 Task { @MainActor in self?.recordingFailed(failure) }
@@ -5400,7 +5433,6 @@ public final class AppState {
         meetingCapture = capture
         meetingState = .starting
         showStillRecording(nil)
-        recordingCut = nil
         systemAudioStartFailure = nil
         microphoneStartFailure = nil
         lastAnnouncedHealth = nil
@@ -5409,7 +5441,7 @@ public final class AppState {
         silentSystemProbeAt = nil
         liveCaptureHealth = includingSystemAudio ? .verifying : .notRequested
         liveMicrophoneHealth = .verifying
-        beginTranscription(for: metadata.id, directory: directory, filterSolo: solo && isVoiceLockActive)
+        beginTranscription(for: metadata.id, directory: directory, solo: solo)
         Task { [weak self] in
             do {
                 try await capture.start()
@@ -5433,7 +5465,7 @@ public final class AppState {
                     self.meetingState = .idle
                     self.liveCaptureHealth = .notRequested
                     self.liveMicrophoneHealth = .idle
-                    self.abandonTranscription()
+                    self.removeTranscription(for: metadata.id)
                     // Nothing was recorded: the directory prepared for it is
                     // not a recording anyone wants back.
                     try? FileManager.default.removeItem(at: directory)
@@ -5469,7 +5501,7 @@ public final class AppState {
         longRecordingWatch = nil
         if stillRecordingPrompt != .stopped { showStillRecording(nil) }
         let cutFrames = keepingUntil.map { Int(($0 * Double(MeetingWriter.sampleRate)).rounded()) }
-        if let cutFrames { recordingCut = (live.id, cutFrames) }
+        transcription(for: live.id)?.cut = cutFrames
         let directory = meetingStore.incompleteDirectory(for: live.id)
         Task { [weak self] in
             var metadata = live
@@ -5836,7 +5868,7 @@ public final class AppState {
     /// its turn comes. Until then nothing else may change them: it would be
     /// written over.
     func areWordsComing(for id: UUID) -> Bool {
-        id == transcribingRecordingID || RecordingsPlaceholder.importing(id, activity: importActivity) != nil
+        transcription(for: id) != nil || RecordingsPlaceholder.importing(id, activity: importActivity) != nil
     }
 
     /// Whether a transcript that did not finish can be read from the sound once
@@ -5900,7 +5932,7 @@ public final class AppState {
             if (try? meetingStore.trash(id)) != nil { gone.append(id) }
         }
         // Its words have nowhere to go any more.
-        if let id = transcribingRecordingID, gone.contains(id) { abandonTranscription() }
+        for id in gone { removeTranscription(for: id) }
         SpotlightIndexer.remove(identifiers: gone.map { SpotlightIndexer.recordingIdentifier(for: $0) })
         reloadRecordings()
         if gone.count < ids.count {
@@ -5921,12 +5953,12 @@ public final class AppState {
     /// The transcript for a recording — live while it is being made or
     /// drained, from disk otherwise (see `loadTranscript`).
     public func transcript(for id: UUID) -> [MeetingUtterance] {
-        id == transcribingRecordingID ? liveTranscript : (loadedTranscripts[id] ?? [])
+        transcription(for: id)?.words ?? loadedTranscripts[id] ?? []
     }
 
     public func loadTranscript(_ id: UUID) {
         // A file being transcribed is shown from memory, piece by piece.
-        guard id != transcribingRecordingID, id != importActivity.transcribing, let meetingStore else { return }
+        guard transcription(for: id) == nil, id != importActivity.transcribing, let meetingStore else { return }
         loadedTranscripts[id] = meetingStore.transcript(for: id)?.utterances ?? []
     }
 
@@ -6438,33 +6470,71 @@ public final class AppState {
 
     /// Take the held segments up again after failures paused the queue.
     public func resumeTranscription() {
-        guard let queue = transcriptionQueue else { return }
-        isTranscriptionPaused = false
-        Task { await queue.resume() }
+        guard let job = transcriptions.last else { return }
+        job.paused = false
+        Task { await job.queue.resume() }
     }
 
-    /// A piece of a voice note Voice Lock had to compare and could not.
-    private struct VoiceNotCompared: Error {}
+    private func noteAudienceChanged() {
+        guard let meetingCapture, let job = transcriptions.last, job.audience != nil else { return }
+        let boundary = meetingCapture.recordedThrough
+        let choice: NoteAudience.Requirement = isVoiceLockActive
+            ? .owner(lesson: voiceLessonRevision)
+            : .everyone
+        job.audience?.change(at: boundary, to: choice)
+    }
 
-    private func markPieceNotCompared() { hasPiecesNobodyCompared = true }
+    func noteReference(for id: UUID, frames: Range<Int>) -> VoiceLockProfile? {
+        guard let job = transcription(for: id), let input = job.input,
+              case let .owner(lesson)? = job.audience?.requirement(for: frames),
+              lesson == voiceLessonRevision else { return nil }
+        let ready = voiceLockProfiles.filter { $0.value.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) }
+        // One lesson travels with the speaker. Older installs sometimes
+        // have several. Never guess which person a missing input meant.
+        if ready.count <= 1 { return ready.values.first }
+        let devices = input.microphoneUIDs(in: frames)
+        var selected: VoiceLockProfile?
+        for device in devices {
+            guard let device, let profile = ready[VoiceLockProfileStore.deviceKey(for: device)],
+                  selected == nil || selected == profile else { return nil }
+            selected = profile
+        }
+        return selected
+    }
 
-    private func beginTranscription(for id: UUID, directory: URL, filterSolo: Bool = false) {
+    /// Only speech recorded for everyone can skip the check. Never enroll
+    /// from a note or compare old speech against a replacement lesson.
+    private func noteDecision(
+        for id: UUID, segment: MeetingSegmentRef, words: [ASRResult.Word], samples: [Float]
+    ) async -> VoiceLockWordFilterResult? {
+        guard let noteAudience = transcription(for: id)?.audience else { return .unavailable }
+        switch noteAudience.requirement(for: segment.startFrame..<segment.endFrame) {
+        case .everyone: return nil
+        case .unavailable: return .unavailable
+        case let .owner(lesson):
+            guard lesson == voiceLessonRevision, !samples.isEmpty,
+                  diarizationModelState.isReady, let modelDir = diarizationModelDirectory else { return .unavailable }
+            let stats = await Task.detached(priority: .userInitiated) {
+                VoiceLockGate.analyzeAudio(samples: samples)
+            }.value
+            guard transcription(for: id) != nil, lesson == voiceLessonRevision,
+                  let profile = noteReference(for: id, frames: segment.startFrame..<segment.endFrame)
+            else { return .unavailable }
+            let answer = await compareWords(words, audio: samples, stats: stats, profile: profile, modelDirectory: modelDir)
+            guard transcription(for: id) != nil, lesson == voiceLessonRevision else { return .unavailable }
+            return answer
+        }
+    }
+
+    private func beginTranscription(for id: UUID, directory: URL, solo: Bool = false) {
         guard let meetingStore else { return }
-        closedUtterances = []
-        utteranceAssembler = MeetingUtteranceAssembler()
-        liveTranscript = []
-        transcriptBacklogSeconds = 0
-        isTranscriptionPaused = false
-        hasPiecesNobodyCompared = false
-        transcriptWriteFailureReported = false
-        transcribingRecordingID = id
         let incompleteAudio = directory.appending(path: MeetingWriter.audioFileName, directoryHint: .notDirectory)
         let transcriber = self.transcriber
         // Fillers go, as in dictation; "scratch that" stays, because in a
         // meeting it is something a person said about their own words.
         let pipeline = makePipeline(spokenCorrections: false)
         let arbiter = engineArbiter
-        transcriptionQueue = MeetingTranscriptionQueue(
+        let queue = MeetingTranscriptionQueue(
             read: { segment in
                 // The file moves out of .incomplete/ when the recording ends;
                 // resolve where it is now, every time.
@@ -6480,28 +6550,22 @@ public final class AppState {
                     return try reader.read(channel: segment.channel, startFrame: segment.startFrame, frameCount: min(available, segment.frameCount))
                 }
             },
-            decode: { [weak self] samples in
+            decodeSegment: { [weak self] segment, samples in
                 guard let transcriber else { throw ASREngineError.modelsNotLoaded }
                 let result = try await transcriber.transcribe(
                     samples: samples,
                     shouldYield: { arbiter.isDictationActiveNow }
                 )
-                if filterSolo {
+                if solo {
                     guard let self else { return "" }
-                    // Switched off while the note runs: from here on everyone
-                    // is written.
-                    guard await self.isVoiceLockActive else { return pipeline.run(result.text).output.text }
-                    let decision = await self.evaluateVoiceLockWordsForCurrentTake(
-                        words: result.words, samplesProvider: { samples }
-                    )
+                    let decision = await self.noteDecision(for: id, segment: segment, words: result.words, samples: samples)
                     switch decision {
-                    case .passThrough(.speakerMatched): break
+                    case nil, .passThrough(.speakerMatched): break
                     case let .keepSubset(indices):
                         let words = indices.compactMap { result.words.indices.contains($0) ? result.words[$0].text : nil }
                         return pipeline.run(words.joined(separator: " ")).output.text
-                    case .unavailable, .passThrough(.similarityUnavailable):
-                        await self.markPieceNotCompared()
-                        throw VoiceNotCompared()
+                    case .unavailable, .passThrough(.similarityUnavailable), .passThrough(.profileNotReady):
+                        throw MeetingTranscriptionQueue.VoiceNotCompared()
                     case .suppressAll, .passThrough: return ""
                     }
                 }
@@ -6512,7 +6576,7 @@ public final class AppState {
             },
             awaitTurn: { await arbiter.awaitMeetingTurn() },
             emit: { [weak self] segment, outcome in
-                await MainActor.run { self?.segmentDecoded(segment, outcome) }
+                await self?.segmentDecoded(segment, outcome, for: id)
             },
             shouldRetry: { error in
                 if let asr = error as? ASREngineError {
@@ -6521,36 +6585,39 @@ public final class AppState {
                 return error is CancellationError
             }
         )
+        transcriptions.append(RecordingTranscription(id: id, queue: queue, input: solo ? meetingCapture : nil))
+        noteAudienceChanged()
         // The engine is wanted now and stays until this is done.
         shouldStayUnloadedUntilUse = false
         prepareEngineIfIdleAndCold()
         rescheduleIdleUnload()
     }
 
-    private func abandonTranscription() {
-        transcriptionQueue = nil
-        transcribingRecordingID = nil
-        liveTranscript = []
-        transcriptBacklogSeconds = 0
-        isTranscriptionPaused = false
+    private func removeTranscription(for id: UUID) {
+        guard let index = transcriptions.firstIndex(where: { $0.id == id }) else { return }
+        transcriptions.remove(at: index)
+        if transcriptions.isEmpty { applyPendingModelSwitch() }
         rescheduleIdleUnload()
     }
 
-    private func isPastCut(_ segment: MeetingSegmentRef) -> Bool {
-        guard let cut = recordingCut, cut.id == transcribingRecordingID else { return false }
-        return segment.startFrame >= cut.frames
+    private func segmentReady(_ segment: MeetingSegmentRef, for id: UUID) {
+        guard let job = transcription(for: id), !job.isPastCut(segment) else { return }
+        job.pendingFrames += segment.frameCount
+        // A stop can overtake the hop to the queue. Keep the last submission
+        // so the final drain includes every segment handed to us in order.
+        let previous = job.submission
+        let queue = job.queue
+        job.submission = Task {
+            await previous?.value
+            await queue.submit(segment)
+        }
     }
 
-    private func segmentReady(_ segment: MeetingSegmentRef) {
-        guard let queue = transcriptionQueue, !isPastCut(segment) else { return }
-        transcriptBacklogSeconds += Double(segment.frameCount) / Double(MeetingWriter.sampleRate)
-        Task { await queue.submit(segment) }
-    }
-
-    private func segmentDecoded(_ segment: MeetingSegmentRef, _ outcome: MeetingTranscriptionQueue.Outcome) {
+    private func segmentDecoded(_ segment: MeetingSegmentRef, _ outcome: MeetingTranscriptionQueue.Outcome, for id: UUID) {
+        guard let job = transcription(for: id) else { return }
+        job.pendingFrames -= segment.frameCount
+        guard !job.isPastCut(segment) else { return }
         let rate = Double(MeetingWriter.sampleRate)
-        transcriptBacklogSeconds = max(0, transcriptBacklogSeconds - Double(segment.frameCount) / rate)
-        guard !isPastCut(segment) else { return }
         let start = Double(segment.startFrame) / rate
         let end = Double(segment.endFrame) / rate
         let piece: MeetingUtteranceAssembler.Segment
@@ -6560,64 +6627,66 @@ public final class AppState {
         case .failed:
             piece = .init(channel: segment.channel, start: start, end: end, text: "", isFailed: true)
         }
-        closedUtterances += utteranceAssembler.append(piece)
-        publishLiveTranscript()
-        if let queue = transcriptionQueue {
-            Task { [weak self] in
-                let paused = await queue.isPaused
-                await MainActor.run { self?.isTranscriptionPaused = paused }
-            }
-        }
+        job.closed += job.assembler.append(piece)
+        publishTranscript(job)
+        Task { job.paused = await job.queue.isPaused }
     }
 
-    private func publishLiveTranscript() {
-        liveTranscript = closedUtterances + (utteranceAssembler.pending.map { [$0] } ?? [])
-        guard let id = transcribingRecordingID, let meetingStore else { return }
+    @discardableResult
+    private func publishTranscript(_ job: RecordingTranscription) -> Bool {
+        job.words = job.closed + (job.assembler.pending.map { [$0] } ?? [])
+        guard let meetingStore else { return false }
         do {
             try meetingStore.write(
-                MeetingTranscript(utterances: liveTranscript),
-                for: id,
-                incomplete: !meetingStore.isPublished(id)
+                MeetingTranscript(utterances: job.words),
+                for: job.id,
+                incomplete: !meetingStore.isPublished(job.id)
             )
+            return true
         } catch {
             // Text that cannot be written is text that would be lost at quit.
             // Said once; the audio is still being recorded regardless.
-            guard !transcriptWriteFailureReported else { return }
-            transcriptWriteFailureReported = true
-            notify(DictationNotice(kind: .warning, message: L10n.tr("The transcript can't be saved. The recording continues.")))
+            if !job.writeFailureReported {
+                job.writeFailureReported = true
+                notify(DictationNotice(kind: .warning, message: L10n.tr("The transcript can't be saved. The recording continues.")))
+            }
+            return false
         }
     }
 
     /// After the recording is filed: let the backlog drain, close the last
     /// paragraph, and say on disk how it went.
     private func finishTranscription(for id: UUID) {
-        guard let queue = transcriptionQueue, let meetingStore else { return }
+        guard let job = transcription(for: id), let meetingStore else { return }
         Task { [weak self] in
-            await queue.drain()
-            var paused = await queue.isPaused
-            guard let self, self.transcribingRecordingID == id else { return }
-            // Not whole: its sound stays, and the person can have everyone in
-            // it written once Voice Lock is off (`canTranscribeAgain`).
-            paused = paused || self.hasPiecesNobodyCompared
-            self.closedUtterances += self.utteranceAssembler.flush()
-            self.publishLiveTranscript()
-            if var metadata = meetingStore.metadata(for: id) {
-                metadata.transcriptionState = paused ? .partial : .complete
-                try? meetingStore.write(metadata)
+            while true {
+                let last = job.submission
+                await last?.value
+                await job.queue.drain()
+                if last == job.submission { break }
             }
-            self.transcriptionQueue = nil
-            self.transcribingRecordingID = nil
-            self.isTranscriptionPaused = false
-            self.transcriptBacklogSeconds = 0
+            // A recording moved to the Trash must never be written back.
+            guard let self, self.transcription(for: id) === job else { return }
+            job.closed += job.assembler.flush()
+            let saved = self.publishTranscript(job)
+            // Resuming a queue processes the held segments. It cannot fill
+            // earlier gaps. Keep the raw sound for a deliberate retry.
+            let complete = saved && job.pendingFrames == 0 && !job.words.contains(where: \.isFailed)
+            var filed = false
+            if var metadata = meetingStore.metadata(for: id) {
+                metadata.transcriptionState = complete ? .complete : .partial
+                filed = (try? meetingStore.write(metadata)) != nil
+            }
+            self.loadedTranscripts[id] = job.words
+            self.removeTranscription(for: id)
             self.evaluateVoiceUpgradeOffer()
             self.reloadRecordings()
             self.indexRecordingInSpotlight(id)
-            if !paused {
+            if complete && filed {
                 self.notifyRecordingCompleted(id)
                 await self.compactAudioIfPossible(for: id, store: meetingStore)
                 self.reloadRecordings()
             }
-            self.rescheduleIdleUnload()
         }
     }
 
@@ -8258,8 +8327,15 @@ public final class AppState {
             }
             return .passThrough(.profileNotReady)
         }
+        return await compareWords(words, audio: audio, stats: stats, profile: profile, modelDirectory: modelDir)
+    }
+
+    private func compareWords(
+        _ words: [ASRResult.Word], audio: [Float], stats: VoiceLockAudioStats,
+        profile: VoiceLockProfile, modelDirectory modelDir: URL
+    ) async -> VoiceLockWordFilterResult {
         // The voice is compared on the terms of the microphone that taught it.
-        if gate.precheckFailOpen(
+        if voiceLockGate.precheckFailOpen(
             stats: stats, activeDeviceUID: profile.enrolledDeviceUID, profile: profile
         ) != nil { return .suppressAll(score: 0) }
         return await speakerDecision(

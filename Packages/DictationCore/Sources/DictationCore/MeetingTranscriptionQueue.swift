@@ -12,13 +12,19 @@ import Foundation
 /// Not `StreamedSegmentRecognizer`: its first failure stops the stream and
 /// asks the owner to re-decode the whole take, which is right for twenty
 /// seconds and catastrophic for ninety minutes. Here a failed decode becomes
-/// one failed paragraph and the next segment proceeds. Three failures in a
-/// row pause the queue — something is wrong with the engine, not the audio —
-/// and hold what follows until someone asks to resume.
+/// one failed paragraph and the next segment proceeds. Three consecutive
+/// read or decode failures pause the queue and hold what follows until
+/// someone asks to resume.
 public actor MeetingTranscriptionQueue {
     public enum Outcome: Sendable, Equatable {
         case decoded(text: String)
         case failed(String)
+    }
+
+    /// Recognition worked, but a required speaker check could not run.
+    /// Report the gap without pausing recognition of later segments.
+    public struct VoiceNotCompared: Error {
+        public init() {}
     }
 
     public typealias Read = @Sendable (MeetingSegmentRef) throws -> [Float]
@@ -29,7 +35,7 @@ public actor MeetingTranscriptionQueue {
     public static let failuresBeforePause = 3
 
     private let read: Read
-    private let decode: Decode
+    private let decode: @Sendable (MeetingSegmentRef, [Float]) async throws -> String
     private let awaitTurn: AwaitTurn
     private let emit: Emit
     private let sampleRate: Int
@@ -60,9 +66,26 @@ public actor MeetingTranscriptionQueue {
         deadline: @escaping @Sendable (TimeInterval) -> Duration = { .seconds(max(60, $0 * 8)) },
         shouldRetry: @escaping @Sendable (Error) -> Bool = { _ in false }
     ) {
+        self.init(
+            sampleRate: sampleRate, read: read, decodeSegment: { _, samples in try await decode(samples) },
+            awaitTurn: awaitTurn, emit: emit, deadline: deadline, shouldRetry: shouldRetry
+        )
+    }
+
+    /// A delayed decode, including a retry, still belongs to exactly the
+    /// frames submitted. Use this form when a setting can change mid-note.
+    public init(
+        sampleRate: Int = 16_000,
+        read: @escaping Read,
+        decodeSegment: @escaping @Sendable (MeetingSegmentRef, [Float]) async throws -> String,
+        awaitTurn: @escaping AwaitTurn,
+        emit: @escaping Emit,
+        deadline: @escaping @Sendable (TimeInterval) -> Duration = { .seconds(max(60, $0 * 8)) },
+        shouldRetry: @escaping @Sendable (Error) -> Bool = { _ in false }
+    ) {
         self.sampleRate = sampleRate
         self.read = read
-        self.decode = decode
+        self.decode = decodeSegment
         self.awaitTurn = awaitTurn
         self.emit = emit
         self.deadline = deadline
@@ -128,7 +151,7 @@ public actor MeetingTranscriptionQueue {
             do {
                 let samples = try read(segment)
                 let text = try await Self.withDeadline(deadline(seconds)) { [decode] in
-                    try await decode(samples)
+                    try await decode(segment, samples)
                 }
                 consecutiveFailures = 0
                 decodedFrames[segment.channel] = max(decodedFrames[segment.channel] ?? 0, segment.endFrame)
@@ -144,8 +167,12 @@ public actor MeetingTranscriptionQueue {
                     }
                     continue
                 }
-                consecutiveFailures += 1
-                if consecutiveFailures >= Self.failuresBeforePause { isPaused = true }
+                if error is VoiceNotCompared {
+                    consecutiveFailures = 0
+                } else {
+                    consecutiveFailures += 1
+                    if consecutiveFailures >= Self.failuresBeforePause { isPaused = true }
+                }
                 decodedFrames[segment.channel] = max(decodedFrames[segment.channel] ?? 0, segment.endFrame)
                 await emit(segment, .failed(String(describing: error)))
                 return

@@ -640,7 +640,7 @@
 "Start" = "Starta";
 "%@ of 12 s" = "%@ av 12 s";
 "A little louder, or closer to the microphone." = "Lite högre, eller närmare mikrofonen.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Det är högljutt här. Försök igen eller gör det på en lugnare plats.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Läs med din vanliga röst. Om det är bullrigt, prova på en lugnare plats.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble hörde någon annan också. Läs raden medan ingen annan pratar.";
 "Ramble cannot hear you. Check the microphone." = "Ramble hör dig inte. Kontrollera mikrofonen.";
 "The microphone is off for Ramble." = "Mikrofonen är avstängd för Ramble.";

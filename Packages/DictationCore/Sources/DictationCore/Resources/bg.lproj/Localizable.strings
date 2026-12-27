@@ -640,7 +640,7 @@
 "Start" = "Започни";
 "%@ of 12 s" = "%@ от 12 сек";
 "A little louder, or closer to the microphone." = "Малко по-силно или по-близо до микрофона.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Тук е шумно. Опитайте още веднъж или отидете на по-тихо място.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Четете с обичайния си глас. Ако е шумно, опитайте на по-тихо място.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble чу и някой друг. Прочетете реда сами.";
 "Ramble cannot hear you. Check the microphone." = "Ramble не ви чува. Проверете микрофона.";
 "The microphone is off for Ramble." = "Микрофонът е изключен за Ramble.";

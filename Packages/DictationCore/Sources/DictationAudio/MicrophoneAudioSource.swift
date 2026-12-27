@@ -162,6 +162,8 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
             throw MeetingSourceFailure.startFailed(String(describing: error))
         }
 
+        // Bind the stable identifier before starting I/O, never on the audio thread.
+        let inputUID = Self.deviceString(device, kAudioDevicePropertyDeviceUID)
         let configChanged = OnceFlag()
         let reportConfigChange: @Sendable () -> Void = {
             guard configChanged.claim() else { return }
@@ -196,7 +198,7 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
             let host: UInt64? = stamp.mFlags.contains(.hostTimeValid)
                 ? UInt64(AVAudioTime.seconds(forHostTime: stamp.mHostTime) * 1_000_000_000)
                 : nil
-            onBlock(MeetingAudioBlock(hostNanoseconds: host, samples: samples))
+            onBlock(MeetingAudioBlock(hostNanoseconds: host, samples: samples, inputUID: inputUID))
         }
         guard status == noErr, let procID else {
             throw MeetingSourceFailure.startFailed("the microphone could not be read (\(status))")
@@ -248,6 +250,11 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         }
 
         let reported = UncheckedBox(false)
+        // The default input can switch while the fallback engine opens.
+        // Only a device we explicitly selected has a reliable identity.
+        let inputUID = preferred.flatMap {
+            Self.deviceString($0, kAudioDevicePropertyDeviceUID)
+        }
         input.installTap(onBus: 0, bufferSize: 2_048, format: inputFormat) { buffer, when in
             let samples: [Float]
             do {
@@ -263,7 +270,7 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
             let host: UInt64? = when.isHostTimeValid
                 ? UInt64(AVAudioTime.seconds(forHostTime: when.hostTime) * 1_000_000_000)
                 : nil
-            onBlock(MeetingAudioBlock(hostNanoseconds: host, samples: samples))
+            onBlock(MeetingAudioBlock(hostNanoseconds: host, samples: samples, inputUID: inputUID))
         }
 
         engine.prepare()
@@ -442,8 +449,12 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
     }
 
     static func name(of deviceID: AudioDeviceID) -> String? {
+        deviceString(deviceID, kAudioObjectPropertyName)
+    }
+
+    private static func deviceString(_ deviceID: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> String? {
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioObjectPropertyName,
+            mSelector: selector,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )

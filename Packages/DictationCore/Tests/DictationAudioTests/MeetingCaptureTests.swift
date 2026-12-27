@@ -41,11 +41,11 @@ final class ScriptedAudioSource: MeetingAudioSource, @unchecked Sendable {
         return onBlock != nil
     }
 
-    func deliver(_ samples: [Float], hostNanoseconds: UInt64? = nil) {
+    func deliver(_ samples: [Float], hostNanoseconds: UInt64? = nil, inputUID: String? = nil) {
         lock.lock()
         let block = onBlock
         lock.unlock()
-        block?(MeetingAudioBlock(hostNanoseconds: hostNanoseconds, samples: samples))
+        block?(MeetingAudioBlock(hostNanoseconds: hostNanoseconds, samples: samples, inputUID: inputUID))
     }
 
     func fail(_ failure: MeetingSourceFailure) {
@@ -122,6 +122,48 @@ final class MeetingCaptureTests: XCTestCase {
             if ContinuousClock.now > deadline { XCTFail("timed out waiting"); return }
             try await Task.sleep(for: .milliseconds(10))
         }
+    }
+
+    func testInputFollowsActualSamplesAcrossAPauseAndAReturnToTheFirstMic() async throws {
+        let mic = ScriptedAudioSource()
+        let capture = MeetingCapture(directory: directory, microphone: mic, systemAudio: nil)
+        try await capture.start()
+        mic.deliver(constant(0.5, 4_000), inputUID: "a")
+        mic.deliver(constant(0.5, 1_000), inputUID: "a")
+        XCTAssertEqual(capture.microphoneUIDs(in: 0..<5_000), ["a"])
+        try await capture.pause()
+        try await capture.resume()
+        mic.deliver(constant(0.4, 4_000), inputUID: "b")
+        mic.deliver(constant(0.4, 3_000), inputUID: "a")
+        mic.deliver(constant(0.2, 1_000))
+        _ = try await capture.stop()
+        // Lookup is delayed until after all the inputs have closed.
+        XCTAssertEqual(capture.microphoneUIDs(in: 0..<5_000), ["a"])
+        XCTAssertEqual(capture.microphoneUIDs(in: 5_000..<9_000), ["b"])
+        XCTAssertEqual(capture.microphoneUIDs(in: 4_999..<5_001), ["a", "b"])
+        XCTAssertEqual(capture.microphoneUIDs(in: 9_000..<12_000), ["a"])
+        XCTAssertEqual(capture.microphoneUIDs(in: 11_999..<13_000), ["a", nil])
+    }
+
+    func testSpeakerSwitchIncludesInputStillInTheJitterWindow() async throws {
+        let mic = ScriptedAudioSource()
+        let capture = MeetingCapture(directory: directory, microphone: mic, systemAudio: nil)
+        try await capture.start()
+        // A quarter second is shorter than the aligner's hold. Switching
+        // to Everyone now must not give away the first word at frame zero.
+        mic.deliver(constant(0.5, 4_000))
+        XCTAssertEqual(capture.recordedThrough, 4_000)
+        let written = await capture.frameCount
+        XCTAssertEqual(written, 0)
+        mic.deliver(constant(0.5, 8_000))
+        XCTAssertEqual(capture.recordedThrough, 12_000)
+        try await capture.pause()
+        XCTAssertEqual(capture.recordedThrough, 12_000)
+        try await capture.resume()
+        mic.deliver(constant(0.5, 800))
+        XCTAssertEqual(capture.recordedThrough, 12_800)
+        let summary = try await capture.stop()
+        XCTAssertEqual(summary.frameCount, 12_800)
     }
 
     func testAVoiceNoteRecordsTheMicrophoneLeftAndSilenceRight() async throws {

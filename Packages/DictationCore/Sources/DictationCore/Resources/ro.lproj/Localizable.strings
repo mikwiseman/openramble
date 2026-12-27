@@ -640,7 +640,7 @@
 "Start" = "Începeți";
 "%@ of 12 s" = "%@ din 12 s";
 "A little louder, or closer to the microphone." = "Puțin mai tare sau mai aproape de microfon.";
-"It is loud here. Try once more, or do this somewhere quieter." = "Este zgomot aici. Încercați din nou sau mergeți într-un loc mai liniștit.";
+"Read in your normal voice. If it’s noisy, try a quieter spot." = "Citiți cu vocea obișnuită. Dacă e zgomot, încercați într-un loc mai liniștit.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble a auzit și pe altcineva. Citiți rândul când nu mai vorbește nimeni.";
 "Ramble cannot hear you. Check the microphone." = "Ramble nu vă aude. Verificați microfonul.";
 "The microphone is off for Ramble." = "Microfonul este oprit pentru Ramble.";
