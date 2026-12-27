@@ -590,6 +590,123 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 11. #17 'Send It' Everywhere
 
+    // Exercise both the terminal and a chat that opted in, without sending keys.
+    func testQuestionAboutSendingPreservesThePhraseInsteadOfSubmitting() {
+        let state = harness.makeState()
+        let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
+                                     processIdentifier: 301, localizedName: "Claude")
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 303, localizedName: "Terminal")
+        state.setSendItEnabled(true, forBundleIdentifier: "com.anthropic.claudefordesktop")
+        for (prefix, tail) in [
+            ("Draft ready.", "Send it"), ("Draft ready.", "Press enter"),
+            ("План готов.", "Отправить"), ("План готов.", "Отправь"),
+            ("План готов.", "Enter"), ("План готов.", "Send it")
+        ] {
+            for punctuation in ["?", "?!", "!?"] {
+                let text = "\(prefix) \(tail)\(punctuation)"
+                let independent = TextPipeline(allowPressReturnCommand: true).process(text)
+                XCTAssertNil(independent.command, text)
+                XCTAssertTrue(independent.text.localizedCaseInsensitiveContains(tail), text)
+                for target in [terminal, chat] {
+                    let decision = state.sendItPolicy.evaluate(text: text, target: target)
+                    XCTAssertFalse(decision.shouldSubmit, text)
+                    XCTAssertEqual(decision.strippedText, text)
+                    let path = state.makePipeline(for: target)
+                    for o in [path.run(text).output, path.run(text, timedWords: [], scoreSpan: nil).output] {
+                        XCTAssertNil(o.command, text)
+                        XCTAssertTrue(o.text.localizedCaseInsensitiveContains(tail), text)
+                    }
+                }
+            }
+        }
+        // A question in the body is fine. Only the last directive is tested.
+        for text in ["Is the draft ready? Send it.", "План готов? Отправь."] {
+            for target in [terminal, chat] {
+                XCTAssertEqual(state.makePipeline(for: target).run(text).output.command, .pressReturn, text)
+            }
+        }
+    }
+
+    func testEditingCannotCreateASendCommandInAnEnabledChat() {
+        let state = harness.makeState()
+        let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
+                                     processIdentifier: 301, localizedName: "Claude")
+        state.setSendItEnabled(true, forBundleIdentifier: "com.anthropic.claudefordesktop")
+        state.addReplacement(spoken: "acme", written: "Acme Inc.")
+        state.addReplacement(spoken: "cobalt", written: "Отправь")
+        let path = state.makePipeline(for: chat)
+        // Cover ordinary dictation and the timed path with an unavailable score.
+        for (text, retained) in [
+            ("Fix the failing test. Send it. Stop, scratch that.", "Send it"),
+            ("Draft ready. Send it. Not yet. Scratch that.", "Send it"),
+            ("Tell acme send it", "send it"),
+            ("План готов. Cobalt.", "Отправь"),
+            ("Um. Send it.", "Send it"),
+            ("Send it?", "Send it"),
+            ("I want you to press enter.", "press enter"),
+            ("Попроси их отправить.", "отправить"),
+            ("Ready. “Send it.”", "Send it"),
+            ("План готов. «Отправь»", "Отправь"),
+            ("План готов. Press enter?", "Press enter"),
+            ("Ready. Отправить?", "Отправить"),
+        ] {
+            let words = text.split(separator: " ").enumerated().map { index, word in
+                let start = Int64(index) * 200
+                return TimedWordSpan(text: String(word), startMs: start, endMs: start + 180)
+            }
+            let timed = path.run(text, timedWords: words, scoreSpan: { _, _, _ in nil })
+            for run in [path.run(text), timed] {
+                XCTAssertNil(run.output.command, text)
+                XCTAssertTrue(run.output.text.localizedCaseInsensitiveContains(retained), text)
+                XCTAssertEqual(run.provenance.finalText, run.output.text, text)
+            }
+        }
+    }
+
+    func testTerminalRespectsExplicitlyDisabledSendPolicy() {
+        let state = harness.makeState()
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 303, localizedName: "Terminal")
+        let text = "План готов. Send it."
+        XCTAssertEqual(state.makePipeline(for: terminal).run(text).output.command, .pressReturn)
+
+        state.sendItPolicy.allowAllTerminals = false
+        XCTAssertFalse(state.sendItPolicy.isEnabled(for: terminal))
+        let path = state.makePipeline(for: terminal)
+        for output in [path.run(text).output, path.run(text, timedWords: [], scoreSpan: nil).output] {
+            XCTAssertNil(output.command)
+            XCTAssertTrue(output.text.localizedCaseInsensitiveContains("Send it"))
+        }
+
+        state.setSendItEnabled(true, forBundleIdentifier: terminal.bundleIdentifier!)
+        XCTAssertEqual(state.makePipeline(for: terminal).run(text).output.command, .pressReturn)
+    }
+
+    func testDamagedSendPreferenceDoesNotRestoreTerminalAccess() {
+        harness.defaults.set(Data("broken".utf8), forKey: RoadmapKeys.sendItPolicy)
+        let state = harness.makeState()
+        XCTAssertFalse(state.sendItPolicy.allowAllTerminals)
+        XCTAssertTrue(state.sendItPolicy.enabledBundleIdentifiers.isEmpty)
+    }
+
+    func testSpokenReturnUsesTheSelectedAppsAndBothLanguages() {
+        let state = harness.makeState()
+        for app in SendItTargetPolicy.defaultOptInAppCatalog {
+            let target = TargetApplication(bundleIdentifier: app.bundleIdentifier, processIdentifier: 301,
+                                           localizedName: app.displayName)
+            let text = "Ready? Send it."
+            XCTAssertNil(state.makePipeline(for: target).run(text).output.command, app.displayName)
+            state.setSendItEnabled(true, forBundleIdentifier: app.bundleIdentifier)
+            let path = state.makePipeline(for: target)
+            for input in [text, "План готов. Отправь.", "План готов. Press enter.", "Draft ready. Um, send it."] {
+                XCTAssertEqual(path.run(input).output.command, .pressReturn, "\(app.displayName) • \(input)")
+            }
+            state.setSendItEnabled(false, forBundleIdentifier: app.bundleIdentifier)
+            XCTAssertNil(state.makePipeline(for: target).run(text).output.command, app.displayName)
+        }
+    }
+
     func testSendItEverywherePerAppOptIn() {
         let state = harness.makeState()
         let claude = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop", processIdentifier: 301, localizedName: "Claude")

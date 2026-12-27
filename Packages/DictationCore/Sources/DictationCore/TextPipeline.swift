@@ -34,12 +34,16 @@ public enum TrailingCommandParser {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return Result(text: trimmed, command: nil) }
 
-        // We compare the tail without the final punctuation: “...send.” - the same team.
-        let strippedTail = trimmed.lowercased()
-            .trimmingCharacters(in: CharacterSet(charactersIn: ".!?,;: "))
+        let punctuation = CharacterSet(charactersIn: ".!?,;: ")
+        let strippedTail = trimmed.lowercased().trimmingCharacters(in: punctuation)
 
         for command in TrailingCommand.allCases {
             for phrase in command.phrases where strippedTail.hasSuffix(phrase) {
+                // “Send it?” is a question. “Ready? Send it.” still submits.
+                if command == .pressReturn,
+                   trimmed.unicodeScalars.reversed().prefix(while: punctuation.contains).contains("?") {
+                    return Result(text: trimmed, command: nil)
+                }
                 // The command must be a separate word, not the tail of another.
                 // Any whitespace sets it apart: after a long pause in prose the
                 // paragraph mark has already become a blank line. What touches
@@ -62,6 +66,9 @@ public enum TrailingCommandParser {
                 // canceled both the insertion and the click itself.
                 guard !withoutCommand.isEmpty else { return Result(text: trimmed, command: nil) }
 
+                if command == .pressReturn, LiteralRequest.includesEnding(withoutCommand) {
+                    return Result(text: trimmed, command: nil)
+                }
                 return Result(text: withoutCommand, command: command)
             }
         }
@@ -89,6 +96,8 @@ public enum TrailingCommandParser {
 /// the thing they are meant to check. The two implementations have to stay
 /// genuinely independent for the comparison to mean anything.
 public protocol TextProcessing: Sendable {
+    /// Keep command words in the draft when the speaker filter removed words.
+    var withoutReturn: any TextProcessing { get }
     func run(_ recognized: String) -> TextPipeline.Run
     func run(
         _ recognized: String,
@@ -98,6 +107,9 @@ public protocol TextProcessing: Sendable {
 }
 
 extension TextProcessing {
+    // An unknown processor may strip a command. Preserve the accepted words.
+    public var withoutReturn: any TextProcessing { TextPipeline(toneProfile: .literal) }
+
     public func run(
         _ recognized: String,
         timedWords: [TimedWordSpan],
@@ -168,7 +180,7 @@ public struct TextPipeline: Sendable, TextProcessing {
 
     private let replacements: [DictionaryReplacement]
     private let snippets: [VoiceSnippet]
-    private let allowPressReturnCommand: Bool
+    private var allowPressReturnCommand: Bool
     /// Phonetic selection switch - exists for the purpose of measuring “is it necessary
     /// it’s generally on top of the acoustic prompt” (WAI_EVAL_PIPELINE=exact).
     private let phoneticMatching: Bool
@@ -211,13 +223,113 @@ public struct TextPipeline: Sendable, TextProcessing {
         return CleanVerbatim.sentenceEnding.contains(last)
     }
 
-    /// Stages 2-8: everything between the command parser and the newline.
+    // An ASR stop can split “don't. Send it.” Never discard that veto,
+    // even if cleaning a hesitation made the ending look like a command.
+    private static func endsInNegation(_ prefix: String) -> Bool {
+        var words = prefix.lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" && $0 != "’" })
+        guard let last = words.popLast() else { return false }
+        switch last {
+        case "don't", "don’t", "never", "не": return true
+        case "not": return words.last == "do"
+        default: return false
+        }
+    }
+
+    /// A shortcut can own just part of “press enter”, or even expand to
+    /// another command. Check its spoken position, never the expanded result.
+    /// Ordinary case preferences leave the spoken command intact.
+    private func savedEnding(_ text: String, before: String, beforeSnippets: () -> String) -> Bool {
+        guard !snippets.isEmpty || !replacements.isEmpty else { return false }
+        let edges = CharacterSet(charactersIn: ".,!?;:…")
+        func words(_ phrase: String) -> [String] {
+            // Match the dictionary's е/ё rule only when checking ownership.
+            YoRestoration.fold(phrase).lowercased().split(whereSeparator: \.isWhitespace)
+                .map { $0.trimmingCharacters(in: edges) }.filter { !$0.isEmpty }
+        }
+        let spoken = words(text)
+        let command = Array(spoken.dropFirst(words(before).count))
+        // Only a trigger ending in a command word can cross this boundary.
+        // Most dictionaries can skip replaying spelling and typography entirely.
+        func candidate(_ trigger: String) -> [String]? {
+            let key = words(trigger)
+            guard let last = key.last, command.contains(last) else { return nil }
+            return key
+        }
+        let entries = replacements.compactMap { entry -> [String]? in
+            guard let key = candidate(entry.spoken),
+                  entry.spoken.lowercased() != entry.written.lowercased() else { return nil }
+            return key
+        }
+        let shortcuts = snippets.compactMap { $0.expansion.isEmpty ? nil : candidate($0.trigger) }
+        guard !entries.isEmpty || !shortcuts.isEmpty else { return false }
+
+        func overlaps(_ key: [String], in phrase: [String]) -> Bool {
+            guard let first = key.first else { return false }
+            return phrase.indices.suffix(command.count).contains { end in
+                let begin = end + 1 - key.count
+                guard begin >= 0, phrase[begin].hasSuffix(first),
+                      phrase[(begin + 1)..<(end + 1)].elementsEqual(key.dropFirst()) else { return false }
+                // The dictionary can start at “draft” in “unsent-draft”, never in “overdraft”.
+                guard let previous = phrase[begin].dropLast(first.count).last else { return true }
+                return !previous.isLetter && !previous.isNumber
+            }
+        }
+        func claimed(_ phrase: [String]) -> Bool {
+            entries.contains { overlaps($0, in: phrase) } || shortcuts.contains { overlaps($0, in: phrase) }
+        }
+        if claimed(spoken) { return true }
+
+        // A spelling can complete a later rule. Replay only the body, always
+        // keeping the original command words so an expansion cannot supply one.
+        let spelled = DictionaryReplacements.applyExact(replacements, to: before)
+        if spelled != before, claimed(words(spelled) + command) { return true }
+        guard !shortcuts.isEmpty else { return false }
+        // A hesitation, spoken number or spelling can complete a saved phrase.
+        // Check exactly what reaches the snippet matcher before an expansion
+        // can turn those words into another apparent “Send it”.
+        func claimsCommand(_ stage: String) -> Bool {
+            let phrase = words(stage)
+            return !phrase.suffix(command.count).elementsEqual(command)
+                || shortcuts.contains { overlaps($0, in: phrase) }
+        }
+        let prepared = beforeSnippets()
+        if claimsCommand(prepared) { return true }
+
+        // One expansion may complete another trigger. Check each step, even
+        // when the final expansion puts the same command words back.
+        var consumed = false
+        _ = VoiceSnippets.applyAfterSpelling(
+            snippets, source: text, to: prepared, replacements: replacements
+        ) { stage in
+            consumed = consumed || claimsCommand(stage)
+        }
+        return consumed
+    }
+
     private func transform(
         _ text: String,
         timedWords: [TimedWordSpan],
         scoreSpan: AcousticSpanScorer?,
         acousticConfig: AcousticVerificationConfig
     ) -> (afterDictionary: String, polished: String) {
+        let (afterDictionary, toned) = prepareSnippets(
+            text, timedWords: timedWords, scoreSpan: scoreSpan, acousticConfig: acousticConfig
+        )
+        // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
+        // e-mail addresses, templates, and exact casing survive untouched.
+        let expanded = VoiceSnippets.applyAfterSpelling(
+            snippets, source: text, to: toned, replacements: replacements
+        )
+        return (afterDictionary, expanded)
+    }
+
+    /// Shared by the ordinary draft and the saved ending check.
+    private func prepareSnippets(
+        _ text: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?,
+        acousticConfig: AcousticVerificationConfig
+    ) -> (afterDictionary: String, toned: String) {
         // Stage 2: exact pass - before spans exist.
         let exact = DictionaryReplacements.applyExact(replacements, to: text)
         // Stage 3: the first calculation of spans is based on the result of exact replacements.
@@ -323,12 +435,13 @@ public struct TextPipeline: Sendable, TextProcessing {
         } else {
             toned = yo
         }
-        // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
-        // e-mail addresses, templates, and exact casing survive untouched.
-        let expanded = VoiceSnippets.applyAfterSpelling(
-            snippets, source: text, to: toned, replacements: replacements
-        )
-        return (afterDictionary, expanded)
+        return (afterDictionary, toned)
+    }
+
+    public var withoutReturn: any TextProcessing {
+        var copy = self
+        copy.allowPressReturnCommand = false
+        return copy
     }
 
     public func process(_ recognized: String) -> Output {
@@ -388,16 +501,21 @@ public struct TextPipeline: Sendable, TextProcessing {
                 )
             )
         }
+        func beforeSnippets() -> String {
+            prepareSnippets(
+                recognized, timedWords: timedWords, scoreSpan: scoreSpan, acousticConfig: acousticConfig
+            ).toned
+        }
         var parsed = TrailingCommandParser.parse(recognized)
-        // Return is pressed only where the caller allows it (terminals) and
-        // only for a command said as its own final sentence: "…first. Send it."
-        // One false trigger submits irreversibly, so "…and then we send it"
-        // mid-thought stays words.
+        // The cleanup retry may repair a sentence boundary, never a veto.
         var refusedOnlyAsMidSentence = false
-        if parsed.command == .pressReturn,
-           !allowPressReturnCommand || !Self.endsSentence(parsed.text) {
-            refusedOnlyAsMidSentence = allowPressReturnCommand
-            parsed = TrailingCommandParser.Result(text: recognized, command: nil)
+        if parsed.command == .pressReturn {
+            let allowed = allowPressReturnCommand && !Self.endsInNegation(parsed.text)
+                && !savedEnding(recognized, before: parsed.text, beforeSnippets: beforeSnippets)
+            if !allowed || !Self.endsSentence(parsed.text) {
+                refusedOnlyAsMidSentence = allowed
+                parsed = TrailingCommandParser.Result(text: recognized, command: nil)
+            }
         }
 
         var stages = transform(
@@ -417,11 +535,12 @@ public struct TextPipeline: Sendable, TextProcessing {
         // what was said, cleaned the same way but without the dictionary: a
         // full stop an entry writes ("Acme Inc.") is not one.
         if refusedOnlyAsMidSentence, parsed.command == nil {
-            let said = TrailingCommandParser.parse(
-                CleanVerbatim.clean(recognized, spokenCorrections: spokenCorrections, mode: mode)
-            )
+            let words = CleanVerbatim.clean(recognized, spokenCorrections: spokenCorrections, mode: mode)
+            let said = TrailingCommandParser.parse(words)
             let cleaned = TrailingCommandParser.parse(stages.polished)
             if said.command == .pressReturn, Self.endsSentence(said.text),
+               !Self.endsInNegation(said.text),
+               !savedEnding(words, before: said.text, beforeSnippets: beforeSnippets),
                cleaned.command == .pressReturn, Self.endsSentence(cleaned.text) {
                 parsed = cleaned
                 stages.polished = cleaned.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -431,8 +550,10 @@ public struct TextPipeline: Sendable, TextProcessing {
         // spoken alone — never an empty insert that reads as "nothing was
         // recognized" with the command silently gone. Before a Return, nothing
         // but hesitation is nothing too: "Um. Send it." never sends "Um.".
+        // Cleanup or a saved phrase can also expose a final “don't” or “не”.
         if let command = parsed.command,
-           stages.polished.isEmpty || (command == .pressReturn && CleanVerbatim.isOnlyHesitation(stages.polished)) {
+           stages.polished.isEmpty || (command == .pressReturn &&
+               (Self.endsInNegation(stages.polished) || CleanVerbatim.isOnlyHesitation(stages.polished))) {
             parsed = TrailingCommandParser.Result(text: recognized, command: nil)
             stages = transform(
                 recognized,

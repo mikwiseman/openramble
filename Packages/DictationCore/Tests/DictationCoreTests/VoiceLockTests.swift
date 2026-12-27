@@ -533,6 +533,69 @@ final class VoiceLockTests: XCTestCase {
     }
 
     @MainActor
+    func testASpeakerCutCannotTurnAQuestionOrNegationIntoReturn() async {
+        // The same surviving words can mean different things. A removed word
+        // is never sent to cleanup, the destination or the draft in History.
+        let cases: [(text: String, keep: [Int]?, conditioned: Bool, draft: String, presses: Int)] = [
+            ("Elsewhere. Yes? Send it.", [1, 2, 3], false, "Yes? Send it.", 0),
+            ("Yes? Send it now?", [0, 1, 2], false, "Yes? Send it", 0),
+            ("Всё готово? Отправить сейчас?", [0, 1, 2], false, "Всё готово? Отправить", 0),
+            ("Order ready. Don't send it.", [0, 1, 3, 4], false, "Order ready. send it.", 0),
+            ("Заказ готов. Не отправь.", [0, 1, 3], false, "Заказ готов. отправь.", 0),
+            ("Elsewhere. Draft. New line.", [1, 2, 3], false, "Draft.\n", 0),
+            ("Yes? Send it?", nil, false, "Yes? Send it?", 0),
+            ("Yes? Send it.", nil, false, "Yes?", 1),
+            ("Всё готово? Отправить.", nil, false, "Всё готово?", 1),
+            ("Yes? Send it.", nil, true, "Yes?", 1),
+        ]
+        for (text, keep, conditioned, draft, presses) in cases {
+            let words = text.split(separator: " ").enumerated().map { index, token in
+                let start = 0.16 + 0.48 * Double(index)
+                return ASRResult.Word(text: String(token), start: start, end: start + 0.32)
+            }
+            let result = ASRResult(
+                text: text, words: words, audioDuration: 4.5, processingDuration: 0.05,
+                usedSpeakerConditioning: conditioned
+            )
+            let capture = FakeCapture()
+            await capture.setBufferedSamples(voicedSpeechSignal(durationSeconds: 4.5))
+            let inserter = FakeInserter()
+            let controller = DictationController(
+                capture: capture, transcribe: { _ in result }, transcribeSamples: { _ in result },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                pipeline: { _ in TextPipeline(allowPressReturnCommand: true) },
+                scoreSpan: { _, _, _ in nil }
+            )
+            controller.filterVoiceLockWords = { received, _ in
+                XCTAssertFalse(conditioned)
+                XCTAssertEqual(received, words)
+                if let keep { return .keepSubset(keptIndices: keep) }
+                return .passThrough(.speakerMatched)
+            }
+            var archived: [String] = []
+            controller.onTakeFinished = { text, _, _, _, _ in
+                archived.append(text)
+                return true
+            }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            for _ in 0..<200 where controller.state != .listening {
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            XCTAssertEqual(controller.state, .listening, text)
+            controller.stop()
+            for _ in 0..<200 where controller.state != .idle {
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+
+            let inserted = await inserter.insertedTexts
+            let returns = await inserter.returnPresses
+            XCTAssertEqual(returns, presses, text)
+            XCTAssertEqual(inserted, [draft], text)
+            XCTAssertEqual(archived, [draft], text)
+        }
+    }
+
+    @MainActor
     func testInEncoderSpeakerConditioningBypassesPostHocVoiceLockDeletion() async {
         let capture = FakeCapture()
         let rawAudio = voicedSpeechSignal(durationSeconds: 2.0, amplitude: 0.25)

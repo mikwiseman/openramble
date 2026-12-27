@@ -15,7 +15,7 @@ import RambleCore
 struct SharedCorePipeline: TextProcessing {
     let replacements: [DictionaryReplacement]
     let snippets: [VoiceSnippet]
-    let allowPressReturnCommand: Bool
+    private(set) var allowPressReturnCommand: Bool
     /// "Scratch that" removes a sentence when dictating; a meeting transcript
     /// keeps what was said.
     let spokenCorrections: Bool
@@ -43,6 +43,12 @@ struct SharedCorePipeline: TextProcessing {
         self.mode = mode
         self.context = context
         self.toneProfile = toneProfile
+    }
+
+    var withoutReturn: any TextProcessing {
+        var copy = self
+        copy.allowPressReturnCommand = false
+        return copy
     }
 
     func run(_ recognized: String) -> TextPipeline.Run {
@@ -187,6 +193,10 @@ private extension FfiSpanKind {
 struct TrailingSpacePipeline: TextProcessing {
     let wrapped: any TextProcessing
     let appendsSpace: Bool
+
+    var withoutReturn: any TextProcessing {
+        TrailingSpacePipeline(wrapped: wrapped.withoutReturn, appendsSpace: appendsSpace)
+    }
 
     func run(_ recognized: String) -> TextPipeline.Run {
         appendSpaceIfNeeded(to: wrapped.run(recognized))

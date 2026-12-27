@@ -1057,6 +1057,34 @@ fn is_safe(
     while sentence_end + 1 < tokens.len() && !tokens[sentence_end].ends_sentence() {
         sentence_end += 1;
     }
+    let before = &tokens[sentence_start..from];
+    if crate::literal::quoted(
+        before,
+        &tokens[from],
+        &tokens[new.end + 1..sentence_end + 1],
+        old.kind == Kind::Number,
+        |t| &t.text,
+        |t| t.word.as_str(),
+    ) {
+        return false;
+    }
+    if matches!(old.kind, Kind::Weekday | Kind::RelativeDay | Kind::Month) {
+        if crate::literal::both_dates(before.iter().map(|t| t.word.as_str()), false) {
+            return false;
+        }
+        if sentence_start > 0 && matches!(tokens[sentence_start - 1].trail.as_str(), "." | "!") {
+            let mut previous = sentence_start - 1;
+            while previous > 0 && !tokens[previous - 1].ends_sentence() {
+                previous -= 1;
+            }
+            let request = &tokens[previous..sentence_start];
+            if request.iter().all(|t| t.is_plain && !t.is_protected)
+                && crate::literal::both_dates(request.iter().map(|t| t.word.as_str()), true)
+            {
+                return false;
+            }
+        }
+    }
     if tokens[sentence_start..=sentence_end]
         .iter()
         .any(|token| VOTES.contains(&token.word.as_str()))

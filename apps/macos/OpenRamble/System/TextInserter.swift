@@ -866,6 +866,7 @@ public struct TextInserter: TextInserting {
     private let restoreReporter: ClipboardRestoreReporter?
     private let operationLane: TextInsertionLane
     private let visit: WritingVisit
+    var currentSendItPolicy: (@Sendable () -> SendItTargetPolicy)?
 
     public init(
         system: any InputSystem = SystemInput(),
@@ -1087,6 +1088,9 @@ public struct TextInserter: TextInserting {
             try await waitUntilClicksAreReported()
             try await validateTarget(target)
         }
+        // The paste may have waited for the receiving app. A later opt-out
+        // cancels only submission. Never repeat a paste or invent a new Return.
+        if let currentSendItPolicy, !currentSendItPolicy().isEnabled(for: target) { return }
         try Task.checkCancellation()
         try system.post(keyCode: CGKeyCode(kVK_Return), flags: [])
     }

@@ -37,6 +37,15 @@ public enum VoiceSnippets {
         to text: String,
         protecting spans: [ProtectedSpan] = []
     ) -> String {
+        expanding(snippets, to: text, protecting: spans) { _ in }
+    }
+
+    private static func expanding(
+        _ snippets: [VoiceSnippet],
+        to text: String,
+        protecting spans: [ProtectedSpan],
+        changed: (String) -> Void
+    ) -> String {
         let active = snippets
             .map {
                 VoiceSnippet(
@@ -61,6 +70,7 @@ public enum VoiceSnippets {
         if spans.isEmpty {
             for snippet in ordered {
                 if normalizedWords(strippedStandalone) == normalizedWords(snippet.trigger) {
+                    changed(snippet.expansion)
                     return snippet.expansion
                 }
             }
@@ -76,6 +86,7 @@ public enum VoiceSnippets {
                 spans: currentSpans
             )
             if replaced != result {
+                changed(replaced)
                 result = replaced
                 currentSpans = ProtectedSpanDetector.detect(in: result)
             }
@@ -151,7 +162,8 @@ public enum VoiceSnippets {
     /// Only replay deterministic spelling steps for a name actually spoken. A
     /// Russian "пул реквест" must not register "pull request" in English prose.
     static func applyAfterSpelling(
-        _ snippets: [VoiceSnippet], source: String, to text: String, replacements: [DictionaryReplacement]
+        _ snippets: [VoiceSnippet], source: String, to text: String, replacements: [DictionaryReplacement],
+        changed: (String) -> Void = { _ in }
     ) -> String {
         guard !snippets.isEmpty, !text.isEmpty else { return text }
         var spans = ProtectedSpanDetector.detect(in: text)
@@ -186,7 +198,7 @@ public enum VoiceSnippets {
             }
             rules.append(VoiceSnippet(id: snippet.id, trigger: alias, expansion: snippet.expansion))
         }
-        return apply(rules, to: text, protecting: spans)
+        return expanding(rules, to: text, protecting: spans, changed: changed)
     }
 
     private static func wordPositions(of phrase: String, in text: String) -> [Int] {

@@ -3613,6 +3613,10 @@ impl<'a> Tokens<'a> {
                 continue;
             };
             let start = index + 1 - length;
+            if self.quoted_restart(start, index) {
+                index += 1;
+                continue;
+            }
             let opener = self.opens_sentence(start) && !self.items[start].starts_lowercase();
             self.remove(start, index);
             if opener && start < self.items.len() && !self.items[start].protected {
@@ -3713,11 +3717,33 @@ impl<'a> Tokens<'a> {
         })
     }
 
+    fn quoted_restart(&self, start: usize, end: usize) -> bool {
+        let mut left = start;
+        while left > 0 && !self.ends_sentence(left - 1) {
+            left -= 1;
+        }
+        if left == start {
+            return false;
+        }
+        let mut right = end;
+        while right + 1 < self.items.len() && !self.ends_sentence(right) {
+            right += 1;
+        }
+        crate::literal::quoted(
+            &self.items[left..start],
+            &self.items[start],
+            &self.items[end + 1..right + 1],
+            false,
+            |t| &t.text,
+            Token::word,
+        )
+    }
+
     fn collapse_stutters(&mut self) -> bool {
         let mut changed = false;
         let mut index = 1;
         while index < self.items.len() {
-            if !self.is_stutter(index) {
+            if !self.is_stutter(index) || self.quoted_restart(index - 1, index) {
                 index += 1;
                 continue;
             }

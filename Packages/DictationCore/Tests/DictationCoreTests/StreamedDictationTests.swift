@@ -233,6 +233,50 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(phases.engineProcessingTotal) / .seconds(1), 3.65, accuracy: 0.0001)
     }
 
+    /// The capture can report missing audio, but never what was in that
+    /// gap. Keep the ending editable even if the surviving words look clear.
+    func testMeasuredAudioLossPreventsReturnAndKeepsTheDraft() async {
+        let cases: [(file: Bool, stream: Bool, gap: Duration?, body: String, ending: String, draft: String, presses: Int)] = [
+            (false, false, .milliseconds(21), "Draft.", "Send it.", "Draft. Send it.", 0),
+            (true, false, .milliseconds(250), "План.", "Отправь.", "План. Отправь.", 0),
+            (false, true, .milliseconds(250), "Draft.", "Press enter.", "Draft. Press enter.", 0),
+            (true, true, .milliseconds(21), "План.", "Отправить.", "План. Отправить.", 0),
+            (false, false, .milliseconds(250), "Draft.", "New line.", "Draft.\n", 0),
+            (true, true, .zero, "План.", "Отправь.", "План.", 1),
+            (false, false, nil, "Ready?", "Send it.", "Ready?", 1),
+        ]
+        for (file, stream, gap, body, ending, draft, presses) in cases {
+            let samples = [Float](repeating: 0.5, count: 8 * 16_000)
+            let capture = StreamingCapture(samples: samples, segments: stream ? [5 * 16_000] : [],
+                                           fileBacked: file, lostAudio: gap)
+            let inserter = FakeInserter()
+            let whole = body + " " + ending
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in ASRResult(text: whole, audioDuration: 8, processingDuration: 0) },
+                transcribeSamples: { portion in
+                    let seconds = portion.count / 16_000
+                    let text = seconds == 5 ? body : (seconds == 3 ? ending : whole)
+                    return ASRResult(text: text, audioDuration: Double(seconds), processingDuration: 0)
+                },
+                readSamples: { _ in samples },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                pipeline: { _ in TextPipeline(allowPressReturnCommand: true) }
+            )
+            var archived: [String] = []
+            controller.onTakeFinished = { text, _, _, _, _ in
+                archived.append(text)
+                return true
+            }
+            await run(controller)
+            let actual = await inserter.insertedTexts
+            let returns = await inserter.returnPresses
+            XCTAssertEqual(returns, presses, whole)
+            XCTAssertEqual(actual, [draft], whole)
+            XCTAssertEqual(archived, [draft], whole)
+        }
+    }
+
     /// Audio the device skipped reaches the speed report with the take.
     func testTheReportSaysHowMuchAudioTheDeviceSkipped() async throws {
         let samples = [Float](repeating: 0.5, count: 5 * 16_000)
@@ -718,6 +762,77 @@ final class StreamedDictationTests: XCTestCase {
         }
         let text = await runBlankPiece(inMiddle: true, speech: true, conditioned: true)
         XCTAssertEqual(text, ["Ship it afternoon."])
+    }
+
+    func testBlankSpeechRetryCannotAuthorizeReturn() async {
+        // The retry includes two seconds already transcribed. A word crossing
+        // that boundary disappears from the recovered text. It may be a veto.
+        let cases: [(file: Bool, conditioned: Bool, first: String, speech: Bool?, retry: [ASRResult.Word], draft: String, presses: Int)] = [
+            (false, false, "Draft ready.", true, [
+                .init(text: "don't", start: 1.9, end: 2.1),
+                .init(text: "send", start: 2.1, end: 2.4),
+                .init(text: "it.", start: 2.4, end: 2.7),
+            ], "Draft ready. send it.", 0),
+            (true, false, "План готов.", true, [
+                .init(text: "не", start: 1.9, end: 2.1),
+                .init(text: "отправь.", start: 2.1, end: 2.7),
+            ], "План готов. отправь.", 0),
+            // Speech was detected after the apparent command, but no words survived.
+            (false, false, "Draft. Send it.", true, [], "Draft. Send it.", 0),
+            (true, false, "План. Отправь.", true, [
+                .init(text: "Отправь.", start: 0.9, end: 1.8),
+            ], "План. Отправь.", 0),
+            // An inconclusive detector cannot certify silence after the command.
+            (true, false, "Draft. Send it.", nil, [], "Draft. Send it.", 0),
+            (false, false, "Ready? Send it.", false, [], "Ready?", 1),
+            // A blank Voice Lock piece must stay blank, even when it could
+            // conceal a change of mind. Only confirmed silence permits Return.
+            (true, true, "Draft. Send it.", true, [], "Draft. Send it.", 0),
+            (false, true, "План. Отправь.", nil, [], "План. Отправь.", 0),
+            (true, true, "Ready? Send it.", false, [], "Ready?", 1),
+        ]
+        let prefix = 15 * 16_000, tail = 44_160
+        for (file, conditioned, first, speech, retry, draft, presses) in cases {
+            let capture = StreamingCapture(
+                samples: [Float](repeating: 0.03, count: prefix + tail),
+                segments: [prefix], fileBacked: file
+            )
+            let inserter = FakeInserter()
+            let retried = UncheckedBox(false)
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in throw ASREngineError.cancelled },
+                transcribeSamples: { chunk in
+                    let text: String
+                    var words: [ASRResult.Word] = []
+                    switch chunk.count {
+                    case prefix: text = first
+                    case tail: text = ""
+                    case tail + 32_000:
+                        retried.value = true
+                        text = retry.map(\.text).joined(separator: " ")
+                        words = retry
+                    default: XCTFail("unexpected decode size"); text = ""
+                    }
+                    return ASRResult(text: text, words: words, audioDuration: Double(chunk.count) / 16_000,
+                                     processingDuration: 0.01, usedSpeakerConditioning: conditioned)
+                },
+                readSamples: { _ in await capture.readSamples() },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                pipeline: { _ in TextPipeline(allowPressReturnCommand: true) },
+                hasSpeechAfter: { cut, window in
+                    XCTAssertEqual(cut, 32_000)
+                    XCTAssertEqual(window.count - cut, tail)
+                    return speech
+                }
+            )
+            await run(controller)
+            let actual = await inserter.insertedTexts
+            let returns = await inserter.returnPresses
+            XCTAssertEqual(retried.value, speech == true && !conditioned, first)
+            XCTAssertEqual(returns, presses, first)
+            XCTAssertEqual(actual, [TextPipeline(allowPressReturnCommand: false).process(draft).text], first)
+        }
     }
 
     private func runBlankPiece(inMiddle: Bool, speech: Bool?, conditioned: Bool = false) async -> [String] {

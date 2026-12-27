@@ -111,11 +111,10 @@ pub fn parse_trailing_command(text: &str) -> ParsedCommand {
         };
     }
 
-    // The tail is compared without its closing punctuation: "…\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{044C}." is the
-    // same command.
+    const PUNCTUATION: &str = ".!?,;: ";
     let stripped_tail: Vec<char> = trimmed
         .to_lowercase()
-        .trim_matches(|c: char| ".!?,;: ".contains(c))
+        .trim_matches(|c: char| PUNCTUATION.contains(c))
         .chars()
         .collect();
 
@@ -124,6 +123,20 @@ pub fn parse_trailing_command(text: &str) -> ParsedCommand {
             let phrase_chars: Vec<char> = phrase.chars().collect();
             if !ends_with(&stripped_tail, &phrase_chars) {
                 continue;
+            }
+
+            // “Send it?” is a question. “Ready? Send it.” still submits.
+            if command == TrailingCommand::PressReturn
+                && trimmed
+                    .chars()
+                    .rev()
+                    .take_while(|&c| PUNCTUATION.contains(c))
+                    .any(|c| c == '?')
+            {
+                return ParsedCommand {
+                    text: trimmed,
+                    command: None,
+                };
             }
 
             // The command has to be a separate word, not the tail of another one.
@@ -143,7 +156,10 @@ pub fn parse_trailing_command(text: &str) -> ParsedCommand {
             // else's window cannot be guessed at: a sent message does not come
             // back. Such a dictation used to go nowhere at all — the empty text
             // cancelled both the insertion and the keypress.
-            if without_command.is_empty() {
+            if without_command.is_empty()
+                || (command == TrailingCommand::PressReturn
+                    && crate::literal::includes_ending(without_command))
+            {
                 return ParsedCommand {
                     text: trimmed,
                     command: None,
@@ -173,6 +189,20 @@ fn ends_sentence(text: &str) -> bool {
         .chars()
         .last()
         .is_some_and(|c| matches!(c, '.' | '!' | '?' | '…'))
+}
+
+// An ASR stop can split “don't. Send it.” Never discard that veto,
+// even if cleaning a hesitation made the ending look like a command.
+fn ends_in_negation(prefix: &str) -> bool {
+    let lower = prefix.to_lowercase();
+    let mut words = lower
+        .rsplit(|c: char| !c.is_alphabetic() && c != '\'' && c != '’')
+        .filter(|word| !word.is_empty());
+    match words.next() {
+        Some("don't" | "don’t" | "never" | "не") => true,
+        Some("not") => words.next() == Some("do"),
+        _ => false,
+    }
 }
 
 fn ends_with(haystack: &[char], needle: &[char]) -> bool {
@@ -311,8 +341,137 @@ impl TextPipeline {
         }
     }
 
-    /// Stages 2-8: everything between the command parser and the newline.
+    /// A shortcut can own just part of “press enter”, or even expand to
+    /// another command. Check its spoken position, never the expanded result.
+    /// Ordinary case preferences leave the spoken command intact.
+    fn saved_ending(
+        &self,
+        text: &str,
+        before: &str,
+        before_snippets: impl FnOnce() -> String,
+    ) -> bool {
+        if self.snippets.is_empty() && self.replacements.is_empty() {
+            return false;
+        }
+        fn words(phrase: &str) -> Vec<String> {
+            // Match the dictionary's е/ё rule only when checking ownership.
+            yo::fold(phrase)
+                .split_whitespace()
+                .map(|word| word.trim_matches(|c| ".,!?;:…".contains(c)).to_lowercase())
+                .filter(|word| !word.is_empty())
+                .collect()
+        }
+        let spoken = words(text);
+        let command = spoken.get(words(before).len()..).unwrap_or_default();
+        // Only a trigger ending in a command word can cross this boundary.
+        // Most dictionaries can skip replaying spelling and typography entirely.
+        let candidate = |trigger: &str| {
+            let key = words(trigger);
+            key.last()
+                .is_some_and(|last| command.contains(last))
+                .then_some(key)
+        };
+        let entries: Vec<_> = self
+            .replacements
+            .iter()
+            .filter_map(|r| {
+                candidate(&r.spoken).filter(|_| r.spoken.to_lowercase() != r.written.to_lowercase())
+            })
+            .collect();
+        let snippets: Vec<_> = self
+            .snippets
+            .iter()
+            .filter(|s| !s.expansion.is_empty())
+            .filter_map(|s| candidate(&s.trigger))
+            .collect();
+        if entries.is_empty() && snippets.is_empty() {
+            return false;
+        }
+        let overlaps = |key: &[String], words: &[String]| {
+            let Some((first, rest)) = key.split_first() else {
+                return false;
+            };
+            (words.len() - command.len()..words.len()).any(|end| {
+                let Some(begin) = (end + 1).checked_sub(key.len()) else {
+                    return false;
+                };
+                // The dictionary can start at “draft” in “unsent-draft”, never in “overdraft”.
+                let Some(prefix) = words[begin].strip_suffix(first.as_str()) else {
+                    return false;
+                };
+                &words[begin + 1..end + 1] == rest
+                    && prefix
+                        .chars()
+                        .next_back()
+                        .is_none_or(|c| !c.is_alphanumeric())
+            })
+        };
+        let claimed =
+            |words: &[String]| entries.iter().chain(&snippets).any(|k| overlaps(k, words));
+        if claimed(&spoken) {
+            return true;
+        }
+
+        // A spelling can complete a later rule. Replay only the body, always
+        // keeping the original command words so an expansion cannot supply one.
+        let with_command = |body: &str| {
+            let mut result = words(body);
+            result.extend_from_slice(command);
+            result
+        };
+        let spelled = dictionary::apply_exact(&self.replacements, before);
+        if spelled != before && claimed(&with_command(&spelled)) {
+            return true;
+        }
+        if snippets.is_empty() {
+            return false;
+        }
+        // A hesitation, spoken number or spelling can complete a saved phrase.
+        // Inspect exactly what reaches the snippet matcher, before it expands
+        // the command into something that could itself end in “Send it”.
+        let claims_command = |stage: &str| {
+            let prepared = words(stage);
+            !prepared.ends_with(command) || snippets.iter().any(|k| overlaps(k, &prepared))
+        };
+        let prepared = before_snippets();
+        if claims_command(&prepared) {
+            return true;
+        }
+
+        // One expansion may complete another trigger. Check each step, even
+        // when the final expansion puts the same command words back.
+        let mut consumed = false;
+        snippets::apply_after_spelling(
+            &self.snippets,
+            text,
+            &prepared,
+            &self.replacements,
+            |stage| consumed = consumed || claims_command(stage),
+        );
+        consumed
+    }
+
     fn transform(
+        &self,
+        text: &str,
+        timed_words: &[TimedWordSpan],
+        scorer: Option<&dyn AcousticSpanScorer>,
+        acoustic_config: AcousticVerificationConfig,
+    ) -> (String, String) {
+        let (after_dictionary, toned) =
+            self.prepare_snippets(text, timed_words, scorer, acoustic_config);
+        let expanded = snippets::apply_after_spelling(
+            &self.snippets,
+            text,
+            &toned,
+            &self.replacements,
+            |_| {},
+        );
+        (after_dictionary, expanded)
+    }
+
+    /// Stages 2–8.3, shared by ordinary drafts and the rare saved ending check.
+    fn prepare_snippets(
         &self,
         text: &str,
         timed_words: &[TimedWordSpan],
@@ -439,10 +598,7 @@ impl TextPipeline {
         } else {
             restored
         };
-        // Stage 8.5: voice snippets expand verbatim outside spans.
-        let expanded =
-            snippets::apply_after_spelling(&self.snippets, text, &toned, &self.replacements);
-        (after_dictionary, expanded)
+        (after_dictionary, toned)
     }
 
     pub fn process(&self, recognized: &str) -> Output {
@@ -529,20 +685,24 @@ impl TextPipeline {
                 output,
             };
         }
+        let before_snippets = || {
+            self.prepare_snippets(recognized, timed_words, scorer, acoustic_config)
+                .1
+        };
         let mut parsed = parse_trailing_command(recognized);
-        // Return is pressed only where the caller allows it (terminals) and only
-        // for a command said as its own final sentence: "…first. Send it." One
-        // false trigger submits irreversibly, so "…and then we send it"
-        // mid-thought stays words.
+        // The cleanup retry may repair a sentence boundary, never a veto.
         let mut refused_only_as_mid_sentence = false;
-        if parsed.command == Some(TrailingCommand::PressReturn)
-            && (!self.allow_press_return_command || !ends_sentence(&parsed.text))
-        {
-            refused_only_as_mid_sentence = self.allow_press_return_command;
-            parsed = ParsedCommand {
-                text: recognized.to_string(),
-                command: None,
-            };
+        if parsed.command == Some(TrailingCommand::PressReturn) {
+            let allowed = self.allow_press_return_command
+                && !ends_in_negation(&parsed.text)
+                && !self.saved_ending(recognized, &parsed.text, before_snippets);
+            if !allowed || !ends_sentence(&parsed.text) {
+                refused_only_as_mid_sentence = allowed;
+                parsed = ParsedCommand {
+                    text: recognized.to_string(),
+                    command: None,
+                };
+            }
         }
 
         let mut stages = self.transform(&parsed.text, timed_words, scorer, acoustic_config);
@@ -557,15 +717,18 @@ impl TextPipeline {
         // what was said, cleaned the same way but without the dictionary: a
         // full stop an entry writes ("Acme Inc.") is not one.
         if refused_only_as_mid_sentence && parsed.command.is_none() {
-            let said = parse_trailing_command(&clean::clean(
+            let words = clean::clean(
                 recognized,
                 self.spoken_corrections,
                 &HashSet::new(),
                 self.mode,
-            ));
+            );
+            let said = parse_trailing_command(&words);
             let cleaned = parse_trailing_command(&stages.1);
             if said.command == Some(TrailingCommand::PressReturn)
                 && ends_sentence(&said.text)
+                && !ends_in_negation(&said.text)
+                && !self.saved_ending(&words, &said.text, before_snippets)
                 && cleaned.command == Some(TrailingCommand::PressReturn)
                 && ends_sentence(&cleaned.text)
             {
@@ -577,9 +740,11 @@ impl TextPipeline {
         // spoken alone — never an empty insert that reads as "nothing was
         // recognized" with the command silently gone. Before a Return, nothing
         // but hesitation is nothing too: "Um. Send it." never sends "Um.".
+        // Cleanup or a saved phrase can also expose a final “don't” or “не”.
         if let Some(command) = parsed.command {
             if stages.1.is_empty()
-                || (command == TrailingCommand::PressReturn && clean::is_only_hesitation(&stages.1))
+                || (command == TrailingCommand::PressReturn
+                    && (ends_in_negation(&stages.1) || clean::is_only_hesitation(&stages.1)))
             {
                 parsed = ParsedCommand {
                     text: recognized.to_string(),
@@ -647,6 +812,181 @@ mod tests {
     fn closing_punctuation_does_not_hide_the_command() {
         let parsed = parse_trailing_command("\u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442} \u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{044C}.");
         assert_eq!(parsed.command, Some(TrailingCommand::PressReturn));
+    }
+
+    #[test]
+    fn saved_text_can_claim_return_words_but_cannot_authorize_return() {
+        let snippet = |trigger: &str, expansion: &str| VoiceSnippet {
+            id: "id".into(),
+            trigger: trigger.into(),
+            expansion: expansion.into(),
+        };
+        let mut path = TextPipeline {
+            replacements: vec![entry("энтер", "переход")],
+            snippets: vec![
+                snippet("Send it", "Leave unsent"),
+                snippet("отправь", "Оставь здесь"),
+                snippet("enter", "a key"),
+                snippet("Отправить", "План. Энтер."),
+            ],
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        for (said, kept) in [
+            ("Draft. Send it.", "Leave unsent"),
+            ("Draft. Um, send it.", "Leave unsent"),
+            ("План. Отправь!", "Оставь здесь"),
+            ("Draft. Press enter.", "a key"),
+            ("План. Энтер.", "переход"),
+            ("План. Отправить.", "План. Энтер."),
+            ("План. Эм, отправить.", "План. Энтер."),
+        ] {
+            let result = path.process(said);
+            assert_eq!(result.command, None, "{said}");
+            assert!(
+                result.text.to_lowercase().contains(&kept.to_lowercase()),
+                "{said}"
+            );
+            path.allow_press_return_command = false;
+            assert_eq!(result.text, path.process(said).text, "{said}");
+            path.allow_press_return_command = true;
+        }
+        path.snippets = vec![snippet("send it later", "wait")];
+        assert_eq!(
+            path.process("Ready? Send it.").command,
+            Some(TrailingCommand::PressReturn)
+        );
+    }
+
+    #[test]
+    fn dictionary_yo_match_keeps_return_in_the_draft() {
+        let mut path = TextPipeline::with_replacements(vec![
+            entry("Семён. Отправь", "Оставь в черновиках"),
+            entry("энтёр", "переход"),
+        ]);
+        for (said, kept) in [
+            ("Семен. Отправь.", "Оставь в черновиках"),
+            ("План. Энтер.", "переход"),
+        ] {
+            // Prove the real exact dictionary owns these words even without ё.
+            assert!(
+                dictionary::apply_exact(&path.replacements, said).contains(kept),
+                "{said}"
+            );
+            path.allow_press_return_command = false;
+            let draft = path.process(said).text;
+            assert!(
+                draft.to_lowercase().contains(&kept.to_lowercase()),
+                "{said}"
+            );
+            path.allow_press_return_command = true;
+            let result = path.process(said);
+            assert_eq!(result.command, None, "{said}");
+            assert_eq!(result.text, draft, "{said}");
+        }
+        assert_eq!(
+            path.process("План. Отправь.").command,
+            Some(TrailingCommand::PressReturn)
+        );
+    }
+
+    #[test]
+    fn cleanup_cannot_hide_a_negation_before_return() {
+        let mut path = TextPipeline {
+            snippets: vec![VoiceSnippet {
+                id: "id".into(),
+                trigger: "veto".into(),
+                expansion: "Do not".into(),
+            }],
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        for (said, ending) in [
+            ("Draft. Don’t, um. Send it.", "Send it"),
+            ("План. Не, эм. Отправь.", "Отправь"),
+            ("Draft. Veto. Press enter.", "Press enter"),
+            ("Draft. Veto. Um, send it.", "send it"),
+        ] {
+            let result = path.process(said);
+            assert_eq!(result.command, None, "{said}");
+            assert!(
+                result.text.to_lowercase().contains(&ending.to_lowercase()),
+                "{said}"
+            );
+            path.allow_press_return_command = false;
+            assert_eq!(result.text, path.process(said).text, "{said}");
+            path.allow_press_return_command = true;
+        }
+        for said in [
+            "Ready? Send it.",
+            "Draft. Um, send it.",
+            "Не забудь. Отправь.",
+        ] {
+            assert_eq!(
+                path.process(said).command,
+                Some(TrailingCommand::PressReturn),
+                "{said}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_isolated_negation_before_return_stays_in_the_draft() {
+        let mut path = TextPipeline {
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        for said in [
+            "Draft. Don't. Send it.",
+            "Please don’t. Press enter.",
+            "Do not. Um, send it.",
+            "План. Не. Отправь.",
+            "Не. Отправить.",
+            "Никогда не. Энтер.",
+        ] {
+            let result = path.process(said);
+            assert_eq!(result.command, None, "{said}");
+            path.allow_press_return_command = false;
+            assert_eq!(result.text, path.process(said).text, "{said}");
+            path.allow_press_return_command = true;
+        }
+        for said in [
+            "I don't agree. Send it.",
+            "Ready? Send it.",
+            "Не забудь. Отправь.",
+        ] {
+            assert_eq!(
+                path.process(said).command,
+                Some(TrailingCommand::PressReturn),
+                "{said}"
+            );
+        }
+    }
+
+    #[test]
+    fn question_belongs_to_the_last_phrase_only() {
+        for tail in ["Send it", "Press enter", "Отправь", "Отправить", "Энтер"]
+        {
+            for ending in ["?", "?!", "!?", " ? !."] {
+                let text = format!("План готов. {tail}{ending}");
+                let parsed = parse_trailing_command(&text);
+                assert_eq!(parsed.command, None, "{text}");
+                assert_eq!(parsed.text, text);
+            }
+            let command = parse_trailing_command(&format!("План готов? {tail}!"));
+            assert_eq!(
+                command.command,
+                Some(TrailingCommand::PressReturn),
+                "{tail}"
+            );
+            assert_eq!(command.text, "План готов?");
+        }
+        assert_eq!(parse_trailing_command("Draft. Enter.").command, None);
+        assert_eq!(parse_trailing_command("Draft. Enter?").command, None);
+        assert_eq!(
+            parse_trailing_command("Draft. New line?").command,
+            Some(TrailingCommand::NewLine)
+        );
     }
 
     #[test]
