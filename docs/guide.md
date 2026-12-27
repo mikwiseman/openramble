@@ -83,6 +83,8 @@ Every dictation starts with a capital letter, in every app. Fillers and repeats 
 | "bullet point", "new bullet", "новый пункт" or "буллет" | Makes a list | Writing apps |
 | "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On the Mac: terminals, and the apps you turn on in Settings, beside "Send it" presses Return |
 
+**Want to write the words “Send it”?** On Mac, if you say “Quote this. Send it.”, Ramble types both sentences and leaves the draft open. If you mean to send, use “It’s ready. Send it.” in an app where sending is on. If you never want Ramble to press Return in a chat app, leave that app off in Settings.
+
 You can also just correct yourself. "Let's meet Tuesday, no, Wednesday" becomes "Let's meet Wednesday". It works for one day, month or number at a time. If you correct a whole range such as "from 3 to 5", or it is not clear what you changed, Ramble keeps every word.
 
 Spoken addresses are written as addresses: "john dot smith at example dot com" becomes john.smith@example.com. Ordinary uses of "at" stay.

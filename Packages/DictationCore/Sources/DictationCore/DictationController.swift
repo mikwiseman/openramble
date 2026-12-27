@@ -1696,6 +1696,25 @@ public final class DictationController {
         return (try? await hasSpeechAfter(cut - start, heard)) == false
     }
 
+    private enum StreamedEdit: Sendable, Equatable {
+        case speakerCut, revision
+    }
+
+    // A retry can add a command after the original words. Allow a routine
+    // stop at the cut, but preserve questions and internal boundaries
+    // (“please send it” and “please. Send it.” have different effects).
+    private nonisolated static func keptStreamedWords(_ piece: String, in retry: String) -> Bool {
+        let before = piece.lowercased().split(whereSeparator: \.isWhitespace)
+        guard let last = before.last else { return true }
+        let after = retry.lowercased().split(whereSeparator: \.isWhitespace).prefix(before.count)
+        guard let end = after.last, before.dropLast().elementsEqual(after.dropLast()) else { return false }
+        func word(_ token: Substring) -> Substring {
+            guard let mark = token.last, ".,!".contains(mark) else { return token }
+            return token.dropLast()
+        }
+        return word(last) == word(end)
+    }
+
     /// Put a streamed take together: the pieces already recognized, plus the
     /// tail nobody has looked at yet (or a verified speculative tail already
     /// decoded before key-up).
@@ -1717,7 +1736,8 @@ public final class DictationController {
         skipSilentTail: Bool = false,
         hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?,
         transcribe: @Sendable ([Float]) async throws -> ASRResult,
-        verifyPiece: @Sendable ([ASRResult.Word], [Float]) async -> VoiceLockWordFilterResult
+        verifyPiece: @Sendable ([ASRResult.Word], [Float]) async -> VoiceLockWordFilterResult,
+        edit: MeasurementBox<StreamedEdit>
     ) async throws -> ASRResult {
         guard consumedSamples >= 0, consumedSamples <= samples.count,
               texts.count == segmentSampleCounts.count,
@@ -1779,6 +1799,20 @@ public final class DictationController {
                     default: break
                     }
                 }
+                // A partial or rejected piece can expose an earlier “Send it.”
+                // A conditioned take won't go through the later word filter.
+                if text != texts[index] || words.count != previous.count {
+                    edit.set(.speakerCut)
+                } else if consumedSamples < samples.count, let hasSpeechAfter {
+                    // Verifying the restored words says nothing about a later
+                    // change of mind. Check only the extra audio for speech.
+                    let context = min(consumedSamples, 2 * sampleRate)
+                    let window = Array(samples[(consumedSamples - context)...])
+                    if (try? await hasSpeechAfter(context, window)) != false { edit.set(.revision) }
+                }
+            } else if index < texts.count, !keptStreamedWords(texts[index], in: text) {
+                // Keep the retry's words and timing. Never restore rejected words.
+                edit.set(.revision)
             }
             pieces.append(text)
             timings.append(words)
@@ -1796,12 +1830,18 @@ public final class DictationController {
             // A short phrase can decode to nothing in isolation. Retry only
             // when the detector actually heard speech and no voice profile
             // deliberately excluded it. Keep the original neighbouring text.
-            if offset > 0, !conditioned[index],
+            if offset > 0,
                pieces[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                let hasSpeechAfter {
                 let context = min(offset, 2 * sampleRate)
                 let window = Array(samples[(offset - context)..<end])
-                if (try? await hasSpeechAfter(context, window)) == true {
+                let speech = try? await hasSpeechAfter(context, window)
+                // Only confirmed silence leaves Return intact. The retry can
+                // lose a “don't” across the cut or miss a retraction entirely.
+                if speech != false, edit.get() == nil { edit.set(.revision) }
+                // Speech after an apparent command can veto it even under
+                // Voice Lock. Never retry audio the speaker filter excluded.
+                if speech == true, !conditioned[index] {
                     try Task.checkCancellation()
                     let retry = try await transcribe(window)
                     processing += retry.processingDuration
@@ -1968,6 +2008,7 @@ public final class DictationController {
         let workDoneBox = DurationBox()
         let returnedBox = DurationBox()
         let returnFrameBox = MeasurementBox<Bool>()
+        let streamedEdit = MeasurementBox<StreamedEdit>()
         let speculativeEngineBox = MeasurementBox<TimeInterval>()
         let stageBox = MeasurementBox<(stage: DictationFailureStage, started: ContinuousClock.Instant)>()
         let fallbackBox = MeasurementBox<(reason: DictationFallbackReason, error: (any Error)?)>()
@@ -2098,7 +2139,8 @@ public final class DictationController {
                                     speculativeTail: speculative,
                                     hasSpeechAfter: hasSpeechAfter,
                                     transcribe: transcribeSamples,
-                                    verifyPiece: verifyPiece
+                                    verifyPiece: verifyPiece,
+                                    edit: streamedEdit
                                 )
                             }
                             if !texts.isEmpty {
@@ -2117,7 +2159,8 @@ public final class DictationController {
                                     skipSilentTail: silentTail,
                                     hasSpeechAfter: hasSpeechAfter,
                                     transcribe: transcribeSamples,
-                                    verifyPiece: verifyPiece
+                                    verifyPiece: verifyPiece,
+                                    edit: streamedEdit
                                 )
                             }
                         }
@@ -2179,7 +2222,8 @@ public final class DictationController {
                             skipSilentTail: silentTail,
                             hasSpeechAfter: hasSpeechAfter,
                             transcribe: transcribeSamples,
-                            verifyPiece: verifyPiece
+                            verifyPiece: verifyPiece,
+                            edit: streamedEdit
                         )
                     }
                     if case let .failed(error) = outcome {
@@ -2387,7 +2431,9 @@ public final class DictationController {
         var lockCouldNotCheck = false
         // Heard through the person's own voice, the take may be missing words
         // nobody counted.
-        var wordsLeftOut = recognized.usedSpeakerConditioning
+        let edit = streamedEdit.get()
+        var speakerCut = edit == .speakerCut
+        var wordsLeftOut = recognized.usedSpeakerConditioning || speakerCut
         let voiceLockFiltered: Bool
         // When native TS-FastConformer in-encoder conditioning already ran on
         // this take, bypass post-hoc Viterbi word deletion so real-room owner
@@ -2443,7 +2489,8 @@ public final class DictationController {
                 } else {
                     effectiveText = keptText
                     effectiveWords = keptWords
-                    wordsLeftOut = keptWords.count < recognized.words.count
+                    wordsLeftOut = wordsLeftOut || keptWords.count < recognized.words.count
+                    speakerCut = speakerCut || wordsLeftOut || keptText != recognized.text
                 }
             }
         } else {
@@ -2466,7 +2513,12 @@ public final class DictationController {
         // A long pause after a sentence marks a paragraph; the pipeline decides
         // whether the app the words are going to wants one.
         let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
-        let activePipeline = pipeline(insertionTarget)
+        // A speaker cut, a revised ending or a known microphone gap can
+        // remove “don't” or the end of a question. Keep “Send it” in the draft.
+        // Conditioning by itself and devices without a gap counter are unchanged.
+        let destination = pipeline(insertionTarget)
+        let missingAudio = (recording.lostAudio ?? .zero) > .zero
+        let activePipeline = speakerCut || edit == .revision || missingAudio ? destination.withoutReturn : destination
         var run: TextPipeline.Run
         if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
             let timedWords = effectiveWords.map {

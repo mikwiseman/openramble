@@ -59,16 +59,20 @@ public enum RepoContextResolver {
     }
 }
 
-/// Composes the roadmap deterministic text transforms (`SpokenShellIdioms`,
-/// `RepoAtFileFormatter`, and `SendItTargetPolicy`) cleanly around the shared core pipeline without altering conformance fixtures.
+/// Applies Mac shell and file formatting while preserving the core's command decision.
 struct RoadmapTextPostProcessor: TextProcessing {
     let wrapped: any TextProcessing
-    let target: TargetApplication?
     let category: ApplicationCategory
     let toneProfile: ToneProfile?
     let repoSnapshot: RepoContextSnapshot?
     var formatShellIdioms = true
-    let sendItPolicy: SendItTargetPolicy
+
+    var withoutReturn: any TextProcessing {
+        RoadmapTextPostProcessor(
+            wrapped: wrapped.withoutReturn, category: category, toneProfile: toneProfile,
+            repoSnapshot: repoSnapshot, formatShellIdioms: formatShellIdioms
+        )
+    }
 
     func run(_ recognized: String) -> TextPipeline.Run {
         transform(wrapped.run(recognized))
@@ -84,7 +88,6 @@ struct RoadmapTextPostProcessor: TextProcessing {
 
     private func transform(_ base: TextPipeline.Run) -> TextPipeline.Run {
         var text = base.output.text
-        var command = base.output.command
 
         guard !text.isEmpty, toneProfile != .literal else { return base }
 
@@ -98,18 +101,9 @@ struct RoadmapTextPostProcessor: TextProcessing {
             text = RepoAtFileFormatter.format(text, snapshot: repoSnapshot)
         }
 
-        // 3. Enforce SendItTargetPolicy safety invariants for opt-in non-terminal apps.
-        if command == nil, category != .terminal {
-            let decision = sendItPolicy.evaluate(text: text, target: target)
-            if decision.shouldSubmit {
-                text = decision.strippedText
-                command = .pressReturn
-            }
-        }
-
-        guard text != base.output.text || command != base.output.command else { return base }
+        guard text != base.output.text else { return base }
         return TextPipeline.Run(
-            output: TextPipeline.Output(text: text, command: command),
+            output: TextPipeline.Output(text: text, command: base.output.command),
             provenance: PipelineProvenance(
                 afterDictionary: base.provenance.afterDictionary,
                 finalText: text,

@@ -402,6 +402,8 @@ public struct AppEnvironment {
         let restoreReporter = ClipboardRestoreReporter()
         let visit = WritingVisit()
         let activeApplication = ActiveApplicationSnapshot(visit: visit)
+        var inserter = TextInserter(restoreReporter: restoreReporter, visit: visit)
+        inserter.currentSendItPolicy = { SendItTargetPolicy.saved(in: .standard) }
         let sharedMicrophoneFeed = SharedMicrophoneFeed()
         return AppEnvironment(
             defaults: .standard,
@@ -421,7 +423,7 @@ public struct AppEnvironment {
             mediaTransportDriver: SystemMediaTransportDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
-            inserter: TextInserter(restoreReporter: restoreReporter, visit: visit),
+            inserter: inserter,
             targetApplicationSnapshot: { activeApplication.current() },
             overlay: DictationOverlay(),
             makeSounds: { SystemSounds(enabled: $0) },
@@ -2090,12 +2092,7 @@ public final class AppState {
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
             ?? SettingsDefaults.translateTargetLanguage
-        if let sendItData = environment.defaults.data(forKey: RoadmapKeys.sendItPolicy),
-           let decodedSendIt = try? JSONDecoder().decode(SendItTargetPolicy.self, from: sendItData) {
-            sendItPolicy = decodedSendIt
-        } else {
-            sendItPolicy = SendItTargetPolicy()
-        }
+        sendItPolicy = SendItTargetPolicy.saved(in: environment.defaults)
         if environment.defaults.object(forKey: RoadmapKeys.momentFlagShortcut) == nil {
             momentFlagShortcut = SettingsDefaults.momentFlagShortcut
         } else {
@@ -8897,8 +8894,8 @@ public final class AppState {
     /// must be remembered when ruling one of two places.
     ///
     /// `category` is the kind of app the words are going to. Prose apps get
-    /// paragraph breaks; terminals get verbatim text and may honour a spoken
-    /// "Send it."; an unknown app is treated as verbatim. Meetings have no app:
+    /// paragraph breaks. Only terminals and apps enabled for “Send it” may
+    /// submit. Unknown apps get verbatim text. Meetings have no app:
     /// verbatim, and nothing is ever pressed. A take recognized again from
     /// History uses the kind its take went to.
     func makePipeline(
@@ -8954,7 +8951,11 @@ public final class AppState {
             wrapped: SharedCorePipeline(
                 replacements: StarterDictionary.missing(from: replacements) + replacements,
                 snippets: snippets,
-                allowPressReturnCommand: category == .terminal,
+                // The core checks the spoken ending before replacements and cleanup.
+                // Rechecking the finished text can revive a withdrawn “Send it.”
+                allowPressReturnCommand: target == nil
+                    ? category == .terminal && sendItPolicy.allowAllTerminals
+                    : sendItPolicy.isEnabled(for: target),
                 spokenCorrections: spokenCorrections,
                 mode: mode ?? category.defaultMode,
                 context: DictationContext(
@@ -8972,12 +8973,10 @@ public final class AppState {
         )
         return RoadmapTextPostProcessor(
             wrapped: corePipeline,
-            target: target,
             category: category,
             toneProfile: toneProfile,
             repoSnapshot: activeRepoContext,
-            formatShellIdioms: !RetiredSwitch.formatSpokenShellIdioms.isOff(in: defaults),
-            sendItPolicy: sendItPolicy
+            formatShellIdioms: !RetiredSwitch.formatSpokenShellIdioms.isOff(in: defaults)
         )
     }
 

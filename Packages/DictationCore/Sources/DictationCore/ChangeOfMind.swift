@@ -449,6 +449,21 @@ enum ChangeOfMind {
         while sentenceStart > 0, !endsSentence(tokens[sentenceStart - 1]) { sentenceStart -= 1 }
         var sentenceEnd = new.end
         while sentenceEnd + 1 < tokens.count, !endsSentence(tokens[sentenceEnd]) { sentenceEnd += 1 }
+        let before = tokens[sentenceStart..<from]
+        guard !LiteralRequest.quoted(
+            before: before, first: tokens[from], after: tokens[(new.end + 1)..<(sentenceEnd + 1)],
+            correctingNumber: old.kind == .number, text: \.text, word: \.word
+        ) else { return false }
+        if old.kind == .weekday || old.kind == .relativeDay || old.kind == .month {
+            guard !LiteralRequest.bothDates(before.prefix(11).map(\.word), previous: false) else { return false }
+            if sentenceStart > 0, [".", "!"].contains(tokens[sentenceStart - 1].trail) {
+                var previous = sentenceStart - 1
+                while previous > 0, !endsSentence(tokens[previous - 1]) { previous -= 1 }
+                let request = tokens[previous..<sentenceStart]
+                if request.allSatisfy({ $0.isPlain && !$0.isProtected }),
+                   LiteralRequest.bothDates(request.prefix(11).map(\.word), previous: true) { return false }
+            }
+        }
         guard !tokens[sentenceStart...sentenceEnd].contains(where: { votes.contains($0.word) }) else { return false }
         // "На среду, нет, на четверг есть": what there is and what there is not.
         let says = (sentenceStart...sentenceEnd).contains { index in

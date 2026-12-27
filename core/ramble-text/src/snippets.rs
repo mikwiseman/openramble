@@ -14,6 +14,15 @@ pub struct VoiceSnippet {
 
 /// Expands matching snippet triggers outside protected spans.
 pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> String {
+    expanding(snippets, text, spans, |_| {})
+}
+
+fn expanding(
+    snippets: &[VoiceSnippet],
+    text: &str,
+    spans: &[ProtectedSpan],
+    mut changed: impl FnMut(&str),
+) -> String {
     let mut active: Vec<VoiceSnippet> = snippets
         .iter()
         .map(|snippet| VoiceSnippet {
@@ -43,6 +52,7 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
         let normalized_input = normalized_words(stripped_standalone);
         for snippet in &active {
             if normalized_input == normalized_words(&snippet.trigger) {
+                changed(&snippet.expansion);
                 return snippet.expansion.clone();
             }
         }
@@ -58,6 +68,7 @@ pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> 
             &current_spans,
         );
         if replaced != result {
+            changed(&replaced);
             result = replaced;
             current_spans = span::detect(&result);
         }
@@ -198,6 +209,7 @@ pub(crate) fn apply_after_spelling(
     source: &str,
     text: &str,
     replacements: &[crate::dictionary::DictionaryReplacement],
+    changed: impl FnMut(&str),
 ) -> String {
     if snippets.is_empty() || text.is_empty() {
         return text.to_owned();
@@ -250,7 +262,7 @@ pub(crate) fn apply_after_spelling(
             ..snippet.clone()
         });
     }
-    apply(&rules, text, &spans)
+    expanding(&rules, text, &spans, changed)
 }
 
 fn is_product(span: &ProtectedSpan) -> bool {

@@ -23,6 +23,8 @@ In [the 0.70.0 examples](../../docs/release-notes/0.70.0.md), returning users ca
 ## Keeping a long thought intact
 
 - **Hands-free dictation.** [Finding the shortcut](https://github.com/mikwiseman/openramble/issues/352) and [waiting through a pause](https://github.com/mikwiseman/openramble/issues/353) came from the same reporter. [A contributed hint](https://github.com/mikwiseman/openramble/pull/354) puts the gesture beside the key. [Mac 0.70.0](https://github.com/mikwiseman/openramble/releases/tag/v0.70.0) shipped [#357](https://github.com/mikwiseman/openramble/pull/357). It explains how to finish, keeps the Fn warning visible and offers 2, 5, 10 or 30 seconds of quiet. A pause with no mic samples could carry an old timer into the next sentence. Reset the timer at both edges of a pause. Ask whether the speaker could finish a thought without holding a key.
+- **Two notes in a row.** [0.70.1](../../docs/release-notes/0.70.1.md) keeps the last words with their own recording, even when the next note has started. Reproduce the delay with a blocked recognizer. Switch the speaker choice once and switch the microphone away and back before unblocking it. The recorded samples determine which voice to follow. On a missing section, show what needs another try and keep the sound. This tests the handoff in software. Check live microphone changes separately.
+
 - **Large libraries.** Keep this fix separate. Reopening a 300-item library with rows 3, 151 and 300 selected worked locally on macOS 27. [The same revision on macOS 26](https://github.com/mikwiseman/openramble/actions/runs/52090157454/job/161074068254) retained one row. Require all three in the native table and the page model, including after a search. Preserve this check when comparing opening times. A later change preserved the choice through a long search and let a simulated click select a single row. All 44 local checks passed on macOS 27. Repeat on macOS 26 and try keyboard and VoiceOver during initial loading.
 
 ## Quiet voices and crowded rooms
@@ -37,6 +39,8 @@ In [the 0.70.0 examples](../../docs/release-notes/0.70.0.md), returning users ca
 | Simulated whisper, matched video | 77.85 | 81.52 | +3.67 |
 
 With three mics, adding the matched video saved about 11% of the **remaining** speech errors in this simulation. The microphone change also increased output while the intended speaker was silent, from 113 words on five takes to 132 on six. Eleven simulated whispers went blank. A lower average error rate alone would have picked an unsafe default.
+
+From one microphone to three with video, the same ordinary speech went from 20.98 to 14.61 word errors per 100 words. That is about 30% fewer errors in this simulation. It tells us to try a real café. We still need to test real whispers.
 
 **The order of the speaker check can erase a potential gain.** On 27 December we replayed 20 pairs of [LibriSpeech test-clean](https://www.openslr.org/12/) readers. Each reader took a turn as the target and as the competing speaker. Two separate enrollment lines let 37 of 40 readers finish the lesson. We simulated a moving room with the competing voice 5 dB louder, then removed either speaker in turn. This trial used one raw channel as the control. We still need to compare against the normal Mac input.
 
@@ -61,6 +65,12 @@ We stopped on that first false admission, before trying any target speech. This 
 
 **Suppressing noise can erase a whisper.** In a small replay with the Core ML DeepFilterNet3 port and simulated three-channel inputs, all five noisy solo whisper cases became blank. Errors rose from 18 to 38. These were reused development clips. Compare alternative settings against the same unprocessed input before considering a live test.
 
+**Reject the rule that both microphone paths must agree.** On [Edinburgh VCTK 0.92](https://doi.org/10.7488/ds/2645) the first reader to finish enrollment spoke 12 words. Alone, both paths got all 12. With a second voice 5 dB louder in a simulated room, the single channel had three errors. Requiring exact agreement with the three-microphone mix erased all 12 words. Stop at this first lost sentence as planned. Only one of four attempted enrollments succeeded, and the remaining 12 readers were never evaluated. This exposes a failure, without estimating its frequency. Test a warning that leaves the text editable next.
+
+## When two recognizers disagree
+
+On 80 English turns with 1,964 reference words and the intended speaker present, a vote across two recognizers and up to three audio inputs fixed one word and broke another. The original and the vote each made 475 errors. A Qwen3 0.6B check kept only the bad change (476 errors). Qwen3 4B Base rejected both (475). Keep the first draft. To earn a switch, a helper needs to reduce errors on previously unheard speech without adding bystander words. Count every changed word, including damage to correct text.
+
 ## Small speech models
 
 On an M4 Pro, TinyASR ran offline at 58.6× real time across 120 public practice items, 293 seconds of audio, four threads, beam four, full context, language detection restricted to English and Russian. The comparison uses archived whole-app results, so it cannot isolate the model from preprocessing.
@@ -76,8 +86,12 @@ A second reader sometimes blocks good corrections too. On an independent name te
 
 ## Cleanup and commands
 
+- **A cleaned phrase is still a phrase.** [0.70.2](../../docs/release-notes/0.70.2.md) checks the words just before a saved shortcut expands. Removing “um” can make the shortcut match. A later “Send it” from the shortcut must never authorize a keystroke. Check the [shared text tests](../../Packages/DictationCore/Tests/DictationCoreTests/TextPipelineTests.swift) and the [Mac destination](../../apps/macos/OpenRambleTests/AppStateTakeDestinationTests.swift) with a fake keyboard. Include a real, separate command to catch unnecessary refusals.
+
 - **Punctuation.** On 128 English and 128 Russian sentences the existing pipeline matched the reference 156 times. Adding one missing final period reached 188, EmpirioLabs 192 and mmBERT 190. Scoring ignored case and repeated whitespace. On 96 authored, completely unpunctuated passages a period matched 18 versus 75 with EmpirioLabs. Choose the baseline that resembles the input. Keep the original question intent.
 - **Optional rewriting.** The small Voice2Text specialist handled a currency correction but reversed a decision to print posters. It preserved 47 of 48 controls with the existing checks. One reversed instruction is enough to keep automatic rewriting off. Test corrections, retractions, negatives, numbers and unchanged text independently.
+- **What a preview saves.** On 80 new fictional English notes we compared Qwen3.5 0.8B with the [Voice2Text specialist](models.md). Each saw the same prompt and words. The specialist with its checks fixed 10 of 40 messy notes exactly but changed formatting in 10 of 40 clean notes. Requiring a single deletion that could be previewed and undone preserved all 40 clean notes, with six exact repairs. The base model and agreement each gave three exact repairs with the same restriction. Six missed our goal of ten. Leave automatic editing off. Compare against the app’s existing cleanup first.
+
 - **Speech versus action.** An action word can be a quote, a question or the remainder of a longer sentence after speaker filtering. Exercise the final keystroke as well as the text. Count unwanted send and delete operations separately. Use a fake destination. Keep destructive actions behind confirmation and ordinary dictation editable.
 
 ## Personal learning

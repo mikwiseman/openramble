@@ -2098,6 +2098,10 @@ extension CleanVerbatim {
                     continue
                 }
                 let start = index + 1 - length
+                guard !quotedRestart(from: start, to: index) else {
+                    index += 1
+                    continue
+                }
                 let opener = opensSentence(at: start) && !items[start].startsLowercase
                 remove(start...index)
                 if opener, start < items.count, !items[start].isProtected { capitalizeFirstLetter(at: start) }
@@ -2168,13 +2172,26 @@ extension CleanVerbatim {
             return nil
         }
 
+        private func quotedRestart(from start: Int, to end: Int) -> Bool {
+            var left = start
+            while left > 0, !endsSentence(at: left - 1) { left -= 1 }
+            guard left < start else { return false }
+            var right = end
+            while right + 1 < items.count, !endsSentence(at: right) { right += 1 }
+            return LiteralRequest.quoted(
+                before: items[left..<start], first: items[start], after: items[(end + 1)..<(right + 1)],
+                text: \.text, word: \.word
+            )
+        }
+
         mutating func collapseStutters() -> Bool {
             var changed = false
             var index = 1
             while index < items.count {
                 let previous = items[index - 1]
                 let current = items[index]
-                guard isStutter(previous, current, at: index) else {
+                guard isStutter(previous, current, at: index),
+                      !quotedRestart(from: index - 1, to: index) else {
                     index += 1
                     continue
                 }

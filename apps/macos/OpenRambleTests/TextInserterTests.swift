@@ -729,6 +729,25 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(system.frontmostApplication(), browser)
     }
 
+    func testTerminalPermissionRevokedAfterPasteStopsOnlyTheReturn() async throws {
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 303, localizedName: "Terminal")
+        system.setFrontmost(terminal)
+        inserter.currentSendItPolicy = { SendItTargetPolicy() }
+        try await inserter.insert("echo hello", into: terminal)
+        inserter.currentSendItPolicy = { SendItTargetPolicy(allowAllTerminals: false) }
+        try await inserter.pressReturn(into: terminal)
+        XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V)])
+
+        // A separate app permission still works, even without the broad switch.
+        system.setFrontmost(target)
+        inserter.currentSendItPolicy = {
+            SendItTargetPolicy(enabledBundleIdentifiers: ["com.apple.TextEdit"], allowAllTerminals: false)
+        }
+        try await inserter.pressReturn(into: target)
+        XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V), CGKeyCode(kVK_Return)])
+    }
+
     /// "Send it." presses Return where the paste went: both keys take the same
     /// route, so a panel over a terminal never gets the text while the terminal
     /// runs whatever was on its command line.

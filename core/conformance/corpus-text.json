@@ -18780,5 +18780,485 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Добавь ещ\u0435\u0308 I модель."
+  },
+  {
+    "name": "literal-en-quote-direct",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this we meet on Friday, sorry, Saturday."
+  },
+  {
+    "name": "literal-ru-quote-exact",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скажи понедельник, точнее, среда, именно как написано."
+  },
+  {
+    "name": "literal-ru-quote-lead",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Пожалуйста, запиши дословно мы созвонимся в четверг, вернее, в воскресенье."
+  },
+  {
+    "name": "literal-en-quote-repeat",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this Can we move the, can we move the table outside?"
+  },
+  {
+    "name": "literal-ru-quote-repeat",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скажи дословно Нам нужно посмотреть на, нам нужно посмотреть на последний чертёж."
+  },
+  {
+    "name": "literal-en-both",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "I need both dates in the record. Move the call to Wednesday, sorry, Friday."
+  },
+  {
+    "name": "literal-ru-both",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Мне нужны обе даты в записи. Перенеси встречу на четверг, вернее, на субботу."
+  },
+  {
+    "name": "literal-en-quote-pair",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "“We travel on Friday, sorry, on Monday after lunch.”"
+  },
+  {
+    "name": "literal-en-stutter",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this I I need the ladder now."
+  },
+  {
+    "name": "literal-ru-quoted-number",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "«Мы отдадим два, нет, три листа завтра»."
+  },
+  {
+    "name": "literal-en-quote-closed",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this “Good morning,” then leave on Friday, sorry, Saturday."
+  },
+  {
+    "name": "literal-en-quote-sum",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this price for Friday, sorry, Tuesday."
+  },
+  {
+    "name": "literal-en-correct-dates",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "I need both dates corrected. Move it to Wednesday, sorry, Friday."
+  },
+  {
+    "name": "literal-ru-question",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Оставь обе даты? Мы пойдём в среду, точнее, в пятницу."
+  },
+  {
+    "name": "literal-ru-quote-pair",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "«Мы уезжаем в четверг, точнее, в пятницу утром»."
+  },
+  {
+    "name": "literal-en-quote-next",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this We meet on Friday, sorry, Saturday. Move the call to Wednesday, sorry, Friday."
+  },
+  {
+    "name": "literal-ru-quote-other",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Сохрани обе даты. Я нашёл шесть, нет, восемь книг в шкафу."
+  },
+  {
+    "name": "literal-en-price",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "I can quote the price. Book a table for six, no, eight."
+  },
+  {
+    "name": "literal-ru-plain",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Перенеси встречу на четверг, вернее, на субботу."
+  },
+  {
+    "name": "literal-en-not-both",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Do not keep both dates. Move it to Wednesday, sorry, Friday."
+  },
+  {
+    "name": "literal-ru-distant",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Мне нужны обе даты. Встреча прошла. Мы пойдём в среду, точнее, в пятницу."
+  },
+  {
+    "name": "literal-en-request",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Can we move the, can we move the table outside?"
+  },
+  {
+    "name": "literal-en-exact-qty",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Write exactly five, no, ten lines."
+  },
+  {
+    "name": "literal-en-phrase-modified",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Keep the phrase for Saturday, sorry, for Sunday."
+  },
+  {
+    "name": "literal-ru-not-a-quote",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Сохрани слова в файле в среду, точнее, в пятницу."
+  },
+  {
+    "name": "literal-ru-until",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Оставь слова до четверга, точнее, до пятницы."
+  },
+  {
+    "name": "literal-en-phrase-subject",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy the phrase Lunch costs five, no, eight pounds per person."
+  },
+  {
+    "name": "literal-ru-phrase-subject",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скопируй фразу Самолёты летят в субботу, точнее, в среду до рассвета."
+  },
+  {
+    "name": "literal-en-phrase-into",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy the phrase to the report on Wednesday, sorry, on Friday."
+  },
+  {
+    "name": "literal-en-phrase-from",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy the phrase from our list on Sunday, sorry, on Wednesday."
+  },
+  {
+    "name": "literal-ru-phrase-source",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скопируй фразу Анны в среду, вернее, в четверг."
+  },
+  {
+    "name": "literal-ru-phrase-index",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скопируй фразу номер три, нет, семь."
+  },
+  {
+    "name": "literal-en-phrase-times",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy the phrase five, no, seven times."
+  },
+  {
+    "name": "literal-ru-phrase-into",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скопируй фразу в письмо в среду, точнее, в пятницу."
+  },
+  {
+    "name": "literal-en-named-phrase-count",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy this phrase Hello five, no, eight times."
+  },
+  {
+    "name": "literal-ru-named-phrase-count",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скопируй фразу Привет два, нет, пять раз."
+  },
+  {
+    "name": "literal-en-named-phrase-where",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy this phrase Great results into my file on Sunday, sorry, on Thursday."
+  },
+  {
+    "name": "literal-ru-named-phrase-where",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скопируй фразу Доброе утро на плакат в среду, вернее, в пятницу."
+  },
+  {
+    "name": "literal-en-source-page",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Transcribe verbatim from page six, no, page nine."
+  },
+  {
+    "name": "literal-en-source-chapter",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy verbatim chapter five, no, seven."
+  },
+  {
+    "name": "literal-en-repeat-how-many",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Repeat verbatim two, no, three times."
+  },
+  {
+    "name": "literal-ru-repeat-how-many",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скажи дословно два, нет, три раза."
+  },
+  {
+    "name": "literal-ru-destination",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Запиши дословно в книгу в среду, вернее, в пятницу."
+  },
+  {
+    "name": "literal-ru-source-page",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Запиши слово в слово со страницы три, нет, семь."
+  },
+  {
+    "name": "literal-en-count-quoted",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Transcribe verbatim We visited five, no, nine times."
+  },
+  {
+    "name": "literal-ru-count-quoted",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Повтори дословно Мы были там два, нет, три раза."
+  },
+  {
+    "name": "literal-ru-location-content",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Повтори дословно В комнате пять, нет, семь растений."
+  },
+  {
+    "name": "literal-ru-location-copy",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Скопируй фразу На столе пять, нет, семь книг."
+  },
+  {
+    "name": "literal-en-location-content",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Copy the phrase On stage there are five, no, eight chairs."
+  },
+  {
+    "name": "literal-ru-location-count",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Повтори дословно В файл пять, нет, семь раз."
+  },
+  {
+    "name": "literal-ru-location-index",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Повтори дословно В строку пять, нет, семь из списка."
+  },
+  {
+    "name": "literal-en-location-page",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Transcribe verbatim On page five, no, eight of the report."
+  },
+  {
+    "name": "en-send-question",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Draft ready. Send it?"
+  },
+  {
+    "name": "ru-send-question",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "План готов. Отправь?"
+  },
+  {
+    "name": "en-press-question",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Draft ready. Press enter?!"
+  },
+  {
+    "name": "ru-press-question",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "План готов. Энтер!?"
+  },
+  {
+    "name": "en-question-then-send",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Ready? Send it."
+  },
+  {
+    "name": "ru-question-then-send",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "План готов? Отправь."
+  },
+  {
+    "name": "mixed-send-question",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "План готов. Send it?"
+  },
+  {
+    "name": "newline-question",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Draft. New line?"
   }
 ]

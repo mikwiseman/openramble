@@ -664,6 +664,18 @@ enum RetiredStyles {
     }
 }
 
+extension SendItTargetPolicy {
+    /// A new installation uses the ordinary defaults. A damaged preference
+    /// cannot establish permission for a key in another app.
+    static func saved(in defaults: UserDefaults) -> SendItTargetPolicy {
+        guard let raw = defaults.object(forKey: RoadmapKeys.sendItPolicy) else { return SendItTargetPolicy() }
+        guard let data = raw as? Data, let policy = try? JSONDecoder().decode(Self.self, from: data) else {
+            return SendItTargetPolicy(allowAllTerminals: false)
+        }
+        return policy
+    }
+}
+
 enum RoadmapKeys {
     static let autoPauseMedia = "autoPauseMedia"
     static let targetAppLockEnabled = "targetAppLockEnabled"

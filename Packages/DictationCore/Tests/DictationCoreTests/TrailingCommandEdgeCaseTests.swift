@@ -133,6 +133,24 @@ final class TrailingCommandEdgeCaseTests: XCTestCase {
         }
     }
 
+    func testQuestionBelongsToTheLastPhraseOnly() {
+        for tail in ["Send it", "Press enter", "Отправь", "Отправить", "Энтер"] {
+            for ending in ["?", "?!", "!?", " ? !."] {
+                let text = "План готов. \(tail)\(ending)"
+                let parsed = TrailingCommandParser.parse(text)
+                XCTAssertNil(parsed.command, text)
+                XCTAssertEqual(parsed.text, text)
+            }
+            let command = TrailingCommandParser.parse("План готов? \(tail)!")
+            XCTAssertEqual(command.command, .pressReturn, tail)
+            XCTAssertEqual(command.text, "План готов?")
+        }
+        // Only “Press enter” is a command in English.
+        XCTAssertNil(TrailingCommandParser.parse("Draft. Enter.").command)
+        XCTAssertNil(TrailingCommandParser.parse("Draft. Enter?").command)
+        XCTAssertEqual(TrailingCommandParser.parse("Draft. New line?").command, .newLine)
+    }
+
     func testEnglishMultiWordCommandWorks() {
         let result = TrailingCommandParser.parse("looks good send it")
 

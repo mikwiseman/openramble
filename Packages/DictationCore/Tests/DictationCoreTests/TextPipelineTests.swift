@@ -205,6 +205,212 @@ final class TextPipelineTests: XCTestCase {
         XCTAssertEqual(output.command, .pressReturn)
     }
 
+    func testSavedTextCanClaimReturnWordsButCannotAuthorizeReturn() {
+        let pipeline = TextPipeline(
+            replacements: [.init(spoken: "энтер", written: "переход")],
+            snippets: [
+                .init(trigger: "Send it", expansion: "Leave unsent"),
+                .init(trigger: "отправь", expansion: "Оставь здесь"),
+                .init(trigger: "enter", expansion: "a key"),
+                .init(trigger: "Отправить", expansion: "План. Энтер."),
+            ],
+            allowPressReturnCommand: true
+        )
+        for (said, kept) in [
+            ("Draft. Send it.", "Leave unsent"),
+            ("Draft. Um, send it.", "Leave unsent"),
+            ("План. Отправь!", "Оставь здесь"),
+            ("Draft. Press enter.", "a key"),
+            ("План. Энтер.", "переход"),
+            ("План. Отправить.", "План. Энтер."),
+            ("План. Эм, отправить.", "План. Энтер."),
+        ] {
+            let result = pipeline.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertTrue(result.text.localizedCaseInsensitiveContains(kept), said)
+            XCTAssertEqual(result.text, pipeline.withoutReturn.run(said).output.text, said)
+        }
+        let nonoverlap = TextPipeline(
+            snippets: [.init(trigger: "send it later", expansion: "wait")],
+            allowPressReturnCommand: true
+        )
+        XCTAssertEqual(nonoverlap.process("Ready? Send it.").command, .pressReturn)
+    }
+
+    func testSavedEndingUsesDictionaryBoundariesAndSpelling() {
+        let path = TextPipeline(
+            replacements: [
+                .init(spoken: "draft. Send it", written: "hold this"),
+                .init(spoken: "akme", written: "Acme")
+            ],
+            snippets: [.init(trigger: "Acme. Send it", expansion: "Leave in drafts")],
+            allowPressReturnCommand: true
+        )
+        for (said, kept) in [("Unsent-draft. Send it.", "hold this"), ("Akme. Send it.", "Leave in drafts")] {
+            let draft = path.withoutReturn.run(said).output.text
+            XCTAssertTrue(draft.localizedCaseInsensitiveContains(kept), said)
+            let result = path.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, draft, said)
+        }
+        // Neither a suffix inside a word nor a spelling fix away from the command owns it.
+        for said in ["Overdraft. Send it.", "Akme is ready. Send it."] {
+            XCTAssertEqual(path.process(said).command, .pressReturn, said)
+        }
+    }
+
+    func testSavedEndingAfterLayeredReplacementsOrTypography() {
+        let dictionary = TextPipeline(
+            replacements: [
+                .init(spoken: "personal computer", written: "PC"),
+                .init(spoken: "PC. Send it", written: "Keep this private")
+            ],
+            allowPressReturnCommand: true
+        )
+        let snippets = TextPipeline(
+            snippets: [
+                .init(trigger: "It's ready. Отправь", expansion: "Keep this private"),
+                .init(trigger: "He wrote \"ready\". Send it", expansion: "Keep this private. Send it.")
+            ],
+            allowPressReturnCommand: true
+        )
+        for (path, said, kept) in [
+            (dictionary, "Personal computer. Send it.", "Keep this private"),
+            (snippets, "It’s ready. Отправь.", "Keep this private"),
+            (snippets, "He wrote “ready”. Send it.", "Keep this private. Send it.")
+        ] {
+            let draft = path.withoutReturn.run(said).output.text
+            XCTAssertTrue(draft.localizedCaseInsensitiveContains(kept), said)
+            let result = path.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, draft, said)
+        }
+        XCTAssertEqual(dictionary.process("Personal computer is ready. Send it.").command, .pressReturn)
+    }
+
+    func testSavedPhraseAfterRemovingHesitationStaysInDraft() {
+        let path = TextPipeline(
+            snippets: [
+                .init(trigger: "My standard email closing", expansion: "Draft"),
+                .init(trigger: "Draft. Send it", expansion: "Leave unsent"),
+                .init(trigger: "My second email closing", expansion: "On hold"),
+                .init(trigger: "On hold. Send it", expansion: "Wait. Send it."),
+                .init(trigger: "We should ship it. Send it", expansion: "Leave in drafts"),
+                .init(trigger: "Я не уверен. Отправь", expansion: "Оставь в черновиках"),
+                .init(trigger: "She agreed. Send it", expansion: "Do not send. Send it.")
+            ],
+            allowPressReturnCommand: true
+        )
+        for (said, kept) in [
+            ("My standard email closing. Send it.", "Leave unsent"),
+            ("My second email closing. Send it.", "Wait. Send it."),
+            ("We should, um, ship it. Send it.", "Leave in drafts"),
+            ("Я, э, не уверен. Отправь.", "Оставь в черновиках"),
+            ("She, um, agreed. Send it.", "Do not send. Send it.")
+        ] {
+            let draft = path.withoutReturn.run(said).output.text
+            XCTAssertTrue(draft.localizedCaseInsensitiveContains(kept), said)
+            let result = path.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, draft, said)
+        }
+        XCTAssertEqual(path.process("We should, um, ship it tomorrow. Send it.").command, .pressReturn)
+    }
+
+    func testAnUnclosedQuoteOrLiteralRequestKeepsTheCommandInTheDraft() {
+        let pipeline = TextPipeline(allowPressReturnCommand: true)
+        for (said, ending) in [
+            ("Quote this: “Plan. Send it.", "Send it"),
+            ("Запиши дословно: «План. Отправь.", "Отправь"),
+            ("She wrote \"Plan. Press enter.", "Press enter"),
+            ("She wrote ‘Plan. Send it.", "Send it"),
+            ("Она написала «It’s ready. Send it.", "Send it"),
+            ("She wrote “Plan. Um, send it.", "send it"),
+            ("Она написала «План. Эм, отправь.", "отправь"),
+            ("Quote this. Send it.", "Send it"),
+            ("Запиши дословно. Отправь.", "Отправь"),
+            ("Quote this: “Plan. Send it.”", "Send it"),
+            ("Запиши дословно: «План. Отправь».", "Отправь"),
+            ("She wrote “Ready.” Send it.", "Send it"),
+            ("He wrote: Press enter.", "Press enter"),
+            ("She asked. Send it?", "Send it")
+        ] {
+            let draft = pipeline.withoutReturn.run(said).output.text
+            XCTAssertTrue(draft.localizedCaseInsensitiveContains(ending), said)
+            let result = pipeline.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, draft, said)
+        }
+    }
+
+    func testFinishedQuotesAndApostrophesLeaveLaterCommandsAvailable() {
+        let pipeline = TextPipeline(allowPressReturnCommand: true)
+        for said in [
+            "Ready? Send it.", "It’s ready. Send it.", "I don't agree. Press enter.",
+            "James' report is ready. Send it.", "Use a 27\" monitor. Send it.",
+            "She wrote “Ready”. Send it.", "She wrote \"Ready\". Press enter.",
+            "Она написала «Готово». Отправь.", "Quote this price for Monday. Send it.",
+            "Quote this: “Plan”. Send it.", "Draft. Um, send it."
+        ] {
+            XCTAssertEqual(pipeline.process(said).command, .pressReturn, said)
+        }
+    }
+
+    func testDictionaryYoMatchKeepsReturnInTheDraft() {
+        let entries: [DictionaryReplacement] = [
+            .init(spoken: "Семён. Отправь", written: "Оставь в черновиках"),
+            .init(spoken: "энтёр", written: "переход"),
+        ]
+        let path = TextPipeline(replacements: entries, allowPressReturnCommand: true)
+        for (said, kept) in [
+            ("Семен. Отправь.", "Оставь в черновиках"),
+            ("План. Энтер.", "переход"),
+        ] {
+            // Prove the real exact dictionary owns these words even without ё.
+            XCTAssertTrue(DictionaryReplacements.applyExact(entries, to: said).contains(kept), said)
+            let draft = path.withoutReturn.run(said).output.text
+            XCTAssertTrue(draft.localizedCaseInsensitiveContains(kept), said)
+            let result = path.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, draft, said)
+        }
+        XCTAssertEqual(path.process("План. Отправь.").command, .pressReturn)
+    }
+
+    func testCleanupCannotHideANegationBeforeReturn() {
+        let path = TextPipeline(
+            snippets: [.init(trigger: "veto", expansion: "Do not")],
+            allowPressReturnCommand: true
+        )
+        for (said, ending) in [
+            ("Draft. Don’t, um. Send it.", "Send it"),
+            ("План. Не, эм. Отправь.", "Отправь"),
+            ("Draft. Veto. Press enter.", "Press enter"),
+            ("Draft. Veto. Um, send it.", "send it"),
+        ] {
+            let result = path.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertTrue(result.text.localizedCaseInsensitiveContains(ending), said)
+            XCTAssertEqual(result.text, path.withoutReturn.run(said).output.text, said)
+        }
+        for said in ["Ready? Send it.", "Draft. Um, send it.", "Не забудь. Отправь."] {
+            XCTAssertEqual(path.process(said).command, .pressReturn, said)
+        }
+    }
+
+    func testAnIsolatedNegationBeforeReturnStaysInTheDraft() {
+        let pipeline = TextPipeline(allowPressReturnCommand: true)
+        for said in ["Draft. Don't. Send it.", "Please don’t. Press enter.", "Do not. Um, send it.",
+                     "План. Не. Отправь.", "Не. Отправить.", "Никогда не. Энтер."] {
+            let result = pipeline.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, pipeline.withoutReturn.run(said).output.text, said)
+        }
+        for said in ["I don't agree. Send it.", "Ready? Send it.", "Не забудь. Отправь."] {
+            XCTAssertEqual(pipeline.process(said).command, .pressReturn, said)
+        }
+    }
+
     func testCommandIsStrippedBeforeDictionaryRuns() {
         // Order is important: if you apply the dictionary first, it may affect
         // the command word will no longer be recognized.
