@@ -495,7 +495,7 @@
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Neizdevās atvērt atlasīto failu.";
-"Allow" = "Allow";
+"Allow" = "Atļaut";
 "Clean-up and spoken commands work when you speak English or Russian." = "Attīrīšana un balss komandas darbojas, kad runājat angliski vai krieviski.";
 "“Scratch that”" = "„Scratch that”";
 "“New line”" = "„New line”";
