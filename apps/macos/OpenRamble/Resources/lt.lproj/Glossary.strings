@@ -81,7 +81,7 @@
 "Type for you" = "Rašyti už jus";
 "Know the words" = "Suprasti žodžius";
 "Know your voice" = "Pažinti jūsų balsą";
-"Optional. In a loud room Ramble then hears only you." = "Neprivaloma. Triukšmingoje patalpoje Ramble tada girdės tik jus.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "Neprivaloma. Triukšmingoje patalpoje Ramble padeda atfiltruoti kitus kalbėtojus.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Baigę paspauskite klavišą %@. Escape atšaukia diktavimą.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Jie lieka paslėpti, kol Ramble girdi tik jus.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble pažįsta jūsų balsą. Triukšmingoje patalpoje dabar girdės tik jus.";
+"Ramble knows your voice." = "Ramble pažįsta jūsų balsą.";
 "Learned from your latest dictations on this Mac." = "Išmokta iš naujausių jūsų diktavimų šiame Mac.";
 "Read it aloud instead" = "Verčiau perskaityti garsiai";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Perskaitykite tai garsiai, taip, kaip paprastai kalbate. Užtruks apie 15 sekundžių, tik vieną kartą.";

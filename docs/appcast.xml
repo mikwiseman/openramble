@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.69.1</title>
-      <pubDate>Sat, 26 Dec 2026 12:46:30 +0300</pubDate>
-      <sparkle:version>138</sparkle:version>
-      <sparkle:shortVersionString>0.69.1</sparkle:shortVersionString>
+      <title>0.69.2</title>
+      <pubDate>Sun, 27 Dec 2026 14:48:32 +0300</pubDate>
+      <sparkle:version>139</sparkle:version>
+      <sparkle:shortVersionString>0.69.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;Ramble 0.69.1&lt;/h2&gt;&lt;p&gt;Your words are safer, and little words stay as you said them.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;A quick second dictation, a short last word or a recording that stops early is less likely to go missing.&lt;/li&gt;&lt;li&gt;A short word in your dictionary changes only where it fits. Teach Ramble that &amp;quot;I&amp;quot; can mean &amp;quot;AI&amp;quot;, and &amp;quot;I think I&amp;#x27;ll build an I model&amp;quot; arrives as &amp;quot;I think I&amp;#x27;ll build an AI model&amp;quot;.&lt;/li&gt;&lt;li&gt;&amp;quot;I I think&amp;quot; becomes &amp;quot;I think&amp;quot;, and a doubled &amp;quot;uh uh&amp;quot; goes.&lt;/li&gt;&lt;li&gt;Common app names get their capital letters in English and Russian: &amp;quot;Save it in Telegram&amp;quot;. The spelling you taught Ramble comes first.&lt;/li&gt;&lt;li&gt;Deleted means deleted, also while a dictation is still being written. Its words go from Paste last dictation too.&lt;/li&gt;&lt;li&gt;Paste last dictation gives you your newest words, also after an older dictation is finished late.&lt;/li&gt;&lt;li&gt;Quit waits until your recording is saved. If that ever takes too long, a second Quit closes Ramble.&lt;/li&gt;&lt;/ul&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.69.1/OpenRamble-0.69.1.dmg" length="32126198" type="application/octet-stream" sparkle:edSignature="Ze70QAt6tlJIXjFaWZI8iQF8ZZwt6d0AJqlg2QpSjw8A8jPkTpKE3aA60FoOs2XN6Kpb5vAuC5GEdP5XNh1RCw==" />
+      <description>&lt;h2&gt;Ramble 0.69.2&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Teaching Ramble your voice is easier. The ring now picks up quieter speech and short words between pauses.&lt;/li&gt;&lt;li&gt;To focus on your voice in a busy room, search for “Only me” in the Ramble window. Choose “Everyone here” when you want to include others. You can find both choices in all 26 languages.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;How did Voice Lock work for you? Tell us what happened and which microphone you used at github.com/mikwiseman/openramble/issues. Please leave out recordings and private text.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.69.2/OpenRamble-0.69.2.dmg" length="32127645" type="application/octet-stream" sparkle:edSignature="+nObsm81jgxsdGMVLmUNjED4SPA0ExQbCppX1g3H06RmBukJXh+JU6TlxtT+D4Sfd6cKZSEfD2DifqCDDs7aAQ==" />
     </item>
   </channel>
 </rss>

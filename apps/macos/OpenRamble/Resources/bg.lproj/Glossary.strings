@@ -81,7 +81,7 @@
 "Type for you" = "Да пише вместо вас";
 "Know the words" = "Да знае думите";
 "Know your voice" = "Да познава гласа ви";
-"Optional. In a loud room Ramble then hears only you." = "По желание. Тогава в шумна стая Ramble чува само вас.";
+"Optional. In a loud room, Ramble helps filter out other speakers." = "По желание. В шумна стая Ramble помага да отсее другите говорещи.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Когато свършите, натиснете %@. Escape отменя диктовката.";
@@ -313,7 +313,7 @@
 "They stay hidden while Ramble hears only you." = "Остават скрити, докато Ramble чува само вас.";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room it now hears only you." = "Ramble познава гласа ви. В шумна стая вече чува само вас.";
+"Ramble knows your voice." = "Ramble познава гласа ви.";
 "Learned from your latest dictations on this Mac." = "Научен от последните ви диктовки на този Mac.";
 "Read it aloud instead" = "Прочети на глас вместо това";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Прочетете това на глас, както говорите обикновено. Отнема около 15 секунди, само веднъж.";
