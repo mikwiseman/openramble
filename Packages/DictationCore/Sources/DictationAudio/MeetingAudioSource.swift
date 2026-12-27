@@ -10,7 +10,11 @@ public struct MeetingAudioBlock: Sendable {
     public let hostNanoseconds: UInt64?
     public let samples: [Float]
 
-    public init(hostNanoseconds: UInt64?, samples: [Float]) {
+    /// In memory only. A closed segment can be decoded after another mic takes over.
+    public let inputUID: String?
+
+    public init(hostNanoseconds: UInt64?, samples: [Float], inputUID: String? = nil) {
+        self.inputUID = inputUID
         self.hostNanoseconds = hostNanoseconds
         self.samples = samples
     }

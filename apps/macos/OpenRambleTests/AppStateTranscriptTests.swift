@@ -224,6 +224,45 @@ final class AppStateTranscriptTests: XCTestCase {
         XCTAssertTrue(state.canTranscribeAgain(filed))
     }
 
+    func testOnlyMeUsesTheInputForEachPhraseEvenAfterChangingBack() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        try harness.installDiarizationModelMarker()
+        harness.activeInputDeviceUIDOverride = { _ in "a" }
+        let state = harness.makeState()
+        let a = VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "a"
+        )
+        var b = a
+        b.enrolledDeviceUID = "b"
+        b.embedding[0] = -a.embedding[0]
+        state.voiceLockProfiles = ["a": a, "b": b]
+        try await waitUntil { state.isEngineReady && state.diarizationModelState.isReady }
+        XCTAssertFalse(state.writeOnlyMe(true))
+        state.startRecording(includingSystemAudio: false, solo: true)
+        try await waitUntil { state.meetingState == .recording }
+        let id = try XCTUnwrap(state.liveRecording?.id)
+        let capture = harness.meetingCapture
+        capture.microphoneUIDs = { frames in
+            if frames == 0..<4_000 || frames == 8_000..<12_000 { return ["a"] }
+            if frames == 4_000..<8_000 { return ["b"] }
+            if frames == 3_999..<4_001 { return ["a", "b"] }
+            return [nil]
+        }
+        state.pauseRecording()
+        try await waitUntil { state.meetingState == .paused }
+        state.resumeRecording()
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertEqual(state.noteReference(for: id, frames: 0..<4_000), a)
+        XCTAssertEqual(state.noteReference(for: id, frames: 4_000..<8_000), b)
+        XCTAssertEqual(state.noteReference(for: id, frames: 8_000..<12_000), a)
+        XCTAssertNil(state.noteReference(for: id, frames: 3_999..<4_001))
+        XCTAssertNil(state.noteReference(for: id, frames: 12_000..<13_000))
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && state.transcribingRecordingID == nil }
+    }
+
     /// The first and last segments are outside the locked part. A switch
     /// inside the middle segment protects that whole segment. All three
     /// callbacks arrive after returning to Everyone.

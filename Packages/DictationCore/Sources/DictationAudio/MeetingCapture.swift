@@ -200,6 +200,8 @@ public actor MeetingCapture {
     /// The duration and the on-disk frame count still describe the file.
     nonisolated public var recordedThrough: Int { pipeline.recordedThrough }
 
+    nonisolated public func microphoneUIDs(in frames: Range<Int>) -> Set<String?> { [nil] }
+
     public var duration: TimeInterval { Double(pipeline.frameCount) / Double(MeetingWriter.sampleRate) }
     public var levels: Levels { pipeline.levels }
     public func health(of channel: MeetingChannel) -> ChannelHealth { pipeline.health(of: channel) }

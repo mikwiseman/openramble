@@ -6482,6 +6482,15 @@ public final class AppState {
         job.audience?.change(at: boundary, to: choice)
     }
 
+    func noteReference(for id: UUID, frames: Range<Int>) -> VoiceLockProfile? {
+        guard let audience = transcription(for: id)?.audience,
+              case let .owner(microphone, lesson) = audience.requirement(for: frames),
+              lesson == voiceLessonRevision else { return nil }
+        return VoiceLockReference.choose(
+            from: voiceLockProfiles, key: microphone, requiredSeconds: voiceLockGate.requiredEnrolledSeconds
+        )
+    }
+
     /// Only speech recorded for everyone can skip the check. Never enroll
     /// from a note or compare old speech against a replacement lesson.
     private func noteDecision(
@@ -6491,16 +6500,15 @@ public final class AppState {
         switch noteAudience.requirement(for: segment.startFrame..<segment.endFrame) {
         case .everyone: return nil
         case .unavailable: return .unavailable
-        case let .owner(microphone, lesson):
+        case let .owner(_, lesson):
             guard lesson == voiceLessonRevision, !samples.isEmpty,
                   diarizationModelState.isReady, let modelDir = diarizationModelDirectory else { return .unavailable }
             let stats = await Task.detached(priority: .userInitiated) {
                 VoiceLockGate.analyzeAudio(samples: samples)
             }.value
             guard transcription(for: id) != nil, lesson == voiceLessonRevision,
-                  let profile = VoiceLockReference.choose(
-                      from: voiceLockProfiles, key: microphone, requiredSeconds: voiceLockGate.requiredEnrolledSeconds
-                  ) else { return .unavailable }
+                  let profile = noteReference(for: id, frames: segment.startFrame..<segment.endFrame)
+            else { return .unavailable }
             let answer = await compareWords(words, audio: samples, stats: stats, profile: profile, modelDirectory: modelDir)
             guard transcription(for: id) != nil, lesson == voiceLessonRevision else { return .unavailable }
             return answer

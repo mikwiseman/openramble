@@ -1449,6 +1449,8 @@ final class FakeShortcutMonitor: ShortcutMonitoring {
 /// live timer, stop, filing — can be checked without a microphone.
 final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
     private let lock = NSLock()
+    var microphoneUIDs: @Sendable (Range<Int>) -> Set<String?> = { _ in [nil] }
+    func microphoneUIDs(in frames: Range<Int>) -> Set<String?> { microphoneUIDs(frames) }
     private var current: MeetingCapture.State = .idle
     private(set) var startCount = 0
     private(set) var stopCount = 0
