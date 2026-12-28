@@ -12,9 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = {
     "ditto": '[[ ! -e "$HOME/broken-ditto" ]] || exit 1; cp -R "$1" "$2"',
     "cp": 'args=(); for a in "$@"; do [[ "$a" == -cRp ]] && a=-Rp; args+=("$a"); done; exec /bin/cp "${args[@]}"',
-    "pgrep": '[[ -e "$HOME/open" ]] && echo 7',
-    "swift": 'rm "$HOME/open"',
-    "open": '[[ -e "$HOME/ends-at-once" ]] || touch "$HOME/open"',
+    # What is open: a file for each program, by its number, with the path in it.
+    "pgrep": 'grep -lsF "${2%/OpenRamble}" "$OPEN"/* | xargs -n 1 basename 2> /dev/null; exit ${PIPESTATUS[0]}',
+    "swift": 'n="${2##*processIdentifier: }"; rm "$OPEN/${n%%)*}"',
+    "swiftc": 'cp "$3" "$2"',
+    "open": """[[ "$1" == -g ]] || exit 1
+! grep -qsF "exit(0)" "$2/Contents/MacOS/OpenRamble" || exit 1
+echo "$2/Contents/MacOS" > "$OPEN/$RANDOM$RANDOM\"""",
     "sleep": "exit 0",
     "codesign": '[[ "$1" != -dvv ]] || echo "TeamIdentifier=$(grep -s another "$2/Contents/MacOS/OpenRamble")" >&2',
     "defaults": '''case "$2" in /*) file="$2" ;; *) file="$HOME/$2.plist" ;; esac
@@ -26,12 +30,16 @@ class SwapIn(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.home = Path(folder.name)
+        self.home = Path(folder.name).resolve()
+        self.open = self.home / "open"
+        self.open.mkdir()
         self.data = self.home / "Library/Application Support/OpenRamble"
         self.apps = self.home / "Applications"
         self.kept = self.home / ".openramble/before-lips"
         for name, words in PROGRAMS.items():
             self.write(self.home / "bin" / name, f"#!/bin/bash\n{words}\n".encode()).chmod(0o755)
+        # Python reads this first, also in the script that `try` starts: nobody waits here.
+        self.write(self.home / "bin/sitecustomize.py", b"import time\ntime.sleep = lambda _: None\n")
         self.program(self.apps / "OpenRamble.app", "153", b"old")
         self.program(self.home / "built/OpenRamble.app", "153", b"new")
         for file in ("Models/voice/a.gguf", "Models/Personal/voice.json", "voice-lock-profile.json", "History/history.json"):
@@ -57,9 +65,9 @@ class SwapIn(unittest.TestCase):
 
     def swap(self, *what, **more):
         return subprocess.run(
-            [sys.executable, "-c", "import runpy, sys, time; time.sleep = lambda _: None; sys.argv = sys.argv[1:]; "
-             "runpy.run_path(sys.argv[0], run_name='__main__')", ROOT / "scripts/swap-in.py", "--applications", self.apps, *what],
-            capture_output=True, text=True, env={"PATH": f"{self.home}/bin:{os.environ['PATH']}", "HOME": str(self.home)} | more)
+            [sys.executable, ROOT / "scripts/swap-in.py", "--applications", self.apps, *what],
+            capture_output=True, text=True, env={"PATH": f"{self.home}/bin:{os.environ['PATH']}", "HOME": str(self.home), "OPEN": str(self.open),
+                                                    "PYTHONPATH": str(self.home / "bin")} | more)
 
     def everything(self):
         return {str(file.relative_to(self.home)): file.read_bytes() for folder in (self.apps, self.data)
@@ -73,11 +81,16 @@ class SwapIn(unittest.TestCase):
         self.assertEqual((info["CFBundleVersion"], info["SUFeedURL"]), ("154.0.1", "https://example.org"))
         self.assertEqual(self.everything(), self.before)
 
+    def opened(self):
+        return [file.read_text().strip() for file in self.open.iterdir()]
+
     def test_only_the_program_and_the_lips_are_new(self):
-        self.write(self.home / "open", b"")
+        self.write(self.open / "7", f"{self.apps}/OpenRamble.app/Contents/MacOS".encode())
         made = self.swap("in", self.new, "--lips", self.home / "lips")
         self.assertEqual(made.returncode, 0, made.stderr)
         self.assertIn("are all there", made.stdout)
+        self.assertFalse((self.open / "7").exists(), "the old one was asked to end")
+        self.assertEqual(self.opened(), [f"{self.apps}/OpenRamble.app/Contents/MacOS"])
         now, reader = self.everything(), "Library/Application Support/OpenRamble/Models/LipReader/lips.gguf"
         self.assertEqual({name for name in now if now[name] != self.before.get(name)},
                          {"Applications/OpenRamble.app/Contents/Info.plist", "Applications/OpenRamble.app/Contents/MacOS/OpenRamble",
@@ -114,10 +127,11 @@ class SwapIn(unittest.TestCase):
         self.assertEqual((self.kept / "OpenRamble.app/Contents/MacOS/OpenRamble").read_bytes(), b"old")
 
     def test_a_program_that_ends_at_once_brings_the_old_one_back(self):
-        self.write(self.home / "ends-at-once", b"")
+        self.write(self.new / "Contents/MacOS/OpenRamble", b"exit(0)")
         made = self.swap("in", self.new, "--lips", self.home / "lips")
         self.assertIn("the one from before is back", made.stderr)
         self.assertEqual(self.everything(), self.before)
+        self.assertEqual(self.opened(), [f"{self.apps}/OpenRamble.app/Contents/MacOS"])
 
     def test_nothing_changes_where_macos_refuses_or_the_company_is_another(self):
         self.write(self.home / "broken-ditto", b"")
@@ -133,11 +147,12 @@ class SwapIn(unittest.TestCase):
         self.assertEqual(self.everything(), self.before)
 
     def test_the_trial_touches_nothing_of_the_person(self):
-        self.write(self.home / "open", b"")
+        self.write(self.open / "7", f"{self.apps}/OpenRamble.app/Contents/MacOS".encode())
         made = self.swap("try", self.new, "--old", self.apps / "OpenRamble.app")
         self.assertIn("as they were", made.stdout, made.stderr)
+        self.assertIn("brought the old one back", made.stdout, made.stderr)
         self.assertEqual(self.everything(), self.before)
-        self.assertTrue((self.home / "open").exists(), "the Ramble that is open stays open")
+        self.assertEqual([file.name for file in self.open.iterdir()], ["7"], "the Ramble that is open stays open, and nothing else")
         self.assertFalse((self.home / ".openramble").exists())
 
 

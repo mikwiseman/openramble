@@ -9,8 +9,10 @@
 `prepare` gives the build its number and signs it again. The number decides which updates
 Ramble offers: every one that stands above it, and none below.
 
-`try` goes in and back once in a made-up home, with made-up data and settings. It asks
-macOS for everything that `in` and `back` need, and touches nothing of the person's.
+`try` goes in and back once in a made-up home, with made-up data and settings, and then in
+once more with a made-up program that ends at once, after which the old one has to be open
+again. It asks macOS for everything that `in` and `back` need, and touches nothing of the
+person's.
 
 `in` quits Ramble and keeps the installed program, its data and its settings in
 ~/.openramble/before-lips. When that copy is whole, the new program goes in and opens. It
@@ -102,7 +104,9 @@ class Mac:
     def stays_open(self):
         if not self.opens:
             return True
-        run("open", self.app)
+        # In the background: nobody's work loses the front. For a program that ends at once
+        # `open` itself may already say that it failed.
+        subprocess.run(["open", "-g", str(self.app)], capture_output=True)
         for _ in range(10):
             time.sleep(1)
         return bool(self.running())
@@ -195,7 +199,8 @@ def missing_since(mac):
 
 
 def swap_in(mac, app, lips):
-    if not mac.app.exists() or not info_of(app).get(MARK) or info_of(app).get("CFBundleIdentifier") != INSTALLED:
+    names = [info_of(one).get("CFBundleIdentifier") for one in (app, mac.app) if one.exists()]
+    if len(names) < 2 or names[0] != names[1] or not info_of(app).get(MARK):
         sys.exit("This needs an installed Ramble and a program made with `prepare`.")
     if team_of(app) is None or team_of(app) != team_of(mac.app):
         sys.exit("The two aren't signed by the same company, so macOS would take the permissions away. Nothing was changed.")
@@ -266,9 +271,10 @@ def rehearse(app, old):
         settings.write_bytes(plistlib.dumps({"voiceLockEnabled": True, LIPS_SWITCH: True, "hotkey": "rightCommand"}))
         look = lambda: ({name: (data / name).read_text() for name in sizes(data, [""])}, info_of(home / "Applications/OpenRamble.app"),
                         plistlib.loads(run("defaults", "export", settings, "-").stdout))
-        again = lambda *what: subprocess.run(
-            [sys.executable, __file__, "--applications", home / "Applications", "--settings", settings, "--dont-open", *what],
-            env=os.environ | {"HOME": str(home)}, check=True)
+        again = lambda *what, opens=False: subprocess.run(
+            [sys.executable, __file__, "--applications", home / "Applications", "--settings", settings,
+             *([] if opens else ["--dont-open"]), *what],
+            env=os.environ | {"HOME": str(home)}, check=not opens, capture_output=opens, text=True)
         before = look()
         again("in", app, "--lips", home / "lips")
         files, info, now = look()
@@ -282,6 +288,38 @@ def rehearse(app, old):
         if not whole or copied:
             sys.exit("In a made-up home the way in and back didn't leave everything as it should be. Nothing was installed.")
         print("✓ In and back again in a made-up home: program, data and settings as they were")
+        ends_at_once(home, look, again)
+
+
+def made_up_app(app, program):
+    (app / "Contents/MacOS").mkdir(parents=True)
+    # A name of its own, so that macOS never takes it for Ramble.
+    (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleIdentifier": "is.waiwai.swap-in-trial", "CFBundleExecutable": "OpenRamble", "CFBundlePackageType": "APPL",
+        "CFBundleVersion": app.parent.name, "LSUIElement": True, MARK: True}))
+    source = app.parent / "main.swift"
+    source.write_text(program)
+    run("swiftc", "-o", app / "Contents/MacOS/OpenRamble", source)
+    run("codesign", "--force", "--sign", "-", app)
+
+
+def ends_at_once(home, look, again):
+    """The new program ends as soon as it is opened. The old one was open, and has to be again."""
+    shutil.rmtree(home / "Applications")
+    made_up_app(home / "Applications/OpenRamble.app", "import AppKit\nNSApplication.shared.run()\n")
+    made_up_app(home / "new/OpenRamble.app", "import Foundation\nexit(0)\n")
+    mac = Mac(home / "Applications", home / "settings.plist", opens=True)
+    if not mac.stays_open():
+        sys.exit("macOS didn't open a made-up program, so nobody knows what happens if the new Ramble ends at once.")
+    try:
+        before, first = look(), mac.running()
+        said = again("in", home / "new/OpenRamble.app", "--lips", home / "lips", opens=True)
+        after, now = look(), mac.running()
+    finally:
+        mac.quit()
+    if said.returncode == 0 or after != before or not now or now == first:
+        sys.exit(f"A program that ended at once didn't bring the old one back. Nothing was installed.\n{said.stdout}{said.stderr}")
+    print("✓ A made-up program that ended at once brought the old one back, and it is open again")
 
 
 def main():
