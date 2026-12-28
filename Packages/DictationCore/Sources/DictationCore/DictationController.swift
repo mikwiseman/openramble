@@ -4440,9 +4440,7 @@ public final class DictationController {
         defer { preFlightTask?.cancel() }
 
         if cleaner != nil, cleaning == nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
-        // The judge's sound was read by the first one only.
-        let mayHearAgain = !isReadTwice || whisperOwnerState?.usedClearest == true
-        let finalHelper = recoveredText == nil && mayHearAgain ? helper?.limitingEnglish(eyes?.english?.reads) : nil
+        let finalHelper = recoveredText == nil && !isReadTwice ? helper?.limitingEnglish(eyes?.english?.reads) : nil
         func hearAgain() async -> TextPipeline.Run? {
             var run: TextPipeline.Run
             if let helperRun {
