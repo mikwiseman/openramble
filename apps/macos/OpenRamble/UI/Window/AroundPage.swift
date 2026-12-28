@@ -279,7 +279,7 @@ private struct AroundWords: View {
         let isHeard = ear.isHeard
         title(isHeard ? L10n.mac("There you are.") : L10n.mac("Say hello."), face: isHeard ? .smiles : .talks)
         lead(sayLead)
-        if ear.isDeaf { MicrophoneWord(state: state) }
+        if ear.isDeaf { ListeningMicrophone(state: state) }
     }
 
     private var sayLead: String {

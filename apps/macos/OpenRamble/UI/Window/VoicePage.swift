@@ -190,7 +190,7 @@ struct VoicePage: View {
                 if case let .extra(mode) = step, state.hasVoiceLockMark(mode) {
                     removeExtraButton(for: mode)
                 }
-                MicrophoneWord(state: state)
+                ListeningMicrophone(state: state)
             }
         }
     }
@@ -481,7 +481,7 @@ private struct Heard: View {
 
 /// The microphone, for the moment when it is the wrong one. It cannot be
 /// changed while it listens.
-struct MicrophoneWord: View {
+struct ListeningMicrophone: View {
     var state: AppState
     @State private var microphones = Microphones()
 
