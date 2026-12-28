@@ -171,6 +171,46 @@ class Accepting(unittest.TestCase):
                 self.accepts(**wrong)
 
 
+class TwoAnswers(unittest.TestCase):
+    """GitHub and the Mac, whoever says first that the tests of dictation are green."""
+
+    def ask(self, github, here=0, compiled=True, seconds=0.3):
+        """`github` is what it answers, one after the other; the Mac's tests take `seconds`. Returns the code and who ran."""
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder)
+            for name in ("scripts/ci", "bin", "Packages"):
+                (place / name).mkdir(parents=True)
+            (place / "answers").write_text("\n".join(github))
+            (place / "scripts/ci/proof.py").write_text(
+                "from pathlib import Path\np = Path('answers')\na = p.read_text().split()\nprint(a[0])\n"
+                "p.write_text('\\n'.join(a[1:] or a))\n")
+            for name, text in {"bin/swift": "exit 0",
+                               "scripts/ci/mac-tests.py": f"echo began >> here; sleep {seconds}; echo ended >> here; exit {here}"}.items():
+                (place / name).write_text(f"#!/bin/bash\n{text}\n")
+                (place / name).chmod(0o755)
+            if compiled:
+                (place / "app").mkdir()
+            done = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/ci/dictation.py"), "abc", "app"], cwd=place, capture_output=True, text=True, timeout=20,
+                env={**os.environ, "PATH": f"{place / 'bin'}:{os.environ['PATH']}", "DICTATION_PAUSE": "0.05"})
+            ran = (place / "here").read_text().split() if (place / "here").exists() else []
+            return done.returncode, ran
+
+    def test_github_was_first(self):
+        self.assertEqual(self.ask(["green"]), (0, []))
+        # Nothing runs beside the compiler.
+        self.assertEqual(self.ask(["running", "running", "green"], compiled=False), (0, []))
+        self.assertEqual(self.ask([*["running"] * 6, "green"], seconds=15), (0, ["began"]))
+
+    def test_the_mac_was_first(self):
+        self.assertEqual(self.ask(["running"]), (0, ["began", "ended"]))
+        self.assertEqual(self.ask(["no"], compiled=False), (0, ["began", "ended"]))
+
+    def test_red_on_the_mac_waits_for_github(self):
+        self.assertEqual(self.ask([*["running"] * 20, "green"], here=1), (0, ["began", "ended"]))
+        self.assertEqual(self.ask([*["running"] * 20, "no"], here=1), (1, ["began", "ended"]))
+
+
 class TheWay(unittest.TestCase):
     """The whole command, with a real repository, and with stand-ins for the Mac,
     GitHub and the tests."""
@@ -182,7 +222,7 @@ class TheWay(unittest.TestCase):
         self.origin, self.root = self.place / "origin.git", self.place / "work"
         self.git("init", "--quiet", "--bare", "--initial-branch=main", str(self.origin), cwd=self.place)
         self.git("clone", "--quiet", str(self.origin), str(self.root), cwd=self.place)
-        for name in ("scripts/update-appcast.py",):
+        for name in ("scripts/update-appcast.py", "scripts/ci/dictation.py"):
             self.write(name, (ROOT / name).read_text())
         self.write("apps/macos/project.yml", '    MARKETING_VERSION: "0.73.0"\n    CURRENT_PROJECT_VERSION: "154"\n')
         self.write("docs/release-notes/0.73.0.md", "- It reads lips\n")
@@ -209,7 +249,8 @@ class TheWay(unittest.TestCase):
         for name in ("gh", "swift"):
             self.program(self.place / "bin" / name)
 
-        here = mock.patch.multiple(early, ROOT=self.root, IMAGE=self.root / "artifacts/dmg", HOME=self.place / "home",
+        here = mock.patch.multiple(early, ROOT=self.root, IMAGE=self.root / "artifacts/dmg",
+                                   ARCHIVE=self.root / "artifacts/build/OpenRamble.xcarchive", HOME=self.place / "home",
                                    accepts=mock.DEFAULT, signed=mock.DEFAULT, app_in=self.app_in, check_keys=mock.DEFAULT,
                                    version_people_have=mock.DEFAULT, wait_until=mock.DEFAULT)
         self.stood_in = here.start()
@@ -238,8 +279,10 @@ class TheWay(unittest.TestCase):
         if python:
             place.write_text("import os, sys\nname = os.path.basename(__file__)\nran = os.environ['RAN']\n"
                              "open(ran, 'a').write(' '.join([name, *sys.argv[1:]]) + '\\n')\n"
-                             "print('no' if sys.argv[1] == 'state' else 'symbols.zip')\n"
-                             "sys.exit(os.path.exists(f'{ran}-red-{name}'))\n")
+                             "red = os.path.exists(f'{ran}-red-{name}')\n"
+                             "asked = sys.argv[1:3]\n"
+                             "print('symbols.zip' if asked[0] != 'state' else 'green' if asked[1] == 'dictation' and not red else 'no')\n"
+                             "sys.exit(red)\n")
         else:
             place.write_text('#!/bin/bash\necho "$(basename "$0") $*" >> "$RAN"\n'
                              + (more + "\n" if more else "") + '[[ ! -e "$RAN-red-$(basename "$0")" ]]\n')
@@ -268,7 +311,7 @@ class TheWay(unittest.TestCase):
         published = next(i for i, line in enumerate(ran) if line.startswith("gh release create early-153.1"))
         self.assertIn("--prerelease", ran[published])
         self.assertIn(self.git("rev-parse", "feature"), ran[published])
-        for before in ("build-dmg.sh", "proof.py wait dictation", "open-in-an-empty-home.sh", "check-network-surface.sh"):
+        for before in ("build-dmg.sh", "proof.py state dictation", "open-in-an-empty-home.sh", "check-network-surface.sh"):
             self.assertTrue(any(line.startswith(before) for line in ran[:published]), before)
         self.stood_in["accepts"].assert_called_once()
         self.assertEqual(ran[-1], "check.sh packages mac-core mac-app")

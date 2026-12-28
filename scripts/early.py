@@ -173,10 +173,10 @@ def app_in(image: Path):
 
 
 def test_dictation(steps: Steps, sha: str) -> None:
-    """Asks GitHub first, whose Linux machines had the time since the push."""
-    steps.start("dictation tests", "bash", "-c", "python3 scripts/ci/proof.py wait dictation \"$1\" || "
-                "{ swift build --package-path Packages/DictationCore --build-tests && "
-                "./scripts/ci/mac-tests.py DictationCore; }", "tests", sha)
+    """GitHub's Linux machines had the time since the push, and this Mac has some once it has compiled."""
+    shutil.rmtree(ARCHIVE, ignore_errors=True)
+    steps.start("dictation tests", sys.executable, "-u", "scripts/ci/dictation.py", sha,
+                str(ARCHIVE / "Products/Applications/OpenRamble.app"))
 
 
 VERIFY = """

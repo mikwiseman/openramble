@@ -151,11 +151,6 @@ class Release(unittest.TestCase):
             self.assertEqual([module.state(job, "abc") for job in ("dictation", "mac-core", "packages", "mac-app")],
                              ["green", "green", "no", "no"])
 
-    def test_waiting_ends_with_the_job(self):
-        for end, code in (("green", 0), ("no", 1)):
-            with mock.patch.object(module, "state", side_effect=["running", "running", end]):
-                self.assertEqual(module.wait("dictation", "abc", pause=0), code)
-
     def test_nothing_is_missing_when_all_is_proven(self):
         self.assertEqual(self.missing(lambda proof: True, self.GREEN), [])
 
