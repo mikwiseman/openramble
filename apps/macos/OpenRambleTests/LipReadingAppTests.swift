@@ -276,6 +276,8 @@ final class LipReadingAppTests: XCTestCase {
         private var _startCount = 0
         private var _stopCount = 0
         private var _runningTokens: Set<Int> = []
+        private var _delegate: (any AVCaptureVideoDataOutputSampleBufferDelegate)?
+        var delegate: (any AVCaptureVideoDataOutputSampleBufferDelegate)? { lock.withLock { _delegate } }
 
         private let checking: @Sendable () -> Void
 
@@ -304,6 +306,7 @@ final class LipReadingAppTests: XCTestCase {
                 _startCount += 1
                 if _failStart { return nil }
                 let id = _startCount
+                _delegate = delegate
                 _runningTokens.insert(id)
                 return id
             }
@@ -986,6 +989,27 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(afterwards)
         XCTAssertFalse(backend.isRunning)
         XCTAssertEqual(backend.startCount, 1)
+    }
+
+    func testOldOutputAndPrePressPictureCannotOccupyTheFirstSlotOfTheNextFilm() async throws {
+        let backend = FakeCameraBackend()
+        let camera = LipCameraCapture(cutter: SpyPixelCutter(), backend: backend)
+        let first = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 10)
+        camera.drainCameraQueueForTesting()
+        let old = try XCTUnwrap(backend.delegate as? LipCameraCapture.FrameDelegate)
+        let second = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 11)
+        camera.drainCameraQueueForTesting()
+        let current = try XCTUnwrap(backend.delegate as? LipCameraCapture.FrameDelegate)
+        await first?.cancel()
+
+        let image = makePixelBuffer()
+        old.processPixelBuffer(image, timestampSeconds: 11.005)
+        current.processPixelBuffer(image, timestampSeconds: 10.99)
+        current.processPixelBuffer(image, timestampSeconds: 11.01)
+        let film = await second?.finish(audioEndTimestamp: 12)
+        camera.drainCameraQueueForTesting()
+        XCTAssertEqual(film?.cuts.map(\.timestampSeconds), [11.01])
+        XCTAssertFalse(backend.isRunning)
     }
 
     func testLipCameraCaptureDoesNotDrop30FpsTo15FpsAndThrottles60FpsTo30Fps() async {
