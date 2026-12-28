@@ -64,8 +64,10 @@ public struct EnglishMouth: Sendable {
         let lo = max(0, -firstStep), from = max(0, firstStep)
         let count = min(sound.frameCount - from, halfInput.count / 512 - lo)
         guard count > 0 else { return nil }
-        let face: [UInt8] = (lo..<(lo + count)).map { t in
-            seen[2 * t] == 1 || (2 * t + 1 < seen.count && seen[2 * t + 1] == 1) ? 1 : 0
+        let face = (lo..<(lo + count)).map { step -> UInt8 in
+            let next = 2 * step + 1
+            let isSeen = seen[2 * step] == 1 || (next < seen.count && seen[next] == 1)
+            return isSeen ? 1 : 0
         }
         guard face.count(where: { $0 != 0 }) >= EnglishEyesRule.minimumFaceSteps else { return nil }
         let aligned = EncoderTapFrames(

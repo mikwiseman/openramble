@@ -361,7 +361,7 @@ public enum OverlappedTranscriptJoiner {
                     confidence: other[best.other].confidence
                 )
             }
-            return one[..<best.one] + [anchor] + words(from: best.one + 1, best.other + 1)
+            return Array(one[..<best.one]) + [anchor] + words(from: best.one + 1, best.other + 1)
         }
 
         // Else the middle divides them, and a word both have heard, one before it and

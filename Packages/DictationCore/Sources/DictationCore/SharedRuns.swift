@@ -126,7 +126,7 @@ struct SharedRuns {
             var size = 2
             while size < places * 2 { size *= 2 }
             slots.removeAll(keepingCapacity: true)
-            slots.append(contentsOf: repeatElement((0, Self.empty), count: size))
+            slots.append(contentsOf: repeatElement((sum: UInt64(0), place: Self.empty), count: size))
             next.removeAll(keepingCapacity: true)
             next.append(contentsOf: repeatElement(Self.noMore, count: places))
             for place in (0..<places).reversed() {

@@ -597,7 +597,7 @@ final class EarlyEnglish: @unchecked Sendable {
     func cancel(looksOn: Bool = false) {
         let (reading, whole, ahead, trying) = lock.withLock {
             isOver = true
-            return (reading, whole?.reading, looksOn ? nil : ahead?.work, trying)
+            return (self.reading, self.whole?.reading, looksOn ? nil : self.ahead?.work, self.trying)
         }
         reading?.cancel()
         trying?.cancel()
@@ -1306,7 +1306,7 @@ final class EnglishWriting: @unchecked Sendable {
             let text = pieceWords.map(\.text).joined(separator: " ")
             let place = LeadingEnglishSource.place(of: piece.time, in: samples.count)
             let reading = lock.withLock {
-                isOver ? nil : reading(
+                isOver ? nil : self.reading(
                     place, of: text, firstWords: pieceWords, isAll: isShort && piece.words == first.words.indices, by: leading
                 )
             }

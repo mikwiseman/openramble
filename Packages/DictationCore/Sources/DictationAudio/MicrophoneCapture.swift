@@ -2691,7 +2691,7 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     /// The joined sound of the first `count` samples, for a reading that begins
     /// at a pause. The take may end with that reading.
     func earlySound(_ count: Int) -> [Float]? {
-        let (kept, marks) = lock.withLock { (isWhole ? raw : [], marks) }
+        let (kept, marks) = lock.withLock { (isWhole ? raw : [], self.marks) }
         guard let frames = kept.first?.count, count > 0, count * step <= frames else { return nil }
         return join(kept.map { Array($0[..<(count * step)]) }, marks: marks)
     }
@@ -2986,8 +2986,8 @@ private final class RecordingLiveThreeMicState: @unchecked Sendable {
     func earlySound(_ heard: [Float]) -> [Float]? {
         // The person may already speak on: the join is done beside the running one.
         let (stream, before) = lock.withLock {
-            stream.settleRoom()
-            return (stream, before)
+            self.stream.settleRoom()
+            return (self.stream, self.before)
         }
         return stream.lookBack(of: heard.count - before).flatMap {
             ThreeMicLookBack.joined(heard, again: $0, from: before)

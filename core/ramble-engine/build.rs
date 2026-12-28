@@ -8,6 +8,8 @@
 
 use std::path::Path;
 
+/// `ore_mics.c` is not among them: only the Mac app joins three microphones,
+/// and Microsoft's compiler doesn't know its atomics.
 const SOURCES: &[&str] = &[
     "ore.c",
     "ore_addon.c",
@@ -40,7 +42,6 @@ const SOURCES: &[&str] = &[
     "ore_longform.c",
     "ore_mel.c",
     "ore_mine.c",
-    "ore_mics.c",
     "ore_model.c",
     "ore_mouth_cut.c",
     "ore_mouth_track_anchor_klt.c",

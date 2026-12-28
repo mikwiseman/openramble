@@ -24,12 +24,15 @@ public enum EyesDoor {
     ///     80 ms, where the rows were made with several marks.
     public static func score(rows: [Float], spoken: [Float]? = nil) -> Float? {
         guard rows.count.isMultiple(of: 4), spoken.map({ $0.count == rows.count / 4 }) ?? true else { return nil }
-        let steps = (0..<rows.count / 4).map { step in
-            (likeness: Double(spoken?[step] ?? rows[4 * step + 1]), loudness: Double(rows[4 * step + 2]))
-        }.filter { $0.likeness.isFinite && $0.loudness.isFinite }
-        guard let border = quantile(quiet, of: steps.map(\.loudness)) else { return nil }
+        var steps: [(likeness: Double, loudness: Double)] = []
+        for step in 0..<rows.count / 4 {
+            let likeness = Double(spoken?[step] ?? rows[4 * step + 1]), loudness = Double(rows[4 * step + 2])
+            if likeness.isFinite, loudness.isFinite { steps.append((likeness, loudness)) }
+        }
+        guard let border = quantile(quiet, of: steps.map { $0.loudness }) else { return nil }
         let loud = steps.filter { $0.loudness >= border }
-        return Float(loud.reduce(0) { $0 + $1.likeness } / Double(loud.count))
+        let sum = loud.reduce(0.0) { $0 + $1.likeness }
+        return Float(sum / Double(loud.count))
     }
 
     /// Whether the owner is hard to hear in a take with this score.

@@ -171,7 +171,7 @@ final class TakeWriting: @unchecked Sendable {
     func cancel() {
         let (starting, asking) = lock.withLock {
             isCancelled = true
-            return (starting, asking)
+            return (self.starting, self.asking)
         }
         starting?.cancel()
         asking?.cancel()

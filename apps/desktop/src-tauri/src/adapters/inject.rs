@@ -660,7 +660,7 @@ pub fn write_excluded_from_history(text: &str) -> Result<(), InjectError> {
     Ok(())
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum InjectError {
     NoTarget,
     Clipboard(String),
