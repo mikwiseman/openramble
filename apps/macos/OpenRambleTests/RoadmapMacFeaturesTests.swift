@@ -1416,8 +1416,10 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         await settle()
         XCTAssertEqual(state.dictationState, .listening, "9.9 seconds of quiet")
         state.registerInputLevel(0, at: t + .milliseconds(10_100))
-        await settle()
-        XCTAssertEqual(state.dictationState, .idle)
+        for _ in 0..<400 where state.dictationState != .idle {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .idle, "10 seconds of quiet end the take")
     }
 
     /// Pausing can stop level callbacks altogether. No silent frame is

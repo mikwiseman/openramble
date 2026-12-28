@@ -399,7 +399,11 @@ final class VoiceCleanerAppTests: XCTestCase {
         }
 
         // Now take A's blocked lookup finishes after cancellation!
-        let continuation = resumeOldMark.withLock { defer { $0 = nil }; return $0 }
+        let continuation = resumeOldMark.withLock { waiting in
+            let one = waiting
+            waiting = nil
+            return one
+        }
         try XCTUnwrap(continuation).resume(returning: [Float](repeating: 0.9, count: 50 * 4))
         try await Task.sleep(for: .milliseconds(50))
 

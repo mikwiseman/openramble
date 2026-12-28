@@ -207,8 +207,14 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertTrue(
             textViews(in: host.contentView).allSatisfy { !$0.string.contains("Secret trial sentence.") }
         )
-        XCTAssertEqual(AXUIElementPerformAction(try XCTUnwrap(showButton()).element, kAXPressAction as CFString), .success)
+        // What the press answers says nothing: the button is gone by then, and
+        // the system calls that a failure. What counts is that the words are back.
+        AXUIElementPerformAction(try XCTUnwrap(showButton()).element, kAXPressAction as CFString)
         try await wait("text uncovered") { !state.coverHistoryText }
+        try await wait("the words can be read again") {
+            axStrings().contains { $0.contains("Secret trial sentence.") }
+        }
+        XCTAssertNil(showButton())
     }
 
     /// Live preview in Try it must keep the original focused TextEditor mounted
@@ -355,10 +361,24 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(model.welcomeTrialText, "")
     }
 
-    /// The reeds of the first page grow with the download, up behind Start.
-    /// Grown, they took the click from it. Start is found by its name, because
-    /// every row above it moves it.
-    func testStartAnswersInFrontOfTheGrownReeds() async throws {
+    /// The reeds of the first page grow with the download, up behind the way
+    /// out. Grown, they took the click from it.
+    func testTryItAnswersInFrontOfTheGrownReeds() async throws {
+        let (state, model) = try await clickTheWayOut(L10n.mac("Try it"))
+        try await wait("a click on Try it goes on") { model.welcomeStage == .tryIt }
+        XCTAssertEqual(model.page, .welcome)
+        XCTAssertFalse(state.hasCompletedOnboarding)
+    }
+
+    func testSkipAnswersInFrontOfTheGrownReeds() async throws {
+        let (state, model) = try await clickTheWayOut(L10n.tr("Skip"))
+        try await wait("a click on Skip goes on") { model.page == .home }
+        XCTAssertTrue(state.hasCompletedOnboarding)
+    }
+
+    /// Everything is ready, and the reeds stand at their full height. The
+    /// button is found by its name, because every row above it moves it.
+    private func clickTheWayOut(_ name: String) async throws -> (AppState, WindowModel) {
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()
@@ -368,17 +388,16 @@ final class ScreenReaderTests: XCTestCase {
         model.go(to: .welcome)
         let window = show(state, model)
         XCTAssertEqual(model.page, .welcome)
-        XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "Start waits for nothing")
+        XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "\(name) waits for nothing")
 
-        func start() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == L10n.tr("Start") } }
-        try await wait("Start") { start() != nil }
+        func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == name } }
+        try await wait(name) { button() != nil }
         // The page comes to rest before its place is read.
         try await Task.sleep(for: .milliseconds(400))
-        let place = try place(of: XCTUnwrap(start()), in: window)
+        let place = try place(of: XCTUnwrap(button()), in: window)
         // Near its lower edge, which the reeds reach first.
         try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)
-        try await wait("a click on Start goes on") { model.page == .home }
-        XCTAssertTrue(state.hasCompletedOnboarding)
+        return (state, model)
     }
 
     // MARK: What a person would do

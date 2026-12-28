@@ -503,7 +503,10 @@ final class ThreeMicCaptureTests: XCTestCase {
         func joinOffline(planar: [[Float]], fddt: [Float]?) -> [Float]? {
             let count = planar[0].count / 3
             lock.withLock { _joins.append((count, (fddt?.count ?? 0) / 4)) }
-            let joined = (0..<count).map { planar[0][$0 * 3] + planar[1][$0 * 3] + planar[2][$0 * 3] }
+            let joined: [Float] = (0..<count).map { frame in
+                let at = frame * 3
+                return planar[0][at] + planar[1][at] + planar[2][at]
+            }
             lock.withLock { _loudest = max(_loudest, joined.max() ?? 0) }
             return joined
         }
@@ -1340,7 +1343,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             openInput: { _ in FakeMonoInput() },
             threeMicProvider: provider,
             openThreeMicInput: { _, _, _ in
-                let idx = nextInput.withLock { defer { $0 += 1 }; return $0 }
+                let idx = nextInput.withLock { $0 += 1; return $0 - 1 }
                 return idx == 0 ? inputA : inputB
             }
         )
@@ -1682,7 +1685,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         let capture = MicrophoneCapture(
             directory: try makeTempDir(),
             openInput: { _ in
-                let idx = replacementIndex.withLock { defer { $0 += 1 }; return $0 }
+                let idx = replacementIndex.withLock { $0 += 1; return $0 - 1 }
                 switch idx {
                 case 0: return usbInterface
                 case 1: return backToBuiltInRaw3Ch
@@ -1975,7 +1978,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         let capture = MicrophoneCapture(
             directory: try makeTempDir(),
             openInput: { _ in
-                let idx = idxBox.withLock { defer { $0 += 1 }; return $0 }
+                let idx = idxBox.withLock { $0 += 1; return $0 - 1 }
                 return idx == 0 ? airPods : backToBuiltIn
             },
             threeMicProvider: MockThreeMicProvider(enabled: true, mode: .live, provideMarks: false),
@@ -2011,7 +2014,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             let capture = MicrophoneCapture(
                 directory: try makeTempDir(),
                 openInput: { _ in
-                    let i = idx.withLock { defer { $0 += 1 }; return $0 }
+                    let i = idx.withLock { $0 += 1; return $0 - 1 }
                     return i == 0 ? first : second
                 },
                 threeMicProvider: provider

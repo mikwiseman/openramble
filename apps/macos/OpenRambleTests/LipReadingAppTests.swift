@@ -1178,7 +1178,8 @@ final class LipReadingAppTests: XCTestCase {
         harness.monitor.onPress?()
         try await waitUntil { state?.dictationState == .listening && camera.isActive }
         let before = camera.cancelAlls
-        weak var gone = state
+        weak var gone: AppState?
+        gone = state
         state = nil
         try await waitUntil { gone == nil && camera.cancelAlls > before }
         XCTAssertFalse(camera.isActive)

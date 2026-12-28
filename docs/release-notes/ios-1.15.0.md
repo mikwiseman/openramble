@@ -9,3 +9,4 @@ Think aloud. A pause to find the word no longer ends your sentence.
 - Names from your dictionary are recognised in more of the ways they come out, also those with "ё".
 - Sums keep their numbers. "6 на 8, ой, 48" stays as you said it.
 - **Delete all** while Ramble still writes: the words arrive, and nothing of them stays.
+- The keyboard no longer closes when an app does not tell it which text field it is in.

@@ -3,6 +3,51 @@ import DictationCore
 import Foundation
 import ORE
 
+/// One direction prior in memory, 50 KB, always on the heap and handed on by
+/// reference. A background task has a stack of half a megabyte, and a few
+/// copies of the plain C value, one per call, went past its end.
+/// Nobody changes it after it is made.
+public final class OreThreeMicPrior: @unchecked Sendable {
+    fileprivate let raw: UnsafeMutablePointer<ore_mics_rtf_prior>
+    static let byteCount = MemoryLayout<ore_mics_rtf_prior>.size
+
+    /// One that has heard no take yet.
+    init(empty channels: Int) {
+        raw = Self.room()
+        ore_mics_rtf_prior_init(raw, Int32(channels))
+    }
+
+    /// A copy to go on from.
+    init(copyOf other: OreThreeMicPrior) {
+        raw = Self.room()
+        raw.update(from: other.raw, count: 1)
+    }
+
+    init?(data: Data) {
+        guard data.count == Self.byteCount else { return nil }
+        raw = Self.room()
+        data.copyBytes(to: UnsafeMutableRawBufferPointer(start: raw, count: Self.byteCount))
+    }
+
+    deinit { raw.deallocate() }
+
+    public var takes: Float { raw.pointee.takes }
+    public var pointer: UnsafePointer<ore_mics_rtf_prior> { UnsafePointer(raw) }
+    var data: Data { Data(bytes: raw, count: Self.byteCount) }
+
+    func isValid(channels: Int) -> Bool {
+        ore_mics_rtf_prior_is_valid(raw, Int32(channels)) == 1
+    }
+
+    private static func room() -> UnsafeMutablePointer<ore_mics_rtf_prior> {
+        let bytes = UnsafeMutableRawPointer.allocate(
+            byteCount: byteCount, alignment: MemoryLayout<ore_mics_rtf_prior>.alignment
+        )
+        memset(bytes, 0, byteCount)
+        return bytes.bindMemory(to: ore_mics_rtf_prior.self, capacity: 1)
+    }
+}
+
 /// Thread-safe persistent store for the 1,025-bin quiet-learned owner
 /// Relative Transfer Function direction prior (`ore_mics_rtf_prior`, ~51 KB POD).
 ///
@@ -19,7 +64,7 @@ public final class OreThreeMicDirectionStore: @unchecked Sendable {
 
     public let fileURL: URL
     private let lock = NSLock()
-    private var cached: ore_mics_rtf_prior?
+    private var cached: OreThreeMicPrior?
     private var loadedFromDisk = false
     private var blockedByPendingDeletion = false
     private var generation: UInt64 = 0
@@ -46,14 +91,14 @@ public final class OreThreeMicDirectionStore: @unchecked Sendable {
 
     /// Loads and validates the stored 1,025-bin RTF prior for `channels` microphones,
     /// returning `nil` if absent, blocked by pending deletion, or invalid.
-    public func load(channels: Int = ThreeMicSettings.expectedChannelCount) -> ore_mics_rtf_prior? {
+    public func load(channels: Int = ThreeMicSettings.expectedChannelCount) -> OreThreeMicPrior? {
         lock.withLock {
             loadLocked(channels: channels)
         }
     }
 
     /// Returns a snapshot of the stored prior for `channels`, or `nil` when none is valid.
-    public func snapshot(channels: Int) -> ore_mics_rtf_prior? {
+    public func snapshot(channels: Int) -> OreThreeMicPrior? {
         load(channels: channels)
     }
 
@@ -82,23 +127,23 @@ public final class OreThreeMicDirectionStore: @unchecked Sendable {
             return false
         }
 
-        let start: (gen: UInt64, prior: ore_mics_rtf_prior)? = lock.withLock {
+        let start: (gen: UInt64, prior: OreThreeMicPrior)? = lock.withLock {
             guard !blockedByPendingDeletion else { return nil }
             if let expectedGeneration, generation != expectedGeneration { return nil }
-            let base = loadLocked(channels: channels) ?? Self.makeEmptyPrior(channels: channels)
+            let base = loadLocked(channels: channels) ?? OreThreeMicPrior(empty: channels)
             return (generation, base)
         }
         guard let start else { return false }
 
-        var working = start.prior
+        let working = OreThreeMicPrior(copyOf: start.prior)
         let updated: Int32 = OreThreeMicSession.withPlanarPointers(planar, channels: channels) { ptrs in
-            ore_mics_rtf_prior_enroll(&working, Int32(sampleRate), Int32(channels), ptrs, Int32(frames))
+            ore_mics_rtf_prior_enroll(working.raw, Int32(sampleRate), Int32(channels), ptrs, Int32(frames))
         }
-        guard updated == 1, ore_mics_rtf_prior_is_valid(&working, Int32(channels)) == 1 else {
+        guard updated == 1, working.isValid(channels: channels) else {
             return false
         }
 
-        let bytes = Self.serialize(working)
+        let bytes = working.data
         return lock.withLock {
             guard generation == start.gen, !blockedByPendingDeletion else { return false }
             let folder = fileURL.deletingLastPathComponent()
@@ -148,55 +193,24 @@ public final class OreThreeMicDirectionStore: @unchecked Sendable {
 
     // MARK: - POD Serialization (LocalFile only, zero network surface)
 
-    public static func readPrior(from url: URL, channels: Int) -> ore_mics_rtf_prior? {
+    public static func readPrior(from url: URL, channels: Int) -> OreThreeMicPrior? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         LocalFile.hardenPrivateFile(at: url)
-        guard let data = try? LocalFile.read(url),
-              data.count == MemoryLayout<ore_mics_rtf_prior>.size else {
-            return nil
-        }
-        var prior = ore_mics_rtf_prior()
-        _ = withUnsafeMutableBytes(of: &prior) { dst in
-            data.copyBytes(to: dst)
-        }
-        guard ore_mics_rtf_prior_is_valid(&prior, Int32(channels)) == 1 else {
+        guard let data = try? LocalFile.read(url), let prior = OreThreeMicPrior(data: data),
+              prior.isValid(channels: channels) else {
             return nil
         }
         return prior
     }
 
-    public static func writePrior(_ prior: ore_mics_rtf_prior, to url: URL) throws {
-        var copy = prior
-        guard ore_mics_rtf_prior_is_valid(&copy, copy.channels) == 1 else {
-            throw OreThreeMicJoiner.Failure.writeFailed("refusing to write invalid ore_mics_rtf_prior")
-        }
-        let folder = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try LocalFile.writeOutOfBackup(serialize(copy), to: url)
-    }
-
-    private static func makeEmptyPrior(channels: Int) -> ore_mics_rtf_prior {
-        var prior = ore_mics_rtf_prior()
-        ore_mics_rtf_prior_init(&prior, Int32(channels))
-        return prior
-    }
-
-    private static func serialize(_ prior: ore_mics_rtf_prior) -> Data {
-        var copy = prior
-        return withUnsafeBytes(of: &copy) { Data($0) }
-    }
-
-    private func loadLocked(channels: Int) -> ore_mics_rtf_prior? {
+    private func loadLocked(channels: Int) -> OreThreeMicPrior? {
         guard !blockedByPendingDeletion else { return nil }
         if !loadedFromDisk {
             cached = Self.readPrior(from: fileURL, channels: channels)
             loadedFromDisk = true
         }
-        guard var current = cached,
-              ore_mics_rtf_prior_is_valid(&current, Int32(channels)) == 1 else {
-            return nil
-        }
-        return current
+        guard let cached, cached.isValid(channels: channels) else { return nil }
+        return cached
     }
 }
 
@@ -204,24 +218,20 @@ public final class OreThreeMicDirectionStore: @unchecked Sendable {
 public struct OreThreeMicSession: ThreeMicSession {
     let sampleRate: Int
     let channels: Int
-    let rtfPrior: ore_mics_rtf_prior?
+    let rtfPrior: OreThreeMicPrior?
     private let onEnroll: (@Sendable ([[Float]], Int, UInt64?) -> Bool)?
 
     public init?(
         sampleRate: Int,
         channels: Int,
-        rtfPrior: ore_mics_rtf_prior? = nil,
+        rtfPrior: OreThreeMicPrior? = nil,
         onEnroll: (@Sendable ([[Float]], Int, UInt64?) -> Bool)? = nil
     ) {
         guard ThreeMicSettings.supportedSampleRates.contains(sampleRate),
               channels >= 2, channels <= Int(ORE_MICS_MAX_CHANNELS) else { return nil }
         self.sampleRate = sampleRate
         self.channels = channels
-        if var p = rtfPrior, ore_mics_rtf_prior_is_valid(&p, Int32(channels)) == 1 {
-            self.rtfPrior = p
-        } else {
-            self.rtfPrior = nil
-        }
+        self.rtfPrior = rtfPrior.flatMap { $0.isValid(channels: channels) ? $0 : nil }
         self.onEnroll = onEnroll
     }
 
@@ -238,30 +248,14 @@ public struct OreThreeMicSession: ThreeMicSession {
                 rows.withUnsafeBufferPointer { rowsBuf in
                     let fddtPtr = rows.isEmpty ? nil : rowsBuf.baseAddress
                     let nFddt = Int32(rows.count / 4)
-                    if let prior = rtfPrior {
-                        return withUnsafePointer(to: prior) { priorPtr in
-                            var config = ore_mics_offline_ex_config(
-                                sample_rate: Int32(sampleRate),
-                                channels: Int32(channels),
-                                cacgmm_rounds: 0,
-                                enable_head_track: 1,
-                                prior: nil,
-                                rtf_prior: priorPtr
-                            )
-                            return ore_mics_join_offline_ex(
-                                &config, channelsPtr, Int32(frames),
-                                fddtPtr, nFddt, nil, 0,
-                                out.baseAddress, &wrote, nil, nil
-                            )
-                        }
-                    } else {
+                    return withExtendedLifetime(rtfPrior) {
                         var config = ore_mics_offline_ex_config(
                             sample_rate: Int32(sampleRate),
                             channels: Int32(channels),
                             cacgmm_rounds: 0,
                             enable_head_track: 1,
                             prior: nil,
-                            rtf_prior: nil
+                            rtf_prior: rtfPrior?.pointer
                         )
                         return ore_mics_join_offline_ex(
                             &config, channelsPtr, Int32(frames),
@@ -336,7 +330,7 @@ public final class OreThreeMicLiveSession: ThreeMicLiveSession, @unchecked Senda
     private let mostRaw: Int
     private var rows: [Float] = []
     private var again: (samples: Int, rows: [Float], sound: [Float])?
-    private let rtfPrior: ore_mics_rtf_prior?
+    private let rtfPrior: OreThreeMicPrior?
     private let onEnroll: (@Sendable ([[Float]], Int, UInt64?) -> Bool)?
 
     public init?(
@@ -344,7 +338,7 @@ public final class OreThreeMicLiveSession: ThreeMicLiveSession, @unchecked Senda
         channels: Int,
         aimIntervalMs: Int = 0,
         rounds: Int = 0,
-        rtfPrior: ore_mics_rtf_prior? = nil,
+        rtfPrior: OreThreeMicPrior? = nil,
         onEnroll: (@Sendable ([[Float]], Int, UInt64?) -> Bool)? = nil
     ) {
         guard ThreeMicSettings.supportedSampleRates.contains(sampleRate),
@@ -361,9 +355,9 @@ public final class OreThreeMicLiveSession: ThreeMicLiveSession, @unchecked Senda
             prior: nil
         )
         guard let opened = ore_mics_live_open(&cfg) else { return nil }
-        if var validPrior = rtfPrior, ore_mics_rtf_prior_is_valid(&validPrior, Int32(channels)) == 1 {
-            ore_mics_live_set_rtf_prior(opened, &validPrior)
-            self.rtfPrior = validPrior
+        if let rtfPrior, rtfPrior.isValid(channels: channels) {
+            ore_mics_live_set_rtf_prior(opened, rtfPrior.pointer)
+            self.rtfPrior = rtfPrior
         } else {
             self.rtfPrior = nil
         }
@@ -825,7 +819,7 @@ public enum OreThreeMicJoiner {
             ownerWAVURL: ownerWAVURL
         )
 
-        let rtfPrior: ore_mics_rtf_prior? = rtfPriorURL.flatMap {
+        let rtfPrior: OreThreeMicPrior? = rtfPriorURL.flatMap {
             OreThreeMicDirectionStore.readPrior(from: $0, channels: ch)
         }
 
@@ -882,11 +876,7 @@ public enum OreThreeMicJoiner {
                             return invoke(&cfg, nil)
                         }
                     }
-                    if let p = rtfPrior {
-                        return withUnsafePointer(to: p) { invokeWithPrior($0) }
-                    } else {
-                        return invokeWithPrior(nil)
-                    }
+                    return withExtendedLifetime(rtfPrior) { invokeWithPrior(rtfPrior?.pointer) }
                 }
             }
             guard rc == ORE_OK, wrote16 > 0 else {
@@ -907,8 +897,8 @@ public enum OreThreeMicJoiner {
                 throw Failure.joinFailed("ore_mics_open failed")
             }
             defer { ore_mics_close(m) }
-            if var p = rtfPrior {
-                ore_mics_set_rtf_prior(m, &p)
+            if let rtfPrior {
+                ore_mics_set_rtf_prior(m, rtfPrior.pointer)
             }
 
             let chunk = inRate == 48_000 ? 512 : 256
@@ -1011,8 +1001,8 @@ public enum OreThreeMicJoiner {
                 throw Failure.joinFailed("ore_mics_live_open failed")
             }
             defer { ore_mics_live_close(m) }
-            if var p = rtfPrior {
-                ore_mics_live_set_rtf_prior(m, &p)
+            if let rtfPrior {
+                ore_mics_live_set_rtf_prior(m, rtfPrior.pointer)
             }
 
             let chunk = inRate == 48_000 ? 512 : 256

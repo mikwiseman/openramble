@@ -22,7 +22,7 @@ final class KeyboardViewController: UIInputViewController {
     /// left are not put into whatever field came next.
     private var visit = 0
     /// Where the cursor is: this showing of the keyboard, in this field.
-    private var place: Place { Place(visit: visit, field: textDocumentProxy.documentIdentifier) }
+    private var place: Place { Place(visit: visit, field: TypingField.name(of: textDocumentProxy)) }
     /// The take whose words stand in the field while they are heard.
     private var composing: Composing?
     private var hostingController: UIHostingController<KeyboardBarView>?
@@ -88,7 +88,7 @@ final class KeyboardViewController: UIInputViewController {
         // the host field before claiming the one-shot handoff or recording undo.
         guard composing == nil, dictation.phase == .idle,
               let pending = KeyboardBridge.claimPendingInsertion() else { return }
-        if pending.field == place.field {
+        if let field = pending.field, field == place.field {
             insert(pending.text)
             say(String(localized: "Inserted."))
         } else {
@@ -327,7 +327,7 @@ final class KeyboardViewController: UIInputViewController {
             textDocumentProxy.insertText(text)
         }
         composing = nil
-        state.inserted = secureField ? nil : Insertion(text: text, field: field)
+        state.inserted = secureField ? nil : field.map { Insertion(text: text, field: $0) }
     }
 
     /// Takes the words still being heard out of the field.
@@ -347,7 +347,7 @@ final class KeyboardViewController: UIInputViewController {
         state.offer = nil
         textDocumentProxy.insertText(payload)
         if let take { markLanded(take) }
-        state.inserted = secureField ? nil : Insertion(text: payload, field: target.field)
+        state.inserted = secureField ? nil : target.field.map { Insertion(text: payload, field: $0) }
     }
 
     /// Words that never got this far are shown by the app.
@@ -369,8 +369,8 @@ final class KeyboardViewController: UIInputViewController {
             heldDelete = false
             return
         }
-        if let inserted = state.inserted, !secureField,
-           inserted.stands(in: textDocumentProxy.documentIdentifier, before: textDocumentProxy.documentContextBeforeInput) {
+        if let inserted = state.inserted, !secureField, let field = place.field,
+           inserted.stands(in: field, before: textDocumentProxy.documentContextBeforeInput) {
             state.inserted = nil
             state.statusBanner = nil
             for _ in 0..<inserted.text.count {
@@ -418,7 +418,8 @@ final class KeyboardViewController: UIInputViewController {
 
     private struct Place: Equatable {
         let visit: Int
-        let field: UUID
+        /// None while the system has no name for the field.
+        let field: UUID?
     }
 
     /// A take whose words go into the field as they are heard.

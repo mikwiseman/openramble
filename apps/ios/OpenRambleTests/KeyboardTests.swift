@@ -59,6 +59,23 @@ final class InsertionTests: XCTestCase {
     }
 }
 
+/// The keyboard was stopped by a field without a name: the system has none
+/// while the keyboard loads or a field goes away.
+final class TypingFieldTests: XCTestCase {
+    private final class Proxy: NSObject {
+        @objc var documentIdentifier: NSUUID?
+    }
+
+    func testAFieldWithoutANameDoesNotStopTheKeyboard() {
+        let proxy = Proxy()
+        XCTAssertNil(TypingField.name(of: proxy))
+        let name = UUID()
+        proxy.documentIdentifier = name as NSUUID
+        XCTAssertEqual(TypingField.name(of: proxy), name)
+        XCTAssertNil(TypingField.name(of: NSObject()))
+    }
+}
+
 /// The words of a take stand in the field as they are heard, with the space
 /// a person would have typed before them.
 final class SpacingTests: XCTestCase {

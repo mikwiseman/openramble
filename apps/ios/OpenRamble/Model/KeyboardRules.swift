@@ -186,6 +186,20 @@ struct VisitWords {
     }
 }
 
+/// The field the cursor is in, as the system names it.
+///
+/// The system's header promises a name for every field, yet hands over none
+/// while the keyboard loads or a field goes away. Swift's own
+/// `documentIdentifier` stops the keyboard there, so the name is asked for in
+/// a way that takes no for an answer.
+enum TypingField {
+    static func name(of proxy: any NSObjectProtocol) -> UUID? {
+        let name = NSSelectorFromString("documentIdentifier")
+        guard proxy.responds(to: name) else { return nil }
+        return proxy.perform(name)?.takeUnretainedValue() as? UUID
+    }
+}
+
 /// The words the keyboard last put at the cursor, which the undo key takes back.
 ///
 /// It takes them back only while they still stand right before the cursor, in

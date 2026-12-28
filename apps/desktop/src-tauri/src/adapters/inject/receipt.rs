@@ -1,5 +1,11 @@
 //! An editable field, the original caret and the exact range we expect to
 //! have inserted. A window handle or clipboard owner alone proves none of it.
+// On a Mac this app is only built to be tested, and nothing there reads a field.
+#![cfg_attr(
+    not(any(windows, target_os = "linux")),
+    allow(dead_code, unused_imports)
+)]
+
 use super::{front, paste_checked, Target};
 
 #[cfg(target_os = "linux")]

@@ -684,10 +684,10 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         XCTAssertEqual(afterRestart.recordings, [])
     }
 
-    /// Even if background recovery moved the take while insertion was still
-    /// waiting (before `leaveForRecovery` ran), a later manual paste retires it.
+    /// Background recovery leaves the take alone while insertion still waits.
+    /// Moved after that, it is retired by a later manual paste.
     @MainActor
-    func testManualPasteRetiresSoundMovedBeforeLeaveForRecoveryRuns() async throws {
+    func testManualPasteRetiresSoundMovedOnceInsertionHasGivenUp() async throws {
         let take = try abandonedWAV("take-waiting.wav", sampleBytes: 32_000)
         let store = RecordingRecoveryStore(directory: recovered)
         let inserter = HeldPasteNotReadInserter()
@@ -702,12 +702,17 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         controller.stop()
         await inserter.entered.pass()
 
-        let movedResult = try await store.importAbandoned(from: takes)
-        let moved = try XCTUnwrap(movedResult.recordings.first)
+        // Its words are still on their way, so it is no leftover yet.
+        let early = try await store.importAbandoned(from: takes)
+        XCTAssertEqual(early.recordings, [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
 
         await inserter.allow.open()
         for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
+        let movedResult = try await store.importAbandoned(from: takes)
+        let moved = try XCTUnwrap(movedResult.recordings.first)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: take.path))
         controller.retryLanded(waiting)
 
         await RecordingFileDisposer.shared.waitUntilIdle()
@@ -719,7 +724,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
     /// Never lose a sound that was not pasted: under the exact same move orders,
     /// skipping manual paste keeps the recovered recording for the next launch.
     @MainActor
-    func testUnpastedSoundMovedDuringImportSurvivesRestart() async throws {
+    func testUnpastedSoundMovedOnceInsertionHasGivenUpSurvivesRestart() async throws {
         let take = try abandonedWAV("take-unpasted.wav", sampleBytes: 32_000)
         let store = RecordingRecoveryStore(directory: recovered)
         let inserter = HeldPasteNotReadInserter()
@@ -734,12 +739,17 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         controller.stop()
         await inserter.entered.pass()
 
-        let movedResult = try await store.importAbandoned(from: takes)
-        let moved = try XCTUnwrap(movedResult.recordings.first)
+        // Its words are still on their way, so it is no leftover yet.
+        let early = try await store.importAbandoned(from: takes)
+        XCTAssertEqual(early.recordings, [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
 
         await inserter.allow.open()
         for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
+        let movedResult = try await store.importAbandoned(from: takes)
+        let moved = try XCTUnwrap(movedResult.recordings.first)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: take.path))
         XCTAssertTrue(waiting.owns(moved))
 
         await RecordingFileDisposer.shared.waitUntilIdle()
