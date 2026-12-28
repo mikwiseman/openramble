@@ -7,8 +7,9 @@ import SwiftUI
 /// with it. A tab asks, a sentence answers, and a hand in the grass hears the
 /// rest.
 ///
-/// What was said long ago is counted anew from the dictations that are here.
-/// Whispers and lips are counted from the day this page came.
+/// The days and the year are the totals that stay when a dictation goes. The
+/// hours, the pace and the words are counted anew from the dictations that are
+/// here, and whispers and lips from the day this page came.
 struct NumbersPage: View {
     var state: AppState
     let window: WindowModel
@@ -58,7 +59,7 @@ struct NumbersPage: View {
             days = HomeDays(state.allNumbers)
             midnights += 1
         }
-        .task(id: Counted(entries: state.history.count, newest: state.history.first?.id, midnights: midnights)) {
+        .task(id: Counted(history: state.history, midnights: midnights)) {
             let takes = state.spokenTakes
             // A year of dictations is a book, and reading it is not for the main
             // thread.
@@ -67,9 +68,10 @@ struct NumbersPage: View {
         }
     }
 
-    private struct Counted: Equatable {
-        let entries: Int
-        let newest: UUID?
+    /// What was counted. A corrected word is another count, so the page never
+    /// goes on showing the one that was wrong.
+    struct Counted: Equatable {
+        let history: [HistoryEntry]
         let midnights: Int
     }
 
@@ -202,7 +204,8 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
         let sentence = Sentence(answer.sentence)
         return VStack(alignment: .leading, spacing: 0) {
             SentenceLine(sentence: sentence, role: role, spoken: sentence.spoken([answer.value])) { _ in value() }
-            if let second { Text(verbatim: second).written(role) }
+            // A number has no direction of its own, so in Hebrew it is given one.
+            if let second { Text(verbatim: (direction == .rightToLeft ? "\u{200F}" : "") + second).written(role) }
             // One line of a day takes the place of the first of them, so
             // nothing jumps under the pointer.
             VStack(alignment: .leading, spacing: 2) {

@@ -139,17 +139,24 @@ private struct Pond: ReedDrawing {
 
     func draw(in context: CGContext, paint: ReedField.Paint) {
         let water = field.height
+        context.setFillColor(paint.ink.copy(alpha: 0.22) ?? paint.ink)
+        context.fill(CGRect(x: 0, y: water - 0.5, width: field.width, height: 1))
+        // The foot of a reed is round and reaches over the water. Both sides end
+        // at it, or each reed would have a dark knot where they meet.
+        let air = CGRect(x: -field.width, y: -water, width: field.width * 3, height: water * 2)
+        context.saveGState()
+        context.clip(to: air)
         field.draw(in: context, paint: paint)
+        context.restoreGState()
         context.saveGState()
         context.translateBy(x: 0, y: water * 2)
         context.scaleBy(x: 1, y: -1)
+        context.clip(to: air)
         context.saveGState()
         context.setAlpha(0.28)
         field.draw(in: context, paint: paint)
         context.restoreGState()
         part.draw(in: context, paint: paint)
         context.restoreGState()
-        context.setFillColor(paint.ink.copy(alpha: 0.22) ?? paint.ink)
-        context.fill(CGRect(x: 0, y: water - 0.5, width: field.width, height: 1))
     }
 }
