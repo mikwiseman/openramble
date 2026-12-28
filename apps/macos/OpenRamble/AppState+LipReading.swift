@@ -71,6 +71,19 @@ extension AppState {
         return defaults.bool(forKey: Self.lipReadingEnabledKey)
     }
 
+    /// The lip reader only takes part in a whisper that is read twice, at which the MacBook
+    /// aims and which the better English hears, too (`LipTeam`). So its switch turns these on,
+    /// in rows where each can be turned off again. Whose voice counts stays the person's choice.
+    func switchOnWhatTheLipsNeed() {
+        guard isLipReadingSwitchActive, installedLipReader != nil else { return }
+        checksWordsTwice = true
+        guard !isTrying(.aimAtMe), EarlyAccess.isOffered else { return }
+        var early = early
+        early.isOn = true
+        early.choices[Experiment.aimAtMe.id] = true
+        self.early = early
+    }
+
     /// The lips' own camera never asks macOS, so that no question comes up while
     /// somebody dictates. It is asked here, once the engine is there.
     func askForLipsCamera() {
@@ -97,7 +110,11 @@ extension AppState {
     /// What the row says when a file for it is missing: everything goes on
     /// without the lips then, and nobody would know why.
     var missingLips: String? {
-        guard isLipReadingSwitchActive, installedLipReader == nil else { return nil }
+        guard isLipReadingSwitchActive else { return nil }
+        guard installedLipReader == nil else {
+            if !voiceLockEnabled { return ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")) }
+            return secondEars.englishJudge == nil ? ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) : nil
+        }
         let lips = VoicePackRowPlan.itemName(.lips)
         if voicePack.summary.missingItems.contains(.lips) { return ReadsMyLipsCopy.missing(lips) }
         guard secondEars.lacksEnglishEyes else { return nil }

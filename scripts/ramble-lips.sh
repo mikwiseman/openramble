@@ -1,7 +1,9 @@
 #!/bin/bash
-# "Ramble Lips": the private Ramble that reads lips, from this checkout to an app that opens.
+# Lips in the Ramble of this Mac, before everybody gets them.
 #
-#   ./scripts/ramble-lips.sh FOLDER                all of it, 10 to 20 minutes
+#   ./scripts/ramble-lips.sh FOLDER                builds and tries it, 10 to 20 minutes, installs nothing
+#   ./scripts/ramble-lips.sh FOLDER --in           puts it in the installed Ramble's place, a minute
+#   ./scripts/ramble-lips.sh --back                the Ramble from before again, a minute
 #   ./scripts/ramble-lips.sh FOLDER --lips-only    only gets the lip reader ready
 #   ./scripts/ramble-lips.sh FOLDER --time-only    only measures the wait again
 #
@@ -10,17 +12,19 @@
 # LIPS_FROM. If it is in neither place, its pieces (lips.gguf.00, .01 ...) have to be put
 # into FOLDER. All of it stays on machines of our own.
 #
-# It builds the app for this Mac, puts it beside the installed Ramble with a folder,
-# settings and a key of its own (private-copy.py), starts it once with nothing allowed
-# and once more in an empty home, and measures how long a person waits for the lips.
-# Nothing goes to Apple, GitHub or anybody else. At the end it says whether the
-# installed Ramble is still what it was.
+# The first run opens the build in an empty home, lets it read a test sound, goes in and
+# back once in a made-up home, looks whether it finds the same history and dictionary as the
+# installed Ramble, and measures how long a person waits for the lips. If one of these fails,
+# --in refuses. What --in and --back do is in swap-in.py. Nothing goes to Apple, GitHub or
+# anybody else.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-given="${1:?usage: ramble-lips.sh FOLDER [--lips-only | --time-only]}"
+[[ "${1:-}" != "--back" ]] || exec ./scripts/swap-in.py back "${@:2}"
+given="${1:?usage: ramble-lips.sh FOLDER [--in | --lips-only | --time-only], or --back}"
 given=$(cd "$given" && pwd)
-name="Ramble Lips"
-app="/Applications/$name.app"
+old="/Applications/OpenRamble.app"
+ready="$PWD/artifacts/ramble-lips/OpenRamble.app"
+tried="$PWD/artifacts/ramble-lips/tried"
 support="$HOME/Library/Application Support"
 lips_sum=5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2
 old_sum=c4b753d21ff94bb0b700ce4e6dc1b1a0f2038038f6f26b40a5a0329aa216b131
@@ -90,24 +94,32 @@ build() {
     DEVELOPER_ID="$identity" ./scripts/build-dmg.sh
 }
 
-# Starts it as a person would, and ends it again. It has no permission yet, so it hears
-# and types nothing.
-start_once() {
-  open -g "$app" || return 1
-  local second pid=""
-  for second in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-    sleep 1
-    pid=$(pgrep -f "$app/Contents/MacOS/OpenRamble" | head -1) || true
-    [[ -n "$pid" || $second -lt 5 ]] || { echo "It ended by itself."; return 1; }
-  done
-  [[ -n "$pid" ]] || return 1
-  kill "$pid"
-  [[ -f "$support/$name/OpenRamble/dictation-priority.lock" ]] || { echo "It didn't use its own folder."; return 1; }
+fingerprint() { codesign -dvvv "$1" 2>&1 | grep '^CDHash='; }
+
+# With the voice model of this Mac, and everything else of the person's out of reach.
+reads_a_sound() {
+  local empty said
+  empty=$(mktemp -d)
+  said=$(OPENRAMBLE_SUPPORT_ROOT="$empty" "$ready/Contents/MacOS/openramble-cli" web/ramble/tests/inaugural.wav) || return 1
+  rm -rf "$empty"
+  grep -qi "ask not what your country can do for you" <<< "$said" || { echo "It read: $said"; return 1; }
 }
 
-# Whether the English model that the lips need came along, by its name and size.
+# Both only read, and only whether they say the same is kept: no word of it is shown.
+finds_the_same() {
+  local what others=""
+  for what in "last" "dictionary list" "meetings list"; do
+    # shellcheck disable=SC2086
+    [[ "$("$old/Contents/MacOS/openramble-cli" $what --json 2>&1 | shasum)" == \
+      "$("$ready/Contents/MacOS/openramble-cli" $what --json 2>&1 | shasum)" ]] || others="$others \"$what\""
+  done
+  if [[ -z "$others" ]]; then echo "✓ It finds the same history, dictionary and recordings as the installed Ramble"
+  else echo "! It says something else than the installed Ramble to:$others. Look at both before --in."; fi
+}
+
+# Whether the English model that the lips need is on this Mac, by its name and size.
 has_english() {
-  python3 - "$support/$name/OpenRamble/Models" <<'PY'
+  python3 - "$support/OpenRamble/Models" <<'PY'
 import json, pathlib, sys
 wanted = json.load(open("Packages/LocalASR/Sources/LocalASR/Resources/second-ear-english-manifest.json"))["files"][0]
 found = [f for f in pathlib.Path(sys.argv[1]).rglob(wanted["path"]) if f.stat().st_size == wanted["byteCount"]]
@@ -117,7 +129,7 @@ PY
 
 # Of the installed Ramble: the program, the settings, and the size and time of each file.
 installed() {
-  codesign -dvvv /Applications/OpenRamble.app 2>&1 | grep '^CDHash=' || true
+  fingerprint "$old" || true
   defaults export is.waiwai.dictation - | shasum -a 256
   find "$support/OpenRamble" -type f -exec stat -f '%z %m %N' {} + | sort -k 3 | shasum -a 256
 }
@@ -126,8 +138,8 @@ measure() {
   command -v cmake > /dev/null || { echo "! The wait isn't measured: this Mac has no cmake."; return 0; }
   local tools="$PWD/artifacts/ramble-lips-tools" english
   { cmake -S engine -B "$tools" -DCMAKE_BUILD_TYPE=Release && cmake --build "$tools" --target judge-bench chain-bench -j; } >> "$log" 2>&1
-  "$tools/chain-bench" --lips "$given/lips.gguf"
-  english=$(find "$support/$name/OpenRamble/Models" "$support/OpenRamble/Models" -name 'second-ear-en-*.gguf' 2>/dev/null | head -1)
+  "$tools/chain-bench" --lips "$given/lips.gguf" || return 1
+  english=$(find "$support/OpenRamble/Models" -name 'second-ear-en-*.gguf' 2>/dev/null | head -1)
   [[ -z "$english" ]] || "$tools/judge-bench" "$english" web/ramble/tests/inaugural.wav --noisy
 }
 
@@ -136,6 +148,14 @@ measure() {
 case "${2:-}" in
   --time-only) measure; exit ;;
   --lips-only) step "The lip reader is whole" join_the_lips; exit ;;
+  --in)
+    [[ -f "$tried" && "$(cat "$tried")" == "$(fingerprint "$ready")" ]] \
+      || stop "There is no build here that has passed everything. Run this without --in first."
+    is_whole || stop "The lip reader in $given isn't whole. Run this with --lips-only first."
+    exec ./scripts/swap-in.py in "$ready" --lips "$given/lips.gguf"
+    ;;
+  "") ;;
+  *) stop "I don't know \"$2\"." ;;
 esac
 [[ -z "$(git status --porcelain)" ]] || stop "This checkout has changes that aren't committed."
 if pmset -g batt | grep -q "Battery Power" && (($(pmset -g batt | grep -Eo '[0-9]+%' | head -1 | tr -d %) < 40)); then
@@ -145,18 +165,22 @@ fi
 identity="${DEVELOPER_ID:-Developer ID Application: WaiWai, LLC (R4A779QVVY)}"
 caffeinate -i -w $$ &
 
-echo "→ $name from $(git rev-parse --short HEAD), the installed Ramble stays as it is"
+echo "→ Ramble with lips from $(git rev-parse --short HEAD). Nothing is installed."
+rm -f "$tried"
 before=$(installed)
 step "The lip reader is whole" join_the_lips
 step "The two files of 0.73 are the right ones" put_the_weights_in
 step "Built and signed for this Mac" build
 built="$PWD/artifacts/build/OpenRamble.xcarchive/Products/Applications/OpenRamble.app"
-step "$name stands beside the installed Ramble" ./scripts/private-copy.py "$built" "$name" --lips "$given/lips.gguf"
-step "It opens in an empty home" ./scripts/open-in-an-empty-home.sh "$app"
-step "It opens in its own" start_once
-has_english && echo "✓ It has the English model" \
-  || echo "! It lacks the newest English model: Settings, More accurate English, once (1 GB)"
+step "It has its number, above 0.73" ./scripts/swap-in.py prepare "$built" "$(dirname "$ready")"
+step "It opens in an empty home" ./scripts/open-in-an-empty-home.sh "$ready"
+step "It reads a test sound" reads_a_sound
+step "In and back again in a made-up home" ./scripts/swap-in.py try "$ready" --old "$old"
+finds_the_same
+has_english && echo "✓ The English model that the lips need is on this Mac" \
+  || echo "! The newest English model isn't on this Mac: Settings, More accurate English, once (1 GB)"
 [[ "$(installed)" == "$before" ]] && echo "✓ The installed Ramble: same program, same settings, same files" \
   || echo "! Something of the installed Ramble changed meanwhile. If it was open, that was itself."
-measure
-echo "Ready after $((SECONDS / 60)) minutes: $app"
+measure || echo "! The wait isn't measured. The reason is above or in $log."
+fingerprint "$ready" > "$tried"
+echo "Ready after $((SECONDS / 60)) minutes. To put it in: $0 $given --in"

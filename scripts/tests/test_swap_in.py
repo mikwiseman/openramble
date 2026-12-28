@@ -1,0 +1,145 @@
+"""A private build in the installed Ramble's place: what changes, what stays, and the way back."""
+import os
+import plistlib
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+# The Mac's own programs, as far as the script asks them.
+PROGRAMS = {
+    "ditto": '[[ ! -e "$HOME/broken-ditto" ]] || exit 1; cp -R "$1" "$2"',
+    "cp": 'args=(); for a in "$@"; do [[ "$a" == -cRp ]] && a=-Rp; args+=("$a"); done; exec /bin/cp "${args[@]}"',
+    "pgrep": '[[ -e "$HOME/open" ]] && echo 7',
+    "swift": 'rm "$HOME/open"',
+    "open": '[[ -e "$HOME/ends-at-once" ]] || touch "$HOME/open"',
+    "sleep": "exit 0",
+    "codesign": '[[ "$1" != -dvv ]] || echo "TeamIdentifier=$(grep -s another "$2/Contents/MacOS/OpenRamble")" >&2',
+    "defaults": '''case "$2" in /*) file="$2" ;; *) file="$HOME/$2.plist" ;; esac
+case "$1" in export) cat "$file" ;; import) cat > "$file" ;; esac''',
+}
+
+
+class SwapIn(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.data = self.home / "Library/Application Support/OpenRamble"
+        self.apps = self.home / "Applications"
+        self.kept = self.home / ".openramble/before-lips"
+        for name, words in PROGRAMS.items():
+            self.write(self.home / "bin" / name, f"#!/bin/bash\n{words}\n".encode()).chmod(0o755)
+        self.program(self.apps / "OpenRamble.app", "153", b"old")
+        self.program(self.home / "built/OpenRamble.app", "153", b"new")
+        for file in ("Models/voice/a.gguf", "Models/Personal/voice.json", "voice-lock-profile.json", "History/history.json"):
+            self.write(self.data / file, file.encode())
+        self.settings = {"voiceLockEnabled": True, "checksWordsTwice": False, "dictionary": ["made-up"], "lipReadingEnabled": True}
+        self.settings_file = self.home / "is.waiwai.dictation.plist"
+        self.write(self.settings_file, plistlib.dumps(self.settings))
+        self.write(self.home / "lips", b"lips")
+        self.before = self.everything()
+        made = self.swap("prepare", self.home / "built/OpenRamble.app", self.home / "ready")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.new = self.home / "ready/OpenRamble.app"
+
+    def write(self, file, words):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(words)
+        return file
+
+    def program(self, app, build, words):
+        self.write(app / "Contents/Info.plist", plistlib.dumps(
+            {"CFBundleIdentifier": "is.waiwai.dictation", "CFBundleVersion": build, "SUFeedURL": "https://example.org"}))
+        self.write(app / "Contents/MacOS/OpenRamble", words)
+
+    def swap(self, *what, **more):
+        return subprocess.run(
+            [sys.executable, "-c", "import runpy, sys, time; time.sleep = lambda _: None; sys.argv = sys.argv[1:]; "
+             "runpy.run_path(sys.argv[0], run_name='__main__')", ROOT / "scripts/swap-in.py", "--applications", self.apps, *what],
+            capture_output=True, text=True, env={"PATH": f"{self.home}/bin:{os.environ['PATH']}", "HOME": str(self.home)} | more)
+
+    def everything(self):
+        return {str(file.relative_to(self.home)): file.read_bytes() for folder in (self.apps, self.data)
+                for file in folder.rglob("*") if file.is_file()} | {"settings": self.settings_now()}
+
+    def settings_now(self):
+        return plistlib.loads(self.settings_file.read_bytes())
+
+    def test_the_build_gets_its_number_and_keeps_the_feed(self):
+        info = plistlib.loads((self.new / "Contents/Info.plist").read_bytes())
+        self.assertEqual((info["CFBundleVersion"], info["SUFeedURL"]), ("154.0.1", "https://example.org"))
+        self.assertEqual(self.everything(), self.before)
+
+    def test_only_the_program_and_the_lips_are_new(self):
+        self.write(self.home / "open", b"")
+        made = self.swap("in", self.new, "--lips", self.home / "lips")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertIn("are all there", made.stdout)
+        now, reader = self.everything(), "Library/Application Support/OpenRamble/Models/LipReader/lips.gguf"
+        self.assertEqual({name for name in now if now[name] != self.before.get(name)},
+                         {"Applications/OpenRamble.app/Contents/Info.plist", "Applications/OpenRamble.app/Contents/MacOS/OpenRamble",
+                          reader, "settings"})
+        self.assertEqual(set(self.before) - set(now), set())
+        self.assertEqual(now["settings"], self.settings | {"lipReadingEnabled": False}, "the camera waits for the person")
+        self.assertEqual(os.stat(self.kept).st_mode & 0o777, 0o700)
+        self.assertEqual([file for file in self.kept.rglob("*") if file.name == "Personal"], [], "never copied")
+
+    def test_back_leaves_what_was_dictated_since(self):
+        self.assertEqual(self.swap("in", self.new, "--lips", self.home / "lips").returncode, 0)
+        # What the person did meanwhile: the lips on, which turned others on, and one more dictation.
+        self.write(self.settings_file, plistlib.dumps(self.settings | {
+            "lipReadingEnabled": True, "knowsYourMouth": True, "checksWordsTwice": True, "triesNewThingsEarly": True, "words": 9}))
+        self.write(self.data / "History/history.json", b"since")
+        made = self.swap("back")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertEqual(self.everything(), self.before | {
+            "Library/Application Support/OpenRamble/History/history.json": b"since", "settings": self.settings | {"words": 9}})
+        self.assertIn("nothing", self.swap("back").stderr)
+
+    def test_back_with_the_data_from_then_keeps_the_newer_beside_it(self):
+        self.assertEqual(self.swap("in", self.new, "--lips", self.home / "lips").returncode, 0)
+        self.write(self.data / "History/history.json", b"since")
+        made = self.swap("back", "--with-old-data")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertEqual(self.everything(), self.before)
+        self.assertEqual([file.read_bytes() for file in (self.home / ".openramble").glob("before-lips-*/newer-data/History/*")], [b"since"])
+
+    def test_a_second_build_keeps_the_way_to_the_first_one(self):
+        self.assertEqual(self.swap("in", self.new).returncode, 0)
+        self.write(self.new / "Contents/MacOS/OpenRamble", b"newer")
+        self.assertEqual(self.swap("in", self.new).returncode, 0)
+        self.assertEqual((self.kept / "OpenRamble.app/Contents/MacOS/OpenRamble").read_bytes(), b"old")
+
+    def test_a_program_that_ends_at_once_brings_the_old_one_back(self):
+        self.write(self.home / "ends-at-once", b"")
+        made = self.swap("in", self.new, "--lips", self.home / "lips")
+        self.assertIn("the one from before is back", made.stderr)
+        self.assertEqual(self.everything(), self.before)
+
+    def test_nothing_changes_where_macos_refuses_or_the_company_is_another(self):
+        self.write(self.home / "broken-ditto", b"")
+        made = self.swap("in", self.new, "--lips", self.home / "lips")
+        self.assertIn("App Management", made.stderr)
+        self.assertEqual(self.everything(), self.before)
+        (self.home / "broken-ditto").unlink()
+        self.assertFalse(self.kept.exists(), "an old way back would lead to the wrong place later")
+        for app in (self.home / "built/OpenRamble.app", self.home / "nothing"):
+            self.assertNotEqual(self.swap("in", app).returncode, 0, "not made with prepare")
+        self.write(self.new / "Contents/MacOS/OpenRamble", b"another")
+        self.assertIn("same company", self.swap("in", self.new).stderr)
+        self.assertEqual(self.everything(), self.before)
+
+    def test_the_trial_touches_nothing_of_the_person(self):
+        self.write(self.home / "open", b"")
+        made = self.swap("try", self.new, "--old", self.apps / "OpenRamble.app")
+        self.assertIn("as they were", made.stdout, made.stderr)
+        self.assertEqual(self.everything(), self.before)
+        self.assertTrue((self.home / "open").exists(), "the Ramble that is open stays open")
+        self.assertFalse((self.home / ".openramble").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

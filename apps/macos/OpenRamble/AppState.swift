@@ -1777,6 +1777,7 @@ public final class AppState {
                 restLipJoiner()
             }
             lipLearningConsentChanged()
+            switchOnWhatTheLipsNeed()
             voicePack.updatePlan()
             askForLipsCamera()
         }
