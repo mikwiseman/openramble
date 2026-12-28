@@ -21,6 +21,8 @@ struct AroundPage: View {
     /// Back to where it was asked for, or on to Home.
     let leave: () -> Void
 
+    /// Behind another app no microphone opens by itself.
+    @State private var isInFront = NSApplication.shared.isActive
     @State private var ear = AroundEar()
     @State private var cafe = WhatsNewCafeDemo()
     @State private var gust = AroundGust()
@@ -46,25 +48,38 @@ struct AroundPage: View {
             ear.close()
             cafe.stop()
         }
-        .onChange(of: state.microphoneGranted) { _, _ in listen() }
         .onChange(of: state.accessibilityGranted) { _, isGranted in
             if isGranted, scene == .typing { goOn() }
         }
         .onChange(of: state.modelState.isReady) { _, isReady in
             if isReady, scene == .wait { goOn() }
         }
-        // A dictation has the microphone to itself.
-        .onChange(of: state.dictationState) { _, now in
-            guard now != .idle else { return }
-            ear.close()
-            cafe.player.stop()
+        .onChange(of: state.microphoneGranted) { _, isGranted in
+            // macOS asks in a window of its own, and Ramble needn't be the app
+            // in front once it closes. The hello was asked for all the same.
+            if isGranted, ear.isAwaited { isInFront = true }
+            ear.isAwaited = false
         }
+        .onChange(of: mayListen) { _, may in if may { listen() } else { hush() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
-            ear.close()
+            isInFront = false
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            listen()
+            isInFront = true
         }
+    }
+
+    /// A dictation, a recording and whatever lies over the page have the
+    /// microphone to themselves. Hello listens again after them.
+    private var mayListen: Bool {
+        isInFront && state.microphoneGranted && !state.gameCaptureActive
+            && !window.isWhatsNewPresented && !window.isVoiceControlPresented
+    }
+
+    private func hush() {
+        ear.close()
+        if cafe.phase == .listening { cafe.stop() } else { cafe.player.stop() }
+        if localTrial.phase == .listening { localTrial.cancel() }
     }
 
     // MARK: - On and on
@@ -73,7 +88,7 @@ struct AroundPage: View {
         let facts = state.aroundFacts
         var walk = window.around
         walk.goOn(facts, toTheLesson: toTheLesson, past: skipped)
-        if walk.scene == .whisper, state.prepareWhisperOneLineCheck() == nil {
+        if walk.scene == .whisper, state.prepareWhisperOneLineCheck(onAVisit: true) == nil {
             walk.goOn(facts)
         }
         // The next pad is an empty one.
@@ -90,14 +105,14 @@ struct AroundPage: View {
     }
 
     private func arrive() {
+        if NSApplication.shared.isActive { isInFront = true }
         if scene != .say { ear.close(forgetting: true) }
         if scene != .cafe { cafe.stop() }
         listen()
     }
 
     private func listen() {
-        guard scene == .say, state.microphoneGranted, state.dictationState == .idle, state.meetingState == .idle
-        else { return }
+        guard scene == .say, mayListen else { return }
         ear.open(for: state)
     }
 
@@ -171,7 +186,8 @@ struct AroundPage: View {
                 let steps = window.around.steps(state.aroundFacts)
                 StoryReeds(lines: AroundStage.reeds(standing: steps.stand), of: steps.of)
                 HStack(spacing: 12) {
-                    AroundDownload(state: state)
+                    // Waiting has a row of its own for it.
+                    if scene != .wait { AroundDownload(state: state) }
                     Spacer(minLength: 0)
                     if scene != .done {
                         Button(L10n.mac("Finish"), action: leave)
@@ -454,6 +470,8 @@ private struct AroundButtons: View {
     @Environment(\.windowShape) private var shape
 
     private var scene: AroundScene { window.around.scene }
+    /// A dictation or a recording has the microphone.
+    private var isTaken: Bool { state.gameCaptureActive }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -500,6 +518,7 @@ private struct AroundButtons: View {
             let step = WelcomeStep.microphone(isGranted: false, isRefused: state.microphoneRefused)
             ForEach(step.acts, id: \.self) { act in
                 main(act.title) {
+                    ear.isAwaited = act == .allowMicrophone
                     if act == .microphoneSettings { state.openMicrophoneSettings() } else { state.requestMicrophone() }
                 }
                 .accessibilityHint(L10n.mac("The microphone"))
@@ -519,10 +538,10 @@ private struct AroundButtons: View {
             quiet(L10n.tr("Cancel")) { localTrial.cancel() }
         } else if hasSentence, localTrial.phase == .idle {
             main(L10n.mac("Next"), next)
-            if !state.accessibilityGranted { soft(L10n.tr("Try again"), speak) }
+            if !state.accessibilityGranted { soft(L10n.tr("Try again"), speak).disabled(isTaken) }
         } else {
             if !state.accessibilityGranted {
-                main(L10n.mac("Speak a test sentence"), speak).disabled(localTrial.phase != .idle)
+                main(L10n.mac("Speak a test sentence"), speak).disabled(isTaken || localTrial.phase != .idle)
             }
             skip()
         }
@@ -548,7 +567,7 @@ private struct AroundButtons: View {
     private var inTheCafe: some View {
         switch cafe.phase {
         case .idle:
-            main(L10n.tr("Start")) { cafe.start(with: state) }
+            main(L10n.tr("Start")) { cafe.start(with: state) }.disabled(isTaken)
             skip()
         case .listening:
             main(L10n.tr("Stop")) { cafe.finish() }
@@ -556,12 +575,13 @@ private struct AroundButtons: View {
         case .mixing:
             skip()
         case .tooShort, .failed:
-            main(L10n.tr("Try again")) { cafe.start(with: state) }
+            main(L10n.tr("Try again")) { cafe.start(with: state) }.disabled(isTaken)
             skip()
         case let .result(visit):
             main(L10n.mac("Next"), next)
             if !visit.sound.isEmpty {
                 soft(cafe.player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) { cafe.player.toggle(visit.sound) }
+                    .disabled(isTaken)
             }
         }
     }
@@ -644,10 +664,12 @@ struct AroundStage: Equatable {
         }
     }
 
-    /// One height through the whole walk, so the field stays the same field.
+    /// One height through the whole walk, so the field stays the same field. In
+    /// the smallest window the words need the place more than the reeds do.
     static func height(in sheet: CGFloat, isNarrow: Bool) -> CGFloat {
         let wanted = isNarrow ? min(240, max(130, sheet * 0.30)) : min(300, max(160, sheet * 0.34))
-        return max(110, min(wanted, sheet - 480))
+        let room = sheet - 480 - max(0, 640 - sheet) * 0.75
+        return max(80, min(wanted, room))
     }
 
     static func reeds(standing: Int) -> [FfiGameLine] {
@@ -697,6 +719,8 @@ final class AroundEar {
     private(set) var isHeard = false
     /// It was open to the end and heard nobody.
     private(set) var isDeaf = false
+    /// Allow was pressed here, and macOS is asking.
+    @ObservationIgnored var isAwaited = false
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var work: [Task<Void, Never>] = []
 

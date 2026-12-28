@@ -9646,12 +9646,13 @@ public final class AppState {
 
     /// Prepares the Sleeping Goose 1-line whisper check, ungated so updating
     /// users can test whispering even before enrolling Voice Lock.
+    /// On a visit the round that was chosen in the game is back afterwards.
     @discardableResult
-    func prepareWhisperOneLineCheck() -> GameRunner? {
+    func prepareWhisperOneLineCheck(onAVisit: Bool = false) -> GameRunner? {
         guard canTryWhisperOneLine else { return nil }
         allowsWhisperOnlyGame = !canPlayGame
         guard let runner = game else { return nil }
-        runner.chooseRound(.whisper)
+        if onAVisit { runner.visit(.whisper) } else { runner.chooseRound(.whisper) }
         return runner
     }
 

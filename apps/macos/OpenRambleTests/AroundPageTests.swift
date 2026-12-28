@@ -111,13 +111,20 @@ final class AroundPageTests: XCTestCase {
     }
 
     func testTheFieldLeavesRoomForTheWords() {
-        for height in stride(from: CGFloat(560), through: 1_400, by: 20) {
-            for isNarrow in [true, false] {
+        for isNarrow in [true, false] {
+            var last: CGFloat = 0
+            for height in stride(from: CGFloat(560), through: 1_400, by: 4) {
                 let field = AroundStage.height(in: height, isNarrow: isNarrow)
-                XCTAssertGreaterThanOrEqual(field, 110)
+                XCTAssertGreaterThanOrEqual(field, 80)
                 XCTAssertLessThanOrEqual(field, 300)
+                XCTAssertGreaterThanOrEqual(field, last, "a taller window has no lower field")
+                XCTAssertLessThanOrEqual(field - last, last == 0 ? 300 : 8, "and none of them jumps")
+                last = field
             }
         }
+        // The smallest window, less its margins: two lines of a title, two
+        // under it and the pad take 480 with the header and the buttons.
+        XCTAssertLessThanOrEqual(AroundStage.height(in: 596, isNarrow: true), 86)
     }
 
     func testAGustRisesAtOnceAndLiesDown() {
