@@ -316,6 +316,22 @@ OpenRamble's own engine (`engine/include/ore_ear.h`).
   SOFTWARE.
 ```
 
+### Two small files for whispers beside people (Mac, "Try new things early")
+
+`aim-at-me.bin` aims a MacBook's three microphones at the person in front of it.
+`whisper-owner.bin` tells whose whisper it is. Both are inside the application,
+were made by WaiWai, LLC from the recordings below, and begin from no model of
+anybody else. We cut the recordings into short pieces, computed whispers out of
+some of them and played them in simulated rooms. We distribute no training
+audio. The datasets come as is, without warranties, and their creators do not
+endorse OpenRamble.
+
+- `aim-at-me.bin`: LibriSpeech, "train-clean-100", by Vassil Panayotov, Guoguo
+  Chen, Daniel Povey and Sanjeev Khudanpur, https://www.openslr.org/12
+  (CC BY 4.0)
+- `whisper-owner.bin`: English recordings of Mozilla Common Voice 22 (CC0 1.0).
+  It judges voice marks of the speaker model listed below.
+
 ### Parakeet TDT 0.6B v3 Hebrew, GGUF conversion (optional)
 
 Optional Hebrew speech model, downloaded on the Mac only when the user clicks

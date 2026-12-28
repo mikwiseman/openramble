@@ -21,6 +21,7 @@ a commit is still green after it.
     proof.py state JOB SHA               green, running or no, on any branch of ours
     proof.py wait JOB SHA                waits while it is running; 0 if it was green
     proof.py here JOB                    the file that says JOB was green on this Mac
+    proof.py weights                     which unpublished files are missing; 1 if any
 """
 
 from __future__ import annotations
@@ -81,6 +82,34 @@ RELEASE_RESULTS = {
 # built than the one CI tested.
 SECOND_RECOGNIZER = "Packages/CohereEar/Package@swift-6.swift"
 WITHOUT_IT = ("dictation", "mac-core")
+
+# Read by the Mac app and not public, so git ignores them: the file, its SHA-256,
+# and the code that reads it. Without them everything builds and is green, because
+# the app does without and their tests are skipped. CI never has them.
+RESOURCES = "Packages/LocalASR/Sources/LocalASR/Resources/"
+WEIGHTS = {
+    RESOURCES + "aim-at-me.bin": (
+        "e551266f4c6722474fb0357ea27dafaf67d5281b47e0879900a6d271fe12ceab",
+        "Packages/LocalASR/Sources/LocalASR/OreKeeper.swift"),
+    RESOURCES + "whisper-owner.bin": (
+        "4bc65461551b1496c1cc81d68a56ed895b91bf88934f0cd7f4842c07ca616557",
+        "Packages/LocalASR/Sources/LocalASR/OreWhisperOwner.swift"),
+}
+
+
+def not_here() -> list[str]:
+    """The weights that this code reads and this folder lacks, or has in another version."""
+    return [path for path, (fingerprint, reader) in WEIGHTS.items()
+            if os.path.exists(reader) and checksum(path) != fingerprint]
+
+
+def checksum(path: str) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest() if os.path.exists(path) else ""
+
+
+def same_app() -> bool:
+    """Whether what is built here is what CI built and tested."""
+    return not any(map(os.path.exists, (SECOND_RECOGNIZER, *WEIGHTS)))
 
 
 def tree(revision: str = "HEAD") -> list[tuple[str, str]]:
@@ -171,10 +200,10 @@ def runs_of(sha: str, on: str = "&branch=main") -> list[tuple[dict, dict[str, di
 
 def missing(sha: str) -> list[str]:
     files = tree(sha)
-    same_app = not os.path.exists(SECOND_RECOGNIZER)
+    same = same_app()
     lacks = [
         job for job in RELEASE_PROOFS.values()
-        if not (same_app and proven(name(job, files)))
+        if not (same and proven(name(job, files)))
     ]
     runs = runs_of(sha)
     return lacks + [
@@ -193,8 +222,7 @@ def running(sha: str) -> list[str]:
 
 
 def state(job: str, sha: str) -> str:
-    same_app = job in WITHOUT_IT or not os.path.exists(SECOND_RECOGNIZER)
-    if same_app and proven(name(job, tree(sha))):
+    if (job in WITHOUT_IT or same_app()) and proven(name(job, tree(sha))):
         return "green"
     # A job that waits for another one isn't listed yet.
     unfinished = [jobs for run, jobs in runs_of(sha, on="") if run["status"] != "completed"]
@@ -233,6 +261,7 @@ def here(job: str) -> str:
         said("xcodebuild", "-version"),
         said("sw_vers", "-buildVersion"),
         "second recognizer" if os.path.exists(SECOND_RECOGNIZER) else "",
+        *(checksum(path) for path in WEIGHTS if os.path.exists(path)),
         # With models the tests dictate for real, without them they are skipped.
         "models" if models and next(Path(models).rglob("*.gguf"), None) else "",
     ))
@@ -266,6 +295,10 @@ def main(arguments: list[str]) -> int:
     if command == "here" and len(rest) == 1 and rest[0] in JOBS:
         print(here(rest[0]))
         return 0
+    if command == "weights" and not rest:
+        for path in (lacks := not_here()):
+            print(path)
+        return 1 if lacks else 0
     print(__doc__, file=sys.stderr)
     return 2
 

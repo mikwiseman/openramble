@@ -1,7 +1,9 @@
 /* Whose whisper it is: what the app asks the engine. */
 #ifndef ORE_WHISPER_OWNER_H
 #define ORE_WHISPER_OWNER_H
+#ifndef ORE_H
 #include "ore.h"
+#endif
 #include "ore_speaker.h"
 #ifdef __cplusplus
 extern "C" {

@@ -83,6 +83,14 @@ if [[ -n "$FROM_APP" ]]; then
   [[ ! -e "$FROM_APP/$LESSON_PROGRAM" ]] || LESSON_HELPER=1
 fi
 
+# What is signed is for people, and then nothing may be missing in it unsaid.
+if [[ -n "$DEVELOPER_ID" && -z "$FROM_APP" ]]; then
+  python3 scripts/ci/proof.py weights || {
+    echo "These files are not public and not here, or not the ones this code was made with." >&2
+    exit 1
+  }
+fi
+
 [[ -n "$PROJECT_VERSION" && -n "$PROJECT_BUILD" ]] || {
   echo "The project version/build is missing." >&2
   exit 1
