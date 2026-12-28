@@ -11,14 +11,18 @@ final class SecondEarModelTests: XCTestCase {
             XCTAssertFalse(model.files.isEmpty, "\(model.language)")
             // Every primary GGUF file in the manifest must be one of the files
             // it was measured with. The Voice Lock lesson beside it has the name
-            // that its engine looks for: the Russian one's is always the same,
-            // the English one's is the model's own.
+            // its reader looks for: the model's own for English, a fixed one for
+            // Russian.
             let manifestFiles = model.manifest?.files ?? []
             let primary = model.manifest.flatMap(SecondEarModel.primaryModelFile(in:))
             for file in manifestFiles {
                 if file.path.hasSuffix(".orearlk") {
-                    let own = primary.map { ($0.path as NSString).deletingPathExtension + ".orearlk" }
-                    XCTAssertEqual(file.path, model.language == .russian ? OreLeadingEar.lesson : own, "\(model.language)")
+                    let beside = primary.map {
+                        URL(fileURLWithPath: $0.path).deletingPathExtension().lastPathComponent + ".orearlk"
+                    }
+                    XCTAssertEqual(
+                        file.path, model.language == .russian ? OreLeadingEar.lesson : beside, "\(model.language)"
+                    )
                 } else {
                     XCTAssertTrue(model.files.contains(file), "\(model.language): \(file.path)")
                 }
