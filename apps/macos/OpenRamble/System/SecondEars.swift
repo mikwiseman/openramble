@@ -409,6 +409,20 @@ final class SecondEars {
         }
     }
 
+    /// What the English one hears while it follows the person's voice (`LipTeam`). Nil
+    /// where it knows no voices.
+    func englishFollowing(
+        _ person: @escaping @Sendable (_ samples: [Float]) async -> SpeakerConditioning?
+    ) -> (@Sendable (_ english: String, _ samples: [Float]) async -> String?)? {
+        guard sureEnglish != nil, hearsVoicesInEnglish else { return nil }
+        return { [weak self, turn] english, samples in
+            guard let whom = await person(samples) else { return nil }
+            return await self?.askSure(turn: turn) {
+                await $0.read(samples, knowing: english, speakerConditioning: whom, isWhispered: true)
+            }
+        }
+    }
+
     /// Whisper-only readers that keep non-whisper add-ons (such as the English
     /// café `.orlora` sidecar) off on whispered takes.
     var whisperReaders: [SecondEar.Language: SecondEarSource.Reader] {

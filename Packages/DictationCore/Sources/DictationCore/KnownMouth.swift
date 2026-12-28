@@ -10,7 +10,8 @@ import Foundation
 /// person well and the lips said something else.
 ///
 /// The English model can't vouch for a mouth: it also writes what a colleague says,
-/// and that colleague may be the one in the picture.
+/// and that colleague may be the one in the picture. It can where it follows the
+/// person's voice.
 ///
 /// Nothing is learned about a face, and nothing is kept once Ramble quits.
 final class KnownMouth: @unchecked Sendable {
@@ -31,22 +32,33 @@ final class KnownMouth: @unchecked Sendable {
     }
 
     /// Whether the lips of a take may have a say in it. Each take adds to what is known.
-    /// - Parameter likeness: how much the voice is the person's; see `LipTeam.choose`.
+    /// - Parameters:
+    ///   - following: what the English model heard of the person's voice alone.
+    ///   - likeness: how much the voice is the person's; see `LipTeam.choose`.
     func mayCount(
-        lips: String, locked: String, english: String, likeness: Double, now: ContinuousClock.Instant = .now
+        lips: String, locked: String, english: String, following: String? = nil, likeness: Double,
+        now: ContinuousClock.Instant = .now
     ) -> Bool {
-        let isTheirs = LipTeam.agreement(lips, locked) >= Self.agrees
+        let isTheirs = saysTheirs(lips, locked: locked, following: following)
         let isLong = LipTeam.letters(lips).count >= Self.fewestLetters
-        let isSomebodyElses = LipTeam.agreement(lips, english) < Self.agrees
+        let isSomebodyElses = isLong && LipTeam.agreement(lips, english) < Self.agrees
             && likeness >= Self.isOwner && LipTeam.agreement(locked, english) >= Self.earsAgree
+        // Heard without anybody's voice in mind, and with it something else: that is what a
+        // colleague says, and the camera may be looking at them.
+        let isTheColleagues = following != nil && LipTeam.agreement(lips, english) >= Self.agrees
         return lock.withLock {
             if isTheirs {
                 if isLong { proven = now }
                 return true
             }
             if isSomebodyElses { proven = nil }
-            return isKnown(at: now)
+            return !isTheColleagues && isKnown(at: now)
         }
+    }
+
+    /// Whether the lips of a take say what was heard of the person's voice.
+    func saysTheirs(_ lips: String, locked: String, following: String?) -> Bool {
+        max(LipTeam.agreement(lips, locked), LipTeam.agreement(lips, following ?? "")) >= Self.agrees
     }
 
     /// The same for words spoken aloud, where only one text was heard. Without Voice Lock

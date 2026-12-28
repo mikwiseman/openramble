@@ -3804,9 +3804,14 @@ public final class DictationController {
         if let signs = recording.aimSigns, primaryIntact, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
+            let voiceSays = whisperOwnerOutcome(
+                whisperOwnerState, acceptedFromCamera: false, isVoiceLockActive: true,
+                cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false, draftHold: nil, scope: scope
+            )
             let read = await Self.readTwice(
                 signs, recognized: recognized, samples: samples, by: source,
-                expectsEnglish: scope.expectsEnglish, scope: scope, look: lookAtLips(of: samples, for: session)
+                expectsEnglish: scope.expectsEnglish, scope: scope, look: lookAtLips(of: samples, for: session),
+                isProven: voiceSays != .holdUnverifiedWhisper
             ) { [writing, earlyReadings] in
                 writing?.cancel()
                 earlyReadings?.cancel()

@@ -664,7 +664,8 @@ final class OreScribeReader: CohereReader {
     func judge(_ sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [LipListeners.Judged]? {
         let isSound = preEncodedFingerprint?.matches(samples) == true && preEncodedConditioning == nil
             && preEncodedAddonEnabled == (hasAddon && isAddonEnabled)
-        if !isSound { guard case .text = read(samples, knowing: "", until: stop) else { return nil } }
+        // The first sentence is most likely what it reads, so knowing it is quicker.
+        if !isSound { guard case .text = read(samples, knowing: sentences.first ?? "", until: stop) else { return nil } }
         guard !stop.isAsked else { return nil }
         ore_scribe_set_abort(scribe, { stop in
             guard let stop else { return 0 }

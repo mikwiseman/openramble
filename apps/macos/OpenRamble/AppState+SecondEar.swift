@@ -221,7 +221,10 @@ extension AppState {
     /// Who weighs the sentences of an English whisper beside the lips (`LipTeam`).
     private var lipListeners: LipListeners? {
         guard isLipReadingSwitchActive, let judge = secondEars.englishJudge else { return nil }
-        return LipListeners(judge: judge) { [weak self] samples in
+        let follow = secondEars.englishFollowing { [weak self] samples in
+            await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+        }
+        return LipListeners(judge: judge, follow: follow) { [weak self] samples in
             // The first of the four numbers of each step is the likeness to the person.
             guard let rows = await self?.voice(in: samples)?.lock else { return nil }
             return stride(from: 0, to: rows.count, by: 4).map { rows[$0] }

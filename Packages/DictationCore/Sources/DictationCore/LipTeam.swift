@@ -3,14 +3,16 @@ import Foundation
 /// The sentence of a whispered English take where the camera saw the person speak.
 ///
 /// Three sentences lie on the table: what Voice 5.1 heard with Voice Lock, what the
-/// English model heard, and what the lips seem to say. The lips and the English
-/// model say of each how likely it is, and `choose` picks one. How much the ears
-/// count depends on the take: little where the lips contradict them, or where the
-/// voice isn't the person's.
+/// English model heard, and what the lips seem to say. Where the English model has a
+/// Voice Lock of its own, there is a fourth: what it hears while it follows the
+/// person's voice. The lips and the English model say of each how likely it is, and
+/// `choose` picks one. How much the ears count depends on the take: little where the
+/// lips contradict them.
 ///
-/// Chosen on 303 practice takes of 29 people who whisper on films, then read once on 13
-/// others: 4.6 wrong words of 100 beside colleagues, 7.3 with the best way that has no
-/// camera (`research/lip-team-2026-12`).
+/// The form with three was chosen on 303 practice takes of 29 people who whisper on
+/// films, then read once on 13 others: 4.6 wrong words of 100 beside colleagues, 7.3 with
+/// the best way that has no camera (`research/lip-team-2026-12`). The fourth was added on
+/// the practice takes alone: 7.0 instead of 8.8 beside colleagues.
 public enum LipTeam {
     /// All that is set by counting. The rest of the rule is in `choose`.
     public struct Setting: Sendable, Equatable {
@@ -20,12 +22,19 @@ public enum LipTeam {
         public var heard: Double
         /// What it costs to be longer or shorter than what the Lock and the lips have.
         public var length: Double
+        /// What it costs to be far from what the English model heard of the person's voice,
+        /// beside the other two readings. Nothing where it knows no voices.
+        public var following: Double
+        /// Whether a voice that isn't the person's makes the ears count less.
+        public var asksTheVoice: Bool
 
-        public init(lips: Double, heard: Double, length: Double) {
+        public init(lips: Double, heard: Double, length: Double, following: Double = 0, asksTheVoice: Bool = true) {
             (self.lips, self.heard, self.length) = (lips, heard, length)
+            (self.following, self.asksTheVoice) = (following, asksTheVoice)
         }
 
-        public static let chosen = Setting(lips: 0.2, heard: 1.25, length: 1)
+        public static let three = Setting(lips: 0.2, heard: 1.25, length: 1)
+        public static let four = Setting(lips: 0.75, heard: 1.25, length: 4, following: 2, asksTheVoice: false)
     }
 
     /// A sentence and how likely each of its words is, and its end, as natural
@@ -40,20 +49,27 @@ public enum LipTeam {
         }
     }
 
-    public enum Side: Sendable, Equatable, CaseIterable {
-        case english, locked, lips
+    public enum Side: Sendable, Equatable {
+        case english, following, locked, lips
     }
 
     /// Whose sentence it is. Nil where nobody has one.
-    /// - Parameter likeness: how much the voice is the person's, the middle one of the
-    ///   take's 80 ms steps.
+    /// - Parameters:
+    ///   - following: what the English model heard of the person's voice alone. Nil where it
+    ///     knows no voices.
+    ///   - likeness: how much the voice is the person's, the middle one of the take's 80 ms
+    ///     steps.
     public static func choose(
-        locked: Sentence, english: Sentence, lips: Sentence, likeness: Double, by setting: Setting = .chosen
+        locked: Sentence, english: Sentence, lips: Sentence, following: Sentence? = nil, likeness: Double,
+        by chosen: Setting? = nil
     ) -> Side? {
+        let setting = chosen ?? (following == nil ? .three : .four)
         let lock = letters(locked.text), other = letters(english.text), seen = letters(lips.text)
+        let own = following.map { letters($0.text) } ?? [], ownCost = cost(following?.lips ?? [])
         let lockCost = cost(locked.lips), otherCost = cost(english.lips), best = cost(lips.lips)
         // Lips that go round in circles are unsure, whatever they say of themselves.
-        let circles = max(0, repetition(lips) - max(repetition(locked), repetition(english)))
+        let ears = [locked, english] + (following.map { [$0] } ?? [])
+        let circles = max(0, repetition(lips) - (ears.map(repetition).max() ?? 0))
         let doubt = 0.5 + best + 3 * circles
         let lengths = [lock.isEmpty ? seen.count : lock.count, seen.count].sorted()
         func excess(_ sentence: [Unicode.Scalar]) -> Double {
@@ -65,21 +81,54 @@ public enum LipTeam {
         func evidence(_ sentence: [Unicode.Scalar], cost: Double) -> Double {
             1.4 - (cost - best) / doubt + 2 * (0.55 - distance(sentence, lock)) + 2 * (0.55 - distance(sentence, seen))
         }
-        let owner = (likeness - 0.27) * 10
+        let owner = setting.asksTheVoice ? (likeness - 0.27) * 10 : 0
         let trustInEnglish = trust(evidence(other, cost: otherCost) - setting.length * excess(other) + owner)
         let trustInLock = trust(evidence(lock, cost: lockCost) + owner)
+        let trustInOwn = following == nil ? 0 : trust(evidence(own, cost: ownCost) - setting.length * excess(own) + 0.5 + owner)
 
-        var chosen: (side: Side, price: Double)?
+        var cheapest: (side: Side, price: Double)?
         for (side, letters, look, sentence) in [
-            (Side.english, other, otherCost, english), (.locked, lock, lockCost, locked), (.lips, seen, best, lips),
+            (Side.english, other, otherCost, english), (.following, own, ownCost, following ?? english),
+            (.locked, lock, lockCost, locked), (.lips, seen, best, lips),
         ] where !letters.isEmpty {
             let visual = (setting.lips * look + 0.5 * distance(letters, seen)) / doubt
-            let language = (0.05 + trustInEnglish) * cost(sentence.english.map { max(-12, $0) })
-            let heard = 1.3 * trustInLock * distance(letters, lock) + 0.5 * trustInEnglish * distance(letters, other)
+            let language = (0.05 + max(trustInEnglish, trustInOwn)) * cost(sentence.english.map { max(-12, $0) })
+            var heard = 1.3 * trustInLock * distance(letters, lock) + 0.5 * trustInEnglish * distance(letters, other)
+            heard += setting.following * trustInOwn * distance(letters, own)
             let price = visual + language + setting.heard * heard + setting.length * excess(letters)
-            if price < chosen?.price ?? .infinity { chosen = (side, price) }
+            if price < cheapest?.price ?? .infinity { cheapest = (side, price) }
         }
-        return chosen?.side
+        return cheapest?.side
+    }
+
+    /// Whose sentence it is beside others where the lips have no say. The reading that
+    /// follows the person's voice knows whose words they are, and the free one writes
+    /// better where the two hear nearly the same.
+    static func heardBesideOthers(locked: String, english: String, following: String) -> Side {
+        let own = following.split(whereSeparator: \.isWhitespace).count
+        if own == 0 { return .locked }
+        if isNearly(english, following) { return .english }
+        return 2 * own >= locked.split(whereSeparator: \.isWhitespace).count ? .following : .locked
+    }
+
+    /// Whether at most one word in four of `sentence` would have to change to get the other.
+    static func isNearly(_ other: String, _ sentence: String) -> Bool {
+        let one = words(sentence), other = words(other)
+        return !one.isEmpty && 4 * changes(from: one, to: other) <= one.count
+    }
+
+    /// How many words have to be put in, left out or replaced.
+    private static func changes(from one: [String], to other: [String]) -> Int {
+        var row = Array(0...other.count)
+        for word in one {
+            var corner = row[0]
+            row[0] += 1
+            for index in other.indices {
+                let new = min(corner + (word == other[index] ? 0 : 1), row[index] + 1, row[index + 1] + 1)
+                (corner, row[index + 1]) = (row[index + 1], new)
+            }
+        }
+        return row[other.count]
     }
 
     /// What a word costs in the middle. 7 where nobody can tell.

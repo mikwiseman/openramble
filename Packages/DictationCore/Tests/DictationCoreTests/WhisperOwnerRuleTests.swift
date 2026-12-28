@@ -463,24 +463,27 @@ final class WhisperOwnerRuleTests: XCTestCase {
 
     /// A mouth that says the sentence. With the Lock blank beside others, and with a
     /// likeness that would hold any other whisper, it is written without a click.
+    /// The mouth shows it by saying what was heard of the person's voice. A mouth that is only
+    /// known may choose the words, and they wait for a click like any others.
     func testAWhisperTheMouthHasShownNeedsNoClick() async throws {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in
             "sun the few flies".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 0.1) }
         }
-        ear.lipListeners = LipListeners(
-            judge: { sentences, _ in
-                sentences.map {
-                    .init(chances: Array(repeating: -0.1, count: $0.split(separator: " ").count + 1), written: $0.capitalized + ".")
-                }
-            },
-            likeness: { _ in [0.4, 0.4, 0.4] }
-        )
         let mouth = LipTakeCoordinator()
         _ = mouth.mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4)
-        for (says, typed, waits) in [
-            ("call him in march", ["Call Him In March."], false), (nil, [], true)
-        ] as [(String?, [String], Bool)] {
+        for (says, own, typed) in [
+            ("call him in march", "call him in march", ["Call him in march"]), ("call him in march", nil, []), (nil, nil, [])
+        ] as [(String?, String?, [String])] {
+            ear.lipListeners = LipListeners(
+                judge: { sentences, _ in
+                    sentences.map {
+                        .init(chances: Array(repeating: -0.1, count: $0.split(separator: " ").count + 1), written: $0.capitalized + ".")
+                    }
+                },
+                follow: own.map { own in { @Sendable _, _ in own } },
+                likeness: { _ in [0.4, 0.4, 0.4] }
+            )
             for first in ["", "the other person spoke"] {
                 let out = try await runTake(
                     samples: (0..<32_000).map { 0.3 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
@@ -502,8 +505,9 @@ final class WhisperOwnerRuleTests: XCTestCase {
                         }
                     }
                 )
-                XCTAssertEqual(out.typed, typed, "\(says ?? "-") \(first)")
-                XCTAssertEqual(out.finished.first?.holdReason, waits && !first.isEmpty ? .unverifiedWhisper : nil)
+                XCTAssertEqual(out.typed, typed, "\(says ?? "-") \(own ?? "-") \(first)")
+                let hasWords = says != nil || !first.isEmpty
+                XCTAssertEqual(out.finished.first?.holdReason, typed.isEmpty && hasWords ? .unverifiedWhisper : nil)
             }
         }
     }

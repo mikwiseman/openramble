@@ -8,9 +8,12 @@ final class KnownMouthTests: XCTestCase {
     private let start = ContinuousClock.now
 
     private func mayCount(
-        _ lips: String, locked: String = "", english: String = "", likeness: Double = 0.1, after seconds: Int = 0
+        _ lips: String, locked: String = "", english: String = "", following: String? = nil, likeness: Double = 0.1,
+        after seconds: Int = 0
     ) -> Bool {
-        mouth.mayCount(lips: lips, locked: locked, english: english, likeness: likeness, now: start + .seconds(seconds))
+        mouth.mayCount(
+            lips: lips, locked: locked, english: english, following: following, likeness: likeness, now: start + .seconds(seconds)
+        )
     }
 
     func testAMouthIsBelievedOnceItSaidWhatTheEarsHeard() {
@@ -25,6 +28,27 @@ final class KnownMouthTests: XCTestCase {
     func testOnlyVoiceLockVouches() {
         XCTAssertFalse(mayCount("tovi peka davo luma", english: "tovi peka davo luma"))
         XCTAssertFalse(mouth.isKnown(now: start))
+    }
+
+    /// It vouches where it follows the person's voice.
+    func testTheEnglishModelVouchesOnceItFollowsTheVoice() {
+        XCTAssertTrue(mayCount("tovi peka davo luma", english: "nalu veko", following: "tovi beka davo luma"))
+        XCTAssertTrue(mayCount("bivo ranu sako keri", english: "nalu veko", following: "", after: 60))
+    }
+
+    /// The camera looks at a colleague who is heard, and not heard as soon as somebody
+    /// follows the person's voice.
+    func testAColleaguesLipsAreNotBelieved() {
+        XCTAssertTrue(mayCount("tovi peka davo luma", locked: "tovi peka davo luma"))
+        XCTAssertFalse(mayCount("nalu veko bivo ranu", english: "nalu veko bivo ranu", following: "tovi peka"))
+        XCTAssertTrue(mayCount("bivo ranu sako keri", english: "nalu veko", following: "tovi peka"), "the next take")
+    }
+
+    /// Covered lips say nothing, also nothing against the person.
+    func testLipsThatSayNothingTakeNothingBack() {
+        XCTAssertTrue(mayCount("tovi peka davo luma", locked: "tovi peka davo luma"))
+        _ = mayCount("", locked: "send the new files", english: "send the new file", likeness: 0.4)
+        XCTAssertTrue(mouth.isKnown(now: start))
     }
 
     func testSomebodyElseSatDown() {

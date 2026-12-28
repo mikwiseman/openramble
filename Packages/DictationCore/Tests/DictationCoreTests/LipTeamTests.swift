@@ -1,10 +1,11 @@
-import DictationCore
+@testable import DictationCore
 import Foundation
 import XCTest
 
 /// Whose sentence comes out where the camera saw the person whisper. The port chose
-/// like the original (`research/sentence-team-2026-12/lips_rule.py`) in the 303
-/// practice takes and in 20,000 made-up ones on 28 December 2026.
+/// like the original in the 303 practice takes and in 20,000 made-up ones on 28 December
+/// 2026, with three sentences (`research/sentence-team-2026-12/lips_rule.py`) and with
+/// four, except where a sentence is nothing but "um".
 final class LipTeamTests: XCTestCase {
     private func sentence(_ text: String, lips: Double = -1, english: Double = -0.5) -> LipTeam.Sentence {
         let count = text.isEmpty ? 0 : text.split(separator: " ").count + 1
@@ -44,6 +45,31 @@ final class LipTeamTests: XCTestCase {
     func testAnEmptySentenceIsNeverChosen() {
         XCTAssertEqual(chosen(sentence(""), sentence(""), sentence("tovi peka")), .lips)
         XCTAssertNil(chosen(sentence(""), sentence(""), sentence("")))
+    }
+
+    /// Beside a loud colleague the reading that follows the person's voice has their words.
+    func testTheReadingThatFollowsTheVoiceIsOnTheTable() {
+        let colleague = sentence("nalu veko bivo ranu", lips: -7), own = sentence("tovi peka davo", lips: -0.6)
+        let lips = sentence("tovi pega davo", lips: -0.4, english: -5)
+        XCTAssertEqual(LipTeam.choose(locked: colleague, english: colleague, lips: lips, following: own, likeness: 0.1), .following)
+        XCTAssertEqual(
+            LipTeam.choose(locked: own, english: own, lips: own, following: own, likeness: 0.4), .english, "all say the same"
+        )
+        XCTAssertEqual(
+            LipTeam.choose(locked: sentence(""), english: sentence(""), lips: lips, following: sentence(""), likeness: 0), .lips
+        )
+    }
+
+    /// Without the lips: whose words they are knows the one, how they are written the other.
+    func testWhoWritesBesideOthersWithoutTheLips() {
+        let heard = { LipTeam.heardBesideOthers(locked: $0, english: $1, following: $2) }
+        XCTAssertEqual(heard("tovi beka", "Tovi peka davo luma.", "tovi peka davo lumo"), .english, "one word of four")
+        XCTAssertEqual(heard("tovi beka", "nalu veko bivo ranu", "tovi peka davo lumo"), .following)
+        XCTAssertEqual(heard("", "nalu veko bivo ranu", "tovi peka davo"), .following)
+        XCTAssertEqual(heard("tovi beka davo luma keri", "nalu veko", "tovi peka"), .locked, "more than half is lost")
+        XCTAssertEqual(heard("tovi beka", "nalu veko", ""), .locked)
+        XCTAssertFalse(LipTeam.isNearly("", ""))
+        XCTAssertFalse(LipTeam.isNearly("tovi", "tovi peka davo luma"))
     }
 
     /// Nobody could say how likely a sentence is, so it costs as much as a bad one.

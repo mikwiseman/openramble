@@ -20,9 +20,10 @@ extension DictationController {
     ///
     /// A take spoken aloud goes on as ever: the second one has its own rule there.
     /// `look` is what the camera saw of a whisper; the lips are read beside the second one.
+    /// `isProven`: the voice alone has shown that it is the person's whisper.
     nonisolated static func readTwice(
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
-        expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, begins: @Sendable () -> Void
+        expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true, begins: @Sendable () -> Void
     ) async -> TwiceRead {
         // Three dots are no word.
         let firstWords = EmptyTakeFallback.hasSpokenContent(recognized.text)
@@ -49,12 +50,13 @@ extension DictationController {
         }
         if let looking, let mouth = look?.mouth, let listeners = source.lipListeners {
             let seen = LipLook(mouth: mouth) { await looking.value }
-            let sentence = await scope.inTime(upTo: limit - asked.duration(to: .now)) {
+            let said = await scope.inTime(upTo: limit - asked.duration(to: .now)) {
                 await listeners.sentence(
-                    first: recognized.text, second: second.map(\.text).joined(separator: " "), look: seen, in: samples
+                    first: recognized.text, second: second.map(\.text).joined(separator: " "),
+                    isAlone: max(signs.whisperAlone, signs.voiceAlone) >= 0.5, isProven: isProven, look: seen, in: samples
                 )
             }
-            if let sentence { return .text(sentence, waited: asked.duration(to: .now), byMouth: true) }
+            if let said { return .text(said.text, waited: asked.duration(to: .now), byMouth: said.byMouth) }
         }
         if route == .blank { return .blank }
         guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
