@@ -354,6 +354,14 @@ actor FakeCapture: AudioCapturing {
     private var liveAudioSink: (@Sendable ([Float]) -> Void)?
 
     private let file: URL
+    /// Each take has a file of its own, as with the real microphone: the file of
+    /// a take that History holds is deleted in the background, and one that is
+    /// deleted late must not take the next take's sound with it.
+    private var takeFile: URL {
+        guard startCount > 1 else { return file }
+        let name = file.deletingPathExtension().lastPathComponent
+        return file.deletingLastPathComponent().appending(path: "\(name)-\(startCount).\(file.pathExtension)")
+    }
     /// Whether sound is being kept out of the take right now.
     nonisolated let pause = OSAllocatedUnfairLock(initialState: false)
     nonisolated func setPaused(_ paused: Bool) -> Bool {
@@ -430,15 +438,15 @@ actor FakeCapture: AudioCapturing {
         }
         startCount += 1
         isRecording = true
-        return file
+        return takeFile
     }
 
     func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
         stopCount += 1
         isRecording = false
         // Real sound: a take that is cut off goes into the list with it.
-        try writeAbandonedTestWAV(to: file, sampleBytes: 32_000, isClosed: true)
-        return (file, duration)
+        try writeAbandonedTestWAV(to: takeFile, sampleBytes: 32_000, isClosed: true)
+        return (takeFile, duration)
     }
 
     func abortRecording() async {

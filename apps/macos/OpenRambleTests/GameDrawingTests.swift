@@ -732,9 +732,9 @@ final class GameDrawingTests: XCTestCase {
 
             // Hosting the SwiftUI views together on `Bauspiel.Palette.sheet` also produces
             // contrasting foreground pixels in both appearances (not a blank bitmap).
-            // `StoryReeds` and `FaceView` render synchronously through SwiftUI Canvas, while
-            // `GameField` is checked directly through its settled `StageSnapshot` above because
-            // `FieldLayer` starts from bare ground until its display clock advances.
+            // `StoryReeds` and `FaceView` have their picture at once, while `GameField` is
+            // checked directly through its settled `StageSnapshot` above because it starts
+            // from bare ground until its display clock advances.
             let stack = VStack(spacing: 12) {
                 StoryReeds(lines: lines, of: 12)
                 FaceView(.talks) { 0.5 }
