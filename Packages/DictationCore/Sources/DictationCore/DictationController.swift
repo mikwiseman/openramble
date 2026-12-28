@@ -4002,7 +4002,7 @@ public final class DictationController {
 
         /// The take, where it holds words of others only.
         func wordsOfOthers() async -> [Float]? {
-            if heardNobody { return isEmpty(effectiveText) ? nil : bufferedSamples }
+            if heardNobody { return bufferedSamples }
             // The Lock lets quiet voices through. Whoever they are, it wasn't the person,
             // unless a camera had something to say about their mouth.
             if whisperOutcomeAtHold != .pasteFromClearest,
