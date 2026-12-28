@@ -1,10 +1,14 @@
 #!/bin/bash
 # "Ramble Lips": the private Ramble that reads lips, from this checkout to an app that opens.
 #
-#   ./scripts/ramble-lips.sh FOLDER [--time-only]
+#   ./scripts/ramble-lips.sh FOLDER                all of it, 10 to 20 minutes
+#   ./scripts/ramble-lips.sh FOLDER --lips-only    only gets the lip reader ready
+#   ./scripts/ramble-lips.sh FOLDER --time-only    only measures the wait again
 #
-# FOLDER holds what isn't public: aim-at-me.bin, whisper-owner.bin and the lip reader,
-# whole (lips.gguf) or in pieces (lips.gguf.00, .01 ...). They stay on this Mac.
+# FOLDER holds what isn't public: aim-at-me.bin, whisper-owner.bin and lips.head. The rest
+# of the lip reader is looked for on this Mac and then, by ssh, on the machine named in
+# LIPS_FROM. If it is in neither place, its pieces (lips.gguf.00, .01 ...) have to be put
+# into FOLDER. All of it stays on machines of our own.
 #
 # It builds the app for this Mac, puts it beside the installed Ramble with a folder,
 # settings and a key of its own (private-copy.py), starts it once with nothing allowed
@@ -13,12 +17,14 @@
 # installed Ramble is still what it was.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-given="${1:?usage: ramble-lips.sh FOLDER [--time-only]}"
+given="${1:?usage: ramble-lips.sh FOLDER [--lips-only | --time-only]}"
 given=$(cd "$given" && pwd)
 name="Ramble Lips"
 app="/Applications/$name.app"
 support="$HOME/Library/Application Support"
 lips_sum=5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2
+old_sum=c4b753d21ff94bb0b700ce4e6dc1b1a0f2038038f6f26b40a5a0329aa216b131
+old_size=429866944 old_head=49600
 log="$PWD/artifacts/ramble-lips.log"
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
 mkdir -p artifacts
@@ -32,16 +38,41 @@ step() {
   shift
   if ! "$@" >> "$log" 2>&1; then
     tail -25 "$log" >&2
-    stop "$what. Everything it said: $log"
+    stop "Not done: \"$what\". The lines above are the end of what it said, the rest is in $log. The installed Ramble is untouched."
   fi
   echo "✓ $what ($((SECONDS - begun)) s)"
 }
 
+# The lip reader that the counts ran with has the same numbers as this one and lacks the
+# list of its words. lips.head is that list, and everything else that stands before them.
+is_whole() { echo "$lips_sum  $given/lips.gguf" | shasum -a 256 -c - > /dev/null 2>&1; }
+is_old() { echo "$old_sum  $1" | shasum -a 256 -c - > /dev/null 2>&1; }
+
+old_reader() {
+  local file
+  while IFS= read -r file; do
+    if is_old "$file"; then echo "$file"; return; fi
+  done < <({ mdfind "kMDItemFSSize == ${old_size}"; find "$HOME/.openramble" "$HOME/Downloads" /private/tmp -size "${old_size}c"; } 2> /dev/null)
+  [[ -n "${LIPS_FROM:-}" ]] || return 1
+  local far="ssh -o BatchMode=yes -o ConnectTimeout=10 $LIPS_FROM"
+  file=$($far "find / -xdev -name '*.gguf' -size ${old_size}c 2> /dev/null | head -1" < /dev/null) || true
+  [[ -n "$file" ]] || return 1
+  $far "cat '$file'" < /dev/null > "$given/old.gguf" && is_old "$given/old.gguf" && echo "$given/old.gguf"
+}
+
 join_the_lips() {
-  [[ -f "$given/lips.gguf" ]] || {
-    cat "$given"/lips.gguf.[0-9][0-9] > "$given/joining" && mv "$given/joining" "$given/lips.gguf"
-  } || return 1
-  echo "$lips_sum  $given/lips.gguf" | shasum -a 256 -c -
+  is_whole && return
+  local old
+  if [[ -f "$given/lips.gguf.00" ]]; then
+    cat "$given"/lips.gguf.[0-9][0-9] > "$given/lips.gguf"
+  elif old=$(old_reader); then
+    { cat "$given/lips.head"; tail -c +$((old_head + 1)) "$old"; } > "$given/lips.gguf"
+    rm -f "$given/old.gguf"
+  else
+    echo "Not found on this Mac${LIPS_FROM:+ or on $LIPS_FROM}. Its pieces have to come into $given."
+    return 1
+  fi
+  is_whole || { echo "It was put together and is not what it should be."; return 1; }
 }
 
 put_the_weights_in() {
@@ -102,7 +133,10 @@ measure() {
 
 [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" == 1 ]] || stop "This needs Apple silicon."
 : > "$log"
-if [[ "${2:-}" == "--time-only" ]]; then measure; exit; fi
+case "${2:-}" in
+  --time-only) measure; exit ;;
+  --lips-only) step "The lip reader is whole" join_the_lips; exit ;;
+esac
 [[ -z "$(git status --porcelain)" ]] || stop "This checkout has changes that aren't committed."
 if pmset -g batt | grep -q "Battery Power" && (($(pmset -g batt | grep -Eo '[0-9]+%' | head -1 | tr -d %) < 40)); then
   stop "The battery is under 40% and nothing charges it."
