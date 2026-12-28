@@ -3957,7 +3957,7 @@ public final class DictationController {
                 scope: scope, bufferedSamples: bufferedSamples, allowedSamples: allowedSamplesForHold,
                 // Read twice, the text stands. The judge only says whose it is.
                 primaryIntact: primaryIntact && !(isReadTwice && EmptyTakeFallback.hasSpokenContent(effectiveText)),
-                effectiveText: effectiveText, effectiveWords: effectiveWords,
+                isReadTwice: isReadTwice, effectiveText: effectiveText, effectiveWords: effectiveWords,
                 isVoiceLockActive: voiceLockActiveForHold,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false,
                 draftHold: draftHold, helper: helper,

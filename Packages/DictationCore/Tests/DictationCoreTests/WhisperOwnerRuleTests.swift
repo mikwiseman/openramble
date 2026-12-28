@@ -535,6 +535,27 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    func testBlankBesideOthersNeedsALockedReadingEvenInTheJudgesSound() async throws {
+        for clear in ["", "the other speaker"] {
+            let judge = PretendJudge { _, _ in WhisperOwnerAnswer(lands: true, clearest: Self.clearestAudio) }
+            var ear = SecondEarSource(
+                taught: [], readers: [.english: { _, _ in "the other speaker" }], isEnglish: { _ in true }
+            )
+            ear.sureEnglish = { _ in XCTFail("blank beside others"); return nil }
+            ear.whisperVoice = { _ in Self.voice(likeness: 0.7, others: 5, steps: Self.whisperSteps()) }
+            let out = try await runTake(
+                samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
+                signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { samples in
+                    ASRResult(text: samples == Self.clearestAudio ? clear : "", audioDuration: 2,
+                              processingDuration: 0, usedSpeakerConditioning: samples != Self.clearestAudio)
+                },
+                secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge), configure: { $0.expectsEnglish = true }
+            )
+            XCTAssertEqual(out.typed, [])
+        }
+    }
+
     func testRevokingTheJudgeCannotReleaseWordsReadOnlyForReview() async throws {
         let valid = MeasurementBox<Bool>()
         valid.set(true)
