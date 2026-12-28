@@ -293,10 +293,12 @@ final class RecordingCleanupTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         controller.preserveActiveRecording(reason: "\u{0423}\u{0441}\u{0442}\u{0440}\u{043E}\u{0439}\u{0441}\u{0442}\u{0432}\u{043E} \u{043E}\u{0442}\u{043A}\u{043B}\u{044E}\u{0447}\u{0438}\u{043B}\u{043E}\u{0441}\u{044C}.")
         await settle()
+        await controller.reaches(.transcribing)
         XCTAssertEqual(controller.state, .transcribing, "\u{0421}\u{043F}\u{0430}\u{0441}\u{0435}\u{043D}\u{0438}\u{0435} \u{0437}\u{0430}\u{043F}\u{0438}\u{0441}\u{0438} \u{043E}\u{0431}\u{044F}\u{0437}\u{0430}\u{043D}\u{043E} \u{043D}\u{0430}\u{0447}\u{0430}\u{0442}\u{044C}\u{0441}\u{044F}")
 
         controller.cancel()
@@ -352,6 +354,7 @@ final class RecordingCleanupTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         controller.preserveActiveRecording(reason: "The device disconnected.")

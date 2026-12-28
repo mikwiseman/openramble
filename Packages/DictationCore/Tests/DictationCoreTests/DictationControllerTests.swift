@@ -657,6 +657,7 @@ final class DictationControllerTests: XCTestCase {
         controller.onStateChange = { published.append($0) }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
         XCTAssertEqual(
             Array(published.prefix(2)),
@@ -733,6 +734,7 @@ final class DictationControllerTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
         let plays = await sounds.attentionPlays
         XCTAssertEqual(plays, 0, "\u{041C}\u{043E}\u{043B}\u{0447}\u{0430}\u{0449}\u{0435}\u{0435} \u{0443}\u{0441}\u{0442}\u{0440}\u{043E}\u{0439}\u{0441}\u{0442}\u{0432}\u{043E} \u{043D}\u{0435} \u{0434}\u{0430}\u{0451}\u{0442} \u{043F}\u{043E}\u{0432}\u{043E}\u{0434}\u{0430} \u{0437}\u{0432}\u{0430}\u{0442}\u{044C} \u{0433}\u{043E}\u{0432}\u{043E}\u{0440}\u{0438}\u{0442}\u{044C}")
@@ -1521,6 +1523,7 @@ final class DictationControllerTests: XCTestCase {
         // In hands-free mode, releasing the key does nothing.
         controller.stop()
         await settle(4)
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening, "\u{0417}\u{0430}\u{043F}\u{0438}\u{0441}\u{044C} \u{0434}\u{043E}\u{043B}\u{0436}\u{043D}\u{0430} \u{043F}\u{0440}\u{043E}\u{0434}\u{043E}\u{043B}\u{0436}\u{0430}\u{0442}\u{044C}\u{0441}\u{044F}")
 
         controller.stopHandsFree()

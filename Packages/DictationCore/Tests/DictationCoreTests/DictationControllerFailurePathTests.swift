@@ -230,10 +230,12 @@ final class DictationControllerFailurePathTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         clock.advance(by: 3 * 3600)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening, "nothing may stop a long recording but the person")
 
         controller.stop()
@@ -518,6 +520,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         await settle()
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
         controller.cancel()
         await waitUntilIdle(controller)
@@ -541,6 +544,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(20))
         await gate.open()
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertEqual(controller.state, .listening)
@@ -688,6 +692,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
 
         await waitUntilIdle(controller)
         await settle()
+        await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle)
         XCTAssertEqual(notices.map(\.message), [Self.slowStartMessage])
         let attention = await sounds.attentionPlays

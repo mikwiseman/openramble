@@ -47,6 +47,13 @@ cat > "$home/probe.swift" <<'SWIFT'
 import ApplicationServices
 import Foundation
 let name = CommandLine.arguments[1]
+if let app = Int(name) {
+    // Asked about a program: how many windows of it are on the screen.
+    let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]]
+    let its = (all ?? []).filter { $0[kCGWindowOwnerPID] as? Int == app && $0[kCGWindowLayer] as? Int == 0 }
+    print(its.count)
+    exit(0)
+}
 UserDefaults(suiteName: name)!.set("here", forKey: "where")
 CFPreferencesAppSynchronize(name as CFString)
 print(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].resolvingSymlinksInPath().path)
@@ -87,4 +94,11 @@ if [[ ! -d "$home/Library/Application Support/OpenRamble" ]]; then
   tail -20 "$home/said.txt" >&2
   exit 1
 fi
-echo "It opened in an empty home and was alive after $seconds s."
+# Whoever has no model yet is asked for one, so an empty home always gets a window.
+# An app that hangs at its start is alive, too, and has none.
+if [[ "$("$home/probe" "$opened")" == 0 ]]; then
+  echo "The app is alive after $seconds s, but no window of it is on the screen." >&2
+  tail -20 "$home/said.txt" >&2
+  exit 1
+fi
+echo "It opened its window in an empty home and was alive after $seconds s."
