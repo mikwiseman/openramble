@@ -445,6 +445,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         var sessionID = DictationSessionID()
         var reading: @Sendable () async -> Void = {}
         var scoring: @Sendable () async -> Void = {}
+        var observation: @Sendable (Int) -> EyesFaceObservation? = { _ in nil }
         var isReady: Bool { true }
         var cuts: AsyncStream<LipCutFrame> { AsyncStream { $0.finish() } }
 
@@ -456,8 +457,10 @@ final class WhisperOwnerRuleTests: XCTestCase {
 
         func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
             let pixels = [UInt8](repeating: 40, count: LipCutFrame.pixelsPerCrop)
-            let frames = (0..<50).map {
-                LipCutFrame(timestampSeconds: Double($0) / 25, lip: pixels, face: pixels, faceSeen: true)
+            let frames = (0..<50).map { index in
+                let face = observation(index)
+                return LipCutFrame(timestampSeconds: Double(index) / 25, lip: pixels, face: pixels,
+                                   faceSeen: face?.isSingleValidFace ?? true, faceObservation: face)
             }
             return LipCutTakeSnapshot(cameraUID: "fake", audioStartTimestamp: 0, audioEndTimestamp: 2, cuts: frames)
         }
@@ -475,7 +478,9 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
-    private func whisperWithFilm(_ film: WhisperFilm, _ coordinator: LipTakeCoordinator) async throws -> [String] {
+    private func whisperWithFilm(
+        _ film: WhisperFilm, _ coordinator: LipTakeCoordinator, following: String? = nil
+    ) async throws -> [String] {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.limit = { _ in .seconds(10) }
         ear.sureEnglish = { _ in
@@ -483,7 +488,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
         ear.lipListeners = LipListeners(judge: { texts, _ in
             texts.map { .init(chances: [-0.1], written: $0) }
-        }, likeness: { _ in [0.6] })
+        }, follow: following.map { own in { @Sendable _, _ in own } }, likeness: { _ in [0.6] })
         let out = try await runTake(
             samples: Self.normalTone, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
             transcribeSamples: { _ in
@@ -525,6 +530,30 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let typed = try await whisperWithFilm(old, coordinator)
         await gate.open()
         XCTAssertEqual(typed, ["Send the new file"])
+    }
+
+    func testOneAmbiguousFrameDiscardsOnlyTheFilmEvenAcrossAGap() async throws {
+        let steady = EyesFaceObservation(faceCount: 1, centerX: 100, centerY: 100, size: 100)
+        let away = EyesFaceObservation(faceCount: 0, centerX: 0, centerY: 0, size: 0)
+        let crowd = EyesFaceObservation(faceCount: 2, centerX: 100, centerY: 100, size: 100)
+        let jump = EyesFaceObservation(faceCount: 1, centerX: 170, centerY: 100, size: 100)
+        let larger = EyesFaceObservation(faceCount: 1, centerX: 100, centerY: 100, size: 150)
+        let slight = EyesFaceObservation(faceCount: 1, centerX: 105, centerY: 103, size: 102)
+        for change in [crowd, jump, larger, slight] {
+            let film = WhisperFilm(observation: { i in
+                if (18..<25).contains(i) { return away }
+                return i == 25 ? change : steady
+            })
+            let coordinator = LipTakeCoordinator()
+            let typed = try await whisperWithFilm(film, coordinator)
+            XCTAssertEqual(typed, [change == slight ? "Send the blue file" : "Send the new file"], "\(change)")
+            XCTAssertEqual(coordinator.mouth.isKnown(), change == slight)
+        }
+
+        // The English reader following the owner's voice can still rescue the sentence.
+        let two = WhisperFilm(observation: { $0 == 25 ? crowd : steady })
+        let owner = try await whisperWithFilm(two, LipTakeCoordinator(), following: "move these notes home")
+        XCTAssertEqual(owner, ["Move these notes home"])
     }
 
     func testAnAimedWhisperThatIsNotProvenThePersonsWaitsForAClick() async throws {

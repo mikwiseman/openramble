@@ -23,23 +23,29 @@ public extension LipPixelBufferCutting {
     func resetTake() {}
 }
 
+private extension FaceDetection {
+    var observation: EyesFaceObservation {
+        EyesFaceObservation(faceCount: 1, centerX: mouthCenter.x, centerY: mouthCenter.y, size: faceWidth)
+    }
+}
+
 extension VisionFaceFinder: LipPixelBufferCutting {
     public func cutLips(in pixelBuffer: CVPixelBuffer, timestampSeconds: Double) -> LipCutFrame {
-        guard let live = try? processPixelBuffer(
-            pixelBuffer,
-            orientation: .up,
-            timestampSeconds: timestampSeconds,
-            includeReaderCuts: true
-        ),
-        let cuts = live.readerCuts else {
-            return .unseen(at: timestampSeconds)
+        VisionLipPixelBufferCutter(finder: self).cutLips(in: pixelBuffer, timestampSeconds: timestampSeconds)
+    }
+
+    fileprivate func cutSingleFace(
+        in image: CVPixelBuffer, at time: Double, cut: (GrayImage, FaceDetection, Double) -> LipCutFrame
+    ) -> LipCutFrame {
+        guard let found = try? faces(in: image, orientation: .up) else { return .unseen(at: time) }
+        if found.count > 1 {
+            let crowd = EyesFaceObservation(faceCount: found.count, centerX: 0, centerY: 0, size: 0)
+            return .unseen(at: time, faceObservation: crowd)
         }
-        return LipCutFrame(
-            timestampSeconds: timestampSeconds,
-            lip: cuts.lip.pixels,
-            face: cuts.face.pixels,
-            faceSeen: true
-        )
+        guard let face = found.detections.first, let gray = GrayImage.fromPixelBuffer(image, orientation: .up) else {
+            return .unseen(at: time)
+        }
+        return cut(gray, face, time)
     }
 }
 
@@ -100,11 +106,7 @@ public final class LiveVisionFaceFinder: LipPixelBufferCutting, @unchecked Senda
     }
 
     public func cutLips(in pixelBuffer: CVPixelBuffer, timestampSeconds: Double) -> LipCutFrame {
-        guard let detection = try? finder.detectPrimary(in: pixelBuffer, orientation: .up),
-              let gray = GrayImage.fromPixelBuffer(pixelBuffer, orientation: .up) else {
-            return .unseen(at: timestampSeconds)
-        }
-        return cutReader(frame: gray, detection: detection, timestampSeconds: timestampSeconds)
+        finder.cutSingleFace(in: pixelBuffer, at: timestampSeconds, cut: cutReader)
     }
 
     /// Cuts the lip reader's `96 x 96` upright greyscale lip and face frames
@@ -126,7 +128,8 @@ public final class LiveVisionFaceFinder: LipPixelBufferCutting, @unchecked Senda
             lip: cut.lip.pixels,
             face: cut.face.pixels,
             faceSeen: true,
-            mouthPoints: mouthPoints
+            mouthPoints: mouthPoints,
+            faceObservation: d.observation
         )
     }
 
@@ -275,22 +278,13 @@ public struct VisionLipPixelBufferCutter: LipPixelBufferCutting {
     }
 
     public func cutLips(in pixelBuffer: CVPixelBuffer, timestampSeconds: Double) -> LipCutFrame {
-        guard let live = try? finder.processPixelBuffer(
-            pixelBuffer,
-            orientation: .up,
-            timestampSeconds: timestampSeconds,
-            includeReaderCuts: true,
-            readerCutter: readerCutter
-        ),
-        let cuts = live.readerCuts else {
-            return .unseen(at: timestampSeconds)
+        finder.cutSingleFace(in: pixelBuffer, at: timestampSeconds) { gray, face, time in
+            let cuts = readerCutter.cutSingleFrame(frame: gray, detection: face)
+            return LipCutFrame(
+                timestampSeconds: time, lip: cuts.lip.pixels, face: cuts.face.pixels,
+                faceSeen: true, faceObservation: face.observation
+            )
         }
-        return LipCutFrame(
-            timestampSeconds: timestampSeconds,
-            lip: cuts.lip.pixels,
-            face: cuts.face.pixels,
-            faceSeen: true
-        )
     }
 }
 

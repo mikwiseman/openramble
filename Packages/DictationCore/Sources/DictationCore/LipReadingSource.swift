@@ -484,7 +484,8 @@ public enum LipReadingCoordinator {
                 lip: cut.lip,
                 face: cut.face,
                 faceSeen: cut.faceSeen,
-                mouthPoints: cut.mouthPoints
+                mouthPoints: cut.mouthPoints,
+                faceObservation: cut.faceObservation
             )
         }
         return LipCutTakeSnapshot(
@@ -506,6 +507,15 @@ public enum LipReadingCoordinator {
         let snapshot = await pictures()
         guard snapshot.seenCount > 0 else { return .skip(.noValidCrops) }
         guard !Task.isCancelled else { return .skip(.cancelled) }
+        // A single ambiguous frame invalidates the film, even if it would fall
+        // between grid slots. Keep the last face across ordinary gaps.
+        var track = EyesSteadyFaceGuard(parameters: .asCounted)
+        for cut in snapshot.cuts {
+            guard let face = cut.faceObservation, face.faceCount > 0 else { continue }
+            guard track.ingest(timestamp: cut.timestampSeconds, faceSeen: true, observation: face) else {
+                return .skip(.noValidCrops)
+            }
+        }
         let soundAcoustics = isWhisper ? .whisper : source.acoustics.classify(samples: samples, sampleRate: sampleRate)
         guard !Task.isCancelled else { return .skip(.cancelled) }
 

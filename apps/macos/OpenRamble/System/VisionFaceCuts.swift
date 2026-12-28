@@ -760,17 +760,22 @@ public struct VisionFaceFinder: Sendable {
     }
 
     public func detectAll(in pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation = .up) throws -> [FaceDetection] {
+        try faces(in: pixelBuffer, orientation: orientation).detections
+    }
+
+    /// Count all observations, including a second face with no usable landmarks.
+    func faces(in pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) throws -> (count: Int, detections: [FaceDetection]) {
         let request = VNDetectFaceLandmarksRequest()
         request.constellation = constellation
         let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: orientation)
         try handler.perform([request])
-        guard let results = request.results, !results.isEmpty else { return [] }
+        guard let results = request.results, !results.isEmpty else { return (0, []) }
         let dims = Self.orientedDimensions(
             width: CVPixelBufferGetWidth(pixelBuffer),
             height: CVPixelBufferGetHeight(pixelBuffer),
             orientation: orientation
         )
-        return decodeObservations(results, orientedWidth: dims.width, orientedHeight: dims.height)
+        return (results.count, decodeObservations(results, orientedWidth: dims.width, orientedHeight: dims.height))
     }
 
     public func detectPrimary(in pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation = .up) throws -> FaceDetection? {

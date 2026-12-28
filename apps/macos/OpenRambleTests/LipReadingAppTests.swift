@@ -1042,6 +1042,14 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(aligned60?.seenFraction ?? 0, 1.0, accuracy: 1e-9)
     }
 
+    func testLiveReaderCarriesTheUnsmoothedFaceIntoTheFilm() {
+        let face = makeSyntheticDetection()
+        let cut = LiveVisionFaceFinder().cutReader(frame: makeSyntheticGrayImage(), detection: face, timestampSeconds: 1)
+        XCTAssertEqual(cut.faceObservation, EyesFaceObservation(
+            faceCount: 1, centerX: face.mouthCenter.x, centerY: face.mouthCenter.y, size: face.faceWidth
+        ))
+    }
+
     func testLiveVisionFaceFinderSmoothsReaderAnchorsMatchesCropsPyOnTranslationAndResets() async throws {
         let gray = makeSyntheticGrayImage()
         let live = LiveVisionFaceFinder()
