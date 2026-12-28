@@ -358,5 +358,17 @@ extension LittleWordsTests {
             let entry = DictionaryReplacement(spoken: word, written: "")
             XCTAssertEqual(DictionaryReplacements.apply([entry], to: input), expected)
         }
+        let hesitationRules = [
+            DictionaryReplacement(spoken: "ээ", written: ""),
+            DictionaryReplacement(spoken: "ну", written: ""),
+        ]
+        // Beside a mark the entry leaves the word to the cleaning, which takes its
+        // comma along.
+        for (heard, written) in [("Ээ, напиши завтра.", "Напиши завтра."), ("Это, ээ, важно.", "Это важно.")] {
+            XCTAssertEqual(DictionaryReplacements.apply(hesitationRules, to: heard), heard)
+            XCTAssertEqual(TextPipeline(replacements: hesitationRules).process(heard).text, written)
+        }
+        XCTAssertEqual(DictionaryReplacements.apply(hesitationRules, to: "Это важно ээ"), "Это важно ")
+        XCTAssertEqual(DictionaryReplacements.apply(hesitationRules, to: "Ну"), "Ну")
     }
 }

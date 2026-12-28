@@ -19260,5 +19260,114 @@
     "phoneticMatching": true,
     "mode": "prose",
     "input": "Draft. New line?"
+  },
+  {
+    "name": "both-prices-requested-en",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Record both prices, 30 euros, no, 40 euros."
+  },
+  {
+    "name": "both-prices-requested-ru",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Оставь обе цены. 15 евро, нет, 16 евро."
+  },
+  {
+    "name": "both-numbers-negated-still-corrects",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Do not keep both numbers. 15, sorry, 16."
+  },
+  {
+    "name": "verbatim-draft-no-send-en",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Repeat verbatim the following words. Draft ready. Send it."
+  },
+  {
+    "name": "verbatim-draft-no-send-ru",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Запиши дословно. План готов. Отправь."
+  },
+  {
+    "name": "quote-this-draft-no-send",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this. 30 euros, no, 40 euros. Send it."
+  },
+  {
+    "name": "quote-this-price-ordinary-send",
+    "dictionary": [],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Quote this price for Friday, sorry, Tuesday. Send it."
+  },
+  {
+    "name": "deletion-orphan-comma-ru",
+    "dictionary": [
+      { "spoken": "короче", "written": "", "inflects": false, "allowsPhoneticMatching": true },
+      { "spoken": "как бы", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы решили, короче, что встреча завтра."
+  },
+  {
+    "name": "deletion-capital-transfer-ru",
+    "dictionary": [
+      { "spoken": "короче", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это важно. Короче, напиши завтра."
+  },
+  {
+    "name": "deletion-ellipsis-pause-ru",
+    "dictionary": [
+      { "spoken": "короче", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ну вот ...короче ...я жду."
+  },
+  {
+    "name": "deletion-ellipsis-pause-en",
+    "dictionary": [
+      { "spoken": "actually", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We could ...actually ...keep it."
+  },
+  {
+    "name": "deletion-identifier-protected-en",
+    "dictionary": [
+      { "spoken": "actually", "written": "", "inflects": false, "allowsPhoneticMatching": true }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "See file..actually now and cd ../actually."
+  },
+  {
+    "name": "russian-section-numeral-before-ill",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Открой раздел I I'll explain the rest."
   }
 ]

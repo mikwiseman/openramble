@@ -392,7 +392,7 @@
 "Delete selected dictations" = "Ħassar id-dettaturi magħżula";
 "Delete selected items" = "Ħassar l-oġġetti magħżula";
 "To stop this, turn off Secure Keyboard Entry in %@'s menu." = "Biex dan ma jibqax jiġri, itfi “Secure Keyboard Entry” fil-menu ta' %@.";
-"Shortcuts" = "Shortcuts";
+"Shortcuts" = "Taqsiriet tat-tastiera";
 "History" = "Storja";
 "Downloads about %@ MB. This is the only download the app needs." = "Iniżżel madwar %@ MB. Dan huwa l-uniku tniżżil li għandha bżonn l-app.";
 "Downloading Hebrew" = "Qed jitniżżel l-Ebrajk";
@@ -495,7 +495,7 @@
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Il-fajl magħżul ma setax jinfetaħ.";
-"Allow" = "Allow";
+"Allow" = "Ippermetti";
 "Clean-up and spoken commands work when you speak English or Russian." = "It-tindif u l-kmandi bil-vuċi jaħdmu meta titkellem bl-Ingliż jew bir-Russu.";
 "“Scratch that”" = "“Scratch that”";
 "“New line”" = "“New line”";

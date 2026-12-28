@@ -495,7 +495,7 @@
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Избраният файл не можа да се отвори.";
-"Allow" = "Allow";
+"Allow" = "Разреши";
 "Clean-up and spoken commands work when you speak English or Russian." = "Почистването и гласовите команди работят, когато говорите на английски или на руски.";
 "“Scratch that”" = "„Scratch that“";
 "“New line”" = "„New line“";

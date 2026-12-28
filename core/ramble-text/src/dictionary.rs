@@ -14,6 +14,7 @@
 //! both sides — that shape is written out directly below. It is the same
 //! decision either way, minus the risk that two engines disagree.
 
+use crate::deletion;
 use crate::letters::{first_small, is_word_character, same_letter};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -340,8 +341,11 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
         (Vec::new(), Vec::new(), Vec::new())
     };
 
+    let deletes = replacement.is_empty();
     let mut result = String::with_capacity(text.len());
     let mut index = 0;
+    // Where in `result` the word stands that gets the capital of a deleted one.
+    let mut owes_a_capital: Option<usize> = None;
 
     while index < characters.len() {
         // Where the match ends, and where its case ending begins.
@@ -358,6 +362,8 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
         match matched {
             Some((ending, end))
                 if end > index
+                    && !(deletes
+                        && crate::little_words::touches_joining(&characters, index, end, true))
                     && crate::little_words::allows_phrase(
                         &guarded,
                         replacement,
@@ -366,6 +372,16 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
                         end,
                     ) =>
             {
+                if deletes {
+                    let owed = pay_capital(&mut result, owes_a_capital.take());
+                    // The word that opened the sentence leaves its capital to
+                    // the next one.
+                    let owes = deletion::opens_sentence(&result)
+                        && (characters[index].is_uppercase() || owed);
+                    index = deletion::take(&characters, end, &mut result);
+                    owes_a_capital = owes.then_some(result.len());
+                    continue;
+                }
                 match &declining {
                     Some(declining) => {
                         result.push_str(declining);
@@ -382,7 +398,17 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
         }
     }
 
+    pay_capital(&mut result, owes_a_capital);
     result
+}
+
+/// Gives the text from `from` on the capital it is owed. Whether one was owed.
+fn pay_capital(result: &mut String, from: Option<usize>) -> bool {
+    if let Some(from) = from {
+        let tail = result.split_off(from);
+        result.push_str(&deletion::capitalized(&tail));
+    }
+    from.is_some()
 }
 
 /// Where the case ending starts and where the whole match ends.

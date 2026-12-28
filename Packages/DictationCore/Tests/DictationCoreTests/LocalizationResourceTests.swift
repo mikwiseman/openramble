@@ -59,10 +59,19 @@ final class LocalizationResourceTests: XCTestCase {
 
     /// A catalog that is only a copy of the English one would pass the test
     /// above. One everyday word settles that each language is really there.
-    func testEveryLanguageIsItsOwn() {
+    func testEveryLanguageIsItsOwn() throws {
         for language in AppLanguage.allCases where language != .english {
             XCTAssertNotEqual(L10n.tr("Settings", language: language), "Settings", "\(language)")
+            XCTAssertNotEqual(L10n.tr("Allow", language: language), "Allow", "\(language): Allow left in English")
+            XCTAssertNotEqual(L10n.tr("Shortcuts", language: language), "Shortcuts", "\(language): Shortcuts left in English")
         }
+        // Hebrew has an explicit dual plural category (`two`) in CLDR.
+        let hePath = try XCTUnwrap(Bundle.module.path(forResource: "he", ofType: "lproj"))
+        let dictData = try Data(contentsOf: URL(fileURLWithPath: hePath).appendingPathComponent("Localizable.stringsdict"))
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: dictData, format: nil) as? [String: Any])
+        let entry = try XCTUnwrap(plist["%lld words"] as? [String: Any])
+        let words = try XCTUnwrap(entry["words"] as? [String: Any])
+        XCTAssertEqual(words["two"] as? String, "%lld מילים")
     }
 
     private func catalog(_ language: AppLanguage) throws -> [String: String] {

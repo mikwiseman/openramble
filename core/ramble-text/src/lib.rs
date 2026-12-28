@@ -10,6 +10,7 @@ pub mod clean;
 pub mod context_gate;
 pub mod correction_learning;
 pub mod cyrillic;
+mod deletion;
 pub mod dev_pack;
 pub mod dictionary;
 pub mod en_numbers;

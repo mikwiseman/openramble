@@ -89,7 +89,7 @@ struct RoadmapTextPostProcessor: TextProcessing {
     private func transform(_ base: TextPipeline.Run) -> TextPipeline.Run {
         var text = base.output.text
 
-        guard !text.isEmpty, toneProfile != .literal else { return base }
+        guard !text.isEmpty, toneProfile != .literal, !TextPipeline.requestsLiteralDraft(text) else { return base }
 
         // 1. "dash dash dry run" becomes --dry-run, in terminals and code editors only.
         if formatShellIdioms { text = SpokenShellIdioms.normalize(text, category: category) }

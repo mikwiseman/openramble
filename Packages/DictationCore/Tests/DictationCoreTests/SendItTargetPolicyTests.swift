@@ -89,4 +89,34 @@ final class SendItTargetPolicyTests: XCTestCase {
         policy.setEnabled(false, forBundleIdentifier: "org.telegram.desktop")
         XCTAssertFalse(policy.isEnabled(for: downloaded))
     }
+
+    func testTurningOffTerminalsKeepsPerAppChoicesAndVerbatimDraftNeverSubmits() throws {
+        var policy = SendItTargetPolicy(
+            enabledBundleIdentifiers: [claude.bundleIdentifier!],
+            customSubmitKeys: [claude.bundleIdentifier!: .commandReturn],
+            allowAllTerminals: true
+        )
+        XCTAssertTrue(policy.isEnabled(for: terminal))
+        XCTAssertTrue(policy.isEnabled(for: claude))
+
+        policy.allowAllTerminals = false
+        XCTAssertFalse(policy.isEnabled(for: terminal))
+        XCTAssertTrue(policy.isEnabled(for: claude))
+        XCTAssertEqual(policy.submitKey(for: claude), .commandReturn)
+        XCTAssertFalse(policy.evaluate(text: "Draft ready. Send it.", target: terminal).shouldSubmit)
+        XCTAssertTrue(policy.evaluate(text: "Draft ready. Send it.", target: claude).shouldSubmit)
+
+        // JSON round-trip preserves both the terminal opt-out and per-app choices.
+        let encoded = try JSONEncoder().encode(policy)
+        let decoded = try JSONDecoder().decode(SendItTargetPolicy.self, from: encoded)
+        XCTAssertEqual(decoded, policy)
+
+        // A verbatim draft must never submit even in an enabled app.
+        let verbatim = policy.evaluate(
+            text: "Repeat verbatim the following words. Draft ready. Send it.",
+            target: claude
+        )
+        XCTAssertFalse(verbatim.shouldSubmit)
+        XCTAssertEqual(verbatim.strippedText, "Repeat verbatim the following words. Draft ready. Send it.")
+    }
 }

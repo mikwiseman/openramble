@@ -653,24 +653,24 @@ impl TextPipeline {
         // can then read. A paragraph mark (U+2029, set where a long pause
         // followed a sentence) is a blank line where prose is going and a plain
         // space everywhere else.
-        let joined = if self.tone_profile == Some(ToneProfile::Literal) {
+        let literal = self.tone_profile == Some(ToneProfile::Literal)
+            || crate::literal::whole_draft(recognized);
+        let joined = if literal {
             recognized.to_string()
         } else {
             spelled::join(&false_stops::join(recognized))
         };
         let marked = joined.replace(
             PARAGRAPH_MARK,
-            if self.tone_profile != Some(ToneProfile::Literal)
-                && self.mode == clean::PromptMode::Prose
-            {
+            if !literal && self.mode == clean::PromptMode::Prose {
                 "\n\n"
             } else {
                 " "
             },
         );
         let recognized = marked.as_str();
-        // Literal profile bypasses every cleanup/formatting stage and command parser.
-        if self.tone_profile == Some(ToneProfile::Literal) {
+        // A literal draft bypasses cleanup, formatting and command parsing together.
+        if literal {
             let output = Output {
                 text: recognized.to_string(),
                 command: None,

@@ -454,14 +454,16 @@ enum ChangeOfMind {
             before: before, first: tokens[from], after: tokens[(new.end + 1)..<(sentenceEnd + 1)],
             correctingNumber: old.kind == .number, text: \.text, word: \.word
         ) else { return false }
-        if old.kind == .weekday || old.kind == .relativeDay || old.kind == .month {
-            guard !LiteralRequest.bothDates(before.prefix(11).map(\.word), previous: false) else { return false }
-            if sentenceStart > 0, [".", "!"].contains(tokens[sentenceStart - 1].trail) {
+        let number = old.kind == .number
+        if number || old.kind == .weekday || old.kind == .relativeDay || old.kind == .month {
+            guard !LiteralRequest.keepBoth(before.prefix(11).map(\.word), previous: false, number: number)
+            else { return false }
+            if !number || before.isEmpty, sentenceStart > 0, [".", "!"].contains(tokens[sentenceStart - 1].trail) {
                 var previous = sentenceStart - 1
                 while previous > 0, !endsSentence(tokens[previous - 1]) { previous -= 1 }
                 let request = tokens[previous..<sentenceStart]
                 if request.allSatisfy({ $0.isPlain && !$0.isProtected }),
-                   LiteralRequest.bothDates(request.prefix(11).map(\.word), previous: true) { return false }
+                   LiteralRequest.keepBoth(request.prefix(11).map(\.word), previous: true, number: number) { return false }
             }
         }
         guard !tokens[sentenceStart...sentenceEnd].contains(where: { votes.contains($0.word) }) else { return false }

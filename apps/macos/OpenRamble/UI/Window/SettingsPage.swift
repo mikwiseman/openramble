@@ -42,7 +42,7 @@ struct SettingsPage: View {
                 .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, shape.side)
-                .padding(.bottom, 32 + shape.lift)
+                .padding(.bottom, 32)
             }
             .coordinateSpace(.named(Self.space))
             // The rows end under the tabs and not above them.
@@ -64,6 +64,8 @@ struct SettingsPage: View {
             .onChange(of: window.pointedSetting) { _, setting in show(setting, proxy) }
         }
         .padding(.top, Self.bar)
+        // Keep even the middle rows clear of Record while scrolling.
+        .padding(.bottom, shape.lift)
     }
 
     // MARK: Parts
@@ -85,7 +87,7 @@ struct SettingsPage: View {
 
     private var groups: some View {
         let line = tabsHeight + 1
-        let end = height - 32 - shape.lift + 2
+        let end = height - 32 + 2
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(SettingsGroup.allCases) { group in
                 // Where a tab leads.
