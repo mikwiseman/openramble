@@ -1438,7 +1438,9 @@ fn scribe_lock_sidecar_auto_probe_all_dtypes_and_plain_fddt_conditioning() {
 
     // Tree-140 engine rule: a damaged sidecar lying beside a Scribe model is left
     // alone on auto-probe so Scribe still opens and reads without Lock, while an
-    // explicit `load_lock` call still fails loudly.
+    // explicit `load_lock` call still fails loudly. Windows writes over no file
+    // that somebody still has open, so the first reader goes away before that.
+    drop(reader);
     write_bytes(&sidecar_path, &bad_crc);
     let mut fallback =
         SecondReader::scribe(&model_path, 2).expect("damaged sidecar is skipped on auto-probe");

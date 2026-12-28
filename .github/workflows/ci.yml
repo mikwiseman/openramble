@@ -406,13 +406,13 @@ jobs:
         shell: bash
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-targets --all-features -- -D warnings
 
       - name: Test
         shell: bash
         run: |
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
+          cargo test --no-fail-fast -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-features
 
   # The arithmetic of a lesson, on the processor: MLX has no Mac in it here. The
@@ -498,7 +498,7 @@ jobs:
       # and deploy/transcribe-stdin against it with the runner's python3 and
       # curl, as sshd would run it.
       - name: Test
-        run: cargo test -p openramble-cli -p ramble-engine
+        run: cargo test --no-fail-fast -p openramble-cli -p ramble-engine
 
       # systemd-analyze checks that ExecStart names an executable, so the
       # freshly built binary stands in at the installed path.
@@ -546,7 +546,7 @@ jobs:
 
       - name: Test
         shell: bash
-        run: cargo test -p openramble-desktop --locked
+        run: cargo test --no-fail-fast -p openramble-desktop --locked
 
       # Every test of the window: a new file is run without being named here.
       # Those that need a browser say so and are left out where Playwright is
@@ -649,15 +649,15 @@ jobs:
       - name: Shared core (macOS lint and test)
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-targets --all-features -- -D warnings
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
+          cargo test --no-fail-fast -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-features
 
       - name: Desktop app (macOS build, test, lint)
         run: |
           cargo build -p openramble-desktop --locked
-          cargo test -p openramble-desktop --locked
+          cargo test --no-fail-fast -p openramble-desktop --locked
           node --test apps/desktop/tests/*.test.mjs
           cargo clippy -p openramble-desktop --all-targets -- -D warnings
 

@@ -7984,6 +7984,8 @@ pub(crate) mod tests {
         let root = fresh_root("delete-all-unreadable-unfinished");
         let dictation = dictation_keeping_history_in(root.join("History"), &root);
         remember(&dictation, "Earlier.", &[0.25; 16_000]);
+        // `remember` has made the folder; a file stands in its place.
+        std::fs::remove_dir_all(root.join("Unfinished")).unwrap();
         std::fs::write(root.join("Unfinished"), b"not a folder").unwrap();
         assert!(dictation.delete_all().is_err());
         assert!(dictation.history().load().is_empty());

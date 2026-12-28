@@ -2703,7 +2703,7 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     /// nothing with the last two seconds unmarked. Only a take too short for
     /// any is marked now.
     func wholeTake() async -> (joined: [Float], quietEnroller: ThreeMicQuietDirectionEnroller?)? {
-        let (kept, ready, wasAsked) = lock.withLock { (isWhole ? raw : [], marks, markedCount > 0) }
+        let (kept, ready, wasAsked) = lock.withLock { (isWhole ? raw : [], self.marks, markedCount > 0) }
         giveUp()
         guard let first = kept.first, first.count >= step else { return nil }
         var marks = ready
