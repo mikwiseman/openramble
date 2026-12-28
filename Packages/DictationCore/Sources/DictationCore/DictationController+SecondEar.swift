@@ -102,14 +102,14 @@ extension DictationController {
         take.displaced = take.displaced || take.scorer != nil
         take.scorer = nil
         if scope.isAlive, let writing = take.writing, writing.isAccepted,
-           let ready = await leadEnglish(take, by: writing, until: .now) { return ready }
+           let ready = await leadEnglish(take, by: writing, until: scope.clock.now) { return ready }
         if let original { return .init(run: original) }
         return .init(run: await processed(take))
     }
 
     private static func secondReading(_ take: SecondHearing) async -> SecondHearing.Outcome {
         var take = take
-        let asked = ContinuousClock.now
+        let asked = take.source.scope?.clock.now ?? .now
         // A whispered take has its own rule, and the cleaner leaves it alone and
         // says so before it begins.
         if take.isLocked, take.cleaning == nil, let whisperVoice = take.source.whisperVoice,

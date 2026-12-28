@@ -40,6 +40,7 @@ final class HandsFreeTests: XCTestCase {
         // a double click comes on top of it.
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         controller.promoteToHandsFree()
@@ -49,6 +50,7 @@ final class HandsFreeTests: XCTestCase {
         // Now releasing the key means nothing - recording continues.
         controller.stop()
         await settle(4)
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening, "\u{0417}\u{0430}\u{043F}\u{0438}\u{0441}\u{044C} \u{043E}\u{0431}\u{044F}\u{0437}\u{0430}\u{043D}\u{0430} \u{043F}\u{0440}\u{043E}\u{0434}\u{043E}\u{043B}\u{0436}\u{0430}\u{0442}\u{044C}\u{0441}\u{044F} \u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{043E}\u{0442}\u{043F}\u{0443}\u{0441}\u{043A}\u{0430}\u{043D}\u{0438}\u{044F}")
 
         controller.stopHandsFree()

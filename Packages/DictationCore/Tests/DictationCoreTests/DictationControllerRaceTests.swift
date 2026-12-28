@@ -317,15 +317,18 @@ final class DictationControllerRaceTests: XCTestCase {
         await settle()
         controller.stop()
         await settle()
+        await controller.reaches(.transcribing)
         XCTAssertEqual(controller.state, .transcribing)
 
         controller.cancel()
         await settle()
+        await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle, "\u{041E}\u{0442}\u{043C}\u{0435}\u{043D}\u{0430} \u{043E}\u{0431}\u{044F}\u{0437}\u{0430}\u{043D}\u{0430} \u{0437}\u{0430}\u{043A}\u{0440}\u{044B}\u{0442}\u{044C} \u{0441}\u{0435}\u{0441}\u{0441}\u{0438}\u{044E} \u{0441}\u{0440}\u{0430}\u{0437}\u{0443}")
 
         // The person does not wait: he immediately dictates again.
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         // The tail of the canceled session now wakes up.
@@ -354,6 +357,7 @@ final class DictationControllerRaceTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
         controller.cancel()
 
@@ -384,6 +388,7 @@ final class DictationControllerRaceTests: XCTestCase {
         controller.stop()
         controller.cancel()
         await settle(5)
+        await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle)
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -447,6 +452,7 @@ final class DictationControllerRaceTests: XCTestCase {
         await settle(2)
         controller.cancel()
         await settle(5)
+        await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle)
 
         await startGate.open()
@@ -516,6 +522,7 @@ final class DictationControllerRaceTests: XCTestCase {
         await settle(3)
         controller.cancel()
         await settle(3)
+        await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle)
 
         // The second session begins while the first one is still hanging in the engine startup.
@@ -617,6 +624,7 @@ final class DictationControllerRaceTests: XCTestCase {
         let takeURL = try XCTUnwrap(currentURL)
         controller.stop()
         await settle(2)
+        await controller.reaches(.transcribing)
         XCTAssertEqual(controller.state, .transcribing)
 
         controller.cancel()

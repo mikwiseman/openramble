@@ -762,6 +762,8 @@ public final class DictationController {
     /// lies. `MicrophoneCapture` and `TextInserter` already live on
     /// `ContinuousClock`, so all marks are comparable to each other.
     private let monotonicNow: @Sendable () -> ContinuousClock.Instant
+    /// The clock of a take's shared end time, for the takes that begin from now on.
+    var takeClock: any LipDeadlineClock = ContinuousClock()
     /// How long recognition may run for a recording of a given duration.
     /// Injectable so tests do not wait twenty real seconds for a stall.
     private let transcriptionDeadline: @Sendable (TimeInterval) -> Duration
@@ -1083,7 +1085,7 @@ public final class DictationController {
             isModelReady: isModelReady
         ) else { return }
 
-        let take = TakeScope(expectsEnglish: expectsEnglish)
+        let take = TakeScope(expectsEnglish: expectsEnglish, clock: takeClock)
         let session = take.id
         let disposition = RecordingDisposition(dispose: { [disposer] in disposer.submit($0) })
         lastAdmission = session
@@ -1717,8 +1719,8 @@ public final class DictationController {
     }
 
     private func endOptionalWork(of take: TakeScope, at end: ContinuousClock.Instant) {
-        let timer = Task { [weak self, weak take] in
-            try? await Task.sleep(until: end, clock: .continuous)
+        let timer = Task { [weak self, weak take, clock = take.clock] in
+            try? await clock.sleep(until: end, tolerance: nil)
             guard let take, take.isAlive, take.end == end else { return }
             take.endOptionalWaits()
             self?.endLips(for: take.id)
@@ -2093,9 +2095,12 @@ public final class DictationController {
                     currentTake?.remaining(upTo: VoiceCleanerSource.postKeyUpLimit) ?? .zero,
                     .milliseconds(250)
                 )
+                let clock: any LipDeadlineClock = currentTake?.clock ?? ContinuousClock(), cutoff = clock.now + limit
                 mixVoiceTask = Task {
                     await withTaskCancellationHandler {
-                        try? await withTranscriptionDeadline(limit) {
+                        try? await withTranscriptionDeadline(limit, sleep: {
+                            try await clock.sleep(until: cutoff, tolerance: nil)
+                        }) {
                             await cleaner.mixVoice(of: mixSamples)
                         }
                     } onCancel: {
@@ -2903,7 +2908,7 @@ public final class DictationController {
         } else {
             candidate = await scope.inTime(read)
         }
-        let timedOut = ContinuousClock.now >= end
+        let timedOut = scope.clock.now >= end
         // The second one may still be reading what this one cleaned.
         if unlessWritten == nil, controller?.findsLostWords != true { cleaner.cancel() }
         return (!timedOut && cleaner.isOwnerValid ? candidate : nil, end, timedOut)
@@ -5970,7 +5975,7 @@ public final class DictationController {
         endLips()
         endEyes()
         let take = NextTake(
-            take: TakeScope(expectsEnglish: expectsEnglish),
+            take: TakeScope(expectsEnglish: expectsEnglish, clock: takeClock),
             disposition: RecordingDisposition(dispose: { [disposer] in disposer.submit($0) }),
             beganAt: .now,
             pressedAt: monotonicNow(),

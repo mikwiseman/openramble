@@ -36,6 +36,7 @@ final class CaptureInterruptionTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         controller.interrupt(reason: "\u{041A}\u{043E}\u{043D}\u{0447}\u{0438}\u{043B}\u{043E}\u{0441}\u{044C} \u{043C}\u{0435}\u{0441}\u{0442}\u{043E} \u{043D}\u{0430} \u{0434}\u{0438}\u{0441}\u{043A}\u{0435}.")
@@ -127,6 +128,7 @@ final class CaptureInterruptionTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         controller.preserveActiveRecording(session: earlier, reason: "The microphone was disconnected.")

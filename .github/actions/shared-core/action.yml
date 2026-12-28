@@ -1,0 +1,47 @@
+name: Shared core for Swift
+description: Packages/RambleCoreFFI from the cache, or built when the core changed
+inputs:
+  platforms:
+    description: FFI_PLATFORMS of scripts/build-ffi.sh
+    required: true
+  rust-cache:
+    description: Restore Rust's own cache when the core has to be built. No for a job that has done so already
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env:
+        FFI_PLATFORMS: ${{ inputs.platforms }}
+      run: echo "key=$(./scripts/build-ffi.sh --key)" >> "$GITHUB_OUTPUT"
+    - id: core
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          Packages/RambleCoreFFI/RambleCoreFFI.xcframework
+          Packages/RambleCoreFFI/Sources/RambleCore
+          Packages/RambleCoreFFI/.built-from
+        key: shared-core-${{ steps.key.outputs.key }}
+    # Cached on the lockfile, so a dependency change still rebuilds and
+    # everything else does not. Only main fills it: ten branches with a copy
+    # each pushed one another out of the ten gigabytes that GitHub keeps.
+    - if: steps.core.outputs.cache-hit != 'true' && inputs.rust-cache == 'true'
+      uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+      with:
+        workspaces: ". -> target"
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+    # Looks at the stamp and builds only what isn't up to date.
+    - shell: bash
+      env:
+        FFI_PLATFORMS: ${{ inputs.platforms }}
+      run: ./scripts/build-ffi.sh
+    - if: steps.core.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      continue-on-error: true
+      with:
+        path: |
+          Packages/RambleCoreFFI/RambleCoreFFI.xcframework
+          Packages/RambleCoreFFI/Sources/RambleCore
+          Packages/RambleCoreFFI/.built-from
+        key: shared-core-${{ steps.key.outputs.key }}
