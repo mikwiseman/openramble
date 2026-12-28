@@ -352,6 +352,46 @@ final class LearnLipsAppTests: XCTestCase {
 
     // MARK: - Forget and Delete All clear sums & personal eyes
 
+    /// A yes or no in the settings, gone with every button that forgets lips or the voice.
+    func testAKnownMouthIsKeptAsOneWordAndForgotten() throws {
+        harness.lipReadingBuildEnabled = true
+        let state = harness.makeState()
+        XCTAssertFalse(state.knowsYourMouth)
+        let buttons: [(AppState) -> Void] = [
+            { $0.forgetYourMouth() }, { $0.forgetLearnedLips() }, { $0.clearHistory() }, { $0.resetVoiceLockProfile() },
+        ]
+        for forget in buttons {
+            state.knowsYourMouth = true
+            XCTAssertEqual(harness.defaults.object(forKey: AppState.knowsYourMouthKey) as? Bool, true)
+            XCTAssertTrue(harness.makeState().knowsYourMouth, "after a restart")
+            forget(state)
+            XCTAssertFalse(state.knowsYourMouth)
+            XCTAssertNil(harness.defaults.object(forKey: AppState.knowsYourMouthKey))
+        }
+    }
+
+    func testTheLipSwitchBringsAlongWhatTheLipsNeed() throws {
+        harness.lipReadingBuildEnabled = true
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = harness.makeState()
+        state.readsMyLips = true
+        XCTAssertFalse(state.checksWordsTwice, "without the lip reader's file nothing else changes")
+        XCTAssertFalse(state.isTrying(.aimAtMe))
+        state.readsMyLips = false
+
+        let file = try AppPaths(root: harness.root).models().appending(path: AppState.lipReaderFile)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("lips".utf8).write(to: file)
+        state.readsMyLips = true
+        XCTAssertTrue(state.checksWordsTwice)
+        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertFalse(state.voiceLockEnabled, "whose voice counts is the person's choice")
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")))
+
+        state.readsMyLips = false
+        XCTAssertTrue(state.checksWordsTwice, "each has a switch of its own")
+    }
+
     func testForgetAndDeleteAllClearLipLearningSumsAndStatus() throws {
         harness.lipReadingBuildEnabled = true
         let formPath = try writeStubFormFile()

@@ -140,9 +140,13 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         showsReadsMyLips: Bool = true,
         showsLearnMyLips: Bool = true,
         showsForgetLips: Bool = false,
-        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported
+        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported,
+        ownFolder: String? = AppPaths.ownFolder
     ) -> Bool {
         switch self {
+        // The command, the plugin and the publishing belong to the installed Ramble.
+        // A private copy beside it would take them over (`scripts/private-copy.py`).
+        case .aiApps, .commandLine: ownFolder == nil
         case .readsMyLips: showsReadsMyLips
         case .learnMyLips: (showsReadsMyLips && showsLearnMyLips) || showsForgetLips
         case .quieterSound: hasAudioProcesses

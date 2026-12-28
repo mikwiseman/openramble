@@ -812,6 +812,86 @@ static void check_clean(const network * w, ore_scribe * s, const float * clip, i
               memcmp(before, s->pieces, (size_t) was * sizeof(int)) == 0, "%s: the clean style stays", what);
 }
 
+// The natural logarithm of how likely `piece` is behind `n` pieces, by the definition.
+static double chance_by_definition(const network * w, const ore_scribe * s, const int * pieces, int n, int piece) {
+    double *       end = NULL, * next = next_by_definition(w, s->sound, s->frames, pieces, n, &end);
+    const double * p   = next + (n - 1) * w->words;
+    double         sum = 0;
+    for (int q = 0; q < w->words; ++q) sum += exp(p[q]);
+    const double chance = p[piece] - log(sum);
+    free(next), free(end);
+    return chance;
+}
+
+// Judged with a vocabulary of a few letters. Every chance is that of the way that was written down for it, by the
+// definition, and no worse than the way the word came in. Neither other sentences nor judging before change anything.
+static void check_judge(const network * w, ore_scribe * s, const float * clip, int n, double near_to, const char * what) {
+    static const char * const letters[] = { "\xe2\x96\x81", "a", "b", "c", "\xe2\x96\x81" "a", "\xe2\x96\x81" "ab", ",", "A", "\xe2\x96\x81" "A", "." };
+    enum { FIRST = 20, LETTERS = sizeof(letters) / sizeof(*letters), WORDS = 4 };
+    const ore_scribe_model * m = s->m;
+    ore_scribe_model         few = *m;
+    few.piece      = (const char **) calloc((size_t) m->n_words, sizeof(*few.piece));
+    few.piece_len  = (uint32_t *) calloc((size_t) m->n_words, sizeof(uint32_t));
+    few.piece_kind = (uint32_t *) calloc((size_t) m->n_words, sizeof(uint32_t));
+    for (int i = 0; i < m->n_words; ++i) {
+        const int own     = i >= FIRST && i < FIRST + LETTERS;
+        few.piece[i]      = own ? letters[i - FIRST] : "<|x|>";
+        few.piece_len[i]  = (uint32_t) strlen(few.piece[i]);
+        few.piece_kind[i] = own ? PIECE_LETTERS : PIECE_CONTROL;
+    }
+    CHECK(make_places(&few), "%s: no table of pieces", what);
+    CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK, "%s: a reading fails", what);
+    char * text = strdup(ore_scribe_text(s));
+    s->m        = &few;
+
+    float              told[WORDS] = { 0 }, again[WORDS] = { 0 }, other[2], one[1];
+    char               written[64] = "", room[8];
+    ore_scribe_opinion a = { "ab Ab, xa cab.", told, WORDS, written, sizeof(written), 0, 0 };
+    CHECK(ore_scribe_judge(s, "en", &a, 1) == ORE_OK && a.n_words == WORDS, "%s: %d opinions", what, a.n_words);
+    CHECK(strcmp(ore_scribe_text(s), text) == 0, "%s: judging changes the words of the reading", what);
+    CHECK(s->timings.judge_rounds > 0 && s->timings.judge_ms >= 0, "%s: no time was taken", what);
+    CHECK(told[2] == -99.0f, "%s: a letter without a piece is %.3f", what, told[2]);
+    // Along the way that it wrote.
+    int    line[64], at = m->n_prompt + 1, k = 0;
+    double ahead = 0;  // of a mark before the word
+    memcpy(line, s->pieces, (size_t) at * sizeof(int));
+    for (char * word = strtok(written, " "); word; word = strtok(NULL, " "), ++k) {
+        const size_t len  = strlen(word);
+        const char   mark = len && strchr(",.", word[len - 1]) ? word[len - 1] : 0;
+        if (mark) word[len - 1] = 0;
+        if (k == 2 && *word) ++k;  // the word that can't be written
+        int pieces[8];
+        const int count = *word ? split_text(&few, word, pieces, 8) : 0;
+        double    sum   = ahead;
+        for (int i = 0; i < count; ++i) {
+            sum += chance_by_definition(w, s, line, at, pieces[i]);
+            line[at++] = pieces[i];
+        }
+        if (count) CHECK(fabs(sum - told[k]) < near_to * (count + 1), "%s: word %d is %.5f, the definition's %.5f", what, k, told[k], sum);
+        ahead = 0;
+        if (mark) {
+            ahead = chance_by_definition(w, s, line, at, FIRST + (mark == ',' ? 6 : 9));
+            line[at++] = FIRST + (mark == ',' ? 6 : 9);
+        }
+    }
+    CHECK(k == WORDS, "%s: %d words are written", what, k);
+    const double end = ahead + chance_by_definition(w, s, line, at, w->end);
+    CHECK(a.end > end - 2 * near_to && a.end <= 1e-4f, "%s: the end is %.5f, the definition's %.5f", what, a.end, end);
+
+    ore_scribe_opinion three[3] = { { "cab ab", other, 2, NULL, 0, 0, 0 }, { "ab Ab, xa cab.", again, WORDS, room, sizeof(room), 0, 0 }, { "", one, 1, NULL, 0, 0, 0 } };
+    CHECK(ore_scribe_judge(s, "en", three, 3) == ORE_OK && three[0].n_words == 2 && three[1].n_words == WORDS && three[2].n_words == 0,
+          "%s: three sentences at once", what);
+    for (int i = 0; i < WORDS; ++i) CHECK(fabsf(told[i] - again[i]) < 1e-3f, "%s: opinion %d changes in company: %.5f, %.5f", what, i, told[i], again[i]);
+    CHECK(fabsf(a.end - three[1].end) < 1e-3f && strlen(room) < sizeof(room), "%s: another end or too long a text", what);
+    ore_scribe_opinion full = { "ab ab ab", other, 2, NULL, 0, 0, 0 };
+    CHECK(ore_scribe_judge(s, "en", &full, 1) == ORE_OK && full.n_words == -1, "%s: more words than there is room for", what);
+    CHECK(ore_scribe_judge(s, "xx", three, 1) == ORE_ERR_INVALID && ore_scribe_judge(s, "en", three, -1) == ORE_ERR_INVALID &&
+              ore_scribe_judge(NULL, "en", three, 1) == ORE_ERR_INVALID, "%s: judges in an unknown language", what);
+    s->m = m;
+    CHECK(ore_scribe_run(s, clip, n, "en") == ORE_OK && strcmp(ore_scribe_text(s), text) == 0, "%s: the next reading differs", what);
+    free(text), free((void *) few.piece), free(few.piece_len), free(few.piece_kind), free(few.places);
+}
+
 static void check_network(const char * path, uint32_t type, int other, const char * what) {
     network *          w = make_writing_network(path, type, other, 2);
     ore_scribe_model * m = open_network(path, w, what);
@@ -876,7 +956,7 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                     CHECK(distance(sound, want, N) < (exact ? 1e-4 : 0.15), "%s: %s is far from the definition", what, tables[k]);
                 }
                 if (threads == 3 && c % 2) check_guesses(w, s, clip, n, what);
-                if (threads == 3 && k == 0) check_clean(w, s, clip, n, what);
+                if (threads == 3 && k == 0) check_clean(w, s, clip, n, what), check_judge(w, s, clip, n, exact ? 1e-3 : 0.3, what);
                 ore_scribe_close(s);
             }
         }
@@ -898,6 +978,8 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                   "%s: a second reading on the graphics processor differs", what);
             free(once);
             if (c % 2) check_guesses(w, s, clip, n, what);
+            check_judge(w, s, clip, n, exact ? 1e-2 : 0.3, what);
+            CHECK(s->timings.graphics, "%s: judging fell back to the processor", what);
             ore_scribe_set_gpu_enabled(s, 0);
             CHECK(!ore_scribe_uses_gpu(s) && ore_scribe_run(s, clip, n, "en") == ORE_OK &&
                       !s->timings.graphics && memcmp(first, s->sound, N * sizeof(float)) == 0,
@@ -1167,6 +1249,15 @@ static void check_stops(const char * path, const network * w) {
         CHECK(places >= 1 + (gpu ? (w->layers + 3) / 4 : w->layers) + pieces,
               "a reading of %d pieces asks only %d times whether to stop", pieces, places);
         CHECK(strcmp(whole, ore_scribe_text(s)) == 0, "other words after readings that were stopped");
+        float              chances[3];
+        ore_scribe_opinion o = { "pa va bb", chances, 3, NULL, 0, 0, 0 };
+        for (stop_at = 0;; ++stop_at) {
+            times_asked           = 0;
+            const ore_status done = ore_scribe_judge(s, "en", &o, 1);
+            if (done == ORE_OK) break;
+            CHECK(done == ORE_ERR_ABORTED && stop_at < 200, "judging stopped at %d: status %d", stop_at, done);
+        }
+        CHECK(stop_at > 0 && o.n_words == 3, "judging never asks whether to stop");
         CHECK(ore_scribe_run(s, NULL, 1, "en") == ORE_ERR_INVALID && !*ore_scribe_text(s) &&
                   !s->timings.pieces && !s->timings.rounds && !s->timings.graphics,
               "invalid input kept the previous words or timings");
@@ -1231,6 +1322,16 @@ static void check_memory(const char * path, const network * w) {
             CHECK(st == ORE_ERR_MEMORY && !*ore_scribe_text(s), "allocation %ld: status %d or some text", at, st);
             CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK && strcmp(text, ore_scribe_text(s)) == 0,
                   "allocation %ld: the next reading fails too", at);
+        }
+        for (long at = 0; at < 64; ++at) {
+            float              chances[3];
+            ore_scribe_opinion o = { "pa va bb", chances, 3, NULL, 0, 0, 0 };
+            CHECK(ore_scribe_run(s, clip, CLIP, "en") == ORE_OK, "a reading fails");
+            asked = 0, refuse_at = at;
+            const ore_status st = ore_scribe_judge(s, "en", &o, 1);
+            refuse_at           = -1;
+            CHECK(st == ORE_OK || st == ORE_ERR_MEMORY, "allocation %ld of judging: status %d", at, st);
+            if (st == ORE_OK && asked <= at) break;
         }
     }
     ore_scribe_close(s);

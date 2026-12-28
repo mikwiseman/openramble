@@ -6,6 +6,10 @@
 // deletes all temporary files before exiting.
 //
 //   chain-bench [--cpu] [--threads N] [--dir TMPDIR] [--fail-after-print]
+//   chain-bench --lips [LIPS.gguf] [--cpu] [--threads N] [--dir TMPDIR]
+//
+// --lips times only the lip reader, with made-up weights in its true size or a real file: what a
+// person waits for after a take of 3 to 12 s.
 #if defined(_MSC_VER) && !defined(_CRT_SECURE_NO_WARNINGS)
 #define _CRT_SECURE_NO_WARNINGS
 #endif
@@ -951,10 +955,13 @@ static size_t build_cleaner8_file(const char * path) {
 
 // ---- 4. Lip Reader (ore_lips, ore_eyes, ore_sync, ore_mine) -----------------
 
-static size_t build_lips_gguf(const char * path) {
-    const int c[4] = { 32, 32, 32, 64 }, kk[4] = { 7, 7, 5, 3 };
-    const int D = 64, FF = 128, enc_l = 2, kv_h = 1, hd = 32, conv_k = 5;
-    const int dec_l = 2, dec_ff = 128, dec_h = 2, vocab = 48;
+static size_t build_lips_gguf(const char * path, int true_size) {
+    const int   small[4] = { 32, 32, 32, 64 }, large[4] = { 96, 192, 384, 768 }, kk[4] = { 7, 7, 5, 3 };
+    const int * c = true_size ? large : small;
+    const int   D = true_size ? 768 : 64, FF = true_size ? 3072 : 128, enc_l = true_size ? 18 : 2;
+    const int   kv_h = true_size ? 2 : 1, hd = true_size ? 64 : 32, conv_k = true_size ? 15 : 5;
+    const int   dec_l = true_size ? 6 : 2, dec_ff = true_size ? 3072 : 128, dec_h = true_size ? 4 : 2;
+    const int   vocab = true_size ? 1000 : 48;
     const uint32_t ty = ORE_T_Q8_0;
     tlist tl = { 0 };
     char  n[96];
@@ -1148,18 +1155,90 @@ static uint8_t * build_sync_weights(void) {
     return b;
 }
 
+// What is left to do for the lips when the key comes up: the last of the pictures, a
+// search ten sentences wide and the opinion of three sentences. 2.7 words a second of
+// 1.5 pieces each, as people speak.
+// `real`, if there is one, is read instead of made-up weights at `path`.
+static int bench_lips_take(const char * path, const char * real, int threads, int force_cpu) {
+    enum { WIDE = 10, SENTENCES = 3, ROUNDS = 5, LONGEST = 300 };
+    const size_t     size  = real ? 0 : build_lips_gguf(path, 1);
+    const char *     err   = NULL;
+    ore_lips_model * model = ore_lips_model_open(real ? real : path, &err);
+    ore_lips *       lips  = model ? ore_lips_open(model, threads) : NULL;
+    uint8_t *        film  = (uint8_t *) malloc((size_t) LONGEST * 96u * 96u);
+    float *          logp  = model ? (float *) malloc((size_t) ore_lips_model_vocab(model) * sizeof(float)) : NULL;
+    int              ok = lips != NULL && film != NULL && logp != NULL;
+    if (ok) {
+        for (size_t i = 0; i < (size_t) LONGEST * 96u * 96u; ++i) film[i] = (uint8_t) ((i * 37u + 13u) & 255u);
+        if (force_cpu) ore_lips_set_gpu_enabled(lips, 0);
+        if (real) printf("the lips, a real file");
+        else printf("the lips, made-up weights, %.0f MB", (double) size / 1e6);
+        printf(", on the %s, milliseconds, the best of %d\n", ore_lips_uses_gpu(lips) ? "graphics chip" : "processor", ROUNDS);
+        printf("%8s %14s %8s %8s %8s %8s\n", "seconds", "while held/s", "finish", "search", "opinion", "together");
+    } else {
+        fprintf(stderr, "lips open failed: %s\n", err ? err : "?");
+    }
+    static const int seconds[4] = { 3, 5, 8, 12 };
+    for (int k = 0; ok && k < 4; ++k) {
+        const int frames = 25 * seconds[k], pieces = 4 * seconds[k];
+        double    best[4] = { 1e9, 1e9, 1e9, 1e9 };
+        for (int r = 0; ok && r <= ROUNDS; ++r) {
+            const double t0 = bench_now_ms();
+            ok = ore_lips_begin(lips) == ORE_OK;
+            for (int f = 0; ok && f < frames; ++f) {
+                ok = ore_lips_feed(lips, film + (size_t) f * 96u * 96u, film + (size_t) f * 96u * 96u, 1) == ORE_OK;
+            }
+            const double t1 = bench_now_ms();
+            ok = ok && ore_lips_finish(lips, NULL) == ORE_OK;
+            const double t2 = bench_now_ms();
+            int          at[WIDE], root = -1;
+            ok = ok && ore_lips_next(lips, -1, 2, logp, &root) == ORE_OK;
+            for (int i = 0; i < WIDE; ++i) at[i] = root;
+            for (int p = 0; ok && p < pieces; ++p) {
+                for (int i = 0; ok && i < WIDE; ++i) ok = ore_lips_next(lips, at[i], 4 + i + p, logp, at + i) == ORE_OK;
+            }
+            const double t3 = bench_now_ms();
+            for (int i = 0; ok && i < SENTENCES; ++i) {
+                for (int p = 0, node = root; ok && p < pieces; ++p) ok = ore_lips_next(lips, node, 40 + i + p, logp, &node) == ORE_OK;
+            }
+            const double t4 = bench_now_ms(), told[4] = { t1 - t0, t2 - t1, t3 - t2, t4 - t3 };
+            for (int i = 0; r && i < 4; ++i) best[i] = told[i] < best[i] ? told[i] : best[i];
+        }
+        printf("%8d %14.0f %8.0f %8.0f %8.0f %8.0f\n", seconds[k], best[0] / seconds[k], best[1], best[2], best[3], best[1] + best[2] + best[3]);
+        fflush(stdout);
+    }
+    free(film);
+    if (lips) ore_lips_close(lips);
+    if (model) ore_lips_model_close(model);
+    free(logp);
+    if (!real) remove(path);
+    return ok ? 0 : 1;
+}
+
 // ---- main benchmark ---------------------------------------------------------
 
 int main(int argc, char ** argv) {
     int          force_cpu       = 0;
     int          threads         = 4;
     int          fail_after      = 0;
+    int          only_lips       = 0;
+    const char * real_lips       = NULL;
     const char * dir             = "/tmp";
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--cpu")) force_cpu = 1;
+        else if (!strcmp(argv[i], "--lips")) {
+            only_lips = 1;
+            if (i + 1 < argc && argv[i + 1][0] != '-') real_lips = argv[++i];
+        }
         else if (!strcmp(argv[i], "--threads") && i + 1 < argc) threads = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dir") && i + 1 < argc) dir = argv[++i];
         else if (!strcmp(argv[i], "--fail-after-print")) fail_after = 1;
+    }
+
+    if (only_lips) {
+        char path[512];
+        snprintf(path, sizeof(path), "%s/cb_lips_%d.gguf", dir, (int) getpid());
+        return bench_lips_take(path, real_lips, threads, force_cpu);
     }
 
     const int     n10   = 10 * 16000;
@@ -1449,7 +1528,7 @@ int main(int argc, char ** argv) {
 
     // 4c. FLARE Lip Reader (ore_lips: 32 frames batch vs 1-by-1 streaming + decode)
     {
-        const size_t lsz = build_lips_gguf(p_lips);
+        const size_t lsz = build_lips_gguf(p_lips, 0);
         const char * err = NULL;
         ore_lips_model * lm = ore_lips_model_open(p_lips, &err);
         if (!lm) { fprintf(stderr, "lips open failed: %s\n", err ? err : "?"); return 1; }

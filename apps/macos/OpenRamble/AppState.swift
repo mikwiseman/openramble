@@ -1777,8 +1777,22 @@ public final class AppState {
                 restLipJoiner()
             }
             lipLearningConsentChanged()
+            switchOnWhatTheLipsNeed()
             voicePack.updatePlan()
             askForLipsCamera()
+        }
+    }
+
+    /// Whether the mouth in front of the camera has proven to be the person's, so that it
+    /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.
+    var knowsYourMouth: Bool {
+        didSet {
+            guard oldValue != knowsYourMouth else { return }
+            if knowsYourMouth {
+                defaults.set(true, forKey: Self.knowsYourMouthKey)
+            } else {
+                defaults.removeObject(forKey: Self.knowsYourMouthKey)
+            }
         }
     }
 
@@ -2626,6 +2640,7 @@ public final class AppState {
         let initialCameraSwitchOn = environment.lipReadingBuildEnabled
             && environment.defaults.bool(forKey: Self.lipReadingEnabledKey)
         readsMyLips = initialCameraSwitchOn
+        knowsYourMouth = environment.defaults.bool(forKey: Self.knowsYourMouthKey)
         learnsYourLipsEnabled = LearnLipsPolicy.effectiveSwitchValue(
             cameraSwitchOn: initialCameraSwitchOn,
             userPreference: environment.defaults.object(forKey: Self.learnsYourLipsKey) as? Bool
@@ -4209,7 +4224,7 @@ public final class AppState {
                 }
                 if !isOtherVoice, let distributed = keyboardNotifications as? DistributedNotificationCenter {
                     distributed.postNotificationName(
-                        Notification.Name(LocalNotice.dictationCompleted),
+                        .said(LocalNotice.dictationCompleted),
                         object: newest.id.uuidString,
                         userInfo: nil,
                         deliverImmediately: true
@@ -5668,13 +5683,13 @@ public final class AppState {
         }
         // When `openramble dictionary` updates UserDefaults from a terminal or
         // AI plugin, reload immediately so live dictation picks up new terms.
-        observe(keyboardNotifications, Notification.Name(LocalNotice.dictionaryChanged)) { state in
+        observe(keyboardNotifications, .said(LocalNotice.dictionaryChanged)) { state in
             state.reloadDictionaryFromStore()
         }
         // Local `openramble listen` starts a hands-free take over Darwin
         // DistributedNotificationCenter (zero sockets).
         let listenToken = keyboardNotifications.addObserver(
-            forName: Notification.Name(LocalNotice.listenRequest),
+            forName: .said(LocalNotice.listenRequest),
             object: nil,
             queue: nil
         ) { [weak self] notification in
@@ -5687,7 +5702,7 @@ public final class AppState {
     }
 
     private func postListenOutcome(_ outcome: LocalNotice.ListenOutcome, for requestID: String) {
-        let name = Notification.Name(LocalNotice.listenCompleted)
+        let name = Notification.Name.said(LocalNotice.listenCompleted)
         let payload = LocalNotice.encodeListenOutcome(outcome, for: requestID)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: payload, userInfo: nil, deliverImmediately: true)
@@ -8258,7 +8273,7 @@ public final class AppState {
     /// so local AI bridges or automations can react immediately without polling.
     private func notifyRecordingCompleted(_ id: UUID) {
         meetingStore?.markCompleted(id)
-        let name = Notification.Name(LocalNotice.recordingCompleted)
+        let name = Notification.Name.said(LocalNotice.recordingCompleted)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)
         } else {
@@ -9482,6 +9497,8 @@ public final class AppState {
         forgetLesson()
         voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
+        // It proved itself by saying what this voice said.
+        forgetYourMouth()
         voiceCleaners?.ownerGeneration.withLock { $0 &+= 1 }
         cleanerOwnerTask?.cancel()
         cleanerOwnerTask = nil

@@ -554,6 +554,29 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipTakeCoordinatorStorage)
     }
 
+    /// The lip reader is one file: with it the row is there, without it neither row nor camera.
+    func testTheLipReadersFileBringsAndTakesTheRow() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: false
+        )
+        XCTAssertFalse(state.showsReadsMyLipsSetting)
+
+        let file = try AppPaths(root: harness.root).models()
+            .appending(path: AppState.lipReaderFile, directoryHint: .notDirectory)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("GGUF".utf8).write(to: file)
+        XCTAssertTrue(state.showsReadsMyLipsSetting)
+        XCTAssertNil(state.lipReadingSource(), "off until somebody switches it on")
+
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
+        XCTAssertNil(state.missingLips)
+        XCTAssertNil(state.eyesTakeSource())
+
+        try FileManager.default.removeItem(at: file)
+        XCTAssertNil(state.lipReadingSource())
+    }
+
     func testReleaseBuildIgnoresHiddenSwitchAndDoesZeroWork() async throws {
         let clock = ManualClock()
         let cameraFactoryCalls = CallLog()

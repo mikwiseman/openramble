@@ -39,6 +39,16 @@ extension AppState {
     /// Never accepts URLs or relative paths (`LipReadingPolicy.LocalModelPath`).
     public static let lipReadingModelPathKey = "lipReadingModelPath"
 
+    /// The lip reader's own folder beside the other models. It comes and goes with this
+    /// one file: whoever deletes it has neither the row nor the camera any more.
+    static let lipReaderFile = "LipReader/lips.gguf"
+
+    private var installedLipReader: String? {
+        guard let file = try? paths.models().appending(path: Self.lipReaderFile, directoryHint: .notDirectory),
+              FileManager.default.fileExists(atPath: file.path) else { return nil }
+        return file.path
+    }
+
     /// Local absolute developer path to the "Eyes" `.eyes` model file
     /// (`SPEC.md`). Optional when a sidecar `.eyes` file sits beside the active
     /// Voice 5.1 model inside `currentEngineDirectory`.
@@ -52,11 +62,26 @@ extension AppState {
     /// When unset, probes beside `.eyes` and the active voice model directory.
     public static let lipLearningFormPathKey = "lipLearningFormPath"
 
+    static let knowsYourMouthKey = "knowsYourMouth"
+
     /// Whether the hidden lip-reading switch is active in this build.
     /// Short-circuits before reading paths, touching disk, or allocating anything.
     var isLipReadingSwitchActive: Bool {
         guard lipReadingBuildEnabled else { return false }
         return defaults.bool(forKey: Self.lipReadingEnabledKey)
+    }
+
+    /// The lip reader only takes part in a whisper that is read twice, at which the MacBook
+    /// aims and which the better English hears, too (`LipTeam`). So its switch turns these on,
+    /// in rows where each can be turned off again. Whose voice counts stays the person's choice.
+    func switchOnWhatTheLipsNeed() {
+        guard isLipReadingSwitchActive, installedLipReader != nil else { return }
+        checksWordsTwice = true
+        guard !isTrying(.aimAtMe), EarlyAccess.isOffered else { return }
+        var early = early
+        early.isOn = true
+        early.choices[Experiment.aimAtMe.id] = true
+        self.early = early
     }
 
     /// The lips' own camera never asks macOS, so that no question comes up while
@@ -86,6 +111,10 @@ extension AppState {
     /// without the lips then, and nobody would know why.
     var missingLips: String? {
         guard isLipReadingSwitchActive else { return nil }
+        guard installedLipReader == nil else {
+            if !voiceLockEnabled { return ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")) }
+            return secondEars.englishJudge == nil ? ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) : nil
+        }
         let lips = VoicePackRowPlan.itemName(.lips)
         if voicePack.summary.missingItems.contains(.lips) { return ReadsMyLipsCopy.missing(lips) }
         guard secondEars.lacksEnglishEyes else { return nil }
@@ -105,7 +134,7 @@ extension AppState {
     var showsReadsMyLipsSetting: Bool {
         guard lipReadingBuildEnabled else { return false }
         let ownFile = defaults.string(forKey: Self.eyesModelPathKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return readsMyLips || voicePack.canHave(.lips) || ownFile?.isEmpty == false
+        return readsMyLips || voicePack.canHave(.lips) || installedLipReader != nil || ownFile?.isEmpty == false
             || transcriber?.resolvedEyesModelPath != nil
     }
 
@@ -174,7 +203,7 @@ extension AppState {
             )
         }
 
-        let rawPath = defaults.string(forKey: Self.lipReadingModelPathKey)
+        let rawPath = defaults.string(forKey: Self.lipReadingModelPathKey) ?? installedLipReader
         let validatedPath = LipReadingPolicy.LocalModelPath(rawPath)
         let exists: Bool
         if let validatedPath {
@@ -212,6 +241,11 @@ extension AppState {
                 isSwitchOn: false,
                 isPlatformSupported: true
             )
+        }
+        // One camera, one reader: the one with words of its own is there because
+        // somebody put it there.
+        guard installedLipReader == nil else {
+            return EyesHintsPolicy.Configuration(isSwitchOn: false, isPlatformSupported: true)
         }
         guard !isScreenRecordingUsingCamera else {
             return EyesHintsPolicy.Configuration(
@@ -581,9 +615,17 @@ extension AppState {
         if let existing = lipTakeCoordinatorStorage {
             return existing
         }
-        let created = LipTakeCoordinator()
+        let created = LipTakeCoordinator(knowsMouth: knowsYourMouth) { [weak self] isKnown in
+            Task { @MainActor [weak self] in self?.knowsYourMouth = isKnown }
+        }
         lipTakeCoordinatorStorage = created
         return created
+    }
+
+    /// The next mouth in front of the camera has to prove itself again.
+    func forgetYourMouth() {
+        lipTakeCoordinatorStorage?.forgetMouth()
+        knowsYourMouth = false
     }
 
     // MARK: - Personal Lip Learning (`ore_mine`)
@@ -686,6 +728,7 @@ extension AppState {
     /// Whether nothing is left; if something is, the next start tries again.
     @discardableResult
     public func forgetLearnedLips(notifyOnFailure: Bool = true) -> Bool {
+        forgetYourMouth()
         revokePersonalLipReading()
         lipLearningPrepTask?.cancel()
         lipLearningPrepTask = nil

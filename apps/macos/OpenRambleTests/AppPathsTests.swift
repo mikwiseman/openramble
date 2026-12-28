@@ -67,6 +67,34 @@ final class AppPathsTests: XCTestCase {
         XCTAssertFalse(named.hasPrefix(URL.libraryDirectory.path))
     }
 
+    /// A private copy never reads or writes what belongs to the installed Ramble.
+    func testAPrivateCopyKeepsEverythingInAFolderOfItsOwn() throws {
+        let installed = AppPaths(root: AppPaths.root(in: root, ownFolder: nil))
+        XCTAssertEqual(try installed.support().path, try paths.support().path)
+        XCTAssertEqual(AppPaths.root(in: root, ownFolder: ""), root)
+
+        let copy = try AppPaths(root: AppPaths.root(in: root, ownFolder: "Ramble Lips")).support()
+        XCTAssertEqual(copy.path, root.appending(path: "Ramble Lips/OpenRamble").path)
+        XCTAssertFalse(copy.path.hasPrefix(try installed.support().path))
+    }
+
+    /// `openramble listen` starts a take in the installed one only.
+    func testAPrivateCopyHasWordsOfItsOwnForTheCommandLine() {
+        let notice = LocalNotice.listenRequest
+        XCTAssertEqual(Notification.Name.said(notice, by: nil).rawValue, notice)
+        XCTAssertNotEqual(Notification.Name.said(notice, by: "Ramble Lips").rawValue, notice)
+    }
+
+    /// The command and the plugin work for the installed one: nobody may take them over from there.
+    func testAPrivateCopyDoesNotOfferTheCommandOrThePlugin() {
+        for setting in Setting.allCases {
+            let isOffered = setting.isShown(showsForgetLips: true, hasAudioProcesses: true, ownFolder: "Ramble Lips")
+            XCTAssertEqual(isOffered, setting != .aiApps && setting != .commandLine, "\(setting)")
+            XCTAssertTrue(setting.isShown(showsForgetLips: true, hasAudioProcesses: true, ownFolder: nil))
+        }
+        XCTAssertEqual(Setting.matching(L10n.tr("Integrations")), [.aiApps, .commandLine], "the installed one has them")
+    }
+
     func testLegacySupportDirectoryIsMigrated() throws {
         let legacy = root.appending(path: ["Wai", "Dictation"].joined(), directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)

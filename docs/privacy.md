@@ -44,6 +44,8 @@ On every platform with a screen, Ramble also talks to the devices you added your
 
 The source code also includes a sound cleaner, lip reading and "Learn my voice", which are not published in 0.72. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble.
 
+Where lip reading is on, no picture and nothing about a face is stored. Lips may say words that nobody heard only after they once said the same as the voice that Voice Lock knows. Whether that has happened is kept in the settings as a yes or no. Forget beside the switch removes it, and so do Delete all and forgetting your voice.
+
 ## Check the network limits yourself
 
 On every pull request and every push to main, CI runs [`scripts/check-network-surface.sh`](../scripts/check-network-surface.sh). The check fails the build if app code uses a network API outside the model download code, the update code, the connection to your own devices, and the two files that open local recordings. Apple's connection between the watch and the iPhone is allowed in one file on each side. The connection to your own devices is one file on each platform, and the check fails if that file stops asking whether an address is local. The page of the Windows and Linux app may name no address at all, in any of its files. The iPhone keyboard's web view lives in one file, and the check fails if that file opens anything but its built-in page or if the page allows any load. In the browser version one file asks for the model, and the check fails if any other file asks another server for anything or if the page's policy allows it.

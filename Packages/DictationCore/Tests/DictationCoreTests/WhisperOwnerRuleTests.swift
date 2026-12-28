@@ -514,6 +514,90 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// A mouth that says the sentence. With the Lock blank beside others, and with a
+    /// likeness that would hold any other whisper, it is written without a click.
+    /// The mouth shows it by saying what was heard of the person's voice. A mouth that is only
+    /// known may choose the words, and they wait for a click like any others.
+    func testAWhisperTheMouthHasShownNeedsNoClick() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in
+            "sun the few flies".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 0.1) }
+        }
+        let mouth = LipTakeCoordinator()
+        _ = mouth.mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4)
+        for (says, own, typed) in [
+            ("call him in march", "call him in march", ["Call him in march"]), ("call him in march", nil, []), (nil, nil, [])
+        ] as [(String?, String?, [String])] {
+            ear.lipListeners = LipListeners(
+                judge: { sentences, _ in
+                    sentences.map {
+                        .init(chances: Array(repeating: -0.1, count: $0.split(separator: " ").count + 1), written: $0.capitalized + ".")
+                    }
+                },
+                follow: own.map { own in { @Sendable _, _ in own } },
+                likeness: { _ in [0.4, 0.4, 0.4] }
+            )
+            for first in ["", "the other person spoke"] {
+                let out = try await runTake(
+                    samples: (0..<32_000).map { 0.3 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                    transcribeSamples: { _ in
+                        ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                    },
+                    secondEar: ear,
+                    draftHold: DraftHoldSource(recordedLikeness: { _ in 0.42 }, spokenLikeness: { _ in 0.42 }),
+                    configure: { controller in
+                        controller.expectsEnglish = true
+                        controller.lipReading = {
+                            LipReadingSource(
+                                config: .init(
+                                    isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true,
+                                    isPlatformSupported: true, deadline: .seconds(5)
+                                ),
+                                camera: OneFace(), joiner: OneSentence(says: says), coordinator: mouth
+                            )
+                        }
+                    }
+                )
+                XCTAssertEqual(out.typed, typed, "\(says ?? "-") \(own ?? "-") \(first)")
+                let hasWords = says != nil || !first.isEmpty
+                XCTAssertEqual(out.finished.first?.holdReason, typed.isEmpty && hasWords ? .unverifiedWhisper : nil)
+            }
+        }
+    }
+
+    private struct OneFace: LipCameraCapturing {
+        private struct Take: LipCameraTake {
+            let sessionID: DictationSessionID
+            let start: Double
+            let cuts = AsyncStream<LipCutFrame> { $0.finish() }
+            func cancel() async {}
+            func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
+                let crop = [UInt8](repeating: 9, count: LipCutFrame.pixelsPerCrop)
+                return LipCutTakeSnapshot(
+                    cameraUID: "one", audioStartTimestamp: start, audioEndTimestamp: audioEndTimestamp,
+                    cuts: (0..<60).map { .init(timestampSeconds: start + Double($0) / 25, lip: crop, face: crop, faceSeen: true) }
+                )
+            }
+        }
+        func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? {
+            Take(sessionID: session, start: audioStartTimestamp)
+        }
+        func cancelAll() {}
+    }
+
+    private struct OneSentence: LipPieceJoining {
+        let says: String?
+        var isReady: Bool { true }
+        func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
+        func look(_: LipLookRequest) async -> LipReading? {
+            says.map { says in
+                LipReading(sentence: says) { sentences in
+                    sentences.map { text in Array(repeating: text == says ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
+                }
+            }
+        }
+    }
+
     func testABlankLockBesideOthersCannotRecoverABystander() async throws {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in [] }

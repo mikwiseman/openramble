@@ -6,7 +6,8 @@ enum TwiceRead: Sendable, Equatable {
     case notAsked
     /// The first recognizer's words stand.
     case first
-    case text(String, waited: Duration)
+    /// `byMouth`: the camera saw the person say it, so nobody has to ask whose whisper it is.
+    case text(String, waited: Duration, byMouth: Bool = false)
     /// The network heard nobody speak to this Mac.
     case nobody
     /// Voice Lock heard none of the person's words beside somebody else. Nothing is
@@ -18,28 +19,46 @@ extension DictationController {
     /// Reads an English whisper the second time and decides between the two readings.
     ///
     /// A take spoken aloud goes on as ever: the second one has its own rule there.
+    /// `look` is what the camera saw of a whisper; the lips are read beside the second one.
+    /// `isProven`: the voice alone has shown that it is the person's whisper.
     nonisolated static func readTwice(
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
-        expectsEnglish: Bool, scope: TakeScope, begins: @Sendable () -> Void
+        expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true, begins: @Sendable () -> Void
     ) async -> TwiceRead {
         // Three dots are no word.
         let firstWords = EmptyTakeFallback.hasSpokenContent(recognized.text)
             ? recognized.text.split(whereSeparator: \.isWhitespace).count : 0
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.whisper >= 0.5 || signs.nobody >= 0.5,
-              firstWords == 0 ? expectsEnglish : source.language(of: recognized.text) == .english else {
-            return .notAsked
-        }
-        switch TwoReaders.route(signs, firstWords: firstWords) {
-        case .nobody: return .nobody
-        case .blank: return .blank
-        case .second: break
-        }
+              signs.whisper >= 0.5 || signs.nobody >= 0.5 else { return .notAsked }
+        let look = signs.whisper >= 0.5 && source.lipListeners != nil ? look : nil
+        // The lips say a whole sentence, so a few words of it are as open to them as none.
+        let saysNoLanguage = firstWords == 0 || look != nil && SecondEar.mayBeShortEnglish(recognized.text)
+        guard saysNoLanguage ? expectsEnglish : source.language(of: recognized.text) == .english else { return .notAsked }
+        let route = TwoReaders.route(signs, firstWords: firstWords)
+        if route == .nobody { return .nobody }
+        // Only the lips can tell the person's words from a neighbour's where the first one wrote nothing.
+        guard route == .second || look != nil else { return .blank }
         begins()
         let asked = ContinuousClock.now, limit = source.limit(samples.count)
+        let looking = look.map { look in Task(priority: .userInitiated) { await look.read() } }
+        defer { looking?.cancel() }
         let second = await scope.inTime(upTo: limit) { await sure(samples) }
         // Who had no time for it now isn't asked the same a second time.
-        guard let second else { return asked.duration(to: .now) < limit ? .notAsked : .first }
+        guard let second else {
+            if route == .blank { return .blank }
+            return asked.duration(to: .now) < limit ? .notAsked : .first
+        }
+        if let looking, let mouth = look?.mouth, let listeners = source.lipListeners {
+            let seen = LipLook(mouth: mouth) { await looking.value }
+            let said = await scope.inTime(upTo: limit - asked.duration(to: .now)) {
+                await listeners.sentence(
+                    first: recognized.text, second: second.map(\.text).joined(separator: " "),
+                    isAlone: max(signs.whisperAlone, signs.voiceAlone) >= 0.5, isProven: isProven, look: seen, in: samples
+                )
+            }
+            if let said { return .text(said.text, waited: asked.duration(to: .now), byMouth: said.byMouth) }
+        }
+        if route == .blank { return .blank }
         guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
               EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else {
             // A whisper alone that the first one missed: the ways back from silence are still open.
