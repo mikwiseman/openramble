@@ -589,6 +589,8 @@ private struct VoiceCameraChoiceRow: View {
         let summary = state.learnsYourLipsSummary
         let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
+        // Where the learned sums have their button in a row of their own, this one is only the mouth's.
+        let forgetsSums = summary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
         VStack(alignment: .leading, spacing: 12) {
             if state.showsReadsMyLipsSetting {
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -604,8 +606,9 @@ private struct VoiceCameraChoiceRow: View {
                         Button(settings) { state.openCameraSettings() }
                             .buttonStyle(.pill)
                     }
-                    if summary.hasAnyStoredSums, !state.showsLearnMyLipsSetting {
-                        Button(L10n.tr("Forget")) { asksToForget = true }
+                    if forgetsSums || state.knowsYourMouth {
+                        // A mouth is known again after the next clear whisper, so nobody is asked twice.
+                        Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                             .buttonStyle(.pill)
                     }
                     Toggle(ReadsMyLipsCopy.title, isOn: state.binding(\.readsMyLips))

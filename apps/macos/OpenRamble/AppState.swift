@@ -1782,6 +1782,19 @@ public final class AppState {
         }
     }
 
+    /// Whether the mouth in front of the camera has proven to be the person's, so that it
+    /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.
+    var knowsYourMouth: Bool {
+        didSet {
+            guard oldValue != knowsYourMouth else { return }
+            if knowsYourMouth {
+                defaults.set(true, forKey: Self.knowsYourMouthKey)
+            } else {
+                defaults.removeObject(forKey: Self.knowsYourMouthKey)
+            }
+        }
+    }
+
     @ObservationIgnored private var isSyncingLearnsYourLips = false
 
     /// "Learn my lips" switch: off by default until turned on, active only
@@ -2621,6 +2634,7 @@ public final class AppState {
         let initialCameraSwitchOn = environment.lipReadingBuildEnabled
             && environment.defaults.bool(forKey: Self.lipReadingEnabledKey)
         readsMyLips = initialCameraSwitchOn
+        knowsYourMouth = environment.defaults.bool(forKey: Self.knowsYourMouthKey)
         learnsYourLipsEnabled = LearnLipsPolicy.effectiveSwitchValue(
             cameraSwitchOn: initialCameraSwitchOn,
             userPreference: environment.defaults.object(forKey: Self.learnsYourLipsKey) as? Bool
@@ -9472,6 +9486,8 @@ public final class AppState {
         forgetLesson()
         voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
+        // It proved itself by saying what this voice said.
+        forgetYourMouth()
         voiceCleaners?.ownerGeneration.withLock { $0 &+= 1 }
         cleanerOwnerTask?.cancel()
         cleanerOwnerTask = nil

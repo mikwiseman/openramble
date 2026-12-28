@@ -69,6 +69,57 @@ final class KnownMouthTests: XCTestCase {
         XCTAssertFalse(mayCount("", locked: "tovi peka"))
     }
 
+    // MARK: - For good
+
+    private final class Kept: @unchecked Sendable { var words: [Bool] = [] }
+
+    private func sure(_ mouth: KnownMouth, _ lips: String, after seconds: Int = 0) -> Bool {
+        mouth.mayCount(
+            lips: lips, locked: "send the new files today", english: "send the new file today", likeness: 0.4,
+            now: start + .seconds(seconds)
+        )
+    }
+
+    /// One sure whisper is enough, and the app hears of it once.
+    func testAMouthIsKnownForGoodWhereBothEarsAreSure() {
+        let kept = Kept(), mouth = KnownMouth { kept.words.append($0) }
+        XCTAssertTrue(sure(mouth, "send a new file today"))
+        XCTAssertTrue(sure(mouth, "send the new pile today", after: 1))
+        XCTAssertEqual(kept.words, [true])
+        XCTAssertTrue(mouth.isKnown(now: start + .seconds(100_000)))
+        let later = KnownMouth(isKnownForGood: true)
+        XCTAssertTrue(later.mayCount(lips: "nalu veko bivo", locked: "", english: "", likeness: 0.1))
+        XCTAssertFalse(later.mayCount(lips: "nalu veko bivo ranu", heard: "send it", throughLock: true), "whispers only")
+    }
+
+    func testWhatOneEarHeardIsForgottenAfterAWhile() {
+        let kept = Kept(), mouth = KnownMouth { kept.words.append($0) }
+        XCTAssertTrue(mouth.mayCount(lips: "tovi peka davo", locked: "tovi peka davo", english: "nalu", likeness: 0.4, now: start))
+        XCTAssertTrue(mouth.mayCount(lips: "tovi peka davo", locked: "tovi peka davo", english: "tovi peka davo", likeness: 0.1, now: start))
+        XCTAssertFalse(mouth.isKnown(now: start + .seconds(601)))
+        XCTAssertEqual(kept.words, [])
+    }
+
+    /// Lips are misread now and then: once is no proof that somebody else sits there.
+    func testTwoSureTakesInARowTakeItBack() {
+        let kept = Kept(), mouth = KnownMouth(isKnownForGood: true) { kept.words.append($0) }
+        XCTAssertFalse(sure(mouth, "nalu veko bivo ranu"), "this take is the ears'")
+        XCTAssertTrue(mouth.isKnown(now: start))
+        XCTAssertTrue(sure(mouth, "send a new file today"))
+        XCTAssertFalse(sure(mouth, "nalu veko bivo ranu"))
+        XCTAssertEqual(kept.words, [])
+        XCTAssertFalse(sure(mouth, "bivo ranu sako keri"))
+        XCTAssertFalse(mouth.isKnown(now: start))
+        XCTAssertEqual(kept.words, [false])
+    }
+
+    func testForgetIsForgetting() {
+        let kept = Kept(), mouth = LipTakeCoordinator(knowsMouth: true) { kept.words.append($0) }
+        mouth.forgetMouth()
+        XCTAssertFalse(mouth.mouth.isKnown())
+        XCTAssertEqual(kept.words, [false])
+    }
+
     /// Spoken aloud there is one text. Without Voice Lock it may be a colleague's,
     /// so it can't make a mouth known.
     func testWithoutVoiceLockAgreeingCountsForThisTakeOnly() {

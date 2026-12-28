@@ -564,6 +564,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "sendItPolicy", match: .exact("sendItPolicy"), what: "Apps allowed for Send it command", deletedBy: [.preferences]),
             DefaultsEntry(name: "momentFlagShortcut", match: .exact("momentFlagShortcut"), what: "Flag moment shortcut", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingEnabled", match: .exact("lipReadingEnabled"), what: "Also read my lips switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "knowsYourMouth", match: .exact("knowsYourMouth"), what: "Whether the mouth in front of the camera proved to be the person's, yes or no", deletedBy: [.forgetLips, .deleteAll, .forgetMyVoice]),
             DefaultsEntry(name: "learnsYourLipsEnabled", match: .exact("learnsYourLipsEnabled"), what: "Learn my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "markAnchoredVoiceLockEnabled", match: .exact("markAnchoredVoiceLockEnabled"), what: "Hidden mark-anchored Voice Lock switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingModelPath", match: .exact("lipReadingModelPath"), what: "Developer lip model path override", deletedBy: [.preferences]),

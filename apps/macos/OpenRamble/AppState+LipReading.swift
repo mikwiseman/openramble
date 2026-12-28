@@ -62,6 +62,8 @@ extension AppState {
     /// When unset, probes beside `.eyes` and the active voice model directory.
     public static let lipLearningFormPathKey = "lipLearningFormPath"
 
+    static let knowsYourMouthKey = "knowsYourMouth"
+
     /// Whether the hidden lip-reading switch is active in this build.
     /// Short-circuits before reading paths, touching disk, or allocating anything.
     var isLipReadingSwitchActive: Bool {
@@ -596,9 +598,17 @@ extension AppState {
         if let existing = lipTakeCoordinatorStorage {
             return existing
         }
-        let created = LipTakeCoordinator()
+        let created = LipTakeCoordinator(knowsMouth: knowsYourMouth) { [weak self] isKnown in
+            Task { @MainActor [weak self] in self?.knowsYourMouth = isKnown }
+        }
         lipTakeCoordinatorStorage = created
         return created
+    }
+
+    /// The next mouth in front of the camera has to prove itself again.
+    func forgetYourMouth() {
+        lipTakeCoordinatorStorage?.forgetMouth()
+        knowsYourMouth = false
     }
 
     // MARK: - Personal Lip Learning (`ore_mine`)
@@ -701,6 +711,7 @@ extension AppState {
     /// Whether nothing is left; if something is, the next start tries again.
     @discardableResult
     public func forgetLearnedLips(notifyOnFailure: Bool = true) -> Bool {
+        forgetYourMouth()
         revokePersonalLipReading()
         lipLearningPrepTask?.cancel()
         lipLearningPrepTask = nil

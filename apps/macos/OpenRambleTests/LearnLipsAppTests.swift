@@ -352,6 +352,24 @@ final class LearnLipsAppTests: XCTestCase {
 
     // MARK: - Forget and Delete All clear sums & personal eyes
 
+    /// A yes or no in the settings, gone with every button that forgets lips or the voice.
+    func testAKnownMouthIsKeptAsOneWordAndForgotten() throws {
+        harness.lipReadingBuildEnabled = true
+        let state = harness.makeState()
+        XCTAssertFalse(state.knowsYourMouth)
+        let buttons: [(AppState) -> Void] = [
+            { $0.forgetYourMouth() }, { $0.forgetLearnedLips() }, { $0.clearHistory() }, { $0.resetVoiceLockProfile() },
+        ]
+        for forget in buttons {
+            state.knowsYourMouth = true
+            XCTAssertEqual(harness.defaults.object(forKey: AppState.knowsYourMouthKey) as? Bool, true)
+            XCTAssertTrue(harness.makeState().knowsYourMouth, "after a restart")
+            forget(state)
+            XCTAssertFalse(state.knowsYourMouth)
+            XCTAssertNil(harness.defaults.object(forKey: AppState.knowsYourMouthKey))
+        }
+    }
+
     func testForgetAndDeleteAllClearLipLearningSumsAndStatus() throws {
         harness.lipReadingBuildEnabled = true
         let formPath = try writeStubFormFile()

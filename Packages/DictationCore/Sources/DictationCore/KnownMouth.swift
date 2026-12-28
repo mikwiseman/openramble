@@ -13,7 +13,10 @@ import Foundation
 /// and that colleague may be the one in the picture. It can where it follows the
 /// person's voice.
 ///
-/// Nothing is learned about a face, and nothing is kept once Ramble quits.
+/// Where Voice Lock was sure and the English model heard the same, the mouth is known for
+/// good, for whispers only. That is a yes or a no, which the app may keep: Ramble can't tell
+/// faces apart, and nothing is learned about them. Two takes in a row in which the ears are
+/// sure of the person and the lips say something else take it back.
 final class KnownMouth: @unchecked Sendable {
     /// How many letters of a sentence have to be the same.
     static let agrees = 0.5, earsAgree = 0.6
@@ -26,9 +29,30 @@ final class KnownMouth: @unchecked Sendable {
 
     private let lock = NSLock()
     private var proven: ContinuousClock.Instant?
+    private var isKnownForGood: Bool
+    private var doubts = 0
+    /// Told whenever that changes, under the lock.
+    private let remember: @Sendable (Bool) -> Void
+
+    init(isKnownForGood: Bool = false, remember: @escaping @Sendable (Bool) -> Void = { _ in }) {
+        (self.isKnownForGood, self.remember) = (isKnownForGood, remember)
+    }
 
     func isKnown(now: ContinuousClock.Instant = .now) -> Bool {
-        lock.withLock { isKnown(at: now) }
+        lock.withLock { isKnownForGood || isKnown(at: now) }
+    }
+
+    func forget() {
+        lock.withLock {
+            (proven, doubts) = (nil, 0)
+            know(false)
+        }
+    }
+
+    private func know(_ isKnown: Bool) {
+        guard isKnown != isKnownForGood else { return }
+        isKnownForGood = isKnown
+        remember(isKnown)
     }
 
     /// Whether the lips of a take may have a say in it. Each take adds to what is known.
@@ -41,18 +65,26 @@ final class KnownMouth: @unchecked Sendable {
     ) -> Bool {
         let isTheirs = saysTheirs(lips, locked: locked, following: following)
         let isLong = LipTeam.letters(lips).count >= Self.fewestLetters
-        let isSomebodyElses = isLong && LipTeam.agreement(lips, english) < Self.agrees
-            && likeness >= Self.isOwner && LipTeam.agreement(locked, english) >= Self.earsAgree
+        let earsAreSure = likeness >= Self.isOwner && LipTeam.agreement(locked, english) >= Self.earsAgree
+        let isSomebodyElses = isLong && earsAreSure && LipTeam.agreement(lips, english) < Self.agrees
+        let isForGood = isLong && earsAreSure && LipTeam.agreement(lips, locked) >= Self.agrees
         // Heard without anybody's voice in mind, and with it something else: that is what a
         // colleague says, and the camera may be looking at them.
         let isTheColleagues = following != nil && LipTeam.agreement(lips, english) >= Self.agrees
         return lock.withLock {
             if isTheirs {
+                doubts = 0
                 if isLong { proven = now }
+                if isForGood { know(true) }
                 return true
             }
-            if isSomebodyElses { proven = nil }
-            return !isTheColleagues && isKnown(at: now)
+            if isSomebodyElses {
+                proven = nil
+                doubts += 1
+                if doubts > 1 { know(false) }
+                return false
+            }
+            return !isTheColleagues && (isKnownForGood || isKnown(at: now))
         }
     }
 
@@ -64,8 +96,13 @@ final class KnownMouth: @unchecked Sendable {
     /// The same for words spoken aloud, where only one text was heard. Without Voice Lock
     /// that text can be anybody's, so agreeing with it counts for this one take.
     func mayCount(lips: String, heard: String, throughLock: Bool) -> Bool {
-        mayCount(lips: lips, locked: throughLock ? heard : "", english: "", likeness: 0)
-            || LipTeam.agreement(lips, heard) >= Self.agrees
+        let isTheirs = LipTeam.agreement(lips, heard) >= Self.agrees
+        let isLong = LipTeam.letters(lips).count >= Self.fewestLetters
+        return lock.withLock {
+            let now = ContinuousClock.now
+            if isTheirs, isLong, throughLock { proven = now }
+            return isTheirs || isKnown(at: now)
+        }
     }
 
     private func isKnown(at now: ContinuousClock.Instant) -> Bool {
