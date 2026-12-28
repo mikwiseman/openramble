@@ -324,6 +324,14 @@ private struct NextTake {
     /// Somebody may still be speaking into it.
     var isOpen: Bool { stopped == nil && loss == nil }
 
+    @MainActor mutating func endCamera() {
+        lips?.end()
+        lips = nil
+        take.camera?.revoke()
+        eyes?.end()
+        eyes = nil
+    }
+
     /// How long it was said, once it is.
     var length: TimeInterval {
         guard case let .open(_, since) = microphone, let end = stopped?.date ?? loss?.date else { return 0 }
@@ -6403,6 +6411,7 @@ public final class DictationController {
         guard let index = nextTakes.firstIndex(where: { $0.session == session }) else { return false }
         if nextTakes[index].isOpen {
             nextTakes[index].loss = (loss, now())
+            nextTakes[index].endCamera()
             nextTakes[index].cleaner?.cancel()
             nextTakes[index].cleaner = nil
             tellPanel(.transcribing, elapsed: nextTakes[index].length, session: session)
@@ -6538,11 +6547,7 @@ public final class DictationController {
         endLips()
         endEyes()
         for index in nextTakes.indices {
-            nextTakes[index].lips?.end()
-            nextTakes[index].lips = nil
-            nextTakes[index].take.camera?.revoke()
-            nextTakes[index].eyes?.end()
-            nextTakes[index].eyes = nil
+            nextTakes[index].endCamera()
         }
     }
 

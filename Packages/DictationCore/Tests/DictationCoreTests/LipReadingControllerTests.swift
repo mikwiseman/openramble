@@ -1609,6 +1609,38 @@ final class LipReadingControllerTests: XCTestCase {
         }
     }
 
+    func testMicrophoneLossStopsQueuedCameraBeforeFirstTakeFinishes() async throws {
+        for preserve in [true, false] {
+            let camera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: 2))
+            let take = makeBatTake(camera: camera)
+            let checking = LipSignal(), gate = Gate()
+            take.controller.evaluateVoiceLock = { _ in
+                checking.send()
+                await gate.pass()
+                return .keep(.speakerMatched)
+            }
+            take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await waitForState(.listening, of: take.controller)
+            take.clock.advance(by: 2)
+            take.controller.stop()
+            await expectSignal(checking)
+            take.controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await waitUntil { camera.isActive && camera.startCount == 2 }
+            let second = try XCTUnwrap(camera.activeSessionID)
+            if preserve {
+                take.controller.preserveActiveRecording(session: second, reason: "microphone lost")
+            } else {
+                take.controller.interrupt(session: second, reason: "microphone lost")
+            }
+            await waitUntil { !camera.isActive }
+            XCTAssertFalse(camera.isActive, "no microphone left, first take still held")
+            await gate.open()
+            await waitUntil { take.controller.state == .idle }
+            let pasted = await take.inserter.insertedTexts
+            XCTAssertEqual(pasted, ["The bat sat"])
+        }
+    }
+
     func testNewTakeSupersedesAReadyJoinWhileThePasteWaits() async {
         let lock = Lock()
         let gate = Gate()
