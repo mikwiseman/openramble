@@ -880,7 +880,8 @@ private struct ShareBar: View {
 }
 
 /// Models that are offered and not needed: a newer one, while the old one goes
-/// on writing, and Hebrew for a Mac with a Hebrew keyboard.
+/// on writing, Hebrew for a Mac with a Hebrew keyboard, and a better one for each
+/// language the person speaks. Nobody is asked which: their keyboards tell.
 private struct MoreModels: View {
     var state: AppState
 
@@ -908,6 +909,12 @@ private struct MoreModels: View {
                 case .keyboardSettings: state.openKeyboardSettings()
                 case .install, .upgrade, .retry, .repair, .delete: state.installHebrewModel()
                 }
+            }
+        }
+        ForEach(state.secondEars.shown, id: \.self) { language in
+            let plan = state.modelPlan(for: language, isFirstStart: true)
+            StepRow(title: plan.title, hint: plan.hint, isDone: false) {
+                LanguageModelSwitch(state: state, language: language)
             }
         }
     }

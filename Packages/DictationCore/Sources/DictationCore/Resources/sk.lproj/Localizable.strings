@@ -596,6 +596,7 @@
 "Show Ramble in" = "Zobrazovať Ramble";
 "Show support folder" = "Zobraziť priečinok podpory";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Reč sa rozpoznáva na tomto Macu. Ramble sa pripája na internet len kvôli aktualizáciám a na stiahnutie rečových modelov, doplnkových modelov alebo súborov lekcií, o ktoré požiadate. Ak pridáte ďalšie zariadenie, synchronizuje sa iba vo vašej lokálnej sieti.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Reč sa rozpoznáva na tomto Macu. Ramble sa pripája na internet len kvôli aktualizáciám a na stiahnutie rečových a doplnkových modelov, o ktoré požiadate. Ak pridáte ďalšie zariadenie, synchronizuje sa iba vo vašej lokálnej sieti.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Reč sa rozpoznáva na tomto Macu. Ramble sa pripája na internet len kvôli aktualizáciám a na stiahnutie rečových modelov, o ktoré požiadate. Ak pridáte ďalšie zariadenie, synchronizuje sa iba vo vašej lokálnej sieti.";
 "Speech model installation failed" = "Inštalácia modelu zlyhala";
 "Speech model installation failed. %@" = "Inštalácia modelu zlyhala. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Váš hlas je uložený. Šepot môžete pridať neskôr v Nastaveniach.";
 "Your whisper isn’t taught yet." = "Váš šepot ešte nie je naučený.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble váš šepot ešte nepozná. Vaša nahrávka je v Histórii.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepkáte? Keď Ramble spozná váš šepot, robí menej chýb.";
 
 /* DraftHoldRule */
 "Held for review" = "Podržané na kontrolu";

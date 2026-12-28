@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Laadi alla · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Proovi uuesti · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Fail kopeeritakse teie ajalukku. Miski ei lahku sellest Macist.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Täpsem inglise keel";
 "More accurate Russian and English" = "Täpsem vene ja inglise keel";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Teine kõnemudel kontrollib sõnu, milles Ramble pole kindel. Tekst tuleb hetk hiljem.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Teine kõnemudel kirjutab sinu ingliskeelse teksti, müras ja sosinal vähemate vigadega. Tekst tuleb hetk hiljem.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Pole kohustuslik. Vähem vigu, tekst tuleb hetk hiljem.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Saate endiselt dikteerida. Mudelite taastamiseks tuleb uuesti alla laadida %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Huulte kohta õpitut ei õnnestunud unustada. Ramble proovib järgmisel käivitamisel uuesti.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Kõike õpitut ei õnnestunud kustutada. Ramble proovib järgmisel käivitamisel uuesti.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Valikulised lisamudelid kasutavad WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) ja huultelt lugemise kaale (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Valikuline helipuhastus on WeNeti rühma WeSep, litsents Apache 2.0, koos WeSpeakeri häälekoodriga. Mõlemad on treenitud VoxCelebi andmetel (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Valikuline inglise keele mudel on Cohere Labsi Cohere Transcribe 2.0, litsentsiga Apache 2.0. Õpetasime talle sosinat ja ühe hääle järgimist ning tegime selle väiksemaks.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Valikuline vene keele mudel on GigaAM Multilingual v2 © Giga, litsentsiga MIT. Õpetasime talle ühe hääle järgimist ning tegime selle väiksemaks.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Kaasasolevad sõnaloendid kasutavad FineWeb-2 (ODC-By 1.0), Habr Q&A ja Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) ning CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Kaasasolevad helisilmusklipid kasutavad DEMAND ja Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox ja US Marine Band (avalik omand). Rakendus kasutab ka transcribe.cpp, ggml ja MLX Swift (MIT), Swift Numerics (Apache 2.0) ning UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Pärast kustutamise palumist midagi muutus, seega ei kustutatud midagi. Palun kustutage uuesti.";

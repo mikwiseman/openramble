@@ -609,7 +609,7 @@ final class WindowPicturesTests: XCTestCase {
                 .compactMap { $0 }.first { $0.url(forResource: "THIRD_PARTY_LICENSES", withExtension: "md") != nil })
             XCTAssertGreaterThan(LicenceText.loadAll(in: app).count, 5)
             for isDark in [false, true] {
-                try await drawSheet("credits-\(language.rawValue)", isDark) { SettingsSheet(title: Setting.credits.title) { Credits(namesExtraModels: true, namesTheTeacher: true) } }
+                try await drawSheet("credits-\(language.rawValue)", isDark) { SettingsSheet(title: Setting.credits.title) { Credits(extraModels: Set(VoiceBundleItem.allCases), namesTheTeacher: true) } }
                 try await drawSheet("licences-\(language.rawValue)", isDark) {
                     SettingsSheet(title: L10n.tr("Licenses"), width: 640) { Licences(bundle: app) }
                 }

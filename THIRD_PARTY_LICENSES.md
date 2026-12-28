@@ -232,6 +232,108 @@ quantization: one file of 739,508,576 bytes, verified against its SHA-256
 checksum. The same file is mirrored byte for byte as a release asset of this
 repository (`models-85ac09ea`), which the app tries first.
 
+### Optional English model (Cohere Transcribe 2.0, taught further and made smaller)
+
+An optional download for Macs with Apple silicon and 16 GB of memory. It writes
+English dictations. The base weights are Cohere Transcribe 2.0 by Cohere Labs,
+licensed under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The full text
+is in `licenses/Apache-2.0.txt`.
+
+- Base model: https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+- Our files: https://huggingface.co/mikwiseman/openramble-second-ear-english
+  - `second-ear-en-whisper-Q3_K_S.gguf` (971461408 bytes, SHA-256
+    `57e6be6c3e037439ce16f7c141b15e0a9033f03d23dd12dd6d4f56ba9fb073a1`)
+  - `second-ear-en-whisper-Q3_K_S.orearlk` (23473536 bytes, SHA-256
+    `a0dbc30cc9635ebd6e72abbd671d875c356acbbff036968d72f96b3304f6a046`)
+
+Changed by WaiWai, LLC: the weights were taught further for whispered and quiet
+speech, converted to GGUF and rounded to 3 bits. The second file is new: it
+lets the model follow the voice of one person.
+
+Training data sources and licenses. We cut the recordings into short pieces,
+turned some of them into whispers, mixed them with noise, rooms and other
+voices, and trained the weights on the result. We distribute no training audio.
+The datasets come as is, without warranties, and their creators do not endorse
+OpenRamble.
+
+- Speech: LibriSpeech, Google FLEURS, AMI Meeting Corpus and
+  `thelarryproject/scotus` (all CC BY 4.0), YODAS-Granary (recordings published
+  under CC BY 3.0, collected by ESPnet; Granary by NVIDIA, CC BY 4.0), Mozilla
+  Common Voice 22 (CC0 1.0), Russian LibriSpeech OpenSLR 96 (US Public Domain)
+- Noise and rooms: RealMAN, BUT ReverbDB, SONYC-UST and CHiME-3 background noise
+  (all CC BY 4.0), FSD50K (CC0 clips only), MUSAN (CC BY 4.0 speech, noise, and
+  license-filtered music), OpenSLR 28 `pointsource_noises` and `simulated_rirs`
+  (Apache 2.0)
+- Voice measurements while teaching: WeSpeaker ResNet34-LM (CC BY 4.0). It is
+  not inside the files.
+
+### Optional Russian model (GigaAM Multilingual v2, made smaller, with a Voice Lock file)
+
+A second recognizer for Russian, downloaded only when somebody switches it on,
+on a Mac with Apple silicon and at least 16 GB of memory. It is run by
+OpenRamble's own engine (`engine/include/ore_ear.h`).
+
+- Original work: `ai-sage/GigaAM-Multilingual-v2`
+  (<https://huggingface.co/ai-sage/GigaAM-Multilingual-v2>), revision
+  `c9d7aee4afe99fcc50064ac3ebab35d7db6fbc36`, MIT License, Copyright (c) 2026
+  Giga. `model.safetensors`, SHA-256
+  `1ea6b24faa308791b02e6916450a63b2a2ff401a7d890e08deaf34fc2acfe869`.
+- `second-ear-Q8_0.gguf` (`854955648` bytes, SHA-256
+  `50c27e144f7e4b5e8911da9f1a6f7c281ffab7be9f8a5969d5cef380a0853092`): changed
+  by us. The large weights were rounded to 8 bits and the file was put into the
+  engine's format. No weight was trained further.
+- `lesson.orearlk` (`11858112` bytes, SHA-256
+  `eaf76558a2615d0bc60918cc0fb252ab6eaf52805339791a109a90f52567c4eb`): our own
+  work, under the same MIT License. It tells the model whose voice to follow.
+  Taught with YODAS-Granary (CC BY 3.0, YouTube creators and the YODAS and
+  Granary authors), LibriSpeech (CC BY 4.0, V. Panayotov and others), the AMI
+  Meeting Corpus (CC BY 4.0), and Common Voice 22 (CC0 1.0). Rooms and noises:
+  RealMAN, BUT ReverbDB, MUSAN, SONYC-UST and CHiME-3 noise (CC BY 4.0), FSD50K
+  (the CC0 1.0 part), and the simulated rooms of OpenSLR 28 (Apache 2.0).
+
+```text
+  MIT License
+
+  Copyright (c) 2026 Giga
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+```
+
+### Optional sound cleaner (WeSep `bsrnn_ecapa_vox1`, 8-bit conversion)
+
+An optional download for Macs with Apple silicon. It takes other voices out of a
+dictation while Voice Lock is on.
+
+- Upstream weights:
+  https://www.modelscope.cn/datasets/wenet/wesep_pretrained_models
+  (the WeNet group, Apache License 2.0, full text in `licenses/Apache-2.0.txt`)
+- Our file: https://huggingface.co/mikwiseman/openramble-voice-cleaner
+  - `wesep-cleaner-8bit.bin` (31445576 bytes, SHA-256
+    `00a84eae73e0c593208a0053f87f0d1855523b51dd943e214de84c593ed527b1`)
+- Changed by WaiWai, LLC: the weights are rounded to 8 bits and packed into one
+  file. The program that runs them, `engine/src/ore_cleaner.c`, is our own.
+- Voice encoder inside it: ECAPA-TDNN of WeSpeaker
+  (https://github.com/wenet-e2e/wespeaker)
+- Training data of both: VoxCeleb1 by the Visual Geometry Group, University of
+  Oxford (CC BY 4.0), https://mm.kaist.ac.kr/datasets/voxceleb/
+
 ### Parakeet TDT 0.6B v3 Hebrew, GGUF conversion (optional)
 
 Optional Hebrew speech model, downloaded on the Mac only when the user clicks
@@ -296,7 +398,7 @@ these Rust crates (exact versions in `Cargo.lock`):
 
 The Mac app's Apple-silicon adaptation helper (`Packages/LessonHelper`,
 shipped as `Contents/MacOS/ramble-lessons` when built with the default
-`LESSON_HELPER=1`, inactive in 0.71) compiles
+`LESSON_HELPER=1`, inactive in 0.72) compiles
 the following pinned Swift/C++/Metal libraries. `scripts/build-lesson-helper.sh`
 collects their full license texts from the pinned checkouts into
 `Contents/Resources/lessons-LICENSES.txt` inside the Mac app bundle:
@@ -815,60 +917,21 @@ and Australian word list.  It is under the following copyright:
 
 ## Not shipped: files the source can read if somebody places them by hand
 
-Version 0.71 does not ship or offer downloads for any of the files below. The
+Version 0.72 does not ship or offer downloads for any of the files below. The
 source code can still read them if somebody places them in the app's local
 folders by hand. Wherever a repository, revision, size, checksum, origin, or
 license is not stated in the trees, it is marked "not confirmed".
 
-### Voice cleaner (WeSep `bsrnn_ecapa_vox1`, 8-bit conversion)
+### Another packing of the Russian model
 
-`wesep-cleaner-8bit.bin` (about 31 MB) can be placed by hand on Mac, Windows,
-and Linux (`Models/VoiceCleaner/` on Mac). `voice-cleaner-manifest.json`
-(`voice-cleaner-wesep-8bit`) is a placeholder; its published repository,
-revision, exact byte count, and SHA-256 checksum are not confirmed.
-
-- Upstream weights:
-  https://www.modelscope.cn/datasets/wenet/wesep_pretrained_models
-  (the WeNet group, Apache License 2.0)
-- Changed by us: the weights are rounded to 8 bits and packed into one file.
-  The program that runs them, `engine/src/ore_cleaner.c`, is our own.
-- Voice encoder inside it: ECAPA-TDNN of WeSpeaker, trained on VoxCeleb
-  (CC BY 4.0): https://github.com/wenet-e2e/wespeaker
-
-### Russian helper model (GigaAM Multilingual v2, GGUF conversion)
-
-Optional second recognizer for Russian on Apple silicon Macs (and by hand on
-Windows and Linux), run by OpenRamble's engine (`engine/include/ore_ear.h`).
-Source metadata names GigaAM Multilingual v2 under the MIT License
-(`OreSecondEar.swift`, `second-ear-russian-manifest.json`). Upstream
-repository URL, copyright notice, and license text are not confirmed.
-
-- `second-ear-Q8_0.gguf` (`854955648` bytes, SHA-256
-  `50c27e144f7e4b5e8911da9f1a6f7c281ffab7be9f8a5969d5cef380a0853092`): listed
-  in placeholder `second-ear-russian-manifest.json`
-  (`second-ear-russian-gigaam-q8`; published repository and revision not
-  confirmed) and accepted in `Models/SecondEar/`.
 - `second-ear-Q4_K.gguf` (`471307904` bytes, SHA-256
-  `3b61bd280664e5bbb7f4e8cc14b042b89cf1c3b6cbaf6b487fac32fa404cdfd1`): manual
-  only, in `Models/SecondEar/`.
-- Optional manual Voice Lock sidecar `lesson.orearlk` (`OreLeadingEar.swift`):
-  origin and license not confirmed.
+  `3b61bd280664e5bbb7f4e8cc14b042b89cf1c3b6cbaf6b487fac32fa404cdfd1`): the
+  optional Russian model above in 4 bits, manual only, in `Models/SecondEar/`.
 
-### English helper model (Cohere Transcribe 2.0, GGUF conversion)
+### Other files for the English model
 
-Base weights are Cohere Transcribe 2.0
-([`CohereLabs/cohere-transcribe-2.0`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0),
-Apache 2.0), converted to GGUF and packed to 3 or 8 bits
-(`CohereSecondEar.swift`).
+Other packings of the optional English model above, and add-ons for it.
 
-- `second-ear-en-whisper-Q3_K_S.gguf` (`971461408` bytes, SHA-256
-  `57e6be6c3e037439ce16f7c141b15e0a9033f03d23dd12dd6d4f56ba9fb073a1`) and
-  companion Voice Lock file `second-ear-en-whisper-Q3_K_S.orearlk` (`23473536`
-  bytes, SHA-256
-  `a0dbc30cc9635ebd6e72abbd671d875c356acbbff036968d72f96b3304f6a046`): listed
-  in placeholder `second-ear-english-manifest.json`
-  (`second-ear-english-cohere-q3`; published repository and revision not
-  confirmed).
 - Manual variants accepted in `Models/SecondEar/`:
   `second-ear-en-Q3_K_S.gguf` (`971461408` bytes, SHA-256
   `9274849f28f7bd3bf2bdef9e1ff19f15118e5f428c128052cabe6071c383a4f6`, also
@@ -890,8 +953,8 @@ Apache 2.0), converted to GGUF and packed to 3 or 8 bits
   `580c95005704976ee991eac3b9d6c9e01e7c5df01e0895d387098d9f45b0364c`), bound
   to primary guard digest
   `4ea8456a7a8d8882bf40d5c95b7da595409200890d4b651153428aa04ed02c2d`.
-- Training data, upstream origins, and licenses for the whisper adaptation,
-  `.orearlk`, `second-ear-en-eyes.ormouth`, `guard.orguard`, and
+- Training data, upstream origins, and licenses for
+  `second-ear-en-eyes.ormouth`, `guard.orguard`, and
   `Matched60/english-helper.eyes`: not confirmed.
 
 ### Camera lip reading and adaptation models (Mac)
@@ -915,9 +978,9 @@ counts, and SHA-256 checksums not confirmed):
 - Upstream base models, training datasets, copyright holders, and final
   licenses for all files in this group: not confirmed.
 
-### "Learn my voice" downloads (inactive in 0.71)
+### "Learn my voice" downloads (inactive in 0.72)
 
-The "Learn my voice" setting is inactive in 0.71 because
+The "Learn my voice" setting is inactive in 0.72 because
 `lesson-company-manifest.json` is not bundled.
 
 - Teacher weights (`lesson-teacher-manifest.json`): TheWhisper large-v3-turbo,

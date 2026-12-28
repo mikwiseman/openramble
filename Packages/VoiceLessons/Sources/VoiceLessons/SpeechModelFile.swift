@@ -36,10 +36,13 @@ public final class SpeechModelFile: @unchecked Sendable {
         bytes = UnsafeRawBufferPointer(start: start, count: Int(size))
         do {
             var reader = Reader(bytes: bytes)
-            (tables, settings) = try reader.head()
-            for table in tables.values where table.place + Self.length(table) > bytes.count {
+            let head = try reader.head()
+            for table in head.0.values where table.place + Self.length(table) > bytes.count {
                 throw LessonError.broken("model-short")
             }
+            // Last: once everything has its value, `deinit` runs after an error
+            // too, and the memory would be given back twice.
+            (tables, settings) = head
         } catch {
             munmap(start, Int(size))
             throw error

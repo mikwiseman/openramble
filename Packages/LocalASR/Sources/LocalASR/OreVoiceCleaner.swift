@@ -4,9 +4,9 @@ import ORE
 
 /// Native Swift wrapper around `engine/src/ore_cleaner.c`.
 ///
-/// The 31 MB quantized file (`wesep-cleaner-8bit.bin`) is placed manually in
-/// the models folder; there is no download, no public address, and no network
-/// code. Callers only construct this when the hidden setting is enabled, so
+/// The 31 MB quantized file (`wesep-cleaner-8bit.bin`) comes from
+/// `VoicePackStore` when the person asks for it, or is placed by hand in the
+/// models folder. There is no network code here. Callers only construct this when the hidden setting is enabled, so
 /// turning the setting off performs no file reads, allocates no memory, and
 /// creates no threads.
 public final class OreVoiceCleaner: @unchecked Sendable {

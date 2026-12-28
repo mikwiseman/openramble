@@ -596,6 +596,7 @@
 "Show Ramble in" = "Rodyti Ramble";
 "Show support folder" = "Rodyti duomenų aplanką";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Kalba atpažįstama šiame Mac kompiuteryje. Ramble jungiasi prie interneto tik naujiniams ir jūsų pasirinktiems kalbos modeliams, papildomiems modeliams ar pamokų failams atsisiųsti. Pridėjus kitą įrenginį, jis sinchronizuojamas tik jūsų vietiniame tinkle.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Kalba atpažįstama šiame Mac kompiuteryje. Ramble jungiasi prie interneto tik naujiniams ir jūsų pasirinktiems kalbos modeliams ir papildomiems modeliams atsisiųsti. Pridėjus kitą įrenginį, jis sinchronizuojamas tik jūsų vietiniame tinkle.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Kalba atpažįstama šiame Mac kompiuteryje. Ramble jungiasi prie interneto tik naujiniams ir jūsų pasirinktiems kalbos modeliams atsisiųsti. Pridėjus kitą įrenginį, jis sinchronizuojamas tik jūsų vietiniame tinkle.";
 "Speech model installation failed" = "Nepavyko įdiegti kalbos modelio";
 "Speech model installation failed. %@" = "Nepavyko įdiegti kalbos modelio. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Jūsų balsas išsaugotas. Šnabždesį galėsite pridėti vėliau Nustatymuose.";
 "Your whisper isn’t taught yet." = "Jūsų šnabždesys dar neišmokytas.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble dar nepažįsta jūsų šnabždesio. Jūsų įrašas yra Istorijoje.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šnabždate? Ramble rečiau klysta, kai pažįsta jūsų šnabždesį.";
 
 /* DraftHoldRule */
 "Held for review" = "Atidėta peržiūrai";

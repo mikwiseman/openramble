@@ -12,7 +12,7 @@ import Observation
 /// it or open `WhatsNewSheet` — never on a timer.
 enum WhatsNew {
     static let key = "lastSeenReleaseMilestone"
-    static let currentMilestone = "0.71"
+    static let currentMilestone = "0.72"
 
     /// Hardware and language capabilities used to filter which release cards
     /// apply to this Mac.
@@ -25,9 +25,13 @@ enum WhatsNew {
         var hasSystemAudio: Bool
         var hasMicrophone: Bool
         var canVisitCafe: Bool
+        /// The languages whose better model can be had and isn't here yet.
+        var models: [SecondEar.Language] = []
     }
 
     enum Feature: String, CaseIterable, Equatable, Hashable, Identifiable, Sendable {
+        case englishModel
+        case russianModel
         case cafeVoiceLock
         case sleepingGooseWhisper
         case voiceControls
@@ -35,8 +39,25 @@ enum WhatsNew {
 
         var id: Self { self }
 
+        init(_ model: SecondEar.Language) {
+            self = switch model {
+            case .english: .englishModel
+            case .russian: .russianModel
+            }
+        }
+
+        /// The language whose better model it is about. Its card has the switch itself.
+        var model: SecondEar.Language? {
+            switch self {
+            case .englishModel: .english
+            case .russianModel: .russian
+            case .cafeVoiceLock, .sleepingGooseWhisper, .voiceControls, .voiceNoteVsMeeting: nil
+            }
+        }
+
         var symbol: String {
             switch self {
+            case .englishModel, .russianModel: "text.badge.checkmark"
             case .cafeVoiceLock: "person.wave.2"
             case .sleepingGooseWhisper: "waveform"
             case .voiceControls: "command"
@@ -46,6 +67,8 @@ enum WhatsNew {
 
         func title(language: AppLanguage = L10n.shared.language, hasSystemAudio: Bool = true) -> String {
             switch self {
+            case .englishModel: SecondEarWords.title(for: [.english])
+            case .russianModel: SecondEarWords.title(for: [.russian])
             case .cafeVoiceLock: L10n.mac("Café Voice Lock", language: language)
             case .sleepingGooseWhisper: L10n.mac("Sleeping Goose whisper check", language: language)
             case .voiceControls: L10n.mac("Voice controls", language: language)
@@ -58,6 +81,10 @@ enum WhatsNew {
         ///   sound, so nothing is said about a meeting there.
         func summary(language: AppLanguage = L10n.shared.language, hasSystemAudio: Bool = true) -> String {
             switch self {
+            case .englishModel:
+                SecondEarWords.writesEnglish
+            case .russianModel:
+                SecondEarWords.whatItDoes
             case .cafeVoiceLock:
                 L10n.mac("Hear how Ramble keeps your voice and filters out a stranger talking beside you.", language: language)
             case .sleepingGooseWhisper:
@@ -83,7 +110,7 @@ enum WhatsNew {
             switch self {
             case .voiceControls: "⇧⌘K"
             case .voiceNoteVsMeeting: "⌘N"
-            case .cafeVoiceLock, .sleepingGooseWhisper: nil
+            case .englishModel, .russianModel, .cafeVoiceLock, .sleepingGooseWhisper: nil
             }
         }
 
@@ -124,7 +151,7 @@ enum WhatsNew {
 
     /// Hardware- and language-filtered features shown in `WhatsNewSheet`.
     static func features(for context: Context) -> [Feature] {
-        var list: [Feature] = []
+        var list = context.models.map(Feature.init)
         // The café speaks no Hebrew, see `canVisitCafe`.
         if context.canTellVoices, context.language != .hebrew {
             list.append(.cafeVoiceLock)
@@ -160,6 +187,7 @@ enum WhatsNew {
     }
 
     static func cardSummary(for features: [Feature], language: AppLanguage = L10n.shared.language) -> String {
+        if let first = features.first(where: { $0.model != nil }) { return first.summary(language: language) }
         if features.contains(.cafeVoiceLock), features.contains(.voiceControls) {
             return L10n.mac("Hear Voice Lock in a café, check a whisper, and try voice controls.", language: language)
         }
@@ -177,7 +205,8 @@ extension AppState {
             speechModelReady: modelState.isReady,
             hasSystemAudio: systemAudioMode == .enabled,
             hasMicrophone: microphoneGranted,
-            canVisitCafe: canVisitCafe
+            canVisitCafe: canVisitCafe,
+            models: secondEars.shown.filter { !modelPlan(for: $0).asksBeforeOff }
         )
     }
 

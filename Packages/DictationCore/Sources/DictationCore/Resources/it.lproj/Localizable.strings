@@ -596,6 +596,7 @@
 "Show Ramble in" = "Mostra Ramble in";
 "Show support folder" = "Mostra cartella di supporto";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Il parlato viene riconosciuto su questo Mac. Ramble va online solo per gli aggiornamenti e per scaricare modelli vocali, modelli aggiuntivi o file delle lezioni che richiedi. Se aggiungi un altro dispositivo, si sincronizza solo sulla tua rete locale.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Il parlato viene riconosciuto su questo Mac. Ramble va online solo per gli aggiornamenti e per scaricare modelli vocali e modelli aggiuntivi che richiedi. Se aggiungi un altro dispositivo, si sincronizza solo sulla tua rete locale.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Il parlato viene riconosciuto su questo Mac. Ramble va online solo per gli aggiornamenti e per scaricare modelli vocali che richiedi. Se aggiungi un altro dispositivo, si sincronizza solo sulla tua rete locale.";
 "Speech model installation failed" = "Installazione del modello vocale non riuscita";
 "Speech model installation failed. %@" = "Installazione del modello vocale non riuscita. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "La tua voce è salvata. Puoi aggiungere il tuo sussurro più tardi in Impostazioni.";
 "Your whisper isn’t taught yet." = "Il tuo sussurro non è ancora stato imparato.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble non conosce ancora il tuo sussurro. La tua registrazione è in Cronologia.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Stai sussurrando? Ramble sbaglia meno quando conosce il tuo sussurro.";
 
 /* DraftHoldRule */
 "Held for review" = "In attesa di revisione";

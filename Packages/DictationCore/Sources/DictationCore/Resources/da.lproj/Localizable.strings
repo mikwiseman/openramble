@@ -596,6 +596,7 @@
 "Show Ramble in" = "Vis Ramble i";
 "Show support folder" = "Vis supportmappe";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Tale genkendes på denne Mac. Ramble går kun på nettet efter opdateringer og for at hente talemodeller, ekstra modeller eller lektionsfiler, som du beder om. Hvis du tilføjer en anden enhed, synkroniserer den kun over dit lokale netværk.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Tale genkendes på denne Mac. Ramble går kun på nettet efter opdateringer og for at hente talemodeller og ekstra modeller, som du beder om. Hvis du tilføjer en anden enhed, synkroniserer den kun over dit lokale netværk.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Tale genkendes på denne Mac. Ramble går kun på nettet efter opdateringer og for at hente talemodeller, som du beder om. Hvis du tilføjer en anden enhed, synkroniserer den kun over dit lokale netværk.";
 "Speech model installation failed" = "Installation af talemodellen mislykkedes";
 "Speech model installation failed. %@" = "Installation af talemodellen mislykkedes. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Din stemme er gemt. Du kan tilføje din hvisken senere i Indstillinger.";
 "Your whisper isn’t taught yet." = "Din hvisken er ikke indlært endnu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble kender ikke din hvisken endnu. Din optagelse ligger i Historik.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Hvisker du? Ramble laver færre fejl, når den kender din hvisken.";
 
 /* DraftHoldRule */
 "Held for review" = "Tilbageholdt til gennemgang";

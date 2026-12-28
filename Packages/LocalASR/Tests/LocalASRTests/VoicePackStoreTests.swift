@@ -208,7 +208,7 @@ final class VoicePackStoreTests: XCTestCase {
         )
         _ = await store.refresh()
         let snapshot = await store.removeAllManaged()
-        let plan = VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false, languages: [], canRunLanguageHelpers: false)
+        let plan = VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false)
         let summary = snapshot.summary(for: plan)
         XCTAssertTrue(summary.removableItems.contains(.cleaner))
         guard case .failed(_, canRetry: false) = summary.phase else {
@@ -250,7 +250,7 @@ final class VoicePackStoreTests: XCTestCase {
         )
         _ = await store.refresh()
         let failed = await store.removeAllManaged()
-        let plan = VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false, languages: [], canRunLanguageHelpers: false)
+        let plan = VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false)
         guard case .failed(_, canRetry: false) = failed.summary(for: plan).phase else {
             return XCTFail("Expected removal failure")
         }
@@ -276,16 +276,12 @@ final class VoicePackStoreTests: XCTestCase {
 
         let store = makeStore(server: server, manifests: fixtures.manifests)
 
-        // English speaker with Only my voice on (no Russian, no lips).
+        // Only my voice on, and the English model with it.
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
-        XCTAssertEqual(plan.wanted, [.cleaner, .englishHelper])
-
-        let outcome = await store.install(plan.wanted)
+        let outcome = await store.install(plan.wanted + [.englishHelper])
         XCTAssertEqual(outcome, .completed)
 
         let snapshot = await store.currentSnapshot()
@@ -364,6 +360,49 @@ final class VoicePackStoreTests: XCTestCase {
         let maybeCleanerFile = await store.readyPrimaryFile(for: .cleaner)
         let cleanerFile = try XCTUnwrap(maybeCleanerFile)
         XCTAssertEqual(try Data(contentsOf: cleanerFile), fixtures.payloads["wesep-cleaner-8bit.bin"])
+    }
+
+    /// The network is away for a while: what is here stays, and the rest follows.
+    func testWaitsForTheNetworkInsteadOfStartingOver() async throws {
+        let bytes = Data((0..<65_536).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+        var route = LocalLoopbackHTTPServer.Route(data: bytes, dropFirstAttemptAfterBytes: 16 * 1024)
+        route.silentResumes = 3
+        let server = try LocalLoopbackHTTPServer(routes: ["/model": route])
+        defer { server.stop() }
+        func downloader(_ pauses: [Duration]) -> URLSessionModelDownloader {
+            URLSessionModelDownloader(
+                configuration: .ephemeral, policy: .loopbackForTesting(port: server.port),
+                temporaryDirectory: tempDownloadDir, resumePauses: pauses
+            )
+        }
+        let file = try await downloader(Array(repeating: .milliseconds(10), count: 5))
+            .download(from: server.url(for: "/model"), expectedBytes: Int64(bytes.count)) { _ in }
+        XCTAssertEqual(try Data(contentsOf: file), bytes)
+        XCTAssertEqual(server.requests.map(\.rangeHeader).filter { $0 == nil }.count, 1, "It started over")
+        XCTAssertGreaterThan(URLSessionModelDownloader.resumePauses.reduce(.zero, +), .seconds(60))
+    }
+
+    /// A download that a quit cut off must not take the space its next try needs.
+    func testWhatAQuitLeftBehindMakesRoomForTheNextTry() async throws {
+        let fixtures = makeFixtures()
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        // No program has this number. The others: this one's, and two without a number.
+        let id = UUID().uuidString
+        let left = tempDownloadDir.appending(path: "wai-model-99999999-\(id)")
+        let running = tempDownloadDir.appending(path: "wai-model-\(getpid())-\(id)")
+        let old = tempDownloadDir.appending(path: "wai-model-\(id)")
+        let new = tempDownloadDir.appending(path: "wai-model-\(UUID().uuidString)")
+        for file in [left, running, old, new] { try Data([1]).write(to: file) }
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: old.path)
+        let store = makeStore(server: server, manifests: fixtures.manifests, freeSpaceBytes: { _ in
+            FileManager.default.fileExists(atPath: left.path) ? 0 : 1 << 40
+        })
+        let outcome = await store.install([.russianHelper])
+        XCTAssertEqual(outcome, .completed)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: running.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: new.path))
     }
 
     // MARK: - Checksum mismatch leaves nothing half-installed
@@ -566,9 +605,51 @@ final class VoicePackStoreTests: XCTestCase {
             downloader: downloader
         )
 
-        let outcome = await store.install([.cleaner, .englishHelper])
-        XCTAssertEqual(outcome, .placeholderBlocked([.cleaner, .englishHelper]))
+        let outcome = await store.install([.lips])
+        XCTAssertEqual(outcome, .placeholderBlocked([.lips]))
         XCTAssertEqual(server.requestCount, 0)
+    }
+
+    /// On an Intel Mac nobody has timed the cleaner, so it is not offered
+    /// there. A file that is already in place still counts.
+    func testAnIntelMacIsNotOfferedTheCleaner() async throws {
+        let fixtures = makeFixtures()
+        for isAppleSilicon in [true, false] {
+            let store = VoicePackStore(
+                modelsRoot: modelsRoot, manifests: fixtures.manifests,
+                downloader: URLSessionModelDownloader(), isAppleSilicon: isAppleSilicon
+            )
+            let snapshot = await store.currentSnapshot()
+            XCTAssertEqual(snapshot.canDownload[.cleaner], isAppleSilicon)
+            XCTAssertEqual(
+                VoiceBundleItem.cleaner.isObtainable(states: snapshot.states, canDownload: snapshot.canDownload),
+                isAppleSilicon
+            )
+        }
+        try Data("manual-cleaner".utf8).write(
+            to: modelsRoot.appending(path: OreVoiceCleaner.fileName, directoryHint: .notDirectory)
+        )
+        let store = VoicePackStore(
+            modelsRoot: modelsRoot, manifests: fixtures.manifests,
+            downloader: URLSessionModelDownloader(), isAppleSilicon: false
+        )
+        let placed = await store.refresh()
+        XCTAssertTrue(VoiceBundleItem.cleaner.isObtainable(states: placed.states, canDownload: placed.canDownload))
+    }
+
+    /// With less than 16 GB the English model has no room beside the first one,
+    /// so nothing in the app may speak of a download. The small cleaner stays.
+    func testASmallMacIsNotOfferedTheEnglishModel() async {
+        let fixtures = makeFixtures()
+        for (memory, has) in [(UInt64(8) << 30, false), (16 << 30, true)] {
+            let store = VoicePackStore(
+                modelsRoot: modelsRoot, manifests: fixtures.manifests,
+                downloader: URLSessionModelDownloader(), isAppleSilicon: true, memory: memory
+            )
+            let snapshot = await store.currentSnapshot()
+            XCTAssertEqual(snapshot.canDownload[.englishHelper], has)
+            XCTAssertEqual(snapshot.canDownload[.cleaner], true)
+        }
     }
 
     // MARK: - Manually placed files are recognized as ready and never deleted by remove

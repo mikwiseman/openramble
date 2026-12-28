@@ -596,6 +596,7 @@
 "Show Ramble in" = "הצגת Ramble";
 "Show support folder" = "הצגת תיקיית התמיכה";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק עבור עדכונים ולהורדת מודלי דיבור, מודלים נוספים או קובצי שיעורים שתבקש. אם תוסיף מכשיר נוסף, הוא מסתנכרן ברשת המקומית שלך בלבד.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק עבור עדכונים ולהורדת מודלי דיבור ומודלים נוספים שתבקש. אם תוסיף מכשיר נוסף, הוא מסתנכרן ברשת המקומית שלך בלבד.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק עבור עדכונים ולהורדת מודלי דיבור שתבקש. אם תוסיף מכשיר נוסף, הוא מסתנכרן ברשת המקומית שלך בלבד.";
 "Speech model installation failed" = "התקנת מודל הדיבור נכשלה";
 "Speech model installation failed. %@" = "התקנת מודל הדיבור נכשלה. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "הקול שלך נשמר. אפשר להוסיף את הלחישה שלך אחר כך בהגדרות.";
 "Your whisper isn’t taught yet." = "הלחישה שלך עדיין לא נלמדה.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble עדיין לא מכיר את הלחישה שלך. ההקלטה שלך בהיסטוריה.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "לוחשים? Ramble טועה פחות אחרי שהוא מכיר את הלחישה שלך.";
 
 /* DraftHoldRule */
 "Held for review" = "מוחזק לבדיקה";

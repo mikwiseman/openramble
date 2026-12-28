@@ -596,6 +596,7 @@
 "Show Ramble in" = "Onde mostrar o Ramble";
 "Show support folder" = "Mostrar pasta de suporte";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "A fala é reconhecida neste Mac. O Ramble só acessa a internet para atualizações e para baixar modelos de fala, modelos extras ou arquivos de lições que você pedir. Se você adicionar outro dispositivo, ele sincroniza apenas na sua rede local.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "A fala é reconhecida neste Mac. O Ramble só acessa a internet para atualizações e para baixar modelos de fala e modelos extras que você pedir. Se você adicionar outro dispositivo, ele sincroniza apenas na sua rede local.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "A fala é reconhecida neste Mac. O Ramble só acessa a internet para atualizações e para baixar modelos de fala que você pedir. Se você adicionar outro dispositivo, ele sincroniza apenas na sua rede local.";
 "Speech model installation failed" = "Falha na instalação do modelo de fala";
 "Speech model installation failed. %@" = "Falha na instalação do modelo de fala. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Sua voz foi salva. Você pode adicionar seu sussurro depois nos Ajustes.";
 "Your whisper isn’t taught yet." = "Seu sussurro ainda não foi ensinado.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "O Ramble ainda não conhece seu sussurro. Sua gravação está no Histórico.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sussurrando? O Ramble erra menos quando conhece seu sussurro.";
 
 /* DraftHoldRule */
 "Held for review" = "Retido para revisão";
