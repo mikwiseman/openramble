@@ -41,7 +41,7 @@ extension DictationController {
         let firstWords = TwoReaders.wordCount(recognized.text)
         let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.isWhisper || signs.nobody >= 0.5,
+              signs.isWhisper || signs.isNobody(firstWords: firstWords),
               // Three words or fewer don't say which language they are in.
               firstWords == 0 || SecondEar.mayBeShortEnglish(recognized.text) ? expectsEnglish : isEnglish else {
             return .notAsked

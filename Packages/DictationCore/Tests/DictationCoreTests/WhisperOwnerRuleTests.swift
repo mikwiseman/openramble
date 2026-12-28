@@ -765,7 +765,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// Nobody spoke to this Mac, whatever the mouth in front of it says.
     func testTheLipsHaveNoWordWhereNobodySpokeToTheMac() async throws {
         let out = try await runTake(
-            samples: Self.whisperNoise, signs: AimSigns([0.4, 0, 0, 0, 0.6, 0]),
+            samples: Self.whisperNoise, signs: AimSigns([0.4, 0, 0, 0, 0.6, -16]),
             transcribeSamples: { _ in
                 ASRResult(text: "call him in march", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
@@ -962,7 +962,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             let coordinator = LipTakeCoordinator()
             let out = try await runTake(
                 samples: Self.normalTone,
-                signs: AimSigns(nobody ? [0, 0, 0, 0, 1, -6] : gap ? [1, 0, 0, 0, 0, 0] : [0, 0, 1, 0, 0, 0]),
+                signs: AimSigns(nobody ? [0, 0, 0, 0, 1, -16] : gap ? [1, 0, 0, 0, 0, 0] : [0, 0, 1, 0, 0, 0]),
                 lostAudio: gap ? .milliseconds(30) : nil,
                 transcribeSamples: { _ in
                     let text = "send the blue file"
@@ -1099,7 +1099,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 ear.sureEnglish = { _ in XCTFail("nobody spoke to the Mac"); return nil }
                 let out = try await runTake(
                     samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
-                    signs: AimSigns([0.1, 0, 0, 0, 0.9, -6]),
+                    signs: AimSigns([0.1, 0, 0, 0, 0.9, -16]),
                     transcribeSamples: { samples in
                         ASRResult(text: samples == Self.clearestAudio ? clear : "words from the next desk. Send it.",
                                   audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
@@ -1135,7 +1135,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     )
                     ear.sureEnglish = { _ in XCTFail("nobody spoke to the Mac"); return nil }
                     let out = try await runTake(
-                        samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([0.2, 0, 0, 0, 0.8, 0]),
+                        samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([0.2, 0, 0, 0, 0.8, -20]),
                         transcribeSamples: { samples in
                             ASRResult(
                                 text: samples == Self.clearestAudio ? "close the front door" : first, audioDuration: 2,
@@ -1166,7 +1166,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         ear.sureEnglish = { _ in [] }
         for nobody in [true, false] {
             let out = try await runTake(
-                samples: Self.normalTone, signs: AimSigns(nobody ? [0, 0, 0, 0, 1, 0] : [0, 0, 0, 1, 0, 0]),
+                samples: Self.normalTone, signs: AimSigns(nobody ? [0, 0, 0, 0, 1, -20] : [0, 0, 0, 1, 0, 0]),
                 transcribeSamples: { _ in
                     ASRResult(text: "send it", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
                 },
@@ -1175,6 +1175,30 @@ final class WhisperOwnerRuleTests: XCTestCase {
             )
             XCTAssertEqual(out.typed, nobody ? [] : ["Send it"])
             XCTAssertEqual(out.waiting, nobody ? "Send it" : nil)
+        }
+    }
+
+    /// The person speaks in a very quiet room, and the network says that nobody does: the
+    /// sentence is typed as without the network, whether or not other voices wait for a click.
+    /// A stranger who speaks while the person is silent is still kept out.
+    func testOnlyASoundThatTheNetworkTookAwayIsNobodys() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in XCTFail("it was spoken aloud"); return nil }
+        for review in [false, true] {
+            for (kept, isOwn) in [(-0.4, true), (-4, true), (-14, false), (-85, false)] {
+                let out = try await runTake(
+                    samples: Self.normalTone, signs: AimSigns([0, 0, 0, 0.1, 0.9, kept]),
+                    transcribeSamples: { _ in
+                        ASRResult(text: "please bring the blue folder back", audioDuration: 2, processingDuration: 0,
+                                  usedSpeakerConditioning: true)
+                    },
+                    secondEar: ear, draftHold: review ? DraftHoldSource(recordedLikeness: { _ in 0.6 }) : nil,
+                    configure: { $0.expectsEnglish = true }
+                )
+                let what = "kept \(kept), review \(review)"
+                XCTAssertEqual(out.typed, isOwn ? ["Please bring the blue folder back"] : [], what)
+                XCTAssertEqual(out.waiting, !isOwn && review ? "Please bring the blue folder back" : nil, what)
+            }
         }
     }
 
@@ -1205,7 +1229,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         ear.sureEnglish = { _ in XCTFail("never replace a take with a gap"); return nil }
         ear.whisperVoice = { _ in Self.voice(likeness: 0.7, steps: Self.whisperSteps()) }
         for (signs, expected) in [
-            ([1, 0, 0, 0, 0, 0], []), ([0, 0, 0, 0, 1, -6], []), ([0, 1, 0, 0, 0, 0], ["Please bring it back"])
+            ([1, 0, 0, 0, 0, 0], []), ([0, 0, 0, 0, 1, -16], []), ([0, 1, 0, 0, 0, 0], ["Please bring it back"])
         ] as [([Double], [String])] {
             let out = try await runTake(
                 samples: Self.whisperNoise, signs: AimSigns(signs), lostAudio: .milliseconds(30),
