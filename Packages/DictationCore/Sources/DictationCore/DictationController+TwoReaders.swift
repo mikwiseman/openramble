@@ -30,7 +30,8 @@ extension DictationController {
         let asked = ContinuousClock.now
         let second = await scope.inTime(upTo: source.limit(samples.count)) { await sure(samples) }
         guard let second else { return .notAsked }
-        guard let text = TwoReaders.text(signs, first: first, second: second), !text.isEmpty else {
+        guard let text = TwoReaders.text(signs, first: first, second: second),
+              EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else {
             // Where the first one wrote nothing, the ways back from silence are still open.
             return first.isEmpty ? .notAsked : .first
         }
