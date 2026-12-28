@@ -383,7 +383,10 @@ private actor FullDiskCapture: AudioCapturing {
         samples: [Float],
         ownFileFailed: Bool = false,
         rebuildFails: Bool = false,
-        disposer: RecordingFileDisposer = .shared
+        // Never the app's own queue: it could not write in `/takes` and would try for ever.
+        disposer: RecordingFileDisposer = RecordingFileDisposer(
+            remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 }
+        )
     ) {
         self.url = url
         disposition = RecordingDisposition(dispose: { disposer.submit($0) })
