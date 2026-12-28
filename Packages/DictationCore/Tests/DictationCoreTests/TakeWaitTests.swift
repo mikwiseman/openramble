@@ -192,7 +192,8 @@ private actor CheckCount {
     func increment() { value += 1 }
 }
 
-private final class UnusedCleaner: VoiceCleanerTakeRunning {
+/// Is there, and fails the test when it is asked to clean.
+final class UnusedCleaner: VoiceCleanerTakeRunning {
     let stopped = ReadyLatch<Bool>()
     let isOwnerValid: Bool
     init(isOwnerValid: Bool = true) { self.isOwnerValid = isOwnerValid }

@@ -828,6 +828,38 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// With Voice Lock on, a cleaner is there at every take, and everything has to end 1.3 s
+    /// after the key for its sake. It cleans no whisper, so the lips have their own time.
+    func testTheCleanersEndIsNotTheEndOfTheLips() async throws {
+        struct Slow: LipPieceJoining {
+            let clock: HandClock, released: MeasurementBox<ContinuousClock.Instant>
+            var isReady: Bool { true }
+            func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
+            func look(_: LipLookRequest) async -> LipReading? {
+                if let released = released.get() { clock.advance(to: released + .milliseconds(1_900)) }
+                return LipReading(sentence: "send the blue file") { $0.map { said in
+                    let isSeen = said.lowercased().hasPrefix("send the blue file")
+                    return [Double](repeating: isSeen ? -0.05 : -3, count: LipTeam.words(said).count + 1)
+                } }
+            }
+        }
+        let clock = HandClock(), released = MeasurementBox<ContinuousClock.Instant>()
+        let out = try await runTake(
+            samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+            transcribeSamples: { _ in
+                ASRResult(text: "send the brown file", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: Self.withLips(second: "send the new file", own: "send the blue folder"),
+            configure: { controller in
+                Self.lookAtOneFace(controller, says: "send the blue file", joiner: Slow(clock: clock, released: released), clock: clock)
+                controller.takeClock = clock
+                controller.voiceCleaner = { VoiceCleanerSource { UnusedCleaner() } }
+                controller.onStateChange = { if $0 == .transcribing { released.set(.now) } }
+            }
+        )
+        XCTAssertEqual(out.typed, ["Send the blue file"])
+    }
+
     /// The first one's words come back where the lips' sentence would drop a command.
     /// The mouth didn't say those, so they wait.
     func testWordsThatTheMouthDidntSayWait() async throws {
@@ -863,17 +895,21 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     @MainActor private static func lookAtOneFace(
-        _ controller: DictationController, says: String, mouth: LipTakeCoordinator = LipTakeCoordinator(knowsMouth: true)
+        _ controller: DictationController, says: String, mouth: LipTakeCoordinator = LipTakeCoordinator(knowsMouth: true),
+        joiner: (any LipPieceJoining)? = nil, clock: any LipDeadlineClock = ContinuousClock()
     ) {
         controller.expectsEnglish = true
         controller.lipReading = {
-            LipReadingSource(
+            var source = LipReadingSource(
                 config: .init(
                     isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true,
                     isPlatformSupported: true, deadline: .seconds(5)
                 ),
-                camera: OneFace(), joiner: OneSentence(says: says), coordinator: mouth
+                camera: OneFace(), joiner: joiner ?? OneSentence(says: says),
+                isVoiceLockOn: { joiner != nil }, coordinator: mouth
             )
+            source.deadlineClock = clock
+            return source
         }
     }
 

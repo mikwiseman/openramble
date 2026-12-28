@@ -3078,7 +3078,7 @@ public final class DictationController {
             return true
         }
         guard await isWorthReading() else { return }
-        lookAhead(at: recording, by: readers, in: scope)
+        let looksAhead = lookAhead(at: recording, by: readers, in: scope, releasedAt: releasedAt)
 
         // An English take is written by the second recognizer, which begins as
         // soon as the first one has heard it once.
@@ -4250,7 +4250,7 @@ public final class DictationController {
         defer { lostWordsCleaner?.cancel() }
         func readCleaned() async -> Bool {
             if let cleaner {
-                var isForCleaner = trimmedPiece.get() != true
+                var isForCleaner = !looksAhead && trimmedPiece.get() != true
                     && whisperOwnerState?.usedClearest != true
                     && (!isEmpty(effectiveText) || seen != nil || mayBeQuiet)
                     && recoveredText == nil && cleaner.isOwnerValid && (answer == nil || seen != nil)
@@ -6711,13 +6711,18 @@ public final class DictationController {
 
     /// Begins with the lips as soon as the key is up, for a take that `readTwice` will ask
     /// them about: an English whisper beside the camera, heard with Voice Lock.
-    private func lookAhead(at recording: CapturedRecording, by helper: SecondEarSource?, in scope: TakeScope) {
+    /// The cleaner has nothing to do in such a take, so its end isn't the end of the lips.
+    private func lookAhead(
+        at recording: CapturedRecording, by helper: SecondEarSource?, in scope: TakeScope, releasedAt: ContinuousClock.Instant
+    ) -> Bool {
         guard let signs = recording.aimSigns, signs.isWhisper, signs.nobody < 0.5, scope.expectsEnglish,
               let samples = recording.samples, samples.count <= SecondEarSource.longestTake,
               (recording.lostAudio ?? .zero) <= .zero, eyes(for: scope.id) == nil,
               helper?.sureEnglish != nil, helper?.lipListeners != nil,
-              lips(for: scope.id)?.source.isVoiceLockOn() == true else { return }
+              lips(for: scope.id)?.source.isVoiceLockOn() == true else { return false }
         lips?.readAhead(samples)
+        if cleaner(for: scope.id) != nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
+        return true
     }
 
     private func endLips(for session: DictationSessionID? = nil) {
