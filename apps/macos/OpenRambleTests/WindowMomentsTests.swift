@@ -619,9 +619,13 @@ final class WindowMomentsTests: XCTestCase {
         }
         // And the fourth, which is offered while the speech model comes.
         for sheet: CGFloat in [624, 744, 1_000] {
-            let place = WelcomePlace(sheet: sheet, offersVoice: true)
+            let place = WelcomePlace(sheet: sheet, moreRows: 1)
             XCTAssertGreaterThanOrEqual(sheet - place.foot, place.top + words + 60 + 14)
         }
+        // And the model for one language more, in the window as it opens first.
+        let two = WelcomePlace(sheet: 744, moreRows: 2)
+        XCTAssertGreaterThanOrEqual(744 - two.foot, two.top + words + 2 * (60 + 14))
+        XCTAssertGreaterThan(WelcomePlace(sheet: 544, moreRows: 5).foot, 0)
         XCTAssertEqual(WelcomePlace(sheet: 744).top, 104)
         XCTAssertEqual(WelcomePlace(sheet: 744).field, 300)
         XCTAssertGreaterThan(WelcomePlace(sheet: 544).foot, 0)

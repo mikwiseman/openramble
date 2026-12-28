@@ -125,8 +125,12 @@ ci_is_green() {
 # shellcheck source=lib/checked-tree.sh
 source scripts/lib/checked-tree.sh
 
+# The complete check runs every test below, with the models as well.
+TESTED_HERE=0
+
 verify_here() {
   local note
+  TESTED_HERE=1
   note=$(checked_tree_note) || note=""
   if [[ -n "$note" && -n "$(find "$note" -mtime -1 2>/dev/null)" ]]; then
     echo "→ These files passed the complete check here: $(cat "$note")"
@@ -347,14 +351,18 @@ run_quietly() {
   rm -f "$output"
 }
 
-run_quietly "DictationCore tests" swift test --package-path Packages/DictationCore
-run_quietly "LocalASR tests" swift test --package-path Packages/LocalASR
-run_quietly "VoiceLessons tests" swift test --package-path Packages/VoiceLessons
-XCODEGEN=$(./scripts/pinned-xcodegen.sh)
-(cd apps/macos && "$XCODEGEN" generate >/dev/null)
-run_quietly "application tests" xcodebuild -project apps/macos/OpenRamble.xcodeproj \
-  -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
-  CODE_SIGNING_ALLOWED=NO test
+if [[ "$TESTED_HERE" == "1" ]]; then
+  echo "  all of them passed in the complete check of these files"
+else
+  run_quietly "DictationCore tests" swift test --package-path Packages/DictationCore
+  run_quietly "LocalASR tests" swift test --package-path Packages/LocalASR
+  run_quietly "VoiceLessons tests" swift test --package-path Packages/VoiceLessons
+  XCODEGEN=$(./scripts/pinned-xcodegen.sh)
+  (cd apps/macos && "$XCODEGEN" generate >/dev/null)
+  run_quietly "application tests" xcodebuild -project apps/macos/OpenRamble.xcodeproj \
+    -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
+    CODE_SIGNING_ALLOWED=NO test
+fi
 
 echo "→ Checking runtime without a network"
 # The sandboxed recognition proof runs on the packaged CLI in
