@@ -430,13 +430,14 @@ struct ReadsMyLipsRow: View {
     var body: some View {
         let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
+        let forgetsSums = state.learnsYourLipsSummary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
         SettingRow(title: Setting.readsMyLips.title, hint: problem ?? refusal?.title ?? state.missingLips ?? ReadsMyLipsCopy.hint) {
             if let settings = refusal?.settingsTitle {
                 Button(settings) { state.openCameraSettings() }
                     .buttonStyle(.pill)
             }
-            if state.learnsYourLipsSummary.hasAnyStoredSums, !state.showsLearnMyLipsSetting {
-                Button(L10n.tr("Forget")) { asksToForget = true }
+            if forgetsSums || state.knowsYourMouth {
+                Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)
             }
             Toggle(Setting.readsMyLips.title, isOn: state.binding(\.readsMyLips))

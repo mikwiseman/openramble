@@ -17,6 +17,8 @@ public struct LipReading: Sendable {
 struct LipLook: Sendable {
     let mouth: KnownMouth
     let read: @Sendable () async -> LipReading?
+    /// The camera is through already and saw no mouth.
+    var sawNobody: @Sendable () -> Bool = { false }
 }
 
 /// The ears in `LipTeam`: they say how likely a sentence is, and whose voice it was.
@@ -51,7 +53,8 @@ public struct LipListeners: Sendable {
     /// What becomes of a take.
     struct Said: Sendable, Equatable {
         let text: String
-        /// The lips said the same as the person's voice, so nobody has to ask whose take it is.
+        /// The lips said it, too, and the same as the person's voice: nobody has to ask whose
+        /// take it is.
         let byMouth: Bool
     }
 
@@ -65,8 +68,10 @@ public struct LipListeners: Sendable {
     ) async -> Said? {
         let ears = LipTeam.words(first)
         let earsAgree = !ears.isEmpty && ears == LipTeam.words(second)
-        // The lips are being read already, so this rarely adds to the wait.
-        let own = earsAgree ? nil : await follow?(second, samples)
+        if isAlone, !earsAgree, look.sawNobody() { return nil }
+        // The lips are being read already, so this rarely adds to the wait. Who hears a page
+        // in two seconds hears nobody.
+        let own = earsAgree ? nil : await follow?(second, samples).map { isRunaway($0, in: samples) ? "" : $0 }
         // Nothing is left to choose then. The lips are waited for only to vouch for the person.
         let isSettled = earsAgree || isAlone && own.map { LipTeam.isNearly(second, $0) } == true
             && 2 * LipTeam.words(second).count >= ears.count
@@ -82,12 +87,12 @@ public struct LipListeners: Sendable {
         let withoutLips = (earsAgree ? second : possible(heard, in: samples)).map { Said(text: $0, byMouth: false) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
-            lips: seen.sentence, locked: first, english: second, following: own, likeness: near
+            lips: seen.sentence, locked: first, english: second, following: own, likeness: near, isProven: isProven
         )
-        let byMouth = look.mouth.saysTheirs(seen.sentence, locked: first, following: own)
-        if isSettled { return byMouth ? possible(second, in: samples).map { Said(text: $0, byMouth: true) } : withoutLips }
+        let vouches = { look.mouth.vouches(for: $0, lips: seen.sentence, locked: first, following: own) }
+        if isSettled { return vouches(second) ? possible(second, in: samples).map { Said(text: $0, byMouth: true) } : withoutLips }
         guard mayCount, let chosen = await choose(first, second, own, seen, near, in: samples) else { return withoutLips }
-        return possible(chosen, in: samples).map { Said(text: $0, byMouth: byMouth) }
+        return possible(chosen, in: samples).map { Said(text: $0, byMouth: vouches(chosen)) }
     }
 
     /// Asks the lips and the English model about every sentence on the table.
@@ -114,8 +119,12 @@ public struct LipListeners: Sendable {
     /// Nobody says so much in so short a time, and no word is no sentence.
     private func possible(_ text: String?, in samples: [Float]) -> String? {
         text.flatMap { text in
-            text.allSatisfy(\.isWhitespace) || EnglishEyesRule.runaway(text, seconds: Double(samples.count) / 16_000) ? nil : text
+            text.allSatisfy(\.isWhitespace) || isRunaway(text, in: samples) ? nil : text
         }
+    }
+
+    private func isRunaway(_ text: String, in samples: [Float]) -> Bool {
+        EnglishEyesRule.runaway(text, seconds: Double(samples.count) / 16_000)
     }
 
     /// The middle one, or the mean of the two in the middle.

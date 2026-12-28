@@ -10,7 +10,8 @@ import Foundation
 /// - A late result from an earlier `takeNumber` can never replace a later take.
 public final class LipTakeCoordinator: @unchecked Sendable {
     /// What the takes so far say about whose mouth the camera sees.
-    let mouth: KnownMouth
+    var mouth: KnownMouth { lock.withLock { nextMouth } }
+    private var nextMouth: KnownMouth
 
     private struct InFlight {
         let takeNumber: UInt64
@@ -28,11 +29,15 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     ///   - knowsMouth: whether the person's mouth proved itself in an earlier run.
     ///   - remember: told when that changes. That one word is all that is ever kept of it.
     public init(knowsMouth: Bool = false, remember: @escaping @Sendable (Bool) -> Void = { _ in }) {
-        mouth = KnownMouth(isKnownForGood: knowsMouth, remember: remember)
+        nextMouth = KnownMouth(isKnownForGood: knowsMouth, remember: remember)
     }
 
-    /// The next mouth has to prove itself anew.
-    public func forgetMouth() { mouth.forget() }
+    /// The next mouth has to prove itself anew. A take that is still being read keeps the
+    /// old one, which can't be known any more.
+    public func forgetMouth() { lock.withLock { nextMouth = nextMouth.forgotten() } }
+
+    /// Whether the mouth is known for good.
+    public var remembersMouth: Bool { mouth.isRemembered }
 
     /// Most recently issued take number (`0` before any take begins).
     public var currentTakeNumber: UInt64 {

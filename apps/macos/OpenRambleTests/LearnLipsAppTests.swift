@@ -1,5 +1,5 @@
 import CryptoKit
-import DictationCore
+@testable import DictationCore
 import Foundation
 @testable import LocalASR
 import XCTest
@@ -364,10 +364,31 @@ final class LearnLipsAppTests: XCTestCase {
             state.knowsYourMouth = true
             XCTAssertEqual(harness.defaults.object(forKey: AppState.knowsYourMouthKey) as? Bool, true)
             XCTAssertTrue(harness.makeState().knowsYourMouth, "after a restart")
+            XCTAssertTrue(state.canClearHistory, "also where nothing else is kept")
+            XCTAssertTrue(state.showsReadsMyLipsSetting, "its row has the button, also without the lip reader's file")
             forget(state)
             XCTAssertFalse(state.knowsYourMouth)
             XCTAssertNil(harness.defaults.object(forKey: AppState.knowsYourMouthKey))
         }
+    }
+
+    /// A whisper that proves the mouth just before "Forget" doesn't bring it back afterwards.
+    func testForgettingTheMouthBeatsALateProof() async throws {
+        harness.lipReadingBuildEnabled = true
+        let file = try AppPaths(root: harness.root).models().appending(path: AppState.lipReaderFile)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("lips".utf8).write(to: file)
+        let state = harness.makeState()
+        state.readsMyLips = true
+        let mouth = try XCTUnwrap(state.lipReadingSource()?.coordinator).mouth
+        let says = "send the new file today"
+        XCTAssertTrue(mouth.mayCount(lips: says, locked: says, english: says, likeness: 0.45))
+        state.forgetYourMouth()
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertFalse(state.knowsYourMouth)
+        XCTAssertFalse(mouth.mayCount(lips: says, locked: says, english: says, likeness: 0.45))
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertFalse(state.knowsYourMouth)
     }
 
     func testTheLipSwitchBringsAlongWhatTheLipsNeed() throws {

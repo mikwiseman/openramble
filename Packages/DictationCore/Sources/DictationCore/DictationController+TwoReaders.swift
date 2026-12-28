@@ -40,7 +40,14 @@ extension DictationController {
         guard route == .second || look != nil else { return .blank }
         begins()
         let asked = ContinuousClock.now, limit = source.limit(samples.count)
-        let looking = look.map { look in Task(priority: .userInitiated) { await look.read() } }
+        let camera = ReadyLatch<Bool>()
+        let looking = look.map { look in
+            Task(priority: .userInitiated) {
+                let seen = await look.read()
+                camera.resolve(seen != nil)
+                return seen
+            }
+        }
         defer { looking?.cancel() }
         let second = await scope.inTime(upTo: limit) { await sure(samples) }
         // Who had no time for it now isn't asked the same a second time.
@@ -49,7 +56,7 @@ extension DictationController {
             return asked.duration(to: .now) < limit ? .notAsked : .first
         }
         if let looking, let mouth = look?.mouth, let listeners = source.lipListeners {
-            let seen = LipLook(mouth: mouth) { await looking.value }
+            let seen = LipLook(mouth: mouth, read: { await looking.value }, sawNobody: { camera.currentValue == false })
             let said = await scope.inTime(upTo: limit - asked.duration(to: .now)) {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
