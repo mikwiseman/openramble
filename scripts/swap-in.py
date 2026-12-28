@@ -20,12 +20,17 @@ works on with the same history, voice, models and settings. The lip switch is of
 If the new program doesn't stay open, the old one comes back by itself.
 
 `back` puts the old program back and takes the lip reader out. The switches that the lips
-turned on are as before. What was dictated in between stays. Only --with-old-data also
-brings back the data as it was, and then the newer data is kept beside it.
+turned on are as before. What the person switched off, forgot or dictated in between stays
+that way. Only --with-old-data also brings back the data as it was, and then the newer data
+is kept beside it.
+
+Both ways leave a copy in ~/.openramble. What is deleted in Ramble later is still in there,
+until somebody deletes that folder.
 
 The model that learned the voice (Models/Personal) stays where it is. It is never copied.
 """
 import argparse
+import contextlib
 import importlib.util
 import os
 import pathlib
@@ -48,8 +53,11 @@ READER = "Models/LipReader"
 # What `prepare` writes into the program, so that `in` knows it again.
 MARK = "RamblePutInBySwapIn"
 LIPS_SWITCH = "lipReadingEnabled"
-# The lip switch turns the others on (AppState+LipReading, switchOnWhatTheLipsNeed).
-OF_THE_LIPS = [LIPS_SWITCH, "knowsYourMouth", "checksWordsTwice", "triesNewThingsEarly", "experimentChoices"]
+# The lip switch turns these on, too (AppState+LipReading, switchOnWhatTheLipsNeed),
+# and one of the experiments.
+TURNED_ON = ["checksWordsTwice", "triesNewThingsEarly"]
+CHOICES, CHOICE = "experimentChoices", "aimAtMe"
+MOUTH = "knowsYourMouth"
 
 
 def info_of(app):
@@ -198,6 +206,60 @@ def missing_since(mac):
     return sorted(gone | set(plistlib.loads((KEPT / "settings.plist").read_bytes())) - set(mac.settings()))
 
 
+def stamp_of(file):
+    info = file.stat()
+    return f"{info.st_ino} {info.st_size} {info.st_mtime_ns}"
+
+
+def put_reader(lips):
+    folder = DATA / READER
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder) as made:
+        ready = pathlib.Path(made) / "lips.gguf"
+        shutil.copyfile(lips, ready)
+        # By this `back` knows it again: a file that came later isn't its own.
+        (KEPT / "reader").write_text(stamp_of(ready))
+        os.replace(ready, folder / ready.name)
+
+
+def take_reader_out():
+    stamp, reader = KEPT / "reader", DATA / READER / "lips.gguf"
+    if not stamp.exists() or not reader.exists() or stamp.read_text() != stamp_of(reader):
+        return
+    before = KEPT / "OpenRamble" / READER / reader.name
+    if before.exists():
+        with tempfile.TemporaryDirectory(dir=reader.parent) as made:
+            clone(before, pathlib.Path(made) / reader.name)
+            os.replace(pathlib.Path(made) / reader.name, reader)
+        return
+    reader.unlink()
+    if not any(reader.parent.iterdir()):
+        reader.parent.rmdir()
+
+
+def settings_from(now, before):
+    """The lips' switches as they were. Only what still stands as the lips turned it on goes
+    back: what the person switched off or forgot since isn't brought back."""
+    def as_before(values, key, then):
+        values.pop(key, None)
+        if key in then:
+            values[key] = then[key]
+
+    wanted = dict(now)
+    as_before(wanted, LIPS_SWITCH, before)
+    for key in TURNED_ON:
+        if now.get(key) is True:
+            as_before(wanted, key, before)
+    if now.get(CHOICES, {}).get(CHOICE) is True:
+        wanted[CHOICES] = dict(now[CHOICES])
+        as_before(wanted[CHOICES], CHOICE, before.get(CHOICES, {}))
+        if not wanted[CHOICES] and CHOICES not in before:
+            del wanted[CHOICES]
+    if not before.get(MOUTH):
+        wanted.pop(MOUTH, None)
+    return wanted
+
+
 def swap_in(mac, app, lips):
     names = [info_of(one).get("CFBundleIdentifier") for one in (app, mac.app) if one.exists()]
     if len(names) < 2 or names[0] != names[1] or not info_of(app).get(MARK):
@@ -208,12 +270,9 @@ def swap_in(mac, app, lips):
     # A second time only the program is new: the way back leads to what was there first.
     if not (info_of(mac.app).get(MARK) and KEPT.exists()):
         keep(mac)
-    print(f"✓ The way back is in {KEPT}")
+    print(f"✓ The way back is in {KEPT}. What is deleted in Ramble from now on is still in there, until you delete that folder")
     if lips:
-        folder = DATA / READER
-        folder.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(lips, folder / "unfinished")
-        os.replace(folder / "unfinished", folder / "lips.gguf")
+        put_reader(lips)
     settings = mac.settings()
     if settings.get(LIPS_SWITCH):
         mac.write_settings(settings | {LIPS_SWITCH: False})
@@ -231,25 +290,41 @@ def swap_in(mac, app, lips):
           else f"! Something of before is missing here: {', '.join(gone)}")
 
 
+def bring_old_data(ready, undo):
+    """First a whole copy, then only renames, and `undo` holds the way back for each of them."""
+    old, newer = KEPT / "OpenRamble", KEPT / "newer-data"
+    (ready / "Models").mkdir()
+    names = list(without_personal(old))
+    for name in names:
+        clone(old / name, ready / name)
+    if sizes(old, names) != sizes(ready, names):
+        sys.exit("The copy of the old data isn't whole, so nothing was changed.")
+    for folder in (newer, newer / "Models"):
+        folder.mkdir()
+        undo.callback(folder.rmdir)
+    for name in list(without_personal(DATA)):
+        os.replace(DATA / name, newer / name)
+        undo.callback(os.replace, newer / name, DATA / name)
+    for name in names:
+        os.replace(ready / name, DATA / name)
+        undo.callback(os.replace, DATA / name, ready / name)
+
+
 def swap_back(mac, with_old_data, program=True):
     if not (KEPT / "OpenRamble.app").exists():
         sys.exit(f"There is nothing in {KEPT} to go back to.")
     mac.quit()
-    if program:
-        mac.put(KEPT / "OpenRamble.app")
     before = plistlib.loads((KEPT / "settings.plist").read_bytes())
-    mac.write_settings({key: value for key, value in mac.settings().items() if key not in OF_THE_LIPS}
-                       | {key: before[key] for key in OF_THE_LIPS if key in before})
-    old = KEPT / "OpenRamble"
-    if not (old / READER).exists():
-        shutil.rmtree(DATA / READER, ignore_errors=True)
-    if with_old_data:
-        newer = KEPT / "newer-data"
-        (newer / "Models").mkdir(parents=True)
-        for name in list(without_personal(DATA)):
-            shutil.move(DATA / name, newer / name)
-        for name in without_personal(old):
-            clone(old / name, DATA / name)
+    # Whatever fails on the way, the person's data is where it was.
+    with tempfile.TemporaryDirectory(dir=KEPT) as ready, contextlib.ExitStack() as undo:
+        if with_old_data:
+            bring_old_data(pathlib.Path(ready), undo)
+        if program:
+            mac.put(KEPT / "OpenRamble.app")
+        undo.pop_all()
+    mac.write_settings(settings_from(mac.settings(), before))
+    if not with_old_data:
+        take_reader_out()
     # It stays on this Mac until somebody deletes it. A later `in` makes one of its own.
     put_aside(KEPT)
     if program:
@@ -350,7 +425,10 @@ def main():
     elif given.what == "in":
         swap_in(mac, given.app.resolve(), given.lips)
     else:
-        swap_back(mac, given.with_old_data)
+        try:
+            swap_back(mac, given.with_old_data)
+        except Refused as why:
+            sys.exit(f"{why} Nothing was changed.")
 
 
 if __name__ == "__main__":
