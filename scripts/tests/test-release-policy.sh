@@ -194,10 +194,11 @@ if grep -Fq 'codesign --force "${CODESIGN_KEYCHAIN_ARGS[@]}"' "$BUILD_SCRIPT"; t
   fail_test "legacy Developer ID codesign still expands an empty keychain array under nounset"
 fi
 
-# transcribe.cpp may be in an early version, never in a normal one, and nobody has to remember that: both scripts look for it.
+# transcribe.cpp may be in an early version, never in a normal one, and nobody has
+# to remember that: both scripts look for it.
 grep -Fq '[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_TRANSCRIBE_CPP:-0}" != "1" ]]' "$RELEASE_SCRIPT" \
   || fail_test "release.sh would publish transcribe.cpp"
-grep -Fq 'elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then' "$BUILD_SCRIPT" \
+grep -Fq 'elif [[ -z "${FROM_APP:-}" && -e Packages/CohereEar/CohereEar.xcframework ]]; then' "$BUILD_SCRIPT" \
   || fail_test "build-dmg.sh takes transcribe.cpp without being asked"
 
 printf 'PASS: autonomous release keeps machine-verifiable artifact gates\n'

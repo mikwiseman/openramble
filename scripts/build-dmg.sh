@@ -152,11 +152,12 @@ fi
 # transcribe.cpp reads the other model for Russian (TheWhisperEar.swift), an
 # experiment for early versions. Once scripts/build-cohere-ear.sh has built it in
 # a folder it stays there, so an image takes it only when asked to, and
-# scripts/release.sh refuses such a folder.
+# scripts/release.sh refuses such a folder. A finished app (FROM_APP) has in it
+# what it has, whatever lies in the folder.
 if [[ "${WITH_TRANSCRIBE_CPP:-0}" == "1" ]]; then
   ./scripts/build-cohere-ear.sh --check || exit 1
   echo "→ With transcribe.cpp, for an early version or a build that stays on one Mac"
-elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then
+elif [[ -z "${FROM_APP:-}" && -e Packages/CohereEar/CohereEar.xcframework ]]; then
   echo "This folder holds transcribe.cpp, which belongs into early versions only." >&2
   echo "Remove Packages/CohereEar/CohereEar.xcframework and Packages/CohereEar/Package@swift-6.swift," >&2
   echo "or set WITH_TRANSCRIBE_CPP=1 for an early version." >&2
