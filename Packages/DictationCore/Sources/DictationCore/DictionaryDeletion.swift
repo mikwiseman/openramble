@@ -49,7 +49,7 @@ enum DictionaryDeletion {
         var word = rest.prefix { !$0.isWhitespace }
         while let last = word.last, !last.isLetter { word.removeLast() }
         guard let first = word.first, word.allSatisfy({ $0.isLowercase || "-'\u{2019}".contains($0) }) else { return String(text) }
-        return blanks + first.uppercased() + rest.dropFirst()
+        return String(blanks) + first.uppercased() + String(rest.dropFirst())
     }
 
     private static let sentenceEnd = 4
