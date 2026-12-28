@@ -1239,7 +1239,9 @@ static int hear_on(ore_speaker * m, const float * pcm, int n) {
     const int   frames = spk_frames(n);
     if (!is_same_clip(a, pcm, n) || n < a->n_pcm) a->n_pcm = a->n_mel = a->settled = a->total = a->n_whole = 0;
     if (!spk_room(&a->pcm, &a->cap_pcm, n, 1) || !spk_room(&a->mel, &a->cap_mel, frames, SPK_BANDS)) return 0;
-    memcpy(a->pcm + a->n_pcm, pcm + a->n_pcm, (size_t) (n - a->n_pcm) * sizeof(float));
+    if (n > a->n_pcm) {
+        memcpy(a->pcm + a->n_pcm, pcm + a->n_pcm, (size_t) (n - a->n_pcm) * sizeof(float));
+    }
     a->n_pcm = n;
     if (frames > a->n_mel) {
         int gpu_ok = 0;
