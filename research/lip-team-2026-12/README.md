@@ -53,6 +53,8 @@ contradict it. Ramble can't tell faces apart, so it is the yes that is kept and 
 
 - Of 153 takes with somebody else's mouth none got through. The most alike pair shared 29% of its letters.
 - The person's own mouth pays a little for it, mostly in the first take: 10 to 11 wrong words instead of 8.7 on the 29 people.
+- No click is asked for only where the lips said the very sentence that is written and the person's voice says it, too. In 21 of the 303 takes
+  Voice Lock heard nothing. In 14 of them the lips vouch, and 15 of 100 words are wrong. The other 7 wait for a click, with 74 of 100 wrong.
 - The English model may not vouch. It also writes what a colleague says, and that colleague may be the one in the picture.
 
 ## What it doesn't show
