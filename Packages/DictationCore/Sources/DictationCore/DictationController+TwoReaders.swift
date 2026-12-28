@@ -20,14 +20,15 @@ extension DictationController {
     /// A take spoken aloud goes on as ever: the second one has its own rule there.
     nonisolated static func readTwice(
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
-        expectsEnglish: Bool, scope: TakeScope, begins: @Sendable () -> Void
+        mayRead: Bool = true, expectsEnglish: Bool, scope: TakeScope, begins: @Sendable () -> Void
     ) async -> TwiceRead {
         // Three dots are no word.
-        let firstWords = EmptyTakeFallback.hasSpokenContent(recognized.text)
-            ? recognized.text.split(whereSeparator: \.isWhitespace).count : 0
+        let firstWords = TwoReaders.wordCount(recognized.text)
+        let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
               signs.whisper >= 0.5 || signs.nobody >= 0.5,
-              firstWords == 0 ? expectsEnglish : source.language(of: recognized.text) == .english else {
+              // Three words or fewer don't say which language they are in.
+              firstWords == 0 || SecondEar.mayBeShortEnglish(recognized.text) ? expectsEnglish : isEnglish else {
             return .notAsked
         }
         switch TwoReaders.route(signs, firstWords: firstWords) {
@@ -36,6 +37,8 @@ extension DictationController {
         case .today: return .notAsked
         case .second: break
         }
+        // After a gap in the sound nobody reads it again, but a refusal stands.
+        guard mayRead, isEnglish else { return .notAsked }
         begins()
         let asked = ContinuousClock.now, limit = source.limit(samples.count)
         let second = await scope.inTime(upTo: limit) { await sure(samples) }

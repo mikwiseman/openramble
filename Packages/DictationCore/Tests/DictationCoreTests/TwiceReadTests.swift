@@ -62,6 +62,14 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(long, .notAsked)
     }
 
+    func testPunctuationDoesNotCountTowardsHalfTheSpokenWords() async throws {
+        let first = take("please send the blue folder")
+        let short = try await read(whisper, first, source(hears: "please ... ..."))
+        XCTAssertEqual(short, .first)
+        let enough = try await read(whisper, first, source(hears: "send ... blue folder"))
+        guard case .text("send ... blue folder", _) = enough else { return XCTFail("\(enough)") }
+    }
+
     func testWhatFailsChangesNothing() async throws {
         let silent = try await read(whisper, take("send the blue file"), source(hears: nil))
         XCTAssertEqual(silent, .notAsked, "the second one gave no answer")

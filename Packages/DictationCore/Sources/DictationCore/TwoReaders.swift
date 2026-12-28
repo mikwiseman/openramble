@@ -62,8 +62,14 @@ public enum TwoReaders {
         return max(signs.whisperAlone, signs.voiceAlone) < 0.5 ? .blank : .today
     }
 
+    /// Without marks that stand alone: three dots are no word.
+    static func wordCount(_ text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace).count { EmptyTakeFallback.hasSpokenContent(String($0)) }
+    }
+
     /// The second one's words, or nil where it lost more than half and the first one's stand.
     public static func text(firstWords: Int, second: [Word]) -> String? {
-        2 * second.count >= firstWords ? second.map(\.text).joined(separator: " ") : nil
+        let text = second.map(\.text).joined(separator: " ")
+        return 2 * wordCount(text) >= firstWords ? text : nil
     }
 }
