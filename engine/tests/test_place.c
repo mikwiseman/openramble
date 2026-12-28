@@ -187,6 +187,11 @@ int main(int argc, char ** argv) {
     syn[1][400] = NAN;
     CHECK(ore_place_add(p, csyn, NS) == ORE_ERR_INVALID && ore_place_takes(p) == 0, "NaN rejected");
 
+    // Direction and lesson loudness both use mic 1 as their reference.
+    make_synth_48k(syn, NS, 1.0f, 1, 2);
+    memset(syn[0], 0, NS * sizeof(float));
+    CHECK(ore_place_add(p, csyn, NS) == ORE_ERR_INVALID && ore_place_takes(p) == 0, "dead reference rejected");
+
     // One dead mic & two identical mics: accepted without NaNs
     make_synth_48k(syn, NS, 1.0f, 1, 2);
     memset(syn[2], 0, NS * sizeof(float));
