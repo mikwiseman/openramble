@@ -103,14 +103,18 @@ class Feed(unittest.TestCase):
 
     def test_the_real_feed_can_take_one(self):
         self.feed.write_bytes((ROOT / "docs/appcast.xml").read_bytes())
-        normal = self.entries()
-        build = f"{normal[0][0]}.1"
+        before = self.entries()
+        newest = ET.parse(self.feed).getroot().find("channel").find("item").findtext(f"{SPARKLE}shortVersionString")
+        # It may hold early ones already: 153.1 was the first.
+        normal = [item for item in before if item[1] is None]
+        others = [item for item in before if item[1] is not None]
+        build = early.next_number([number for number, _ in normal], [number for number, _ in others], "0")
         self.assertEqual(self.early(build).returncode, 0)
-        self.assertEqual(self.entries(), [*normal, (build, "early")])
-        # What ship.sh reads at the end of a normal release.
+        self.assertEqual(self.entries(), [*normal, (build, "early"), *others][:len(normal) + 3])
+        # What ship.sh reads at the end of a normal release: still the normal version.
         first = subprocess.run(["bash", "-c", f"grep -oE '<title>[0-9]+\\.[0-9]+\\.[0-9]+</title>' {self.feed} | head -1"],
                                capture_output=True, text=True).stdout
-        self.assertNotIn("0.73.0", first)
+        self.assertEqual(first.strip(), f"<title>{newest}</title>")
 
 
 class Numbers(unittest.TestCase):
