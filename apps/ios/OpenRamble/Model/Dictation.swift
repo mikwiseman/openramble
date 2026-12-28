@@ -2160,6 +2160,11 @@ final class Dictation {
             drafts[id] = nil
             if continuingID == id { continuingID = nil }
         }
+        // The words of a deleted take do not stay in memory either.
+        if let last = lastWritten, ids.contains(last) {
+            lastWritten = nil
+            lastDictationSummary = nil
+        }
         store.delete(ids)
         dismissCrashDrafts(ids)
     }

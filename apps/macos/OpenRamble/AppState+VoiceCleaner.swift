@@ -273,7 +273,7 @@ extension AppState {
         let enrolledKey = profile.enrolledDeviceUID.map(VoiceLockProfileStore.deviceKey(for:))
         let microphoneChanged = enrolledKey != activeKey
         let usualProven = usualVoices[activeKey]?.isProven(for: profile.updatedAt) == true
-        let ownLoudness = inputLevel.flatMap { ownLoudness(on: activeKey, level: $0) }
+        let ownLoudness = inputLevel.flatMap { self.ownLoudness(on: activeKey, level: $0) }
 
         var builtSpokenProfile = profile
         let spokenPrototypes = profile.effectivePrototypes.filter { $0.slot != .whispered && $0.kind == .spoken }

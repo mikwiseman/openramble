@@ -189,7 +189,7 @@ final class ModelResumeTests: XCTestCase {
         let manifest = ModelManifest(
             modelID: "test-model", repository: "handy-computer/test-model", revision: "abc",
             runtimeVersion: "test", quantization: "Q4_K_M", license: "MIT",
-            files: [.init(path: "model.gguf", byteCount: 10, sha256: String(repeating: "0", count: 64))]
+            files: [.init(path: "model.gguf", byteCount: 10, sha256: String(repeating: "a", count: 64))]
         )
         let downloader = RecordingDownloader()
         let store = ModelStore(
@@ -219,7 +219,7 @@ final class ModelResumeTests: XCTestCase {
         let manifest = ModelManifest(
             modelID: "test-model", repository: "handy-computer/test-model", revision: "abc",
             runtimeVersion: "test", quantization: "Q4_K_M", license: "MIT",
-            files: [.init(path: "model.gguf", byteCount: 10, sha256: String(repeating: "0", count: 64))]
+            files: [.init(path: "model.gguf", byteCount: 10, sha256: String(repeating: "a", count: 64))]
         )
         let store = ModelStore(
             manifest: manifest, layout: try ModelInstallLayout(manifest: manifest, root: root),

@@ -143,8 +143,10 @@ final class VoiceLockCoreMLTests: XCTestCase {
         }
         defer { ore_speaker_close(spk) }
 
-        let clip = Self.syntheticVoice(fundamentalHz: 145, durationSeconds: 2.5, amplitude: 0.25)
-        let alt = Self.syntheticVoice(fundamentalHz: 250, durationSeconds: 2.5, amplitude: 0.22)
+        // With syllables: a steady tone is no voice to the engine, and both
+        // comparisons below would be of zeros.
+        let clip = Self.syntheticVoice(fundamentalHz: 145, durationSeconds: 2.5, amplitude: 0.25, syllables: true)
+        let alt = Self.syntheticVoice(fundamentalHz: 250, durationSeconds: 2.5, amplitude: 0.22, syllables: true)
         let dim = OreSpeakerEngine.embeddingDimension
         var emb0 = [Float](repeating: 0, count: dim)
         var emb1 = [Float](repeating: 0, count: dim)
@@ -190,6 +192,7 @@ final class VoiceLockCoreMLTests: XCTestCase {
         let legSlice = Array(fddtLegacy.prefix(countFloats))
         let marksSlice = Array(fddtMarks.prefix(countFloats))
         XCTAssertEqual(legSlice.map(\.bitPattern), marksSlice.map(\.bitPattern))
+        XCTAssertTrue(legSlice.contains { $0 != 0 }, "the engine heard a voice")
 
         let condLeg = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: emb0, fddt: legSlice))
         let condMarks = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: oneMark.prototypeEmbeddings[Int(bestIdx)], fddt: marksSlice))
@@ -393,7 +396,9 @@ final class VoiceLockCoreMLTests: XCTestCase {
         return nil
     }
 
-    static func syntheticVoice(fundamentalHz: Double, durationSeconds: Double, amplitude: Float) -> [Float] {
+    static func syntheticVoice(
+        fundamentalHz: Double, durationSeconds: Double, amplitude: Float, syllables: Bool = false
+    ) -> [Float] {
         let sr = 16_000
         let count = Int(durationSeconds * Double(sr))
         var out = [Float](repeating: 0, count: count)
@@ -406,7 +411,9 @@ final class VoiceLockCoreMLTests: XCTestCase {
                 + 0.25 * sin(twoPi * f0 * 2.0 * t)
                 + 0.12 * sin(twoPi * f0 * 3.0 * t)
                 + 0.08 * sin(twoPi * f0 * 5.0 * t)
-            out[i] = amplitude * Float(s)
+            // Four a second, down to a fifth between them.
+            let level = syllables ? 0.6 - 0.4 * cos(twoPi * 4.0 * t) : 1
+            out[i] = amplitude * Float(s * level)
         }
         return out
     }

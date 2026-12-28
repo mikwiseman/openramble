@@ -14,12 +14,9 @@ final class EnglishEyesPrivacyTests: XCTestCase {
         var cuts: AsyncStream<LipCutFrame> { AsyncStream { $0.finish() } }
         func cancel() async {}
         func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
-            let frames = (0..<30).map { index in
-                LipCutFrame(
-                    timestampSeconds: Double(index) / 25, mouth88: [UInt8](
-                        repeating: UInt8(index * 5 + 1), count: LipCutFrame.eyesPixelsPerCrop
-                    ), faceSeen: true
-                )
+            let frames = (0..<30).map { index -> LipCutFrame in
+                let mouth = [UInt8](repeating: UInt8(index * 5 + 1), count: LipCutFrame.eyesPixelsPerCrop)
+                return LipCutFrame(timestampSeconds: Double(index) / 25, mouth88: mouth, faceSeen: true)
             }
             return .init(cameraUID: nil, audioStartTimestamp: 0, audioEndTimestamp: audioEndTimestamp, cuts: frames)
         }

@@ -282,13 +282,9 @@ final class LipVoiceMatchGateTests: XCTestCase {
             ASRResult.Word(text: "bat", start: 0.5, end: 0.9),
             ASRResult.Word(text: "sat", start: 1.0, end: 1.4),
         ]
-        let cuts = (0..<50).map { i in
-            LipCutFrame(
-                timestampSeconds: Double(i) / 25.0,
-                lip: [UInt8](repeating: UInt8(i & 0xFF), count: LipCutFrame.pixelsPerCrop),
-                face: [UInt8](repeating: UInt8(i & 0xFF), count: LipCutFrame.pixelsPerCrop),
-                faceSeen: true
-            )
+        let cuts = (0..<50).map { i -> LipCutFrame in
+            let crop = [UInt8](repeating: UInt8(i), count: LipCutFrame.pixelsPerCrop)
+            return LipCutFrame(timestampSeconds: Double(i) / 25.0, lip: crop, face: crop, faceSeen: true)
         }
         let snapshot = LipCutTakeSnapshot(cameraUID: "cam", audioStartTimestamp: 0, audioEndTimestamp: 2, cuts: cuts)
 

@@ -44,7 +44,12 @@ final class TaughtEnglishTests: XCTestCase {
         XCTAssertFalse(TaughtEnglish.isSomebodyElses("yes", voice(0.1)), "it heard him")
         // The loudest fifth: here the fifth step of five.
         func loudest(_ likeness: Float) -> LeadingEarSource.Voice {
-            .init(mark: [1], lock: (0..<25).flatMap { [0, $0 % 5 == 4 ? likeness : 0.9, $0 % 5 == 4 ? 1 : 0, 1] })
+            var lock: [Float] = []
+            for step in 0..<25 {
+                let isLoud = step % 5 == 4
+                lock += [0, isLoud ? likeness : 0.9, isLoud ? 1 : 0, 1]
+            }
+            return LeadingEarSource.Voice(mark: [1], lock: lock)
         }
         XCTAssertTrue(TaughtEnglish.isStrangers(loudest(0.19)))
         XCTAssertFalse(TaughtEnglish.isStrangers(loudest(0.21)))
