@@ -196,6 +196,7 @@ ore_keeper *ore_keeper_open(const char *file, int limit) {
 }
 void ore_keeper_close(ore_keeper *s) { free(s); }
 size_t ore_keeper_bytes(const ore_keeper *s) { return s ? s->bytes : 0; }
+int ore_keeper_has_usual_place(const ore_keeper *s) { return s && s->usual; }
 void ore_keeper_reset(ore_keeper *s) { if (s) memset(s->learned, 0, sizeof s->learned); }
 
 // A real 512-point transform is a complex 256-point transform of
