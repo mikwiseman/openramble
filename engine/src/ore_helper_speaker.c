@@ -23,6 +23,7 @@
 #define ore_speaker_ahead_snapshot ore_helper_speaker_ahead_snapshot
 #define ore_speaker_embed ore_helper_speaker_embed
 #define ore_speaker_plain_step_stats ore_helper_speaker_plain_step_stats
+#define ore_speaker_step_marks ore_helper_speaker_step_marks
 #define ore_speaker_scan_marks ore_helper_speaker_scan_marks
 #define ore_speaker_scan_multi ore_helper_speaker_scan_multi
 #define ore_speaker_scan ore_helper_speaker_scan
