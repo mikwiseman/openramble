@@ -22,7 +22,9 @@ extension DictationController {
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
         expectsEnglish: Bool, scope: TakeScope, begins: @Sendable () -> Void
     ) async -> TwiceRead {
-        let firstWords = recognized.text.split(whereSeparator: \.isWhitespace).count
+        // Three dots are no word.
+        let firstWords = EmptyTakeFallback.hasSpokenContent(recognized.text)
+            ? recognized.text.split(whereSeparator: \.isWhitespace).count : 0
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
               signs.whisper >= 0.5 || signs.nobody >= 0.5,
               firstWords == 0 ? expectsEnglish : source.language(of: recognized.text) == .english else {
@@ -34,10 +36,11 @@ extension DictationController {
         case .second: break
         }
         begins()
-        let asked = ContinuousClock.now
-        let second = await scope.inTime(upTo: source.limit(samples.count)) { await sure(samples) }
-        guard let second else { return .notAsked }
-        guard let text = TwoReaders.text(firstWords: firstWords, second: second),
+        let asked = ContinuousClock.now, limit = source.limit(samples.count)
+        let second = await scope.inTime(upTo: limit) { await sure(samples) }
+        // Who had no time for it now isn't asked the same a second time.
+        guard let second else { return asked.duration(to: .now) < limit ? .notAsked : .first }
+        guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
               EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else {
             // A whisper alone that the first one missed: the ways back from silence are still open.
             return firstWords == 0 ? .notAsked : .first

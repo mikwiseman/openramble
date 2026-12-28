@@ -441,6 +441,26 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.waiting, "Colleague speaking")
     }
 
+    func testAnAimedWhisperThatIsNotProvenThePersonsWaitsForAClick() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in
+            "the other person spoke here".split(separator: " ").map { .init(text: String($0), certainty: 0.99, start: 0, end: 0.1) }
+        }
+        // 0.42 is enough for a spoken voice and not for a whisper.
+        for (likeness, typed) in [(0.42, []), (0.6, ["The other person spoke here"])] as [(Float, [String])] {
+            let out = try await runTake(
+                samples: (0..<32_000).map { 0.3 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "the other person spoke", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                draftHold: DraftHoldSource(recordedLikeness: { _ in likeness }, spokenLikeness: { _ in likeness })
+            )
+            XCTAssertEqual(out.typed, typed)
+            XCTAssertEqual(out.finished.first?.holdReason, typed.isEmpty ? .unverifiedWhisper : nil)
+        }
+    }
+
     func testABlankLockBesideOthersCannotRecoverABystander() async throws {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in [] }
