@@ -209,7 +209,7 @@ final class WhisperCadenceRegressionTests: XCTestCase {
             "Whisper hearAhead must not wait 240 ms for cleaner mix"
         )
 
-        // Also verify a 2-word English whisper (< fewestEnglishWords) does NOT cancel whisper hearAhead.
+        // Also verify a 2-word English whisper (too short to say its language) does NOT cancel whisper hearAhead.
         let shortAheadStarted = ReadyLatch<Bool>()
         let shortAheadCancelled = Counter()
         var shortSource = source

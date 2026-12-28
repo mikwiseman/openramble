@@ -492,6 +492,8 @@
 "You write it and send it yourself. Ramble sends nothing" = "Du skriver och skickar själv. Ramble skickar ingenting";
 "Another model for Russian" = "En annan modell för ryska";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "”Mer exakt ryska” använder då TheWhisper i stället för GigaAM";
+"Whisper in other languages" = "Viska på andra språk";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "”Mer exakt engelska” hör då även viskningar på italienska, tyska, franska och spanska. Lär först Ramble din viskning";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "Whisper beside people" = "Viska bland andra";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook riktar sina tre mikrofoner mot dig. Hjälper mest när du viskar och andra pratar";

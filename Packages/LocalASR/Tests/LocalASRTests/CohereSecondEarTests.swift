@@ -354,6 +354,22 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertNil(other, "a file with one style can't, and its own style is not what was asked")
     }
 
+    /// The language is for one reading as well: the next one is told English again.
+    func testItReadsInAnotherLanguageWhereItIsAsked() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        log.knowsOthers = true
+        for (language, name) in [(nil, "any language"), ("it", "it")] {
+            let own = await ear.read(clip, knowing: "words", isWhispered: true, language: language)
+            XCTAssertEqual(own, "\(clip.count) samples, \(name)")
+            let english = await ear.read(clip)
+            XCTAssertEqual(english, "\(clip.count) samples")
+        }
+        log.knowsOthers = false
+        let other = await ear.read(clip, language: "it")
+        XCTAssertNil(other, "one that doesn't know it would write English")
+    }
+
     func testAFileThatDisappearsGivesNothing() async throws {
         try model.write(to: url)
         let log = Log(), ear = ear(log)
@@ -830,6 +846,8 @@ private final class Log: @unchecked Sendable {
     /// Whether the lesson beside the file is a good one.
     var isRightLesson: Bool { get { lock.withLock { lesson } } set { lock.withLock { lesson = newValue } } }
     var writesClean: Bool { get { lock.withLock { clean } } set { lock.withLock { clean = newValue } } }
+    private var others = false
+    var knowsOthers: Bool { get { lock.withLock { others } } set { lock.withLock { others = newValue } } }
     var events: [String] { lock.withLock { all } }
     /// For the next reading only.
     var next: Next {
@@ -848,6 +866,12 @@ private final class StandIn: CohereReader {
     private let log: Log
     private var isClean = false
     var writesClean: Bool { log.writesClean }
+    private var language: String? = "en"
+    func setLanguage(_ language: String?) -> Bool {
+        guard language == "en" || log.knowsOthers else { return false }
+        self.language = language
+        return true
+    }
     /// Without it nobody asks a reader to listen ahead.
     var supportsSharedMelPreEncode: Bool { true }
     func setClean(_ clean: Bool) { isClean = clean }
@@ -873,7 +897,9 @@ private final class StandIn: CohereReader {
         log.first = first
         log.add("read")
         switch next {
-        case .text: return .text("\(samples.count) samples" + (isClean ? ", clean" : ""))
+        case .text:
+            let spoken = language == "en" ? "" : ", \(language ?? "any language")"
+            return .text("\(samples.count) samples" + (isClean ? ", clean" : "") + spoken)
         case .broken: return .broken
         case .untilStopped, .lateBlank:
             while !stop.isAsked { usleep(1000) }

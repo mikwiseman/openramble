@@ -161,14 +161,13 @@ public enum SecondEar {
     /// which the system can tell better than a list of words.
     public static func language(of text: String, isEnglish: (String) -> Bool) -> Language? {
         if hasRussianLetter(text) { return CyrillicLanguage.isNotRussian(text) ? nil : .russian }
-        guard plainWords(in: text).count >= fewestEnglishWords, isLatinText(text),
-              isEnglish(text) else { return nil }
+        guard saysItsLanguage(text), isLatinText(text), isEnglish(text) else { return nil }
         return .english
     }
 
     /// Too short to say which language it is in, and without a letter that English doesn't have.
     static func mayBeShortEnglish(_ text: String) -> Bool {
-        plainWords(in: text).count < fewestEnglishWords
+        !saysItsLanguage(text)
             && text.unicodeScalars.allSatisfy { !$0.properties.isAlphabetic || $0.isASCII }
     }
 
@@ -177,7 +176,7 @@ public enum SecondEar {
     }
 
     /// A text of fewer words doesn't say which language it is in.
-    private static let fewestEnglishWords = 4
+    static func saysItsLanguage(_ text: String) -> Bool { plainWords(in: text).count >= 4 }
 
     /// A letter of the Latin blocks, with or without a mark over it.
     private static func isLatin(_ letter: Unicode.Scalar) -> Bool {

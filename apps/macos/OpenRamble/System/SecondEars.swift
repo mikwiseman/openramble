@@ -20,6 +20,10 @@ protocol SecondEarReading: Sendable {
     func readClean(_ samples: [Float], knowing first: String, person: SpeakerConditioning?) async -> String?
     /// Clean reading on a whispered take (non-whisper add-ons stay off).
     func readCleanWhisper(_ samples: [Float], knowing first: String, person: SpeakerConditioning?) async -> String?
+    /// The person's whisper in a `language` such as "it", or in the one it hears.
+    func readWhisper(
+        _ samples: [Float], knowing first: String, person: SpeakerConditioning, language: String?
+    ) async -> String?
     /// What it can do for `readClean` before anybody knows a word of the samples.
     func hearAhead(_ samples: [Float], person: SpeakerConditioning?) async
     /// Pre-encode for a whispered take (non-whisper add-ons stay off).
@@ -40,6 +44,7 @@ extension SecondEarReading {
     func readCleanWhisper(_ samples: [Float], knowing first: String, person: SpeakerConditioning?) async -> String? {
         await readClean(samples, knowing: first, person: person)
     }
+    func readWhisper(_: [Float], knowing _: String, person _: SpeakerConditioning, language _: String?) async -> String? { nil }
     func hearAhead(_: [Float], person _: SpeakerConditioning?) async {}
     func hearAheadWhisper(_ samples: [Float], person: SpeakerConditioning?) async {
         await hearAhead(samples, person: person)
@@ -66,6 +71,11 @@ extension CohereSecondEar: SecondEarReading {
     }
     func readCleanWhisper(_ samples: [Float], knowing first: String, person: SpeakerConditioning?) async -> String? {
         await read(samples, knowing: first, clean: true, speakerConditioning: person, isWhispered: true)
+    }
+    func readWhisper(
+        _ samples: [Float], knowing first: String, person: SpeakerConditioning, language: String?
+    ) async -> String? {
+        await read(samples, knowing: first, clean: true, speakerConditioning: person, isWhispered: true, language: language)
     }
     func hearAhead(_ samples: [Float], person: SpeakerConditioning?) async {
         await hearAhead(samples, speakerConditioning: person)
@@ -410,6 +420,19 @@ final class SecondEars {
         }]
     }
 
+    /// The English one for a whisper in another language it knows, if it is ready and has its lesson.
+    /// - Parameter personal: the languages of the person's keyboards and system.
+    func tongue(personal: [String]) -> WhisperTongue? {
+        guard hearsVoicesInEnglish else { return nil }
+        return WhisperTongue(personal: Set(personal), judge: Self.language) { [weak self, turn] samples, first, voice, language in
+            // Without him everybody's words would pass for his.
+            guard let person = SpeakerConditioning(voice) else { return nil }
+            return await self?.read(samples, knowing: first, .english, turn: turn) {
+                await $0.readWhisper(samples, knowing: first, person: person, language: language)
+            }
+        }
+    }
+
     /// The helper languages currently enabled and ready to read audio by themselves.
     var readyLanguages: Set<SecondEar.Language> {
         guard isEnabled else { return [] }
@@ -684,9 +707,15 @@ final class SecondEars {
     /// Whether the system takes a text in Latin letters for English. It was
     /// measured with this number: it finds 98.5 to 99.7 of 100 English
     /// dictations and takes 2 of 1,000 in 25 other languages for English.
-    nonisolated static func isEnglish(_ text: String) -> Bool {
+    nonisolated static func isEnglish(_ text: String) -> Bool { language(of: text) == "en" }
+
+    /// The language of a text such as "it", where the system is sure of it: one of `among`,
+    /// or any at all where that is empty.
+    nonisolated static func language(of text: String, among: Set<String> = []) -> String? {
         let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = among.map(NLLanguage.init(rawValue:))
         recognizer.processString(text)
-        return (recognizer.languageHypotheses(withMaximum: 1)[.english] ?? 0) >= 0.8
+        guard let best = recognizer.languageHypotheses(withMaximum: 1).first, best.value >= 0.8 else { return nil }
+        return best.key.rawValue
     }
 }

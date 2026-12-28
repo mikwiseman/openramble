@@ -492,6 +492,8 @@
 "You write it and send it yourself. Ramble sends nothing" = "Rašote ir siunčiate patys. „Ramble“ nieko nesiunčia";
 "Another model for Russian" = "Kitas rusų kalbos modelis";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Tada „Tikslesnė rusų kalba“ naudoja „TheWhisper“ vietoj „GigaAM“";
+"Whisper in other languages" = "Šnabždesys kitomis kalbomis";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Tada „Tikslesnė anglų kalba“ girdi ir šnabždesį italų, vokiečių, prancūzų ir ispanų kalbomis. Pirma išmokykite „Ramble“ atpažinti savo šnabždesį";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Kitas pasirenkamas rusų kalbos modelis yra TheWhisper large-v3-turbo © TheStage AI, licencija CC BY 4.0, sukurtas iš Whisper © OpenAI (MIT). Mes jį sumažinome.";
 "Whisper beside people" = "Šnabždesys tarp žmonių";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "„MacBook“ nukreipia tris savo mikrofonus į jus. Labiausiai padeda, kai šnabždate, o kiti kalba";

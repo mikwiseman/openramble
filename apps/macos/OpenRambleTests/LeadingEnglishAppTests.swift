@@ -204,6 +204,43 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTAssertNil(voices["headset"])
     }
 
+    /// Only for whoever tries it, and only for a whisper that was taught.
+    func testItWritesAWhisperInAnotherLanguageForWhoeverTriesIt() async throws {
+        let state = try await started()
+        harness.keyboardLanguages = KeyboardLanguages(current: "it", enabled: ["en", "it"], preferred: ["it-IT"])
+        ear.hearsVoices = true
+        let mark = [Float](repeating: 1 / 16, count: 256), now = Date()
+        let spoken = VoiceLockProfile(embedding: mark, enrolledSeconds: 60, sampleCount: 1, enrolledDeviceUID: nil)
+        let whispered = spoken.withMark(
+            VoiceLockPrototype(
+                slot: .whispered, embedding: mark, voicedSeconds: 12, rmsDBFS: -38, immutable: false, updatedAt: now
+            ), now: now
+        )
+        func teach(_ profile: VoiceLockProfile) {
+            state.voiceLockProfiles = [VoiceLockProfileStore.deviceKey(for: nil): profile]
+            state.voiceLockProfile = profile
+        }
+        teach(whispered)
+        XCTAssertTrue(state.hasWhisperedVoiceMark)
+        XCTAssertNil(state.secondEarSource()?.tongue)
+        state.early = EarlyAccess(isOn: true, choices: [Experiment.otherWhispers.id: true])
+        let tongue = try XCTUnwrap(state.secondEarSource()?.tongue)
+        XCTAssertEqual(tongue.personal, ["en", "it"])
+        let samples = [Float](repeating: 0.1, count: 32_000)
+        let known = LeadingEarSource.Voice(mark: mark, lock: Array(repeating: [0.5, 0.5, 0, 1], count: 25).flatMap(\.self))
+        let heard = await tongue.read(samples, "domani arrivo", known, "it")
+        XCTAssertEqual(heard, "Domani arrivo un po' più tardi.")
+        // Without the person everybody's words would pass for theirs.
+        let nobody = await tongue.read(samples, "domani arrivo", LeadingEarSource.Voice(mark: [], lock: []), nil)
+        XCTAssertNil(nobody)
+        XCTAssertEqual(ear.asked, ["it for him"])
+        ear.hearsVoices = false
+        XCTAssertNil(state.secondEarSource()?.tongue, "it would write everybody down")
+        ear.hearsVoices = true
+        teach(spoken)
+        XCTAssertNil(state.secondEarSource()?.tongue)
+    }
+
     func testItCanBeSwitchedOff() async throws {
         let state = try await started()
         XCTAssertNotNil(state.secondEarSource()?.leadingEnglish)
@@ -240,6 +277,12 @@ private final class WritingEar: SecondEarReading, @unchecked Sendable {
         lock.withLock {
             all.append(person == nil ? "clean" : "clean for him")
             return "We should call the printer tomorrow, and ask about the paper." + stranger
+        }
+    }
+    func readWhisper(_: [Float], knowing _: String, person _: SpeakerConditioning, language: String?) async -> String? {
+        lock.withLock {
+            all.append("\(language ?? "any language") for him")
+            return "Domani arrivo un po' più tardi."
         }
     }
     func rest() {}

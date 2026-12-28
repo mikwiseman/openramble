@@ -492,6 +492,8 @@
 "You write it and send it yourself. Ramble sends nothing" = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα";
 "Another model for Russian" = "Ένα άλλο μοντέλο για τα ρωσικά";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε το TheWhisper αντί για το GigaAM";
+"Whisper in other languages" = "Ψίθυρος σε άλλες γλώσσες";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Τα «Πιο ακριβή αγγλικά» ακούν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Μάθετε πρώτα στο Ramble τον ψίθυρό σας";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
 "Whisper beside people" = "Ψίθυρος δίπλα σε άλλους";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Το MacBook στρέφει τα τρία μικρόφωνά του προς εσάς. Βοηθά περισσότερο όταν ψιθυρίζετε και άλλοι μιλούν";
