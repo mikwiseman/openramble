@@ -18,6 +18,16 @@ public struct AimSigns: Sendable, Equatable {
     }
 
     var whisper: Double { whisperBeside + whisperAlone }
+
+    /// So many decibels of the loud part are left at most where nobody spoke to this Mac.
+    /// In a very quiet room the network says "nobody" about an ordinary voice, too, 21 times
+    /// in 163 computed takes, and then it leaves the voice nearly whole.
+    public static let mostKeptOfNobody: Double = -10
+    /// Nobody spoke to this Mac. What was heard is somebody else's, or noise. Where Voice
+    /// Lock heard none of the person's words either (`firstWords` is 0), the two agree.
+    public func isNobody(firstWords: Int) -> Bool {
+        nobody >= 0.5 && (firstWords == 0 || kept <= Self.mostKeptOfNobody)
+    }
 }
 
 /// One English whisper in the aimed sound, read twice: by the first recognizer with
@@ -26,7 +36,8 @@ public struct AimSigns: Sendable, Equatable {
 ///
 /// The network says whether the person speaks at all, Voice Lock whether it is them, and
 /// the second one what they said. The rule was counted on practice takes and frozen on
-/// 28 December 2026. It has no number to set.
+/// 28 December 2026. It has no number to set. Only what "nobody" means was made narrower
+/// after that (`AimSigns.isNobody`): it had kept ordinary sentences out.
 public enum TwoReaders {
     public struct Word: Sendable, Equatable {
         public let text: String
@@ -57,7 +68,7 @@ public enum TwoReaders {
     }
 
     public static func route(_ signs: AimSigns, firstWords: Int) -> Route {
-        if signs.nobody >= 0.5 { return .nobody }
+        if signs.isNobody(firstWords: firstWords) { return .nobody }
         if firstWords > 0 { return .second }
         return max(signs.whisperAlone, signs.voiceAlone) < 0.5 ? .blank : .today
     }

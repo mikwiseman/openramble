@@ -98,7 +98,7 @@ final class TwiceReadTests: XCTestCase {
     }
 
     func testNobodyIsNobodyAndABlankLockBesideOthersStaysBlank() async throws {
-        let nobody = try await read([0, 0, 0.2, 0, 0.8, 0], take("so I told him"), source(hears: "so I told him"))
+        let nobody = try await read([0, 0, 0.2, 0, 0.8, -20], take("so I told him"), source(hears: "so I told him"))
         XCTAssertEqual(nobody, .nobody)
         let asked = Counter()
         let beside = try await read(whisper, take(""), source(hears: "so I told him", asked: asked))
@@ -106,6 +106,19 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(asked.count, 0, "its words could only be somebody else's")
         let otherLanguage = try await read(whisper, take(""), source(hears: "so I told him"), expectsEnglish: false)
         XCTAssertEqual(otherLanguage, .notAsked)
+    }
+
+    /// Where the network says that nobody spoke and still leaves the sound as it was, it is
+    /// wrong, and the take goes on as if it had never been asked.
+    func testAVoiceThatTheNetworkDidNotTakeAwayGoesOnAsEver() async throws {
+        let asked = Counter()
+        for (first, answer) in [
+            ("please bring the blue folder back", TwiceRead.notAsked), ("send it", .notAsked), ("", .nobody), ("...", .nobody)
+        ] {
+            let read = try await read([0, 0, 0, 0.1, 0.9, -2], take(first), source(hears: "send it", asked: asked))
+            XCTAssertEqual(read, answer, first)
+        }
+        XCTAssertEqual(asked.count, 0)
     }
 
     /// It can be a stranger who whispers at this Mac. Who it is, the second one can't tell.
