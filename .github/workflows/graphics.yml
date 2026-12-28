@@ -1,0 +1,126 @@
+name: Graphics path
+
+# The engine's Vulkan path, which is for the graphics cards of Windows and
+# Linux. No hosted machine has such a card, so this proves two smaller things:
+#
+# - Linux: the words are the processor's words, on Mesa's software card.
+# - Mac: the same path on the graphics chip of a hosted Mac, through MoltenVK,
+#   timed beside the processor and beside our own Metal path.
+#
+# And that it builds on Windows. Runs on demand and for changes to the path.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-2shlb7"]
+    paths:
+      - "engine/src/ore_vulkan*"
+      - "engine/src/ore_encoder.c"
+      - "engine/src/ore_backend.c"
+      - "engine/CMakeLists.txt"
+      - "engine/shaders/**"
+      - "engine/tools/graphics_words.py"
+      - "engine/tools/try_card.c"
+      - ".github/workflows/graphics.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+
+env:
+  HEADERS: vulkan-sdk-1.4.363.0
+  MODEL: https://huggingface.co/mikwiseman/openramble-voice-v5-gguf/resolve/main
+  Q8_SHA256: 2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac
+  Q4_SHA256: c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4
+
+jobs:
+  words:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Hosted Macs are few, so theirs runs only when started by hand.
+        include: >-
+          ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":8},{"name":"Mac on its graphics chip","os":"macos-15","clips":100}]'
+          || '[{"name":"Linux on a software card","os":"ubuntu-latest","clips":8}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Vulkan
+        run: |
+          git clone --quiet --depth 1 --branch "$HEADERS" https://github.com/KhronosGroup/Vulkan-Headers headers
+          if [ "$(uname)" = Darwin ]; then
+            brew install --quiet molten-vk
+            echo "DRIVER=$(brew --prefix molten-vk)/lib" >> "$GITHUB_ENV"
+            system_profiler SPDisplaysDataType | head -20
+          else
+            sudo apt-get -qq update && sudo apt-get -qq install -y mesa-vulkan-drivers libvulkan1 glslang-tools spirv-tools
+            echo "ORE_GRAPHICS_SOFTWARE=1" >> "$GITHUB_ENV"
+          fi
+      - name: The shaders in the header are the ones in the folder
+        if: runner.os == 'Linux'
+        run: python3 engine/tools/build_shaders.py --check || echo "::warning::another compiler version writes other bytes"
+      - name: Build
+        run: |
+          cmake -S engine -B build -DCMAKE_BUILD_TYPE=Release -DORE_VULKAN=ON -DORE_VULKAN_INCLUDE="$PWD/headers/include"
+          cmake --build build --parallel 4
+          ctest --test-dir build --output-on-failure
+          if [ "$(uname)" = Darwin ]; then engine/scripts/check-symbols.sh --allow-metal build/libore.a; else engine/scripts/check-symbols.sh build/libore.a; fi
+      - name: Voice 5.1 and public recordings
+        run: |
+          for f in Q8_0 Q4_plus_heads; do curl -L --fail --retry 3 -sS -o $f.gguf "$MODEL/openramble-voice-v5-$f.gguf"; done
+          printf '%s  %s\n' "$Q8_SHA256" Q8_0.gguf "$Q4_SHA256" Q4_plus_heads.gguf | shasum -a 256 -c -
+          python3 engine/tools/graphics_words.py fetch clips ${{ matrix.clips }}
+      - name: The same words
+        run: |
+          for m in Q8_0 Q4_plus_heads; do
+            for k in processor metal vulkan; do
+              [ "$k" = metal ] && [ "$(uname)" != Darwin ] && continue
+              [ "$k" = processor ] && names="" || names=$k
+              echo "== $m $k"
+              if [ "$k" = processor ] && [ "$(uname)" = Darwin ]; then names=neon; fi
+              DYLD_FALLBACK_LIBRARY_PATH="$DRIVER" ORE_KERNELS=$names ORE_WHOLE=1 \
+                build/ore-cli dump $m.gguf clips/list.txt 3 > $m-$k.tsv 2> $m-$k.log || true
+              cat $m-$k.log
+            done
+          done
+          python3 engine/tools/graphics_words.py score clips *.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Time
+        if: runner.os == 'macOS'
+        run: |
+          clip=$(head -1 clips/list.txt)
+          for m in Q8_0 Q4_plus_heads; do
+            for k in neon metal vulkan; do
+              echo "== $m $k"
+              DYLD_FALLBACK_LIBRARY_PATH="$DRIVER" ORE_KERNELS=$k build/ore-cli time $m.gguf "$clip" 3 7 2 8 30 || true
+            done
+            DYLD_FALLBACK_LIBRARY_PATH="$DRIVER" build/try-card $m.gguf "$clip" || true
+          done 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: Windows builds it
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: |
+          git clone --quiet --depth 1 --branch "$HEADERS" https://github.com/KhronosGroup/Vulkan-Headers headers
+          cmake -S engine -B build -DORE_VULKAN=ON -DORE_VULKAN_INCLUDE="$PWD/headers/include"
+          cmake --build build --config Release --parallel 4
+          ctest --test-dir build -C Release --output-on-failure
+      # For a person with a card: unzip, put the app's model beside it, run.
+      - run: |
+          mkdir try && cp build/Release/try-card.exe try/
+          python3 engine/tools/graphics_words.py fetch clips 1
+          cp "$(head -1 clips/list.txt)" try/clip.wav
+          curl -L --fail --retry 3 -sS -o model.gguf "$MODEL/openramble-voice-v5-Q8_0.gguf"
+          printf 'try-card.exe model.gguf clip.wav\r\npause\r\n' > try/try.bat
+          try/try-card.exe model.gguf try/clip.wav || echo "this machine has no card, which is the answer expected here"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: try-card-windows
+          path: try

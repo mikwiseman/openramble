@@ -1,0 +1,12 @@
+// pack.comp - pairs of floats become half floats, two to a word.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer X { vec4 x[]; };
+layout(std430, binding = 1) writeonly buffer Y { uvec2 y[]; };
+layout(push_constant) uniform P { uint rows, d; } p;
+void main() {
+    const uint c = gl_GlobalInvocationID.x, r = gl_GlobalInvocationID.y, n = p.d >> 2;
+    if (c >= n) return;
+    const vec4 v = x[r * n + c];
+    y[r * n + c] = uvec2(packHalf2x16(v.xy), packHalf2x16(v.zw));
+}

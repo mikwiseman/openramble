@@ -6,12 +6,12 @@
 //                                                  one WAV path per line (or CLIP.wav<TAB>OWNER.wav);
 //                                                  prints name, text, tokens, confidences
 //
-// Environment, for testing: ORE_KERNELS names a kernel table ("generic");
+// Environment, for testing: ORE_KERNELS names a kernel table ("generic") or a
+// graphics path ("metal", "vulkan");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
 // receives every intermediate tensor of a run as raw little-endian floats;
 // ORE_OWNER_WAV and ORE_SPEAKER_WEIGHTS enable Target-Speaker conditioning.
-#include "ore.h"
-#include "tools.h"
+#include "graphics.h"
 
 // Declared by the library for its tools.
 ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
@@ -147,8 +147,11 @@ int main(int argc, char ** argv) {
         free(pos);
         return 1;
     }
-    const char *  kn = getenv("ORE_KERNELS");
-    ore_session * s  = ore_session_open_kernels(m, threads, (kn && *kn) ? kn : NULL);
+    const char * kn = getenv("ORE_KERNELS");
+    if (kn && strcmp(kn, "vulkan") == 0) {
+        fprintf(stderr, "graphics: %s\n", graphics_open() ? ore_graphics_name() : "no usable card");
+    }
+    ore_session * s = ore_session_open_kernels(m, threads, (kn && *kn) ? kn : NULL);
     if (!s) {
         fprintf(stderr, "cannot open a session\n");
         ore_model_close(m);

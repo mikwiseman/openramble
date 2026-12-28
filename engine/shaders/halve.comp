@@ -1,0 +1,20 @@
+// halve.comp - a depthwise 3x3 convolution of the front, stride 2 both ways, plus bias.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer X { vec4 x[]; };   // [row][f][channel]
+layout(std430, binding = 1) readonly buffer W { vec4 w[]; };   // [tap][channel]
+layout(std430, binding = 2) readonly buffer B { vec4 b[]; };
+layout(std430, binding = 3) writeonly buffer O { vec4 o[]; };
+layout(push_constant) uniform P { uint rows_in, f_in, rows, f_out, valid, C; } p;
+void main() {
+    const uint c = gl_GlobalInvocationID.x, f = gl_GlobalInvocationID.y, r = gl_GlobalInvocationID.z, n = p.C >> 2;
+    if (c >= n) return;
+    vec4 s = b[c];
+    for (uint kh = 0; kh < 3u; ++kh)
+        for (uint kw = 0; kw < 3u; ++kw) {
+            const int t = int(2u * r + kh) - 1, ff = int(2u * f + kw) - 1;
+            if (t >= 0 && t < int(p.rows_in) && ff >= 0 && ff < int(p.f_in))
+                s += x[(uint(t) * p.f_in + uint(ff)) * n + c] * w[(kh * 3u + kw) * n + c];
+        }
+    o[(r * p.f_out + f) * n + c] = r < p.valid ? s : vec4(0);
+}

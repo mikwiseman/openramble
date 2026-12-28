@@ -1,0 +1,104 @@
+// gemm.comp - y[m][n] = sum_k W[n][k] * a[m][k], 32 frames by 32 outputs a workgroup.
+//
+// Built four times: WEIGHTS 0 = Q8 (nine words for 32 weights: scale, bytes),
+// 1 = Q4 (six words: scale, offset, nibbles), 2 = F32. Rows and columns of a
+// tile meet in shared memory, 32 inputs at a time, so nothing beyond Vulkan
+// 1.0's compute limits is asked of a card: no subgroups, no 16-bit types.
+#version 450
+layout(local_size_x = 64) in;
+
+// What becomes of the sum, set when the pipeline is made:
+// 0 write; 1 write silu; 2 add to y; 3 add half of it to y; 4 write relu;
+// 5 write relu with frequency innermost ([e * F, n] becomes [e][n * F + f]).
+layout(constant_id = 0) const uint THEN = 0;
+layout(constant_id = 1) const uint HAS_BIAS = 0;
+
+layout(std430, binding = 0) readonly buffer A { vec4 a[]; };
+#if WEIGHTS == 2
+layout(std430, binding = 1) readonly buffer W { vec4 w[]; };
+#else
+layout(std430, binding = 1) readonly buffer W { uint w[]; };
+#endif
+layout(std430, binding = 2) buffer Y { float y[]; };
+layout(std430, binding = 3) readonly buffer B { float bias[]; };
+layout(push_constant) uniform P { uint M, N, K, stride, F; } p;
+
+shared vec4 as[32][8];
+shared vec4 bs[32][8];
+
+#if WEIGHTS == 0
+vec4 bytes(uint v) {
+    const int s = int(v);
+    return vec4(bitfieldExtract(s, 0, 8), bitfieldExtract(s, 8, 8), bitfieldExtract(s, 16, 8), s >> 24);
+}
+#elif WEIGHTS == 1
+vec4 nibbles(uint v) {
+    return vec4(v & 15u, (v >> 4) & 15u, (v >> 8) & 15u, (v >> 12) & 15u);
+}
+#endif
+
+void main() {
+    const uint id = gl_LocalInvocationIndex;
+    const uint m0 = gl_WorkGroupID.y * 32u, n0 = gl_WorkGroupID.x * 32u;
+    const uint row = id >> 1, half4 = (id & 1u) * 4u;
+    const uint mb = (id >> 3) * 4u, nb = (id & 7u) * 4u;
+    const uint kv = p.K >> 2, blocks = (p.K + 31u) >> 5;
+    vec4 s0 = vec4(0), s1 = vec4(0), s2 = vec4(0), s3 = vec4(0);  // one per frame
+
+    for (uint kb = 0; kb < blocks; ++kb) {
+        const uint k4 = kb * 8u + half4;
+        const bool in_a = m0 + row < p.M, in_b = n0 + row < p.N;
+        for (uint i = 0; i < 4u; ++i) as[row][half4 + i] = in_a && k4 + i < kv ? a[(m0 + row) * kv + k4 + i] : vec4(0);
+#if WEIGHTS == 0
+        if (in_b) {
+            const uint at = ((n0 + row) * blocks + kb) * 9u;
+            const float d = uintBitsToFloat(w[at]);
+            for (uint i = 0; i < 4u; ++i) bs[row][half4 + i] = bytes(w[at + 1u + half4 + i]) * d;
+        } else
+#elif WEIGHTS == 1
+        if (in_b) {
+            const uint at = ((n0 + row) * blocks + kb) * 6u;
+            const float d = uintBitsToFloat(w[at]), lo = uintBitsToFloat(w[at + 1u]);
+            for (uint i = 0; i < 4u; ++i) {
+                const uint v = w[at + 2u + ((half4 + i) >> 1)] >> (((half4 + i) & 1u) * 16u);
+                bs[row][half4 + i] = nibbles(v) * d - lo;
+            }
+        } else
+#else
+        if (in_b) {
+            for (uint i = 0; i < 4u; ++i) bs[row][half4 + i] = k4 + i < kv ? w[(n0 + row) * kv + k4 + i] : vec4(0);
+        } else
+#endif
+        {
+            for (uint i = 0; i < 4u; ++i) bs[row][half4 + i] = vec4(0);
+        }
+        barrier();
+        for (uint k = 0; k < 8u; ++k) {
+            const mat4 b = mat4(bs[nb][k], bs[nb + 1u][k], bs[nb + 2u][k], bs[nb + 3u][k]);
+            s0 += as[mb][k] * b;
+            s1 += as[mb + 1u][k] * b;
+            s2 += as[mb + 2u][k] * b;
+            s3 += as[mb + 3u][k] * b;
+        }
+        barrier();
+    }
+
+    const vec4 s[4] = vec4[4](s0, s1, s2, s3);
+    for (uint i = 0; i < 4u; ++i) {
+        const uint m = m0 + mb + i;
+        if (m >= p.M) break;
+        for (uint j = 0; j < 4u; ++j) {
+            const uint n = n0 + nb + j;
+            if (n >= p.N) break;
+            float v = s[i][j];
+            if (HAS_BIAS != 0u) v += bias[n];
+            const uint at = m * p.stride + n;
+            if (THEN == 0u) y[at] = v;
+            else if (THEN == 1u) y[at] = v / (1.0 + exp(-v));
+            else if (THEN == 2u) y[at] += v;
+            else if (THEN == 3u) y[at] += 0.5 * v;
+            else if (THEN == 4u) y[at] = max(v, 0.0);
+            else y[(m / p.F) * p.stride + n * p.F + m % p.F] = max(v, 0.0);
+        }
+    }
+}

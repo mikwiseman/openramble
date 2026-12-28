@@ -729,18 +729,40 @@ int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, c
     return 1;
 }
 
+#if ORE_HAS_METAL || ORE_HAS_VULKAN
+typedef int (*gpu_encode_fn)(struct ore_session * s, const float * mel, int T_mel, int n_samples, const float ** enc,
+                             int * T_out);
+
+// The graphics chip this session uses, opened at its first allowed run. NULL
+// leaves the clip to the processor.
+static gpu_encode_fn open_gpu(struct ore_session * s) {
+    const struct ore_model * m = s->m;
+#if ORE_HAS_METAL
+    if (!ore_vulkan_only(s)) {
+        if (!s->metal && !m->metal_failed) {
+            ore_metal_model * mm = ore_metal_model_get(m);
+            if (mm) s->metal = ore_metal_session_create(m, mm);
+        }
+        if (s->metal) return ore_metal_encode;
+    }
+#endif
+#if ORE_HAS_VULKAN
+    if (!s->vk && !m->vk_failed) s->vk = ore_vk_session_create(m, ore_vk_model_get(m));
+    if (s->vk && !m->vk_failed) return ore_vk_encode;
+#endif
+    return NULL;
+}
+#endif
+
 int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const float ** enc, int * T_out) {
     const struct ore_model * m = s->m;
     const int                d = m->d_model, dff = m->d_ff;
     s->oom                     = 0;
     s->dec.ext_enc_proj        = NULL;
-#if ORE_HAS_METAL
+#if ORE_HAS_METAL || ORE_HAS_VULKAN
     if (ore_session_gpu_allowed(s)) {
-        if (!s->metal && !m->metal_failed) {
-            ore_metal_model * mm = ore_metal_model_get(m);
-            if (mm) s->metal = ore_metal_session_create(m, mm);
-        }
-        if (s->metal) {
+        gpu_encode_fn on_gpu = open_gpu(s);
+        if (on_gpu) {
             const double t_m0  = ore_now_ms();
             const int    T_mel = ore_mel_frames(&m->mel, n_samples);
             if (T_mel < 3) return 0;
@@ -749,15 +771,16 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
             s->t_mel += ore_now_ms() - t_m0;
             const double t_e0 = ore_now_ms();
-            const int    mr   = ore_metal_encode(s, mel, T_mel, n_samples, enc, T_out);
-            if (mr > 0) {
+            const int    r    = on_gpu(s, mel, T_mel, n_samples, enc, T_out);
+            if (r > 0) {
                 s->t_encode += ore_now_ms() - t_e0;
                 dump(s, "enc.final", *enc, *T_out, d);
                 return 1;
             }
-            if (mr == 0 || aborted(s) || s->oom) return 0;
-            // mr < 0: Metal unavailable or disallowed (e.g., iOS moved to
-            // background mid-take); fall through transparently to CPU NEON.
+            if (r == 0 || aborted(s) || s->oom) return 0;
+            // r < 0: the graphics chip is unavailable or not allowed (iOS moved
+            // to the background mid-take, a card that was unplugged); fall
+            // through to the processor.
             s->dec.ext_enc_proj = NULL;
         }
     }

@@ -137,6 +137,19 @@ void ore_session_set_abort(ore_session * session, int (*callback)(void * user), 
 // work and fall back to CPU. Ignored when Metal is unavailable.
 void ore_session_set_gpu_enabled(ore_session * session, int enabled);
 
+// Hands the engine a graphics card for Windows and Linux. The engine opens no
+// libraries itself: the program opens the system's Vulkan library
+// (vulkan-1.dll, libvulkan.so.1) and passes its vkGetInstanceProcAddr, once,
+// before the first session. Returns 1 when a card that can run the encoder was
+// found; sessions opened from then on use it, and any failure of the card
+// leaves the clip to the processor. 0 without a usable card, or when the engine
+// was built without ORE_VULKAN. `allow_software` also accepts Vulkan drivers
+// that run on the processor, which are slow and only good for tests.
+int ore_graphics_attach(void * get_instance_proc_addr, int allow_software);
+
+// The name of the card found by ore_graphics_attach, or "".
+const char * ore_graphics_name(void);
+
 // Submits a tiny non-blocking single-threadgroup Metal pulse on the session's
 // command queue to keep the macOS IOGPU power domain awake while a dictation
 // take is actively recording. Thread-safe no-op when Metal is unavailable,

@@ -1,0 +1,30 @@
+// mix.comp - o[q][h][c] = sum_k s[h][q][k] * V[k][h][c], 32 frames by 32 channels a workgroup.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer S { vec4 s[]; };
+layout(std430, binding = 1) readonly buffer V { vec4 v[]; };
+layout(std430, binding = 2) writeonly buffer O { vec4 o[]; };
+layout(push_constant) uniform P { uint T, d, hd, stride; } p;
+shared vec4 ss[32][8];  // [q][k / 4]
+shared vec4 vs[32][8];  // [k][c / 4]
+void main() {
+    const uint id = gl_LocalInvocationIndex, h = gl_WorkGroupID.z, q0 = gl_WorkGroupID.y * 32u;
+    const uint dv = p.d >> 2, c0 = (h * p.hd >> 2) + gl_WorkGroupID.x * 8u;
+    const uint row = id >> 1, half4 = (id & 1u) * 4u, qb = (id >> 3) * 4u, cb = id & 7u, sv = p.stride >> 2;
+    vec4 r[4] = vec4[4](vec4(0), vec4(0), vec4(0), vec4(0));
+    for (uint k0 = 0; k0 < p.T; k0 += 32u) {
+        for (uint i = 0; i < 4u; ++i) {
+            const uint k4 = (k0 >> 2) + half4 + i;
+            ss[row][half4 + i] = q0 + row < p.T && k4 < sv ? s[(h * p.T + q0 + row) * sv + k4] : vec4(0);
+            vs[row][half4 + i] = k0 + row < p.T ? v[(k0 + row) * dv + c0 + half4 + i] : vec4(0);
+        }
+        barrier();
+        for (uint k = 0; k < 8u; ++k) {
+            const mat4 m = mat4(vs[k * 4u][cb], vs[k * 4u + 1u][cb], vs[k * 4u + 2u][cb], vs[k * 4u + 3u][cb]);
+            for (uint i = 0; i < 4u; ++i) r[i] += m * ss[qb + i][k];
+        }
+        barrier();
+    }
+    for (uint i = 0; i < 4u; ++i)
+        if (q0 + qb + i < p.T) o[(q0 + qb + i) * dv + c0 + cb] = r[i];
+}

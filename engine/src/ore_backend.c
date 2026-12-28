@@ -49,11 +49,11 @@ ore_status ore_backend_register_ane_hook(const ore_ane_hook * hook) {
 
 int ore_backend_has_ane_hook(void) { return ore_atomic_load_i32(&g_ane_set) != 0 ? 1 : 0; }
 
-// ---- Vulkan / CUDA capability probe stubs (no dlopen / getenv) --------------
+// ---- Vulkan / CUDA capability probes (no dlopen / getenv) -------------------
 
-static int probe_vulkan_stub(void) {
-#if defined(ORE_HAS_VULKAN) && ORE_HAS_VULKAN
-    return 1;
+static int probe_vulkan(void) {
+#if ORE_HAS_VULKAN
+    return ore_vk_available();
 #else
     return 0;
 #endif
@@ -122,10 +122,10 @@ void ore_backend_probe(ore_backend_caps * out) {
         out->has_ane_hook = 1;
     }
 
-#if defined(ORE_HAS_VULKAN) && ORE_HAS_VULKAN
+#if ORE_HAS_VULKAN
     compiled |= ORE_BACKEND_VULKAN;
 #endif
-    if (probe_vulkan_stub()) {
+    if (probe_vulkan()) {
         available |= ORE_BACKEND_VULKAN;
         out->has_vulkan = 1;
     }
