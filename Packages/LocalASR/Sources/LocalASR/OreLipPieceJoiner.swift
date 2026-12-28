@@ -15,8 +15,15 @@ public protocol LipVisualReading: Sendable, LipJoin.LipDecoding, LipJoin.LipWord
     func feed(lip: [UInt8], face: [UInt8], frameCount: Int, for take: DictationSessionID) async -> Bool
     func finish(_ take: DictationSessionID, within deadline: Duration?) async -> Bool
     var frameCount: Int { get }
+    /// These sentences, word by word, will be asked for next. A reader that can
+    /// computes them in one go; the answers stay the same.
+    func expect(_ sentences: [[String]])
     func cancel(_ take: DictationSessionID)
     func rest()
+}
+
+public extension LipVisualReading {
+    func expect(_ sentences: [[String]]) {}
 }
 
 /// The ear as `OreLipPieceJoiner` uses it: `LocalTranscriberLipEar`, or a
@@ -194,9 +201,11 @@ public final class OreLipPieceJoiner<
             guard reserveReader(for: turn) else { return nil }
             defer { releaseReader() }
             var told: [[Double]] = []
-            for sentence in sentences {
+            let spoken = sentences.map { $0.split(whereSeparator: \.isWhitespace).flatMap { LipJoin.spoken(String($0)) } }
+            reader.expect(spoken)
+            for words in spoken {
                 var before = reader.initialPrefix, chances: [Double] = []
-                for word in sentence.split(whereSeparator: \.isWhitespace).flatMap({ LipJoin.spoken(String($0)) }) {
+                for word in words {
                     let said = reader.word(after: before, word: word)
                     guard said.score.isFinite, !turn.isStopped else { return nil }
                     chances.append(said.score)

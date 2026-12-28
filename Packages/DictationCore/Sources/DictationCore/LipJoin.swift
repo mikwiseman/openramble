@@ -147,6 +147,9 @@ public enum LipJoin {
         var vocabSize: Int { get }
         func reset()
         func step(parentNode: Int, token: Int) -> (node: Int, logProbs: [Double])
+        /// The same for several sentences at once, in their order. A reader that
+        /// computes them together must give the very numbers `step` gives.
+        func steps(_ asked: [(parentNode: Int, token: Int)]) -> [(node: Int, logProbs: [Double])]
         func piece(_ id: Int) -> String
     }
 
@@ -463,42 +466,27 @@ public enum LipJoin {
         decoder.reset()
         let root = decoder.step(parentNode: -1, token: 2)
         guard root.node >= 0, isUsable(root.logProbs) else { return [] }
-        var nodeCache: [[Int]: (node: Int, logProbs: [Double])] = [[]: root]
 
-        var active: [(ids: [Int], score: Double)] = [([], 0.0)]
+        // What each sentence was made of: the node it goes on from, and its newest piece.
+        var active: [(ids: [Int], score: Double, parent: Int)] = [([], 0.0, -1)]
         var finished: [(norm: Double, score: Double, ids: [Int])] = []
         let limit = min(110, frameCount / 3 + 8)
         let topK = min(2 * beam, decoder.vocabSize)
 
         for stepLen in 1...limit {
-            var candidates: [(score: Double, prefix: [Int], token: Int)] = []
-            for (prefix, score) in active {
-                let cached: (node: Int, logProbs: [Double])
-                if let existing = nodeCache[prefix] {
-                    cached = existing
-                } else {
-                    let parentPrefix = Array(prefix.dropLast())
-                    guard let parentNode = nodeCache[parentPrefix]?.node, parentNode >= 0 else {
-                        return []
-                    }
-                    let stepped = decoder.step(parentNode: parentNode, token: prefix.last!)
-                    guard stepped.node >= 0, isUsable(stepped.logProbs) else {
-                        return []
-                    }
-                    nodeCache[prefix] = stepped
-                    cached = stepped
-                }
-                var lp = cached.logProbs
+            var candidates: [(score: Double, prefix: [Int], token: Int, node: Int)] = []
+            // All of them in one go: that is where nearly all of the time goes.
+            let stepped = stepLen == 1 ? [root] : decoder.steps(active.map { ($0.parent, $0.ids.last!) })
+            guard stepped.count == active.count,
+                  stepped.allSatisfy({ $0.node >= 0 && isUsable($0.logProbs) }) else { return [] }
+            for ((prefix, score, _), said) in zip(active, stepped) {
+                var lp = said.logProbs
                 if lp.count > 0 { lp[0] = -99.0 }
                 if lp.count > 1 { lp[1] = -99.0 }
                 if lp.count > 3 { lp[3] = -99.0 }
 
-                let ranked = lp.indices.sorted { lhs, rhs in
-                    if lp[lhs] != lp[rhs] { return lp[lhs] > lp[rhs] }
-                    return lhs < rhs
-                }
-                for tok in ranked.prefix(topK) {
-                    candidates.append((score + lp[tok], prefix, tok))
+                for tok in highest(topK, of: lp) {
+                    candidates.append((score + lp[tok], prefix, tok, said.node))
                 }
             }
 
@@ -508,7 +496,7 @@ public enum LipJoin {
                 if cand.token == 2 {
                     finished.append((cand.score / Double(stepLen), cand.score, cand.prefix))
                 } else {
-                    active.append((cand.prefix + [cand.token], cand.score))
+                    active.append((cand.prefix + [cand.token], cand.score, cand.node))
                 }
                 if active.count == beam { break }
             }
@@ -523,6 +511,23 @@ public enum LipJoin {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             return LipSentence(text: text, score: roundHalfToEven(item.score, places: 2))
         }
+    }
+
+    /// Where the `count` highest values stand, the highest first; of equal ones
+    /// the earlier first.
+    static func highest(_ count: Int, of values: [Double]) -> [Int] {
+        guard count > 0 else { return [] }
+        var kept: [Int] = []
+        kept.reserveCapacity(count + 1)
+        for index in values.indices {
+            let value = values[index]
+            if kept.count == count, value <= values[kept[count - 1]] { continue }
+            var place = kept.count
+            while place > 0, value > values[kept[place - 1]] { place -= 1 }
+            kept.insert(index, at: place)
+            if kept.count > count { kept.removeLast() }
+        }
+        return kept
     }
 
     // MARK: - Ear n-best beam search (`write`)
@@ -1227,5 +1232,11 @@ public enum LipJoin {
         let scale = pow(10.0, Double(places))
         let rounded = (value * scale).rounded(.toNearestOrEven) / scale
         return rounded == 0.0 ? 0.0 : rounded
+    }
+}
+
+public extension LipJoin.LipDecoding {
+    func steps(_ asked: [(parentNode: Int, token: Int)]) -> [(node: Int, logProbs: [Double])] {
+        asked.map { step(parentNode: $0.parentNode, token: $0.token) }
     }
 }

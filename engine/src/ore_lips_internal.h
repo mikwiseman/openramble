@@ -128,13 +128,13 @@ enum {
     LB_SEE_X, LB_SEE_Y, LB_SEE_Z, LB_PACK,
     LB_FACE_OUT, LB_LIP_OUT, LB_JOIN_IN, LB_JOIN_NORM, LB_JOINED,
     LB_ENC, LB_ENC_A, LB_ENC_B, LB_ENC_C, LB_ENC_D,
-    LB_DEC_X, LB_DEC_A, LB_DEC_B, LB_DEC_F, LB_DEC_SCORES,
+    LB_DEC_X, LB_DEC_A, LB_DEC_B, LB_DEC_KV, LB_DEC_F,
     LB_COUNT
 };
 
 typedef struct {
     ore_buf f;      // 6 * n_in scratch for gemm_f32
-    ore_buf scores; // [T] attention scores
+    ore_buf scores; // [T] attention scores, or the decoder's if a sentence is longer
 } lips_thread;
 
 struct ore_lips {
@@ -173,7 +173,6 @@ struct ore_lips {
     int *          len;
     int            n_nodes;
     int            cap_nodes;
-    int *          dec_row;
     const float ** dec_k;
     const float ** dec_v;
     int            dec_ptrs_cap;

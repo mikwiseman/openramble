@@ -1156,17 +1156,17 @@ static uint8_t * build_sync_weights(void) {
 }
 
 // What is left to do for the lips when the key comes up: the last of the pictures, a
-// search ten sentences wide and the opinion of three sentences. 2.7 words a second of
+// search ten sentences wide and the opinion of four sentences. 2.7 words a second of
 // 1.5 pieces each, as people speak.
 // `real`, if there is one, is read instead of made-up weights at `path`.
 static int bench_lips_take(const char * path, const char * real, int threads, int force_cpu) {
-    enum { WIDE = 10, SENTENCES = 3, ROUNDS = 5, LONGEST = 300 };
+    enum { WIDE = 10, SENTENCES = 4, ROUNDS = 5, LONGEST = 300, MOST = SENTENCES * 48 };
     const size_t     size  = real ? 0 : build_lips_gguf(path, 1);
     const char *     err   = NULL;
     ore_lips_model * model = ore_lips_model_open(real ? real : path, &err);
     ore_lips *       lips  = model ? ore_lips_open(model, threads) : NULL;
     uint8_t *        film  = (uint8_t *) malloc((size_t) LONGEST * 96u * 96u);
-    float *          logp  = model ? (float *) malloc((size_t) ore_lips_model_vocab(model) * sizeof(float)) : NULL;
+    float *          logp  = model ? (float *) malloc((size_t) MOST * (size_t) ore_lips_model_vocab(model) * sizeof(float)) : NULL;
     int              ok = lips != NULL && film != NULL && logp != NULL;
     if (ok) {
         for (size_t i = 0; i < (size_t) LONGEST * 96u * 96u; ++i) film[i] = (uint8_t) ((i * 37u + 13u) & 255u);
@@ -1191,16 +1191,19 @@ static int bench_lips_take(const char * path, const char * real, int threads, in
             const double t1 = bench_now_ms();
             ok = ok && ore_lips_finish(lips, NULL) == ORE_OK;
             const double t2 = bench_now_ms();
-            int          at[WIDE], root = -1;
+            int          at[WIDE], next[WIDE], parents[MOST], tokens[MOST], root = -1;
             ok = ok && ore_lips_next(lips, -1, 2, logp, &root) == ORE_OK;
             for (int i = 0; i < WIDE; ++i) at[i] = root;
             for (int p = 0; ok && p < pieces; ++p) {
-                for (int i = 0; ok && i < WIDE; ++i) ok = ore_lips_next(lips, at[i], 4 + i + p, logp, at + i) == ORE_OK;
+                for (int i = 0; i < WIDE; ++i) next[i] = 4 + i + p;
+                ok = ore_lips_next_many(lips, WIDE, at, next, logp, at) == ORE_OK;
             }
             const double t3 = bench_now_ms();
-            for (int i = 0; ok && i < SENTENCES; ++i) {
-                for (int p = 0, node = root; ok && p < pieces; ++p) ok = ore_lips_next(lips, node, 40 + i + p, logp, &node) == ORE_OK;
+            for (int n = 0; n < SENTENCES * pieces; ++n) {
+                parents[n] = n % pieces ? ore_lips_next_node(lips) + n - 1 : root;
+                tokens[n]  = 40 + n / pieces + n % pieces;
             }
+            ok = ok && ore_lips_next_many(lips, SENTENCES * pieces, parents, tokens, logp, NULL) == ORE_OK;
             const double t4 = bench_now_ms(), told[4] = { t1 - t0, t2 - t1, t3 - t2, t4 - t3 };
             for (int i = 0; r && i < 4; ++i) best[i] = told[i] < best[i] ? told[i] : best[i];
         }
