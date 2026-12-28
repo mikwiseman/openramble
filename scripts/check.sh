@@ -86,7 +86,7 @@ run_packages() {
     # no check at all: it spends the trust it was built to earn.
     if swift build --package-path "Packages/$package" --build-tests \
          -Xswiftc -warnings-as-errors > "$log" 2>&1 \
-       && swift test --package-path "Packages/$package" >> "$log" 2>&1; then
+       && swift test --skip-build --package-path "Packages/$package" >> "$log" 2>&1; then
       # We look for the line with the counter in the entire output, not in the tail: after it
       # swift-testing prints its lines, and tail does not catch it.
       grep -E "Executed [0-9]+ tests, with|Test run with [0-9]+ tests" "$log" \
