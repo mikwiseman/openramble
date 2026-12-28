@@ -490,3 +490,6 @@
 "Early versions come as updates. Turn this off, and everything below stops" = "Varhaiset versiot tulevat päivityksinä. Kun poistat tämän käytöstä, kaikki alla pysähtyy";
 "What worked, what didn’t?" = "Mikä toimi, mikä ei?";
 "You write it and send it yourself. Ramble sends nothing" = "Kirjoitat ja lähetät itse. Ramble ei lähetä mitään";
+"Another model for Russian" = "Toinen malli venäjälle";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "”Tarkempi venäjä” käyttää silloin TheWhisper-mallia GigaAM:n sijaan";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Toinen valinnainen venäjän malli on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). Pienensimme sitä.";

@@ -1811,6 +1811,7 @@ public final class AppState {
             guard oldValue != early else { return }
             early.save(in: defaults)
             if oldValue.isOn != early.isOn { updater.earlyAccessChanged(isOn: early.isOn) }
+            experimentsChanged()
         }
     }
 
@@ -2944,7 +2945,7 @@ public final class AppState {
             connectSecondEars()
             let modelsDirectory = try paths.models()
             ManualModelFolders.excludeExistingFromBackup(inModels: modelsDirectory)
-            secondEars.open(SecondEarModel.all(), in: modelsDirectory, downloader: modelDownloader)
+            openSecondEars(modelsRoot: modelsDirectory)
             connectVoicePack(modelsRoot: modelsDirectory, downloader: modelDownloader)
 
             if let diarizationManifest = try? ModelManifest.bundledDiarization(),

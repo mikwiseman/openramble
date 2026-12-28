@@ -1,0 +1,16 @@
+{
+  "modelID": "second-ear-russian-thewhisper-q8",
+  "repository": "PLACEHOLDER/openramble-second-ear-russian-thewhisper",
+  "revision": "0000000000000000000000000000000000000000",
+  "runtimeVersion": "transcribe.cpp 0.6.0",
+  "quantization": "Q8_0",
+  "license": "CC-BY-4.0",
+  "isPlaceholder": true,
+  "files": [
+    {
+      "path": "second-ear-ru-thewhisper-Q8_0.gguf",
+      "byteCount": 886385216,
+      "sha256": "d0e2ee6068e846106e324320b5755a9d33c15cb9d439b689cb71a2120e4d9cae"
+    }
+  ]
+}

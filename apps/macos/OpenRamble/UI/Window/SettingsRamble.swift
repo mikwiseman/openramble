@@ -835,6 +835,9 @@ struct Credits: View {
                 if extraModels.contains(.russianHelper) {
                     line(L10n.mac("The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller."))
                 }
+                if extraModels.contains(.otherRussianHelper) {
+                    line(L10n.mac("The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller."))
+                }
                 if extraModels.contains(.cleaner) {
                     line(L10n.mac("The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)."))
                 }

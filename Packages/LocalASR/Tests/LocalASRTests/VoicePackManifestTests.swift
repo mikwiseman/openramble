@@ -3,11 +3,11 @@ import Foundation
 import XCTest
 @testable import LocalASR
 
-/// Verifies the four bundled voice-pack manifests (cleaner, English helper with
-/// its Voice Lock, Russian helper, and camera lips) and the release gate that
+/// Verifies the bundled voice-pack manifests (cleaner, English helper with its
+/// Voice Lock, the two Russian helpers, and camera lips) and the release gate that
 /// refuses placeholder addresses.
 final class VoicePackManifestTests: XCTestCase {
-    func testAllFourBundledHelperManifestsDecodeWithExpectedFilesAndSizes() throws {
+    func testAllBundledHelperManifestsDecodeWithExpectedFilesAndSizes() throws {
         let all = try VoicePackManifests.allBundled()
         XCTAssertEqual(Set(all.keys), Set(VoiceBundleItem.allCases))
 
@@ -31,6 +31,11 @@ final class VoicePackManifestTests: XCTestCase {
         let russian = try XCTUnwrap(all[.russianHelper])
         XCTAssertEqual(russian.files.map(\.path), ["second-ear-Q8_0.gguf", OreLeadingEar.lesson])
         XCTAssertEqual(VoiceBundleSummary.megabytes(russian.totalByteCount), 867)
+
+        let otherRussian = try XCTUnwrap(all[.otherRussianHelper])
+        XCTAssertEqual(otherRussian.files.map(\.path), ["second-ear-ru-thewhisper-Q8_0.gguf"])
+        XCTAssertEqual(VoiceBundleSummary.megabytes(otherRussian.totalByteCount), 886)
+        XCTAssertEqual(otherRussian.license, "CC-BY-4.0")
 
         let lips = try XCTUnwrap(all[.lips])
         XCTAssertEqual(
@@ -173,6 +178,16 @@ final class VoicePackManifestTests: XCTestCase {
                     .init(path: "second-ear-Q8_0.gguf", byteCount: 854_955_648, sha256: sha),
                     .init(path: OreLeadingEar.lesson, byteCount: 11_858_112, sha256: sha),
                 ]
+            )
+        case .otherRussianHelper:
+            return ModelManifest(
+                modelID: "second-ear-russian-thewhisper-q8",
+                repository: "mikwiseman/openramble-second-ear-russian-thewhisper",
+                revision: rev,
+                runtimeVersion: "transcribe.cpp 0.6.0",
+                quantization: "Q8_0",
+                license: "CC-BY-4.0",
+                files: [.init(path: "second-ear-ru-thewhisper-Q8_0.gguf", byteCount: 886_385_216, sha256: sha)]
             )
         case .lips:
             return ModelManifest(

@@ -490,3 +490,6 @@
 "Early versions come as updates. Turn this off, and everything below stops" = "Agrīnās versijas pienāk kā atjauninājumi. Izslēdziet šo, un viss zemāk apstājas";
 "What worked, what didn’t?" = "Kas izdevās un kas ne?";
 "You write it and send it yourself. Ramble sends nothing" = "Jūs rakstāt un nosūtāt pats. Ramble neko nesūta";
+"Another model for Russian" = "Cits modelis krievu valodai";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Precīzāka krievu valoda” tad izmanto TheWhisper, nevis GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Otrs izvēles krievu valodas modelis ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). Mēs to padarījām mazāku.";

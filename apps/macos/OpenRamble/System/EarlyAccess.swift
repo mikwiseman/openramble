@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 
 /// Something new that people may try before it is proven.
 ///
@@ -18,8 +19,18 @@ struct Experiment: Identifiable, Sendable {
     /// otherwise. Only for what can lose nobody's words.
     let startsOn: Bool
 
+    /// TheWhisper instead of GigaAM behind "More accurate Russian" (`TheWhisperEar`).
+    /// People see it once its file has a public address, in an app that can read it.
+    static let otherRussian = Experiment(
+        id: "otherRussian",
+        title: { L10n.mac("Another model for Russian", language: $0) },
+        sentence: { L10n.mac("“More accurate Russian” then uses TheWhisper instead of GigaAM", language: $0) },
+        startsOn: false
+    )
+
     /// What this version has, in the order of the page.
-    static let all: [Experiment] = []
+    static let all: [Experiment] =
+        SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : []
 }
 
 /// "Try new things early".

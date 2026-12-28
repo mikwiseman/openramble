@@ -418,9 +418,9 @@ fi
 # engine/scripts/check-symbols.sh checks the same promise on the built library
 # on every platform the engine is built for.
 #
-# The second recognizer for English is held to the same: our C around
-# transcribe.cpp here, and the library that comes out of it, with everything it
-# calls, by scripts/build-cohere-ear.sh, which ends without a result otherwise.
+# transcribe.cpp is held to the same: our C around it here, and the library that
+# comes out of it, with everything it calls, by scripts/build-cohere-ear.sh, which
+# ends without a result otherwise.
 if [[ -d engine/src ]]; then
   echo ""
   echo "Checking the recognition engine..."

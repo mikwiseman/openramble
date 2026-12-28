@@ -115,6 +115,27 @@ final class LanguageModelRowTests: XCTestCase {
         XCTAssertEqual(downloads.names, ["russian.bin", "english.bin"])
     }
 
+    /// The other model for Russian takes the row and its switch. What was coming
+    /// stops, and what is here stays for the way back.
+    func testTheOtherModelForRussianTakesTheRow() async throws {
+        let pack = try await makePack()
+        pack.switchOn(.russian)
+        try await waitUntil { self.downloads.names == ["russian.bin"] }
+        pack.useRussian(.otherRussianHelper)
+        XCTAssertEqual(pack.model(for: .russian), .off)
+        XCTAssertEqual(pack.asked, [])
+
+        pack.useRussian(.russianHelper)
+        pack.switchOn(.russian)
+        try await waitUntil { self.downloads.count == 2 }
+        downloads.deliver("russian.bin")
+        try await waitUntil { pack.model(for: .russian) == .on(isManaged: true) && pack.asked == [] }
+        pack.useRussian(.otherRussianHelper)
+        XCTAssertEqual(pack.model(for: .russian), .off)
+        pack.useRussian(.russianHelper)
+        XCTAssertEqual(pack.model(for: .russian), .on(isManaged: true))
+    }
+
     func testOffDeletesOneWhileTheOtherIsStillComing() async throws {
         let pack = try await makePack()
         pack.switchOn(.russian)

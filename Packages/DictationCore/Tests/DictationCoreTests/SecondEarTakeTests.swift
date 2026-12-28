@@ -223,6 +223,18 @@ final class SecondEarTakeTests: XCTestCase {
 
     // MARK: The first one as the judge
 
+    /// One that writes down strangers and noise as well is heard only where the first
+    /// one decides by ear, and has no word of its own anywhere.
+    func testOneThatNeverWritesAloneIsAlwaysJudgedByEar() {
+        var source = SecondEarSource(taught: [], readers: [.russian: { _, _ in "да" }])
+        XCTAssertNotNil(source.aloneInRussian)
+        XCTAssertEqual(source.asksTheVoice, [])
+        source.russianNeverWritesAlone = true
+        XCTAssertNil(source.aloneInRussian)
+        XCTAssertEqual(source.asksTheVoice, [.russian])
+        XCTAssertEqual(source.language(of: "мы идем домой"), .russian)
+    }
+
     /// The same take three times: "школу" and "магазин" don't sound alike, so
     /// only the ear can tell. It is asked away from the main thread, because it
     /// waits for the engine.

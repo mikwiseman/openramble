@@ -490,3 +490,6 @@
 "Early versions come as updates. Turn this off, and everything below stops" = "Il-verżjonijiet bikrin jaslu bħala aġġornamenti. Itfi dan, u kollox hawn taħt jieqaf";
 "What worked, what didn’t?" = "X’ħadem, u x’ma ħadimx?";
 "You write it and send it yourself. Ramble sends nothing" = "Int tiktbu u tibagħtu. Ramble ma jibgħat xejn";
+"Another model for Russian" = "Mudell ieħor għar-Russu";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Russu aktar preċiż” imbagħad juża TheWhisper minflok GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Il-mudell Russu l-ieħor mhux obbligatorju huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Għamilnieh iżgħar.";

@@ -123,7 +123,8 @@ final class EarlyAccessTests: XCTestCase {
 
     func testEveryExperimentIsNamedInEveryLanguage() {
         XCTAssertEqual(Set(Experiment.all.map(\.id)).count, Experiment.all.count, "two share one switch")
-        for experiment in Experiment.all {
+        // This one is seen only once its file has a public address.
+        for experiment in Experiment.all.filter({ $0.id != Experiment.otherRussian.id }) + [.otherRussian] {
             for language in AppLanguage.allCases {
                 for words in [experiment.title(language), experiment.sentence(language)] {
                     XCTAssertFalse(words.isEmpty, "\(experiment.id), \(language)")

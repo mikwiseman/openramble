@@ -12,6 +12,9 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     case englishHelper
     /// Russian helper with its Voice Lock file (~855 MB + ~12 MB = ~867 MB).
     case russianHelper
+    /// Another helper for Russian, an experiment: TheWhisper (~886 MB), which has no
+    /// Voice Lock file. It never works beside `russianHelper`, only instead of it.
+    case otherRussianHelper
     /// Camera lip-reading hints, adaptation form, and sync weights (~12 MB).
     case lips
 
@@ -21,7 +24,7 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     public var language: SecondEar.Language? {
         switch self {
         case .englishHelper: .english
-        case .russianHelper: .russian
+        case .russianHelper, .otherRussianHelper: .russian
         case .cleaner, .lips: nil
         }
     }

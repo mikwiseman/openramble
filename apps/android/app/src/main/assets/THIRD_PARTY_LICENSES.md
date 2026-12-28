@@ -503,25 +503,27 @@ The Mac app bundle and its **All licenses…** viewer include `LICENSE`,
 `lessons-LICENSES.txt`.
 
 The Mac app's optional English helper model runs in OpenRamble's own engine
-(`engine/include/ore_scribe.h`, `OreScribeReader.swift`), or optionally on
-transcribe.cpp built from source with the patches in
-`Packages/CohereEar/patches` via `scripts/build-cohere-ear.sh` (Apple silicon
-only; builds without that script omit transcribe.cpp and use OpenRamble's own
-engine).
+(`engine/include/ore_scribe.h`, `OreScribeReader.swift`). Early versions for
+Apple silicon also carry transcribe.cpp, built from source with the patches in
+`Packages/CohereEar/patches` via `scripts/build-cohere-ear.sh`, for another
+Russian model (`TheWhisperEar.swift`). Builds without that script omit it.
 
 | Component | Version | License | Purpose |
 |---|---|---|---|
 | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | 0.6.0, `fcdf11ce393741db1bf7a84c9d3b6d74c6684866` | MIT | Reading the clip |
 | [ggml](https://github.com/ggml-org/ggml), as transcribe.cpp carries it | 1.1.0, `2ca32666e16586ff4e8008b8c92f2e534b8e4f51` | MIT | Computing on the graphics processor |
+| [miniz](https://github.com/richgel999/miniz), as transcribe.cpp carries it | 3.1.1, `d10b03cc73475af673df40f06e5cefd1d5f940d9` | MIT | How often a text repeats itself, for the Whisper family |
 
 transcribe.cpp: Copyright (c) 2026 The transcribe.cpp authors. ggml: Copyright
 (c) 2023-2026 The ggml authors. In ggml, the matrix products of tinyBLAS:
-Copyright 2024 Mozilla Foundation, and YaRN: Copyright (c) 2023 Jeffrey Quesnelle
-and Bowen Peng. In transcribe.cpp, the Unicode helpers come from llama.cpp:
-Copyright (c) 2023-2026 The ggml authors, and the segments of speech from Silero
-VAD: Copyright (c) 2020-present Silero Team. Each of them comes under the MIT
-terms printed above. The exponential and the logarithms that place the words
-follow [SLEEF](https://github.com/shibatch/sleef), Copyright Naoki Shibata and
+Copyright 2024 Mozilla Foundation, and YaRN: Copyright (c) 2023 Jeffrey
+Quesnelle and Bowen Peng. In transcribe.cpp, the Unicode helpers come from
+llama.cpp: Copyright (c) 2023-2026 The ggml authors, and the segments of speech
+from Silero VAD: Copyright (c) 2020-present Silero Team. miniz: Copyright
+2013-2014 RAD Game Tools and Valve Software, Copyright 2010-2014 Rich Geldreich
+and Tenacious Software LLC. Each of them comes under the MIT terms printed
+above. The exponential and the logarithms that place the words follow
+[SLEEF](https://github.com/shibatch/sleef), Copyright Naoki Shibata and
 contributors, Boost Software License 1.0.
 
 ## Data bundled with the applications
@@ -925,6 +927,20 @@ revision, exact byte count, and SHA-256 checksum are not confirmed.
   `3b61bd280664e5bbb7f4e8cc14b042b89cf1c3b6cbaf6b487fac32fa404cdfd1`): the
   optional Russian model above in 4 bits, manual only, in `Models/SecondEar/`.
 
+### Another Russian model (TheWhisper large-v3-turbo, GGUF conversion)
+
+An experiment for Apple silicon Macs, instead of the optional Russian model above,
+in builds with transcribe.cpp only (`TheWhisperEar.swift`). Base weights are
+[`TheStageAI/thewhisper-large-v3-turbo`](https://huggingface.co/TheStageAI/thewhisper-large-v3-turbo)
+by TheStage AI, [CC BY 4.0](licenses/CC-BY-4.0.txt), the file `model.safetensors`
+of 1 December 2026, made from OpenAI's Whisper large-v3-turbo (MIT, Copyright (c)
+2022 OpenAI). Changed here: converted to GGUF and packed to 8 bits with
+transcribe.cpp's own programs. TheStage AI doesn't endorse OpenRamble.
+
+- `second-ear-ru-thewhisper-Q8_0.gguf` (`886385216` bytes, SHA-256
+  `d0e2ee6068e846106e324320b5755a9d33c15cb9d439b689cb71a2120e4d9cae`): manual
+  only, in `Models/SecondEar/`. Not published by OpenRamble.
+
 ### Other files for the English model
 
 Other packings of the optional English model above, and add-ons for it.
@@ -934,8 +950,8 @@ Other packings of the optional English model above, and add-ons for it.
   `9274849f28f7bd3bf2bdef9e1ff19f15118e5f428c128052cabe6071c383a4f6`, also
   accepted on Windows and Linux as `cohere2-q3s.gguf`) and
   `second-ear-en-Q8_0.gguf` (`2352361856` bytes, SHA-256
-  `5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca`, Mac
-  `transcribe.cpp` builds only).
+  `5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca`, for
+  tests with `transcribe.cpp` only).
 - Manual-only English camera sidecars pinned in `EnglishEyesFiles.swift`:
   `second-ear-en-eyes.ormouth` (`13057216` bytes, SHA-256
   `06e73072d9f92c38479144c751642c8c46c94bf4d5166ee8c9d2f14097baba9c`) and

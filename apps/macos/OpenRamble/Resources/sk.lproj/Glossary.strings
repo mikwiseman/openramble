@@ -490,3 +490,6 @@
 "Early versions come as updates. Turn this off, and everything below stops" = "Predbežné verzie prichádzajú ako aktualizácie. Keď to vypnete, všetko nižšie sa zastaví";
 "What worked, what didn’t?" = "Čo fungovalo a čo nie?";
 "You write it and send it yourself. Ramble sends nothing" = "Napíšete a odošlete to sami. Ramble nič neposiela";
+"Another model for Russian" = "Iný model pre ruštinu";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Presnejšia ruština“ potom používa TheWhisper namiesto GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Druhý voliteľný ruský model je TheWhisper large-v3-turbo © TheStage AI, licencia CC BY 4.0, vytvorený z modelu Whisper © OpenAI (MIT). Zmenšili sme ho.";

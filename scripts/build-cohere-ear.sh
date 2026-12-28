@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds the second recognizer for English, Cohere Transcribe 2.0 on
-# transcribe.cpp, as an XCFramework the Mac app links.
+# Builds transcribe.cpp as an XCFramework the Mac app links, for early versions:
+# it reads the other model for Russian (TheWhisperEar.swift).
 #
 #   ./scripts/build-cohere-ear.sh           builds it, or says at once that it is current
 #   ./scripts/build-cohere-ear.sh --check   builds nothing and fails when it is not current
@@ -9,14 +9,14 @@
 #   COHERE_EAR_JOBS=4                                     compiles that many files at once
 #
 # Without it everything still builds, tests and runs; Packages/CohereEar then
-# has only its stub, and the app reads the English helper with Ramble's own
-# engine (OreScribeReader) instead of transcribe.cpp. A release that wants
-# transcribe.cpp runs this script before anything that compiles Swift.
+# has only its stub, and the app doesn't offer that model. A build that wants it
+# runs this script before anything that compiles Swift, and
+# WITH_TRANSCRIBE_CPP=1 scripts/build-dmg.sh.
 #
 # The source is one released version, checked by its checksum, with the patches
 # in Packages/CohereEar/patches on it:
 #   1-three-bits          the loader takes the file packed to 3 bits
-#   2-only-cohere         one model family of twenty-five
+#   2-only-two            two model families of twenty-five, for English and Russian
 #   3-rests-when-idle     no thread that wakes 200 times a second for as long as
 #                         the app runs
 #   4-starts-nothing      no debugger started when the library gives up
@@ -49,10 +49,10 @@ stamp=$( { xcrun clang --version; xcrun --sdk macosx --show-sdk-version
              "$PACKAGE"/Sources/CohereEar/*.c "$PACKAGE"/Sources/CohereEar/include/*; } \
          | shasum -a 256 | cut -d' ' -f1)
 if [[ -f "$MANIFEST" && -d "$FRAMEWORK" && "$(cat "$FRAMEWORK/stamp" 2>/dev/null)" == "$stamp" ]]; then
-  echo "The second recognizer for English is current."
+  echo "transcribe.cpp is current."
   exit 0
 fi
-[[ "${1:-}" != --check ]] || fail "The second recognizer for English is missing or out of date; run scripts/build-cohere-ear.sh."
+[[ "${1:-}" != --check ]] || fail "transcribe.cpp is missing or out of date; run scripts/build-cohere-ear.sh."
 
 command -v cmake > /dev/null || fail "cmake is not installed (brew install cmake)."
 # From here on a failure leaves the stub, never yesterday's recognizer.
@@ -160,4 +160,4 @@ SWIFT
 
 # The compiled parts are of no more use; the archive saves the next fetch.
 rm -rf "$source" "$BUILD/objects"
-echo "The second recognizer for English is built: $(($(stat -f %z "$BUILD/linked.dylib") / 1024)) KB in the app."
+echo "transcribe.cpp is built: $(($(stat -f %z "$BUILD/linked.dylib") / 1024)) KB in the app."
